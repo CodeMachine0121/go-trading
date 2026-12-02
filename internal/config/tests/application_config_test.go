@@ -371,11 +371,16 @@ func TestLoadReadsTheTrustedConnectorRedirectUris(t *testing.T) {
 		expected []string
 	}{
 		{
-			name: "unset trusts the Claude callbacks and Gemini prefix",
+			name: "unset trusts the Claude callbacks and Gemini prefixes",
 			expected: []string{
 				"https://claude.ai/api/mcp/auth_callback",
 				"https://claude.com/api/mcp/auth_callback",
 				"https://oauth-redirect.googleusercontent.com/r/*",
+				"https://oauth-redirect.googleusercontent.com/a/*",
+				"https://oauth-redirect-sandbox.googleusercontent.com/r/*",
+				"https://oauth-redirect-sandbox.googleusercontent.com/a/*",
+				"https://oauth-redirect-test.googleusercontent.com/r/*",
+				"https://oauth-redirect-test.googleusercontent.com/a/*",
 			},
 		},
 		{
