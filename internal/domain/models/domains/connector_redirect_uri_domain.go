@@ -2,7 +2,6 @@ package domains
 
 import (
 	"net/url"
-	"slices"
 	"strings"
 )
 
@@ -10,7 +9,7 @@ const connectorRedirectUriLengthLimit = 2048
 
 var loopbackHostnames = []string{"localhost", "127.0.0.1", "::1"}
 
-// ConnectorRedirectUriDomain accepts plain-http loopback addresses and, for hosted connectors such as Claude Desktop, only the exact https addresses the operator trusts: any other reachable address would let a stranger collect someone else's code.
+// ConnectorRedirectUriDomain accepts plain-http loopback addresses and, for hosted connectors, only the https exact addresses or /* path prefixes the operator trusts: any other reachable address would let a stranger collect someone else's code.
 type ConnectorRedirectUriDomain struct {
 	address  *url.URL
 	loopback bool
@@ -31,8 +30,19 @@ func NewConnectorRedirectUriDomain(
 		return ConnectorRedirectUriDomain{}, ErrConnectorRedirectUriInvalid
 	}
 
-	if strings.EqualFold(address.Scheme, "https") && slices.Contains(trustedRedirectUris, rawAddress) {
-		return ConnectorRedirectUriDomain{address: address}, nil
+	if strings.EqualFold(address.Scheme, "https") {
+		for _, trustedEntry := range trustedRedirectUris {
+			if !strings.Contains(trustedEntry, "*") {
+				if trustedEntry == rawAddress {
+					return ConnectorRedirectUriDomain{address: address}, nil
+				}
+				continue
+			}
+
+			if prefix, valid := newTrustedRedirectUriPrefix(trustedEntry); valid && prefix.matches(address, rawAddress) {
+				return ConnectorRedirectUriDomain{address: address}, nil
+			}
+		}
 	}
 
 	if !strings.EqualFold(address.Scheme, "http") {
@@ -71,4 +81,89 @@ func (connectorRedirectUriDomain ConnectorRedirectUriDomain) WithParameters(para
 	address.RawQuery = query.Encode()
 
 	return address.String()
+}
+
+type trustedRedirectUriPrefix struct {
+	hostname string
+	port     string
+	path     string
+}
+
+func newTrustedRedirectUriPrefix(rawRule string) (trustedRedirectUriPrefix, bool) {
+	prefixRaw, hasWildcardSuffix := strings.CutSuffix(rawRule, "*")
+	if !hasWildcardSuffix || !strings.HasSuffix(prefixRaw, "/") || strings.Contains(prefixRaw, "*") {
+		return trustedRedirectUriPrefix{}, false
+	}
+	if strings.ContainsAny(prefixRaw, "?#") {
+		return trustedRedirectUriPrefix{}, false
+	}
+
+	prefixUrl, parseError := url.Parse(prefixRaw)
+	if parseError != nil ||
+		!strings.EqualFold(prefixUrl.Scheme, "https") ||
+		prefixUrl.Hostname() == "" ||
+		prefixUrl.User != nil {
+		return trustedRedirectUriPrefix{}, false
+	}
+
+	prefixPath := rawUrlPath(prefixRaw)
+	trimmedPrefixPath := strings.TrimPrefix(strings.TrimSuffix(prefixPath, "/"), "/")
+	if prefixPath != prefixUrl.EscapedPath() || !hasCleanPathSegments(trimmedPrefixPath) {
+		return trustedRedirectUriPrefix{}, false
+	}
+
+	return trustedRedirectUriPrefix{
+		hostname: prefixUrl.Hostname(),
+		port:     prefixUrl.Port(),
+		path:     prefixPath,
+	}, true
+}
+
+func (trustedRedirectUriPrefix trustedRedirectUriPrefix) matches(address *url.URL, rawAddress string) bool {
+	if strings.Contains(rawAddress, "?") {
+		return false
+	}
+	if !strings.EqualFold(address.Hostname(), trustedRedirectUriPrefix.hostname) ||
+		address.Port() != trustedRedirectUriPrefix.port {
+		return false
+	}
+
+	rawPath := rawUrlPath(rawAddress)
+	if rawPath != address.EscapedPath() {
+		return false
+	}
+
+	suffix, hasPrefix := strings.CutPrefix(rawPath, trustedRedirectUriPrefix.path)
+	if !hasPrefix {
+		return false
+	}
+
+	return hasCleanPathSegments(suffix)
+}
+
+func rawUrlPath(rawUrl string) string {
+	_, afterAuthorityStart, _ := strings.Cut(rawUrl, "://")
+	slashIndex := strings.IndexByte(afterAuthorityStart, '/')
+	if slashIndex < 0 {
+		return ""
+	}
+
+	return afterAuthorityStart[slashIndex:]
+}
+
+func hasCleanPathSegments(escapedPath string) bool {
+	lowered := strings.ToLower(escapedPath)
+	if strings.Contains(lowered, "%2f") ||
+		strings.Contains(lowered, "%5c") ||
+		strings.Contains(lowered, "%2e") {
+		return false
+	}
+
+	for segment := range strings.SplitSeq(escapedPath, "/") {
+		if segment == "" || segment == "." || segment == ".." {
+			return false
+		}
+	}
+
+	return true
 }

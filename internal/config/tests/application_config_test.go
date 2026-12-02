@@ -371,8 +371,12 @@ func TestLoadReadsTheTrustedConnectorRedirectUris(t *testing.T) {
 		expected []string
 	}{
 		{
-			name:     "unset trusts the Claude hosted callbacks",
-			expected: []string{"https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"},
+			name: "unset trusts the Claude callbacks and Gemini prefix",
+			expected: []string{
+				"https://claude.ai/api/mcp/auth_callback",
+				"https://claude.com/api/mcp/auth_callback",
+				"https://oauth-redirect.googleusercontent.com/r/*",
+			},
 		},
 		{
 			name:     "a comma-separated list replaces the defaults",

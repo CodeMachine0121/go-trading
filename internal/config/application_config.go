@@ -603,6 +603,7 @@ func loadAsWritten() ApplicationConfig {
 			TrustedRedirectUris: commaSeparatedListWithDefault("CONNECTOR_TRUSTED_REDIRECT_URIS", []string{
 				"https://claude.ai/api/mcp/auth_callback",
 				"https://claude.com/api/mcp/auth_callback",
+				"https://oauth-redirect.googleusercontent.com/r/*",
 			}),
 		},
 		FrontendBaseUrl: frontendBaseUrl,
