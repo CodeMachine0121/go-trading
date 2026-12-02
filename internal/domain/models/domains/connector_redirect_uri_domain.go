@@ -106,9 +106,9 @@ func newTrustedRedirectUriPrefix(rawRule string) (trustedRedirectUriPrefix, bool
 		return trustedRedirectUriPrefix{}, false
 	}
 
-	prefixPath := prefixUrl.EscapedPath()
+	prefixPath := rawUrlPath(prefixRaw)
 	trimmedPrefixPath := strings.TrimPrefix(strings.TrimSuffix(prefixPath, "/"), "/")
-	if !hasCleanPathSegments(trimmedPrefixPath) {
+	if prefixPath != prefixUrl.EscapedPath() || !hasCleanPathSegments(trimmedPrefixPath) {
 		return trustedRedirectUriPrefix{}, false
 	}
 
@@ -128,12 +128,27 @@ func (trustedRedirectUriPrefix trustedRedirectUriPrefix) matches(address *url.UR
 		return false
 	}
 
-	suffix, hasPrefix := strings.CutPrefix(address.EscapedPath(), trustedRedirectUriPrefix.path)
+	rawPath := rawUrlPath(rawAddress)
+	if rawPath != address.EscapedPath() {
+		return false
+	}
+
+	suffix, hasPrefix := strings.CutPrefix(rawPath, trustedRedirectUriPrefix.path)
 	if !hasPrefix {
 		return false
 	}
 
 	return hasCleanPathSegments(suffix)
+}
+
+func rawUrlPath(rawUrl string) string {
+	_, afterAuthorityStart, _ := strings.Cut(rawUrl, "://")
+	slashIndex := strings.IndexByte(afterAuthorityStart, '/')
+	if slashIndex < 0 {
+		return ""
+	}
+
+	return afterAuthorityStart[slashIndex:]
 }
 
 func hasCleanPathSegments(escapedPath string) bool {

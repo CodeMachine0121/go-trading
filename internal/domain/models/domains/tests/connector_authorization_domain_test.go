@@ -88,6 +88,7 @@ func TestConnectorClientRegistrationAcceptsTrustedRedirectUriPrefixes(t *testing
 		{name: "explicit port matching prefix port", redirectUri: "https://example.com:8443/r/abc"},
 		{name: "fixed exact address alongside prefix rules", redirectUri: "https://claude.ai/api/mcp/auth_callback"},
 		{name: "bare prefix without trailing segment", redirectUri: "https://oauth-redirect.googleusercontent.com/r/", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "same host with no path", redirectUri: "https://oauth-redirect.googleusercontent.com", expectedError: domains.ErrConnectorRedirectUriInvalid},
 		{name: "same host with different path", redirectUri: "https://oauth-redirect.googleusercontent.com/other/abc", expectedError: domains.ErrConnectorRedirectUriInvalid},
 		{name: "unexpected custom port", redirectUri: "https://oauth-redirect.googleusercontent.com:8443/r/abc", expectedError: domains.ErrConnectorRedirectUriInvalid},
 		{name: "missing port against explicit-port prefix", redirectUri: "https://example.com/r/abc", expectedError: domains.ErrConnectorRedirectUriInvalid},
@@ -104,6 +105,10 @@ func TestConnectorClientRegistrationAcceptsTrustedRedirectUriPrefixes(t *testing
 		{name: "lowercase percent-encoded slash", redirectUri: "https://oauth-redirect.googleusercontent.com/r/a%2fb", expectedError: domains.ErrConnectorRedirectUriInvalid},
 		{name: "uppercase percent-encoded slash", redirectUri: "https://oauth-redirect.googleusercontent.com/r/a%2Fb", expectedError: domains.ErrConnectorRedirectUriInvalid},
 		{name: "percent-encoded backslash", redirectUri: "https://oauth-redirect.googleusercontent.com/r/a%5cb", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "percent-encoded slash disguised by unencoded pipe", redirectUri: "https://oauth-redirect.googleusercontent.com/r%2fother|x", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "percent-encoded slash disguised by raw space", redirectUri: "https://oauth-redirect.googleusercontent.com/r/a%2fb c", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "percent-encoded dot disguised by unencoded pipe", redirectUri: "https://oauth-redirect.googleusercontent.com/r/foo%2e|x", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "unencoded pipe in suffix that escapes differently", redirectUri: "https://oauth-redirect.googleusercontent.com/r/a|b", expectedError: domains.ErrConnectorRedirectUriInvalid},
 		{name: "fixed address with trailing slash does not act as prefix", redirectUri: "https://claude.ai/api/mcp/auth_callback/extra", expectedError: domains.ErrConnectorRedirectUriInvalid},
 	}
 
@@ -235,6 +240,12 @@ func TestConnectorClientRegistrationIgnoresMalformedTrustedRedirectUriPrefixes(t
 			expectedError: domains.ErrConnectorRedirectUriInvalid,
 		},
 		{
+			name:          "prefix rule with encoded slash disguised by unencoded pipe",
+			trustedUris:   []string{"https://example.com/r%2fa|b/*"},
+			redirectUri:   "https://example.com/r/a%7Cb/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
 			name:          "prefix rule with backslash",
 			trustedUris:   []string{`https://example.com/r\a/*`},
 			redirectUri:   "https://example.com/r%5Ca/abc",
@@ -270,7 +281,10 @@ func TestConnectorClientRegistrationIgnoresMalformedTrustedRedirectUriPrefixes(t
 func TestConnectorClientMatchesPrefixRegisteredAddressOnlyVerbatim(t *testing.T) {
 	trustedUris := []string{"https://oauth-redirect.googleusercontent.com/r/*"}
 	connectorClient := domains.NewConnectorClientDomain(entities.ConnectorClient{
-		RedirectUris: []string{"https://oauth-redirect.googleusercontent.com/r/connector-a"},
+		RedirectUris: []string{
+			"https://oauth-redirect.googleusercontent.com/r/connector-a",
+			"https://oauth-redirect.googleusercontent.com/r%2fother|x",
+		},
 	}, trustedUris)
 
 	testCases := []struct {
@@ -280,6 +294,7 @@ func TestConnectorClientMatchesPrefixRegisteredAddressOnlyVerbatim(t *testing.T)
 	}{
 		{name: "exact registered address under prefix", requested: "https://oauth-redirect.googleusercontent.com/r/connector-a", registered: true},
 		{name: "sibling address under same prefix", requested: "https://oauth-redirect.googleusercontent.com/r/connector-b", registered: false},
+		{name: "canonicalized form of raw-encoded stored address is refused", requested: "https://oauth-redirect.googleusercontent.com/r/other%7Cx", registered: false},
 	}
 
 	for _, testCase := range testCases {
