@@ -69,6 +69,297 @@ func TestConnectorClientRegistrationAcceptsLoopbackHttpAndTrustedHttpsAddresses(
 	}
 }
 
+func TestConnectorClientRegistrationAcceptsTrustedRedirectUriPrefixes(t *testing.T) {
+	trustedUris := []string{
+		"https://claude.ai/api/mcp/auth_callback",
+		"https://claude.ai/api/mcp/auth_callback/",
+		"https://oauth-redirect.googleusercontent.com/r/*",
+		"https://example.com:8443/r/*",
+	}
+
+	testCases := []struct {
+		name          string
+		redirectUri   string
+		expectedError error
+	}{
+		{name: "single-segment subpath under trusted prefix", redirectUri: "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-abc123"},
+		{name: "multi-segment clean subpath under trusted prefix", redirectUri: "https://oauth-redirect.googleusercontent.com/r/tenant-a/mcp-1"},
+		{name: "uppercase scheme and host matching prefix", redirectUri: "HTTPS://OAUTH-REDIRECT.GOOGLEUSERCONTENT.COM/r/abc"},
+		{name: "explicit port matching prefix port", redirectUri: "https://example.com:8443/r/abc"},
+		{name: "fixed exact address alongside prefix rules", redirectUri: "https://claude.ai/api/mcp/auth_callback"},
+		{name: "bare prefix without trailing segment", redirectUri: "https://oauth-redirect.googleusercontent.com/r/", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "same host with different path", redirectUri: "https://oauth-redirect.googleusercontent.com/other/abc", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "unexpected custom port", redirectUri: "https://oauth-redirect.googleusercontent.com:8443/r/abc", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "missing port against explicit-port prefix", redirectUri: "https://example.com/r/abc", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "plain http scheme against https prefix", redirectUri: "http://oauth-redirect.googleusercontent.com/r/abc", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "prefix match with query parameters", redirectUri: "https://oauth-redirect.googleusercontent.com/r/abc?x=1", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "prefix match with bare question mark", redirectUri: "https://oauth-redirect.googleusercontent.com/r/abc?", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "parent traversal segment", redirectUri: "https://oauth-redirect.googleusercontent.com/r/../other", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "current-directory dot segment", redirectUri: "https://oauth-redirect.googleusercontent.com/r/./abc", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "lowercase percent-encoded parent traversal", redirectUri: "https://oauth-redirect.googleusercontent.com/r/%2e%2e/other", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "uppercase percent-encoded dot", redirectUri: "https://oauth-redirect.googleusercontent.com/r/%2E/abc", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "empty path segment", redirectUri: "https://oauth-redirect.googleusercontent.com/r/a//b", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "trailing slash in suffix", redirectUri: "https://oauth-redirect.googleusercontent.com/r/abc/", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "raw backslash in suffix", redirectUri: `https://oauth-redirect.googleusercontent.com/r/a\b`, expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "lowercase percent-encoded slash", redirectUri: "https://oauth-redirect.googleusercontent.com/r/a%2fb", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "uppercase percent-encoded slash", redirectUri: "https://oauth-redirect.googleusercontent.com/r/a%2Fb", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "percent-encoded backslash", redirectUri: "https://oauth-redirect.googleusercontent.com/r/a%5cb", expectedError: domains.ErrConnectorRedirectUriInvalid},
+		{name: "fixed address with trailing slash does not act as prefix", redirectUri: "https://claude.ai/api/mcp/auth_callback/extra", expectedError: domains.ErrConnectorRedirectUriInvalid},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			registration, err := domains.NewConnectorClientRegistrationDomain(
+				dto.ConnectorClientRegistrationDto{RedirectUris: []string{testCase.redirectUri}},
+				trustedUris,
+			)
+
+			if testCase.expectedError == nil {
+				require.NoError(t, err)
+				connectorClient := registration.ToEntity("client-prefix", connectorMoment)
+				assert.Equal(t, []string{testCase.redirectUri}, connectorClient.RedirectUris)
+				return
+			}
+			assert.ErrorIs(t, err, testCase.expectedError)
+		})
+	}
+}
+
+func TestConnectorClientRegistrationIgnoresMalformedTrustedRedirectUriPrefixes(t *testing.T) {
+	testCases := []struct {
+		name          string
+		trustedUris   []string
+		redirectUri   string
+		expectedError error
+	}{
+		{
+			name:          "domain root wildcard",
+			trustedUris:   []string{"https://oauth-redirect.googleusercontent.com/*"},
+			redirectUri:   "https://oauth-redirect.googleusercontent.com/r/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "plain http prefix with http redirect",
+			trustedUris:   []string{"http://example.com/r/*"},
+			redirectUri:   "http://example.com/r/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "plain http prefix with https redirect",
+			trustedUris:   []string{"http://example.com/r/*"},
+			redirectUri:   "https://example.com/r/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "asterisk without preceding slash",
+			trustedUris:   []string{"https://example.com/r*"},
+			redirectUri:   "https://example.com/r/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "asterisk without preceding slash matching sibling path",
+			trustedUris:   []string{"https://example.com/r*"},
+			redirectUri:   "https://example.com/rabc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "asterisk in middle of path",
+			trustedUris:   []string{"https://example.com/*/cb"},
+			redirectUri:   "https://example.com/a/cb",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "multiple asterisks",
+			trustedUris:   []string{"https://example.com/r/*/*"},
+			redirectUri:   "https://example.com/r/*/b",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "prefix rule with credentials",
+			trustedUris:   []string{"https://user@example.com/r/*"},
+			redirectUri:   "https://example.com/r/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "prefix rule with query before wildcard",
+			trustedUris:   []string{"https://example.com/r/?a=1/*"},
+			redirectUri:   "https://example.com/r/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "prefix rule with query after wildcard",
+			trustedUris:   []string{"https://example.com/r/*?a=1"},
+			redirectUri:   "https://example.com/r/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "prefix rule with fragment before wildcard",
+			trustedUris:   []string{"https://example.com/r/#f/*"},
+			redirectUri:   "https://example.com/r/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "prefix rule with fragment after wildcard",
+			trustedUris:   []string{"https://example.com/r/*#f"},
+			redirectUri:   "https://example.com/r/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "unparseable prefix rule",
+			trustedUris:   []string{"https://example.com:badport/r/*"},
+			redirectUri:   "https://example.com/r/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "prefix rule with empty host",
+			trustedUris:   []string{"https:///r/*"},
+			redirectUri:   "https:///r/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "prefix rule with traversal in path",
+			trustedUris:   []string{"https://example.com/r/../*"},
+			redirectUri:   "https://example.com/r/../abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "prefix rule with empty path segment",
+			trustedUris:   []string{"https://example.com/r//a/*"},
+			redirectUri:   "https://example.com/r//a/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "prefix rule with encoded slash",
+			trustedUris:   []string{"https://example.com/r%2fa/*"},
+			redirectUri:   "https://example.com/r%2fa/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:          "prefix rule with backslash",
+			trustedUris:   []string{`https://example.com/r\a/*`},
+			redirectUri:   "https://example.com/r%5Ca/abc",
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name: "malformed rules alongside a valid prefix rule do not block the valid rule",
+			trustedUris: []string{
+				"https://example.com/*",
+				"http://example.com/r/*",
+				"https://oauth-redirect.googleusercontent.com/r/*",
+			},
+			redirectUri: "https://oauth-redirect.googleusercontent.com/r/abc",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := domains.NewConnectorClientRegistrationDomain(
+				dto.ConnectorClientRegistrationDto{RedirectUris: []string{testCase.redirectUri}},
+				testCase.trustedUris,
+			)
+
+			if testCase.expectedError == nil {
+				assert.NoError(t, err)
+				return
+			}
+			assert.ErrorIs(t, err, testCase.expectedError)
+		})
+	}
+}
+
+func TestConnectorClientMatchesPrefixRegisteredAddressOnlyVerbatim(t *testing.T) {
+	trustedUris := []string{"https://oauth-redirect.googleusercontent.com/r/*"}
+	connectorClient := domains.NewConnectorClientDomain(entities.ConnectorClient{
+		RedirectUris: []string{"https://oauth-redirect.googleusercontent.com/r/connector-a"},
+	}, trustedUris)
+
+	testCases := []struct {
+		name       string
+		requested  string
+		registered bool
+	}{
+		{name: "exact registered address under prefix", requested: "https://oauth-redirect.googleusercontent.com/r/connector-a", registered: true},
+		{name: "sibling address under same prefix", requested: "https://oauth-redirect.googleusercontent.com/r/connector-b", registered: false},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := connectorClient.RegisteredRedirectUri(testCase.requested)
+
+			if testCase.registered {
+				assert.NoError(t, err)
+				return
+			}
+			assert.ErrorIs(t, err, domains.ErrConnectorRedirectUriNotRegistered)
+		})
+	}
+}
+
+func TestConnectorAuthorizationRequestRevalidatesTrustedPrefixOnDecision(t *testing.T) {
+	prefixTrusted := []string{"https://oauth-redirect.googleusercontent.com/r/*"}
+	prefixRemoved := []string{"https://claude.ai/api/mcp/auth_callback"}
+
+	testCases := []struct {
+		name          string
+		trustedUris   []string
+		decide        func(authorizationRequest domains.ConnectorAuthorizationRequestDomain) (dto.ConnectorAuthorizationRedirectDto, error)
+		expectedUrl   string
+		expectedError error
+	}{
+		{
+			name:        "approved while prefix is trusted",
+			trustedUris: prefixTrusted,
+			decide: func(authorizationRequest domains.ConnectorAuthorizationRequestDomain) (dto.ConnectorAuthorizationRedirectDto, error) {
+				return authorizationRequest.ApprovalRedirect("the-code")
+			},
+			expectedUrl: "https://oauth-redirect.googleusercontent.com/r/connector-a?code=the-code&state=abc",
+		},
+		{
+			name:        "denied while prefix is trusted",
+			trustedUris: prefixTrusted,
+			decide: func(authorizationRequest domains.ConnectorAuthorizationRequestDomain) (dto.ConnectorAuthorizationRedirectDto, error) {
+				return authorizationRequest.DenialRedirect()
+			},
+			expectedUrl: "https://oauth-redirect.googleusercontent.com/r/connector-a?error=access_denied&state=abc",
+		},
+		{
+			name:        "approved after prefix is removed from trusted list",
+			trustedUris: prefixRemoved,
+			decide: func(authorizationRequest domains.ConnectorAuthorizationRequestDomain) (dto.ConnectorAuthorizationRedirectDto, error) {
+				return authorizationRequest.ApprovalRedirect("the-code")
+			},
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+		{
+			name:        "denied after prefix is removed from trusted list",
+			trustedUris: prefixRemoved,
+			decide: func(authorizationRequest domains.ConnectorAuthorizationRequestDomain) (dto.ConnectorAuthorizationRedirectDto, error) {
+				return authorizationRequest.DenialRedirect()
+			},
+			expectedError: domains.ErrConnectorRedirectUriInvalid,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			redirect, err := testCase.decide(domains.NewConnectorAuthorizationRequestDomain(
+				entities.ConnectorAuthorizationRequest{
+					RedirectUri: "https://oauth-redirect.googleusercontent.com/r/connector-a",
+					State:       "abc",
+				},
+				testCase.trustedUris,
+			))
+
+			if testCase.expectedError != nil {
+				assert.ErrorIs(t, err, testCase.expectedError)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expectedUrl, redirect.RedirectTo)
+		})
+	}
+}
+
 func TestConnectorClientRegistrationRefusesMetadataANoSecretConnectorCannotUse(t *testing.T) {
 	testCases := []struct {
 		name            string

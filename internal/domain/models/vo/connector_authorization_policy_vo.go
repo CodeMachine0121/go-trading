@@ -12,7 +12,7 @@ type ConnectorAuthorizationPolicyVo struct {
 	FrontendBaseUrl string
 	RequestLifetime time.Duration
 	CodeLifetime    time.Duration
-	// TrustedRedirectUris are the exact https callbacks hosted connectors may register; loopback addresses need no listing.
+	// TrustedRedirectUris are the trusted https exact callbacks and /* path prefix rules hosted connectors may register; loopback addresses need no listing.
 	TrustedRedirectUris []string
 }
 
