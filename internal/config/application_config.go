@@ -189,6 +189,8 @@ type AuthenticationConfig struct {
 	AccessTokenLifetime time.Duration
 	// RefreshTokenLifetime restarts at every renewal.
 	RefreshTokenLifetime time.Duration
+	// UserCacheTtl bounds how long an activated user's identity stays remembered in memory; zero disables caching.
+	UserCacheTtl time.Duration
 }
 
 // AccountActivationConfig has defaults because neither value is a secret.
@@ -634,6 +636,7 @@ func loadAsWritten() ApplicationConfig {
 				positiveIntWithDefault("AUTH_ACCESS_TOKEN_LIFETIME_MINUTES", 15)) * time.Minute,
 			RefreshTokenLifetime: time.Duration(
 				positiveIntWithDefault("AUTH_REFRESH_TOKEN_LIFETIME_DAYS", 30)) * 24 * time.Hour,
+			UserCacheTtl: nonNegativeSecondsWithDefault("AUTH_USER_CACHE_TTL_SECONDS", 30),
 		},
 		AccountActivation: AccountActivationConfig{
 			RequestMailbox: stringWithDefault(
@@ -802,6 +805,16 @@ func jobIntervalWithDefault(key string, defaultValue int, unit time.Duration) ti
 	}
 
 	return time.Duration(value) * unit
+}
+
+// nonNegativeSecondsWithDefault treats zero as disabled, while negative or unreadable values fall back to defaultSeconds.
+func nonNegativeSecondsWithDefault(key string, defaultSeconds int) time.Duration {
+	value, parseError := strconv.Atoi(os.Getenv(key))
+	if parseError != nil || value < 0 {
+		return time.Duration(defaultSeconds) * time.Second
+	}
+
+	return time.Duration(value) * time.Second
 }
 
 // hostnameOrRandomName adds a random tail to the host name, so two processes on one host never share a name and never both believe they hold the duty.

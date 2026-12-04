@@ -6,10 +6,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
+	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/gin-gonic/gin"
 )
 
@@ -21,7 +21,11 @@ type requestGuards struct {
 
 // guardRequests must run before any route is registered, because gin copies global middleware into each route
 // at registration time.
-func guardRequests(engine *gin.Engine, applicationConfig config.ApplicationConfig) requestGuards {
+func guardRequests(
+	engine *gin.Engine,
+	applicationConfig config.ApplicationConfig,
+	accessTokenProxy domaininterface.IAccessTokenProxy,
+) requestGuards {
 	requestLimit := applicationConfig.RequestLimit
 
 	// Always set, because gin otherwise believes forwarding headers from anyone.
@@ -32,7 +36,7 @@ func guardRequests(engine *gin.Engine, applicationConfig config.ApplicationConfi
 
 	requestAdmissionApplication := application.NewRequestAdmissionApplication(
 		service.NewRequestAdmissionService(
-			security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey),
+			accessTokenProxy,
 			clock.NewSystemClockProxy(),
 			vo.RequestBudgetVo{
 				RequestsPerMinute: requestLimit.RequestsPerMinute,

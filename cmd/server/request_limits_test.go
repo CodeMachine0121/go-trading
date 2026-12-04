@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -59,7 +60,9 @@ func TestClientAddressIsBelievedOnlyFromTrustedProxies(t *testing.T) {
 			t.Setenv("TRUSTED_PROXY_CIDRS", testCase.trustedProxies)
 			t.Setenv("CLIENT_IP_HEADERS", testCase.clientIpHeaders)
 			engine := gin.New()
-			guardRequests(engine, config.Load())
+			applicationConfig := config.Load()
+			guardRequests(engine, applicationConfig,
+				security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey))
 			engine.GET("/client-address", func(ginContext *gin.Context) {
 				ginContext.String(http.StatusOK, ginContext.ClientIP())
 			})
@@ -184,7 +187,9 @@ func TestLiveRoutesHoldALiveStreamPlace(t *testing.T) {
 // TestInvalidTrustedProxiesStopStartup re-runs itself as a child, since the refusal ends the process.
 func TestInvalidTrustedProxiesStopStartup(t *testing.T) {
 	if os.Getenv("GUARD_REQUESTS_CHILD") == "1" {
-		guardRequests(gin.New(), config.Load())
+		applicationConfig := config.Load()
+		guardRequests(gin.New(), applicationConfig,
+			security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey))
 		return
 	}
 

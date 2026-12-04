@@ -8,6 +8,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
@@ -24,6 +25,7 @@ type ConnectorAuthorizationService struct {
 	clockProxy                              domaininterface.IClockProxy
 	sessionLifetimes                        vo.SessionLifetimesVo
 	authorizationPolicy                     vo.ConnectorAuthorizationPolicyVo
+	userIdentityMemory                      *UserIdentityMemory
 }
 
 func NewConnectorAuthorizationService(
@@ -38,6 +40,7 @@ func NewConnectorAuthorizationService(
 	clockProxy domaininterface.IClockProxy,
 	sessionLifetimes vo.SessionLifetimesVo,
 	authorizationPolicy vo.ConnectorAuthorizationPolicyVo,
+	userIdentityMemory *UserIdentityMemory,
 ) *ConnectorAuthorizationService {
 	return &ConnectorAuthorizationService{
 		connectorClientRepository:               connectorClientRepository,
@@ -51,6 +54,7 @@ func NewConnectorAuthorizationService(
 		clockProxy:                              clockProxy,
 		sessionLifetimes:                        sessionLifetimes,
 		authorizationPolicy:                     authorizationPolicy,
+		userIdentityMemory:                      userIdentityMemory,
 	}
 }
 
@@ -330,7 +334,13 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) IntrospectAc
 		return dto.AccessTokenIntrospectionDto{Active: false}, nil
 	}
 
-	_, findError := connectorAuthorizationService.userRepository.FindOne(executionContext, claims.UserID)
+	_, findError := connectorAuthorizationService.userIdentityMemory.RecallOrFetch(
+		executionContext,
+		claims.UserID,
+		func(fetchContext context.Context) (entities.User, error) {
+			return connectorAuthorizationService.userRepository.FindOne(fetchContext, claims.UserID)
+		},
+	)
 	if errors.Is(findError, domains.ErrUserNotFound) {
 		return dto.AccessTokenIntrospectionDto{Active: false}, nil
 	}

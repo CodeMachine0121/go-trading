@@ -90,3 +90,28 @@ func TestLoadReadsDatabasePoolSettings(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadReadsAuthUserCacheTtl(t *testing.T) {
+	testCases := []struct {
+		name        string
+		environment string
+		set         bool
+		expected    time.Duration
+	}{
+		{name: "nothing set uses thirty seconds", expected: 30 * time.Second},
+		{name: "positive override is applied", environment: "45", set: true, expected: 45 * time.Second},
+		{name: "zero disables caching", environment: "0", set: true, expected: 0},
+		{name: "negative falls back to default", environment: "-10", set: true, expected: 30 * time.Second},
+		{name: "unreadable falls back to default", environment: "forever", set: true, expected: 30 * time.Second},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			if testCase.set {
+				t.Setenv("AUTH_USER_CACHE_TTL_SECONDS", testCase.environment)
+			}
+
+			assert.Equal(t, testCase.expected, config.Load().Authentication.UserCacheTtl)
+		})
+	}
+}

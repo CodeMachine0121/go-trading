@@ -24,6 +24,7 @@ type UserService struct {
 	sessionLifetimes   vo.SessionLifetimesVo
 	activationPolicy   vo.AccountActivationPolicyVo
 	lockoutPolicy      vo.SignInLockoutPolicyVo
+	userIdentityMemory *UserIdentityMemory
 }
 
 func NewUserService(
@@ -36,6 +37,7 @@ func NewUserService(
 	sessionLifetimes vo.SessionLifetimesVo,
 	activationPolicy vo.AccountActivationPolicyVo,
 	lockoutPolicy vo.SignInLockoutPolicyVo,
+	userIdentityMemory *UserIdentityMemory,
 ) *UserService {
 	return &UserService{
 		userRepository:     userRepository,
@@ -47,6 +49,7 @@ func NewUserService(
 		sessionLifetimes:   sessionLifetimes,
 		activationPolicy:   activationPolicy,
 		lockoutPolicy:      lockoutPolicy,
+		userIdentityMemory: userIdentityMemory,
 	}
 }
 
@@ -369,9 +372,18 @@ func (userService *UserService) newSessionMaterial(
 func (userService *UserService) IdentifyUser(
 	executionContext context.Context, accessToken string,
 ) (dto.UserDto, error) {
-	user, identifyError := userService.identifiedUser(executionContext, accessToken)
+	if accessToken == "" {
+		return dto.UserDto{}, domains.ErrAuthenticationRequired
+	}
+
+	userID, identifyError := userService.accessTokenProxy.UserIdentifiedBy(accessToken)
 	if identifyError != nil {
 		return dto.UserDto{}, identifyError
+	}
+
+	user, findError := userService.identifiedUserByID(executionContext, userID)
+	if findError != nil {
+		return dto.UserDto{}, findError
 	}
 
 	return domains.NewAccountActivationDomain(user, userService.activationPolicy).ToUserDto(), nil
@@ -388,6 +400,10 @@ func (userService *UserService) IdentifyActivatedUser(
 func (userService *UserService) IdentifyActivatedWebUser(
 	executionContext context.Context, accessToken string,
 ) (dto.UserDto, error) {
+	if accessToken == "" {
+		return dto.UserDto{}, domains.ErrAuthenticationRequired
+	}
+
 	claims, claimsError := userService.accessTokenProxy.ClaimsOf(accessToken)
 	if claimsError != nil {
 		return dto.UserDto{}, claimsError
@@ -396,7 +412,7 @@ func (userService *UserService) IdentifyActivatedWebUser(
 		return dto.UserDto{}, domains.ErrAuthenticationRequired
 	}
 
-	return userService.activatedUser(executionContext, accessToken)
+	return userService.activatedUserByID(executionContext, claims.UserID)
 }
 
 // IdentifyActivatedAdministrator checks activation first, so a pending administrator gets the activation instruction rather than a refusal.
@@ -417,7 +433,22 @@ func (userService *UserService) IdentifyActivatedAdministrator(
 func (userService *UserService) activatedUser(
 	executionContext context.Context, accessToken string,
 ) (dto.UserDto, error) {
-	user, identifyError := userService.identifiedUser(executionContext, accessToken)
+	if accessToken == "" {
+		return dto.UserDto{}, domains.ErrAuthenticationRequired
+	}
+
+	userID, identifyError := userService.accessTokenProxy.UserIdentifiedBy(accessToken)
+	if identifyError != nil {
+		return dto.UserDto{}, identifyError
+	}
+
+	return userService.activatedUserByID(executionContext, userID)
+}
+
+func (userService *UserService) activatedUserByID(
+	executionContext context.Context, userID uint,
+) (dto.UserDto, error) {
+	user, identifyError := userService.identifiedUserByID(executionContext, userID)
 	if identifyError != nil {
 		return dto.UserDto{}, identifyError
 	}
@@ -430,20 +461,17 @@ func (userService *UserService) activatedUser(
 	return activation.ToUserDto(), nil
 }
 
-// identifiedUser reads the user from the store rather than the token, so deletion and activation take effect immediately.
-func (userService *UserService) identifiedUser(
-	executionContext context.Context, accessToken string,
+// identifiedUserByID reads the user through userIdentityMemory when enabled so activated lookups avoid repeating DB reads while pending and missing accounts are never cached.
+func (userService *UserService) identifiedUserByID(
+	executionContext context.Context, userID uint,
 ) (entities.User, error) {
-	if accessToken == "" {
-		return entities.User{}, domains.ErrAuthenticationRequired
-	}
-
-	userID, identifyError := userService.accessTokenProxy.UserIdentifiedBy(accessToken)
-	if identifyError != nil {
-		return entities.User{}, identifyError
-	}
-
-	user, findError := userService.userRepository.FindOne(executionContext, userID)
+	user, findError := userService.userIdentityMemory.RecallOrFetch(
+		executionContext,
+		userID,
+		func(fetchContext context.Context) (entities.User, error) {
+			return userService.userRepository.FindOne(fetchContext, userID)
+		},
+	)
 	if errors.Is(findError, domains.ErrUserNotFound) {
 		return entities.User{}, domains.ErrAuthenticationRequired
 	}
@@ -483,6 +511,11 @@ func (userService *UserService) ChangePassword(
 		return proveError
 	}
 
-	return userService.userRepository.ChangePasswordProof(
-		executionContext, userID, newPasswordProof)
+	if changeError := userService.userRepository.ChangePasswordProof(
+		executionContext, userID, newPasswordProof); changeError != nil {
+		return changeError
+	}
+	userService.userIdentityMemory.Forget(userID)
+
+	return nil
 }

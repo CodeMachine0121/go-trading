@@ -31,7 +31,7 @@ func administratorDoorFor(t *testing.T, storedUser entities.User) *gin.Engine {
 		userRepository, mocks.NewMockISessionRepository(mockController), mocks.NewMockIPasswordProofProxy(mockController),
 		accessTokenProxy, mocks.NewMockIRefreshTokenProxy(mockController), mocks.NewMockIClockProxy(mockController),
 		vo.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour}, gatekeeping,
-		vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour})))
+		vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil)))
 
 	engine := gin.New()
 	engine.GET("/screening", middleware.HandleAdministrator, func(ginContext *gin.Context) {
