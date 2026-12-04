@@ -347,6 +347,8 @@ type ApplicationConfig struct {
 	IndicatorScriptMemoryLimitBytes int64
 	// IndicatorScriptMaxConcurrentCompartments times the memory limit must leave room for the service.
 	IndicatorScriptMaxConcurrentCompartments int
+	// IndicatorScriptInteractiveReservedCompartments guarantees interactive calculations can run even when bots and background batches saturate their share.
+	IndicatorScriptInteractiveReservedCompartments int
 	// BacktestMaxCandleCount limits buckets per replay, separately from the single-query ceiling.
 	BacktestMaxCandleCount int
 	// BacktestTimeAllowance covers an on-demand replay someone waits on (trade journal comparison, assistant)
@@ -435,6 +437,8 @@ func loadAsWritten() ApplicationConfig {
 		// Six 512MB compartments fill 3GB of the production 4GB, leaving 1GB for the service.
 		IndicatorScriptMaxConcurrentCompartments: positiveIntWithDefault(
 			"INDICATOR_SCRIPT_MAX_CONCURRENT_COMPARTMENTS", 6),
+		IndicatorScriptInteractiveReservedCompartments: nonNegativeIntWithDefault(
+			"INDICATOR_SCRIPT_INTERACTIVE_RESERVED_COMPARTMENTS", 2),
 		BacktestMaxCandleCount: positiveIntWithDefault("BACKTEST_MAX_CANDLE_COUNT", 50000),
 		BacktestTimeAllowance: time.Duration(
 			positiveIntWithDefault("BACKTEST_TIME_ALLOWANCE_SECONDS", 90)) * time.Second,
@@ -800,6 +804,15 @@ func timeOfDayWithDefault(key string, defaultValue time.Duration) time.Duration 
 func positiveIntWithDefault(key string, defaultValue int) int {
 	value, parseError := strconv.Atoi(os.Getenv(key))
 	if parseError != nil || value <= 0 {
+		return defaultValue
+	}
+
+	return value
+}
+
+func nonNegativeIntWithDefault(key string, defaultValue int) int {
+	value, parseError := strconv.Atoi(os.Getenv(key))
+	if parseError != nil || value < 0 {
 		return defaultValue
 	}
 

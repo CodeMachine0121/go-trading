@@ -88,14 +88,19 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) run(
 	runCount int,
 	progress domaininterface.IReplayProgressSink,
 ) (compartmentOutcome, error) {
+	if executionContext.Err() != nil {
+		return compartmentOutcome{}, fmt.Errorf(
+			"%w: 算式已中止，因為發動它的請求已經結束", domains.ErrIndicatorScriptFailed)
+	}
+
 	isolation := indicatorScriptCompartment.isolation
 
 	if takeError := isolation.CompartmentSlots.take(
-		executionContext, isolation.ServesStrategyBotRounds); takeError != nil {
+		executionContext, isolation.Workload); takeError != nil {
 		return compartmentOutcome{}, takeError
 	}
 	// Deferred first so the slot is returned only after the child has been reaped on every path.
-	defer isolation.CompartmentSlots.release()
+	defer isolation.CompartmentSlots.release(isolation.Workload)
 
 	// One allowance bounds both the parent's wait and the child's processor time.
 	allowance := isolation.ExecutionTimeout*time.Duration(max(runCount, 1)) + compartmentGracePeriod

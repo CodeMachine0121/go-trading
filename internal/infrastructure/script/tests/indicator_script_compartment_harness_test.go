@@ -50,7 +50,7 @@ func isolationWith(executionTimeout time.Duration) script.IndicatorScriptIsolati
 		ExecutionTimeout:  executionTimeout,
 		MemoryLimitBytes:  memoryLimitBytes,
 		// Roomy enough that only the concurrency tests, which bring their own, ever wait.
-		CompartmentSlots: script.NewIndicatorScriptCompartmentSlots(16),
+		CompartmentSlots: script.NewIndicatorScriptCompartmentSlots(16, 0),
 	}
 }
 

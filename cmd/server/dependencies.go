@@ -384,11 +384,17 @@ func registerRoutes(
 		ExecutionTimeout: applicationConfig.IndicatorScriptTimeout,
 		MemoryLimitBytes: applicationConfig.IndicatorScriptMemoryLimitBytes,
 		CompartmentSlots: script.NewIndicatorScriptCompartmentSlots(
-			applicationConfig.IndicatorScriptMaxConcurrentCompartments),
+			applicationConfig.IndicatorScriptMaxConcurrentCompartments,
+			applicationConfig.IndicatorScriptInteractiveReservedCompartments,
+		),
+		Workload: script.InteractiveIndicatorScriptWorkload,
 	}
-	// Bot rounds share the slots but wait ahead of on-demand calculations.
+	// Background batch replays (backtests, screening, comparisons) cannot exhaust the interactive reserve.
+	backgroundBatchIndicatorScriptIsolation := indicatorScriptIsolation
+	backgroundBatchIndicatorScriptIsolation.Workload = script.BackgroundBatchIndicatorScriptWorkload
+	// Bot rounds share the non-interactive allowance and wait ahead of on-demand and background calculations.
 	strategyBotIndicatorScriptIsolation := indicatorScriptIsolation
-	strategyBotIndicatorScriptIsolation.ServesStrategyBotRounds = true
+	strategyBotIndicatorScriptIsolation.Workload = script.StrategyBotIndicatorScriptWorkload
 
 	indicatorCalculationService := service.NewIndicatorCalculationService(
 		kCandleRepository,
@@ -440,7 +446,7 @@ func registerRoutes(
 
 	backtestService := service.NewBacktestService(
 		kCandleRepository,
-		script.NewYaegiIndicatorScriptProxy(indicatorScriptIsolation),
+		script.NewYaegiIndicatorScriptProxy(backgroundBatchIndicatorScriptIsolation),
 		clock.NewSystemClockProxy(),
 		applicationConfig.BacktestMaxCandleCount,
 		applicationConfig.BacktestDefaultWarmupBarCount,
@@ -452,7 +458,7 @@ func registerRoutes(
 		persistence.NewContractPositionStatisticRepository(database),
 		contractTradingSymbolRepository,
 		persistence.NewContractMaintenanceMarginTierRepository(database),
-		script.NewYaegiContractIndicatorScriptProxy(indicatorScriptIsolation),
+		script.NewYaegiContractIndicatorScriptProxy(backgroundBatchIndicatorScriptIsolation),
 		contractOrderFlowService,
 		clock.NewSystemClockProxy(),
 		applicationConfig.BacktestMaxCandleCount,
