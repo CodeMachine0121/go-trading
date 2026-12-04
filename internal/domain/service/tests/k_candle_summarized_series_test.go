@@ -40,7 +40,8 @@ func newSummarizedContractSeriesUnderTest(t *testing.T) summarizedContractSeries
 	clockProxy.EXPECT().Now().Return(summarizedSeriesNow).AnyTimes()
 
 	return summarizedContractSeriesUnderTest{
-		service: service.NewKCandleContractService(kCandleRepository, summaryDayRepository, clockProxy,
+		service: service.NewKCandleContractService(kCandleRepository, summaryDayRepository,
+			mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy,
 			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), 1000),
 		kCandleRepository:    kCandleRepository,
 		summaryDayRepository: summaryDayRepository,

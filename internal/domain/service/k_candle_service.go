@@ -8,6 +8,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 type KCandleService struct {
@@ -49,6 +50,12 @@ func (kCandleService *KCandleService) SaveKCandle(
 	savedKCandle, saveError := kCandleService.kCandleRepository.Save(executionContext, kCandleDomain.ToEntity())
 	if saveError != nil {
 		return dto.KCandleDto{}, saveError
+	}
+
+	// Register the symbol as unwatched if not already known so hand-saved candles stay discoverable without scanning k_candles.
+	if registerError := kCandleService.tradingSymbolRepository.RegisterAll(
+		executionContext, []entities.TradingSymbol{{Symbol: savedKCandle.Symbol}}); registerError != nil {
+		return dto.KCandleDto{}, registerError
 	}
 
 	return savedKCandle.ToDto(), nil

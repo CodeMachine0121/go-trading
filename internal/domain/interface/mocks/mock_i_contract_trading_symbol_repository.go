@@ -87,6 +87,20 @@ func (mr *MockIContractTradingSymbolRepositoryMockRecorder) FindWatched(executio
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindWatched", reflect.TypeOf((*MockIContractTradingSymbolRepository)(nil).FindWatched), executionContext)
 }
 
+// RegisterAll mocks base method.
+func (m *MockIContractTradingSymbolRepository) RegisterAll(executionContext context.Context, contractTradingSymbols []entities.ContractTradingSymbol) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RegisterAll", executionContext, contractTradingSymbols)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RegisterAll indicates an expected call of RegisterAll.
+func (mr *MockIContractTradingSymbolRepositoryMockRecorder) RegisterAll(executionContext, contractTradingSymbols any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RegisterAll", reflect.TypeOf((*MockIContractTradingSymbolRepository)(nil).RegisterAll), executionContext, contractTradingSymbols)
+}
+
 // Save mocks base method.
 func (m *MockIContractTradingSymbolRepository) Save(executionContext context.Context, contractTradingSymbol entities.ContractTradingSymbol) error {
 	m.ctrl.T.Helper()

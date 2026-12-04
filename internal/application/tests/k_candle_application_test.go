@@ -63,6 +63,8 @@ func newApplicationUnderTest(t *testing.T) applicationUnderTest {
 	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(entities.TradingSymbol{Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+	tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).
+		Return(nil).AnyTimes()
 
 	kCandleService := service.NewKCandleService(
 		kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, clockProxy, cryptoOnlyCatalog(), queryMaxResults)

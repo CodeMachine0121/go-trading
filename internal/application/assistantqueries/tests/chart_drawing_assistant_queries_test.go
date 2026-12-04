@@ -48,7 +48,8 @@ func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistan
 		service.NewKCandleService(kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller),
 			tradingSymbolRepository, clockProxy, marketCatalog, queryMaxResults),
 		service.NewKCandleContractService(mocks.NewMockIKCandleContractRepository(controller),
-			mocks.NewMockIKCandleContractSummaryDayRepository(controller), clockProxy, marketCatalog, queryMaxResults),
+			mocks.NewMockIKCandleContractSummaryDayRepository(controller),
+			mocks.NewMockIContractTradingSymbolRepository(controller), clockProxy, marketCatalog, queryMaxResults),
 		assistantDrawingLimits))
 
 	return chartDrawingAssistantQueriesUnderTest{

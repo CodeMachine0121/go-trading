@@ -62,8 +62,9 @@ func storedContractCandle(openTime time.Time, closePrice string) entities.KCandl
 }
 
 type contractServiceUnderTest struct {
-	service    *service.KCandleContractService
-	repository *mocks.MockIKCandleContractRepository
+	service          *service.KCandleContractService
+	repository       *mocks.MockIKCandleContractRepository
+	symbolRepository *mocks.MockIContractTradingSymbolRepository
 }
 
 func newContractServiceUnderTest(t *testing.T) contractServiceUnderTest {
@@ -71,12 +72,17 @@ func newContractServiceUnderTest(t *testing.T) contractServiceUnderTest {
 
 	mockController := gomock.NewController(t)
 	repository := mocks.NewMockIKCandleContractRepository(mockController)
+	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(ingestionAt(9, 7, 30)).AnyTimes()
 
 	return contractServiceUnderTest{
 		// A closing market sits beside the round-the-clock one, so a contract series using the wrong calendar would lose closed hours.
-		service: service.NewKCandleContractService(repository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), clockProxy,
+		service: service.NewKCandleContractService(
+			repository,
+			mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
+			symbolRepository,
+			clockProxy,
 			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
 				vo.MarketCrypto: {},
 				vo.MarketTaiwanStock: {TradingSession: vo.TradingSessionVo{
@@ -85,14 +91,18 @@ func newContractServiceUnderTest(t *testing.T) contractServiceUnderTest {
 					Weekdays: []time.Weekday{time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday},
 				}},
 			}), contractQueryMaxResults),
-		repository: repository,
+		repository:       repository,
+		symbolRepository: symbolRepository,
 	}
 }
 
-func TestKCandleContractServiceStoresACandleWithoutConsultingTheWatchlist(t *testing.T) {
+func TestKCandleContractServiceStoresACandleAndAutoRegistersTheSymbol(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
 	underTest.repository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(storedContractCandle(ingestionAt(9, 0, 0), "110"), nil)
+	underTest.symbolRepository.EXPECT().
+		RegisterAll(gomock.Any(), []entities.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
+		Return(nil)
 
 	savedCandle, saveError := underTest.service.SaveKCandleContract(t.Context(), contractWriteDto())
 
@@ -101,6 +111,20 @@ func TestKCandleContractServiceStoresACandleWithoutConsultingTheWatchlist(t *tes
 	assert.True(t, decimal.RequireFromString("110").Equal(savedCandle.Close))
 	assert.True(t, decimal.RequireFromString("111").Equal(savedCandle.MarkClose))
 	assert.Equal(t, int64(7), savedCandle.TradeCount)
+}
+
+func TestKCandleContractServiceReportsAutoRegistrationFailureOnSave(t *testing.T) {
+	underTest := newContractServiceUnderTest(t)
+	registrationFailure := errors.New("registry unreachable")
+	underTest.repository.EXPECT().Save(gomock.Any(), gomock.Any()).
+		Return(storedContractCandle(ingestionAt(9, 0, 0), "110"), nil)
+	underTest.symbolRepository.EXPECT().
+		RegisterAll(gomock.Any(), []entities.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
+		Return(registrationFailure)
+
+	_, saveError := underTest.service.SaveKCandleContract(t.Context(), contractWriteDto())
+
+	assert.ErrorIs(t, saveError, registrationFailure)
 }
 
 func TestKCandleContractServiceRefusesACandleWithoutItsMarkPrice(t *testing.T) {

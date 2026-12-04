@@ -34,7 +34,7 @@ func NewContractTradingSymbolService(
 	}
 }
 
-// ListContractTradingSymbols returns registered contracts plus any holding candles without a registration, once each, ordered by name.
+// ListContractTradingSymbols returns registered contracts once each, ordered by name.
 func (contractTradingSymbolService *ContractTradingSymbolService) ListContractTradingSymbols(
 	executionContext context.Context,
 ) ([]dto.ContractTradingSymbolDto, error) {
@@ -44,21 +44,9 @@ func (contractTradingSymbolService *ContractTradingSymbolService) ListContractTr
 		return nil, findRegisteredError
 	}
 
-	symbolsHoldingCandles, findHeldError := contractTradingSymbolService.
-		kCandleContractRepository.FindDistinctSymbols(executionContext)
-	if findHeldError != nil {
-		return nil, findHeldError
-	}
-
-	// Candle-only contracts are added as unwatched and never displace a registration.
 	dtoBySymbol := make(map[string]dto.ContractTradingSymbolDto, len(registeredSymbols))
 	for _, registeredSymbol := range registeredSymbols {
 		dtoBySymbol[registeredSymbol.Symbol] = registeredSymbol.ToDto()
-	}
-	for _, heldSymbol := range symbolsHoldingCandles {
-		if _, alreadyKnown := dtoBySymbol[heldSymbol]; !alreadyKnown {
-			dtoBySymbol[heldSymbol] = dto.ContractTradingSymbolDto{Symbol: heldSymbol}
-		}
 	}
 
 	symbolNames := make([]string, 0, len(dtoBySymbol))
@@ -73,6 +61,54 @@ func (contractTradingSymbolService *ContractTradingSymbolService) ListContractTr
 	}
 
 	return contractTradingSymbolDtos, nil
+}
+
+// RegisterHeldContractTradingSymbols backfills any unregistered contracts that already hold candles as unwatched so list reads need not scan the candle table.
+func (contractTradingSymbolService *ContractTradingSymbolService) RegisterHeldContractTradingSymbols(
+	executionContext context.Context,
+) ([]string, error) {
+	registeredSymbols, findRegisteredError := contractTradingSymbolService.
+		contractTradingSymbolRepository.FindAll(executionContext)
+	if findRegisteredError != nil {
+		return nil, findRegisteredError
+	}
+
+	heldSymbols, findHeldError := contractTradingSymbolService.
+		kCandleContractRepository.FindDistinctSymbols(executionContext)
+	if findHeldError != nil {
+		return nil, findHeldError
+	}
+
+	alreadyRegistered := make(map[string]bool, len(registeredSymbols))
+	for _, registeredSymbol := range registeredSymbols {
+		alreadyRegistered[registeredSymbol.Symbol] = true
+	}
+
+	newcomers := make([]entities.ContractTradingSymbol, 0)
+	newcomerNames := make([]string, 0)
+	for _, heldSymbol := range heldSymbols {
+		if alreadyRegistered[heldSymbol] {
+			continue
+		}
+		alreadyRegistered[heldSymbol] = true
+		newcomers = append(newcomers, entities.ContractTradingSymbol{
+			Symbol:    heldSymbol,
+			IsWatched: false,
+		})
+		newcomerNames = append(newcomerNames, heldSymbol)
+	}
+
+	if len(newcomers) == 0 {
+		return newcomerNames, nil
+	}
+
+	if registerError := contractTradingSymbolService.contractTradingSymbolRepository.RegisterAll(
+		executionContext, newcomers); registerError != nil {
+		return nil, registerError
+	}
+
+	slices.Sort(newcomerNames)
+	return newcomerNames, nil
 }
 
 // AddToWatchlist verifies the contract with the venue before writing, so a typo never becomes a permanently failing entry; an unreachable venue changes nothing, and re-adding is idempotent.

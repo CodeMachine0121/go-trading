@@ -41,6 +41,13 @@ func (contractTradingSymbolApplication *ContractTradingSymbolApplication) ListCo
 		ListContractTradingSymbols(executionContext)
 }
 
+func (contractTradingSymbolApplication *ContractTradingSymbolApplication) RegisterHeldContractTradingSymbols(
+	executionContext context.Context,
+) ([]string, error) {
+	return contractTradingSymbolApplication.contractTradingSymbolService.
+		RegisterHeldContractTradingSymbols(executionContext)
+}
+
 // AddToWatchlist also catches the contract up at once, sequentially since the series share a venue allowance; position statistics can't wait because the venue forgets them after thirty days.
 // A failed catch-up does not fail the add, since the add itself succeeded and regular rounds will catch up.
 func (contractTradingSymbolApplication *ContractTradingSymbolApplication) AddToWatchlist(

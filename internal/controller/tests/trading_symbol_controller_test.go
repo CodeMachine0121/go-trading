@@ -37,10 +37,6 @@ func newTradingSymbolRouterUnderTest(t *testing.T) tradingSymbolRouterUnderTest 
 	symbolLookupProxy := mocks.NewMockISymbolLookupProxy(mockController)
 	marketDataProxy := mocks.NewMockIMarketDataProxy(mockController)
 
-	// Nothing is watched unless a test says so.
-	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).
-		Return([]entities.TradingSymbol{}, nil).AnyTimes()
-
 	tradingSymbolController := controller.NewTradingSymbolController(
 		application.NewTradingSymbolApplication(
 			service.NewTradingSymbolService(
@@ -75,11 +71,10 @@ func (fixture tradingSymbolRouterUnderTest) get() *httptest.ResponseRecorder {
 }
 
 func TestListTradingSymbolsResponses(t *testing.T) {
-	t.Run("returns the registered markets together with the ones holding candles", func(t *testing.T) {
+	t.Run("returns the registered markets sorted by name", func(t *testing.T) {
 		fixture := newTradingSymbolRouterUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
-			FindAll(gomock.Any()).Return([]entities.TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil)
-		fixture.kCandleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return([]string{"XRPUSDT"}, nil)
+			FindAll(gomock.Any()).Return([]entities.TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}, {Symbol: "XRPUSDT"}}, nil)
 
 		recorder := fixture.get()
 
@@ -92,7 +87,6 @@ func TestListTradingSymbolsResponses(t *testing.T) {
 	t.Run("returns an empty list when the system knows of no market at all", func(t *testing.T) {
 		fixture := newTradingSymbolRouterUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]entities.TradingSymbol{}, nil)
-		fixture.kCandleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return([]string{}, nil)
 
 		recorder := fixture.get()
 
@@ -118,8 +112,6 @@ func TestTheRequestsOwnContextReachesStorage(t *testing.T) {
 			assert.ErrorIs(t, executionContext.Err(), context.Canceled)
 			return []entities.TradingSymbol{}, nil
 		})
-	fixture.kCandleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).
-		Return([]string{}, nil).AnyTimes()
 
 	callerWentAway, abandonTheRequest := context.WithCancel(t.Context())
 	abandonTheRequest()

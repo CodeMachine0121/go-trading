@@ -58,8 +58,9 @@ func writeDtoAt(openTime time.Time, closePrice string) dto.KCandleWriteDto {
 }
 
 type serviceUnderTest struct {
-	kCandleService    *service.KCandleService
-	kCandleRepository *mocks.MockIKCandleRepository
+	kCandleService          *service.KCandleService
+	kCandleRepository       *mocks.MockIKCandleRepository
+	tradingSymbolRepository *mocks.MockITradingSymbolRepository
 }
 
 func newServiceUnderTest(t *testing.T) serviceUnderTest {
@@ -75,7 +76,8 @@ func newServiceUnderTest(t *testing.T) serviceUnderTest {
 	return serviceUnderTest{
 		kCandleService: service.NewKCandleService(
 			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, clockProxy, marketCatalog(), queryMaxResults),
-		kCandleRepository: kCandleRepository,
+		kCandleRepository:       kCandleRepository,
+		tradingSymbolRepository: tradingSymbolRepository,
 	}
 }
 
@@ -343,11 +345,14 @@ func TestGetKCandleSeries(t *testing.T) {
 }
 
 func TestSaveKCandle(t *testing.T) {
-	t.Run("stores the candle and returns what was stored", func(t *testing.T) {
+	t.Run("stores the candle, auto-registers the symbol as unwatched, and returns what was stored", func(t *testing.T) {
 		fixture := newServiceUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			Save(gomock.Any(), gomock.Any()).
 			Return(kCandleAt(at(9, 0), "120"), nil)
+		fixture.tradingSymbolRepository.EXPECT().
+			RegisterAll(gomock.Any(), []entities.TradingSymbol{{Symbol: "BTCUSDT"}}).
+			Return(nil)
 
 		kCandleDto, err := fixture.kCandleService.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
 
@@ -355,6 +360,21 @@ func TestSaveKCandle(t *testing.T) {
 		assert.Equal(t, "BTCUSDT", kCandleDto.Symbol)
 		assert.Equal(t, at(9, 0), kCandleDto.OpenTime)
 		assert.True(t, decimal.RequireFromString("120").Equal(kCandleDto.Close))
+	})
+
+	t.Run("reports a failure auto-registering the symbol", func(t *testing.T) {
+		fixture := newServiceUnderTest(t)
+		storageFailure := errors.New("registry unreachable")
+		fixture.kCandleRepository.EXPECT().
+			Save(gomock.Any(), gomock.Any()).
+			Return(kCandleAt(at(9, 0), "120"), nil)
+		fixture.tradingSymbolRepository.EXPECT().
+			RegisterAll(gomock.Any(), []entities.TradingSymbol{{Symbol: "BTCUSDT"}}).
+			Return(storageFailure)
+
+		_, err := fixture.kCandleService.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
+
+		assert.ErrorIs(t, err, storageFailure)
 	})
 
 	t.Run("never reaches storage when the candle breaks a rule", func(t *testing.T) {

@@ -58,6 +58,8 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 	// 這份測試的每一檔都全天候交易，所以每一分鐘都算數。
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(entities.TradingSymbol{Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+	tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).
+		Return(nil).AnyTimes()
 
 	kCandleController := controller.NewKCandleController(application.NewKCandleApplication(
 		service.NewKCandleService(

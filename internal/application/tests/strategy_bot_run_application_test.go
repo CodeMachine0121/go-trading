@@ -285,7 +285,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 			service.NewKCandleService(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, clockProxy, marketCatalog, queryMaxResults),
 			service.NewKCandleContractService(
-				kCandleContractRepository, kCandleContractSummaryDayRepository, clockProxy, marketCatalog, queryMaxResults),
+				kCandleContractRepository, kCandleContractSummaryDayRepository, contractTradingSymbolRepository, clockProxy, marketCatalog, queryMaxResults),
 			service.NewTradeJournalLinkService(
 				opaqueIdentifierProxy, nil, nil, "https://app.example.com"),
 			clockProxy,

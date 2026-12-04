@@ -8,13 +8,15 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 type KCandleContractService struct {
-	kCandleContractRepository domaininterface.IKCandleContractRepository
-	summarizedSeriesReader    kCandleContractSummarizedSeriesReader
-	clockProxy                domaininterface.IClockProxy
+	kCandleContractRepository       domaininterface.IKCandleContractRepository
+	summarizedSeriesReader          kCandleContractSummarizedSeriesReader
+	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
+	clockProxy                      domaininterface.IClockProxy
 	// roundTheClockMarket sizes merged series with the same bucket arithmetic as spot, since contracts never close.
 	roundTheClockMarket domains.MarketDomain
 	queryMaxResults     int
@@ -23,6 +25,7 @@ type KCandleContractService struct {
 func NewKCandleContractService(
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
 	kCandleContractSummaryDayRepository domaininterface.IKCandleContractSummaryDayRepository,
+	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain domains.MarketCatalogDomain,
 	queryMaxResults int,
@@ -31,9 +34,10 @@ func NewKCandleContractService(
 		kCandleContractRepository: kCandleContractRepository,
 		summarizedSeriesReader: newKCandleContractSummarizedSeriesReader(
 			kCandleContractRepository, kCandleContractSummaryDayRepository),
-		clockProxy:          clockProxy,
-		roundTheClockMarket: marketCatalogDomain.MarketOf(string(vo.MarketCrypto)),
-		queryMaxResults:     queryMaxResults,
+		contractTradingSymbolRepository: contractTradingSymbolRepository,
+		clockProxy:                      clockProxy,
+		roundTheClockMarket:             marketCatalogDomain.MarketOf(string(vo.MarketCrypto)),
+		queryMaxResults:                 queryMaxResults,
 	}
 }
 
@@ -72,6 +76,12 @@ func (kCandleContractService *KCandleContractService) SaveKCandleContract(
 		executionContext, contractDomain.ToEntity())
 	if saveError != nil {
 		return dto.KCandleContractDto{}, saveError
+	}
+
+	// Register the contract as unwatched if not already known so hand-saved candles stay discoverable without scanning k_candle_contracts.
+	if registerError := kCandleContractService.contractTradingSymbolRepository.RegisterAll(
+		executionContext, []entities.ContractTradingSymbol{{Symbol: savedCandle.Symbol}}); registerError != nil {
+		return dto.KCandleContractDto{}, registerError
 	}
 
 	return savedCandle.ToDto(), nil

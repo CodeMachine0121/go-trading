@@ -51,7 +51,8 @@ func newChartDrawingApplicationUnderTest(t *testing.T) chartDrawingApplicationUn
 		service.NewKCandleService(fixture.kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController),
 			tradingSymbolRepository, clockProxy, marketCatalog, 1000),
 		service.NewKCandleContractService(fixture.kCandleContractRepository,
-			mocks.NewMockIKCandleContractSummaryDayRepository(mockController), clockProxy, marketCatalog, 1000),
+			mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
+			mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000),
 		vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20},
 	))
 
@@ -432,7 +433,8 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 			mocks.NewMockIChartDrawingBoardRepository(mockController),
 			service.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, clockProxy, marketCatalog, 1000),
 			service.NewKCandleContractService(mocks.NewMockIKCandleContractRepository(mockController),
-				mocks.NewMockIKCandleContractSummaryDayRepository(mockController), clockProxy, marketCatalog, 1000),
+				mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
+				mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000),
 			vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}))
 		saturday := time.Date(2026, 10, 17, 0, 0, 0, 0, time.UTC)
 

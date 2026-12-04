@@ -42,15 +42,14 @@ func newContractSymbolUnderTest(t *testing.T) contractSymbolUnderTest {
 	}
 }
 
-func TestContractTradingSymbolServiceListsRegisteredAndHeldTogetherOnce(t *testing.T) {
+func TestContractTradingSymbolServiceListsRegisteredSymbolsSortedByName(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
 		[]entities.ContractTradingSymbol{
-			{Symbol: "BTCUSDT", IsWatched: true},
 			{Symbol: "ETHUSDT", IsWatched: false},
+			{Symbol: "BTCUSDT", IsWatched: true},
+			{Symbol: "1000PEPEUSDT", IsWatched: false},
 		}, nil)
-	underTest.candleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return(
-		[]string{"BTCUSDT", "1000PEPEUSDT"}, nil)
 
 	contractSymbols, listError := underTest.service.ListContractTradingSymbols(t.Context())
 
@@ -58,7 +57,6 @@ func TestContractTradingSymbolServiceListsRegisteredAndHeldTogetherOnce(t *testi
 	require.Len(t, contractSymbols, 3)
 	assert.Equal(t, "1000PEPEUSDT", contractSymbols[0].Symbol)
 	assert.False(t, contractSymbols[0].IsWatched)
-	// Known only from held candles, never registered, so it has no trading specification.
 	assert.Nil(t, contractSymbols[0].TradingSpecification)
 	assert.Equal(t, "BTCUSDT", contractSymbols[1].Symbol)
 	assert.True(t, contractSymbols[1].IsWatched)
@@ -152,16 +150,47 @@ func TestContractTradingSymbolServicePassesStorageFailuresOn(t *testing.T) {
 	assert.ErrorIs(t, removeError, sourceUnreachable)
 }
 
-func TestContractTradingSymbolServicePassesACandleStorageFailureOn(t *testing.T) {
-	underTest := newContractSymbolUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
-		[]entities.ContractTradingSymbol{}, nil)
-	underTest.candleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).
-		Return(nil, sourceUnreachable)
+func TestContractTradingSymbolServiceBackfillsHeldSymbolsIdempotently(t *testing.T) {
+	t.Run("registers unregistered contracts holding candles as unwatched", func(t *testing.T) {
+		underTest := newContractSymbolUnderTest(t)
+		underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
+			[]entities.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
+		underTest.candleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return(
+			[]string{"BTCUSDT", "ETHUSDT", "1000PEPEUSDT"}, nil)
+		underTest.symbolRepository.EXPECT().RegisterAll(gomock.Any(), []entities.ContractTradingSymbol{
+			{Symbol: "ETHUSDT", IsWatched: false},
+			{Symbol: "1000PEPEUSDT", IsWatched: false},
+		}).Return(nil)
 
-	_, listError := underTest.service.ListContractTradingSymbols(t.Context())
+		registered, err := underTest.service.RegisterHeldContractTradingSymbols(t.Context())
 
-	assert.ErrorIs(t, listError, sourceUnreachable)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"1000PEPEUSDT", "ETHUSDT"}, registered)
+	})
+
+	t.Run("does nothing when every held contract is already registered", func(t *testing.T) {
+		underTest := newContractSymbolUnderTest(t)
+		underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
+			[]entities.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
+		underTest.candleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return(
+			[]string{"BTCUSDT"}, nil)
+		underTest.symbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).Times(0)
+
+		registered, err := underTest.service.RegisterHeldContractTradingSymbols(t.Context())
+
+		require.NoError(t, err)
+		assert.Empty(t, registered)
+	})
+
+	t.Run("propagates storage failures", func(t *testing.T) {
+		underTest := newContractSymbolUnderTest(t)
+		underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return([]entities.ContractTradingSymbol{}, nil)
+		underTest.candleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return(nil, sourceUnreachable)
+
+		_, err := underTest.service.RegisterHeldContractTradingSymbols(t.Context())
+
+		assert.ErrorIs(t, err, sourceUnreachable)
+	})
 }
 
 var specificationConfirmedAt = time.Date(2026, 9, 23, 0, 0, 0, 0, time.UTC)
@@ -327,7 +356,6 @@ func TestContractTradingSymbolServiceListsEachContractWithItsSpecification(t *te
 			SpecificationUpdatedAt: &specificationConfirmedAt},
 		{Symbol: "ETHUSDT", IsWatched: true},
 	}, nil)
-	underTest.candleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return([]string{}, nil)
 
 	listed, listError := underTest.service.ListContractTradingSymbols(t.Context())
 

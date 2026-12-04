@@ -240,6 +240,7 @@ func registerRoutes(
 	kCandleContractService := service.NewKCandleContractService(
 		contractKCandleRepository,
 		contractKCandleSummaryDayRepository,
+		contractTradingSymbolRepository,
 		clock.NewSystemClockProxy(),
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
