@@ -138,3 +138,19 @@ flowchart TD
   - 把 `ListTradingSymbols` 從 `KCandleService` 搬走會動到上一個切片剛加的測試。
     這是升格的必然代價，換到的是「交易標的的用例住在交易標的的家」。
 - **Open decisions:** 無。
+
+---
+
+## 9. Amendment (2026-12-04) — 消除清單查詢對百萬級 K 線表的 `SELECT DISTINCT` 全索引掃描與重複 `FindWatched`
+
+- **動機：** `GET /trading-symbols` 原本每次查詢同時執行三次資料庫讀取：`TradingSymbolRepository.FindAll`、`KCandleRepository.FindDistinctSymbols`（對百萬列 `k_candles` 執行 `SELECT DISTINCT symbol` 全索引掃描）與 `TradingSymbolRepository.FindWatched`（對 `trading_symbols` 重複查一次）；`GET /contract-trading-symbols` 亦在 `ContractTradingSymbolRepository.FindAll` 外對百萬列 `k_candle_contracts` 執行 `SELECT DISTINCT symbol`。
+- **設計（零原生 SQL、維持對外 API 契約不變）：**
+  1. **清單改只讀登錄表（單次查詢）：**
+     - `TradingSymbolService.ListTradingSymbols` 只呼叫 `tradingSymbolRepository.FindAll`，不再呼叫 `kCandleRepository.FindDistinctSymbols`，亦不再重複呼叫 `tradingSymbolRepository.FindWatched`——改由已讀出的 `registeredSymbols` 在記憶體篩選 `IsWatched == true`，並以 `(RegisteredAt ASC, Symbol ASC)` 排序後餵給 `domains.NewLiveFollowRosterDomain`（與 `FindWatched` 排序規則完全一致）。
+     - `ContractTradingSymbolService.ListContractTradingSymbols` 只呼叫 `contractTradingSymbolRepository.FindAll`，不再呼叫 `kCandleContractRepository.FindDistinctSymbols`。
+  2. **手動寫入 K 線自動登錄（保持手動建立標的仍可被查到）：**
+     - `KCandleService.SaveKCandle` 寫入成功後呼叫 `tradingSymbolRepository.RegisterAll(ctx, []entities.TradingSymbol{{Symbol: savedKCandle.Symbol}})`（`OnConflict DoNothing`，不覆蓋既有追蹤狀態或市場資訊，新標的以未追蹤登錄）。
+     - `IContractTradingSymbolRepository` 與 `ContractTradingSymbolRepository` 新增 `RegisterAll`（比照 `ITradingSymbolRepository.RegisterAll`，`OnConflict DoNothing`）；`KCandleContractService` 注入 `IContractTradingSymbolRepository`，於 `SaveKCandleContract` 寫入成功後自動登錄該合約標的。
+  3. **升級相容回填（`cmd/migrate` 一次性補齊）：**
+     - `TradingSymbolService` 新增 `RegisterHeldTradingSymbols`、`ContractTradingSymbolService` 新增 `RegisterHeldContractTradingSymbols`（經由對應 Application 暴露），於 `cmd/migrate/main.go` 接在 `RegisterDefaultTradingSymbols` 後執行一次，將舊資料庫中尚未登錄但已握有 K 線的標的以 `IsWatched: false` 補寫進登錄表。
+     - `FindDistinctSymbols` 保留於兩個 K 線 repository 僅供 `cmd/migrate` 一次性回填，不再於熱路徑 HTTP 查詢呼叫。

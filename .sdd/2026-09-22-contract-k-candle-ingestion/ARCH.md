@@ -70,7 +70,7 @@
 | `IContractMarketDataProxy` | Interface | **一次呼叫拿回合成好的合約 K 線。** `FetchKCandles(ctx, window) ([]ContractMarketKCandleVo, error)`——與 `IMarketDataProxy` 同形狀（一方法、兩參數） | — | US-01 全部 |
 | `BinanceContractMarketDataProxy` | Proxy | 上面那個介面的實作，**所有複雜度的所在地**：問價量、問標記價格、依起始時間對齊、丟掉標記那份附帶的佔位零、依合約自己的 `RequestPacer` 節流 | `RequestPacer` | US-01 #1 #3 #4 |
 | `IContractSymbolLookupProxy` | Interface | 合約代號存不存在。`LookUpSymbol(ctx, symbol) (SymbolListingVo, error)`——**不收 `market` 參數**，它只服務一個市場，比既有那支更窄 | — | US-03 #4 |
-| `BinanceContractSymbolLookupProxy` | Proxy | 實作。合約目錄**不接受只問一個代號**，所以整份取回後逐一比對；不靠「被拒絕」判斷查無此代號 | `RequestPacer` | US-03 #4 #5 |
+| `BinanceContractSymbolLookupProxy` | Proxy | 實作。合約目錄**不接受只問一個代號**，所以整份取回後建立索引快取比對；不靠「被拒絕」判斷查無此代號（含記憶體 TTL 快取與 `singleflight` 去重，詳見 §9） | `RequestPacer`、`IClockProxy` | US-03 #4 #5 |
 | `KCandleContractDomain` | Domain Model | 一根合約 K 線的不變量。**「必須帶標記價格」「必須帶成交筆數」與既有 K 線規則並列成同一組**；標記高不得低於標記低、與最新價**各自成立不比大小**；成交筆數零合法、負數不合法 | — | US-01 #2、US-06 全部 |
 | `ContractWatchlistEntryDomain` | Domain Model | 一次加入合約追蹤名單這件事：代號正規化、與既有那一筆的關係（重複加不算失敗） | — | US-03 |
 | `ContractKCandleIngestionService` | Service | 合約 K 線的定時輪、回補、歷史同步。**重用 `KCandleIngestionDomain` 的每一個決策**；**不推定休市**（永續全天候，所以完全不需要 `KCandleIngestionMarketClosureLedger`） | `IContractMarketDataProxy`、`IKCandleContractRepository`、`IContractTradingSymbolRepository`、`IKCandleContractHistorySyncRunRepository`、`IClockProxy`、`KCandleIngestionDomain` | US-01、US-05 |
@@ -275,4 +275,17 @@ flowchart TD
 - **兩份資料同時問還是先後問。** 同時省時間，先後省額度（價量先失敗就不必問標記價格）。兩者都滿足 PRD，由實作衡量；**無論哪一種，都不得洩漏到 `IContractMarketDataProxy` 的介面上**。
 - **失敗紀錄與跳過紀錄的粒度**：只記一句，或記下是哪一根、缺的是哪一份資料。PRD 的 US-01 #2 要求「說明缺的是標記價格」，所以至少要分得出「缺標記價格」與「其他規則不合」。
 - **每一輪取回幾根**（現貨是 25）、**同一輪內多個標的同時還是逐一**（現貨是同時）。沿用現貨的做法是安全的預設，但合約請求數翻倍，同時併發的標的數可能要保守一些。
-- **合約代號目錄是否留一份在手邊**，以及若要留，多久失效。
+- **合約代號目錄是否留一份在手邊**，以及若要留，多久失效（已於 §9 定案）。
+
+---
+
+## 9. Amendment (2026-12-04) — 合約目錄快取與消除清單 `SELECT DISTINCT` 掃描
+
+1. **`BinanceContractSymbolLookupProxy` 記憶體 TTL 快取＋`singleflight`：**
+   - 幣安期貨 `exchangeInfo`（約 1 MB）與 `fundingInfo` 皆回傳全場館資料；原先每次 `LookUpSymbol` 與 `FetchTradingSpecifications` 都重抓整份，50 檔選股會重複下載逾 50 次。
+   - 新增記憶體 TTL 快取（`CONTRACT_SYMBOL_CATALOGUE_CACHE_TTL_SECONDS`，預設 300 秒 / 5 分鐘，設 ≤0 時停用），由 `sync.RWMutex` 保護、`IClockProxy` 控時，並對 `exchangeInfo` 建立 `map[string]binanceContractListing` 提供 O(1) 查詢（同時保留原始切片順序供 `FetchTradingSpecifications`）。
+   - 併發未命中由 `singleflight` 去重（`DoChan` 搭配解耦 context，避免先取消的呼叫端中斷同行者；各呼叫端仍即時回應自身 `executionContext.Done()`）；錯誤回答（HTTP 429/5xx、解碼失敗、連線失敗）**永不快取**。
+   - `cmd/server/dependencies.go` 只建一份 `BinanceContractSymbolLookupProxy`，由 `ContractTradingSymbolService` 與 `SymbolScreeningMarketDataService` 共用。
+2. **`GET /contract-trading-symbols` 改只讀登錄表：**
+   - `ContractTradingSymbolService.ListContractTradingSymbols` 改只呼叫 `contractTradingSymbolRepository.FindAll`，移除對百萬列 `k_candle_contracts` 的 `FindDistinctSymbols` 全索引掃描。
+   - `IContractTradingSymbolRepository`／`ContractTradingSymbolRepository` 新增 `RegisterAll`（`OnConflict DoNothing`）；`KCandleContractService.SaveKCandleContract` 寫入成功後自動登錄該合約標的（`IsWatched: false`）；`cmd/migrate` 透過 `RegisterHeldContractTradingSymbols` 一次性回填既有未登錄合約標的。

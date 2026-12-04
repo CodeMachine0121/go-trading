@@ -101,3 +101,23 @@ flowchart TD
 | US-04 機器人一輪等不到空位 | 忙碌錯誤不包 `ErrIndicatorScriptFailed` → `StrategyBotRoundFailureDomain` 跳過 |
 | US-05 用完處理器時間被收掉 | header `ProcessorTimeLimit` + 子行程 `RLIMIT_CPU` |
 | US-05 額度隨重演根數放大 | `ProcessorTimeLimit` 與外層時限同一公式（乘上根數） |
+| US-06 背景批次／機器人不餓死互動計算、彈性借用、已取消請求即刻中止 | `IndicatorScriptWorkload`、`IndicatorScriptCompartmentSlots`（`reservedInteractive` / `nonInteractiveCap` 三佇列排程）、`indicatorScriptCompartment.run` 入口 `executionContext.Err()` 檢查 |
+
+---
+
+## 8. Amendment (2026-12-04) — 互動保留名額與三類負載隔離（防飢餓）
+
+- **動機：** 回測輪次（2 worker）、選股輪次與策略機器人皆屬長耗時背景／排程負載，原先與互動式指標計算共用同一條無上限的 6 槽池，造成前端看圖與 MCP 互動請求在背景批次運作期間長時間阻塞。
+- **設計：**
+  - 新增 `internal/infrastructure/script/indicator_script_workload.go`：具名列舉 `IndicatorScriptWorkload`（`InteractiveIndicatorScriptWorkload`、`StrategyBotIndicatorScriptWorkload`、`BackgroundBatchIndicatorScriptWorkload`；零值視為互動）。
+  - `IndicatorScriptIsolation` 以 `Workload IndicatorScriptWorkload` 取代原先的 `ServesStrategyBotRounds bool`。
+  - `NewIndicatorScriptCompartmentSlots(capacity, reservedInteractiveSlots int)`：維持總量上限 `capacity`（預設 6，不超過記憶體外牆），並將 `reservedInteractive` 夾限於 `[0, capacity-1]`（預設 2，由 `INDICATOR_SCRIPT_INTERACTIVE_RESERVED_COMPARTMENTS` 設定，允許設 `0` 關閉保留）；`nonInteractiveCap = capacity - reservedInteractive`（預設 4）。
+  - 內部追蹤 `activeInteractive`、`activeNonInteractive` 與三條 FIFO 佇列（`interactiveWaiters`、`strategyBotWaiters`、`backgroundWaiters`）：
+    - **不變量：** `activeInteractive + activeNonInteractive <= capacity` 且 `activeNonInteractive <= nonInteractiveCap`。
+    - **快速取得 (`take`)：** 互動負載只要 `total < capacity` 即可立即取得（空閒時可彈性用到滿槽）；機器人與背景批次須同時滿足 `total < capacity && activeNonInteractive < nonInteractiveCap`。
+    - **釋放交接 (`release(workload)`)：** 扣減對應計數後，若 `activeInteractive < reservedInteractive && len(interactiveWaiters) > 0` 優先補足互動保留額度；否則若 `activeNonInteractive < nonInteractiveCap`，依「機器人 → 互動 → 背景批次」喚醒；若 `activeNonInteractive >= nonInteractiveCap`，僅喚醒互動等待者或留空給後續互動請求。
+    - **取消安全：** `indicatorScriptCompartment.run` 開頭先檢查 `executionContext.Err() != nil`，已取消請求不佔槽也不 fork 子行程，直接回傳「算式已中止，因為發動它的請求已經結束」；排隊中取消則移出佇列或將同瞬間獲配之名額以 `release(workload)` 轉交。
+  - `cmd/server/dependencies.go` 共用同一份 `IndicatorScriptCompartmentSlots`，分組注入：
+    - 互動 (`InteractiveIndicatorScriptWorkload`)：`indicatorCalculationService`、`contractIndicatorCalculationService`（前端圖表、MCP 指標、助手查詢）。
+    - 背景批次 (`BackgroundBatchIndicatorScriptWorkload`)：`backtestService`、`contractBacktestService`（回測、選股、實單對照）。
+    - 策略機器人 (`StrategyBotIndicatorScriptWorkload`)：機器人專用指標服務。
