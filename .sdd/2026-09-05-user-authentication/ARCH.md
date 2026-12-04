@@ -125,7 +125,7 @@
 | :--- | :--- |
 | `persistence.UserRepository` | GORM 實作。**把電子郵件唯一索引的違反翻成 `ErrEmailAlreadyRegistered`**，其餘約束仍是儲存失敗 |
 | `security.BcryptPasswordProofProxy` | bcrypt 實作。摻隨機料由 bcrypt 自己負責；誘餌證明在建構時算一次並記住 |
-| `security.JwtAccessTokenProxy` | HMAC-SHA256 簽章的憑證實作。**沒有鑰匙時一份都簽不出來**，回 `ErrAccessTokenUnavailable`，而不是簽出一份誰都能偽造的 |
+| `security.JwtAccessTokenProxy` / `security.CachingAccessTokenProxy` | HMAC-SHA256 簽章的憑證實作（沒有鑰匙時一份都簽不出來，回 `ErrAccessTokenUnavailable`）；外層於組裝根包一層 `CachingAccessTokenProxy`（以 `SHA-256(token)` 為鍵、短 TTL、容量上限 10,000、不快取無效／過期憑證、每次讀取皆驗證 `now < ExpiresAt`），與節流、外掛授權共用單一實例，消除同請求重複驗簽（2–3×） |
 
 ### 3.8 Controller
 
@@ -259,6 +259,9 @@ sequenceDiagram
     那是另一個量級的複雜度。以這個系統的處境（單人、非公開），差不多就夠。
   - **`security` 是新的 infrastructure 資料夾。** 它與既有五個並列（persistence、
     marketdata、assistant、script、clock），理由是它封裝的是第六種外部能力：密碼學實作。
+- **2026-12-04 效能強化（見 `.sdd/2026-12-04-backend-pool-auth-ratelimit-hardening/ARCH.md`）：**
+  - `IdentifyActivatedWebUser` 改為單次 `ClaimsOf` 取得 `claims.UserID` 後直接查詢，不再重複呼叫 `UserIdentifiedBy`。
+  - `identifiedUserByID` 與 `ConnectorAuthorizationService.IntrospectAccessToken` 共用 `UserIdentityMemory`（預設 30 秒 TTL、可經 `AUTH_USER_CACHE_TTL_SECONDS` 調整或設 0 停用、容量上限 10,000、具型別化 in-flight 合併去重），僅快取已開通使用者的非機密身分欄位（`ID`、`Email`、`IsEnabled`、`IsAdmin`），絕不快取 `PasswordProof`、鎖定欄位、待開通狀態或查無使用者；`SignIn`、登入鎖定重試、`RenewSession`、`ChangePassword` 一律直查資料庫，`ChangePassword` 成功後並主動清除該使用者快取。
 - **Open decisions（留給實作）:**
   - bcrypt 的強度參數：以「一次登入不超過一秒」為界挑一個常數，寫在 proxy 內並註明理由。
   - 電子郵件的格式檢查用標準函式庫的解析器，不自己寫正規表達式。

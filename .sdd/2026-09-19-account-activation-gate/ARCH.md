@@ -235,7 +235,7 @@ type AccountActivationConfig struct {
 | US-03 不會被誤認成「密碼不正確」 | 門在 handler 之前就中止，`ChangePassword` 根本沒被呼叫 |
 | US-03 與「請先登入」是兩句話 | 門的兩個分支：403 帶開通指示／401 帶 `ErrAuthenticationRequired` |
 | US-03 呼叫端分辨得出來 | 兩個不同的狀態碼（403／401），不必讀說明文字 |
-| US-04 放行後不必重登 | `identifiedUser` 每次都重讀 entity；開通狀態不寫進登入憑證 |
+| US-04 放行後不必重登 | `identifiedUserByID` 共用 `UserIdentityMemory`（預設 30 秒 TTL）時**刻意不快取待開通（`IsEnabled == false`）與不存在的使用者**，因此管理員於資料庫放行後，下一發請求立即生效不必重登；停權或刪除則於短 TTL（預設 30 秒，可設 `AUTH_USER_CACHE_TTL_SECONDS=0` 停用）內生效；開通狀態仍不寫進登入憑證 |
 | US-04 放行後不再附指示 | `AccountActivationDomain.ToUserDto()` 在已開通時回 `nil` 指示 |
 | US-05 放行不了自己或別人 | repository **沒有**任何寫入開通狀態的方法，也沒有任何路由 |
 
