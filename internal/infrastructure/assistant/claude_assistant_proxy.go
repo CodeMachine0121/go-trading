@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -78,13 +79,16 @@ type ClaudeAssistantProxy struct {
 	requestTimeout time.Duration
 }
 
-// NewClaudeAssistantProxy uses the SDK's default endpoint when the base address is empty.
+// NewClaudeAssistantProxy uses the SDK's default endpoint when the base address is empty and its default HTTP client when httpClient is nil.
 func NewClaudeAssistantProxy(
-	apiKey string, model string, effort string, baseUrl string, requestTimeout time.Duration,
+	apiKey string, model string, effort string, baseUrl string, requestTimeout time.Duration, httpClient *http.Client,
 ) *ClaudeAssistantProxy {
 	clientOptions := []option.RequestOption{option.WithAPIKey(apiKey)}
 	if baseUrl != "" {
 		clientOptions = append(clientOptions, option.WithBaseURL(baseUrl))
+	}
+	if httpClient != nil {
+		clientOptions = append(clientOptions, option.WithHTTPClient(httpClient))
 	}
 
 	return &ClaudeAssistantProxy{

@@ -30,7 +30,7 @@ func NewBinanceSymbolLookupProxy(
 ) *BinanceSymbolLookupProxy {
 	return &BinanceSymbolLookupProxy{
 		baseUrl:    baseUrl,
-		httpClient: &http.Client{Timeout: requestTimeout},
+		httpClient: newHttpClient(requestTimeout),
 		pacer:      pacer,
 	}
 }

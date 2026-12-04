@@ -587,13 +587,14 @@ func registerRoutes(
 	engine.POST("/oauth/introspection", connectorAuthorizationController.IntrospectAccessToken)
 
 	secretSealProxy := security.NewAesSecretSealProxy(applicationConfig.Secrets.SealKey)
+	outboundTransport := newOutboundHttpTransport()
 
 	telegramDeliveryService := service.NewTelegramDeliveryService(
 		persistence.NewTelegramDeliveryRepository(database),
 		secretSealProxy,
 		messaging.NewTelegramMessageDeliveryProxy(
 			applicationConfig.Telegram.ApiBaseUrl,
-			&http.Client{Timeout: applicationConfig.Telegram.RequestTimeout},
+			&http.Client{Timeout: applicationConfig.Telegram.RequestTimeout, Transport: outboundTransport},
 		),
 	)
 
@@ -616,7 +617,7 @@ func registerRoutes(
 		secretSealProxy,
 		exchange.NewBinanceTradingKeyVerificationProxy(
 			applicationConfig.BinanceTrading.ApiBaseUrl,
-			&http.Client{Timeout: applicationConfig.BinanceTrading.RequestTimeout},
+			&http.Client{Timeout: applicationConfig.BinanceTrading.RequestTimeout, Transport: outboundTransport},
 			clock.NewSystemClockProxy(),
 		),
 	)
@@ -821,6 +822,7 @@ func registerRoutes(
 			applicationConfig.Assistant.Effort,
 			applicationConfig.Assistant.BaseUrl,
 			applicationConfig.Assistant.ResponseTimeout,
+			&http.Client{Transport: outboundTransport},
 		),
 		assistantQueriesFor(
 			tradingSymbolApplication,
@@ -920,12 +922,12 @@ func registerRoutes(
 			secretSealProxy,
 			exchange.NewBinanceContractOrderProxy(
 				applicationConfig.AutoOrder.ContractApiBaseUrl,
-				&http.Client{Timeout: applicationConfig.AutoOrder.RequestTimeout},
+				&http.Client{Timeout: applicationConfig.AutoOrder.RequestTimeout, Transport: outboundTransport},
 				clock.NewSystemClockProxy(),
 			),
 			exchange.NewBinanceTradingKeyVerificationProxy(
 				applicationConfig.BinanceTrading.ApiBaseUrl,
-				&http.Client{Timeout: applicationConfig.BinanceTrading.RequestTimeout},
+				&http.Client{Timeout: applicationConfig.BinanceTrading.RequestTimeout, Transport: outboundTransport},
 				clock.NewSystemClockProxy(),
 			),
 			clock.NewSystemClockProxy(),

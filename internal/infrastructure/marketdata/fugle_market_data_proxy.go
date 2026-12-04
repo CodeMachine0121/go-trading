@@ -45,7 +45,7 @@ func NewFugleMarketDataProxy(
 		apiKey:            apiKey,
 		marketDomain:      marketDomain,
 		clockProxy:        clockProxy,
-		httpClient:        &http.Client{Timeout: requestTimeout},
+		httpClient:        newHttpClient(requestTimeout),
 		pacer:             pacer,
 	}
 }

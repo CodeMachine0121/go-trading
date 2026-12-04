@@ -71,8 +71,8 @@ func NewBinanceContractTradeHistoryProxy(
 	return &BinanceContractTradeHistoryProxy{
 		archiveBaseUrl:    strings.TrimRight(archiveBaseUrl, "/"),
 		liveTradesUrl:     liveTradesUrl,
-		archiveHttpClient: &http.Client{Timeout: archiveTimeout},
-		liveHttpClient:    &http.Client{Timeout: liveTimeout},
+		archiveHttpClient: newHttpClient(archiveTimeout),
+		liveHttpClient:    newHttpClient(liveTimeout),
 		archivePacer:      archivePacer,
 		livePacer:         livePacer,
 		archiveDownloads:  make(chan struct{}, max(concurrentArchiveDownloads, 1)),
