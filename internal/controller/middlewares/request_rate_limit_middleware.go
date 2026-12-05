@@ -14,16 +14,28 @@ import (
 // RequestRateLimitMiddleware refuses a requester who has spent their allowance with 429 and Retry-After.
 type RequestRateLimitMiddleware struct {
 	requestAdmissionApplication *application.RequestAdmissionApplication
+	introspectionPath           string
 }
 
 func NewRequestRateLimitMiddleware(
 	requestAdmissionApplication *application.RequestAdmissionApplication,
+	introspectionPath string,
 ) *RequestRateLimitMiddleware {
-	return &RequestRateLimitMiddleware{requestAdmissionApplication: requestAdmissionApplication}
+	return &RequestRateLimitMiddleware{
+		requestAdmissionApplication: requestAdmissionApplication,
+		introspectionPath:           introspectionPath,
+	}
 }
 
-// Handle spends the general allowance and runs for every route.
+// Handle spends the general allowance and runs for every route except the dedicated introspection route, which is metered by HandleIntrospectionRequest.
 func (requestRateLimitMiddleware *RequestRateLimitMiddleware) Handle(ginContext *gin.Context) {
+	if requestRateLimitMiddleware.introspectionPath != "" &&
+		ginContext.Request.Method == http.MethodPost &&
+		ginContext.FullPath() == requestRateLimitMiddleware.introspectionPath {
+		ginContext.Next()
+		return
+	}
+
 	requestRateLimitMiddleware.admitOrRefuse(ginContext,
 		requestRateLimitMiddleware.requestAdmissionApplication.AdmitRequest(requesterOf(ginContext)))
 }
@@ -32,6 +44,26 @@ func (requestRateLimitMiddleware *RequestRateLimitMiddleware) Handle(ginContext 
 func (requestRateLimitMiddleware *RequestRateLimitMiddleware) HandleCredentialRequest(ginContext *gin.Context) {
 	requestRateLimitMiddleware.admitOrRefuse(ginContext,
 		requestRateLimitMiddleware.requestAdmissionApplication.AdmitCredentialRequest(requesterOf(ginContext)))
+}
+
+// HandleConnectorTokenRequest spends the dedicated OAuth token allowance, isolated from password brute-force limits.
+func (requestRateLimitMiddleware *RequestRateLimitMiddleware) HandleConnectorTokenRequest(ginContext *gin.Context) {
+	requestRateLimitMiddleware.admitOrRefuse(ginContext,
+		requestRateLimitMiddleware.requestAdmissionApplication.AdmitConnectorTokenRequest(requesterOf(ginContext)))
+}
+
+// HandleIntrospectionRequest spends the isolated introspection allowance, reading the inspected token from Authorization Bearer or a form-encoded "token" field.
+func (requestRateLimitMiddleware *RequestRateLimitMiddleware) HandleIntrospectionRequest(ginContext *gin.Context) {
+	accessToken := accessTokenOf(ginContext)
+	if accessToken == "" && ginContext.ContentType() == "application/x-www-form-urlencoded" {
+		accessToken = ginContext.PostForm("token")
+	}
+
+	requestRateLimitMiddleware.admitOrRefuse(ginContext,
+		requestRateLimitMiddleware.requestAdmissionApplication.AdmitIntrospectionRequest(dto.RequesterDto{
+			AccessToken:   accessToken,
+			ClientAddress: ginContext.ClientIP(),
+		}))
 }
 
 func (requestRateLimitMiddleware *RequestRateLimitMiddleware) admitOrRefuse(

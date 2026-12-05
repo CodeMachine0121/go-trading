@@ -218,6 +218,27 @@ func TestUserIdentityMemoryCoalescesConcurrentMissesAndIsolatesCancellation(t *t
 	})
 }
 
+func TestUserIdentityMemoryRePanicsInTheCallerWhenTheLookupPanics(t *testing.T) {
+	mockController := gomock.NewController(t)
+	clockProxy := mocks.NewMockIClockProxy(mockController)
+	clockProxy.EXPECT().Now().Return(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)).AnyTimes()
+	memory := service.NewUserIdentityMemory(clockProxy, 30*time.Second, 100)
+	fetchCount := 0
+	fetch := func(context.Context) (entities.User, error) {
+		fetchCount++
+		panic("storage is gone")
+	}
+
+	assert.PanicsWithValue(t, "storage is gone", func() {
+		_, _ = memory.RecallOrFetch(t.Context(), 7, fetch)
+	})
+	// A panicked lookup is never remembered, so the next caller asks storage again.
+	assert.Panics(t, func() {
+		_, _ = memory.RecallOrFetch(t.Context(), 7, fetch)
+	})
+	assert.Equal(t, 2, fetchCount)
+}
+
 func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T) {
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 	sessionLifetimes := vo.SessionLifetimesVo{

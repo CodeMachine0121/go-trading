@@ -318,8 +318,14 @@ type RequestLimitConfig struct {
 	// password change, each of which costs a deliberately slow hash.
 	CredentialRequestsPerMinute int
 	CredentialRequestBurst      int
-	LiveStreamsPerClient        int
-	LiveStreamsTotal            int
+	// OAuthTokenRequestsPerMinute and OAuthTokenRequestBurst apply per address to OAuth token exchanges and renewals.
+	OAuthTokenRequestsPerMinute int
+	OAuthTokenRequestBurst      int
+	// IntrospectionRequestsPerMinute and IntrospectionRequestBurst apply per verified user (or address for invalid tokens) on /oauth/introspection.
+	IntrospectionRequestsPerMinute int
+	IntrospectionRequestBurst      int
+	LiveStreamsPerClient           int
+	LiveStreamsTotal               int
 }
 
 // ConnectorAuthorizationConfig takes public addresses from configuration rather than the request, because the proxies in front rewrite the scheme to http.
@@ -696,8 +702,14 @@ func loadAsWritten() ApplicationConfig {
 			CredentialRequestsPerMinute: positiveIntWithDefault(
 				"RATE_LIMIT_CREDENTIAL_REQUESTS_PER_MINUTE", 10),
 			CredentialRequestBurst: positiveIntWithDefault("RATE_LIMIT_CREDENTIAL_BURST", 10),
-			LiveStreamsPerClient:   positiveIntWithDefault("LIVE_STREAM_CONNECTIONS_PER_CLIENT", 20),
-			LiveStreamsTotal:       positiveIntWithDefault("LIVE_STREAM_CONNECTIONS_TOTAL", 1000),
+			OAuthTokenRequestsPerMinute: positiveIntWithDefault(
+				"RATE_LIMIT_OAUTH_TOKEN_REQUESTS_PER_MINUTE", 60),
+			OAuthTokenRequestBurst: positiveIntWithDefault("RATE_LIMIT_OAUTH_TOKEN_BURST", 20),
+			IntrospectionRequestsPerMinute: positiveIntWithDefault(
+				"RATE_LIMIT_INTROSPECTION_REQUESTS_PER_MINUTE", 600),
+			IntrospectionRequestBurst: positiveIntWithDefault("RATE_LIMIT_INTROSPECTION_BURST", 120),
+			LiveStreamsPerClient:      positiveIntWithDefault("LIVE_STREAM_CONNECTIONS_PER_CLIENT", 20),
+			LiveStreamsTotal:          positiveIntWithDefault("LIVE_STREAM_CONNECTIONS_TOTAL", 1000),
 		},
 		Database: DatabaseConfig{
 			Host:         stringWithDefault("POSTGRES_HOST", "localhost"),

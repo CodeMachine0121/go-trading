@@ -13,10 +13,14 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const connectorIntrospectionRoutePath = "/oauth/introspection"
+
 // requestGuards are the per-route limits; guardRequests has already installed the global ones.
 type requestGuards struct {
-	credentialRequest gin.HandlerFunc
-	liveStream        gin.HandlerFunc
+	credentialRequest     gin.HandlerFunc
+	connectorTokenRequest gin.HandlerFunc
+	introspectionRequest  gin.HandlerFunc
+	liveStream            gin.HandlerFunc
 }
 
 // guardRequests must run before any route is registered, because gin copies global middleware into each route
@@ -46,6 +50,14 @@ func guardRequests(
 				RequestsPerMinute: requestLimit.CredentialRequestsPerMinute,
 				Burst:             requestLimit.CredentialRequestBurst,
 			},
+			vo.RequestBudgetVo{
+				RequestsPerMinute: requestLimit.OAuthTokenRequestsPerMinute,
+				Burst:             requestLimit.OAuthTokenRequestBurst,
+			},
+			vo.RequestBudgetVo{
+				RequestsPerMinute: requestLimit.IntrospectionRequestsPerMinute,
+				Burst:             requestLimit.IntrospectionRequestBurst,
+			},
 			vo.LiveStreamCapacityVo{
 				PerRequester: requestLimit.LiveStreamsPerClient,
 				Total:        requestLimit.LiveStreamsTotal,
@@ -53,14 +65,17 @@ func guardRequests(
 		),
 	)
 
-	requestRateLimitMiddleware := middlewares.NewRequestRateLimitMiddleware(requestAdmissionApplication)
+	requestRateLimitMiddleware := middlewares.NewRequestRateLimitMiddleware(
+		requestAdmissionApplication, connectorIntrospectionRoutePath)
 	engine.Use(
 		middlewares.NewRequestBodyLimitMiddleware(requestLimit.BodyLimitBytes).Handle,
 		requestRateLimitMiddleware.Handle,
 	)
 
 	return requestGuards{
-		credentialRequest: requestRateLimitMiddleware.HandleCredentialRequest,
-		liveStream:        middlewares.NewLiveStreamLimitMiddleware(requestAdmissionApplication).Handle,
+		credentialRequest:     requestRateLimitMiddleware.HandleCredentialRequest,
+		connectorTokenRequest: requestRateLimitMiddleware.HandleConnectorTokenRequest,
+		introspectionRequest:  requestRateLimitMiddleware.HandleIntrospectionRequest,
+		liveStream:            middlewares.NewLiveStreamLimitMiddleware(requestAdmissionApplication).Handle,
 	}
 }

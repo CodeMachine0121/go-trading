@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -29,7 +31,11 @@ type userLookupFlight struct {
 	user  entities.User
 	err   error
 	stale bool
+	// panicMessage is non-empty when the lookup panicked; every waiter re-panics so the caller's own recovery handles it exactly as a direct lookup would.
+	panicMessage string
 }
+
+var errUserLookupPanicked = errors.New("user lookup panicked")
 
 // UserIdentityMemory keeps recently verified, activated users' non-sensitive identity fields in this process for a short TTL and coalesces concurrent misses per user ID.
 // Pending accounts (IsEnabled == false), missing accounts, and errors are never remembered so operator activation takes effect immediately.
@@ -84,21 +90,26 @@ func (memory *UserIdentityMemory) RecallOrFetch(
 			defer releaseFetch()
 			fetchedUser := entities.User{}
 			fetchError := error(nil)
-			completed := false
-			defer func() {
-				if !completed {
-					memory.finishFlight(userID, flight, entities.User{}, context.Canceled)
-					return
-				}
-				memory.finishFlight(userID, flight, fetchedUser, fetchError)
+			panicMessage := ""
+			func() {
+				defer func() {
+					if recovered := recover(); recovered != nil {
+						panicMessage = fmt.Sprint(recovered)
+						fetchError = errUserLookupPanicked
+					}
+				}()
+				fetchedUser, fetchError = fetch(fetchContext)
 			}()
-			fetchedUser, fetchError = fetch(fetchContext)
-			completed = true
+			memory.finishFlight(userID, flight, fetchedUser, fetchError, panicMessage)
 		}()
 	}
 
 	select {
 	case <-flight.done:
+		if flight.panicMessage != "" {
+			panic(flight.panicMessage)
+		}
+
 		return flight.user, flight.err
 	case <-executionContext.Done():
 		return entities.User{}, executionContext.Err()
@@ -151,7 +162,7 @@ func (memory *UserIdentityMemory) recallOrStartFlight(
 
 // finishFlight scopes the mutex to recording an activated identity, removing the completed flight, and waking waiters via defer-released locking.
 func (memory *UserIdentityMemory) finishFlight(
-	userID uint, flight *userLookupFlight, fetchedUser entities.User, fetchError error,
+	userID uint, flight *userLookupFlight, fetchedUser entities.User, fetchError error, panicMessage string,
 ) {
 	identity := entities.User{}
 	if fetchError == nil {
@@ -193,6 +204,7 @@ func (memory *UserIdentityMemory) finishFlight(
 
 	flight.user = identity
 	flight.err = fetchError
+	flight.panicMessage = panicMessage
 	delete(memory.flights, userID)
 	close(flight.done)
 }

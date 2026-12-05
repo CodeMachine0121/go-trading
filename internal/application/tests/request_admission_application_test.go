@@ -42,17 +42,21 @@ func newRequestAdmissionApplication(t *testing.T) *application.RequestAdmissionA
 		clockProxy,
 		vo.RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
 		vo.RequestBudgetVo{RequestsPerMinute: 10, Burst: 10},
+		vo.RequestBudgetVo{RequestsPerMinute: 60, Burst: 20},
+		vo.RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
 		vo.LiveStreamCapacityVo{PerRequester: 20, Total: 1000},
 	))
 }
 
 func TestRequestAdmissionCountsEachRequestAgainstTheRightRequester(t *testing.T) {
 	testCases := []struct {
-		name               string
-		spendGeneral       []dto.RequesterDto
-		spendCredential    []dto.RequesterDto
-		admit              func(*application.RequestAdmissionApplication) error
-		expectedRetryAfter time.Duration
+		name                string
+		spendGeneral        []dto.RequesterDto
+		spendCredential     []dto.RequesterDto
+		spendConnectorToken []dto.RequesterDto
+		spendIntrospection  []dto.RequesterDto
+		admit               func(*application.RequestAdmissionApplication) error
+		expectedRetryAfter  time.Duration
 	}{
 		{
 			name:         "two users behind one address each have their own allowance",
@@ -76,6 +80,38 @@ func TestRequestAdmissionCountsEachRequestAgainstTheRightRequester(t *testing.T)
 			spendCredential: repeatedRequester(anonymousAtA, 10),
 			admit:           admitRequest(anonymousAtA),
 		},
+		{
+			name:                "a valid token buys no fresh connector token allowance",
+			spendConnectorToken: repeatedRequester(anonymousAtA, 20),
+			admit:               admitConnectorTokenRequest(xiaomingAtA),
+			expectedRetryAfter:  time.Second,
+		},
+		{
+			name:                "exhausting connector token allowance leaves credential allowance alone",
+			spendConnectorToken: repeatedRequester(anonymousAtA, 20),
+			admit:               admitCredentialRequest(anonymousAtA),
+		},
+		{
+			name:               "two users introspected from one address each have their own introspection allowance",
+			spendIntrospection: repeatedRequester(xiaomingRequester, 120),
+			admit:              admitIntrospectionRequest(xiaohuaRequester),
+		},
+		{
+			name:               "invalid token flood on introspection counts against address without starving valid users",
+			spendIntrospection: repeatedRequester(expiredRequester, 120),
+			admit:              admitIntrospectionRequest(xiaomingAtA),
+		},
+		{
+			name:               "invalid token flood on introspection does not charge general allowance",
+			spendIntrospection: repeatedRequester(expiredRequester, 120),
+			admit:              admitRequest(anonymousAtA),
+		},
+		{
+			name:               "invalid tokens share the address bucket on introspection",
+			spendIntrospection: repeatedRequester(anonymousAtA, 120),
+			admit:              admitIntrospectionRequest(expiredRequester),
+			expectedRetryAfter: 100 * time.Millisecond,
+		},
 	}
 
 	for _, testCase := range testCases {
@@ -86,6 +122,12 @@ func TestRequestAdmissionCountsEachRequestAgainstTheRightRequester(t *testing.T)
 			}
 			for _, requester := range testCase.spendCredential {
 				require.NoError(t, requestAdmissionApplication.AdmitCredentialRequest(requester))
+			}
+			for _, requester := range testCase.spendConnectorToken {
+				require.NoError(t, requestAdmissionApplication.AdmitConnectorTokenRequest(requester))
+			}
+			for _, requester := range testCase.spendIntrospection {
+				require.NoError(t, requestAdmissionApplication.AdmitIntrospectionRequest(requester))
 			}
 
 			admissionError := testCase.admit(requestAdmissionApplication)
@@ -140,6 +182,18 @@ func admitRequest(requester dto.RequesterDto) func(*application.RequestAdmission
 func admitCredentialRequest(requester dto.RequesterDto) func(*application.RequestAdmissionApplication) error {
 	return func(requestAdmissionApplication *application.RequestAdmissionApplication) error {
 		return requestAdmissionApplication.AdmitCredentialRequest(requester)
+	}
+}
+
+func admitConnectorTokenRequest(requester dto.RequesterDto) func(*application.RequestAdmissionApplication) error {
+	return func(requestAdmissionApplication *application.RequestAdmissionApplication) error {
+		return requestAdmissionApplication.AdmitConnectorTokenRequest(requester)
+	}
+}
+
+func admitIntrospectionRequest(requester dto.RequesterDto) func(*application.RequestAdmissionApplication) error {
+	return func(requestAdmissionApplication *application.RequestAdmissionApplication) error {
+		return requestAdmissionApplication.AdmitIntrospectionRequest(requester)
 	}
 }
 

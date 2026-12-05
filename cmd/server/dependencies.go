@@ -600,10 +600,11 @@ func registerRoutes(
 		connectorAuthorizationController.ApproveConnectorAuthorization)
 	engine.POST("/oauth/authorization-requests/:requestId/denial",
 		connectorAuthorizationController.DenyConnectorAuthorization)
-	engine.POST("/oauth/token", requestGuards.credentialRequest,
+	engine.POST("/oauth/token", requestGuards.connectorTokenRequest,
 		connectorAuthorizationController.IssueConnectorTokens)
-	// Only the global limit: the connector server introspects for every user from one address.
-	engine.POST("/oauth/introspection", connectorAuthorizationController.IntrospectAccessToken)
+	// Dedicated ledger keyed by verified token subject so the connector server introspecting for many users from one IP never collides.
+	engine.POST(connectorIntrospectionRoutePath, requestGuards.introspectionRequest,
+		connectorAuthorizationController.IntrospectAccessToken)
 
 	secretSealProxy := security.NewAesSecretSealProxy(applicationConfig.Secrets.SealKey)
 	outboundTransport := newOutboundHttpTransport()

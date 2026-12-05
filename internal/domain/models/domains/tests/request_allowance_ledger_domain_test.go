@@ -3,6 +3,7 @@ package domains_test
 import (
 	"errors"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -91,54 +92,70 @@ func TestRequestAllowanceLedgerAdmitsUntilTheAllowanceIsSpent(t *testing.T) {
 }
 
 func TestRequestAllowanceLedgerForgetsOnlyRequestersWhoseAllowanceHasRefilled(t *testing.T) {
-	testCases := []struct {
-		name                  string
-		budget                vo.RequestBudgetVo
-		earlier               []admission
-		trigger               admission
-		expectedTrackedCount  int
-		thenFromA             int
-		expectedAdmittedFromA int
-	}{
-		{
-			name:                 "ten thousand one-off sources are forgotten once refilled",
-			budget:               generalBudget,
-			earlier:              distinct(10000, 0),
-			trigger:              admission{requesterKey: "address:Z", after: time.Minute},
-			expectedTrackedCount: 1,
-		},
-		{
-			name:   "a source still refilling is remembered and keeps what it spent",
-			budget: credentialBudget,
-			earlier: append(
-				[]admission{{requesterKey: "address:X"}},
-				repeated("address:A", 30*time.Second, 10)...),
-			trigger:               admission{requesterKey: "address:Y", after: time.Minute},
-			expectedTrackedCount:  2,
-			thenFromA:             6,
-			expectedAdmittedFromA: 5,
-		},
-	}
+	t.Run("ten thousand refilled sources are evicted progressively with bounded per-request work", func(t *testing.T) {
+		ledger := domains.NewRequestAllowanceLedgerDomain(generalBudget)
+		for _, earlier := range distinct(10000, 0) {
+			require.NoError(t, ledger.Admit(earlier.requesterKey, firstRequestAt.Add(earlier.after)))
+		}
+		assert.Equal(t, 10000, ledger.TrackedRequesterCount())
 
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			ledger := domains.NewRequestAllowanceLedgerDomain(testCase.budget)
-			for _, earlier := range testCase.earlier {
-				require.NoError(t, ledger.Admit(earlier.requesterKey, firstRequestAt.Add(earlier.after)))
+		// A single request after refill performs bounded cleanup (at most 64 in target shard + 64 in one peer shard), never an O(N) full scan.
+		require.NoError(t, ledger.Admit("address:Z", firstRequestAt.Add(time.Minute)))
+		afterOneSweep := ledger.TrackedRequesterCount()
+		assert.Less(t, afterOneSweep, 10000)
+		assert.Greater(t, afterOneSweep, 9800)
+
+		// Over subsequent requests, peer-shard round-robin sweeps progressively evict every refilled source.
+		for index := range 320 {
+			_ = ledger.Admit("address:Z", firstRequestAt.Add(time.Minute+time.Duration(index)*time.Millisecond))
+		}
+		assert.Equal(t, 1, ledger.TrackedRequesterCount())
+	})
+
+	t.Run("a source still refilling is remembered and keeps what it spent across sweeps", func(t *testing.T) {
+		ledger := domains.NewRequestAllowanceLedgerDomain(credentialBudget)
+		require.NoError(t, ledger.Admit("address:X", firstRequestAt))
+		for range 10 {
+			require.NoError(t, ledger.Admit("address:A", firstRequestAt.Add(30*time.Second)))
+		}
+
+		// Drive enough requests at +1m so every shard is swept at least once.
+		for range 128 {
+			_ = ledger.Admit("address:Y", firstRequestAt.Add(time.Minute))
+		}
+		assert.Equal(t, 2, ledger.TrackedRequesterCount())
+
+		admittedFromA := 0
+		for range 6 {
+			if ledger.Admit("address:A", firstRequestAt.Add(time.Minute)) == nil {
+				admittedFromA++
 			}
+		}
+		assert.Equal(t, 5, admittedFromA)
+	})
+}
 
-			require.NoError(t, ledger.Admit(testCase.trigger.requesterKey, firstRequestAt.Add(testCase.trigger.after)))
-			assert.Equal(t, testCase.expectedTrackedCount, ledger.TrackedRequesterCount())
+func TestRequestAllowanceLedgerIsSafeUnderConcurrentLoad(t *testing.T) {
+	ledger := domains.NewRequestAllowanceLedgerDomain(generalBudget)
+	var waitGroup sync.WaitGroup
 
-			admittedFromA := 0
-			for range testCase.thenFromA {
-				if ledger.Admit("address:A", firstRequestAt.Add(testCase.trigger.after)) == nil {
-					admittedFromA++
+	for worker := range 32 {
+		waitGroup.Add(1)
+		go func(workerID int) {
+			defer waitGroup.Done()
+			for step := range 200 {
+				key := "address:" + strconv.Itoa((workerID*17+step)%256)
+				timestamp := firstRequestAt.Add(time.Duration(step) * time.Second)
+				_ = ledger.Admit(key, timestamp)
+				if step%25 == 0 {
+					_ = ledger.TrackedRequesterCount()
 				}
 			}
-			assert.Equal(t, testCase.expectedAdmittedFromA, admittedFromA)
-		})
+		}(worker)
 	}
+
+	waitGroup.Wait()
+	assert.GreaterOrEqual(t, ledger.TrackedRequesterCount(), 0)
 }
 
 func repeated(requesterKey string, after time.Duration, count int) []admission {

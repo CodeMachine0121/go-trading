@@ -4,12 +4,15 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/gin-gonic/gin"
@@ -21,14 +24,21 @@ import (
 // newRequestAdmissionApplication uses the shipped defaults with a frozen clock, so nothing refills mid-test.
 func newRequestAdmissionApplication(t *testing.T) *application.RequestAdmissionApplication {
 	mockController := gomock.NewController(t)
+	accessTokenProxy := mocks.NewMockIAccessTokenProxy(mockController)
+	accessTokenProxy.EXPECT().UserIdentifiedBy("user-1-token").Return(uint(1), nil).AnyTimes()
+	accessTokenProxy.EXPECT().UserIdentifiedBy("user-2-token").Return(uint(2), nil).AnyTimes()
+	accessTokenProxy.EXPECT().UserIdentifiedBy(gomock.Any()).
+		Return(uint(0), domains.ErrAuthenticationRequired).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC)).AnyTimes()
 
 	return application.NewRequestAdmissionApplication(service.NewRequestAdmissionService(
-		mocks.NewMockIAccessTokenProxy(mockController),
+		accessTokenProxy,
 		clockProxy,
 		vo.RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
 		vo.RequestBudgetVo{RequestsPerMinute: 10, Burst: 10},
+		vo.RequestBudgetVo{RequestsPerMinute: 60, Burst: 20},
+		vo.RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
 		vo.LiveStreamCapacityVo{PerRequester: 20, Total: 1000},
 	))
 }
@@ -36,14 +46,26 @@ func newRequestAdmissionApplication(t *testing.T) *application.RequestAdmissionA
 type throttledRouteUnderTest struct {
 	engine          *gin.Engine
 	handlerRunCount *int
+	boundToken      *string
 }
 
 func newThrottledRouteUnderTest(t *testing.T) throttledRouteUnderTest {
 	gin.SetMode(gin.TestMode)
-	requestRateLimitMiddleware := middlewares.NewRequestRateLimitMiddleware(newRequestAdmissionApplication(t))
+	requestRateLimitMiddleware := middlewares.NewRequestRateLimitMiddleware(
+		newRequestAdmissionApplication(t), "/oauth/introspection")
 
 	handlerRunCount := 0
+	boundToken := ""
 	countingHandler := func(ginContext *gin.Context) {
+		handlerRunCount++
+		ginContext.Status(http.StatusOK)
+	}
+	introspectionHandler := func(ginContext *gin.Context) {
+		var form struct {
+			Token string `form:"token"`
+		}
+		require.NoError(t, ginContext.ShouldBind(&form))
+		boundToken = form.Token
 		handlerRunCount++
 		ginContext.Status(http.StatusOK)
 	}
@@ -51,8 +73,14 @@ func newThrottledRouteUnderTest(t *testing.T) throttledRouteUnderTest {
 	engine.Use(requestRateLimitMiddleware.Handle)
 	engine.GET("/k-candles", countingHandler)
 	engine.POST("/sessions", requestRateLimitMiddleware.HandleCredentialRequest, countingHandler)
+	engine.POST("/oauth/token", requestRateLimitMiddleware.HandleConnectorTokenRequest, countingHandler)
+	engine.POST("/oauth/introspection", requestRateLimitMiddleware.HandleIntrospectionRequest, introspectionHandler)
 
-	return throttledRouteUnderTest{engine: engine, handlerRunCount: &handlerRunCount}
+	return throttledRouteUnderTest{
+		engine:          engine,
+		handlerRunCount: &handlerRunCount,
+		boundToken:      &boundToken,
+	}
 }
 
 func TestRequestRateLimitRefusesASpentAllowanceWithTheWait(t *testing.T) {
@@ -75,6 +103,11 @@ func TestRequestRateLimitRefusesASpentAllowanceWithTheWait(t *testing.T) {
 		{name: "the eleventh sign-in", method: http.MethodPost, path: "/sessions", earlierRequests: 10,
 			expectedStatus: http.StatusTooManyRequests, expectedRetryAfter: "6",
 			expectedMessage: "請求太頻繁，請 6 秒後再試"},
+		{name: "the twentieth connector token request", method: http.MethodPost, path: "/oauth/token",
+			earlierRequests: 19, expectedStatus: http.StatusOK},
+		{name: "the twenty-first connector token request", method: http.MethodPost, path: "/oauth/token",
+			earlierRequests: 20, expectedStatus: http.StatusTooManyRequests, expectedRetryAfter: "1",
+			expectedMessage: "請求太頻繁，請 1 秒後再試"},
 	}
 
 	for _, testCase := range testCases {
@@ -99,4 +132,52 @@ func TestRequestRateLimitRefusesASpentAllowanceWithTheWait(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestIntrospectionMiddlewareExtractsFormTokenPreservesBindingAndIsolatesGeneralLedger(t *testing.T) {
+	routeUnderTest := newThrottledRouteUnderTest(t)
+	newFormIntrospectionRequest := func(token string) *http.Request {
+		form := url.Values{"token": {token}}
+		request := httptest.NewRequest(http.MethodPost, "/oauth/introspection", strings.NewReader(form.Encode()))
+		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		request.RemoteAddr = "198.51.100.50:40000"
+		return request
+	}
+
+	// Spend all 120 tokens for user 1 via form-encoded body.
+	for range 120 {
+		recorder := httptest.NewRecorder()
+		routeUnderTest.engine.ServeHTTP(recorder, newFormIntrospectionRequest("user-1-token"))
+		require.Equal(t, http.StatusOK, recorder.Code)
+		assert.Equal(t, "user-1-token", *routeUnderTest.boundToken)
+	}
+
+	// 121st request for user 1 is rejected with 429.
+	user1Exceeded := httptest.NewRecorder()
+	routeUnderTest.engine.ServeHTTP(user1Exceeded, newFormIntrospectionRequest("user-1-token"))
+	assert.Equal(t, http.StatusTooManyRequests, user1Exceeded.Code)
+	assert.Equal(t, "1", user1Exceeded.Header().Get("Retry-After"))
+
+	// User 2 behind the same IP still succeeds via form body AND via Authorization Bearer.
+	user2Recorder := httptest.NewRecorder()
+	routeUnderTest.engine.ServeHTTP(user2Recorder, newFormIntrospectionRequest("user-2-token"))
+	assert.Equal(t, http.StatusOK, user2Recorder.Code)
+	assert.Equal(t, "user-2-token", *routeUnderTest.boundToken)
+
+	// Invalid-token flood exhausts the IP bucket on the introspection ledger, NOT the general ledger.
+	for range 120 {
+		recorder := httptest.NewRecorder()
+		routeUnderTest.engine.ServeHTTP(recorder, newFormIntrospectionRequest("bad-token"))
+		require.Equal(t, http.StatusOK, recorder.Code)
+	}
+	invalidExceeded := httptest.NewRecorder()
+	routeUnderTest.engine.ServeHTTP(invalidExceeded, newFormIntrospectionRequest("bad-token"))
+	assert.Equal(t, http.StatusTooManyRequests, invalidExceeded.Code)
+
+	// General route from the exact same IP is completely unaffected.
+	generalRequest := httptest.NewRequest(http.MethodGet, "/k-candles", nil)
+	generalRequest.RemoteAddr = "198.51.100.50:40000"
+	generalRecorder := httptest.NewRecorder()
+	routeUnderTest.engine.ServeHTTP(generalRecorder, generalRequest)
+	assert.Equal(t, http.StatusOK, generalRecorder.Code)
 }
