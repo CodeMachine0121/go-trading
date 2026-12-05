@@ -24,7 +24,15 @@ func main() {
 
 	applicationConfig := config.Load()
 
-	database, databaseError := persistence.NewDatabase(applicationConfig.Database.DataSourceName())
+	database, databaseError := persistence.NewDatabaseWithPool(
+		applicationConfig.Database.DataSourceName(),
+		persistence.DatabasePoolSettings{
+			MaxOpenConns:    applicationConfig.Database.MaxOpenConns,
+			MaxIdleConns:    applicationConfig.Database.MaxIdleConns,
+			ConnMaxLifetime: applicationConfig.Database.ConnMaxLifetime,
+			ConnMaxIdleTime: applicationConfig.Database.ConnMaxIdleTime,
+		},
+	)
 	if databaseError != nil {
 		log.Fatalf("failed to connect to database: %v", databaseError)
 	}

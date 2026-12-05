@@ -74,7 +74,7 @@ func newAssistantUnderTest(
 
 	return assistantUnderTest{
 		assistantProxy: assistant.NewClaudeAssistantProxy(
-			"test-key", "claude-opus-5", "low", standIn.URL, requestTimeout),
+			"test-key", "claude-opus-5", "low", standIn.URL, requestTimeout, nil),
 		sentRequest: sentRequest,
 	}
 }

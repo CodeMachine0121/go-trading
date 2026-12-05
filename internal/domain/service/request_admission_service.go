@@ -14,6 +14,8 @@ type RequestAdmissionService struct {
 	clockProxy                  domaininterface.IClockProxy
 	requestAllowances           *domains.RequestAllowanceLedgerDomain
 	credentialRequestAllowances *domains.RequestAllowanceLedgerDomain
+	connectorTokenAllowances    *domains.RequestAllowanceLedgerDomain
+	introspectionAllowances     *domains.RequestAllowanceLedgerDomain
 	liveStreamOccupancy         *domains.LiveStreamOccupancyDomain
 }
 
@@ -22,6 +24,8 @@ func NewRequestAdmissionService(
 	clockProxy domaininterface.IClockProxy,
 	requestBudget vo.RequestBudgetVo,
 	credentialRequestBudget vo.RequestBudgetVo,
+	connectorTokenRequestBudget vo.RequestBudgetVo,
+	introspectionRequestBudget vo.RequestBudgetVo,
 	liveStreamCapacity vo.LiveStreamCapacityVo,
 ) *RequestAdmissionService {
 	return &RequestAdmissionService{
@@ -29,6 +33,8 @@ func NewRequestAdmissionService(
 		clockProxy:                  clockProxy,
 		requestAllowances:           domains.NewRequestAllowanceLedgerDomain(requestBudget),
 		credentialRequestAllowances: domains.NewRequestAllowanceLedgerDomain(credentialRequestBudget),
+		connectorTokenAllowances:    domains.NewRequestAllowanceLedgerDomain(connectorTokenRequestBudget),
+		introspectionAllowances:     domains.NewRequestAllowanceLedgerDomain(introspectionRequestBudget),
 		liveStreamOccupancy:         domains.NewLiveStreamOccupancyDomain(liveStreamCapacity),
 	}
 }
@@ -42,6 +48,22 @@ func (requestAdmissionService *RequestAdmissionService) AdmitRequest(requesterDt
 func (requestAdmissionService *RequestAdmissionService) AdmitCredentialRequest(requesterDto dto.RequesterDto) error {
 	return requestAdmissionService.credentialRequestAllowances.Admit(
 		domains.NewRequesterDomain(0, requesterDto.ClientAddress).Key(), requestAdmissionService.clockProxy.Now())
+}
+
+// AdmitConnectorTokenRequest keys OAuth token exchanges and renewals strictly by client address on a ledger separate from password endpoints.
+func (requestAdmissionService *RequestAdmissionService) AdmitConnectorTokenRequest(
+	requesterDto dto.RequesterDto,
+) error {
+	return requestAdmissionService.connectorTokenAllowances.Admit(
+		domains.NewRequesterDomain(0, requesterDto.ClientAddress).Key(), requestAdmissionService.clockProxy.Now())
+}
+
+// AdmitIntrospectionRequest keys verified tokens by their user ID on an isolated ledger, while invalid or missing tokens fall back to the caller address without touching valid users or general routes.
+func (requestAdmissionService *RequestAdmissionService) AdmitIntrospectionRequest(
+	requesterDto dto.RequesterDto,
+) error {
+	return requestAdmissionService.introspectionAllowances.Admit(
+		requestAdmissionService.requesterOf(requesterDto).Key(), requestAdmissionService.clockProxy.Now())
 }
 
 func (requestAdmissionService *RequestAdmissionService) OpenLiveStream(

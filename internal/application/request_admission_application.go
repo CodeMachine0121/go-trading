@@ -21,6 +21,18 @@ func (requestAdmissionApplication *RequestAdmissionApplication) AdmitCredentialR
 	return requestAdmissionApplication.requestAdmissionService.AdmitCredentialRequest(requesterDto)
 }
 
+func (requestAdmissionApplication *RequestAdmissionApplication) AdmitConnectorTokenRequest(
+	requesterDto dto.RequesterDto,
+) error {
+	return requestAdmissionApplication.requestAdmissionService.AdmitConnectorTokenRequest(requesterDto)
+}
+
+func (requestAdmissionApplication *RequestAdmissionApplication) AdmitIntrospectionRequest(
+	requesterDto dto.RequesterDto,
+) error {
+	return requestAdmissionApplication.requestAdmissionService.AdmitIntrospectionRequest(requesterDto)
+}
+
 func (requestAdmissionApplication *RequestAdmissionApplication) OpenLiveStream(
 	requesterDto dto.RequesterDto,
 ) (dto.LiveStreamSlotDto, error) {

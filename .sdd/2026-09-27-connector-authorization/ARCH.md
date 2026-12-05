@@ -83,7 +83,7 @@
 | `UserService.RenewConnectorSession` | — | 新；檢查必要欄位與 `HeldBy(client)`；回 `ConnectorTokensDto` |
 | `JwtAccessTokenProxy` | HS256 JWT | `aud` 寫入/讀出；`ClaimsOf` |
 | `UserService.IdentifyActivatedWebUser` / `AuthenticationMiddleware.HandleWebSignIn` | — | 新；只認網頁登入憑證（`Audience` 為空），外掛憑證一律 401，讓外掛無法替自己按「允許」 |
-| `dependencies.go` `registerRoutes` | 組裝根 | 新組裝；`POST /oauth/register`、`GET /oauth/authorize`、`POST /oauth/token` 掛 `credentialRequest`；`approval` 掛 `requiresWebSignIn`（只收網頁登入憑證） |
+| `dependencies.go` `registerRoutes` | 組裝根 | 新組裝；`POST /oauth/register`、`GET /oauth/authorize` 掛 `credentialRequest`；`POST /oauth/token` 掛獨立的 `connectorTokenRequest`（60/分、爆發 20）；`POST /oauth/introspection` 掛獨立的 `introspectionRequest`（600/分、爆發 120，有效憑證按使用者計數）；`approval` 掛 `requiresWebSignIn`（只收網頁登入憑證） |
 
 ## 5. Component Relationships
 
@@ -142,15 +142,16 @@ flowchart TD
 | US-04 第二次使用 | `Redeemed()` / `ErrConnectorAuthorizationCodeAlreadyRedeemed` → `ISessionRepository.RevokeChain(SessionChainID)` |
 | US-04 缺少資料／挑戰答案格式／不支援換法 | `ConnectorAuthorizationCodeExchangeDomain`（挑戰答案須符合 `^[A-Za-z0-9._~-]{43,128}$`，否則 `ErrConnectorTokenRequestInvalid`）；controller 的 `grant_type` 分派 |
 | US-04 續用保留對象服務／重用／外掛代號不符 | `UserService.RenewConnectorSession` + `SessionDomain.Renewed/HeldBy` |
-| US-04 額度／不暫存 | `credentialRequest`；controller `Cache-Control: no-store` |
-| US-05 有效／無對象服務／無效／使用者不在 | `ConnectorAuthorizationService.IntrospectAccessToken` + `JwtAccessTokenProxy.ClaimsOf` + `AccessTokenClaimsVo.ToIntrospectionDto` |
+| US-04 額度／不暫存 | `connectorTokenRequest`（獨立於密碼驗證的 `credentialRequest`）；controller `Cache-Control: no-store` |
+| US-05 有效／無對象服務／無效／使用者不在 | `ConnectorAuthorizationService.IntrospectAccessToken` + `CachingAccessTokenProxy.ClaimsOf` + 共用 `UserIdentityMemory` + `AccessTokenClaimsVo.ToIntrospectionDto`；路由掛 `introspectionRequest` |
 | US-05 自家功能接受兩種憑證 | `JwtAccessTokenProxy.UserIdentifiedBy`（不驗 `aud`） |
 | US-06 說明書 | `ConnectorAuthorizationPolicyVo.ToServerMetadataDto` + config 去斜線 |
 
 ## 8. Risks & Open Decisions
 
 - **Decisions made in place of questions:**
-  1. 查驗端點**只套用全域請求額度**，不套身分相關動作額度（10 次/分）：外掛伺服器替所有使用者查驗，全部來自同一個位址，套嚴格額度會讓它被擋。約定只寫「rate-limited」，全域額度已滿足。
+  1. 查驗端點套用獨立的憑證查驗額度（`introspectionRequest`，預設 600 次/分、爆發 120），以表單 `token`（或 `Authorization`）驗簽後的使用者計數，無效或空白憑證才回退至來源位址，避免外掛伺服器所有使用者擠單一 IP 桶，也不消耗一般請求額度。`POST /oauth/token` 套用獨立的外掛換發額度（`connectorTokenRequest`，預設 60 次/分、爆發 20，以來源計），避免共用出口 IP 多人換發或續用誤觸 10 次/分的密碼驗證額度。
+  - **2026-12-04 效能補充：** `IntrospectAccessToken` 與 `UserService` 共用 `CachingAccessTokenProxy`（已驗簽憑證快取）與 `UserIdentityMemory`（預設 30 秒 TTL 的已開通使用者身分快取，不快取待開通與不存在，詳見 `.sdd/2026-12-04-backend-pool-auth-ratelimit-hardening/ARCH.md`），刪除使用者後最多於該短 TTL 內失效（短於外掛伺服器原本 60 秒查驗快取）。
   2. 登記時 `grant_types` 若給，只能是 `authorization_code`/`refresh_token` 的子集；`response_types` 若給，只能含 `code`；否則 `invalid_client_metadata`。回應一律固定清單。
   3. 送回地址額外限制：不得含 fragment、不得含帳密段；最多 10 個、每個不超過 2048 字元。外掛名稱去空白後不超過 128 字，空白時記為「未命名外掛」。
   4. 授權請求缺 `redirect_uri` 視同「未登記的送回地址」→ 400，不採用 RFC 允許的「唯一登記地址當預設」。

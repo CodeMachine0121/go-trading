@@ -56,7 +56,7 @@ func newUserRouterUnderTest(t *testing.T) userRouterUnderTest {
 				refreshTokenProxy, clockProxy, vo.SessionLifetimesVo{
 					AccessToken:  15 * time.Minute,
 					RefreshToken: 30 * 24 * time.Hour,
-				}, testActivationPolicy, vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour})))
+				}, testActivationPolicy, vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil)))
 
 	engine := gin.New()
 	engine.POST("/users", userController.RegisterUser)

@@ -122,7 +122,7 @@ func newUserApplicationUnderTest(
 			service.NewUserService(
 				userRepository, sessionRepository, passwordProofProxy,
 				accessTokenProxy, refreshTokenProxy, clockProxy, lifetimes,
-				activationPolicy, lockoutPolicy)),
+				activationPolicy, lockoutPolicy, nil)),
 		userRepository:     userRepository,
 		sessionRepository:  sessionRepository,
 		passwordProofProxy: passwordProofProxy,
@@ -781,8 +781,7 @@ func TestUserApplicationIdentifyActivatedWebUser(t *testing.T) {
 			fixture.accessTokenProxy.EXPECT().ClaimsOf("a-signed-token").Return(vo.AccessTokenClaimsVo{
 				UserID: 7, Audience: testCase.audience, ConnectorClientIdentifier: testCase.connectorClientIdentifier,
 				ExpiresAt: accessTokenExpiry,
-			}, nil)
-			fixture.accessTokenProxy.EXPECT().UserIdentifiedBy("a-signed-token").Return(uint(7), nil).AnyTimes()
+			}, nil).Times(1)
 			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
 				Return(aLetInUser(7, "james@example.com"), nil).AnyTimes()
 

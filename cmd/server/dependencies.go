@@ -28,6 +28,12 @@ import (
 	"gorm.io/gorm"
 )
 
+const (
+	accessTokenCacheTtl       = 30 * time.Second
+	accessTokenCacheCapacity  = 10000
+	userIdentityCacheCapacity = 10000
+)
+
 // registerRoutes is the composition root; it returns the instances background jobs must share with
 // the routes, such as the ingestion that remembers which markets are closed today.
 func registerRoutes(
@@ -42,8 +48,21 @@ func registerRoutes(
 	contractSeriesApplications,
 	backgroundRunApplications,
 ) {
+	systemClock := clock.NewSystemClockProxy()
+	accessTokenProxy := security.NewCachingAccessTokenProxy(
+		security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey),
+		systemClock,
+		accessTokenCacheTtl,
+		accessTokenCacheCapacity,
+	)
+	userIdentityMemory := service.NewUserIdentityMemory(
+		systemClock,
+		applicationConfig.Authentication.UserCacheTtl,
+		userIdentityCacheCapacity,
+	)
+
 	engine.Use(middlewares.NewCorsMiddleware(applicationConfig.CorsAllowedOrigins).Handle)
-	requestGuards := guardRequests(engine, applicationConfig)
+	requestGuards := guardRequests(engine, applicationConfig, accessTokenProxy)
 
 	engine.GET("/health", func(context *gin.Context) {
 		context.JSON(http.StatusOK, gin.H{"status": "Healthy"})
@@ -58,10 +77,9 @@ func registerRoutes(
 		persistence.NewUserRepository(database),
 		persistence.NewSessionRepository(database),
 		security.NewBcryptPasswordProofProxy(),
-		security.NewJwtAccessTokenProxy(
-			applicationConfig.Authentication.AccessTokenSigningKey),
+		accessTokenProxy,
 		security.NewRandomRefreshTokenProxy(),
-		clock.NewSystemClockProxy(),
+		systemClock,
 		sessionLifetimes,
 		vo.AccountActivationPolicyVo{
 			RequestMailbox: applicationConfig.AccountActivation.RequestMailbox,
@@ -71,6 +89,7 @@ func registerRoutes(
 			FailureThreshold: applicationConfig.SignInLockout.FailureThreshold,
 			LockoutDuration:  applicationConfig.SignInLockout.LockoutDuration,
 		},
+		userIdentityMemory,
 	)
 	userApplication := application.NewUserApplication(userService)
 
@@ -550,11 +569,10 @@ func registerRoutes(
 				persistence.NewConnectorAuthorizationCodeRepository(database),
 				persistence.NewSessionRepository(database),
 				persistence.NewUserRepository(database),
-				security.NewJwtAccessTokenProxy(
-					applicationConfig.Authentication.AccessTokenSigningKey),
+				accessTokenProxy,
 				security.NewRandomRefreshTokenProxy(),
 				security.NewRandomOpaqueIdentifierProxy(),
-				clock.NewSystemClockProxy(),
+				systemClock,
 				sessionLifetimes,
 				vo.ConnectorAuthorizationPolicyVo{
 					PublicBaseUrl:       applicationConfig.ConnectorAuthorization.PublicBaseUrl,
@@ -563,6 +581,7 @@ func registerRoutes(
 					CodeLifetime:        5 * time.Minute,
 					TrustedRedirectUris: applicationConfig.ConnectorAuthorization.TrustedRedirectUris,
 				},
+				userIdentityMemory,
 			),
 			userService,
 		),
@@ -581,19 +600,21 @@ func registerRoutes(
 		connectorAuthorizationController.ApproveConnectorAuthorization)
 	engine.POST("/oauth/authorization-requests/:requestId/denial",
 		connectorAuthorizationController.DenyConnectorAuthorization)
-	engine.POST("/oauth/token", requestGuards.credentialRequest,
+	engine.POST("/oauth/token", requestGuards.connectorTokenRequest,
 		connectorAuthorizationController.IssueConnectorTokens)
-	// Only the global limit: the connector server introspects for every user from one address.
-	engine.POST("/oauth/introspection", connectorAuthorizationController.IntrospectAccessToken)
+	// Dedicated ledger keyed by verified token subject so the connector server introspecting for many users from one IP never collides.
+	engine.POST(connectorIntrospectionRoutePath, requestGuards.introspectionRequest,
+		connectorAuthorizationController.IntrospectAccessToken)
 
 	secretSealProxy := security.NewAesSecretSealProxy(applicationConfig.Secrets.SealKey)
+	outboundTransport := newOutboundHttpTransport()
 
 	telegramDeliveryService := service.NewTelegramDeliveryService(
 		persistence.NewTelegramDeliveryRepository(database),
 		secretSealProxy,
 		messaging.NewTelegramMessageDeliveryProxy(
 			applicationConfig.Telegram.ApiBaseUrl,
-			&http.Client{Timeout: applicationConfig.Telegram.RequestTimeout},
+			&http.Client{Timeout: applicationConfig.Telegram.RequestTimeout, Transport: outboundTransport},
 		),
 	)
 
@@ -616,7 +637,7 @@ func registerRoutes(
 		secretSealProxy,
 		exchange.NewBinanceTradingKeyVerificationProxy(
 			applicationConfig.BinanceTrading.ApiBaseUrl,
-			&http.Client{Timeout: applicationConfig.BinanceTrading.RequestTimeout},
+			&http.Client{Timeout: applicationConfig.BinanceTrading.RequestTimeout, Transport: outboundTransport},
 			clock.NewSystemClockProxy(),
 		),
 	)
@@ -821,6 +842,7 @@ func registerRoutes(
 			applicationConfig.Assistant.Effort,
 			applicationConfig.Assistant.BaseUrl,
 			applicationConfig.Assistant.ResponseTimeout,
+			&http.Client{Transport: outboundTransport},
 		),
 		assistantQueriesFor(
 			tradingSymbolApplication,
@@ -920,12 +942,12 @@ func registerRoutes(
 			secretSealProxy,
 			exchange.NewBinanceContractOrderProxy(
 				applicationConfig.AutoOrder.ContractApiBaseUrl,
-				&http.Client{Timeout: applicationConfig.AutoOrder.RequestTimeout},
+				&http.Client{Timeout: applicationConfig.AutoOrder.RequestTimeout, Transport: outboundTransport},
 				clock.NewSystemClockProxy(),
 			),
 			exchange.NewBinanceTradingKeyVerificationProxy(
 				applicationConfig.BinanceTrading.ApiBaseUrl,
-				&http.Client{Timeout: applicationConfig.BinanceTrading.RequestTimeout},
+				&http.Client{Timeout: applicationConfig.BinanceTrading.RequestTimeout, Transport: outboundTransport},
 				clock.NewSystemClockProxy(),
 			),
 			clock.NewSystemClockProxy(),

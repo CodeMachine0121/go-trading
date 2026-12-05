@@ -57,6 +57,7 @@ func newDoorUnderTest(t *testing.T, storedUser entities.User, proofIsGood bool) 
 				vo.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour},
 				gatekeeping,
 				vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour},
+				nil,
 			),
 		),
 	)
@@ -184,7 +185,6 @@ func TestTheWebOnlyDoorTurnsAwayAConnectorsSignIn(t *testing.T) {
 				UserID: storedUser.ID, Audience: testCase.audience,
 				ConnectorClientIdentifier: testCase.connectorClientIdentifier, ExpiresAt: time.Now().Add(time.Minute),
 			}, nil).AnyTimes()
-			accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(storedUser.ID, nil).AnyTimes()
 
 			middleware := middlewares.NewAuthenticationMiddleware(
 				application.NewUserApplication(
@@ -198,6 +198,7 @@ func TestTheWebOnlyDoorTurnsAwayAConnectorsSignIn(t *testing.T) {
 						vo.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour},
 						gatekeeping,
 						vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour},
+						nil,
 					),
 				),
 			)

@@ -6,22 +6,30 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
+	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/gin-gonic/gin"
 )
 
+const connectorIntrospectionRoutePath = "/oauth/introspection"
+
 // requestGuards are the per-route limits; guardRequests has already installed the global ones.
 type requestGuards struct {
-	credentialRequest gin.HandlerFunc
-	liveStream        gin.HandlerFunc
+	credentialRequest     gin.HandlerFunc
+	connectorTokenRequest gin.HandlerFunc
+	introspectionRequest  gin.HandlerFunc
+	liveStream            gin.HandlerFunc
 }
 
 // guardRequests must run before any route is registered, because gin copies global middleware into each route
 // at registration time.
-func guardRequests(engine *gin.Engine, applicationConfig config.ApplicationConfig) requestGuards {
+func guardRequests(
+	engine *gin.Engine,
+	applicationConfig config.ApplicationConfig,
+	accessTokenProxy domaininterface.IAccessTokenProxy,
+) requestGuards {
 	requestLimit := applicationConfig.RequestLimit
 
 	// Always set, because gin otherwise believes forwarding headers from anyone.
@@ -32,7 +40,7 @@ func guardRequests(engine *gin.Engine, applicationConfig config.ApplicationConfi
 
 	requestAdmissionApplication := application.NewRequestAdmissionApplication(
 		service.NewRequestAdmissionService(
-			security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey),
+			accessTokenProxy,
 			clock.NewSystemClockProxy(),
 			vo.RequestBudgetVo{
 				RequestsPerMinute: requestLimit.RequestsPerMinute,
@@ -42,6 +50,14 @@ func guardRequests(engine *gin.Engine, applicationConfig config.ApplicationConfi
 				RequestsPerMinute: requestLimit.CredentialRequestsPerMinute,
 				Burst:             requestLimit.CredentialRequestBurst,
 			},
+			vo.RequestBudgetVo{
+				RequestsPerMinute: requestLimit.OAuthTokenRequestsPerMinute,
+				Burst:             requestLimit.OAuthTokenRequestBurst,
+			},
+			vo.RequestBudgetVo{
+				RequestsPerMinute: requestLimit.IntrospectionRequestsPerMinute,
+				Burst:             requestLimit.IntrospectionRequestBurst,
+			},
 			vo.LiveStreamCapacityVo{
 				PerRequester: requestLimit.LiveStreamsPerClient,
 				Total:        requestLimit.LiveStreamsTotal,
@@ -49,14 +65,17 @@ func guardRequests(engine *gin.Engine, applicationConfig config.ApplicationConfi
 		),
 	)
 
-	requestRateLimitMiddleware := middlewares.NewRequestRateLimitMiddleware(requestAdmissionApplication)
+	requestRateLimitMiddleware := middlewares.NewRequestRateLimitMiddleware(
+		requestAdmissionApplication, connectorIntrospectionRoutePath)
 	engine.Use(
 		middlewares.NewRequestBodyLimitMiddleware(requestLimit.BodyLimitBytes).Handle,
 		requestRateLimitMiddleware.Handle,
 	)
 
 	return requestGuards{
-		credentialRequest: requestRateLimitMiddleware.HandleCredentialRequest,
-		liveStream:        middlewares.NewLiveStreamLimitMiddleware(requestAdmissionApplication).Handle,
+		credentialRequest:     requestRateLimitMiddleware.HandleCredentialRequest,
+		connectorTokenRequest: requestRateLimitMiddleware.HandleConnectorTokenRequest,
+		introspectionRequest:  requestRateLimitMiddleware.HandleIntrospectionRequest,
+		liveStream:            middlewares.NewLiveStreamLimitMiddleware(requestAdmissionApplication).Handle,
 	}
 }

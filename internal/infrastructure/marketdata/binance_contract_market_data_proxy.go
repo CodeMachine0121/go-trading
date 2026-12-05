@@ -47,7 +47,7 @@ func NewBinanceContractMarketDataProxy(
 		markPriceUrl:    markPriceUrl,
 		indexPriceUrl:   indexPriceUrl,
 		premiumIndexUrl: premiumIndexUrl,
-		httpClient:      &http.Client{Timeout: requestTimeout},
+		httpClient:      newHttpClient(requestTimeout),
 		pacer:           pacer,
 	}
 }

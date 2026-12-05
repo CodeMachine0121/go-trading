@@ -4,13 +4,17 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -59,7 +63,9 @@ func TestClientAddressIsBelievedOnlyFromTrustedProxies(t *testing.T) {
 			t.Setenv("TRUSTED_PROXY_CIDRS", testCase.trustedProxies)
 			t.Setenv("CLIENT_IP_HEADERS", testCase.clientIpHeaders)
 			engine := gin.New()
-			guardRequests(engine, config.Load())
+			applicationConfig := config.Load()
+			guardRequests(engine, applicationConfig,
+				security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey))
 			engine.GET("/client-address", func(ginContext *gin.Context) {
 				ginContext.String(http.StatusOK, ginContext.ClientIP())
 			})
@@ -87,7 +93,6 @@ func TestCredentialRoutesHaveTheStricterAllowance(t *testing.T) {
 		{name: "session renewal", method: http.MethodPost, path: "/sessions/renewal", clientAddress: "198.51.100.3:40000"},
 		{name: "password change", method: http.MethodPost, path: "/users/me/password", clientAddress: "198.51.100.4:40000"},
 		{name: "connector registration", method: http.MethodPost, path: "/oauth/register", clientAddress: "198.51.100.5:40000"},
-		{name: "connector token exchange", method: http.MethodPost, path: "/oauth/token", clientAddress: "198.51.100.6:40000"},
 		{name: "connector authorization start", method: http.MethodGet, path: "/oauth/authorize?client_id=client-A",
 			clientAddress: "198.51.100.7:40000"},
 	}
@@ -120,21 +125,108 @@ func TestCredentialRoutesHaveTheStricterAllowance(t *testing.T) {
 	}
 }
 
-// The connector server introspects for every user from one address, so the credential allowance would throttle them all.
-func TestIntrospectionStaysOnTheGeneralAllowance(t *testing.T) {
+// Connector token exchange has its own 60/min (burst 20) allowance isolated from password brute-force limits.
+func TestConnectorTokenRouteHasDedicatedAllowanceIsolatedFromSessions(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
+	engine.Use(gin.RecoveryWithWriter(io.Discard))
 	registerRoutes(engine, nil, config.Load())
 
-	for attempt := range 11 {
-		request := httptest.NewRequest(http.MethodPost, "/oauth/introspection", strings.NewReader("token="))
+	clientAddress := "198.51.100.6:40000"
+	for attempt := range 20 {
+		request := httptest.NewRequest(http.MethodPost, "/oauth/token", strings.NewReader("grant_type=invalid"))
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		request.RemoteAddr = "198.51.100.7:40000"
+		request.RemoteAddr = clientAddress
 		recorder := httptest.NewRecorder()
 		engine.ServeHTTP(recorder, request)
-
-		assert.Equal(t, http.StatusOK, recorder.Code, "attempt %d", attempt+1)
+		assert.NotEqual(t, http.StatusTooManyRequests, recorder.Code, "attempt %d", attempt+1)
 	}
+
+	exceededRequest := httptest.NewRequest(http.MethodPost, "/oauth/token", strings.NewReader("grant_type=invalid"))
+	exceededRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	exceededRequest.RemoteAddr = clientAddress
+	exceededRecorder := httptest.NewRecorder()
+	engine.ServeHTTP(exceededRecorder, exceededRequest)
+	assert.Equal(t, http.StatusTooManyRequests, exceededRecorder.Code)
+	assert.Equal(t, "1", exceededRecorder.Header().Get("Retry-After"))
+
+	// Exhausting /oauth/token must not touch /sessions from the same client IP.
+	sessionRequest := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader("{"))
+	sessionRequest.RemoteAddr = clientAddress
+	sessionRecorder := httptest.NewRecorder()
+	engine.ServeHTTP(sessionRecorder, sessionRequest)
+	assert.NotEqual(t, http.StatusTooManyRequests, sessionRecorder.Code)
+}
+
+// Introspection keys valid tokens by verified user ID on an isolated ledger and contains invalid-token floods under the caller IP without affecting valid users or general routes.
+func TestIntrospectionIsolatesUsersAndInvalidTokensBehindOneAddress(t *testing.T) {
+	const signingKey = "introspection-rate-limit-test-key"
+	t.Setenv("AUTH_ACCESS_TOKEN_SIGNING_KEY", signingKey)
+	t.Setenv("RATE_LIMIT_INTROSPECTION_BURST", "5")
+	t.Setenv("RATE_LIMIT_INTROSPECTION_REQUESTS_PER_MINUTE", "60")
+
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.Use(gin.RecoveryWithWriter(io.Discard))
+	registerRoutes(engine, nil, config.Load())
+
+	tokenIssuer := security.NewJwtAccessTokenProxy(signingKey)
+	user1Token, err := tokenIssuer.Issue(vo.AccessTokenClaimsVo{
+		UserID:                    1,
+		Audience:                  "https://mcp.example.com",
+		ConnectorClientIdentifier: "client-A",
+		ExpiresAt:                 time.Now().Add(15 * time.Minute),
+	})
+	require.NoError(t, err)
+	user2Token, err := tokenIssuer.Issue(vo.AccessTokenClaimsVo{
+		UserID:                    2,
+		Audience:                  "https://mcp.example.com",
+		ConnectorClientIdentifier: "client-A",
+		ExpiresAt:                 time.Now().Add(15 * time.Minute),
+	})
+	require.NoError(t, err)
+
+	mcpAddress := "198.51.100.7:40000"
+	postIntrospection := func(token string) *httptest.ResponseRecorder {
+		form := url.Values{"token": {token}}
+		request := httptest.NewRequest(http.MethodPost, "/oauth/introspection", strings.NewReader(form.Encode()))
+		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		request.RemoteAddr = mcpAddress
+		recorder := httptest.NewRecorder()
+		engine.ServeHTTP(recorder, request)
+		return recorder
+	}
+
+	// Exhaust User 1's 5-burst introspection allowance.
+	for attempt := range 5 {
+		recorder := postIntrospection(user1Token.AccessToken)
+		assert.NotEqual(t, http.StatusTooManyRequests, recorder.Code, "user 1 attempt %d", attempt+1)
+	}
+	user1Exceeded := postIntrospection(user1Token.AccessToken)
+	assert.Equal(t, http.StatusTooManyRequests, user1Exceeded.Code)
+	assert.Equal(t, "1", user1Exceeded.Header().Get("Retry-After"))
+
+	// User 2 behind the same MCP IP still has a full introspection bucket.
+	user2Admitted := postIntrospection(user2Token.AccessToken)
+	assert.NotEqual(t, http.StatusTooManyRequests, user2Admitted.Code)
+
+	// Flood invalid tokens until the IP bucket on the introspection ledger is exhausted.
+	for attempt := range 5 {
+		recorder := postIntrospection("not-a-valid-jwt")
+		assert.Equal(t, http.StatusOK, recorder.Code, "invalid token attempt %d", attempt+1)
+	}
+	invalidExceeded := postIntrospection("not-a-valid-jwt")
+	assert.Equal(t, http.StatusTooManyRequests, invalidExceeded.Code)
+
+	// Valid User 2 and general routes from the same IP remain completely unaffected.
+	user2StillAdmitted := postIntrospection(user2Token.AccessToken)
+	assert.NotEqual(t, http.StatusTooManyRequests, user2StillAdmitted.Code)
+
+	healthRequest := httptest.NewRequest(http.MethodGet, "/health", nil)
+	healthRequest.RemoteAddr = mcpAddress
+	healthRecorder := httptest.NewRecorder()
+	engine.ServeHTTP(healthRecorder, healthRequest)
+	assert.Equal(t, http.StatusOK, healthRecorder.Code)
 }
 
 func TestPreflightRequestsSpendNoAllowance(t *testing.T) {
@@ -184,7 +276,9 @@ func TestLiveRoutesHoldALiveStreamPlace(t *testing.T) {
 // TestInvalidTrustedProxiesStopStartup re-runs itself as a child, since the refusal ends the process.
 func TestInvalidTrustedProxiesStopStartup(t *testing.T) {
 	if os.Getenv("GUARD_REQUESTS_CHILD") == "1" {
-		guardRequests(gin.New(), config.Load())
+		applicationConfig := config.Load()
+		guardRequests(gin.New(), applicationConfig,
+			security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey))
 		return
 	}
 

@@ -66,7 +66,7 @@ func NewBinanceContractSymbolLookupProxy(
 	return &BinanceContractSymbolLookupProxy{
 		baseUrl:        baseUrl,
 		fundingInfoUrl: fundingInfoUrl,
-		httpClient:     &http.Client{Timeout: requestTimeout},
+		httpClient:     newHttpClient(requestTimeout),
 		pacer:          pacer,
 	}
 }

@@ -69,11 +69,11 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 				vo.ConnectorAuthorizationPolicyVo{
 					PublicBaseUrl: "https://trading-api.example.com", FrontendBaseUrl: "https://web.example.com",
 					RequestLifetime: 10 * time.Minute, CodeLifetime: 5 * time.Minute,
-				}),
+				}, nil),
 			service.NewUserService(
 				userRepository, sessionRepository, mocks.NewMockIPasswordProofProxy(mockController),
 				accessTokenProxy, refreshTokenProxy, clockProxy, sessionLifetimes, testActivationPolicy,
-				vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}),
+				vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil),
 		))
 
 	engine := gin.New()
@@ -186,7 +186,7 @@ func TestConnectorAuthorizationControllerRefusesApprovalFromAPendingAccount(t *t
 		userRepository, mocks.NewMockISessionRepository(mockController), mocks.NewMockIPasswordProofProxy(mockController),
 		accessTokenProxy, mocks.NewMockIRefreshTokenProxy(mockController), mocks.NewMockIClockProxy(mockController),
 		vo.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour}, testActivationPolicy,
-		vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}))).Handle
+		vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil))).Handle
 	engine := gin.New()
 	engine.POST("/oauth/authorization-requests/:requestId/approval", pendingDoor, func(*gin.Context) {
 		t.Error("a pending account must never reach the approval")
