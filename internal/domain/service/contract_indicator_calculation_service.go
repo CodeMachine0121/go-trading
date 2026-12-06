@@ -34,10 +34,11 @@ func NewContractIndicatorCalculationService(
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain domains.MarketCatalogDomain,
 	maxCandleCount int,
+	summaryFlight *KCandleSummaryFlight[entities.KCandleContractSummaryDay],
 ) *ContractIndicatorCalculationService {
 	return &ContractIndicatorCalculationService{
 		summarizedSeriesReader: newKCandleContractSummarizedSeriesReader(
-			kCandleContractRepository, kCandleContractSummaryDayRepository),
+			kCandleContractRepository, kCandleContractSummaryDayRepository, summaryFlight),
 		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
 		contractPositionStatisticRepository:     contractPositionStatisticRepository,
 		contractIndicatorScriptProxy:            contractIndicatorScriptProxy,

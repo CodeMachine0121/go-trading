@@ -39,7 +39,7 @@ func newKCandleAssistantQueriesUnderTest(t *testing.T) kCandleAssistantQueriesUn
 
 	kCandleApplication := application.NewKCandleApplication(
 		service.NewKCandleService(
-			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, clockProxy, cryptoOnlyCatalog(), queryMaxResults))
+			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, clockProxy, cryptoOnlyCatalog(), queryMaxResults, nil))
 
 	return kCandleAssistantQueriesUnderTest{
 		seriesAssistantQuery: assistantqueries.NewKCandleSeriesAssistantQuery(

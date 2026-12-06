@@ -90,7 +90,7 @@ func newContractServiceUnderTest(t *testing.T) contractServiceUnderTest {
 					DailyStart: 9 * time.Hour, DailyEnd: 13*time.Hour + 30*time.Minute,
 					Weekdays: []time.Weekday{time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday},
 				}},
-			}), contractQueryMaxResults),
+			}), contractQueryMaxResults, nil),
 		repository:       repository,
 		symbolRepository: symbolRepository,
 	}

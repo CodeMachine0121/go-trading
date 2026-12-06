@@ -48,10 +48,10 @@ func newChartDrawingRouterUnderTest(t *testing.T) chartDrawingRouterUnderTest {
 		service.NewChartDrawingService(
 			fixture.chartDrawingBoardRepository,
 			service.NewKCandleService(fixture.kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController),
-				tradingSymbolRepository, clockProxy, marketCatalog, 1000),
+				tradingSymbolRepository, clockProxy, marketCatalog, 1000, nil),
 			service.NewKCandleContractService(mocks.NewMockIKCandleContractRepository(mockController),
 				mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
-				mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000),
+				mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),
 			vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20})))
 
 	requiresSignIn := doorOpenFor(t, signedInViewerID)

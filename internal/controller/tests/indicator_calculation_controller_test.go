@@ -81,7 +81,7 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy,
 				domains.NewMarketCatalogDomain(
 					map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
-				queryMaxResults),
+				queryMaxResults, nil),
 			// Nothing here calculates over contract bars; that route has its own tests.
 			nil))
 
@@ -436,7 +436,7 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 						},
 					},
 				}),
-				queryMaxResults),
+				queryMaxResults, nil),
 			// Nothing here calculates over contract bars; that route has its own tests.
 			nil))
 

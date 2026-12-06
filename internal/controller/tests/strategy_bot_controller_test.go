@@ -135,18 +135,18 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 			service.NewIndicatorCalculationService(
 				kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
 				mocks.NewMockIIndicatorScriptProxy(mockController),
-				clockProxy, marketCatalog, 1000),
+				clockProxy, marketCatalog, 1000, nil),
 			service.NewContractIndicatorCalculationService(
 				mocks.NewMockIKCandleContractRepository(mockController), mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
 				mocks.NewMockIContractFundingRateSettlementRepository(mockController),
 				mocks.NewMockIContractPositionStatisticRepository(mockController),
 				mocks.NewMockIContractIndicatorScriptProxy(mockController), noOrderFlowService(t),
-				clockProxy, marketCatalog, 1000),
+				clockProxy, marketCatalog, 1000, nil),
 			service.NewKCandleService(
-				kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository, clockProxy, marketCatalog, 1000),
+				kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository, clockProxy, marketCatalog, 1000, nil),
 			service.NewKCandleContractService(
 				mocks.NewMockIKCandleContractRepository(mockController), mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
-				mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000),
+				mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),
 			service.NewTradeJournalLinkService(
 				mocks.NewMockIOpaqueIdentifierProxy(mockController), nil, nil, "https://app.example.com"),
 			clockProxy,

@@ -9,6 +9,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
@@ -34,12 +35,14 @@ func NewKCandleSummaryService(
 	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain domains.MarketCatalogDomain,
+	spotSummaryFlight *KCandleSummaryFlight[entities.KCandleSummaryDay],
+	contractSummaryFlight *KCandleSummaryFlight[entities.KCandleContractSummaryDay],
 ) *KCandleSummaryService {
 	return &KCandleSummaryService{
 		summarizedSeriesReader: newKCandleSummarizedSeriesReader(
-			kCandleRepository, kCandleSummaryDayRepository),
+			kCandleRepository, kCandleSummaryDayRepository, spotSummaryFlight),
 		contractSummarizedSeriesReader: newKCandleContractSummarizedSeriesReader(
-			kCandleContractRepository, kCandleContractSummaryDayRepository),
+			kCandleContractRepository, kCandleContractSummaryDayRepository, contractSummaryFlight),
 		tradingSymbolRepository:         tradingSymbolRepository,
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
 		clockProxy:                      clockProxy,

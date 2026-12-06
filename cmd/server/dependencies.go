@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/assistant"
@@ -100,6 +101,9 @@ func registerRoutes(
 
 	kCandleRepository := persistence.NewKCandleRepository(database)
 	kCandleSummaryDayRepository := persistence.NewKCandleSummaryDayRepository(database)
+	// Shared across chart series, interactive/bot indicators, and the summary job so concurrent missing-day reads coalesce.
+	spotSummaryFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
+	contractSummaryFlight := service.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
 
 	// 每個來源一個節奏，所有打到那個來源的 proxy 共用，因為額度是照來源算的。
 	venuePacers := newVenuePacers(applicationConfig)
@@ -111,6 +115,7 @@ func registerRoutes(
 		clock.NewSystemClockProxy(),
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
+		spotSummaryFlight,
 	)
 
 	kCandleApplication := application.NewKCandleApplication(kCandleService)
@@ -244,13 +249,15 @@ func registerRoutes(
 		clock.NewSystemClockProxy(),
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
+		contractSummaryFlight,
 	)
 
 	kCandleSummaryApplication := application.NewKCandleSummaryApplication(service.NewKCandleSummaryService(
 		kCandleRepository, kCandleSummaryDayRepository,
 		contractKCandleRepository, contractKCandleSummaryDayRepository,
 		persistence.NewTradingSymbolRepository(database), contractTradingSymbolRepository,
-		clock.NewSystemClockProxy(), domains.NewMarketCatalogDomain(applicationConfig.MarketRules)))
+		clock.NewSystemClockProxy(), domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
+		spotSummaryFlight, contractSummaryFlight))
 
 	kCandleContractController := controller.NewKCandleContractController(
 		application.NewKCandleContractApplication(kCandleContractService))
@@ -405,6 +412,7 @@ func registerRoutes(
 		clock.NewSystemClockProxy(),
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
+		spotSummaryFlight,
 	)
 
 	// One memory for every contract calculation, replay and bot round, so a day gathered by one is there for the others.
@@ -432,6 +440,7 @@ func registerRoutes(
 		clock.NewSystemClockProxy(),
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
+		contractSummaryFlight,
 	)
 
 	indicatorCalculationApplication := application.NewIndicatorCalculationApplication(
@@ -898,6 +907,7 @@ func registerRoutes(
 			clock.NewSystemClockProxy(),
 			domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			applicationConfig.KCandleQueryMaxResults,
+			spotSummaryFlight,
 		),
 		service.NewContractIndicatorCalculationService(
 			contractKCandleRepository,
@@ -909,6 +919,7 @@ func registerRoutes(
 			clock.NewSystemClockProxy(),
 			domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			applicationConfig.KCandleQueryMaxResults,
+			contractSummaryFlight,
 		),
 		kCandleService,
 		kCandleContractService,

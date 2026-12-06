@@ -29,11 +29,12 @@ func NewKCandleContractService(
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain domains.MarketCatalogDomain,
 	queryMaxResults int,
+	summaryFlight *KCandleSummaryFlight[entities.KCandleContractSummaryDay],
 ) *KCandleContractService {
 	return &KCandleContractService{
 		kCandleContractRepository: kCandleContractRepository,
 		summarizedSeriesReader: newKCandleContractSummarizedSeriesReader(
-			kCandleContractRepository, kCandleContractSummaryDayRepository),
+			kCandleContractRepository, kCandleContractSummaryDayRepository, summaryFlight),
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
 		clockProxy:                      clockProxy,
 		roundTheClockMarket:             marketCatalogDomain.MarketOf(string(vo.MarketCrypto)),

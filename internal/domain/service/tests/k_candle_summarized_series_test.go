@@ -3,6 +3,8 @@ package service_test
 import (
 	"context"
 	"errors"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -42,7 +44,7 @@ func newSummarizedContractSeriesUnderTest(t *testing.T) summarizedContractSeries
 	return summarizedContractSeriesUnderTest{
 		service: service.NewKCandleContractService(kCandleRepository, summaryDayRepository,
 			mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy,
-			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), 1000),
+			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), 1000, nil),
 		kCandleRepository:    kCandleRepository,
 		summaryDayRepository: summaryDayRepository,
 	}
@@ -355,7 +357,7 @@ func newSummarizedSpotSeriesUnderTest(t *testing.T) summarizedSpotSeriesUnderTes
 
 	return summarizedSpotSeriesUnderTest{
 		service: service.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, clockProxy,
-			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), 1000),
+			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), 1000, nil),
 		kCandleRepository:    kCandleRepository,
 		summaryDayRepository: summaryDayRepository,
 	}
@@ -593,4 +595,428 @@ func TestWeekWithTwoDaysWithoutMinutesHasFiveDailyCandles(t *testing.T) {
 		assert.NotEqual(t, octoberDay(12), kCandle.OpenTime)
 	}
 	assert.Equal(t, 2, storedEmptyDays, "the two empty days hold no summary candle")
+}
+
+func spotMinuteAt(openTime time.Time, closePrice string) entities.KCandle {
+	price := decimal.RequireFromString(closePrice)
+	return entities.KCandle{
+		Symbol:   "BTCUSDT",
+		OpenTime: openTime,
+		Open:     price,
+		High:     price,
+		Low:      price,
+		Close:    price,
+		Volume:   decimal.RequireFromString("1"),
+	}
+}
+
+func TestSpotSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
+	mockController := gomock.NewController(t)
+	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
+	summaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(mockController)
+	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+	clockProxy := mocks.NewMockIClockProxy(mockController)
+	clockProxy.EXPECT().Now().Return(summarizedSeriesNow).AnyTimes()
+
+	spotFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
+	kCandleService := service.NewKCandleService(
+		kCandleRepository, summaryDayRepository, tradingSymbolRepository, clockProxy,
+		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), 1000, spotFlight)
+
+	dayMinutes := []entities.KCandle{
+		spotMinuteAt(octoberDay(11).Add(time.Hour), "100"),
+		spotMinuteAt(octoberDay(11).Add(5*time.Hour), "110"),
+	}
+
+	summaryDayRepository.EXPECT().
+		FindDaysInRange(gomock.Any(), "BTCUSDT", gomock.Any(), octoberDay(11), octoberDay(12)).
+		Return(nil, nil).Times(2)
+
+	probeCount := atomic.Int32{}
+	secondProbed := make(chan struct{})
+	kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
+		DoAndReturn(func(_ context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+			if probeCount.Add(1) == 2 {
+				close(secondProbed)
+			}
+			return []entities.KCandle{dayMinutes[0]}, nil
+		}).Times(2)
+
+	inFlightEntered := make(chan struct{})
+	releaseFlight := make(chan struct{})
+	// Both 1d and 4h readers must coalesce onto a single day-minute read and summary save.
+	kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
+		DoAndReturn(func(_ context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+			close(inFlightEntered)
+			<-releaseFlight
+			return dayMinutes, nil
+		}).Times(1)
+	summaryDayRepository.EXPECT().
+		SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil).Times(1)
+	kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(12), octoberDay(12)), 1).
+		Return(nil, nil).Times(2)
+
+	var dailySeries, fourHourSeries dto.KCandleSeriesDto
+	var dailyErr, fourHourErr error
+	var waitGroup sync.WaitGroup
+	waitGroup.Add(2)
+
+	go func() {
+		defer waitGroup.Done()
+		dailySeries, dailyErr = kCandleService.GetKCandleSeries(t.Context(), dto.KCandleSeriesQueryDto{
+			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
+		})
+	}()
+
+	<-inFlightEntered
+
+	go func() {
+		defer waitGroup.Done()
+		fourHourSeries, fourHourErr = kCandleService.GetKCandleSeries(t.Context(), dto.KCandleSeriesQueryDto{
+			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "4h",
+		})
+	}()
+
+	<-secondProbed
+	// Give the second caller a moment to attach to the in-flight key before releasing.
+	time.Sleep(30 * time.Millisecond)
+	close(releaseFlight)
+	waitGroup.Wait()
+
+	require.NoError(t, dailyErr)
+	require.NoError(t, fourHourErr)
+	require.Len(t, dailySeries.KCandles, 1)
+	require.Len(t, fourHourSeries.KCandles, 2)
+}
+
+func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t *testing.T) {
+	mockController := gomock.NewController(t)
+	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
+	summaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(mockController)
+	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+	scriptProxy := mocks.NewMockIIndicatorScriptProxy(mockController)
+	clockProxy := mocks.NewMockIClockProxy(mockController)
+	// Fixed at 2026-10-12T00:00:00Z so both a 1d series and a 1-bar 1d indicator calculation target octoberDay(11).
+	now := octoberDay(12)
+	clockProxy.EXPECT().Now().Return(now).AnyTimes()
+	catalog := domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}})
+
+	sharedFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
+	kCandleService := service.NewKCandleService(
+		kCandleRepository, summaryDayRepository, tradingSymbolRepository, clockProxy, catalog, 1000, sharedFlight)
+	indicatorService := service.NewIndicatorCalculationService(
+		kCandleRepository, summaryDayRepository, tradingSymbolRepository, scriptProxy, clockProxy, catalog, 1000, sharedFlight)
+
+	dayMinutes := []entities.KCandle{
+		spotMinuteAt(octoberDay(11).Add(time.Hour), "105"),
+	}
+
+	summaryDayRepository.EXPECT().
+		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
+		Return(nil, nil).Times(2)
+
+	probeCount := atomic.Int32{}
+	secondProbed := make(chan struct{})
+	kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
+		DoAndReturn(func(_ context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+			if probeCount.Add(1) == 2 {
+				close(secondProbed)
+			}
+			return dayMinutes, nil
+		}).Times(2)
+
+	inFlightEntered := make(chan struct{})
+	releaseFlight := make(chan struct{})
+	// Cross-service coalescing: chart series + indicator calculation read and write octoberDay(11) once.
+	kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
+		DoAndReturn(func(_ context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+			close(inFlightEntered)
+			<-releaseFlight
+			return dayMinutes, nil
+		}).Times(1)
+	summaryDayRepository.EXPECT().
+		SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil).Times(1)
+	kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(12), octoberDay(12)), 1).
+		Return(nil, nil).AnyTimes()
+	scriptProxy.EXPECT().
+		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		Return(map[string]vo.IndicatorValueVo{"close": {Numbers: []float64{105}}}, nil).Times(1)
+
+	var seriesErr, indicatorErr error
+	var waitGroup sync.WaitGroup
+	waitGroup.Add(2)
+
+	go func() {
+		defer waitGroup.Done()
+		_, seriesErr = kCandleService.GetKCandleSeries(t.Context(), dto.KCandleSeriesQueryDto{
+			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
+		})
+	}()
+
+	<-inFlightEntered
+
+	go func() {
+		defer waitGroup.Done()
+		_, indicatorErr = indicatorService.CalculateIndicator(t.Context(), dto.IndicatorCalculationRequestDto{
+			Symbol:              "BTCUSDT",
+			AggregationInterval: "1d",
+			StartTime:           octoberDay(11),
+			EndTime:             octoberDay(12),
+			Script:              "script",
+		})
+	}()
+
+	<-secondProbed
+	time.Sleep(30 * time.Millisecond)
+	close(releaseFlight)
+	waitGroup.Wait()
+
+	require.NoError(t, seriesErr)
+	require.NoError(t, indicatorErr)
+}
+
+func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
+	mockController := gomock.NewController(t)
+	kCandleRepository := mocks.NewMockIKCandleContractRepository(mockController)
+	summaryDayRepository := mocks.NewMockIKCandleContractSummaryDayRepository(mockController)
+	clockProxy := mocks.NewMockIClockProxy(mockController)
+	clockProxy.EXPECT().Now().Return(summarizedSeriesNow).AnyTimes()
+
+	contractFlight := service.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
+	contractService := service.NewKCandleContractService(
+		kCandleRepository, summaryDayRepository, mocks.NewMockIContractTradingSymbolRepository(mockController),
+		clockProxy, domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), 1000, contractFlight)
+
+	dayMinutes := []entities.KCandleContract{
+		contractMinuteAt(octoberDay(11).Add(time.Hour), "100", "1"),
+		contractMinuteAt(octoberDay(11).Add(5*time.Hour), "110", "2"),
+	}
+
+	summaryDayRepository.EXPECT().
+		FindDaysInRange(gomock.Any(), "BTCUSDT", gomock.Any(), octoberDay(11), octoberDay(12)).
+		Return(nil, nil).Times(2)
+
+	probeCount := atomic.Int32{}
+	secondProbed := make(chan struct{})
+	kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
+		DoAndReturn(func(_ context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandleContract, error) {
+			if probeCount.Add(1) == 2 {
+				close(secondProbed)
+			}
+			return []entities.KCandleContract{dayMinutes[0]}, nil
+		}).Times(2)
+
+	inFlightEntered := make(chan struct{})
+	releaseFlight := make(chan struct{})
+	kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
+		DoAndReturn(func(_ context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandleContract, error) {
+			close(inFlightEntered)
+			<-releaseFlight
+			return dayMinutes, nil
+		}).Times(1)
+	summaryDayRepository.EXPECT().
+		SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil).Times(1)
+	kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(12), octoberDay(12)), 1).
+		Return(nil, nil).Times(2)
+
+	var dailySeries, fourHourSeries dto.KCandleContractSeriesDto
+	var dailyErr, fourHourErr error
+	var waitGroup sync.WaitGroup
+	waitGroup.Add(2)
+
+	go func() {
+		defer waitGroup.Done()
+		dailySeries, dailyErr = contractService.GetKCandleContractSeries(t.Context(), dto.KCandleSeriesQueryDto{
+			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
+		})
+	}()
+
+	<-inFlightEntered
+
+	go func() {
+		defer waitGroup.Done()
+		fourHourSeries, fourHourErr = contractService.GetKCandleContractSeries(t.Context(), dto.KCandleSeriesQueryDto{
+			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "4h",
+		})
+	}()
+
+	<-secondProbed
+	time.Sleep(30 * time.Millisecond)
+	close(releaseFlight)
+	waitGroup.Wait()
+
+	require.NoError(t, dailyErr)
+	require.NoError(t, fourHourErr)
+	require.Len(t, dailySeries.KCandles, 1)
+	require.Len(t, fourHourSeries.KCandles, 2)
+}
+
+func TestSummaryFlightCancelingOneWaiterDoesNotCancelSibling(t *testing.T) {
+	underTest := newSummarizedSpotSeriesUnderTest(t)
+	dayMinutes := []entities.KCandle{spotMinuteAt(octoberDay(11).Add(time.Hour), "100")}
+
+	underTest.summaryDayRepository.EXPECT().
+		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
+		Return(nil, nil).Times(2)
+
+	probeCount := atomic.Int32{}
+	secondProbed := make(chan struct{})
+	underTest.kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
+		DoAndReturn(func(_ context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+			if probeCount.Add(1) == 2 {
+				close(secondProbed)
+			}
+			return dayMinutes, nil
+		}).Times(2)
+
+	inFlightEntered := make(chan struct{})
+	releaseFlight := make(chan struct{})
+	underTest.kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
+		DoAndReturn(func(workContext context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+			close(inFlightEntered)
+			<-releaseFlight
+			if workContext.Err() != nil {
+				return nil, workContext.Err()
+			}
+			return dayMinutes, nil
+		}).Times(1)
+	underTest.summaryDayRepository.EXPECT().
+		SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil).Times(1)
+	underTest.kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(12), octoberDay(12)), 1).
+		Return(nil, nil).Times(1)
+
+	leaderContext, cancelLeader := context.WithCancel(t.Context())
+	defer cancelLeader()
+	leaderErrCh := make(chan error, 1)
+	go func() {
+		_, err := underTest.service.GetKCandleSeries(leaderContext, dto.KCandleSeriesQueryDto{
+			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
+		})
+		leaderErrCh <- err
+	}()
+
+	<-inFlightEntered
+
+	siblingSeriesCh := make(chan dto.KCandleSeriesDto, 1)
+	siblingErrCh := make(chan error, 1)
+	go func() {
+		series, err := underTest.service.GetKCandleSeries(t.Context(), dto.KCandleSeriesQueryDto{
+			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
+		})
+		siblingSeriesCh <- series
+		siblingErrCh <- err
+	}()
+
+	<-secondProbed
+	time.Sleep(30 * time.Millisecond)
+
+	// Canceling the leader must unblock the leader immediately without aborting the shared work for the sibling.
+	cancelLeader()
+	require.ErrorIs(t, <-leaderErrCh, context.Canceled)
+
+	close(releaseFlight)
+	require.NoError(t, <-siblingErrCh)
+	assert.Len(t, (<-siblingSeriesCh).KCandles, 1)
+}
+
+func TestSummaryFlightCancelingAllWaitersAbortsUnderlyingWorkAndEvictsKey(t *testing.T) {
+	underTest := newSummarizedSpotSeriesUnderTest(t)
+	dayMinutes := []entities.KCandle{spotMinuteAt(octoberDay(11).Add(time.Hour), "100")}
+
+	underTest.summaryDayRepository.EXPECT().
+		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
+		Return(nil, nil).Times(3)
+
+	probeCount := atomic.Int32{}
+	secondProbed := make(chan struct{})
+	underTest.kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
+		DoAndReturn(func(_ context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+			if probeCount.Add(1) == 2 {
+				close(secondProbed)
+			}
+			return dayMinutes, nil
+		}).Times(3)
+
+	inFlightEntered := make(chan struct{})
+	workCanceled := make(chan struct{})
+	firstCall := underTest.kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
+		DoAndReturn(func(workContext context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+			close(inFlightEntered)
+			<-workContext.Done()
+			close(workCanceled)
+			return nil, workContext.Err()
+		}).Times(1)
+
+	// A third caller arriving after all waiters canceled starts a fresh flight and succeeds.
+	underTest.kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
+		After(firstCall).
+		Return(dayMinutes, nil).Times(1)
+	underTest.summaryDayRepository.EXPECT().
+		SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil).Times(1)
+	underTest.kCandleRepository.EXPECT().
+		FindInRange(gomock.Any(), stretchOf(octoberDay(12), octoberDay(12)), 1).
+		Return(nil, nil).Times(1)
+
+	ctx1, cancel1 := context.WithCancel(t.Context())
+	ctx2, cancel2 := context.WithCancel(t.Context())
+	err1Ch := make(chan error, 1)
+	err2Ch := make(chan error, 1)
+
+	go func() {
+		_, err := underTest.service.GetKCandleSeries(ctx1, dto.KCandleSeriesQueryDto{
+			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
+		})
+		err1Ch <- err
+	}()
+	<-inFlightEntered
+
+	go func() {
+		_, err := underTest.service.GetKCandleSeries(ctx2, dto.KCandleSeriesQueryDto{
+			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
+		})
+		err2Ch <- err
+	}()
+	<-secondProbed
+	time.Sleep(30 * time.Millisecond)
+
+	cancel1()
+	require.ErrorIs(t, <-err1Ch, context.Canceled)
+	select {
+	case <-workCanceled:
+		t.Fatal("underlying work was canceled while a second waiter was still active")
+	default:
+	}
+
+	cancel2()
+	require.ErrorIs(t, <-err2Ch, context.Canceled)
+	select {
+	case <-workCanceled:
+	case <-time.After(time.Second):
+		t.Fatal("underlying work was not canceled after the last waiter left")
+	}
+
+	recoveredSeries, recoveredErr := underTest.service.GetKCandleSeries(t.Context(), dto.KCandleSeriesQueryDto{
+		Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
+	})
+	require.NoError(t, recoveredErr)
+	require.Len(t, recoveredSeries.KCandles, 1)
 }

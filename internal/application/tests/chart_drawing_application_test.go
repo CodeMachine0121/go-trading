@@ -49,10 +49,10 @@ func newChartDrawingApplicationUnderTest(t *testing.T) chartDrawingApplicationUn
 	fixture.application = application.NewChartDrawingApplication(service.NewChartDrawingService(
 		fixture.chartDrawingBoardRepository,
 		service.NewKCandleService(fixture.kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController),
-			tradingSymbolRepository, clockProxy, marketCatalog, 1000),
+			tradingSymbolRepository, clockProxy, marketCatalog, 1000, nil),
 		service.NewKCandleContractService(fixture.kCandleContractRepository,
 			mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
-			mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000),
+			mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),
 		vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20},
 	))
 
@@ -431,10 +431,10 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 		marketCatalog := domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}, vo.MarketTaiwanStock: {}})
 		taiwanApplication := application.NewChartDrawingApplication(service.NewChartDrawingService(
 			mocks.NewMockIChartDrawingBoardRepository(mockController),
-			service.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, clockProxy, marketCatalog, 1000),
+			service.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, clockProxy, marketCatalog, 1000, nil),
 			service.NewKCandleContractService(mocks.NewMockIKCandleContractRepository(mockController),
 				mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
-				mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000),
+				mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),
 			vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}))
 		saturday := time.Date(2026, 10, 17, 0, 0, 0, 0, time.UTC)
 

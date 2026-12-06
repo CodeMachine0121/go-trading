@@ -75,7 +75,7 @@ func newServiceUnderTest(t *testing.T) serviceUnderTest {
 
 	return serviceUnderTest{
 		kCandleService: service.NewKCandleService(
-			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, clockProxy, marketCatalog(), queryMaxResults),
+			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, clockProxy, marketCatalog(), queryMaxResults, nil),
 		kCandleRepository:       kCandleRepository,
 		tradingSymbolRepository: tradingSymbolRepository,
 	}
@@ -501,7 +501,7 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 		clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
 
 		return service.NewKCandleService(
-			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, clockProxy, marketCatalog(), queryMaxResults,
+			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, clockProxy, marketCatalog(), queryMaxResults, nil,
 		), kCandleRepository
 	}
 
@@ -545,7 +545,7 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 
 		kCandleService := service.NewKCandleService(
 			mocks.NewMockIKCandleRepository(controller), mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, clockProxy,
-			marketCatalog(), queryMaxResults)
+			marketCatalog(), queryMaxResults, nil)
 
 		_, err := kCandleService.GetKCandleSeries(t.Context(), dto.KCandleSeriesQueryDto{
 			Symbol: "2330", StartTime: dayStart, EndTime: dayEnd,

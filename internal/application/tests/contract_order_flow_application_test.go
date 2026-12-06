@@ -93,7 +93,7 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 			fixture.contractIndicatorScriptProxy,
 			service.NewContractOrderFlowService(fixture.tradeHistoryProxy, clockProxy,
 				service.NewContractOrderFlowMemory(memoryBudgetBytes)),
-			clockProxy, marketCatalog, 100_000))
+			clockProxy, marketCatalog, 100_000, nil))
 
 	return fixture
 }

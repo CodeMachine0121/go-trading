@@ -72,7 +72,7 @@ func newIndicatorUnderTest(t *testing.T) indicatorUnderTest {
 			service.NewIndicatorCalculationService(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy,
 				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
-				queryMaxResults),
+				queryMaxResults, nil),
 			// Nothing here calculates over contract bars; that use case has its own tests.
 			nil),
 		kCandleRepository:           kCandleRepository,

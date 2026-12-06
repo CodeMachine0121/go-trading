@@ -63,7 +63,7 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 
 	kCandleController := controller.NewKCandleController(application.NewKCandleApplication(
 		service.NewKCandleService(
-			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository, clockProxy, cryptoOnlyCatalog(), queryMaxResults)))
+			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository, clockProxy, cryptoOnlyCatalog(), queryMaxResults, nil)))
 
 	requiresSignIn := doorOpenFor(t, signedInViewerID)
 	engine := gin.New()
