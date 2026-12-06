@@ -31,10 +31,6 @@ func newTradingSymbolApplicationUnderTest(t *testing.T) tradingSymbolApplication
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
 	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
 
-	// Nothing is watched unless a test says so, so no market's live places are held.
-	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).
-		Return([]entities.TradingSymbol{}, nil).AnyTimes()
-
 	symbolLookupProxy := mocks.NewMockISymbolLookupProxy(controller)
 	marketDataProxy := mocks.NewMockIMarketDataProxy(controller)
 
@@ -55,16 +51,14 @@ func newTradingSymbolApplicationUnderTest(t *testing.T) tradingSymbolApplication
 }
 
 func TestTradingSymbolApplicationListTradingSymbols(t *testing.T) {
-	t.Run("hands back the registered markets and the ones holding candles, merged", func(t *testing.T) {
+	t.Run("hands back the registered markets sorted by name", func(t *testing.T) {
 		fixture := newTradingSymbolApplicationUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
-			FindAll(gomock.Any()).Return([]entities.TradingSymbol{{Symbol: "ETHUSDT"}}, nil)
-		fixture.kCandleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return([]string{"BTCUSDT"}, nil)
+			FindAll(gomock.Any()).Return([]entities.TradingSymbol{{Symbol: "ETHUSDT"}, {Symbol: "BTCUSDT"}}, nil)
 
 		tradingSymbolDtos, err := fixture.tradingSymbolApplication.ListTradingSymbols(t.Context())
 
 		assert.NoError(t, err)
-		// Both sides merged, ordered by name; each market's own rules are tested where they live.
 		assert.Equal(t,
 			[]dto.TradingSymbolDto{
 				{Symbol: "BTCUSDT", Market: "crypto", HasLiveUpdates: true, IsWithinTradingSession: true},

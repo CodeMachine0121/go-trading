@@ -85,7 +85,7 @@ func newCalculationUnderTest(t *testing.T) calculationUnderTest {
 	return calculationUnderTest{
 		indicatorCalculationService: service.NewIndicatorCalculationService(
 			kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy,
-			marketCatalog(), maxCandleCount),
+			marketCatalog(), maxCandleCount, nil),
 		kCandleRepository:           kCandleRepository,
 		kCandleSummaryDayRepository: kCandleSummaryDayRepository,
 		tradingSymbolRepository:     tradingSymbolRepository,
@@ -710,7 +710,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		return calculationUnderTest{
 			indicatorCalculationService: service.NewIndicatorCalculationService(
 				kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy,
-				marketCatalog(), maxCandleCount),
+				marketCatalog(), maxCandleCount, nil),
 			kCandleRepository:       kCandleRepository,
 			tradingSymbolRepository: tradingSymbolRepository,
 			indicatorScriptProxy:    indicatorScriptProxy,
@@ -779,7 +779,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		indicatorCalculationService := service.NewIndicatorCalculationService(
 			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository,
 			mocks.NewMockIIndicatorScriptProxy(controller), clockProxy,
-			marketCatalog(), maxCandleCount)
+			marketCatalog(), maxCandleCount, nil)
 
 		_, err := indicatorCalculationService.CalculateIndicator(
 			t.Context(), requestOver(sessionEnd.Add(-24*time.Hour), sessionEnd))
@@ -798,7 +798,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		indicatorCalculationService := service.NewIndicatorCalculationService(
 			mocks.NewMockIKCandleRepository(controller), mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository,
 			mocks.NewMockIIndicatorScriptProxy(controller), clockProxy,
-			marketCatalog(), maxCandleCount)
+			marketCatalog(), maxCandleCount, nil)
 
 		_, err := indicatorCalculationService.CalculateIndicator(
 			t.Context(), requestOver(sessionStart, sessionEnd))

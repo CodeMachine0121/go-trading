@@ -109,8 +109,8 @@ func newContractApplicationsUnderTest(t *testing.T) contractApplicationsUnderTes
 
 	return contractApplicationsUnderTest{
 		candleApplication: application.NewKCandleContractApplication(
-			service.NewKCandleContractService(candleRepository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), clockProxy,
-				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), contractQueryMaxResults)),
+			service.NewKCandleContractService(candleRepository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), symbolRepository, clockProxy,
+				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), contractQueryMaxResults, nil)),
 		symbolApplication: application.NewContractTradingSymbolApplication(
 			service.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, clockProxy),
 			ingestionService,
@@ -149,6 +149,9 @@ func TestContractApplicationCarriesACandleThroughToStorage(t *testing.T) {
 		DoAndReturn(func(_ any, storedCandle entities.KCandleContract) (entities.KCandleContract, error) {
 			return storedCandle, nil
 		})
+	underTest.symbolRepository.EXPECT().
+		RegisterAll(gomock.Any(), []entities.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
+		Return(nil)
 
 	savedCandle, saveError := underTest.candleApplication.SaveKCandleContract(
 		t.Context(), contractCandleWriteDto())
@@ -251,7 +254,6 @@ func TestContractApplicationListsAndStopsFollowingContracts(t *testing.T) {
 	underTest := newContractApplicationsUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
 		[]entities.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
-	underTest.candleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return([]string{}, nil)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
 	underTest.symbolRepository.EXPECT().Save(gomock.Any(), entities.ContractTradingSymbol{

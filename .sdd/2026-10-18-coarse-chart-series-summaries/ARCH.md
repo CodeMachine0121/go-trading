@@ -139,3 +139,14 @@ flowchart TD
   - 初次往前接九百天約要逐天補九百次查詢（每次 ≤1440 根），慢但記憶體平坦。
   - 兩份相同要求同時補同一天：版本號相同時第二份 `SaveSummarized` 以「已彙總」為前提失敗回 `false`，但仍使用自己合出的結果回應；結果相同。
 - **Open decisions (for implementation):** 無。
+
+---
+
+## 9. Amendment (2026-12-04) — 逐日補寫留存彙總之 `singleflight` 去重
+
+- **動機：** 多個併發請求同時查詢同一標的尚未彙總的歷史日子（例如開啟圖表同時發出 `GET /k-candles/series` 與多支 `POST /indicator-calculations`，或與背景 `KCandleSummaryJob` 重疊）時，原先每個請求各自對同一天重複讀取 1,440 根一分鐘 K 線並競爭寫入 `SaveSummarized`，造成資料庫讀寫驚群。
+- **設計：**
+  - 於 `internal/domain/service/k_candle_summary_flight.go` 新增泛型執行物件 `KCandleSummaryFlight[T any]`（位於 service 旁、無 `Domain`/`Vo`/`Dto` 後綴，符合架構規範；使用泛型參數 `[T any]`，不引入無型別 `any` 斷言）。
+  - 以 `(symbol, day.UTC().Unix())` 為鍵，將同標的同日的 `FindInRange`＋合併＋`SaveSummarized` 收斂為單次執行；回傳該日完整的 `KCandleSummaryDay` / `KCandleContractSummaryDay` 實體，讓同時請求不同粗刻度（如 `1d` 與 `4h`/`1h`）的呼叫端各自以 `planDomain.IncludesSummary` 取出所需彙總。
+  - **取消隔離：** 共享工作使用與單一請求解耦的 context，並追蹤等待者計數；單一呼叫端取消時立即回傳該呼叫端的 `ctx.Err()`，不中斷仍在等待的其他呼叫端；當最後一位等待者也取消（計數歸零）時，立即從 in-flight 表移除該鍵並取消底層工作 context，防止 goroutine 洩漏與新呼叫端掛上垂死工作。
+  - `cmd/server/dependencies.go` 建立現貨與合約各一份共享的 `KCandleSummaryFlight`，注入 `KCandleService`、`KCandleContractService`、`IndicatorCalculationService`（互動與機器人）、`ContractIndicatorCalculationService`（互動與機器人）與 `KCandleSummaryService`，讓跨端點與背景工作共用同一份去重。

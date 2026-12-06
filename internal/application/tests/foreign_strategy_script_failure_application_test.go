@@ -121,7 +121,7 @@ func TestIndicatorCalculationApplicationMarksOnlySomeoneElsesScriptFailures(t *t
 				service.NewIndicatorCalculationService(
 					kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy,
 					domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
-					queryMaxResults),
+					queryMaxResults, nil),
 				nil)
 
 			runSubjectDomain, subjectError := domains.NewRunSubjectDomain(

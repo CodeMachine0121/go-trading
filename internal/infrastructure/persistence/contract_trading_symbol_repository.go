@@ -124,3 +124,21 @@ func (contractTradingSymbolRepository *ContractTradingSymbolRepository) SaveTrad
 
 	return nil
 }
+
+// RegisterAll skips conflicts so manual candle saves and migration backfills never overwrite existing watch state or specifications.
+func (contractTradingSymbolRepository *ContractTradingSymbolRepository) RegisterAll(
+	executionContext context.Context, contractTradingSymbols []entities.ContractTradingSymbol,
+) error {
+	if len(contractTradingSymbols) == 0 {
+		return nil
+	}
+
+	result := contractTradingSymbolRepository.database.WithContext(executionContext).
+		Clauses(clause.OnConflict{DoNothing: true}).
+		Create(&contractTradingSymbols)
+	if result.Error != nil {
+		return fmt.Errorf("register contract trading symbols: %w", result.Error)
+	}
+
+	return nil
+}

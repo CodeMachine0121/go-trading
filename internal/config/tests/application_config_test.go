@@ -14,6 +14,8 @@ func TestLoadAppliesDefaultsWhenNothingIsSet(t *testing.T) {
 	assert.Equal(t, "8080", applicationConfig.ServerPort)
 	assert.Equal(t, 1000, applicationConfig.KCandleQueryMaxResults)
 	assert.Equal(t, 40*time.Second, applicationConfig.IndicatorScriptTimeout)
+	assert.Equal(t, 6, applicationConfig.IndicatorScriptMaxConcurrentCompartments)
+	assert.Equal(t, 2, applicationConfig.IndicatorScriptInteractiveReservedCompartments)
 	assert.Equal(t, 50000, applicationConfig.BacktestMaxCandleCount)
 	assert.Equal(t, 90*time.Second, applicationConfig.BacktestTimeAllowance)
 	assert.Equal(t, "localhost", applicationConfig.Database.Host)
@@ -66,6 +68,29 @@ func TestLoadReadsTheIndicatorScriptAllowance(t *testing.T) {
 			applicationConfig := config.Load()
 
 			assert.Equal(t, testCase.expectedTimeout, applicationConfig.IndicatorScriptTimeout)
+		})
+	}
+}
+
+func TestLoadReadsTheInteractiveReservedCompartments(t *testing.T) {
+	testCases := []struct {
+		name             string
+		envValue         string
+		expectedReserved int
+	}{
+		{name: "a positive count is taken as given", envValue: "3", expectedReserved: 3},
+		{name: "zero disables reservation", envValue: "0", expectedReserved: 0},
+		{name: "a negative count falls back", envValue: "-1", expectedReserved: 2},
+		{name: "an unreadable count falls back", envValue: "many", expectedReserved: 2},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Setenv("INDICATOR_SCRIPT_INTERACTIVE_RESERVED_COMPARTMENTS", testCase.envValue)
+
+			applicationConfig := config.Load()
+
+			assert.Equal(t, testCase.expectedReserved, applicationConfig.IndicatorScriptInteractiveReservedCompartments)
 		})
 	}
 }

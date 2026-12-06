@@ -65,7 +65,7 @@ func TestContractSymbolLookupKnowsAPerpetualTheVenueNoLongerTrades(t *testing.T)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
-				servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced())
+				servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
 			listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), testCase.symbol)
 

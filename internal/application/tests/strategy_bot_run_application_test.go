@@ -275,17 +275,17 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 			service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewIndicatorCalculationService(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy,
-				marketCatalog, queryMaxResults),
+				marketCatalog, queryMaxResults, nil),
 			service.NewContractIndicatorCalculationService(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository,
 				contractPositionStatisticRepository, contractIndicatorScriptProxy,
 				service.NewContractOrderFlowService(tradeHistoryProxy, clockProxy, service.NewContractOrderFlowMemory(1<<20)),
 				clockProxy,
-				marketCatalog, queryMaxResults),
+				marketCatalog, queryMaxResults, nil),
 			service.NewKCandleService(
-				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, clockProxy, marketCatalog, queryMaxResults),
+				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, clockProxy, marketCatalog, queryMaxResults, nil),
 			service.NewKCandleContractService(
-				kCandleContractRepository, kCandleContractSummaryDayRepository, clockProxy, marketCatalog, queryMaxResults),
+				kCandleContractRepository, kCandleContractSummaryDayRepository, contractTradingSymbolRepository, clockProxy, marketCatalog, queryMaxResults, nil),
 			service.NewTradeJournalLinkService(
 				opaqueIdentifierProxy, nil, nil, "https://app.example.com"),
 			clockProxy,

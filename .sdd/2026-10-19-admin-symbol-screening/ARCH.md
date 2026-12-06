@@ -116,7 +116,7 @@
 | :--- | :--- | :--- |
 | `ContractBacktestService` | 從 DB 讀行情、重演合約腳本 | `RunContractBacktest` 讀完行情後交給私有 `replayContractScript(ctx, allowance, domain, alignment, bars, settlements, request, progress)`；新公開 `RunContractBacktestOn(ctx, request, input ContractReplayInputDto, progress)`：`ContractReplayInputDomain.TradingRules()` → `NewContractBacktestDomain` → `CandlesIn(domain.KCandleQuery())` → `SelectInput` → `SettlementsIn`＋`LatestSettlementBefore` → `Aligning(settlements, nil)` → 同一個私有核心。兩個公開方法都用到核心（符合 private 門檻），互不呼叫 |
 | `IContractMarketDataProxy` / `BinanceContractMarketDataProxy` | 每分鐘 K 線（固定 `1m`） | 加 `FetchAggregatedKCandles`；`fetchPage`/`fetchRows` 收 interval 與步長參數，既有 `FetchKCandles` 傳 `1m` |
-| `ContractSymbolListingVo` / `BinanceContractSymbolLookupProxy` | 只說 `IsListed` | 加 `IsKnownToVenue`；`LookUpSymbol` 找到同名永續合約但非 TRADING 時 `IsKnownToVenue=true, IsListed=false` |
+| `ContractSymbolListingVo` / `BinanceContractSymbolLookupProxy` | 只說 `IsListed` | 加 `IsKnownToVenue`；`LookUpSymbol` 找到同名永續合約但非 TRADING 時 `IsKnownToVenue=true, IsListed=false`；並對整份 `exchangeInfo`（~1 MB）與 `fundingInfo` 加記憶體 TTL 快取（預設 5 分鐘，`CONTRACT_SYMBOL_CATALOGUE_CACHE_TTL_SECONDS`）、O(1) 代號索引、`singleflight` 防驚群，且於 `cmd/server/dependencies.go` 與 `ContractTradingSymbolService` 共用單一 proxy 實例，避免 50 檔選股重複抓 50+ 次整份目錄 |
 | `User` / `UserDto` | 帳號 | `IsAdmin`；`ToDto` 帶出 |
 | `UserService` / `UserApplication` | 身分判斷 | `IdentifyActivatedAdministrator(ctx, token)`；`ErrAdministratorRequired` |
 | `AuthenticationMiddleware` | 驗證登入 | `HandleAdministrator`：403 `{"message":"這是管理員功能"}`；待開通照既有 403＋開通指示 |

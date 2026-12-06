@@ -97,10 +97,39 @@ func TestContractTradingSymbolRepositorySaysSoWhenStorageIsUnreachable(t *testin
 	_, watchedError := contractRepository.FindWatched(t.Context())
 	_, _, findError := contractRepository.FindBySymbol(t.Context(), "BTCUSDT")
 	saveError := contractRepository.Save(t.Context(), entities.ContractTradingSymbol{Symbol: "BTCUSDT"})
+	registerError := contractRepository.RegisterAll(t.Context(), []entities.ContractTradingSymbol{{Symbol: "BTCUSDT"}})
 
-	for _, storageError := range []error{allError, watchedError, findError, saveError} {
+	for _, storageError := range []error{allError, watchedError, findError, saveError, registerError} {
 		assert.Error(t, storageError)
 	}
+}
+
+func TestContractTradingSymbolRepositoryRegisterAllSkipsConflictsWithoutTouchingExistingRows(t *testing.T) {
+	database := newTestDatabase(t)
+	symbolRepository := persistence.NewContractTradingSymbolRepository(database)
+	require.NoError(t, symbolRepository.Save(t.Context(), specifiedContract("BTCUSDT", true, "0.1", at(8, 0))))
+
+	// Empty slice is a no-op.
+	require.NoError(t, symbolRepository.RegisterAll(t.Context(), nil))
+
+	registerError := symbolRepository.RegisterAll(t.Context(), []entities.ContractTradingSymbol{
+		{Symbol: "BTCUSDT", IsWatched: false},
+		{Symbol: "ETHUSDT", IsWatched: false},
+	})
+
+	require.NoError(t, registerError)
+	bitcoin, foundBitcoin, bitcoinError := symbolRepository.FindBySymbol(t.Context(), "BTCUSDT")
+	require.NoError(t, bitcoinError)
+	require.True(t, foundBitcoin)
+	assert.True(t, bitcoin.IsWatched)
+	assert.True(t, decimal.RequireFromString("0.1").Equal(bitcoin.TickSize.Decimal))
+	require.NotNil(t, bitcoin.SpecificationUpdatedAt)
+
+	ether, foundEther, etherError := symbolRepository.FindBySymbol(t.Context(), "ETHUSDT")
+	require.NoError(t, etherError)
+	require.True(t, foundEther)
+	assert.False(t, ether.IsWatched)
+	assert.Nil(t, ether.SpecificationUpdatedAt)
 }
 
 func symbolNamesOf(contractTradingSymbols []entities.ContractTradingSymbol) []string {

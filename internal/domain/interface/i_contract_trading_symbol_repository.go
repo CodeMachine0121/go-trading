@@ -22,4 +22,8 @@ type IContractTradingSymbolRepository interface {
 	SaveTradingSpecifications(
 		executionContext context.Context, contractTradingSymbols []entities.ContractTradingSymbol,
 	) error
+	// RegisterAll inserts unregistered contracts and skips existing rows without altering watch state or specifications.
+	RegisterAll(
+		executionContext context.Context, contractTradingSymbols []entities.ContractTradingSymbol,
+	) error
 }

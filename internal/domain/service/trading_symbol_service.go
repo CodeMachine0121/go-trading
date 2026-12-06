@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"maps"
@@ -41,7 +42,7 @@ func NewTradingSymbolService(
 	}
 }
 
-// ListTradingSymbols returns registered symbols plus unregistered ones that have stored candles, once each and sorted by name, so hand-stored symbols stay findable.
+// ListTradingSymbols returns registered symbols sorted by name, computing the live-follow roster from the same snapshot to avoid redundant storage scans.
 func (tradingSymbolService *TradingSymbolService) ListTradingSymbols(
 	executionContext context.Context,
 ) ([]dto.TradingSymbolDto, error) {
@@ -51,29 +52,21 @@ func (tradingSymbolService *TradingSymbolService) ListTradingSymbols(
 		return nil, findRegisteredError
 	}
 
-	heldSymbols, findHeldError := tradingSymbolService.kCandleRepository.FindDistinctSymbols(
-		executionContext)
-	if findHeldError != nil {
-		return nil, findHeldError
-	}
-
 	registrationsByName := make(map[string]entities.TradingSymbol, len(registeredSymbols))
+	watchedSymbols := make([]entities.TradingSymbol, 0, len(registeredSymbols))
 	for _, registeredSymbol := range registeredSymbols {
 		registrationsByName[registeredSymbol.Symbol] = registeredSymbol
-	}
-	for _, heldSymbol := range heldSymbols {
-		if _, isRegistered := registrationsByName[heldSymbol]; !isRegistered {
-			// A hand-created symbol reads as belonging to the market used before markets were recorded.
-			registrationsByName[heldSymbol] = entities.TradingSymbol{Symbol: heldSymbol}
+		if registeredSymbol.IsWatched {
+			watchedSymbols = append(watchedSymbols, registeredSymbol)
 		}
 	}
-
-	// Re-read rather than filtered locally, because the order places are handed out in is a rule storage owns.
-	watchedSymbols, findWatchedError := tradingSymbolService.tradingSymbolRepository.FindWatched(
-		executionContext)
-	if findWatchedError != nil {
-		return nil, findWatchedError
-	}
+	// Match FindWatched's ordering (RegisteredAt ASC, Symbol ASC) so live-follow allocation stays identical.
+	slices.SortFunc(watchedSymbols, func(left entities.TradingSymbol, right entities.TradingSymbol) int {
+		if timeOrder := left.RegisteredAt.Compare(right.RegisteredAt); timeOrder != 0 {
+			return timeOrder
+		}
+		return cmp.Compare(left.Symbol, right.Symbol)
+	})
 
 	currentTime := tradingSymbolService.clockProxy.Now()
 	// Same roster the follows are handed out from, so this list cannot drift from what the system does.
@@ -99,6 +92,48 @@ func (tradingSymbolService *TradingSymbolService) ListTradingSymbols(
 	}
 
 	return tradingSymbolDtos, nil
+}
+
+// RegisterHeldTradingSymbols backfills any unregistered symbols that already hold candles as unwatched so list reads need not scan the candle table.
+func (tradingSymbolService *TradingSymbolService) RegisterHeldTradingSymbols(
+	executionContext context.Context,
+) ([]string, error) {
+	registeredSymbols, findRegisteredError := tradingSymbolService.tradingSymbolRepository.FindAll(executionContext)
+	if findRegisteredError != nil {
+		return nil, findRegisteredError
+	}
+
+	heldSymbols, findHeldError := tradingSymbolService.kCandleRepository.FindDistinctSymbols(executionContext)
+	if findHeldError != nil {
+		return nil, findHeldError
+	}
+
+	alreadyRegistered := tradingSymbolService.namesOf(registeredSymbols)
+	newcomers := make([]entities.TradingSymbol, 0)
+	newcomerNames := make([]string, 0)
+	for _, heldSymbol := range heldSymbols {
+		if alreadyRegistered[heldSymbol] {
+			continue
+		}
+		alreadyRegistered[heldSymbol] = true
+		newcomers = append(newcomers, entities.TradingSymbol{
+			Symbol:    heldSymbol,
+			IsWatched: false,
+		})
+		newcomerNames = append(newcomerNames, heldSymbol)
+	}
+
+	if len(newcomers) == 0 {
+		return newcomerNames, nil
+	}
+
+	if registerError := tradingSymbolService.tradingSymbolRepository.RegisterAll(
+		executionContext, newcomers); registerError != nil {
+		return nil, registerError
+	}
+
+	slices.Sort(newcomerNames)
+	return newcomerNames, nil
 }
 
 // RegisterDefaultTradingSymbols registers any missing default symbols as watched and returns the new ones, so reruns do nothing.

@@ -45,7 +45,7 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 					kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy,
 					domains.NewMarketCatalogDomain(
 						map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
-					queryMaxResults),
+					queryMaxResults, nil),
 				// Nothing here calculates over contract bars.
 				nil),
 		),

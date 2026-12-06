@@ -35,6 +35,12 @@ func (tradingSymbolApplication *TradingSymbolApplication) RegisterDefaultTrading
 	return tradingSymbolApplication.tradingSymbolService.RegisterDefaultTradingSymbols(executionContext)
 }
 
+func (tradingSymbolApplication *TradingSymbolApplication) RegisterHeldTradingSymbols(
+	executionContext context.Context,
+) ([]string, error) {
+	return tradingSymbolApplication.tradingSymbolService.RegisterHeldTradingSymbols(executionContext)
+}
+
 // AddToWatchlist also backfills the symbol immediately, because scheduled rounds only collect newly
 // closed candles and a symbol added after market close would otherwise stay empty until restart; a
 // failed backfill is only logged since the add itself succeeded.

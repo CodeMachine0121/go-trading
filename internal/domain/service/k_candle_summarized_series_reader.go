@@ -14,14 +14,21 @@ import (
 type kCandleSummarizedSeriesReader struct {
 	kCandleRepository    domaininterface.IKCandleRepository
 	summaryDayRepository domaininterface.IKCandleSummaryDayRepository
+	summaryFlight        *KCandleSummaryFlight[entities.KCandleSummaryDay]
 }
 
 func newKCandleSummarizedSeriesReader(
 	kCandleRepository domaininterface.IKCandleRepository,
 	summaryDayRepository domaininterface.IKCandleSummaryDayRepository,
+	summaryFlight *KCandleSummaryFlight[entities.KCandleSummaryDay],
 ) kCandleSummarizedSeriesReader {
+	if summaryFlight == nil {
+		summaryFlight = NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
+	}
 	return kCandleSummarizedSeriesReader{
-		kCandleRepository: kCandleRepository, summaryDayRepository: summaryDayRepository,
+		kCandleRepository:    kCandleRepository,
+		summaryDayRepository: summaryDayRepository,
+		summaryFlight:        summaryFlight,
 	}
 }
 
@@ -94,16 +101,26 @@ func (reader kCandleSummarizedSeriesReader) summaries(
 
 	for _, day := range daysToSummarize {
 		dayQuery := planDomain.DayStretch(day)
-		minutes, minutesError := reader.kCandleRepository.FindInRange(
-			executionContext, dayQuery, dayQuery.MinuteCapacity())
-		if minutesError != nil {
-			return nil, minutesError
-		}
+		revision := revisionByDay[day]
+		mergedDay, mergeError := reader.summaryFlight.do(
+			executionContext, planDomain.Symbol(), day,
+			func(workContext context.Context) (entities.KCandleSummaryDay, error) {
+				minutes, minutesError := reader.kCandleRepository.FindInRange(
+					workContext, dayQuery, dayQuery.MinuteCapacity())
+				if minutesError != nil {
+					return entities.KCandleSummaryDay{}, minutesError
+				}
 
-		mergedDay := domains.NewKCandleSummaryDayDomain(
-			planDomain.Symbol(), day, revisionByDay[day], minutes).ToEntity()
-		if _, saveError := reader.summaryDayRepository.SaveSummarized(executionContext, mergedDay); saveError != nil {
-			return nil, saveError
+				merged := domains.NewKCandleSummaryDayDomain(
+					planDomain.Symbol(), day, revision, minutes).ToEntity()
+				if _, saveError := reader.summaryDayRepository.SaveSummarized(workContext, merged); saveError != nil {
+					return entities.KCandleSummaryDay{}, saveError
+				}
+
+				return merged, nil
+			})
+		if mergeError != nil {
+			return nil, mergeError
 		}
 
 		for _, summary := range mergedDay.Summaries {

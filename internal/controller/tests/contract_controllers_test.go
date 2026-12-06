@@ -87,8 +87,8 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 
 	candleController := controller.NewKCandleContractController(
 		application.NewKCandleContractApplication(
-			service.NewKCandleContractService(candleRepository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), clockProxy,
-				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), queryMaxResults)))
+			service.NewKCandleContractService(candleRepository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), symbolRepository, clockProxy,
+				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), queryMaxResults, nil)))
 	symbolController := controller.NewContractTradingSymbolController(
 		application.NewContractTradingSymbolApplication(
 			service.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, clockProxy),
@@ -158,6 +158,9 @@ func TestContractCandleWriteResponses(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.candleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 			Return(contractCandleAt(at(9, 0), "120"), nil)
+		fixture.symbolRepository.EXPECT().
+			RegisterAll(gomock.Any(), []entities.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
+			Return(nil)
 
 		recorder := fixture.call(http.MethodPost, "/contract-k-candles", validContractBody)
 
@@ -370,7 +373,6 @@ func TestContractWatchlistResponses(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
 			[]entities.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
-		fixture.candleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return([]string{}, nil)
 
 		recorder := fixture.call(http.MethodGet, "/contract-trading-symbols", "")
 

@@ -82,10 +82,10 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 			service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewIndicatorCalculationService(
 				kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy, marketCatalog,
-				queryMaxResults),
+				queryMaxResults, nil),
 			service.NewContractIndicatorCalculationService(
 				kCandleContractRepository, mocks.NewMockIKCandleContractSummaryDayRepository(controller), contractFundingRateSettlementRepository, contractPositionStatisticRepository,
-				contractIndicatorScriptProxy, noOrderFlowService(t), clockProxy, marketCatalog, queryMaxResults)),
+				contractIndicatorScriptProxy, noOrderFlowService(t), clockProxy, marketCatalog, queryMaxResults, nil)),
 		kCandleRepository:            kCandleRepository,
 		indicatorScriptProxy:         indicatorScriptProxy,
 		kCandleContractRepository:    kCandleContractRepository,

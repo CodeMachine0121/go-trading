@@ -46,7 +46,7 @@ func newSummaryServiceUnderTest(
 		underTest.kCandleRepository, underTest.summaryDayRepository,
 		underTest.kCandleContractRepository, underTest.contractSummaryDayRepository,
 		tradingSymbolRepository, contractTradingSymbolRepository, clockProxy,
-		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}))
+		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), nil, nil)
 
 	return underTest
 }
@@ -149,7 +149,7 @@ func TestBackgroundRoundReportsAnUnreadableWatchlist(t *testing.T) {
 				mocks.NewMockIKCandleRepository(mockController), mocks.NewMockIKCandleSummaryDayRepository(mockController),
 				mocks.NewMockIKCandleContractRepository(mockController), mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
 				tradingSymbolRepository, contractTradingSymbolRepository, clockProxy,
-				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}))
+				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), nil, nil)
 
 			roundError := summaryService.SummarizeRecentDays(t.Context())
 

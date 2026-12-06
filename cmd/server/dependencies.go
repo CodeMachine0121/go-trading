@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/assistant"
@@ -100,6 +101,9 @@ func registerRoutes(
 
 	kCandleRepository := persistence.NewKCandleRepository(database)
 	kCandleSummaryDayRepository := persistence.NewKCandleSummaryDayRepository(database)
+	// Shared across chart series, interactive/bot indicators, and the summary job so concurrent missing-day reads coalesce.
+	spotSummaryFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
+	contractSummaryFlight := service.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
 
 	// 每個來源一個節奏，所有打到那個來源的 proxy 共用，因為額度是照來源算的。
 	venuePacers := newVenuePacers(applicationConfig)
@@ -111,6 +115,7 @@ func registerRoutes(
 		clock.NewSystemClockProxy(),
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
+		spotSummaryFlight,
 	)
 
 	kCandleApplication := application.NewKCandleApplication(kCandleService)
@@ -240,16 +245,19 @@ func registerRoutes(
 	kCandleContractService := service.NewKCandleContractService(
 		contractKCandleRepository,
 		contractKCandleSummaryDayRepository,
+		contractTradingSymbolRepository,
 		clock.NewSystemClockProxy(),
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
+		contractSummaryFlight,
 	)
 
 	kCandleSummaryApplication := application.NewKCandleSummaryApplication(service.NewKCandleSummaryService(
 		kCandleRepository, kCandleSummaryDayRepository,
 		contractKCandleRepository, contractKCandleSummaryDayRepository,
 		persistence.NewTradingSymbolRepository(database), contractTradingSymbolRepository,
-		clock.NewSystemClockProxy(), domains.NewMarketCatalogDomain(applicationConfig.MarketRules)))
+		clock.NewSystemClockProxy(), domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
+		spotSummaryFlight, contractSummaryFlight))
 
 	kCandleContractController := controller.NewKCandleContractController(
 		application.NewKCandleContractApplication(kCandleContractService))
@@ -293,16 +301,21 @@ func registerRoutes(
 		controller.NewContractPositionStatisticController(
 			contractPositionStatisticApplication).GetStatisticsInRange)
 
+	// Shared between contract watchlist/spec refresh and symbol screening so exchangeInfo and fundingInfo stay cached across both.
+	contractSymbolLookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+		applicationConfig.ContractIngestion.SymbolCatalogUrl,
+		applicationConfig.ContractIngestion.FundingInfoUrl,
+		applicationConfig.ContractIngestion.RequestTimeout,
+		venuePacers.cryptoContract,
+		applicationConfig.ContractIngestion.SymbolCatalogueCacheTTL,
+		systemClock,
+	)
+
 	contractTradingSymbolApplication := application.NewContractTradingSymbolApplication(
 		service.NewContractTradingSymbolService(
 			contractTradingSymbolRepository,
 			contractKCandleRepository,
-			marketdata.NewBinanceContractSymbolLookupProxy(
-				applicationConfig.ContractIngestion.SymbolCatalogUrl,
-				applicationConfig.ContractIngestion.FundingInfoUrl,
-				applicationConfig.ContractIngestion.RequestTimeout,
-				venuePacers.cryptoContract,
-			),
+			contractSymbolLookupProxy,
 			clock.NewSystemClockProxy(),
 		),
 		contractKCandleIngestionService,
@@ -384,11 +397,17 @@ func registerRoutes(
 		ExecutionTimeout: applicationConfig.IndicatorScriptTimeout,
 		MemoryLimitBytes: applicationConfig.IndicatorScriptMemoryLimitBytes,
 		CompartmentSlots: script.NewIndicatorScriptCompartmentSlots(
-			applicationConfig.IndicatorScriptMaxConcurrentCompartments),
+			applicationConfig.IndicatorScriptMaxConcurrentCompartments,
+			applicationConfig.IndicatorScriptInteractiveReservedCompartments,
+		),
+		Workload: script.InteractiveIndicatorScriptWorkload,
 	}
-	// Bot rounds share the slots but wait ahead of on-demand calculations.
+	// Background batch replays (backtests, screening, comparisons) cannot exhaust the interactive reserve.
+	backgroundBatchIndicatorScriptIsolation := indicatorScriptIsolation
+	backgroundBatchIndicatorScriptIsolation.Workload = script.BackgroundBatchIndicatorScriptWorkload
+	// Bot rounds share the non-interactive allowance and wait ahead of on-demand and background calculations.
 	strategyBotIndicatorScriptIsolation := indicatorScriptIsolation
-	strategyBotIndicatorScriptIsolation.ServesStrategyBotRounds = true
+	strategyBotIndicatorScriptIsolation.Workload = script.StrategyBotIndicatorScriptWorkload
 
 	indicatorCalculationService := service.NewIndicatorCalculationService(
 		kCandleRepository,
@@ -398,6 +417,7 @@ func registerRoutes(
 		clock.NewSystemClockProxy(),
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
+		spotSummaryFlight,
 	)
 
 	// One memory for every contract calculation, replay and bot round, so a day gathered by one is there for the others.
@@ -425,6 +445,7 @@ func registerRoutes(
 		clock.NewSystemClockProxy(),
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
+		contractSummaryFlight,
 	)
 
 	indicatorCalculationApplication := application.NewIndicatorCalculationApplication(
@@ -440,7 +461,7 @@ func registerRoutes(
 
 	backtestService := service.NewBacktestService(
 		kCandleRepository,
-		script.NewYaegiIndicatorScriptProxy(indicatorScriptIsolation),
+		script.NewYaegiIndicatorScriptProxy(backgroundBatchIndicatorScriptIsolation),
 		clock.NewSystemClockProxy(),
 		applicationConfig.BacktestMaxCandleCount,
 		applicationConfig.BacktestDefaultWarmupBarCount,
@@ -452,7 +473,7 @@ func registerRoutes(
 		persistence.NewContractPositionStatisticRepository(database),
 		contractTradingSymbolRepository,
 		persistence.NewContractMaintenanceMarginTierRepository(database),
-		script.NewYaegiContractIndicatorScriptProxy(indicatorScriptIsolation),
+		script.NewYaegiContractIndicatorScriptProxy(backgroundBatchIndicatorScriptIsolation),
 		contractOrderFlowService,
 		clock.NewSystemClockProxy(),
 		applicationConfig.BacktestMaxCandleCount,
@@ -491,12 +512,7 @@ func registerRoutes(
 			applicationConfig.ContractIngestion.RequestTimeout,
 			venuePacers.cryptoContract,
 		),
-		marketdata.NewBinanceContractSymbolLookupProxy(
-			applicationConfig.ContractIngestion.SymbolCatalogUrl,
-			applicationConfig.ContractIngestion.FundingInfoUrl,
-			applicationConfig.ContractIngestion.RequestTimeout,
-			venuePacers.cryptoContract,
-		),
+		contractSymbolLookupProxy,
 		marketdata.NewBinanceContractFundingRateProxy(
 			applicationConfig.ContractIngestion.FundingRateUrl,
 			applicationConfig.ContractIngestion.RequestTimeout,
@@ -891,6 +907,7 @@ func registerRoutes(
 			clock.NewSystemClockProxy(),
 			domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			applicationConfig.KCandleQueryMaxResults,
+			spotSummaryFlight,
 		),
 		service.NewContractIndicatorCalculationService(
 			contractKCandleRepository,
@@ -902,6 +919,7 @@ func registerRoutes(
 			clock.NewSystemClockProxy(),
 			domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			applicationConfig.KCandleQueryMaxResults,
+			contractSummaryFlight,
 		),
 		kCandleService,
 		kCandleContractService,

@@ -74,6 +74,7 @@ func TestTheContractSupplementsDefaultToTheVenueAndTheirOwnPace(t *testing.T) {
 	assert.Equal(t, time.Hour, contractIngestion.FundingRateIngestionInterval)
 	assert.Equal(t, 5*time.Minute, contractIngestion.PositionStatisticIngestionInterval)
 	assert.Equal(t, 24*time.Hour, contractIngestion.TradingSpecificationRefreshInterval)
+	assert.Equal(t, 5*time.Minute, contractIngestion.SymbolCatalogueCacheTTL)
 }
 
 func TestTheContractSupplementsAreSettable(t *testing.T) {
@@ -102,6 +103,27 @@ func TestTheContractSupplementsAreSettable(t *testing.T) {
 	assert.Equal(t, 30*time.Minute, contractIngestion.FundingRateIngestionInterval)
 	assert.Equal(t, 10*time.Minute, contractIngestion.PositionStatisticIngestionInterval)
 	assert.Equal(t, 6*time.Hour, contractIngestion.TradingSpecificationRefreshInterval)
+}
+
+func TestContractSymbolCatalogueCacheTTLReadsEnvAndAllowsDisabling(t *testing.T) {
+	testCases := []struct {
+		name     string
+		value    string
+		expected time.Duration
+	}{
+		{name: "positive seconds", value: "120", expected: 2 * time.Minute},
+		{name: "zero disables cache", value: "0", expected: 0},
+		{name: "negative disables cache", value: "-10", expected: 0},
+		{name: "unreadable falls back to 300s default", value: "often", expected: 5 * time.Minute},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Setenv("CONTRACT_SYMBOL_CATALOGUE_CACHE_TTL_SECONDS", testCase.value)
+
+			assert.Equal(t, testCase.expected, config.Load().ContractIngestion.SymbolCatalogueCacheTTL)
+		})
+	}
 }
 
 func TestAContractSupplementRoundIsSwitchedOffByZeroOrLess(t *testing.T) {

@@ -79,14 +79,52 @@ func main() {
 
 		if len(registeredSymbols) == 0 {
 			log.Print("default trading symbols: already registered, nothing to add")
-
-			return nil
+		} else {
+			log.Printf("default trading symbols: registered %d new (%s)",
+				len(registeredSymbols),
+				strings.Join(registeredSymbols, ", "),
+			)
 		}
 
-		log.Printf("default trading symbols: registered %d new (%s)",
-			len(registeredSymbols),
-			strings.Join(registeredSymbols, ", "),
+		backfilledSymbols, backfillError := tradingSymbolApplication.RegisterHeldTradingSymbols(
+			context.Background())
+		if backfillError != nil {
+			return fmt.Errorf("backfilling held trading symbols failed: %w", backfillError)
+		}
+		if len(backfilledSymbols) == 0 {
+			log.Print("held trading symbols: already registered, nothing to backfill")
+		} else {
+			log.Printf("held trading symbols: registered %d new (%s)",
+				len(backfilledSymbols),
+				strings.Join(backfilledSymbols, ", "),
+			)
+		}
+
+		contractTradingSymbolApplication := application.NewContractTradingSymbolApplication(
+			service.NewContractTradingSymbolService(
+				persistence.NewContractTradingSymbolRepository(database),
+				persistence.NewKCandleContractRepository(database),
+				nil,
+				clock.NewSystemClockProxy(),
+			),
+			nil,
+			nil,
+			nil,
+			nil,
 		)
+		backfilledContracts, contractBackfillError := contractTradingSymbolApplication.
+			RegisterHeldContractTradingSymbols(context.Background())
+		if contractBackfillError != nil {
+			return fmt.Errorf("backfilling held contract trading symbols failed: %w", contractBackfillError)
+		}
+		if len(backfilledContracts) == 0 {
+			log.Print("held contract trading symbols: already registered, nothing to backfill")
+		} else {
+			log.Printf("held contract trading symbols: registered %d new (%s)",
+				len(backfilledContracts),
+				strings.Join(backfilledContracts, ", "),
+			)
+		}
 
 		return nil
 	}); migrationError != nil {

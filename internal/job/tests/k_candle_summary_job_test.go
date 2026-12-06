@@ -43,7 +43,7 @@ func newSummaryJobUnderTest(
 			mocks.NewMockIKCandleContractRepository(mockController),
 			mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
 			tradingSymbolRepository, contractTradingSymbolRepository, clockProxy,
-			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}))),
+			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), nil, nil)),
 		jobLeadershipApplication, testInterval)
 	t.Cleanup(summaryJob.Stop)
 

@@ -33,7 +33,7 @@ func TestGetKCandleSeriesAgainstStorage(t *testing.T) {
 		return service.NewKCandleService(
 			kCandleRepository, persistence.NewKCandleSummaryDayRepository(database), persistence.NewTradingSymbolRepository(database), clockProxy,
 			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
-			1000)
+			1000, nil)
 	}
 
 	t.Run("a range covering both candles gives each its own hour", func(t *testing.T) {

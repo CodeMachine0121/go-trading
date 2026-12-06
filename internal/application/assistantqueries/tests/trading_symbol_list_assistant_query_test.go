@@ -29,10 +29,6 @@ func newTradingSymbolListAssistantQueryUnderTest(t *testing.T) tradingSymbolList
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
 	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
 
-	// Nothing is watched unless a test says so, so no market's live places are held.
-	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).
-		Return([]entities.TradingSymbol{}, nil).AnyTimes()
-
 	return tradingSymbolListAssistantQueryUnderTest{
 		assistantQuery: assistantqueries.NewTradingSymbolListAssistantQuery(
 			application.NewTradingSymbolApplication(
@@ -52,7 +48,6 @@ func TestTradingSymbolListAssistantQueryHandsOverEveryMarketTheSystemKnows(t *te
 	fixture := newTradingSymbolListAssistantQueryUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).
 		Return([]entities.TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil)
-	fixture.kCandleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return([]string{}, nil)
 
 	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
@@ -65,7 +60,6 @@ func TestTradingSymbolListAssistantQueryAnswersKnowingNoneAsAnEmptyList(t *testi
 	fixture := newTradingSymbolListAssistantQueryUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).
 		Return([]entities.TradingSymbol{}, nil)
-	fixture.kCandleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return([]string{}, nil)
 
 	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
 

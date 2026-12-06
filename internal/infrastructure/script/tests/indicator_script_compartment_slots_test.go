@@ -43,6 +43,17 @@ func isolationWithSlots(executionTimeout time.Duration, slots *script.IndicatorS
 	return isolation
 }
 
+func isolationWithWorkload(
+	executionTimeout time.Duration,
+	slots *script.IndicatorScriptCompartmentSlots,
+	workload script.IndicatorScriptWorkload,
+) script.IndicatorScriptIsolation {
+	isolation := isolationWithSlots(executionTimeout, slots)
+	isolation.Workload = workload
+
+	return isolation
+}
+
 func calculateLastClosePrice(
 	executionContext context.Context, t *testing.T, isolation script.IndicatorScriptIsolation,
 ) (float64, error) {
@@ -56,19 +67,24 @@ func calculateLastClosePrice(
 	return numberOf(indicatorValues, "close"), nil
 }
 
-// occupyEverySlot fills all slots with scripts that never end; each returned function ends one of them and returns once its slot is back.
-func occupyEverySlot(t *testing.T, slots *script.IndicatorScriptCompartmentSlots, capacity int) []func() {
+// occupyWorkloads fills slots with the specified workloads using scripts that never end and waits until a probe of probeWorkload reports busy.
+func occupyWorkloads(
+	t *testing.T,
+	slots *script.IndicatorScriptCompartmentSlots,
+	holderWorkloads []script.IndicatorScriptWorkload,
+	probeWorkload script.IndicatorScriptWorkload,
+) []func() {
 	t.Helper()
-	leaves := make([]func(), 0, capacity)
-	for range capacity {
+	leaves := make([]func(), 0, len(holderWorkloads))
+	for _, workload := range holderWorkloads {
 		holderContext, leave := context.WithCancel(t.Context())
 		holderEnded := make(chan struct{})
-		go func() {
+		go func(holderWorkload script.IndicatorScriptWorkload) {
 			defer close(holderEnded)
-			_, _ = script.NewYaegiIndicatorScriptProxy(isolationWithSlots(time.Minute, slots)).Execute(
+			_, _ = script.NewYaegiIndicatorScriptProxy(isolationWithWorkload(time.Minute, slots, holderWorkload)).Execute(
 				holderContext, spinsForeverScript, resultTypeOf(t, "float"),
 				candlesWithClosePrices(100), noStrategyScriptParameters(t))
-		}()
+		}(workload)
 		leaves = append(leaves, func() {
 			leave()
 			<-holderEnded
@@ -80,11 +96,11 @@ func occupyEverySlot(t *testing.T, slots *script.IndicatorScriptCompartmentSlots
 		}
 	})
 
-	// A probe that finds every slot taken proves the holders have them all.
+	// A probe that finds the share taken proves the holders have claimed every slot in it.
 	occupiedBy := time.Now().Add(10 * time.Second)
 	for time.Now().Before(occupiedBy) {
 		probeContext, stopProbing := context.WithTimeout(t.Context(), 20*time.Millisecond)
-		_, probeError := calculateLastClosePrice(probeContext, t, isolationWithSlots(time.Minute, slots))
+		_, probeError := calculateLastClosePrice(probeContext, t, isolationWithWorkload(time.Minute, slots, probeWorkload))
 		stopProbing()
 		if errors.Is(probeError, domains.ErrIndicatorScriptCompartmentsBusy) {
 			return leaves
@@ -93,6 +109,16 @@ func occupyEverySlot(t *testing.T, slots *script.IndicatorScriptCompartmentSlots
 
 	t.Fatal("the holders never took every slot")
 	return nil
+}
+
+// occupyEverySlot fills all slots with scripts that never end; each returned function ends one of them and returns once its slot is back.
+func occupyEverySlot(t *testing.T, slots *script.IndicatorScriptCompartmentSlots, capacity int) []func() {
+	t.Helper()
+	workloads := make([]script.IndicatorScriptWorkload, capacity)
+	for index := range workloads {
+		workloads[index] = script.InteractiveIndicatorScriptWorkload
+	}
+	return occupyWorkloads(t, slots, workloads, script.InteractiveIndicatorScriptWorkload)
 }
 
 func TestCompartmentSlotsLetACalculationStartWhileASlotIsFree(t *testing.T) {
@@ -106,7 +132,7 @@ func TestCompartmentSlotsLetACalculationStartWhileASlotIsFree(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			slots := script.NewIndicatorScriptCompartmentSlots(2)
+			slots := script.NewIndicatorScriptCompartmentSlots(2, 0)
 			if testCase.occupiedCount > 0 {
 				// Filling both and freeing one leaves exactly one taken.
 				occupyEverySlot(t, slots, 2)[0]()
@@ -124,7 +150,7 @@ func TestCompartmentSlotsLetACalculationStartWhileASlotIsFree(t *testing.T) {
 }
 
 func TestCompartmentSlotsMakeACalculationWaitForAFreedSlot(t *testing.T) {
-	slots := script.NewIndicatorScriptCompartmentSlots(1)
+	slots := script.NewIndicatorScriptCompartmentSlots(1, 0)
 	leave := occupyEverySlot(t, slots, 1)[0]
 	time.AfterFunc(300*time.Millisecond, leave)
 
@@ -135,7 +161,7 @@ func TestCompartmentSlotsMakeACalculationWaitForAFreedSlot(t *testing.T) {
 }
 
 func TestCompartmentSlotsReportBusyWhenTheCallerStopsWaiting(t *testing.T) {
-	slots := script.NewIndicatorScriptCompartmentSlots(1)
+	slots := script.NewIndicatorScriptCompartmentSlots(1, 0)
 	occupyEverySlot(t, slots, 1)
 
 	callerContext, giveUp := context.WithTimeout(t.Context(), 200*time.Millisecond)
@@ -205,7 +231,7 @@ func TestCompartmentSlotsAreReturnedHoweverACalculationEnds(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			slots := script.NewIndicatorScriptCompartmentSlots(1)
+			slots := script.NewIndicatorScriptCompartmentSlots(1, 0)
 			require.ErrorIs(t, testCase.endPrevious(t, slots), testCase.expectedError)
 
 			callerContext, giveUp := context.WithTimeout(t.Context(), 5*time.Second)
@@ -220,23 +246,39 @@ func TestCompartmentSlotsAreReturnedHoweverACalculationEnds(t *testing.T) {
 
 func TestCompartmentSlotsServeStrategyBotRoundsFirst(t *testing.T) {
 	testCases := []struct {
-		name                         string
-		laterServesStrategyBotRounds bool
-		expectedFirstFinisher        string
+		name                  string
+		earlierWorkload       script.IndicatorScriptWorkload
+		laterWorkload         script.IndicatorScriptWorkload
+		expectedFirstFinisher string
 	}{
-		{name: "a bot round overtakes a queued on-demand calculation", laterServesStrategyBotRounds: true, expectedFirstFinisher: "later"},
-		{name: "on-demand calculations go first come first served", laterServesStrategyBotRounds: false, expectedFirstFinisher: "earlier"},
+		{
+			name:                  "a bot round overtakes a queued interactive calculation",
+			earlierWorkload:       script.InteractiveIndicatorScriptWorkload,
+			laterWorkload:         script.StrategyBotIndicatorScriptWorkload,
+			expectedFirstFinisher: "later",
+		},
+		{
+			name:                  "an interactive calculation overtakes a queued background batch",
+			earlierWorkload:       script.BackgroundBatchIndicatorScriptWorkload,
+			laterWorkload:         script.InteractiveIndicatorScriptWorkload,
+			expectedFirstFinisher: "later",
+		},
+		{
+			name:                  "interactive calculations go first come first served",
+			earlierWorkload:       script.InteractiveIndicatorScriptWorkload,
+			laterWorkload:         script.InteractiveIndicatorScriptWorkload,
+			expectedFirstFinisher: "earlier",
+		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			slots := script.NewIndicatorScriptCompartmentSlots(1)
+			slots := script.NewIndicatorScriptCompartmentSlots(1, 0)
 			leave := occupyEverySlot(t, slots, 1)[0]
 
 			finishers := make(chan string, 2)
-			queue := func(name string, servesStrategyBotRounds bool) {
-				isolation := isolationWithSlots(time.Minute, slots)
-				isolation.ServesStrategyBotRounds = servesStrategyBotRounds
+			queue := func(name string, workload script.IndicatorScriptWorkload) {
+				isolation := isolationWithWorkload(time.Minute, slots, workload)
 				go func() {
 					_, err := calculateLastClosePrice(t.Context(), t, isolation)
 					if err == nil {
@@ -246,8 +288,8 @@ func TestCompartmentSlotsServeStrategyBotRoundsFirst(t *testing.T) {
 				// Long enough for the waiter to join the queue before the next one arrives.
 				time.Sleep(200 * time.Millisecond)
 			}
-			queue("earlier", false)
-			queue("later", testCase.laterServesStrategyBotRounds)
+			queue("earlier", testCase.earlierWorkload)
+			queue("later", testCase.laterWorkload)
 
 			leave()
 			firstFinisher := <-finishers
@@ -255,6 +297,102 @@ func TestCompartmentSlotsServeStrategyBotRoundsFirst(t *testing.T) {
 
 			assert.Equal(t, testCase.expectedFirstFinisher, firstFinisher)
 			assert.NotEqual(t, firstFinisher, secondFinisher)
+		})
+	}
+}
+
+func TestCompartmentSlotsReserveInteractiveCapacityAgainstNonInteractiveSaturation(t *testing.T) {
+	slots := script.NewIndicatorScriptCompartmentSlots(6, 2)
+	// Fill all 4 non-interactive slots with background batches and a strategy bot.
+	occupyWorkloads(t, slots, []script.IndicatorScriptWorkload{
+		script.BackgroundBatchIndicatorScriptWorkload,
+		script.BackgroundBatchIndicatorScriptWorkload,
+		script.BackgroundBatchIndicatorScriptWorkload,
+		script.StrategyBotIndicatorScriptWorkload,
+	}, script.BackgroundBatchIndicatorScriptWorkload)
+
+	// Queue a 5th background batch behind the non-interactive cap.
+	queuedBatchContext, cancelQueuedBatch := context.WithCancel(t.Context())
+	queuedBatchEnded := make(chan struct{})
+	go func() {
+		defer close(queuedBatchEnded)
+		_, _ = calculateLastClosePrice(
+			queuedBatchContext, t, isolationWithWorkload(time.Minute, slots, script.BackgroundBatchIndicatorScriptWorkload))
+	}()
+	t.Cleanup(func() {
+		cancelQueuedBatch()
+		<-queuedBatchEnded
+	})
+	time.Sleep(100 * time.Millisecond)
+
+	// Two interactive calculations must start and complete immediately on the 2 reserved slots.
+	type result struct {
+		closePrice float64
+		err        error
+	}
+	results := make(chan result, 2)
+	for range 2 {
+		go func() {
+			callerContext, giveUp := context.WithTimeout(t.Context(), 5*time.Second)
+			defer giveUp()
+			closePrice, err := calculateLastClosePrice(
+				callerContext, t, isolationWithWorkload(time.Minute, slots, script.InteractiveIndicatorScriptWorkload))
+			results <- result{closePrice: closePrice, err: err}
+		}()
+	}
+
+	for range 2 {
+		outcome := <-results
+		require.NoError(t, outcome.err)
+		assert.Equal(t, 120.0, outcome.closePrice)
+	}
+}
+
+func TestCompartmentSlotsLetInteractiveBurstToFullCapacityWhenIdle(t *testing.T) {
+	slots := script.NewIndicatorScriptCompartmentSlots(6, 2)
+	// Fill all 6 slots with interactive scripts and free 1, proving 5 interactive holders can coexist and a 6th starts immediately.
+	occupyEverySlot(t, slots, 6)[0]()
+
+	callerContext, giveUp := context.WithTimeout(t.Context(), 5*time.Second)
+	defer giveUp()
+	closePrice, err := calculateLastClosePrice(
+		callerContext, t, isolationWithWorkload(time.Minute, slots, script.InteractiveIndicatorScriptWorkload))
+
+	require.NoError(t, err)
+	assert.Equal(t, 120.0, closePrice)
+}
+
+func TestCompartmentAbortsAlreadyCanceledRequestBeforeClaimingSlotOrForking(t *testing.T) {
+	testCases := []struct {
+		name           string
+		occupyAllSlots bool
+	}{
+		{name: "slots available", occupyAllSlots: false},
+		{name: "all slots occupied", occupyAllSlots: true},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			slots := script.NewIndicatorScriptCompartmentSlots(1, 0)
+			if testCase.occupyAllSlots {
+				occupyEverySlot(t, slots, 1)
+			}
+
+			canceledContext, cancel := context.WithCancel(t.Context())
+			cancel()
+
+			// Use a nonexistent worker command so any attempt to fork a child would return a startup error instead.
+			isolation := isolationWithWorkload(time.Minute, slots, script.InteractiveIndicatorScriptWorkload)
+			isolation.WorkerCommand = []string{"/nonexistent/indicator-script-worker"}
+
+			startedAt := time.Now()
+			_, err := calculateLastClosePrice(canceledContext, t, isolation)
+			elapsed := time.Since(startedAt)
+
+			require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+			assert.NotErrorIs(t, err, domains.ErrIndicatorScriptCompartmentsBusy)
+			assert.Contains(t, err.Error(), "發動它的請求已經結束")
+			assert.Less(t, elapsed, 500*time.Millisecond)
 		})
 	}
 }

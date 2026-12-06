@@ -138,3 +138,9 @@ flowchart TD
 | 剛好落在收盤那一刻的統計屬於下一格 | `StatisticTimesInUse`（嚴格早於收盤） |
 | 同時取得，結果與依序取得相同 | `ContractIndicatorCalculationService`（errgroup） |
 | 任何一種取不到，整次計算失敗 | errgroup 第一個錯誤即回傳 |
+
+---
+
+## 8. Amendment (2026-12-04) — 與圖表序列共享逐日彙總 `singleflight`
+
+- `IndicatorCalculationService` 與 `ContractIndicatorCalculationService`（包含互動端與策略機器人實例）於建構時注入與 `KCandleService` / `KCandleContractService` / `KCandleSummaryService` 共用的 `KCandleSummaryFlight[entities.KCandleSummaryDay]` / `KCandleSummaryFlight[entities.KCandleContractSummaryDay]`，確保開啟圖表同時送出序列讀取與多支指標計算時，對尚未彙總的同一天只執行一次分鐘 K 線讀取與彙總寫入（細節見 `.sdd/2026-10-18-coarse-chart-series-summaries/ARCH.md` §9）。
