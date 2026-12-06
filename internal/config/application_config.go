@@ -99,6 +99,8 @@ type ContractIngestionConfig struct {
 	SymbolCatalogUrl string
 	// FundingInfoUrl lists contracts whose funding rate settles on a non-default interval.
 	FundingInfoUrl string
+	// SymbolCatalogueCacheTTL caches exchangeInfo and fundingInfo in memory; zero or less disables caching.
+	SymbolCatalogueCacheTTL time.Duration
 	// FundingRateUrl shares the candle request allowance.
 	FundingRateUrl    string
 	RequestTimeout    time.Duration
@@ -541,6 +543,8 @@ func loadAsWritten() ApplicationConfig {
 			FundingInfoUrl: stringWithDefault(
 				"CONTRACT_MARKET_DATA_FUNDING_INFO_URL",
 				"https://fapi.binance.com/fapi/v1/fundingInfo"),
+			SymbolCatalogueCacheTTL: jobIntervalWithDefault(
+				"CONTRACT_SYMBOL_CATALOGUE_CACHE_TTL_SECONDS", 300, time.Second),
 			FundingRateUrl: stringWithDefault(
 				"CONTRACT_MARKET_DATA_FUNDING_RATE_URL",
 				"https://fapi.binance.com/fapi/v1/fundingRate"),

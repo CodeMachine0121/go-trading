@@ -301,16 +301,21 @@ func registerRoutes(
 		controller.NewContractPositionStatisticController(
 			contractPositionStatisticApplication).GetStatisticsInRange)
 
+	// Shared between contract watchlist/spec refresh and symbol screening so exchangeInfo and fundingInfo stay cached across both.
+	contractSymbolLookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+		applicationConfig.ContractIngestion.SymbolCatalogUrl,
+		applicationConfig.ContractIngestion.FundingInfoUrl,
+		applicationConfig.ContractIngestion.RequestTimeout,
+		venuePacers.cryptoContract,
+		applicationConfig.ContractIngestion.SymbolCatalogueCacheTTL,
+		systemClock,
+	)
+
 	contractTradingSymbolApplication := application.NewContractTradingSymbolApplication(
 		service.NewContractTradingSymbolService(
 			contractTradingSymbolRepository,
 			contractKCandleRepository,
-			marketdata.NewBinanceContractSymbolLookupProxy(
-				applicationConfig.ContractIngestion.SymbolCatalogUrl,
-				applicationConfig.ContractIngestion.FundingInfoUrl,
-				applicationConfig.ContractIngestion.RequestTimeout,
-				venuePacers.cryptoContract,
-			),
+			contractSymbolLookupProxy,
 			clock.NewSystemClockProxy(),
 		),
 		contractKCandleIngestionService,
@@ -507,12 +512,7 @@ func registerRoutes(
 			applicationConfig.ContractIngestion.RequestTimeout,
 			venuePacers.cryptoContract,
 		),
-		marketdata.NewBinanceContractSymbolLookupProxy(
-			applicationConfig.ContractIngestion.SymbolCatalogUrl,
-			applicationConfig.ContractIngestion.FundingInfoUrl,
-			applicationConfig.ContractIngestion.RequestTimeout,
-			venuePacers.cryptoContract,
-		),
+		contractSymbolLookupProxy,
 		marketdata.NewBinanceContractFundingRateProxy(
 			applicationConfig.ContractIngestion.FundingRateUrl,
 			applicationConfig.ContractIngestion.RequestTimeout,
