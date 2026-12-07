@@ -37,6 +37,8 @@ type streamRecorder struct {
 	mutex          sync.Mutex
 	body           strings.Builder
 	statusCode     int
+	// refusesWrites stands in for a viewer whose connection has already gone.
+	refusesWrites atomic.Bool
 }
 
 func newStreamRecorder() *streamRecorder {
@@ -55,6 +57,10 @@ func (streamRecorder *streamRecorder) WriteHeader(statusCode int) {
 }
 
 func (streamRecorder *streamRecorder) Write(body []byte) (int, error) {
+	if streamRecorder.refusesWrites.Load() {
+		return 0, errors.New("connection gone")
+	}
+
 	streamRecorder.mutex.Lock()
 	defer streamRecorder.mutex.Unlock()
 
@@ -78,7 +84,9 @@ type followRouterUnderTest struct {
 	stop         func()
 }
 
-func newFollowRouterUnderTest(t *testing.T, followError error) followRouterUnderTest {
+func newFollowRouterUnderTest(
+	t *testing.T, followError error, options ...controller.KCandleFollowControllerOption,
+) followRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
@@ -120,7 +128,7 @@ func newFollowRouterUnderTest(t *testing.T, followError error) followRouterUnder
 
 	engine := gin.New()
 	engine.GET("/k-candles/live", controller.NewKCandleFollowController(
-		application.NewKCandleFollowApplication(kCandleFollowService), nil).WatchKCandles)
+		application.NewKCandleFollowApplication(kCandleFollowService), nil, options...).WatchKCandles)
 
 	return followRouterUnderTest{
 		engine:       engine,
@@ -265,6 +273,57 @@ func TestEveryViewerOfOneMarketReceivesTheSameEventBytes(t *testing.T) {
 	require.NoError(t, json.Unmarshal(eventJson, &fields))
 	assert.ElementsMatch(t, []string{"symbol", "status", "kCandle"}, slices.Collect(maps.Keys(fields)),
 		"只有更新本身的欄位上線")
+}
+
+// A quiet market still sends bytes now and then, so an idle-timing proxy does not cut the stream.
+func TestAQuietStreamIsKeptAliveWithAPingComment(t *testing.T) {
+	router := newFollowRouterUnderTest(t, nil, controller.WithHeartbeatInterval(20*time.Millisecond))
+
+	recorder, end := serveFollow(t, router)
+
+	require.Eventually(t, func() bool { return strings.Contains(recorder.written(), ": ping\n\n") },
+		2*time.Second, 10*time.Millisecond, "安靜的串流也要定期送出心跳")
+	end()
+
+	assert.NotContains(t, recorder.written(), "data:", "心跳不是一則更新")
+}
+
+func TestTheFirstUpdateIsNeverPrecededByAPing(t *testing.T) {
+	router := newFollowRouterUnderTest(t, nil)
+	router.liveKCandles <- vo.LiveKCandleVo{
+		Symbol: "BTCUSDT", OpenTime: followingOpenTime, Close: decimal.RequireFromString("118"),
+	}
+
+	recorder, end := serveFollow(t, router)
+
+	require.Eventually(t, func() bool { return strings.Contains(recorder.written(), "data:") },
+		2*time.Second, 10*time.Millisecond)
+	end()
+
+	assert.True(t, strings.HasPrefix(recorder.written(), "data: "), "第一筆送出的就是更新")
+}
+
+func TestAPingThatCannotBeWrittenEndsTheStream(t *testing.T) {
+	router := newFollowRouterUnderTest(t, nil, controller.WithHeartbeatInterval(20*time.Millisecond))
+	recorder := newStreamRecorder()
+	recorder.refusesWrites.Store(true)
+
+	requestContext, endTheRequest := context.WithCancel(context.Background())
+	t.Cleanup(endTheRequest)
+	request := httptest.NewRequest(http.MethodGet, "/k-candles/live?symbol=BTCUSDT", nil).
+		WithContext(requestContext)
+
+	served := make(chan struct{})
+	go func() {
+		router.engine.ServeHTTP(recorder, request)
+		close(served)
+	}()
+
+	select {
+	case <-served:
+	case <-time.After(2 * time.Second):
+		t.Fatal("心跳寫不出去，串流卻沒有結束")
+	}
 }
 
 func TestTheRequestEndsWhenTheViewerLeaves(t *testing.T) {
