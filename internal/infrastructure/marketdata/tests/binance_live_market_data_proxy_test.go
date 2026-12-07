@@ -2,9 +2,12 @@ package marketdata_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,29 +18,244 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// oneMessageFeed sends one message and hangs up.
-func oneMessageFeed(t *testing.T, message string) *httptest.Server {
+const waitLimit = 2 * time.Second
+
+// controlRequest is a SUBSCRIBE / UNSUBSCRIBE as the venue received it, tagged with the handshake it arrived on.
+type controlRequest struct {
+	Method     string   `json:"method"`
+	Params     []string `json:"params"`
+	Id         int64    `json:"id"`
+	ReceivedAt time.Time
+	Connection int
+}
+
+// scriptedVenue is the real network boundary — an httptest websocket server — answering control requests with a script, so the proxy is exercised exactly as against the venue.
+type scriptedVenue struct {
+	server   *httptest.Server
+	requests chan controlRequest
+
+	mutex             sync.Mutex
+	handshakes        int
+	handshakePaths    []string
+	refusedHandshakes map[int]bool
+	connections       map[int]*websocket.Conn
+	closedByClient    map[int]chan struct{}
+}
+
+func acknowledgeEverything(request controlRequest) string {
+	return fmt.Sprintf(`{"result":null,"id":%d}`, request.Id)
+}
+
+func newScriptedVenue(t *testing.T, answer func(request controlRequest) string) *scriptedVenue {
 	t.Helper()
 
-	server := httptest.NewServer(http.HandlerFunc(func(
+	venue := &scriptedVenue{
+		requests:          make(chan controlRequest, 256),
+		refusedHandshakes: map[int]bool{},
+		connections:       map[int]*websocket.Conn{},
+		closedByClient:    map[int]chan struct{}{},
+	}
+	venue.server = httptest.NewServer(http.HandlerFunc(func(
 		responseWriter http.ResponseWriter, request *http.Request,
 	) {
+		venue.mutex.Lock()
+		index := venue.handshakes
+		venue.handshakes++
+		venue.handshakePaths = append(venue.handshakePaths, request.URL.Path)
+		isRefused := venue.refusedHandshakes[index]
+		venue.mutex.Unlock()
+
+		if isRefused {
+			responseWriter.WriteHeader(http.StatusServiceUnavailable)
+
+			return
+		}
+
 		connection, acceptError := websocket.Accept(responseWriter, request, nil)
 		if acceptError != nil {
 			return
 		}
+		closed := make(chan struct{})
+		venue.mutex.Lock()
+		venue.connections[index] = connection
+		venue.closedByClient[index] = closed
+		venue.mutex.Unlock()
+		defer close(closed)
 		defer func() { _ = connection.CloseNow() }()
 
-		_ = connection.Write(request.Context(), websocket.MessageText, []byte(message))
-		time.Sleep(50 * time.Millisecond)
-	}))
-	t.Cleanup(server.Close)
+		for {
+			_, body, readError := connection.Read(context.Background())
+			if readError != nil {
+				return
+			}
 
-	return server
+			received := controlRequest{}
+			if decodeError := json.Unmarshal(body, &received); decodeError != nil {
+				return
+			}
+			received.ReceivedAt = time.Now()
+			received.Connection = index
+			venue.requests <- received
+
+			if reply := answer(received); reply != "" {
+				_ = connection.Write(context.Background(), websocket.MessageText, []byte(reply))
+			}
+		}
+	}))
+	t.Cleanup(func() {
+		venue.mutex.Lock()
+		for _, connection := range venue.connections {
+			_ = connection.CloseNow()
+		}
+		venue.mutex.Unlock()
+		venue.server.Close()
+	})
+
+	return venue
 }
 
-func streamUrlOf(server *httptest.Server) string {
-	return "ws" + server.URL[len("http"):]
+func (venue *scriptedVenue) url() string {
+	return "ws" + venue.server.URL[len("http"):] + "/ws"
+}
+
+func (venue *scriptedVenue) refuseHandshake(index int) {
+	venue.mutex.Lock()
+	defer venue.mutex.Unlock()
+
+	venue.refusedHandshakes[index] = true
+}
+
+func (venue *scriptedVenue) acceptedConnections() int {
+	venue.mutex.Lock()
+	defer venue.mutex.Unlock()
+
+	return len(venue.connections)
+}
+
+func (venue *scriptedVenue) connection(t *testing.T, index int) *websocket.Conn {
+	t.Helper()
+
+	require.Eventually(t, func() bool {
+		venue.mutex.Lock()
+		defer venue.mutex.Unlock()
+
+		return venue.connections[index] != nil
+	}, waitLimit, 5*time.Millisecond, "the venue never accepted connection %d", index)
+
+	venue.mutex.Lock()
+	defer venue.mutex.Unlock()
+
+	return venue.connections[index]
+}
+
+func (venue *scriptedVenue) push(t *testing.T, index int, message string) {
+	t.Helper()
+
+	require.NoError(t, venue.connection(t, index).Write(t.Context(), websocket.MessageText, []byte(message)))
+}
+
+func (venue *scriptedVenue) closeConnection(t *testing.T, index int) {
+	t.Helper()
+
+	_ = venue.connection(t, index).CloseNow()
+}
+
+func (venue *scriptedVenue) connectionClosedByClient(t *testing.T, index int) <-chan struct{} {
+	t.Helper()
+
+	venue.connection(t, index)
+	venue.mutex.Lock()
+	defer venue.mutex.Unlock()
+
+	return venue.closedByClient[index]
+}
+
+func (venue *scriptedVenue) nextRequest(t *testing.T) controlRequest {
+	t.Helper()
+
+	select {
+	case request := <-venue.requests:
+		return request
+	case <-time.After(waitLimit):
+		require.FailNow(t, "the venue received no request")
+
+		return controlRequest{}
+	}
+}
+
+func (venue *scriptedVenue) requireNoRequest(t *testing.T, quietFor time.Duration) {
+	t.Helper()
+
+	select {
+	case request := <-venue.requests:
+		require.FailNow(t, "the venue received an unexpected request", "%+v", request)
+	case <-time.After(quietFor):
+	}
+}
+
+// aKLine includes every field the venue sends, including unread lookalikes ("e"/"E", "t"/"T", "l"/"L"), so the test cannot share the code's blind spots.
+func aKLine(symbol string, closed bool, low string) string {
+	return fmt.Sprintf(`{"e":"kline","E":1788404712345,"s":%q,"k":{
+		"t":1788404700000,"T":1788404999999,"s":%q,"i":"1m",
+		"f":100,"L":200,"o":"100.5","c":"118.25","h":"120","l":%q,
+		"v":"12.5","n":100,"x":%t,"q":"1400.75","V":"7.25","Q":"800.5","B":"0"}}`,
+		symbol, symbol, low, closed)
+}
+
+func follow(
+	t *testing.T, proxy *marketdata.BinanceLiveMarketDataProxy, symbol string,
+) (<-chan vo.LiveKCandleVo, context.CancelFunc) {
+	t.Helper()
+
+	followContext, cancel := context.WithCancel(t.Context())
+	t.Cleanup(cancel)
+
+	liveKCandles, followError := proxy.FollowKCandles(
+		followContext, vo.NewLiveFollowChannelVo(vo.MarketCrypto, []string{symbol}))
+	require.NoError(t, followError)
+
+	return liveKCandles, cancel
+}
+
+func receive(t *testing.T, liveKCandles <-chan vo.LiveKCandleVo) vo.LiveKCandleVo {
+	t.Helper()
+
+	select {
+	case liveKCandle, isDelivering := <-liveKCandles:
+		require.True(t, isDelivering, "the follow ended instead of delivering a candle")
+
+		return liveKCandle
+	case <-time.After(waitLimit):
+		require.FailNow(t, "no candle arrived")
+
+		return vo.LiveKCandleVo{}
+	}
+}
+
+func requireEnded(t *testing.T, liveKCandles <-chan vo.LiveKCandleVo) {
+	t.Helper()
+
+	deadline := time.After(waitLimit)
+	for {
+		select {
+		case _, isDelivering := <-liveKCandles:
+			if !isDelivering {
+				return
+			}
+		case <-deadline:
+			require.FailNow(t, "the follow did not end")
+		}
+	}
+}
+
+func requireClosed(t *testing.T, signal <-chan struct{}, because string) {
+	t.Helper()
+
+	select {
+	case <-signal:
+	case <-time.After(waitLimit):
+		require.FailNow(t, because)
+	}
 }
 
 // Quietly following only the first of several symbols would leave the rest looking followed but never moving.
@@ -62,43 +280,295 @@ func TestThisSourceRefusesAChannelCarryingMoreThanOneSymbol(t *testing.T) {
 	}
 }
 
-func TestTheFeedIsOpenedForOneMinuteCandlesOfThatSymbol(t *testing.T) {
-	askedFor := make(chan string, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(
-		responseWriter http.ResponseWriter, request *http.Request,
-	) {
-		askedFor <- request.URL.Path
-		connection, acceptError := websocket.Accept(responseWriter, request, nil)
-		if acceptError != nil {
-			return
-		}
-		_ = connection.CloseNow()
-	}))
-	t.Cleanup(server.Close)
+func TestOneFollowSubscribesToTheOneMinuteCandlesOfThatSymbol(t *testing.T) {
+	venue := newScriptedVenue(t, func(request controlRequest) string {
+		time.Sleep(100 * time.Millisecond)
 
-	_, followError := marketdata.NewBinanceLiveMarketDataProxy(streamUrlOf(server)).
-		FollowKCandles(t.Context(), vo.NewLiveFollowChannelVo(vo.MarketCrypto, []string{"BTCUSDT"}))
-	require.NoError(t, followError)
+		return acknowledgeEverything(request)
+	})
+	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
 
-	assert.Equal(t, "/btcusdt@kline_1m", <-askedFor)
+	startedAt := time.Now()
+	liveKCandles, _ := follow(t, proxy, "BTCUSDT")
+
+	assert.GreaterOrEqual(t, time.Since(startedAt), 100*time.Millisecond,
+		"跟盤要等來源答應訂閱之後才交回")
+	request := venue.nextRequest(t)
+	assert.Equal(t, "SUBSCRIBE", request.Method)
+	assert.Equal(t, []string{"btcusdt@kline_1m"}, request.Params)
+	venue.mutex.Lock()
+	assert.Equal(t, []string{"/ws"}, venue.handshakePaths, "連線開在共用位址上，不是單一檔的串流位址")
+	venue.mutex.Unlock()
+
+	venue.push(t, 0, aKLine("BTCUSDT", false, "90"))
+	assert.Equal(t, "BTCUSDT", receive(t, liveKCandles).Symbol)
 }
 
-// aLiveMessage includes every field the venue sends, including unread lookalikes ("t"/"T", "l"/"L"), so the test cannot share the code's blind spots.
-func aLiveMessage(closed bool, low string) string {
-	return fmt.Sprintf(`{"e":"kline","E":1788404712345,"s":"BTCUSDT","k":{
-		"t":1788404700000,"T":1788404999999,"s":"BTCUSDT","i":"1m",
-		"f":100,"L":200,"o":"100.5","c":"118.25","h":"120","l":%q,
-		"v":"12.5","n":100,"x":%t,"q":"1400.75","V":"7.25","Q":"800.5","B":"0"}}`, low, closed)
+func TestAnotherSymbolSharesTheConnectionWithoutInterruptingTheFirst(t *testing.T) {
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+
+	bitcoin, _ := follow(t, proxy, "BTCUSDT")
+	ether, _ := follow(t, proxy, "ETHUSDT")
+
+	assert.Equal(t, []string{"btcusdt@kline_1m"}, venue.nextRequest(t).Params)
+	assert.Equal(t, []string{"ethusdt@kline_1m"}, venue.nextRequest(t).Params)
+	assert.Equal(t, 1, venue.acceptedConnections(), "第二檔應該共用同一條連線")
+
+	venue.push(t, 0, aKLine("BTCUSDT", false, "90"))
+	venue.push(t, 0, aKLine("ETHUSDT", false, "80"))
+	assert.Equal(t, "BTCUSDT", receive(t, bitcoin).Symbol, "加開一檔之後原本那一檔繼續有 K 線")
+	assert.Equal(t, "ETHUSDT", receive(t, ether).Symbol)
+}
+
+func TestEndingOneFollowUnsubscribesOnlyThatSymbol(t *testing.T) {
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+
+	bitcoin, _ := follow(t, proxy, "BTCUSDT")
+	ether, stopEther := follow(t, proxy, "ETHUSDT")
+	venue.nextRequest(t)
+	venue.nextRequest(t)
+
+	stopEther()
+
+	request := venue.nextRequest(t)
+	assert.Equal(t, "UNSUBSCRIBE", request.Method)
+	assert.Equal(t, []string{"ethusdt@kline_1m"}, request.Params)
+	requireEnded(t, ether)
+	venue.push(t, 0, aKLine("BTCUSDT", false, "90"))
+	assert.Equal(t, "BTCUSDT", receive(t, bitcoin).Symbol)
+}
+
+func TestASymbolStillFollowedElsewhereIsNotUnsubscribed(t *testing.T) {
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+
+	first, stopFirst := follow(t, proxy, "BTCUSDT")
+	second, stopSecond := follow(t, proxy, "BTCUSDT")
+	assert.Equal(t, "SUBSCRIBE", venue.nextRequest(t).Method)
+
+	stopFirst()
+	requireEnded(t, first)
+
+	venue.requireNoRequest(t, 300*time.Millisecond)
+	venue.push(t, 0, aKLine("BTCUSDT", false, "90"))
+	assert.Equal(t, "BTCUSDT", receive(t, second).Symbol)
+
+	stopSecond()
+	request := venue.nextRequest(t)
+	assert.Equal(t, "UNSUBSCRIBE", request.Method)
+	assert.Equal(t, []string{"btcusdt@kline_1m"}, request.Params)
+}
+
+func TestARefusedSubscriptionFailsOnlyThatFollow(t *testing.T) {
+	testCases := []struct {
+		name    string
+		refusal string
+	}{
+		{name: "錯誤包在 error 裡", refusal: `{"error":{"code":2,"msg":"Invalid request"},"id":%d}`},
+		{name: "錯誤攤平在外層", refusal: `{"code":2,"msg":"Invalid request","id":%d}`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			venue := newScriptedVenue(t, func(request controlRequest) string {
+				if len(request.Params) == 1 && request.Params[0] == "ethusdt@kline_1m" {
+					return fmt.Sprintf(testCase.refusal, request.Id)
+				}
+
+				return acknowledgeEverything(request)
+			})
+			proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+			bitcoin, _ := follow(t, proxy, "BTCUSDT")
+
+			liveKCandles, followError := proxy.FollowKCandles(
+				t.Context(), vo.NewLiveFollowChannelVo(vo.MarketCrypto, []string{"ETHUSDT"}))
+
+			require.Error(t, followError)
+			assert.Nil(t, liveKCandles)
+			assert.Contains(t, followError.Error(), "code 2")
+			venue.push(t, 0, aKLine("BTCUSDT", false, "90"))
+			assert.Equal(t, "BTCUSDT", receive(t, bitcoin).Symbol, "被拒絕的只有那一檔")
+		})
+	}
+}
+
+func TestAnUnansweredSubscriptionGivesUpWithTheFollow(t *testing.T) {
+	isFirstSubscription := atomic.Bool{}
+	isFirstSubscription.Store(true)
+	venue := newScriptedVenue(t, func(request controlRequest) string {
+		if request.Method == "SUBSCRIBE" && isFirstSubscription.CompareAndSwap(true, false) {
+			return ""
+		}
+
+		return acknowledgeEverything(request)
+	})
+	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+
+	followContext, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	defer cancel()
+	startedAt := time.Now()
+	_, followError := proxy.FollowKCandles(
+		followContext, vo.NewLiveFollowChannelVo(vo.MarketCrypto, []string{"BTCUSDT"}))
+
+	require.Error(t, followError)
+	assert.Less(t, time.Since(startedAt), time.Second, "跟盤結束時就不再等來源回覆")
+	assert.Equal(t, "SUBSCRIBE", venue.nextRequest(t).Method)
+	request := venue.nextRequest(t)
+	assert.Equal(t, "UNSUBSCRIBE", request.Method, "放棄的訂閱也要取消，免得遲到的答應留下沒人看的串流")
+	assert.Equal(t, []string{"btcusdt@kline_1m"}, request.Params)
+
+	follow(t, proxy, "BTCUSDT")
+	assert.Equal(t, "SUBSCRIBE", venue.nextRequest(t).Method, "下一次跟盤重新訂閱")
+}
+
+func TestControlMessagesStayWithinTheVenueRate(t *testing.T) {
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+	follow(t, proxy, "SYMBOL0USDT")
+
+	waitGroup := sync.WaitGroup{}
+	for index := 1; index < 10; index++ {
+		waitGroup.Go(func() {
+			_, followError := proxy.FollowKCandles(t.Context(), vo.NewLiveFollowChannelVo(
+				vo.MarketCrypto, []string{fmt.Sprintf("SYMBOL%dUSDT", index)}))
+			assert.NoError(t, followError)
+		})
+	}
+	waitGroup.Wait()
+
+	received := make([]time.Time, 0, 10)
+	for range 10 {
+		request := venue.nextRequest(t)
+		assert.Equal(t, "SUBSCRIBE", request.Method)
+		received = append(received, request.ReceivedAt)
+	}
+	for index := 0; index+5 < len(received); index++ {
+		assert.Greater(t, received[index+5].Sub(received[index]), time.Second,
+			"同一條連線一秒內不能送出六則控制訊息")
+	}
+}
+
+func TestAConnectionCutEndsEveryFollowOnItAndTheNextFollowRedials(t *testing.T) {
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+	bitcoin, _ := follow(t, proxy, "BTCUSDT")
+	ether, _ := follow(t, proxy, "ETHUSDT")
+
+	venue.closeConnection(t, 0)
+
+	requireEnded(t, bitcoin)
+	requireEnded(t, ether)
+	follow(t, proxy, "BTCUSDT")
+	assert.Equal(t, 2, venue.acceptedConnections(), "斷掉的連線不再使用，下一次跟盤開新連線")
+}
+
+func TestAnUnreadableMessageEndsTheFeed(t *testing.T) {
+	testCases := []struct {
+		name    string
+		message string
+	}{
+		{name: "根本不是訊息", message: `not json at all`},
+		{name: "價格不是數字", message: aKLine("BTCUSDT", false, "約九十")},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			venue := newScriptedVenue(t, acknowledgeEverything)
+			liveKCandles, _ := follow(t, marketdata.NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
+
+			venue.push(t, 0, testCase.message)
+
+			select {
+			case _, isDelivering := <-liveKCandles:
+				assert.False(t, isDelivering, "讀不懂的訊息應該結束這條通道，而不是往下傳半根 K 線")
+			case <-time.After(waitLimit):
+				require.FailNow(t, "the follow did not end")
+			}
+		})
+	}
+}
+
+func TestAClosedCandleIsNeverDroppedBehindRunningOnes(t *testing.T) {
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	liveKCandles, _ := follow(t, marketdata.NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
+
+	for range 50 {
+		venue.push(t, 0, aKLine("BTCUSDT", false, "90"))
+	}
+	venue.push(t, 0, aKLine("BTCUSDT", true, "90"))
+
+	for {
+		if receive(t, liveKCandles).Closed {
+			return
+		}
+	}
+}
+
+func TestAnIdleConnectionIsClosedAfterItsGrace(t *testing.T) {
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url(),
+		marketdata.WithIdleConnectionGrace(50*time.Millisecond))
+	liveKCandles, stop := follow(t, proxy, "BTCUSDT")
+
+	stop()
+
+	requireEnded(t, liveKCandles)
+	requireClosed(t, venue.connectionClosedByClient(t, 0), "沒有任何一檔的連線過了寬限期就要關掉")
+	follow(t, proxy, "ETHUSDT")
+	assert.Equal(t, 2, venue.acceptedConnections())
+}
+
+func TestSwitchingSymbolsWithinTheGraceReusesTheConnection(t *testing.T) {
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+	liveKCandles, stop := follow(t, proxy, "BTCUSDT")
+
+	stop()
+	requireEnded(t, liveKCandles)
+	follow(t, proxy, "ETHUSDT")
+
+	assert.Equal(t, 1, venue.acceptedConnections(), "寬限期內換一檔沿用原本的連線")
+}
+
+func TestAFullConnectionLeadsToANewOne(t *testing.T) {
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url(), marketdata.WithStreamsPerConnection(2))
+
+	follow(t, proxy, "BTCUSDT")
+	follow(t, proxy, "ETHUSDT")
+	follow(t, proxy, "SOLUSDT")
+
+	paramsByConnection := map[int][]string{}
+	for range 3 {
+		request := venue.nextRequest(t)
+		paramsByConnection[request.Connection] = append(paramsByConnection[request.Connection], request.Params...)
+	}
+	assert.ElementsMatch(t, []string{"btcusdt@kline_1m", "ethusdt@kline_1m"}, paramsByConnection[0])
+	assert.Equal(t, []string{"solusdt@kline_1m"}, paramsByConnection[1], "滿了的連線不再加檔")
+	assert.Equal(t, 2, venue.acceptedConnections())
+}
+
+func TestCancellingTheFollowThatOpenedTheConnectionDoesNotEndIt(t *testing.T) {
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+	bitcoin, stopBitcoin := follow(t, proxy, "BTCUSDT")
+	ether, _ := follow(t, proxy, "ETHUSDT")
+
+	stopBitcoin()
+	requireEnded(t, bitcoin)
+
+	venue.push(t, 0, aKLine("ETHUSDT", false, "80"))
+	assert.Equal(t, "ETHUSDT", receive(t, ether).Symbol, "開連線的那一檔結束了，連線還是要留給其他檔")
 }
 
 func TestALiveMessageIsNormalizedIntoOneCandle(t *testing.T) {
-	server := oneMessageFeed(t, aLiveMessage(true, "90"))
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	liveKCandles, _ := follow(t, marketdata.NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
 
-	liveKCandles, followError := marketdata.NewBinanceLiveMarketDataProxy(streamUrlOf(server)).
-		FollowKCandles(t.Context(), vo.NewLiveFollowChannelVo(vo.MarketCrypto, []string{"BTCUSDT"}))
-	require.NoError(t, followError)
-
-	liveKCandle := <-liveKCandles
+	venue.push(t, 0, aKLine("BTCUSDT", true, "90"))
+	liveKCandle := receive(t, liveKCandles)
 
 	assert.Equal(t, "BTCUSDT", liveKCandle.Symbol)
 	assert.Equal(t, time.UnixMilli(1788404700000).UTC(), liveKCandle.OpenTime)
@@ -115,15 +585,12 @@ func TestALiveMessageIsNormalizedIntoOneCandle(t *testing.T) {
 
 // Undeclared keys match their lookalike case-insensitively; the "T" into "t" case is silent and stamps candles one interval late.
 func TestTheLookalikeFieldsDoNotLandInEachOther(t *testing.T) {
-	server := oneMessageFeed(t, aLiveMessage(false, "90"))
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	liveKCandles, _ := follow(t, marketdata.NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
 
-	liveKCandles, followError := marketdata.NewBinanceLiveMarketDataProxy(streamUrlOf(server)).
-		FollowKCandles(t.Context(), vo.NewLiveFollowChannelVo(vo.MarketCrypto, []string{"BTCUSDT"}))
-	require.NoError(t, followError)
+	venue.push(t, 0, aKLine("BTCUSDT", false, "90"))
+	liveKCandle := receive(t, liveKCandles)
 
-	liveKCandle, isDelivering := <-liveKCandles
-
-	require.True(t, isDelivering, "帶著最後成交編號的訊息不該讓整條通道結束")
 	assert.Equal(t, time.UnixMilli(1788404700000).UTC(), liveKCandle.OpenTime,
 		"起始時間必須是這一根開始的時刻，不是它結束的時刻")
 	assert.Equal(t, "90", liveKCandle.Low.String(),
@@ -132,36 +599,12 @@ func TestTheLookalikeFieldsDoNotLandInEachOther(t *testing.T) {
 
 // Downstream storage decisions depend on this flag.
 func TestACandleStillRunningIsReportedAsNotClosed(t *testing.T) {
-	server := oneMessageFeed(t, aLiveMessage(false, "90"))
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	liveKCandles, _ := follow(t, marketdata.NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
 
-	liveKCandles, followError := marketdata.NewBinanceLiveMarketDataProxy(streamUrlOf(server)).
-		FollowKCandles(t.Context(), vo.NewLiveFollowChannelVo(vo.MarketCrypto, []string{"BTCUSDT"}))
-	require.NoError(t, followError)
+	venue.push(t, 0, aKLine("BTCUSDT", false, "90"))
 
-	assert.False(t, (<-liveKCandles).Closed)
-}
-
-func TestAnUnreadableMessageEndsTheFeed(t *testing.T) {
-	testCases := []struct {
-		name    string
-		message string
-	}{
-		{name: "根本不是訊息", message: `not json at all`},
-		{name: "價格不是數字", message: aLiveMessage(false, "約九十")},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			server := oneMessageFeed(t, testCase.message)
-
-			liveKCandles, followError := marketdata.NewBinanceLiveMarketDataProxy(streamUrlOf(server)).
-				FollowKCandles(t.Context(), vo.NewLiveFollowChannelVo(vo.MarketCrypto, []string{"BTCUSDT"}))
-			require.NoError(t, followError)
-
-			_, isDelivering := <-liveKCandles
-			assert.False(t, isDelivering, "讀不懂的訊息應該結束這條通道，而不是往下傳半根 K 線")
-		})
-	}
+	assert.False(t, receive(t, liveKCandles).Closed)
 }
 
 func TestASourceThatCannotBeReachedIsReportedImmediately(t *testing.T) {
@@ -191,16 +634,14 @@ func TestASourceThatCannotBeReachedIsReportedImmediately(t *testing.T) {
 
 // The contract venue's live candle uses the same message, so the contract follow reuses this proxy; pinned against the contract venue's spelling.
 func TestAContractVenueLiveCandleIsReadTheSameWay(t *testing.T) {
-	server := oneMessageFeed(t, `{"e":"kline","E":1788404760000,"s":"BTCUSDT","k":{`+
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	liveKCandles, _ := follow(t, marketdata.NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
+
+	venue.push(t, 0, `{"e":"kline","E":1788404760000,"s":"BTCUSDT","k":{`+
 		`"t":1788404700000,"T":1788404759999,"s":"BTCUSDT","i":"1m","f":100,"L":200,`+
 		`"o":"64000.1","c":"64000.5","h":"64010","l":"63990","v":"12.5","n":101,"x":false,`+
 		`"q":"800006.25","V":"7.25","Q":"464000.9","B":"0"}}`)
-
-	liveKCandles, followError := marketdata.NewBinanceLiveMarketDataProxy(streamUrlOf(server)).
-		FollowKCandles(t.Context(), vo.NewLiveFollowChannelVo(vo.MarketCrypto, []string{"BTCUSDT"}))
-	require.NoError(t, followError)
-
-	liveKCandle := <-liveKCandles
+	liveKCandle := receive(t, liveKCandles)
 
 	assert.Equal(t, "BTCUSDT", liveKCandle.Symbol)
 	assert.Equal(t, time.UnixMilli(1788404700000).UTC(), liveKCandle.OpenTime)

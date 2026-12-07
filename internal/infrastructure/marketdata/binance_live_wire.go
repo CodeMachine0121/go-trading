@@ -3,6 +3,7 @@ package marketdata
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -23,6 +24,26 @@ type binanceLiveStreamMessage struct {
 
 	// Declared but unread so the number in "E" is not matched case-insensitively into the string "e", which would fail every kline decode.
 	EventTimeMilliseconds int64 `json:"E"`
+}
+
+// refusal is nil for a yes; the venue's code and message are kept so a refused follow says why.
+func (message binanceLiveStreamMessage) refusal() error {
+	if message.Error != nil {
+		return fmt.Errorf("binance live stream refused the request: code %d: %s",
+			message.Error.Code, message.Error.Message)
+	}
+
+	if message.Code != nil {
+		return fmt.Errorf("binance live stream refused the request: code %d: %s",
+			*message.Code, message.Message)
+	}
+
+	return nil
+}
+
+// streamName is the stream this kline event belongs to, spelled the way it was subscribed.
+func (message binanceLiveStreamMessage) streamName() string {
+	return strings.ToLower(message.KLine.Symbol) + "@kline_" + kCandleInterval
 }
 
 // binanceStreamControlError is a refusal nested under "error" in a control reply.
