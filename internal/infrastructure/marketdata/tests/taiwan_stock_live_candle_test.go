@@ -164,6 +164,27 @@ func TestAFinishedMinuteIsStoredWholeEvenIfTheFollowJoinedPartWayThroughIt(t *te
 	assert.Equal(t, "120", started.Volume.String())
 }
 
+// A venue that answers a rollover with only the new minute has no finished minute to hand over; the follow must carry on rather than fall over.
+func TestARolloverAnsweredWithOnlyTheNewMinuteKeepsTheFeedGoing(t *testing.T) {
+	source := newFugleIntradaySourceUnderTest(t,
+		[]string{fugleIntradayCandle("09:30", "112.9", "344")},
+		[]string{fugleIntradayCandle("09:31", "113", "120")})
+
+	liveKCandles, _ := followFugleIntraday(t, source, "0050")
+
+	first := nextKCandle(t, liveKCandles)
+	require.False(t, first.Closed)
+	assert.Equal(t, "344", first.Volume.String())
+
+	started := nextKCandle(t, liveKCandles)
+	assert.False(t, started.Closed, "no finished minute was answered, so none is reported")
+	assert.Equal(t, "120", started.Volume.String())
+
+	stillForming := nextKCandle(t, liveKCandles)
+	assert.False(t, stillForming.Closed)
+	assert.Equal(t, "120", stillForming.Volume.String())
+}
+
 func TestEverySymbolOnTheChannelIsAskedAbout(t *testing.T) {
 	source := newFugleIntradaySourceUnderTest(t,
 		[]string{fugleIntradayCandle("09:30", "112.9", "344")})
