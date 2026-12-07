@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"log"
+	"slices"
 	"sync"
 	"time"
 
@@ -42,6 +43,7 @@ type kCandleFollowPersistence struct {
 
 	mutex sync.Mutex
 	// pendingSnapshots holds only the latest sighting of each minute: relays show the latest anyway.
+	// pendingOrder lists them by when they were seen, so writes keep ObservedAt in order.
 	pendingSnapshots map[pendingSnapshotKey]entities.LiveKCandleSnapshot
 	pendingOrder     []pendingSnapshotKey
 	// lastTrimmedAt is read and written only by the worker goroutine.
@@ -100,8 +102,12 @@ func (persistence *kCandleFollowPersistence) enqueueSnapshot(snapshot entities.L
 	// A relay must still see the minute close, so a forming sighting arriving late never replaces the closing one.
 	if !isPending || !pending.Closed || snapshot.Closed {
 		persistence.pendingSnapshots[key] = snapshot
-	}
-	if !isPending {
+		// The replacement takes the newest place in line: a relay reads past the newest sighting it has passed on,
+		// so writing it in its old place would hide every sighting queued in between, closes included.
+		if isPending {
+			persistence.pendingOrder = slices.DeleteFunc(persistence.pendingOrder,
+				func(queued pendingSnapshotKey) bool { return queued == key })
+		}
 		persistence.pendingOrder = append(persistence.pendingOrder, key)
 	}
 	persistence.mutex.Unlock()
