@@ -45,6 +45,71 @@ no secret in added lines.
 
 ---
 
+## Round 2 — PASS
+
+- Date: 2026-12-07
+- Reviewer: Claude Opus 5.5 (Anthropic), agent `s5-review-be` — fresh context: yes (new session; did not write the code)
+- Reviewed: `de427c5..3dd3b3e` · working tree clean
+- Files reviewed: 2 (ignored: 2 under `.sdd/**`)
+- Scanners: none configured or installed (no SARIF scanner ran) · built-in secret checks on added lines ran (0 candidates) · KEV data: 2026-12-07
+- Ceiling: no SAST or dependency scanner ran; the security pass is manual only. 0 outside-diff candidates. `go build ./...`, `go vet ./internal/domain/...`, `gofmt -l` (clean), and `go test -race -count=1` on `internal/domain/service/tests`, `internal/controller/tests`, `internal/infrastructure/marketdata/tests` all pass.
+- Actively exploited (KEV), anywhere in the repo: none reported
+
+Scope check against ARCH.md: unchanged since round 1. The fix stays inside
+`k_candle_follow_persistence.go` and its relay test. The Binance combined stream
+(S5-D4) is still absent, as `_swarm/decisions.md` requires (separate third PR).
+The whole `main...HEAD` diff was skimmed again; nothing outside the fix changed and no
+new finding came up.
+
+### Re-check of earlier findings
+
+- **R1-1 — fixed.** `internal/domain/service/k_candle_follow_persistence.go:103-112`:
+  when a pending sighting is replaced, its key is now removed from `pendingOrder` and
+  appended at the end, so the batch is written in the order the sightings were seen.
+  Checked the cases:
+  - forming replaced by newer forming → moves to the end; order stays monotonic.
+  - closed pending, late forming arrives → ignored, key keeps its place; nothing newer
+    is written for it, so order stays monotonic.
+  - closed replaced by a newer closed → moves to the end; fine.
+  - sightings that arrive while a batch is being written go into a fresh map and are
+    written in the next batch, after every older one.
+  - `ObservedAt` is read from the clock in `report` (`k_candle_follow_service.go:402-409`)
+    on the channel's own consumer goroutine, and the relay cursor `passedUntil` is per
+    channel (`k_candle_snapshot_relay.go:55-64, 101-106`). So per channel, commit order
+    now follows `ObservedAt`. Sightings of different channels may interleave, but they
+    never share a cursor.
+  - The round-1 scenario (`2330 01:59` forming, `2317 01:58` closed, `2330 01:59`
+    re-sighted) is now covered by
+    `TestSnapshotsAreWrittenInTheOrderTheyWereSeenSoARelayMissesNoClose`, which checks
+    both monotonic write order and that an off-duty relay passes on every write,
+    including the `2317` close. It passes under `-race`.
+  - `slices.DeleteFunc` on `pendingOrder` is O(n) per replacement under the mutex; n is
+    at most one entry per rostered symbol-minute in the backlog, so it is small.
+- **R1-2 — fixed** (by R1-1). Write order is now monotonic in `ObservedAt` per channel,
+  so the trim spacing in `saveSnapshots` (`:192-199`) is no longer skipped or bunched.
+
+### Findings
+
+None new.
+
+| ID | Grade | Tags | Location | Failing scenario | Status |
+|----|-------|------|----------|------------------|--------|
+| R1-1 | Important | concurrency | internal/domain/service/k_candle_follow_persistence.go:103-112 | see Round 1 | fixed in round 2 |
+| R1-2 | Nit | | internal/domain/service/k_candle_follow_persistence.go:192-199 | see Round 1 | fixed in round 2 |
+
+### Security pass (manual)
+
+No finding. The round-2 change is an in-memory reorder plus a test helper. No new
+route, input, query, outbound request, log content, dependency, CI change or secret.
+
+### Spec gaps
+
+- Unchanged from round 1: an off-duty replica's viewers must receive every minute's
+  closing update for every symbol on a shared roster channel, even when the on-duty
+  replica's storage falls behind. Worth a PRD scenario if it is not already there.
+
+---
+
 ## Dismissals
 
 Human-only. A dismissed `Important` finding no longer blocks.
@@ -57,7 +122,7 @@ Human-only. A dismissed `Important` finding no longer blocks.
 
 ## Summary
 
-- Current verdict: BLOCKED (round 1 of max 3)
-- Open Important: R1-1
+- Current verdict: PASS (round 2 of max 3)
+- Open Important: none (R1-1 fixed in round 2)
 - Security findings, all rounds: 0 found · 0 fixed · 0 dismissed
 - Pre-existing recorded: 0
