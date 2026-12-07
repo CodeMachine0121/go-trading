@@ -21,6 +21,11 @@ var contractTradeRecordColumns = []string{
 	"reviewed_at", "opened_at", "closed_at", "updated_at",
 }
 
+// contractTradeFillColumns are every fill column but the key, so rewriting a surviving fill in place keeps nothing stale.
+var contractTradeFillColumns = []string{
+	"contract_trade_record_id", "kind", "filled_at", "price", "quantity", "liquidity", "fee", "fee_rate_missing",
+}
+
 var closedContractTradeStatuses = []any{string(vo.ContractTradeStatusClosed), string(vo.ContractTradeStatusReviewed)}
 
 type ContractTradeRecordRepository struct {
@@ -105,23 +110,50 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) Save(
 	return contractTradeRecordRepository.FindOne(executionContext, record.ID)
 }
 
-// writeChildren saves new fills and notes, rewrites surviving fills in place, and replaces the tag links.
+// writeChildren upserts surviving fills in one statement, inserts new fills and new notes in one statement each, and replaces the tag links.
 func (contractTradeRecordRepository *ContractTradeRecordRepository) writeChildren(
 	transaction *gorm.DB, recordID uint, record entities.ContractTradeRecord,
 ) error {
+	survivingFills := []entities.ContractTradeFill{}
+	newFills := []entities.ContractTradeFill{}
 	for _, fill := range record.Fills {
 		fill.ContractTradeRecordID = recordID
-		if writeError := transaction.Save(&fill).Error; writeError != nil {
-			return writeError
+		if fill.ID == 0 {
+			newFills = append(newFills, fill)
+			continue
+		}
+		survivingFills = append(survivingFills, fill)
+	}
+
+	if len(survivingFills) > 0 {
+		upserted := transaction.Omit(clause.Associations).
+			Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "id"}},
+				DoUpdates: clause.AssignmentColumns(contractTradeFillColumns),
+			}).
+			Create(&survivingFills)
+		if upserted.Error != nil {
+			return upserted.Error
 		}
 	}
 
+	if len(newFills) > 0 {
+		if createError := transaction.Omit(clause.Associations).Create(&newFills).Error; createError != nil {
+			return createError
+		}
+	}
+
+	newNotes := []entities.ContractTradeNote{}
 	for _, note := range record.Notes {
 		if note.ID != 0 {
 			continue
 		}
 		note.ContractTradeRecordID = recordID
-		if createError := transaction.Create(&note).Error; createError != nil {
+		newNotes = append(newNotes, note)
+	}
+
+	if len(newNotes) > 0 {
+		if createError := transaction.Omit(clause.Associations).Create(&newNotes).Error; createError != nil {
 			return createError
 		}
 	}

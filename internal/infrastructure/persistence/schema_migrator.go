@@ -55,6 +55,13 @@ var retiredIndexes = []retiredIndex{
 	// A round is now identified per watched symbol, and several symbols share one round.
 	{entity: &entities.PendingMessage{}, name: "idx_pending_messages_bot_round"},
 	{entity: &entities.ContractAutoOrder{}, name: "idx_contract_auto_orders_bot_round"},
+	// Superseded by the owner-scoped composite indexes on the same table.
+	{entity: &entities.ContractTradeRecord{}, name: "idx_ContractTradeRecords_owner_id"},
+	{entity: &entities.ContractTradeRecord{}, name: "idx_ContractTradeRecords_closed_at"},
+	{entity: &entities.ContractTradeRecord{}, name: "idx_ContractTradeRecords_is_deleted"},
+	{entity: &entities.SpotTradeRecord{}, name: "idx_SpotTradeRecords_owner_id"},
+	{entity: &entities.SpotTradeRecord{}, name: "idx_SpotTradeRecords_closed_at"},
+	{entity: &entities.SpotTradeRecord{}, name: "idx_SpotTradeRecords_is_deleted"},
 }
 
 // ownerlessTable is a table that gained a required owner column; rows predating it belong to nobody and are deleted.

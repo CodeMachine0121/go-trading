@@ -365,3 +365,100 @@ func TestKCandleRepositoryFindsPriceExtremes(t *testing.T) {
 	_, failure := persistence.NewKCandleRepository(closedDatabase(t)).FindPriceExtremesInRange(t.Context(), "2330", at(1, 0), at(1, 1))
 	require.Error(t, failure)
 }
+
+func TestSpotTradeRecordRepositoryWritesChildrenInBatches(t *testing.T) {
+	testCases := []struct {
+		name   string
+		verify func(t *testing.T, repository *persistence.SpotTradeRecordRepository, created entities.SpotTradeRecord)
+	}{
+		{
+			name: "amending one fill, removing one and adding one keeps the survivors' identifiers",
+			verify: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, created entities.SpotTradeRecord) {
+				amendedID := created.Fills[0].ID
+				removedID := created.Fills[1].ID
+				created.Fills = created.Fills[:1]
+				created.Fills[0].Price = decimal.RequireFromString("97000")
+				created.Fills = append(created.Fills, aSpotFill(vo.SpotTradeFillKindBuy, journalOpenedAt.Add(2*time.Hour), "98000", "3"))
+
+				saved, saveError := repository.Save(t.Context(), created)
+
+				require.NoError(t, saveError)
+				require.Len(t, saved.Fills, 2)
+				assert.Equal(t, amendedID, saved.Fills[0].ID)
+				assert.Equal(t, "97000", saved.Fills[0].Price.String())
+				assert.NotEqual(t, removedID, saved.Fills[1].ID)
+				assert.Greater(t, saved.Fills[1].ID, removedID)
+				assert.Equal(t, "98000", saved.Fills[1].Price.String())
+			},
+		},
+		{
+			name: "adding another fill later gives it a fresh identifier and leaves earlier ones alone",
+			verify: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, created entities.SpotTradeRecord) {
+				earlierIDs := []uint{created.Fills[0].ID, created.Fills[1].ID}
+				created.Fills = append(created.Fills, aSpotFill(vo.SpotTradeFillKindSell, journalOpenedAt.Add(3*time.Hour), "99000", "1"))
+
+				saved, saveError := repository.Save(t.Context(), created)
+
+				require.NoError(t, saveError)
+				require.Len(t, saved.Fills, 3)
+				assert.Equal(t, earlierIDs, []uint{saved.Fills[0].ID, saved.Fills[1].ID})
+				assert.Greater(t, saved.Fills[2].ID, earlierIDs[1])
+			},
+		},
+		{
+			name: "notes already stored are not written again",
+			verify: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, created entities.SpotTradeRecord) {
+				created.Notes = append(created.Notes, entities.SpotTradeNote{Content: "第一則", CreatedAt: journalOpenedAt})
+				firstSave, firstError := repository.Save(t.Context(), created)
+				require.NoError(t, firstError)
+				firstSave.Notes = append(firstSave.Notes, entities.SpotTradeNote{Content: "第二則", CreatedAt: journalOpenedAt.Add(time.Minute)})
+
+				saved, saveError := repository.Save(t.Context(), firstSave)
+
+				require.NoError(t, saveError)
+				require.Len(t, saved.Notes, 2)
+				assert.Equal(t, "第一則", saved.Notes[0].Content)
+				assert.Equal(t, "第二則", saved.Notes[1].Content)
+			},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			database := newTestDatabase(t)
+			owner := aDeliveryOwner(t, database, "james@example.com")
+			repository := persistence.NewSpotTradeRecordRepository(database)
+			trade := anOpenSpotTrade(owner.ID, "2330", "taiwanStock", journalOpenedAt)
+			trade.Fills = append(trade.Fills, aSpotFill(vo.SpotTradeFillKindBuy, journalOpenedAt.Add(time.Hour), "98500", "2"))
+			created, createError := repository.Create(t.Context(), trade)
+			require.NoError(t, createError)
+			require.Len(t, created.Fills, 2)
+
+			testCase.verify(t, repository, created)
+		})
+	}
+}
+
+func TestSpotTradeRecordRepositoryReplacesTagsOnSave(t *testing.T) {
+	database := newTestDatabase(t)
+	owner := aDeliveryOwner(t, database, "james@example.com")
+	tagRepository := persistence.NewTradeTagRepository(database)
+	setupTag, setupError := tagRepository.Create(t.Context(),
+		entities.TradeTag{OwnerID: owner.ID, Kind: string(vo.TradeTagKindSetup), Name: "突破"})
+	require.NoError(t, setupError)
+	mistakeTag, mistakeError := tagRepository.Create(t.Context(),
+		entities.TradeTag{OwnerID: owner.ID, Kind: string(vo.TradeTagKindMistake), Name: "追高"})
+	require.NoError(t, mistakeError)
+	repository := persistence.NewSpotTradeRecordRepository(database)
+	trade := anOpenSpotTrade(owner.ID, "2330", "taiwanStock", journalOpenedAt)
+	trade.Tags = []entities.TradeTag{setupTag}
+	created, createError := repository.Create(t.Context(), trade)
+	require.NoError(t, createError)
+	created.Tags = []entities.TradeTag{mistakeTag}
+
+	saved, saveError := repository.Save(t.Context(), created)
+
+	require.NoError(t, saveError)
+	require.Len(t, saved.Tags, 1)
+	assert.Equal(t, "追高", saved.Tags[0].Name)
+}

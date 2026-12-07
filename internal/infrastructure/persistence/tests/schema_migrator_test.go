@@ -593,3 +593,69 @@ func TestSchemaMigratorMovesABotFromBeforeAutoOrdersExisted(t *testing.T) {
 	assert.Equal(t, string(vo.SignalSell), movedBot.WatchedSymbols[0].LastSentSignal)
 	assert.Empty(t, movedBot.WatchedSymbols[0].AutoOrderPositionDirection)
 }
+
+func TestSchemaMigratorReplacesTheTradeJournalSingleColumnIndexesWithCompositeOnes(t *testing.T) {
+	// The composite indexes lead with owner and deleted flag, so they serve every lookup the single-column ones did.
+	testCases := []struct {
+		name            string
+		entity          any
+		table           string
+		compositeNames  []string
+		retiredByColumn map[string]string
+	}{
+		{
+			name:   "contract trades",
+			entity: &entities.ContractTradeRecord{},
+			table:  entities.ContractTradeRecord{}.TableName(),
+			compositeNames: []string{
+				"idx_contract_trade_records_owner_live_opened",
+				"idx_contract_trade_records_owner_live_closed",
+				"idx_contract_trade_records_owner_live_strategy",
+			},
+			retiredByColumn: map[string]string{
+				"owner_id":   "idx_ContractTradeRecords_owner_id",
+				"closed_at":  "idx_ContractTradeRecords_closed_at",
+				"is_deleted": "idx_ContractTradeRecords_is_deleted",
+			},
+		},
+		{
+			name:   "spot trades",
+			entity: &entities.SpotTradeRecord{},
+			table:  entities.SpotTradeRecord{}.TableName(),
+			compositeNames: []string{
+				"idx_spot_trade_records_owner_live_opened",
+				"idx_spot_trade_records_owner_live_closed",
+				"idx_spot_trade_records_owner_live_strategy",
+			},
+			retiredByColumn: map[string]string{
+				"owner_id":   "idx_SpotTradeRecords_owner_id",
+				"closed_at":  "idx_SpotTradeRecords_closed_at",
+				"is_deleted": "idx_SpotTradeRecords_is_deleted",
+			},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			database := newTestDatabase(t)
+			// A database synced before this change still carries the single-column indexes under GORM's default names.
+			for column, indexName := range testCase.retiredByColumn {
+				require.NoError(t, database.Exec("CREATE INDEX IF NOT EXISTS ? ON ? (?)",
+					clause.Column{Name: indexName}, clause.Table{Name: testCase.table}, clause.Column{Name: column}).Error)
+			}
+
+			_, firstError := persistence.NewSchemaMigrator(database).Migrate()
+			_, secondError := persistence.NewSchemaMigrator(database).Migrate()
+
+			require.NoError(t, firstError)
+			require.NoError(t, secondError)
+			migrator := database.Migrator()
+			for _, compositeName := range testCase.compositeNames {
+				assert.True(t, migrator.HasIndex(testCase.entity, compositeName), "%s 應該要存在", compositeName)
+			}
+			for _, retiredName := range testCase.retiredByColumn {
+				assert.False(t, migrator.HasIndex(testCase.entity, retiredName), "%s 應該已經被刪掉", retiredName)
+			}
+		})
+	}
+}
