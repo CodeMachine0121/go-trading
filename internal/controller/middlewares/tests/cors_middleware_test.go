@@ -71,6 +71,8 @@ func TestCorsMiddlewareAnswersThePreflightWithoutReachingARoute(t *testing.T) {
 	assert.Contains(t, recorder.Header().Get("Access-Control-Allow-Headers"), "Authorization")
 	// Without this, a throttled front end cannot read how long to wait.
 	assert.Contains(t, recorder.Header().Get("Access-Control-Expose-Headers"), "Retry-After")
+	// Two hours is the longest Chromium honours, so a browser asks again at most once per two hours.
+	assert.Equal(t, "7200", recorder.Header().Get("Access-Control-Max-Age"))
 }
 
 func corsEngine(allowedOrigins []string) *gin.Engine {
