@@ -72,7 +72,7 @@ func (binanceLiveMarketDataProxy *BinanceLiveMarketDataProxy) read(
 			return
 		}
 
-		var message binanceLiveKLineMessage
+		var message binanceLiveStreamMessage
 		if decodeError := json.Unmarshal(body, &message); decodeError != nil {
 			log.Printf("live market data: unreadable message from %s: %v", streamUrl, decodeError)
 
