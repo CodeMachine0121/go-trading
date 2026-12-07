@@ -179,6 +179,8 @@ Scenario: 走完的當下就存入
   When 09:05 那一根走完
   Then 09:05 那一根立刻被存入
   And 不必等下一輪自動抓取
+  # Amended 2026-12-07: "立刻" means within seconds and after viewers have been sent the candle;
+  # see §6 Performance for the database-backlog fallback.
 
 Scenario: 事後修正照樣覆蓋，不會變成兩根
   Given 09:05 那一根已由跟盤存入，收盤價為 100
@@ -305,6 +307,17 @@ flowchart TD
   「一根走完」不受此限，一律立即送出。
   同時跟盤的交易標的數量**不設上限**——沿用觀察清單不設上限的既有取捨，
   且個人使用的系統同時在看的標的天生極少。
+
+- **Performance (amended 2026-12-07):**
+  Storing a closed candle never delays the live update: viewers get the candle first, and the store
+  follows within seconds off the viewer's path. If the database falls far behind, the live store of a
+  closed candle may be skipped (and logged); the scheduled round still stores it within its normal
+  window, so US-05's "no need to wait for the scheduled round" holds whenever the database keeps up.
+
+- **Availability (amended 2026-12-07):**
+  An open live stream stays open through a quiet market: after 25 seconds without an update the system
+  sends an invisible keep-alive, so proxies in front of the service never treat a quiet stream as dead.
+  Viewers see no difference.
 
 - **Security:**
   沿用既有取捨——沒有身分驗證與權限控管。跟盤只讀行情、只寫已收完的 K 線，

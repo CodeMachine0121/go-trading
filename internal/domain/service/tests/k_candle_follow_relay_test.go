@@ -40,6 +40,32 @@ func newRelayTestBed(t *testing.T) *relayTestBed {
 func newRelayTestBedGoingQuietAfter(t *testing.T, quietTimeout time.Duration) *relayTestBed {
 	t.Helper()
 
+	return newRelayTestBedWith(t, quietTimeout, nil, "2330")
+}
+
+// newRelayTestBedWithSnapshotGate holds every snapshot write, after reporting it, until the gate opens; the gate opens before the service stops.
+func newRelayTestBedWithSnapshotGate(t *testing.T, symbols ...string) (*relayTestBed, func()) {
+	t.Helper()
+
+	gate := make(chan struct{})
+	var openOnce sync.Once
+	openGate := func() { openOnce.Do(func() { close(gate) }) }
+	if len(symbols) == 0 {
+		symbols = []string{"2330"}
+	}
+	testBed := newRelayTestBedWith(t, time.Hour, gate, symbols...)
+	// Registered after the bed, so it runs before the bed's Stop.
+	t.Cleanup(openGate)
+
+	return testBed, openGate
+}
+
+// newRelayTestBedWith watches the given Taiwan symbols, earliest registered first, and holds snapshot writes on snapshotGate when it is set.
+func newRelayTestBedWith(
+	t *testing.T, quietTimeout time.Duration, snapshotGate chan struct{}, symbols ...string,
+) *relayTestBed {
+	t.Helper()
+
 	mockController := gomock.NewController(t)
 	testBed := &relayTestBed{
 		sourceFeed:     make(chan vo.LiveKCandleVo, 8),
@@ -63,6 +89,9 @@ func newRelayTestBedGoingQuietAfter(t *testing.T, quietTimeout time.Duration) *r
 	snapshotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, snapshot entities.LiveKCandleSnapshot) error {
 			testBed.savedSnapshots <- snapshot
+			if snapshotGate != nil {
+				<-snapshotGate
+			}
 
 			return nil
 		}).AnyTimes()
@@ -93,9 +122,15 @@ func newRelayTestBedGoingQuietAfter(t *testing.T, quietTimeout time.Duration) *r
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
 	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(entities.KCandle{}, nil).AnyTimes()
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
-	watched := []entities.TradingSymbol{{Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true}}
+	watched := make([]entities.TradingSymbol, 0, len(symbols))
+	for _, symbol := range symbols {
+		watched = append(watched, entities.TradingSymbol{Symbol: symbol, Market: string(vo.MarketTaiwanStock), IsWatched: true})
+	}
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watched, nil).AnyTimes()
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(watched[0], true, nil).AnyTimes()
+	for _, watchedSymbol := range watched {
+		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), watchedSymbol.Symbol).
+			Return(watchedSymbol, true, nil).AnyTimes()
+	}
 	// Moves a millisecond each read, so the viewer throttle sees time pass between updates.
 	clockMutex := sync.Mutex{}
 	clockReading := taipeiFollowAt(t, "2026-09-08T10:00:00+08:00")
@@ -327,4 +362,160 @@ func TestTheReplicaOnDutyDropsOldSnapshotsAsEachMinuteCloses(t *testing.T) {
 	assert.True(t, cutoff.Before(taipeiFollowAt(t, "2026-09-08T09:51:00+08:00")),
 		"only snapshots older than ten minutes are dropped")
 	assert.True(t, cutoff.After(taipeiFollowAt(t, "2026-09-08T09:49:00+08:00")))
+}
+
+func taiwanLiveKCandleOf(openTime time.Time, closePrice string, closed bool) vo.LiveKCandleVo {
+	liveKCandle := taiwanLiveKCandle(closePrice)
+	liveKCandle.OpenTime = openTime
+	liveKCandle.Closed = closed
+
+	return liveKCandle
+}
+
+// A relay must still see a minute close, even if a forming sighting of that minute arrives while the closing one waits to be stored.
+func TestAFormingMinuteNeverReplacesTheClosedMinuteBeforeIt(t *testing.T) {
+	testBed, openGate := newRelayTestBedWithSnapshotGate(t)
+	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	nextOf(t, testBed.sourceAsked)
+	updates, watchError := testBed.service.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, watchError)
+
+	// The first sighting holds the store busy while the rest queue up behind it.
+	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 1, 58, 0, 0, time.UTC), "1003", false)
+	assert.Equal(t, "1003", nextOf(t, testBed.savedSnapshots).Close.String())
+
+	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 1, 59, 0, 0, time.UTC), "1007", true)
+	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 1, 59, 0, 0, time.UTC), "1006", false)
+	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC), "1008", false)
+	// The feed reports one sighting at a time, so once the last reaches the viewer the earlier ones are queued.
+	for {
+		if firstCandleUpdateFrom(t, updates).KCandle.Close.String() == "1008" {
+			break
+		}
+	}
+	openGate()
+
+	closing := nextOf(t, testBed.savedSnapshots)
+	assert.True(t, closing.OpenTime.Equal(time.Date(2026, 9, 8, 1, 59, 0, 0, time.UTC)))
+	assert.True(t, closing.Closed, "the closing sighting was replaced by a forming one")
+	assert.Equal(t, "1007", closing.Close.String())
+
+	next := nextOf(t, testBed.savedSnapshots)
+	assert.True(t, next.OpenTime.Equal(time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC)))
+	assert.False(t, next.Closed)
+}
+
+func TestOldSnapshotsAreDroppedAtMostOncePerMinute(t *testing.T) {
+	testBed := newRelayTestBed(t)
+	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	nextOf(t, testBed.sourceAsked)
+
+	// The clock moves a millisecond per read, so both minutes close within the same minute of observation.
+	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 1, 59, 0, 0, time.UTC), "1007", true)
+	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC), "1008", true)
+	nextOf(t, testBed.savedSnapshots)
+	nextOf(t, testBed.savedSnapshots)
+
+	nextOf(t, testBed.trimmedBefore)
+	select {
+	case <-testBed.trimmedBefore:
+		t.Fatal("old snapshots were dropped twice within one minute")
+	case <-time.After(300 * time.Millisecond):
+	}
+}
+
+func TestRosteredViewersSeeCandlesWhileSnapshotsAreSlow(t *testing.T) {
+	testBed, _ := newRelayTestBedWithSnapshotGate(t)
+	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	nextOf(t, testBed.sourceAsked)
+	updates, watchError := testBed.service.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, watchError)
+
+	testBed.sourceFeed <- taiwanLiveKCandle("1005")
+	nextOf(t, testBed.savedSnapshots)
+	testBed.sourceFeed <- taiwanLiveKCandle("1006")
+
+	select {
+	case update := <-updates:
+		assert.Equal(t, "1005", update.KCandle.Close.String())
+	case <-time.After(time.Second):
+		t.Fatal("a slow snapshot store held up the viewer")
+	}
+	select {
+	case update := <-updates:
+		assert.Equal(t, "1006", update.KCandle.Close.String(), "the viewer saw the next sighting while the store was still busy")
+	case <-time.After(time.Second):
+		t.Fatal("a slow snapshot store held up the viewer")
+	}
+}
+
+// theReplicaOnDutyCommitted adds one written snapshot to the table, replacing that symbol's earlier sighting of the same minute.
+func (testBed *relayTestBed) theReplicaOnDutyCommitted(committed entities.LiveKCandleSnapshot) {
+	testBed.mutex.Lock()
+	defer testBed.mutex.Unlock()
+
+	testBed.snapshots = slices.DeleteFunc(testBed.snapshots, func(snapshot entities.LiveKCandleSnapshot) bool {
+		return snapshot.Symbol == committed.Symbol && snapshot.OpenTime.Equal(committed.OpenTime)
+	})
+	testBed.snapshots = append(testBed.snapshots, committed)
+}
+
+// A relay reads past the newest sighting it passed on, so the replica on duty must write sightings in the order it saw them,
+// or a minute that closed while another symbol's minute was re-sighted is skipped for good.
+func TestSnapshotsAreWrittenInTheOrderTheyWereSeenSoARelayMissesNoClose(t *testing.T) {
+	onDuty, openGate := newRelayTestBedWithSnapshotGate(t, "2330", "2317")
+	require.NoError(t, onDuty.service.RefreshFixedFollows(t.Context()))
+	nextOf(t, onDuty.sourceAsked)
+	onDutyUpdates, watchError := onDuty.service.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, watchError)
+
+	minuteOf := func(symbol string, minute int, closePrice string, closed bool) vo.LiveKCandleVo {
+		liveKCandle := taiwanLiveKCandleOf(time.Date(2026, 9, 8, 1, minute, 0, 0, time.UTC), closePrice, closed)
+		liveKCandle.Symbol = symbol
+
+		return liveKCandle
+	}
+
+	// The first sighting holds the store busy while the rest queue up behind it.
+	onDuty.sourceFeed <- minuteOf("2330", 58, "1003", false)
+	written := []entities.LiveKCandleSnapshot{nextOf(t, onDuty.savedSnapshots)}
+
+	onDuty.sourceFeed <- minuteOf("2330", 59, "1005", false)
+	onDuty.sourceFeed <- minuteOf("2317", 58, "1004", true)
+	onDuty.sourceFeed <- minuteOf("2330", 59, "1009", false)
+	// The feed reports one sighting at a time, so once the last reaches the viewer the earlier ones are queued.
+	for {
+		if firstCandleUpdateFrom(t, onDutyUpdates).KCandle.Close.String() == "1009" {
+			break
+		}
+	}
+	openGate()
+	written = append(written, nextOf(t, onDuty.savedSnapshots), nextOf(t, onDuty.savedSnapshots))
+
+	for index := 1; index < len(written); index++ {
+		assert.False(t, written[index].ObservedAt.Before(written[index-1].ObservedAt),
+			"%s %s was written after a later sighting", written[index].Symbol, written[index].OpenTime)
+	}
+
+	// A replica off duty reads the table between every write, as a relay poll may.
+	offDuty := newRelayTestBedWith(t, time.Hour, nil, "2330", "2317")
+	require.NoError(t, offDuty.service.RefreshRelayedFollows(t.Context()))
+	offDutyUpdates := map[string]<-chan dto.KCandleFollowUpdateDto{}
+	for _, symbol := range []string{"2330", "2317"} {
+		updates, offDutyWatchError := offDuty.service.WatchKCandles(t.Context(), symbol)
+		require.NoError(t, offDutyWatchError)
+		offDutyUpdates[symbol] = updates
+	}
+	for _, snapshot := range written {
+		offDuty.theReplicaOnDutyCommitted(snapshot)
+
+		select {
+		case update := <-offDutyUpdates[snapshot.Symbol]:
+			assert.Equal(t, snapshot.Close.String(), update.KCandle.Close.String())
+			assert.Equal(t, snapshot.Closed, update.Status == dto.KCandleFollowStatusClosed)
+		case <-time.After(time.Second):
+			t.Fatalf("the replica off duty never passed on %s %s (closed: %v)",
+				snapshot.Symbol, snapshot.OpenTime, snapshot.Closed)
+		}
+	}
 }

@@ -105,3 +105,17 @@ flowchart TD
 
 - **Risks:** 抽出 feed 動到現貨路徑——以既有現貨跟盤測試全部維持綠燈為準（純搬移，不改行為）。
 - **Open decisions:** 無。
+
+---
+
+## Amendment 2026-12-07 — shared SSE hot-path changes
+
+`/contract-k-candles/live` is served by the same `KCandleFollowController.stream` and the same
+`kCandleFollowSymbol`, so it inherits, with no contract-specific code:
+
+- the 25 s `: ping\n\n` keep-alive on idle streams (contracts never close, but an illiquid perpetual can
+  still be silent for minutes);
+- the once-per-broadcast JSON encoding (`KCandleFollowUpdateDto.EncodedJson`) reused by every viewer.
+
+`KCandleContractFollowService` still stores nothing, so the asynchronous persistence worker
+(`kCandleFollowPersistence`) is not used here. Design: `.sdd/2026-12-07-live-k-candle-sse-performance/ARCH.md`.

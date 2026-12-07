@@ -152,7 +152,8 @@ func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) publis
 		previousLatest, hasFollowed := latestMinuteBySymbol[symbol]
 		latestMinuteBySymbol[symbol] = formingKCandle.OpenTime
 
-		if hasFollowed && formingKCandle.OpenTime.After(previousLatest) {
+		// A rollover answered with only the new minute has no finished minute to emit; the scheduled round stores it.
+		if hasFollowed && formingKCandle.OpenTime.After(previousLatest) && len(reportedKCandles) >= 2 {
 			finishedKCandle := reportedKCandles[len(reportedKCandles)-2]
 			finishedKCandle.Closed = true
 

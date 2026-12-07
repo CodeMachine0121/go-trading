@@ -19,4 +19,7 @@ type KCandleFollowUpdateDto struct {
 	Symbol  string     `json:"symbol"`
 	Status  string     `json:"status"`
 	KCandle KCandleDto `json:"kCandle"`
+	// EncodedJson is this update's own JSON, filled once by the publisher and never changed afterwards,
+	// so every viewer can write the same bytes; empty means not encoded yet.
+	EncodedJson []byte `json:"-"`
 }

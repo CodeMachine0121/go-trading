@@ -3,8 +3,8 @@ package controller
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -12,20 +12,50 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// defaultSseHeartbeatInterval keeps a quiet stream under Cloudflare's ~100 s idle cut-off with room for three misses.
+const defaultSseHeartbeatInterval = 25 * time.Second
+
+var (
+	sseDataPrefix = []byte("data: ")
+	sseEventEnd   = []byte("\n\n")
+	// ssePingFrame is an SSE comment, which EventSource and every data-line reader skip.
+	ssePingFrame = []byte(": ping\n\n")
+)
+
 // KCandleFollowController streams live spot and contract K candle updates as server-sent events, only translating what the application hands it.
 type KCandleFollowController struct {
 	kCandleFollowApplication         *application.KCandleFollowApplication
 	kCandleContractFollowApplication *application.KCandleContractFollowApplication
+	heartbeatInterval                time.Duration
+}
+
+// KCandleFollowControllerOption adjusts the controller; only tests need one.
+type KCandleFollowControllerOption func(*KCandleFollowController)
+
+// WithHeartbeatInterval sets how long a stream may stay silent before a ping; zero or less keeps the default.
+func WithHeartbeatInterval(heartbeatInterval time.Duration) KCandleFollowControllerOption {
+	return func(kCandleFollowController *KCandleFollowController) {
+		if heartbeatInterval > 0 {
+			kCandleFollowController.heartbeatInterval = heartbeatInterval
+		}
+	}
 }
 
 func NewKCandleFollowController(
 	kCandleFollowApplication *application.KCandleFollowApplication,
 	kCandleContractFollowApplication *application.KCandleContractFollowApplication,
+	options ...KCandleFollowControllerOption,
 ) *KCandleFollowController {
-	return &KCandleFollowController{
+	kCandleFollowController := &KCandleFollowController{
 		kCandleFollowApplication:         kCandleFollowApplication,
 		kCandleContractFollowApplication: kCandleContractFollowApplication,
+		heartbeatInterval:                defaultSseHeartbeatInterval,
 	}
+	for _, option := range options {
+		option(kCandleFollowController)
+	}
+
+	return kCandleFollowController
 }
 
 // WatchKCandles handles GET /k-candles/live?symbol=BTCUSDT.
@@ -58,7 +88,7 @@ func (kCandleFollowController *KCandleFollowController) WatchKCandleContracts(gi
 	kCandleFollowController.stream(ginContext, updates, watchError)
 }
 
-// stream answers a refused follow with the matching status, otherwise writes each update as an SSE event until the updates or the request end.
+// stream answers a refused follow with the matching status, otherwise writes each update as an SSE event, and a ping comment whenever the stream has been silent for a heartbeat interval, until the updates or the request end.
 func (kCandleFollowController *KCandleFollowController) stream(
 	ginContext *gin.Context, updates <-chan dto.KCandleFollowUpdateDto, watchError error,
 ) {
@@ -86,25 +116,46 @@ func (kCandleFollowController *KCandleFollowController) stream(
 
 	// Written by hand because gin's streaming helper relies on the deprecated CloseNotify; the request context covers every way a request ends.
 	requestEnded := ginContext.Request.Context().Done()
+	// Every write, event or ping, stays on this goroutine; a ping is sent only after a full interval of silence.
+	heartbeat := time.NewTicker(kCandleFollowController.heartbeatInterval)
+	defer heartbeat.Stop()
 	for {
 		select {
 		case <-requestEnded:
 			return
+
+		case <-heartbeat.C:
+			if _, writeError := ginContext.Writer.Write(ssePingFrame); writeError != nil {
+				return
+			}
+			ginContext.Writer.Flush()
 
 		case update, isDelivering := <-updates:
 			if !isDelivering {
 				return
 			}
 
-			body, encodeError := json.Marshal(update)
-			if encodeError != nil {
-				return
+			// The publisher encoded the update once for every viewer; only updates built elsewhere still need encoding here.
+			body := update.EncodedJson
+			if len(body) == 0 {
+				encoded, encodeError := json.Marshal(update)
+				if encodeError != nil {
+					return
+				}
+				body = encoded
 			}
 
-			if _, writeError := fmt.Fprintf(ginContext.Writer, "data: %s\n\n", body); writeError != nil {
+			if _, writeError := ginContext.Writer.Write(sseDataPrefix); writeError != nil {
+				return
+			}
+			if _, writeError := ginContext.Writer.Write(body); writeError != nil {
+				return
+			}
+			if _, writeError := ginContext.Writer.Write(sseEventEnd); writeError != nil {
 				return
 			}
 			ginContext.Writer.Flush()
+			heartbeat.Reset(kCandleFollowController.heartbeatInterval)
 		}
 	}
 }
