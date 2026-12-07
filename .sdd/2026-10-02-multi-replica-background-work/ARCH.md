@@ -198,3 +198,26 @@ flowchart TD
   - `ITransactionRepository` 不對應任何 entity：它是跨 repository 的交易邊界（unit of work），放在 Repository 角色是因為它只碰自家資料庫；naming.md「Repository 以聚合命名」對它不適用，其餘 repository 仍一 entity 一個。
   - `PendingMessageService` 呼叫 `TelegramDeliveryService.DeliverPendingMessage`：開鎖金鑰只能有一個呼叫點（`deliver`），把寄送拆到 application 會讓呼叫端每則訊息自己串三個呼叫。codebase 既有先例：`ContractKCandleIngestionService` 持有 `ContractPositionStatisticService`。
 - **Open decisions (for implementation):** 無。
+
+---
+
+## Amendment 2026-12-07 — live snapshot writes leave the feed consumer
+
+The replica on duty still records every rostered live candle as a snapshot, but no longer synchronously
+inside `KCandleFollowService.report()`:
+
+- **Order:** the candle is sent to local viewers first; the snapshot is then queued to
+  `kCandleFollowPersistence` (a worker beside the service). Rostered snapshots are still queued even when
+  the local viewer throttle holds the update back, so relays keep the same feed.
+- **Coalescing:** pending snapshots are keyed by `(symbol, openTime)`. Several forming sightings of one
+  minute collapse to the latest (matching the table's `ON CONFLICT (symbol, open_time) DO UPDATE`); a
+  closed minute is never overwritten by the next forming minute because that is a different key, and a
+  pending closed sighting is never replaced by a forming one of the same minute.
+- **Trim throttling:** `DeleteObservedBefore(now - 10 min)` runs at most once per minute (measured on the
+  snapshot's `ObservedAt`) instead of once per closed rostered candle — 20 Taiwan symbols closing at the
+  same second cause one DELETE, not twenty.
+- **Shutdown:** `Stop()` drains queued snapshots and closed candles for up to 5 s after the channels have
+  ended, inside `serve.go`'s shutdown sequence (`StopAll` → `stopLiveFollows` → drain).
+
+Relays (`RefreshRelayedFollows`) are unchanged: they only read snapshots. Design:
+`.sdd/2026-12-07-live-k-candle-sse-performance/ARCH.md`.

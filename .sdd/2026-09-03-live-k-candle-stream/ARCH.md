@@ -367,3 +367,25 @@ service 因此從 389 行降到 280 行左右，只剩註冊表與對來源的�
 - 推播的事件格式（每個事件的欄位命名）——屬於 controller 內部，
   與前端切片一起定案即可，不影響本設計的任何一層。
 - 跟盤違規紀錄的落地方式（目前先與攝取切片一致，寫進 log）。
+
+---
+
+## Amendment 2026-12-07 — SSE hot-path performance
+
+Full design: `.sdd/2026-12-07-live-k-candle-sse-performance/ARCH.md`. What changes in this slice's components:
+
+- **`KCandleFollowController`** is no longer "write only when an update arrives". After 25 s without a
+  write it sends an SSE comment frame `: ping\n\n`, so Cloudflare (≈100 s idle cut-off) never closes a
+  quiet stream (closed market, illiquid pair, a symbol with no live place). Pings and events are written
+  only from the handler goroutine. The interval is a constant with a test-only option
+  (`WithHeartbeatInterval`), not an environment variable. Viewers and `go-trading-mcp` ignore comment
+  frames.
+- **`KCandleFollowUpdateDto`** carries `EncodedJson` (`json:"-"`): `kCandleFollowSymbol.publish` encodes
+  each update once, outside its lock, and every viewer's stream writes those bytes instead of encoding
+  again. The event bytes on the wire are unchanged.
+- **`KCandleFollowService.report`** fans the candle out to viewers **first** and hands storage to a new
+  worker beside the service, `kCandleFollowPersistence` (closed candles: bounded FIFO of 256, overflow
+  dropped and logged; snapshots: coalesced per `(symbol, openTime)`; trim at most once a minute; 5 s per
+  write). `Stop()` ends every channel, ends every follow, then drains the worker for up to 5 s.
+- The "Execution order — the market moves" sequence above therefore reads: receive → throttle → send to
+  each viewer → enqueue storage (rostered snapshot always; closed candle when admitted and valid).
