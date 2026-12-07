@@ -103,6 +103,7 @@ GET    /spot-trade-records/journal-links/:identifier
 GET    /spot-trade-records/:id
 DELETE /spot-trade-records/:id
 POST   /spot-trade-records/:id/fills
+POST   /spot-trade-records/:id/fills/batch            一次加 1–100 筆，全部成功或全部不存
 PUT    /spot-trade-records/:id/fills/:fillId
 DELETE /spot-trade-records/:id/fills/:fillId
 PUT    /spot-trade-records/:id/plan
@@ -202,3 +203,15 @@ flowchart TD
 - **統計**：`SpotTradeStatisticsDomain` 恆輸出台股、加密貨幣兩組；報酬率分布六格 `≤-10%`、`-10%~-5%`、`-5%~0%`、`0%~5%`、`5%~10%`、`>10%`；失誤成本依淨損益由少到多排序。
 - **現貨對照**：`SpotTradeLiveComparisonApplication` 用 `BacktestService.RunTradingStrategyBacktest`，請求為初始資金 10,000、全押、進出場成本率為零。
 - **路由**：與第 3.6 節相同；請求／回應欄位即主對話交付的 `spot-api-contract`，實作未偏離。
+
+---
+
+## 10. 2026-12 效能修訂（查詢、索引與批次買賣）
+
+完整設計見 `2026-12-07-trade-journal-query-index-optimization/ARCH.md`。對本切片的影響（與合約日誌第 10 節一一對應）：
+
+- **新增交易可帶 `additionalFills`**（選填，1 次最多 100 筆），依序經 `SpotTradeRecordDomain.AddFill` 驗證，任一筆不合規則整筆不建立。
+- **新路由 `POST /spot-trade-records/:id/fills/batch`**（`{"fills": [...]}`，1–100 筆）：`SpotTradeJournalService.AddFills`，全部成功或全部不加；單筆 `POST /:id/fills` 不變。
+- **列表不再預載附註**（`notes` 恆為 `[]`，附註只在 `GET /:id`）；統計只預載買賣與失誤標籤；實盤 vs 回測與 `FindOpenByOwnerSymbol` 只預載買賣。
+- **最新價改為批次讀取**：`latestPricesOf` 對持有中的標的發一次 `IKCandleRepository.FindLatestBySymbols`；沒有持有中不查詢；讀取失敗時最新價維持「算不出」。
+- **策略名稱改讀摘要**（`FindSummariesByOwnerAndIDs`），子紀錄批次寫入、三個複合索引取代三個單欄索引，與合約相同。
