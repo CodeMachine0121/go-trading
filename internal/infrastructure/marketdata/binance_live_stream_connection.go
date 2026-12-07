@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sort"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -22,6 +23,12 @@ const (
 
 	subscribeAckTimeout = 10 * time.Second
 
+	// connectionRotationAge is under the venue's 24-hour cut, so the connection moves to a new socket before it is dropped.
+	connectionRotationAge = 23 * time.Hour
+
+	// rotationRetryDelay spaces attempts after a failed rotation; the old socket keeps serving meanwhile.
+	rotationRetryDelay = time.Minute
+
 	// idleConnectionGrace lets a viewer switching symbols reuse the socket instead of redialling.
 	idleConnectionGrace = time.Minute
 )
@@ -31,8 +38,9 @@ var errBinanceLiveConnectionEnded = errors.New("follow k candles: the shared liv
 
 // binanceLiveStreamConnection is one logical connection to the venue: it keeps the stream registry and pending replies, and outlives the sockets swapped beneath it.
 type binanceLiveStreamConnection struct {
-	baseUrl   string
-	idleGrace time.Duration
+	baseUrl     string
+	idleGrace   time.Duration
+	rotationAge time.Duration
 
 	// connectionContext bounds every socket and goroutine of this connection, never a follow's context.
 	connectionContext context.Context
@@ -50,16 +58,22 @@ type binanceLiveStreamConnection struct {
 	pendingReplies map[int64]*binanceLiveStreamSubscription // a nil subscription is a fire-and-forget UNSUBSCRIBE
 	idleTimer      *time.Timer
 	idleRound      int64
+	rotationTimer  *time.Timer
+
+	// rotationAnswer receives the venue's answer to the replacement socket's SUBSCRIBE; nil when no rotation waits.
+	rotationRequestId int64
+	rotationAnswer    chan error
 }
 
 // newBinanceLiveStreamConnection dials with the caller's context, which bounds the handshake only; the connection itself lives until it is idle or its socket fails.
 func newBinanceLiveStreamConnection(
-	dialContext context.Context, baseUrl string, idleGrace time.Duration,
+	dialContext context.Context, baseUrl string, idleGrace time.Duration, rotationAge time.Duration,
 ) (*binanceLiveStreamConnection, error) {
 	connectionContext, cancel := context.WithCancel(context.Background())
 	connection := &binanceLiveStreamConnection{
 		baseUrl:           baseUrl,
 		idleGrace:         idleGrace,
+		rotationAge:       rotationAge,
 		connectionContext: connectionContext,
 		cancel:            cancel,
 		ended:             make(chan struct{}),
@@ -73,7 +87,10 @@ func newBinanceLiveStreamConnection(
 
 		return nil, dialError
 	}
+	connection.mutex.Lock()
 	connection.current = socket
+	connection.rotationTimer = time.AfterFunc(rotationAge, connection.rotate)
+	connection.mutex.Unlock()
 	connection.start(socket)
 
 	return connection, nil
@@ -260,6 +277,13 @@ func (connection *binanceLiveStreamConnection) reportReply(message binanceLiveSt
 	connection.mutex.Lock()
 	defer connection.mutex.Unlock()
 
+	if connection.rotationAnswer != nil && *message.Id == connection.rotationRequestId {
+		connection.rotationAnswer <- message.refusal()
+		connection.rotationAnswer = nil
+
+		return
+	}
+
 	subscription, isPending := connection.pendingReplies[*message.Id]
 	if !isPending {
 		return
@@ -325,6 +349,7 @@ func (connection *binanceLiveStreamConnection) end() {
 		if connection.idleTimer != nil {
 			connection.idleTimer.Stop()
 		}
+		connection.rotationTimer.Stop()
 		subscribers := []*binanceLiveStreamSubscriber{}
 		for _, subscription := range connection.streams {
 			for subscriber := range subscription.subscribers {
@@ -340,4 +365,121 @@ func (connection *binanceLiveStreamConnection) end() {
 			subscriber.end()
 		}
 	})
+}
+
+// rotate moves every stream to a new socket before the venue's daily cut, make-before-break: the old socket keeps serving until the replacement has acknowledged every stream, so no follow ends. A failed attempt keeps the old socket and is retried.
+func (connection *binanceLiveStreamConnection) rotate() {
+	if connection.isEnded() {
+		return
+	}
+
+	dialContext, cancel := context.WithTimeout(connection.connectionContext, subscribeAckTimeout)
+	defer cancel()
+	replacement, dialError := connection.dial(dialContext)
+	if dialError != nil {
+		connection.retryRotation(dialError)
+
+		return
+	}
+
+	connection.mutex.Lock()
+	rotatedStreams := make([]string, 0, len(connection.streams))
+	for streamName := range connection.streams {
+		rotatedStreams = append(rotatedStreams, streamName)
+	}
+	sort.Strings(rotatedStreams)
+	answer := make(chan error, 1)
+	if len(rotatedStreams) == 0 {
+		answer <- nil
+	} else {
+		connection.rotationRequestId = connection.nextRequestId.Add(1)
+		connection.rotationAnswer = answer
+		replacement.send(binanceStreamControlRequest{
+			Method: "SUBSCRIBE", Params: rotatedStreams, Id: connection.rotationRequestId,
+		})
+	}
+	connection.mutex.Unlock()
+	connection.start(replacement)
+
+	answerTimer := time.NewTimer(subscribeAckTimeout)
+	defer answerTimer.Stop()
+	rotationError := error(nil)
+	select {
+	case rotationError = <-answer:
+	case <-replacement.ended:
+		rotationError = errors.New("the replacement connection ended before answering")
+	case <-connection.ended:
+		rotationError = errBinanceLiveConnectionEnded
+	case <-answerTimer.C:
+		rotationError = fmt.Errorf("the source did not answer the replacement subscription within %s",
+			subscribeAckTimeout)
+	}
+
+	connection.mutex.Lock()
+	connection.rotationAnswer = nil
+	if rotationError == nil && connection.isEnded() {
+		rotationError = errBinanceLiveConnectionEnded
+	}
+	if rotationError != nil {
+		connection.mutex.Unlock()
+		replacement.close()
+		connection.retryRotation(rotationError)
+
+		return
+	}
+
+	// Streams added or dropped while the replacement was being answered are caught up on it; one still waiting for its first answer is asked again there, since the old socket is about to go.
+	isRotated := map[string]bool{}
+	for _, streamName := range rotatedStreams {
+		isRotated[streamName] = true
+	}
+	// Fire-and-forget requests still unanswered went out on the old socket, whose replies will never be read.
+	for requestId, subscription := range connection.pendingReplies {
+		if subscription == nil {
+			delete(connection.pendingReplies, requestId)
+		}
+	}
+	for streamName, subscription := range connection.streams {
+		if subscription.isAnswered && isRotated[streamName] {
+			continue
+		}
+		requestId := connection.nextRequestId.Add(1)
+		if subscription.isAnswered {
+			connection.pendingReplies[requestId] = nil
+		} else {
+			delete(connection.pendingReplies, subscription.requestId)
+			subscription.requestId = requestId
+			connection.pendingReplies[requestId] = subscription
+		}
+		replacement.send(binanceStreamControlRequest{
+			Method: "SUBSCRIBE", Params: []string{streamName}, Id: requestId,
+		})
+	}
+	for _, streamName := range rotatedStreams {
+		if _, isFollowed := connection.streams[streamName]; isFollowed {
+			continue
+		}
+		requestId := connection.nextRequestId.Add(1)
+		connection.pendingReplies[requestId] = nil
+		replacement.send(binanceStreamControlRequest{
+			Method: "UNSUBSCRIBE", Params: []string{streamName}, Id: requestId,
+		})
+	}
+
+	retired := connection.current
+	connection.current = replacement
+	connection.rotationTimer.Reset(connection.rotationAge)
+	connection.mutex.Unlock()
+
+	retired.close()
+}
+
+// retryRotation keeps the old socket serving; at worst the venue cuts it at 24 hours, which ends its follows and the domain re-follows them.
+func (connection *binanceLiveStreamConnection) retryRotation(rotationError error) {
+	if connection.isEnded() {
+		return
+	}
+	log.Printf("live market data: %s: rotating to a new connection failed, keeping the current one: %v",
+		connection.baseUrl, rotationError)
+	connection.rotationTimer.Reset(min(rotationRetryDelay, connection.rotationAge))
 }

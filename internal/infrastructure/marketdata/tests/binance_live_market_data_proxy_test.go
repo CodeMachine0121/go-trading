@@ -125,6 +125,13 @@ func (venue *scriptedVenue) refuseHandshake(index int) {
 	venue.refusedHandshakes[index] = true
 }
 
+func (venue *scriptedVenue) handshakeCount() int {
+	venue.mutex.Lock()
+	defer venue.mutex.Unlock()
+
+	return venue.handshakes
+}
+
 func (venue *scriptedVenue) acceptedConnections() int {
 	venue.mutex.Lock()
 	defer venue.mutex.Unlock()
@@ -561,6 +568,72 @@ func TestCancellingTheFollowThatOpenedTheConnectionDoesNotEndIt(t *testing.T) {
 
 	venue.push(t, 0, aKLine("ETHUSDT", false, "80"))
 	assert.Equal(t, "ETHUSDT", receive(t, ether).Symbol, "開連線的那一檔結束了，連線還是要留給其他檔")
+}
+
+func requireStillOpen(t *testing.T, liveKCandles <-chan vo.LiveKCandleVo, because string) {
+	t.Helper()
+
+	for {
+		select {
+		case _, isDelivering := <-liveKCandles:
+			require.True(t, isDelivering, because)
+		default:
+			return
+		}
+	}
+}
+
+func (venue *scriptedVenue) nextRequestOn(t *testing.T, index int) controlRequest {
+	t.Helper()
+
+	for {
+		if request := venue.nextRequest(t); request.Connection == index {
+			return request
+		}
+	}
+}
+
+func TestRotationMovesEveryFollowToANewConnectionWithoutEndingThem(t *testing.T) {
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url(),
+		marketdata.WithConnectionRotationAge(600*time.Millisecond))
+	bitcoin, _ := follow(t, proxy, "BTCUSDT")
+	ether, _ := follow(t, proxy, "ETHUSDT")
+
+	request := venue.nextRequestOn(t, 1)
+
+	assert.Equal(t, "SUBSCRIBE", request.Method)
+	assert.ElementsMatch(t, []string{"btcusdt@kline_1m", "ethusdt@kline_1m"}, request.Params,
+		"新連線一次訂閱每一檔")
+	requireClosed(t, venue.connectionClosedByClient(t, 0), "換線之後舊連線要關掉")
+	venue.push(t, 1, aKLine("BTCUSDT", false, "90"))
+	assert.Equal(t, "BTCUSDT", receive(t, bitcoin).Symbol, "換線之後 K 線從新連線來")
+	requireStillOpen(t, ether, "換線不該結束任何一檔")
+}
+
+func TestAFailedRotationKeepsTheOldConnectionServing(t *testing.T) {
+	venue := newScriptedVenue(t, func(request controlRequest) string {
+		if request.Connection == 2 {
+			// Holds the replacement back so the old connection is observably still serving after the failed attempt.
+			time.Sleep(300 * time.Millisecond)
+		}
+
+		return acknowledgeEverything(request)
+	})
+	venue.refuseHandshake(1)
+	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url(),
+		marketdata.WithConnectionRotationAge(200*time.Millisecond))
+	bitcoin, _ := follow(t, proxy, "BTCUSDT")
+
+	require.Eventually(t, func() bool { return venue.handshakeCount() >= 2 }, waitLimit, 5*time.Millisecond)
+	venue.push(t, 0, aKLine("BTCUSDT", false, "90"))
+	assert.Equal(t, "BTCUSDT", receive(t, bitcoin).Symbol, "新連線開不起來時舊連線繼續服務")
+
+	request := venue.nextRequestOn(t, 2)
+	assert.Equal(t, "SUBSCRIBE", request.Method, "稍後再試一次換線")
+	assert.Equal(t, []string{"btcusdt@kline_1m"}, request.Params)
+	requireClosed(t, venue.connectionClosedByClient(t, 0), "換線成功之後舊連線要關掉")
+	requireStillOpen(t, bitcoin, "換線不該結束跟盤")
 }
 
 func TestALiveMessageIsNormalizedIntoOneCandle(t *testing.T) {

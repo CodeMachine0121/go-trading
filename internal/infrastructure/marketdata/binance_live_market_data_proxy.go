@@ -17,9 +17,10 @@ const liveKCandleBufferSize = 16
 
 // BinanceLiveMarketDataProxy carries many follows over a few shared websocket connections, adding and dropping symbols on the open connection so one viewer never interrupts another; each follow is still a channel that closes when its feed ends, and the proxy never retries, since backoff is a domain rule.
 type BinanceLiveMarketDataProxy struct {
-	baseUrl              string
-	streamsPerConnection int
-	idleConnectionGrace  time.Duration
+	baseUrl               string
+	streamsPerConnection  int
+	idleConnectionGrace   time.Duration
+	connectionRotationAge time.Duration
 
 	mutex       sync.Mutex
 	connections []*binanceLiveStreamConnection
@@ -27,6 +28,15 @@ type BinanceLiveMarketDataProxy struct {
 
 // BinanceLiveMarketDataProxyOption adjusts a connection limit; only tests need one.
 type BinanceLiveMarketDataProxyOption func(*BinanceLiveMarketDataProxy)
+
+// WithConnectionRotationAge sets how long a connection serves before it moves to a new socket; zero or less keeps the default.
+func WithConnectionRotationAge(connectionRotationAge time.Duration) BinanceLiveMarketDataProxyOption {
+	return func(proxy *BinanceLiveMarketDataProxy) {
+		if connectionRotationAge > 0 {
+			proxy.connectionRotationAge = connectionRotationAge
+		}
+	}
+}
 
 // WithIdleConnectionGrace sets how long a connection with no streams stays open; zero or less keeps the default.
 func WithIdleConnectionGrace(idleConnectionGrace time.Duration) BinanceLiveMarketDataProxyOption {
@@ -50,9 +60,10 @@ func NewBinanceLiveMarketDataProxy(
 	baseUrl string, options ...BinanceLiveMarketDataProxyOption,
 ) *BinanceLiveMarketDataProxy {
 	proxy := &BinanceLiveMarketDataProxy{
-		baseUrl:              baseUrl,
-		streamsPerConnection: maxStreamsPerConnection,
-		idleConnectionGrace:  idleConnectionGrace,
+		baseUrl:               baseUrl,
+		streamsPerConnection:  maxStreamsPerConnection,
+		idleConnectionGrace:   idleConnectionGrace,
+		connectionRotationAge: connectionRotationAge,
 	}
 	for _, option := range options {
 		option(proxy)
@@ -123,7 +134,8 @@ func (binanceLiveMarketDataProxy *BinanceLiveMarketDataProxy) connectionWithRoom
 	}
 
 	connection, dialError := newBinanceLiveStreamConnection(
-		dialContext, binanceLiveMarketDataProxy.baseUrl, binanceLiveMarketDataProxy.idleConnectionGrace)
+		dialContext, binanceLiveMarketDataProxy.baseUrl,
+		binanceLiveMarketDataProxy.idleConnectionGrace, binanceLiveMarketDataProxy.connectionRotationAge)
 	if dialError != nil {
 		return nil, dialError
 	}
