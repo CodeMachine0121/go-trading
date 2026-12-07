@@ -59,7 +59,7 @@ func newSpotTradeJournalApplicationUnderTest(t *testing.T) spotTradeJournalAppli
 
 // quietMarket answers every spot market read with nothing, so a test only arranges the reads it is about.
 func (fixture spotTradeJournalApplicationUnderTest) quietMarket() {
-	fixture.kCandleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+	fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(vo.PriceExtremesVo{}, nil).AnyTimes()
 }
@@ -196,12 +196,13 @@ func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.createsWhatItIsGiven()
 		ownSpot, ownContract, strangers := uint(11), uint(12), uint(13)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), ownSpot).
-			Return(entities.TradingStrategy{ID: ownSpot, OwnerID: journalOwnerID, Name: "台積電波段", MarketDataKind: "kCandle"}, nil).AnyTimes()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), ownContract).
-			Return(entities.TradingStrategy{ID: ownContract, OwnerID: journalOwnerID, MarketDataKind: "contractKCandle"}, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), strangers).
-			Return(entities.TradingStrategy{ID: strangers, OwnerID: journalOwnerID + 1}, nil)
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{ownSpot}).
+			Return([]entities.TradingStrategy{{ID: ownSpot, OwnerID: journalOwnerID, Name: "台積電波段", MarketDataKind: "kCandle"}}, nil).AnyTimes()
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{ownContract}).
+			Return([]entities.TradingStrategy{{ID: ownContract, OwnerID: journalOwnerID, MarketDataKind: "contractKCandle"}}, nil)
+		// Somebody else's strategy is absent among the person's own.
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{strangers}).
+			Return([]entities.TradingStrategy{}, nil)
 
 		trade, ownError := fixture.application.RecordTrade(context.Background(), journalOwnerID, dto.SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"), TradingStrategyID: &ownSpot})
@@ -221,7 +222,8 @@ func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
 		fixture := newSpotTradeJournalApplicationUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
 		unreadable := uint(14)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), unreadable).Return(entities.TradingStrategy{}, errStorageDown)
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{unreadable}).
+			Return(nil, errStorageDown)
 
 		_, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, dto.SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"), TradingStrategyID: &unreadable})
@@ -438,13 +440,13 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 		followed := uint(11)
 		held.TradingStrategyID = &followed
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(held, nil)
-		fixture.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "2330", 1).
+		fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"2330"}).
 			Return([]entities.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil)
 		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), "2330", spotBoughtAt, journalMoment).
 			Return(vo.PriceExtremesVo{Has: true, LowestPrice: decimal.RequireFromString("1020"),
 				HighestPrice: decimal.RequireFromString("1090")}, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), followed).
-			Return(entities.TradingStrategy{}, domains.TradingStrategyNotFound(followed))
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{followed}).
+			Return([]entities.TradingStrategy{}, nil)
 
 		trade, err := fixture.application.GetTrade(context.Background(), journalOwnerID, 5)
 
@@ -458,7 +460,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 	t.Run("an unreadable market only leaves its own figures unavailable", func(t *testing.T) {
 		fixture := newSpotTradeJournalApplicationUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldTaiwanTrade(), nil)
-		fixture.kCandleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
+		fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
 		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(vo.PriceExtremesVo{}, errStorageDown)
 
@@ -482,7 +484,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, vo.TradeListFilterVo{
 			Status: "open", Symbol: "2330", Market: "taiwanStock", OpenedSince: &openedSince, Limit: 200,
 		}).Return([]entities.SpotTradeRecord{first, second}, int64(2), nil)
-		fixture.tradingStrategyRepository.EXPECT().FindAllByOwner(gomock.Any(), journalOwnerID).
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{followed, deleted}).
 			Return([]entities.TradingStrategy{{ID: followed, Name: "台積電波段"}}, nil)
 
 		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, dto.SpotTradeListQueryDto{
@@ -503,7 +505,8 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 		trade.TradingStrategyID = &followed
 		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, vo.TradeListFilterVo{Limit: 20}).
 			Return([]entities.SpotTradeRecord{trade}, int64(1), nil)
-		fixture.tradingStrategyRepository.EXPECT().FindAllByOwner(gomock.Any(), journalOwnerID).Return(nil, errStorageDown)
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{followed}).
+			Return(nil, errStorageDown)
 
 		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, dto.SpotTradeListQueryDto{})
 
@@ -857,4 +860,82 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 
 		require.ErrorIs(t, err, domains.ErrTradingStrategyNotFound)
 	})
+}
+
+func TestSpotTradeJournalApplicationReadsLatestPricesOncePerPage(t *testing.T) {
+	soldAt := spotBoughtAt.Add(26 * time.Hour)
+	aSoldTrade := func(id uint, symbol string) entities.SpotTradeRecord {
+		record := aHeldTaiwanTrade()
+		record.ID = id
+		record.Symbol = symbol
+		record.Status = string(vo.SpotTradeStatusClosed)
+		record.ClosedAt = &soldAt
+		record.Fills = append(record.Fills, spotFillAt(2, vo.SpotTradeFillKindSell, soldAt, "1100", "1000"))
+
+		return record
+	}
+	aHeldTradeOf := func(id uint, symbol string) entities.SpotTradeRecord {
+		record := aHeldTaiwanTrade()
+		record.ID = id
+		record.Symbol = symbol
+
+		return record
+	}
+	testCases := []struct {
+		name    string
+		records []entities.SpotTradeRecord
+		arrange func(fixture spotTradeJournalApplicationUnderTest)
+		verify  func(t *testing.T, page dto.SpotTradeRecordPageDto)
+	}{
+		{
+			name:    "every held symbol is priced in one read",
+			records: []entities.SpotTradeRecord{aHeldTradeOf(5, "2330"), aHeldTradeOf(6, "0050"), aSoldTrade(7, "2317")},
+			arrange: func(fixture spotTradeJournalApplicationUnderTest) {
+				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"2330", "0050"}).
+					Return([]entities.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil).Times(1)
+			},
+			verify: func(t *testing.T, page dto.SpotTradeRecordPageDto) {
+				require.Len(t, page.Trades, 3)
+				assert.Equal(t, "30000", page.Trades[0].Outcome.FloatingProfit.Amount.String())
+				assert.Equal(t, "noLatestPrice", page.Trades[1].Outcome.FloatingProfit.UnavailableReason)
+			},
+		},
+		{
+			name:    "nothing held reads no price and no strategy names",
+			records: []entities.SpotTradeRecord{aSoldTrade(7, "2317")},
+			arrange: func(fixture spotTradeJournalApplicationUnderTest) {
+				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Times(0)
+				fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
+			},
+			verify: func(t *testing.T, page dto.SpotTradeRecordPageDto) {
+				require.Len(t, page.Trades, 1)
+				assert.False(t, page.Trades[0].TradingStrategyDeleted)
+			},
+		},
+		{
+			name:    "an unreadable price is reported missing, not zero",
+			records: []entities.SpotTradeRecord{aHeldTradeOf(5, "2330")},
+			arrange: func(fixture spotTradeJournalApplicationUnderTest) {
+				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
+			},
+			verify: func(t *testing.T, page dto.SpotTradeRecordPageDto) {
+				require.Len(t, page.Trades, 1)
+				assert.Equal(t, "noLatestPrice", page.Trades[0].Outcome.FloatingProfit.UnavailableReason)
+			},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newSpotTradeJournalApplicationUnderTest(t)
+			testCase.arrange(fixture)
+			fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, gomock.Any()).
+				Return(testCase.records, int64(len(testCase.records)), nil)
+
+			page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, dto.SpotTradeListQueryDto{})
+
+			require.NoError(t, err)
+			testCase.verify(t, page)
+		})
+	}
 }

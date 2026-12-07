@@ -47,7 +47,7 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(entities.TradingSymbol{Market: "taiwanStock"}, true, nil).AnyTimes()
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
-	kCandleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+	kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(vo.PriceExtremesVo{}, nil).AnyTimes()
 	fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
@@ -182,7 +182,6 @@ func TestSpotTradeRouterReads(t *testing.T) {
 		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), signedInViewerID, vo.TradeListFilterVo{
 			Status: "closed", Symbol: "2330", Market: "taiwanStock", Limit: 20,
 		}).Return([]entities.SpotTradeRecord{}, int64(0), nil)
-		fixture.tradingStrategyRepository.EXPECT().FindAllByOwner(gomock.Any(), signedInViewerID).Return(nil, nil)
 
 		response := fixture.send(http.MethodGet, "/spot-trade-records?status=closed&symbol=2330&market=taiwanStock&limit=many", ``)
 

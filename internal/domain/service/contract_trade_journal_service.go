@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,8 +18,6 @@ import (
 const (
 	contractTradeListDefaultLimit = 20
 	contractTradeListMaximumLimit = 200
-	// fundingSettlementPageSize matches the repository cap; wider windows are read page by page.
-	fundingSettlementPageSize = 1000
 )
 
 // ContractTradeJournalService is the application layer's only entry point for the contract trade journal; every trade answers not found to anyone but its owner.
@@ -80,15 +78,16 @@ func (journalService *ContractTradeJournalService) RecordTrade(
 	}
 
 	if writeDto.TradingStrategyID != nil {
-		tradingStrategy, strategyFindError := journalService.tradingStrategyRepository.FindOne(
-			executionContext, *writeDto.TradingStrategyID)
+		// Reading only the viewer's strategies answers not found for a missing or foreign one in the same call.
+		tradingStrategies, strategyFindError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
+			executionContext, viewerID, []uint{*writeDto.TradingStrategyID})
 		if strategyFindError != nil {
 			return dto.ContractTradeRecordDto{}, strategyFindError
 		}
-		if tradingStrategy.OwnerID != viewerID {
+		if len(tradingStrategies) == 0 {
 			return dto.ContractTradeRecordDto{}, domains.TradingStrategyNotFound(*writeDto.TradingStrategyID)
 		}
-		marketDataKind, _ := domains.NewMarketDataKindDomain(tradingStrategy.MarketDataKind)
+		marketDataKind, _ := domains.NewMarketDataKindDomain(tradingStrategies[0].MarketDataKind)
 		if !marketDataKind.IsContract() {
 			return dto.ContractTradeRecordDto{}, fmt.Errorf("%w: 只能指名合約交易策略", domains.ErrContractTradeValidation)
 		}
@@ -271,10 +270,20 @@ func (journalService *ContractTradeJournalService) ListTrades(
 		return dto.ContractTradeRecordPageDto{}, findError
 	}
 
-	tradingStrategies, strategiesFindError := journalService.tradingStrategyRepository.FindAllByOwner(
-		executionContext, viewerID)
-	// Unreadable names mark nothing deleted, so no trade is wrongly shown as orphaned.
-	tradingStrategyNames := domains.NewTradingStrategyNamesDomain(tradingStrategies, strategiesFindError == nil)
+	followedStrategyIDs := []uint{}
+	for _, record := range records {
+		if record.TradingStrategyID != nil && !slices.Contains(followedStrategyIDs, *record.TradingStrategyID) {
+			followedStrategyIDs = append(followedStrategyIDs, *record.TradingStrategyID)
+		}
+	}
+
+	// A page following no strategy has no names to read; unreadable names mark nothing deleted, so no trade is wrongly shown as orphaned.
+	tradingStrategyNames := domains.NewTradingStrategyNamesDomain(nil, true)
+	if len(followedStrategyIDs) > 0 {
+		tradingStrategies, strategiesFindError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
+			executionContext, viewerID, followedStrategyIDs)
+		tradingStrategyNames = domains.NewTradingStrategyNamesDomain(tradingStrategies, strategiesFindError == nil)
+	}
 
 	return dto.ContractTradeRecordPageDto{
 		Trades:     journalService.summariesOf(executionContext, records, tradingStrategyNames),
@@ -432,7 +441,8 @@ func (journalService *ContractTradeJournalService) detailOf(
 	executionContext context.Context, record entities.ContractTradeRecord,
 ) dto.ContractTradeRecordDto {
 	recordDomain := domains.NewContractTradeRecordDomain(record)
-	facts := journalService.marketFactsOf(executionContext, []entities.ContractTradeRecord{record})[record.ID]
+	contractSymbols, symbolsError := journalService.contractSymbolsOf(executionContext, []string{record.Symbol})
+	facts := journalService.marketFactsOf(executionContext, []entities.ContractTradeRecord{record}, contractSymbols)[record.ID]
 
 	holdingEnd := journalService.holdingEndOf(record)
 	extremes, extremesError := journalService.kCandleContractRepository.FindPriceExtremesInRange(
@@ -444,21 +454,24 @@ func (journalService *ContractTradeJournalService) detailOf(
 
 	outcomeDomain := domains.NewContractTradeOutcomeDomain(recordDomain, facts)
 	if recordDomain.IsOpen() {
-		outcomeDomain = outcomeDomain.WithTradingRules(journalService.tradingRulesOf(executionContext, record.Symbol))
+		// The contract already read for the market facts is reused; an unreadable contract or tier list leaves the rules unavailable.
+		maintenanceMarginTiers, tierError := journalService.contractMaintenanceMarginTierRepository.FindBySymbol(
+			executionContext, record.Symbol)
+		contractTradingSymbol, isRegistered := contractSymbols[record.Symbol]
+		tradingRules, rulesError := domains.NewContractTradingRulesDomain(
+			contractTradingSymbol, isRegistered, maintenanceMarginTiers)
+		outcomeDomain = outcomeDomain.WithTradingRules(
+			tradingRules, symbolsError == nil && tierError == nil && rulesError == nil)
 	}
 
 	recordDto := journalService.withLedgerFigures(record.ToDto(), recordDomain)
 	recordDto.Outcome = outcomeDomain.Outcome()
 
 	if record.TradingStrategyID != nil {
-		tradingStrategy, findError := journalService.tradingStrategyRepository.FindOne(
-			executionContext, *record.TradingStrategyID)
-		followedStrategies := []entities.TradingStrategy{}
-		if findError == nil {
-			followedStrategies = append(followedStrategies, tradingStrategy)
-		}
+		followedStrategies, findError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
+			executionContext, record.OwnerID, []uint{*record.TradingStrategyID})
 		recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = domains.NewTradingStrategyNamesDomain(
-			followedStrategies, findError == nil || errors.Is(findError, domains.ErrTradingStrategyNotFound),
+			followedStrategies, findError == nil,
 		).Describe(record.TradingStrategyID)
 	}
 
@@ -468,7 +481,15 @@ func (journalService *ContractTradeJournalService) detailOf(
 func (journalService *ContractTradeJournalService) summariesOf(
 	executionContext context.Context, records []entities.ContractTradeRecord, tradingStrategyNames domains.TradingStrategyNamesDomain,
 ) []dto.ContractTradeRecordDto {
-	factsByRecord := journalService.marketFactsOf(executionContext, records)
+	symbols := []string{}
+	for _, record := range records {
+		if !slices.Contains(symbols, record.Symbol) {
+			symbols = append(symbols, record.Symbol)
+		}
+	}
+	// An unreadable contract list only leaves each funding schedule unknown, as the market facts already allow.
+	contractSymbols, _ := journalService.contractSymbolsOf(executionContext, symbols)
+	factsByRecord := journalService.marketFactsOf(executionContext, records, contractSymbols)
 
 	summaries := make([]dto.ContractTradeRecordDto, 0, len(records))
 	for _, record := range records {
@@ -499,48 +520,96 @@ func (journalService *ContractTradeJournalService) withLedgerFigures(
 	return recordDto
 }
 
-// marketFactsOf reads each symbol's settlements and latest price once for all its trades, rather than once per trade.
+// contractSymbolsOf reads every named contract in one call, keyed by symbol; an unregistered symbol is simply absent.
+func (journalService *ContractTradeJournalService) contractSymbolsOf(
+	executionContext context.Context, symbols []string,
+) (map[string]entities.ContractTradingSymbol, error) {
+	contractTradingSymbols, findError := journalService.contractTradingSymbolRepository.FindBySymbols(executionContext, symbols)
+	if findError != nil {
+		return map[string]entities.ContractTradingSymbol{}, findError
+	}
+
+	contractSymbols := make(map[string]entities.ContractTradingSymbol, len(contractTradingSymbols))
+	for _, contractTradingSymbol := range contractTradingSymbols {
+		contractSymbols[contractTradingSymbol.Symbol] = contractTradingSymbol
+	}
+
+	return contractSymbols, nil
+}
+
+// marketFactsOf reads every symbol's settlements and latest prices in one call each, rather than once per symbol;
+// a failed read leaves only its own facts unavailable, which the outcome reports as missing data rather than zero.
 func (journalService *ContractTradeJournalService) marketFactsOf(
 	executionContext context.Context, records []entities.ContractTradeRecord,
+	contractSymbols map[string]entities.ContractTradingSymbol,
 ) map[uint]vo.ContractTradeMarketFactsVo {
 	recordsBySymbol := map[string][]entities.ContractTradeRecord{}
+	symbols := []string{}
 	for _, record := range records {
+		if _, seen := recordsBySymbol[record.Symbol]; !seen {
+			symbols = append(symbols, record.Symbol)
+		}
 		recordsBySymbol[record.Symbol] = append(recordsBySymbol[record.Symbol], record)
 	}
 
-	factsByRecord := map[uint]vo.ContractTradeMarketFactsVo{}
-	for symbol, symbolRecords := range recordsBySymbol {
-		windowStart := symbolRecords[0].OpenedAt
-		windowEnd := journalService.holdingEndOf(symbolRecords[0])
+	// Each window runs from the symbol's earliest opening to its latest holding end, so a trade opened before a statistics period still gets its whole holding.
+	windows := make([]vo.SymbolTimeWindowVo, 0, len(symbols))
+	openSymbols := []string{}
+	for _, symbol := range symbols {
+		symbolRecords := recordsBySymbol[symbol]
+		window := vo.SymbolTimeWindowVo{
+			Symbol: symbol, StartTime: symbolRecords[0].OpenedAt, EndTime: journalService.holdingEndOf(symbolRecords[0]),
+		}
 		hasOpenTrade := false
 		for _, record := range symbolRecords {
-			if record.OpenedAt.Before(windowStart) {
-				windowStart = record.OpenedAt
+			if record.OpenedAt.Before(window.StartTime) {
+				window.StartTime = record.OpenedAt
 			}
-			if holdingEnd := journalService.holdingEndOf(record); holdingEnd.After(windowEnd) {
-				windowEnd = holdingEnd
+			if holdingEnd := journalService.holdingEndOf(record); holdingEnd.After(window.EndTime) {
+				window.EndTime = holdingEnd
 			}
 			hasOpenTrade = hasOpenTrade || record.Status == string(vo.ContractTradeStatusOpen)
 		}
-
-		contractTradingSymbol, _, _ := journalService.contractTradingSymbolRepository.FindBySymbol(executionContext, symbol)
-		schedule := domains.NewFundingSettlementScheduleDomain(contractTradingSymbol)
-		settlements := journalService.settlementsBetween(executionContext, symbol, windowStart, windowEnd)
-
-		latestPrice := vo.ContractTradeMarketFactsVo{}
+		windows = append(windows, window)
 		if hasOpenTrade {
-			latestCandles, latestError := journalService.kCandleContractRepository.FindLatest(executionContext, symbol, 1)
-			if latestError == nil && len(latestCandles) > 0 {
-				latestPrice.LatestPrice = latestCandles[0].Close
-				latestPrice.HasLatestPrice = true
+			openSymbols = append(openSymbols, symbol)
+		}
+	}
+
+	settlementsBySymbol := map[string][]vo.FundingSettlementVo{}
+	settlements, settlementsError := journalService.contractFundingRateSettlementRepository.FindInSymbolWindows(
+		executionContext, windows)
+	if settlementsError == nil {
+		for _, settlement := range settlements {
+			settlementsBySymbol[settlement.Symbol] = append(settlementsBySymbol[settlement.Symbol], vo.FundingSettlementVo{
+				SettlementTime: settlement.SettlementTime.UTC(),
+				FundingRate:    settlement.FundingRate,
+				MarkPrice:      settlement.MarkPrice,
+			})
+		}
+	}
+
+	latestPricesBySymbol := map[string]vo.ContractTradeMarketFactsVo{}
+	if len(openSymbols) > 0 {
+		latestCandles, latestError := journalService.kCandleContractRepository.FindLatestBySymbols(executionContext, openSymbols)
+		if latestError == nil {
+			for _, latestCandle := range latestCandles {
+				latestPricesBySymbol[latestCandle.Symbol] = vo.ContractTradeMarketFactsVo{
+					LatestPrice: latestCandle.Close, HasLatestPrice: true,
+				}
 			}
 		}
+	}
 
-		for _, record := range symbolRecords {
+	factsByRecord := map[uint]vo.ContractTradeMarketFactsVo{}
+	for _, symbol := range symbols {
+		// A contract missing from the list, or a list that could not be read, leaves the schedule unknown.
+		schedule := domains.NewFundingSettlementScheduleDomain(contractSymbols[symbol])
+		for _, record := range recordsBySymbol[symbol] {
 			holdingEnd := journalService.holdingEndOf(record)
-			facts := latestPrice
+			facts := latestPricesBySymbol[symbol]
 			facts.FundingSettlementDue = schedule.IsDueBetween(record.OpenedAt, holdingEnd)
-			for _, settlement := range settlements {
+			for _, settlement := range settlementsBySymbol[symbol] {
 				if settlement.SettlementTime.Before(record.OpenedAt) || settlement.SettlementTime.After(holdingEnd) {
 					continue
 				}
@@ -551,63 +620,6 @@ func (journalService *ContractTradeJournalService) marketFactsOf(
 	}
 
 	return factsByRecord
-}
-
-// settlementsBetween leaves the list empty when reading fails, which the outcome reports as missing data rather than zero.
-func (journalService *ContractTradeJournalService) settlementsBetween(
-	executionContext context.Context, symbol string, windowStart time.Time, windowEnd time.Time,
-) []vo.FundingSettlementVo {
-	settlements := []vo.FundingSettlementVo{}
-	pageStart := windowStart
-
-	for {
-		query, queryError := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{
-			Symbol: symbol, StartTime: pageStart, EndTime: windowEnd,
-		})
-		if queryError != nil {
-			return settlements
-		}
-
-		page, findError := journalService.contractFundingRateSettlementRepository.FindInRange(
-			executionContext, query, fundingSettlementPageSize)
-		if findError != nil {
-			return []vo.FundingSettlementVo{}
-		}
-
-		for _, settlement := range page {
-			settlements = append(settlements, vo.FundingSettlementVo{
-				SettlementTime: settlement.SettlementTime.UTC(),
-				FundingRate:    settlement.FundingRate,
-				MarkPrice:      settlement.MarkPrice,
-			})
-		}
-
-		if len(page) < fundingSettlementPageSize {
-			return settlements
-		}
-		pageStart = page[len(page)-1].SettlementTime.Add(time.Nanosecond)
-	}
-}
-
-func (journalService *ContractTradeJournalService) tradingRulesOf(
-	executionContext context.Context, symbol string,
-) (domains.ContractTradingRulesDomain, bool) {
-	contractTradingSymbol, isRegistered, symbolError := journalService.contractTradingSymbolRepository.FindBySymbol(
-		executionContext, symbol)
-	if symbolError != nil {
-		return domains.ContractTradingRulesDomain{}, false
-	}
-
-	maintenanceMarginTiers, tierError := journalService.contractMaintenanceMarginTierRepository.FindBySymbol(
-		executionContext, symbol)
-	if tierError != nil {
-		return domains.ContractTradingRulesDomain{}, false
-	}
-
-	tradingRules, rulesError := domains.NewContractTradingRulesDomain(
-		contractTradingSymbol, isRegistered, maintenanceMarginTiers)
-
-	return tradingRules, rulesError == nil
 }
 
 // holdingEndOf is when the trade closed, or now while it is still held.

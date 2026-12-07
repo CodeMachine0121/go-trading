@@ -462,3 +462,113 @@ func TestSpotTradeRecordRepositoryReplacesTagsOnSave(t *testing.T) {
 	require.Len(t, saved.Tags, 1)
 	assert.Equal(t, "追高", saved.Tags[0].Name)
 }
+
+func TestSpotTradeRecordRepositoryLoadsOnlyTheChildrenEachReadUses(t *testing.T) {
+	type loadedChildren struct {
+		fillCount int
+		noteCount int
+		tagNames  []string
+	}
+	childrenOf := func(record entities.SpotTradeRecord) loadedChildren {
+		tagNames := []string{}
+		for _, tag := range record.Tags {
+			tagNames = append(tagNames, tag.Name)
+		}
+
+		return loadedChildren{fillCount: len(record.Fills), noteCount: len(record.Notes), tagNames: tagNames}
+	}
+	testCases := []struct {
+		name     string
+		closed   bool
+		read     func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, id uint) entities.SpotTradeRecord
+		expected loadedChildren
+	}{
+		{
+			name: "the detail loads fills, notes and every tag",
+			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, _ uint, id uint) entities.SpotTradeRecord {
+				record, findError := repository.FindOne(t.Context(), id)
+				require.NoError(t, findError)
+				return record
+			},
+			expected: loadedChildren{fillCount: 1, noteCount: 1, tagNames: []string{"追高", "突破"}},
+		},
+		{
+			name: "the list loads fills and tags but no notes",
+			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, _ uint) entities.SpotTradeRecord {
+				records, _, findError := repository.FindPageByOwner(t.Context(), ownerID, vo.TradeListFilterVo{Limit: 20})
+				require.NoError(t, findError)
+				require.Len(t, records, 1)
+				return records[0]
+			},
+			expected: loadedChildren{fillCount: 1, noteCount: 0, tagNames: []string{"追高", "突破"}},
+		},
+		{
+			name:   "statistics load fills and only mistake tags",
+			closed: true,
+			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, _ uint) entities.SpotTradeRecord {
+				records, findError := repository.FindClosedByOwner(t.Context(), ownerID, nil)
+				require.NoError(t, findError)
+				require.Len(t, records, 1)
+				return records[0]
+			},
+			expected: loadedChildren{fillCount: 2, noteCount: 0, tagNames: []string{"追高"}},
+		},
+		{
+			name:   "the live comparison loads fills only",
+			closed: true,
+			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, _ uint) entities.SpotTradeRecord {
+				records, findError := repository.FindClosedByOwnerAndTradingStrategy(t.Context(), ownerID, 12)
+				require.NoError(t, findError)
+				require.Len(t, records, 1)
+				return records[0]
+			},
+			expected: loadedChildren{fillCount: 2, noteCount: 0, tagNames: []string{}},
+		},
+		{
+			name: "the open-trade check loads fills only",
+			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, _ uint) entities.SpotTradeRecord {
+				record, found, findError := repository.FindOpenByOwnerSymbol(t.Context(), ownerID, "2330")
+				require.NoError(t, findError)
+				require.True(t, found)
+				return record
+			},
+			expected: loadedChildren{fillCount: 1, noteCount: 0, tagNames: []string{}},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			database := newTestDatabase(t)
+			owner := aDeliveryOwner(t, database, "james@example.com")
+			tagRepository := persistence.NewTradeTagRepository(database)
+			setupTag, setupError := tagRepository.Create(t.Context(),
+				entities.TradeTag{OwnerID: owner.ID, Kind: string(vo.TradeTagKindSetup), Name: "突破"})
+			require.NoError(t, setupError)
+			mistakeTag, mistakeError := tagRepository.Create(t.Context(),
+				entities.TradeTag{OwnerID: owner.ID, Kind: string(vo.TradeTagKindMistake), Name: "追高"})
+			require.NoError(t, mistakeError)
+			repository := persistence.NewSpotTradeRecordRepository(database)
+			trade := anOpenSpotTrade(owner.ID, "2330", "taiwanStock", journalOpenedAt)
+			trade.TradingStrategyID = new(uint(12))
+			trade.Tags = []entities.TradeTag{setupTag, mistakeTag}
+			trade.Notes = []entities.SpotTradeNote{{Content: "照計畫進場", CreatedAt: journalOpenedAt}}
+			if testCase.closed {
+				closedAt := journalOpenedAt.Add(time.Hour)
+				trade.Status = string(vo.SpotTradeStatusClosed)
+				trade.ClosedAt = &closedAt
+				trade.Fills = append(trade.Fills, aSpotFill(vo.SpotTradeFillKindSell, closedAt, "99000", trade.Fills[0].Quantity.String()))
+			}
+			// A deleted copy, stored first so it frees the open position, must never be what a read returns.
+			deleted, deletedError := repository.Create(t.Context(), trade)
+			require.NoError(t, deletedError)
+			require.NoError(t, repository.MarkDeleted(t.Context(), deleted.ID, journalDeletedAt))
+			created, createError := repository.Create(t.Context(), trade)
+			require.NoError(t, createError)
+
+			record := testCase.read(t, repository, owner.ID, created.ID)
+
+			assert.Equal(t, created.ID, record.ID)
+			assert.Equal(t, testCase.expected, childrenOf(record))
+		})
+	}
+}

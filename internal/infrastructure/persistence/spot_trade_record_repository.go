@@ -186,7 +186,9 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindOne(
 ) (entities.SpotTradeRecord, error) {
 	record := entities.SpotTradeRecord{}
 
-	result := spotTradeRecordRepository.withChildren(executionContext).
+	result := spotTradeRecordRepository.preloadTags(spotTradeRecordRepository.preloadFills(
+		spotTradeRecordRepository.notDeleted(executionContext))).
+		Preload("Notes", func(notes *gorm.DB) *gorm.DB { return notes.Order("created_at ASC").Order("id ASC") }).
 		Where(clause.Eq{Column: "id", Value: id}).
 		First(&record)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -223,7 +225,8 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindPageByOwner(
 	}
 
 	records := []entities.SpotTradeRecord{}
-	result := spotTradeRecordRepository.preloadChildren(matching.Session(&gorm.Session{})).
+	// The list leaves notes out; only the detail shows them.
+	result := spotTradeRecordRepository.preloadTags(spotTradeRecordRepository.preloadFills(matching.Session(&gorm.Session{}))).
 		Order("opened_at DESC").Order("id DESC").
 		Limit(filter.Limit).
 		Find(&records)
@@ -237,7 +240,11 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindPageByOwner(
 func (spotTradeRecordRepository *SpotTradeRecordRepository) FindClosedByOwner(
 	executionContext context.Context, ownerID uint, closedSince *time.Time,
 ) ([]entities.SpotTradeRecord, error) {
-	query := spotTradeRecordRepository.withChildren(executionContext).
+	// Statistics read only the mistake tags, never notes or setup tags.
+	query := spotTradeRecordRepository.preloadFills(spotTradeRecordRepository.notDeleted(executionContext)).
+		Preload("Tags", func(tags *gorm.DB) *gorm.DB {
+			return tags.Where(clause.Eq{Column: "kind", Value: string(vo.TradeTagKindMistake)}).Order("name ASC")
+		}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.IN{Column: clause.Column{Name: "status"}, Values: closedSpotTradeStatuses})
 	if closedSince != nil {
@@ -257,7 +264,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindClosedByOwnerAnd
 ) ([]entities.SpotTradeRecord, error) {
 	records := []entities.SpotTradeRecord{}
 
-	result := spotTradeRecordRepository.withChildren(executionContext).
+	result := spotTradeRecordRepository.preloadFills(spotTradeRecordRepository.notDeleted(executionContext)).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "trading_strategy_id", Value: tradingStrategyID}).
 		Where(clause.IN{Column: clause.Column{Name: "status"}, Values: closedSpotTradeStatuses}).
@@ -275,7 +282,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindOpenByOwnerSymbo
 ) (entities.SpotTradeRecord, bool, error) {
 	records := []entities.SpotTradeRecord{}
 
-	result := spotTradeRecordRepository.withChildren(executionContext).
+	result := spotTradeRecordRepository.preloadFills(spotTradeRecordRepository.notDeleted(executionContext)).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Eq{Column: "status", Value: string(vo.SpotTradeStatusOpen)}).
@@ -342,16 +349,10 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) notDeleted(execution
 		Where(clause.Eq{Column: "is_deleted", Value: false})
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) withChildren(
-	executionContext context.Context,
-) *gorm.DB {
-	return spotTradeRecordRepository.preloadChildren(
-		spotTradeRecordRepository.notDeleted(executionContext))
+func (spotTradeRecordRepository *SpotTradeRecordRepository) preloadFills(query *gorm.DB) *gorm.DB {
+	return query.Preload("Fills", func(fills *gorm.DB) *gorm.DB { return fills.Order("filled_at ASC").Order("id ASC") })
 }
 
-func (spotTradeRecordRepository *SpotTradeRecordRepository) preloadChildren(query *gorm.DB) *gorm.DB {
-	return query.
-		Preload("Fills", func(fills *gorm.DB) *gorm.DB { return fills.Order("filled_at ASC").Order("id ASC") }).
-		Preload("Notes", func(notes *gorm.DB) *gorm.DB { return notes.Order("created_at ASC").Order("id ASC") }).
-		Preload("Tags", func(tags *gorm.DB) *gorm.DB { return tags.Order("kind ASC").Order("name ASC") })
+func (spotTradeRecordRepository *SpotTradeRecordRepository) preloadTags(query *gorm.DB) *gorm.DB {
+	return query.Preload("Tags", func(tags *gorm.DB) *gorm.DB { return tags.Order("kind ASC").Order("name ASC") })
 }

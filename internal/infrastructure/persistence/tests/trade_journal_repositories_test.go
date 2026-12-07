@@ -671,3 +671,113 @@ func TestContractTradeRecordRepositoryReplacesTagsOnSave(t *testing.T) {
 	require.Len(t, saved.Tags, 1)
 	assert.Equal(t, "追高", saved.Tags[0].Name)
 }
+
+func TestContractTradeRecordRepositoryLoadsOnlyTheChildrenEachReadUses(t *testing.T) {
+	type loadedChildren struct {
+		fillCount int
+		noteCount int
+		tagNames  []string
+	}
+	childrenOf := func(record entities.ContractTradeRecord) loadedChildren {
+		tagNames := []string{}
+		for _, tag := range record.Tags {
+			tagNames = append(tagNames, tag.Name)
+		}
+
+		return loadedChildren{fillCount: len(record.Fills), noteCount: len(record.Notes), tagNames: tagNames}
+	}
+	testCases := []struct {
+		name     string
+		closed   bool
+		read     func(t *testing.T, repository *persistence.ContractTradeRecordRepository, ownerID uint, id uint) entities.ContractTradeRecord
+		expected loadedChildren
+	}{
+		{
+			name: "the detail loads fills, notes and every tag",
+			read: func(t *testing.T, repository *persistence.ContractTradeRecordRepository, _ uint, id uint) entities.ContractTradeRecord {
+				record, findError := repository.FindOne(t.Context(), id)
+				require.NoError(t, findError)
+				return record
+			},
+			expected: loadedChildren{fillCount: 1, noteCount: 1, tagNames: []string{"追高", "突破"}},
+		},
+		{
+			name: "the list loads fills and tags but no notes",
+			read: func(t *testing.T, repository *persistence.ContractTradeRecordRepository, ownerID uint, _ uint) entities.ContractTradeRecord {
+				records, _, findError := repository.FindPageByOwner(t.Context(), ownerID, vo.TradeListFilterVo{Limit: 20})
+				require.NoError(t, findError)
+				require.Len(t, records, 1)
+				return records[0]
+			},
+			expected: loadedChildren{fillCount: 1, noteCount: 0, tagNames: []string{"追高", "突破"}},
+		},
+		{
+			name:   "statistics load fills and only mistake tags",
+			closed: true,
+			read: func(t *testing.T, repository *persistence.ContractTradeRecordRepository, ownerID uint, _ uint) entities.ContractTradeRecord {
+				records, findError := repository.FindClosedByOwner(t.Context(), ownerID, nil)
+				require.NoError(t, findError)
+				require.Len(t, records, 1)
+				return records[0]
+			},
+			expected: loadedChildren{fillCount: 2, noteCount: 0, tagNames: []string{"追高"}},
+		},
+		{
+			name:   "the live comparison loads fills only",
+			closed: true,
+			read: func(t *testing.T, repository *persistence.ContractTradeRecordRepository, ownerID uint, _ uint) entities.ContractTradeRecord {
+				records, findError := repository.FindClosedByOwnerAndTradingStrategy(t.Context(), ownerID, 12)
+				require.NoError(t, findError)
+				require.Len(t, records, 1)
+				return records[0]
+			},
+			expected: loadedChildren{fillCount: 2, noteCount: 0, tagNames: []string{}},
+		},
+		{
+			name: "the open-trade check loads fills only",
+			read: func(t *testing.T, repository *persistence.ContractTradeRecordRepository, ownerID uint, _ uint) entities.ContractTradeRecord {
+				record, found, findError := repository.FindOpenByOwnerSymbolDirection(t.Context(), ownerID, "BTCUSDT", "long")
+				require.NoError(t, findError)
+				require.True(t, found)
+				return record
+			},
+			expected: loadedChildren{fillCount: 1, noteCount: 0, tagNames: []string{}},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			database := newTestDatabase(t)
+			owner := aDeliveryOwner(t, database, "james@example.com")
+			tagRepository := persistence.NewTradeTagRepository(database)
+			setupTag, setupError := tagRepository.Create(t.Context(),
+				entities.TradeTag{OwnerID: owner.ID, Kind: string(vo.TradeTagKindSetup), Name: "突破"})
+			require.NoError(t, setupError)
+			mistakeTag, mistakeError := tagRepository.Create(t.Context(),
+				entities.TradeTag{OwnerID: owner.ID, Kind: string(vo.TradeTagKindMistake), Name: "追高"})
+			require.NoError(t, mistakeError)
+			repository := persistence.NewContractTradeRecordRepository(database)
+			trade := anOpenTrade(owner.ID, "BTCUSDT", "long", journalOpenedAt)
+			trade.TradingStrategyID = new(uint(12))
+			trade.Tags = []entities.TradeTag{setupTag, mistakeTag}
+			trade.Notes = []entities.ContractTradeNote{{Content: "照計畫進場", CreatedAt: journalOpenedAt}}
+			if testCase.closed {
+				closedAt := journalOpenedAt.Add(time.Hour)
+				trade.Status = string(vo.ContractTradeStatusClosed)
+				trade.ClosedAt = &closedAt
+				trade.Fills = append(trade.Fills, aJournalFill(vo.ContractTradeFillKindExit, closedAt, "99000", trade.Fills[0].Quantity.String()))
+			}
+			// A deleted copy, stored first so it frees the open position, must never be what a read returns.
+			deleted, deletedError := repository.Create(t.Context(), trade)
+			require.NoError(t, deletedError)
+			require.NoError(t, repository.MarkDeleted(t.Context(), deleted.ID, journalDeletedAt))
+			created, createError := repository.Create(t.Context(), trade)
+			require.NoError(t, createError)
+
+			record := testCase.read(t, repository, owner.ID, created.ID)
+
+			assert.Equal(t, created.ID, record.ID)
+			assert.Equal(t, testCase.expected, childrenOf(record))
+		})
+	}
+}

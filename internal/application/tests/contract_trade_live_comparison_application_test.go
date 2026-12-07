@@ -46,6 +46,11 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 	fundingRateSettlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(controller)
 	fundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]entities.ContractFundingRateSettlement{}, nil).AnyTimes()
+	fundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
+		Return([]entities.ContractFundingRateSettlement{}, nil).AnyTimes()
+	// The journal's live figures read every traded contract at once; only the replay reads one by name.
+	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
+		DoAndReturn(registeredContracts).AnyTimes()
 	fundingRateSettlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(entities.ContractFundingRateSettlement{}, false, nil).AnyTimes()
 	positionStatisticRepository := mocks.NewMockIContractPositionStatisticRepository(controller)

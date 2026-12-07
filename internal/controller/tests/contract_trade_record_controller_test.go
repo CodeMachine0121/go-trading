@@ -50,12 +50,14 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 	contractTradingSymbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(entities.ContractTradingSymbol{}, true, nil).AnyTimes()
+	contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
+		Return([]entities.ContractTradingSymbol{}, nil).AnyTimes()
 	maintenanceMarginTierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(mockController)
 	maintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fundingRateSettlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)
-	fundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+	fundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	kCandleContractRepository := mocks.NewMockIKCandleContractRepository(mockController)
-	kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+	kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(vo.PriceExtremesVo{}, nil).AnyTimes()
 	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).
@@ -198,7 +200,6 @@ func TestContractTradeRouterReads(t *testing.T) {
 		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), signedInViewerID, vo.TradeListFilterVo{
 			Status: "closed", Symbol: "ETHUSDT", Limit: 20,
 		}).Return([]entities.ContractTradeRecord{}, int64(0), nil)
-		fixture.tradingStrategyRepository.EXPECT().FindAllByOwner(gomock.Any(), signedInViewerID).Return(nil, nil)
 
 		response := fixture.send(http.MethodGet, "/contract-trade-records?status=closed&symbol=ethusdt&limit=many", "")
 
