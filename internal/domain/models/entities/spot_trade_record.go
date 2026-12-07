@@ -10,8 +10,8 @@ import (
 
 // SpotTradeRecord is one spot trade the person bought and sold by hand; it lives apart from contract trades even on the same symbol.
 type SpotTradeRecord struct {
-	ID      uint   `gorm:"primaryKey"`
-	OwnerID uint   `gorm:"not null;index"`
+	ID      uint   `gorm:"primaryKey;index:idx_spot_trade_records_owner_live_opened,priority:4,sort:desc;index:idx_spot_trade_records_owner_live_closed,priority:4"`
+	OwnerID uint   `gorm:"not null;index:idx_spot_trade_records_owner_live_opened,priority:1;index:idx_spot_trade_records_owner_live_closed,priority:1;index:idx_spot_trade_records_owner_live_strategy,priority:1"`
 	Symbol  string `gorm:"size:64;not null"`
 	Market  string `gorm:"size:32;not null"`
 	Status  string `gorm:"size:16;not null"`
@@ -22,7 +22,7 @@ type SpotTradeRecord struct {
 	Confidence             *int
 
 	// TradingStrategyID has no foreign key so deleting the strategy leaves the trade intact.
-	TradingStrategyID *uint
+	TradingStrategyID *uint `gorm:"index:idx_spot_trade_records_owner_live_strategy,priority:3"`
 
 	SourceStrategyBotID            *uint
 	SourceStrategyBotName          string `gorm:"size:128;not null;default:''"`
@@ -37,13 +37,13 @@ type SpotTradeRecord struct {
 	ExecutionScore  *int
 	ReviewedAt      *time.Time `gorm:"type:timestamptz"`
 
-	OpenedAt  time.Time  `gorm:"type:timestamptz;not null"`
-	ClosedAt  *time.Time `gorm:"type:timestamptz;index"`
+	OpenedAt  time.Time  `gorm:"type:timestamptz;not null;index:idx_spot_trade_records_owner_live_opened,priority:3,sort:desc"`
+	ClosedAt  *time.Time `gorm:"type:timestamptz;index:idx_spot_trade_records_owner_live_closed,priority:3"`
 	CreatedAt time.Time  `gorm:"type:timestamptz;not null"`
 	UpdatedAt time.Time  `gorm:"type:timestamptz;not null"`
 
 	// IsDeleted keeps a deleted trade on record instead of erasing it; every read skips it.
-	IsDeleted bool       `gorm:"not null;default:false;index"`
+	IsDeleted bool       `gorm:"not null;default:false;index:idx_spot_trade_records_owner_live_opened,priority:2;index:idx_spot_trade_records_owner_live_closed,priority:2;index:idx_spot_trade_records_owner_live_strategy,priority:2"`
 	DeletedAt *time.Time `gorm:"type:timestamptz"`
 
 	Owner User            `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`

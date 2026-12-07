@@ -27,4 +27,9 @@ type ITradingStrategyRepository interface {
 
 	// Delete removes sources and condition nodes by cascade.
 	Delete(executionContext context.Context, id uint) error
+
+	// FindSummariesByOwnerAndIDs reads only the identifier, owner, name and market kind of the owner's strategies among ids, without sources or trees; an empty list reads nothing.
+	FindSummariesByOwnerAndIDs(
+		executionContext context.Context, ownerID uint, ids []uint,
+	) ([]entities.TradingStrategy, error)
 }

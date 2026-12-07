@@ -19,6 +19,8 @@ type SpotTradeRecordRequest struct {
 	SetupTagIDs       []uint              `json:"setupTagIds"`
 	// JournalLinkIdentifier is the round a bot message's link named, when the trade started there.
 	JournalLinkIdentifier string `json:"journalLinkIdentifier"`
+	// AdditionalFills left out means the trade starts with its first fill alone.
+	AdditionalFills []SpotTradeFillRequest `json:"additionalFills"`
 }
 
 func (recordRequest SpotTradeRecordRequest) ToWriteDto() dto.SpotTradeRecordWriteDto {
@@ -31,7 +33,22 @@ func (recordRequest SpotTradeRecordRequest) ToWriteDto() dto.SpotTradeRecordWrit
 		TradingStrategyID:     recordRequest.TradingStrategyID,
 		SetupTagIDs:           recordRequest.SetupTagIDs,
 		JournalLinkIdentifier: recordRequest.JournalLinkIdentifier,
+		AdditionalFills:       SpotTradeFillBatchRequest{Fills: recordRequest.AdditionalFills}.ToWriteDtos(),
 	}
+}
+
+// SpotTradeFillBatchRequest carries several fills that are stored together or not at all.
+type SpotTradeFillBatchRequest struct {
+	Fills []SpotTradeFillRequest `json:"fills"`
+}
+
+func (batchRequest SpotTradeFillBatchRequest) ToWriteDtos() []dto.SpotTradeFillWriteDto {
+	fillDtos := make([]dto.SpotTradeFillWriteDto, 0, len(batchRequest.Fills))
+	for _, fillRequest := range batchRequest.Fills {
+		fillDtos = append(fillDtos, fillRequest.ToWriteDto())
+	}
+
+	return fillDtos
 }
 
 type SpotTradeFillRequest struct {

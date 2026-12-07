@@ -127,6 +127,7 @@ GET    /contract-trade-records/journal-links/:identifier      預填（不建立
 GET    /contract-trade-records/:id
 DELETE /contract-trade-records/:id
 POST   /contract-trade-records/:id/fills
+POST   /contract-trade-records/:id/fills/batch        一次加 1–100 筆，全部成功或全部不存
 PUT    /contract-trade-records/:id/fills/:fillId
 DELETE /contract-trade-records/:id/fills/:fillId
 PUT    /contract-trade-records/:id/plan
@@ -273,3 +274,18 @@ flowchart TD
 - **最大不利／最大有利**從第一筆進場那一分鐘的 K 線起算（進場時間往下取整到分鐘）。
 - **實盤 vs 回測的策略已刪除**判斷：同一個策略 ID 仍有本人的已平倉實單、但策略讀不到時視為已刪除；沒有任何實單又讀不到策略則回 404。
 - **實盤 vs 回測帶進場滑點**：服務方法改為 `PlanLiveComparison`，回傳 `ContractTradeComparisonPlanDto`（各標的分組＋整份策略的滑點）。每列 `live` 為 `ContractTradeLiveFiguresDto`（內嵌筆數與三種勝率，另帶 `averageEntrySlippagePercentage`、`entrySlippageTradeCount`）；回應頂層另帶同名兩欄（跨所有標的）；`backtest` 仍是 `ContractTradeComparisonFiguresDto`，沒有這兩欄。平均一律由 `ContractTradeWinTallyDomain` 計算，績效統計的平均進場滑點也改走它。
+
+---
+
+## 10. 2026-12 效能修訂（查詢、索引與批次成交）
+
+完整設計見 `2026-12-07-trade-journal-query-index-optimization/ARCH.md`。對本切片的影響：
+
+- **新增交易可帶 `additionalFills`**（選填，1 次最多 100 筆）：第一筆進場之後的成交依序經 `ContractTradeRecordDomain.AddFill` 驗證，任一筆不合規則整筆不建立；不帶時行為與原本相同。
+- **新路由 `POST /contract-trade-records/:id/fills/batch`**（body `{"fills": [...]}`，1–100 筆）：`ContractTradeJournalService.AddFills` 經 `changeTrade` 一次存下，`detailOf` 只算一次；任一筆被拒則都不加。單筆 `POST /:id/fills` 不變（外掛沿用）。
+- **列表不再預載附註**：`FindPageByOwner` 只預載成交與標籤，回應的 `notes` 恆為 `[]`；附註只在 `GET /:id` 回傳。
+- **統計與實盤 vs 回測只預載需要的子紀錄**：`FindClosedByOwner` 預載成交與失誤標籤；`FindClosedByOwnerAndTradingStrategy`、`FindOpenByOwnerSymbolDirection` 只預載成交。
+- **行情事實改為批次讀取**：`marketFactsOf` 對整頁交易各發一次 `FindBySymbols`、`FindInSymbolWindows`、（有持倉中才發）`FindLatestBySymbols`；資金費用窗口仍是該標的交易的最早進場到最晚持倉結束，不裁到統計期間起點。任何一次讀取失敗，對應的事實維持「算不出」，不當成 0。
+- **策略名稱改讀摘要**：`ListTrades`、`detailOf`、`RecordTrade` 改用 `ITradingStrategyRepository.FindSummariesByOwnerAndIDs`，不再預載條件樹；頁面上沒有關聯策略時不查詢。
+- **子紀錄批次寫入**：`writeChildren` 以一次 upsert（既有成交）＋一次新增（新成交）＋一次新增（新附註）取代逐筆寫入，既有成交 ID 不變。
+- **索引**：三個 `(owner_id, is_deleted, …)` 複合索引取代 `OwnerID`、`ClosedAt`、`IsDeleted` 三個單欄索引（舊索引列入 `retiredIndexes`）。

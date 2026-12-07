@@ -124,3 +124,9 @@ flowchart TD
   - 部分索引條件仍是 migrator 內既有的原生 DDL 例外（PostgreSQL 部分索引 GORM tag 無法表達），沿用既有寫法並只多一個固定條件，不引入參數拼接。
   - 舊索引在 `dropRetiredIndexes` 與 `createPartialIndexes` 之間有極短的無索引空窗，只發生在啟動遷移時，服務尚未接請求，可接受。
 - **Open decisions (for implementation):** 無。
+
+---
+
+## 9. 2026-12 索引修訂
+
+見 `2026-12-07-trade-journal-query-index-optimization/ARCH.md`：兩張交易表各以三個 `(owner_id, is_deleted, …)` 複合索引（依進場時間、依平倉時間、依關聯策略）取代 `owner_id`、`closed_at`、`is_deleted` 三個單欄索引，舊索引列入 `retiredIndexes`。每一個讀取都從 `notDeleted` 出發，所以 `is_deleted` 放在第二欄。「一筆持倉中」的兩個部分唯一索引不變。

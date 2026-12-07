@@ -21,6 +21,11 @@ var contractTradeRecordColumns = []string{
 	"reviewed_at", "opened_at", "closed_at", "updated_at",
 }
 
+// contractTradeFillColumns are every fill column but the key, so rewriting a surviving fill in place keeps nothing stale.
+var contractTradeFillColumns = []string{
+	"contract_trade_record_id", "kind", "filled_at", "price", "quantity", "liquidity", "fee", "fee_rate_missing",
+}
+
 var closedContractTradeStatuses = []any{string(vo.ContractTradeStatusClosed), string(vo.ContractTradeStatusReviewed)}
 
 type ContractTradeRecordRepository struct {
@@ -105,23 +110,50 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) Save(
 	return contractTradeRecordRepository.FindOne(executionContext, record.ID)
 }
 
-// writeChildren saves new fills and notes, rewrites surviving fills in place, and replaces the tag links.
+// writeChildren upserts surviving fills in one statement, inserts new fills and new notes in one statement each, and replaces the tag links.
 func (contractTradeRecordRepository *ContractTradeRecordRepository) writeChildren(
 	transaction *gorm.DB, recordID uint, record entities.ContractTradeRecord,
 ) error {
+	survivingFills := []entities.ContractTradeFill{}
+	newFills := []entities.ContractTradeFill{}
 	for _, fill := range record.Fills {
 		fill.ContractTradeRecordID = recordID
-		if writeError := transaction.Save(&fill).Error; writeError != nil {
-			return writeError
+		if fill.ID == 0 {
+			newFills = append(newFills, fill)
+			continue
+		}
+		survivingFills = append(survivingFills, fill)
+	}
+
+	if len(survivingFills) > 0 {
+		upserted := transaction.Omit(clause.Associations).
+			Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "id"}},
+				DoUpdates: clause.AssignmentColumns(contractTradeFillColumns),
+			}).
+			Create(&survivingFills)
+		if upserted.Error != nil {
+			return upserted.Error
 		}
 	}
 
+	if len(newFills) > 0 {
+		if createError := transaction.Omit(clause.Associations).Create(&newFills).Error; createError != nil {
+			return createError
+		}
+	}
+
+	newNotes := []entities.ContractTradeNote{}
 	for _, note := range record.Notes {
 		if note.ID != 0 {
 			continue
 		}
 		note.ContractTradeRecordID = recordID
-		if createError := transaction.Create(&note).Error; createError != nil {
+		newNotes = append(newNotes, note)
+	}
+
+	if len(newNotes) > 0 {
+		if createError := transaction.Omit(clause.Associations).Create(&newNotes).Error; createError != nil {
 			return createError
 		}
 	}
@@ -154,7 +186,9 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) FindOne(
 ) (entities.ContractTradeRecord, error) {
 	record := entities.ContractTradeRecord{}
 
-	result := contractTradeRecordRepository.withChildren(executionContext).
+	result := contractTradeRecordRepository.preloadTags(contractTradeRecordRepository.preloadFills(
+		contractTradeRecordRepository.notDeleted(executionContext))).
+		Preload("Notes", func(notes *gorm.DB) *gorm.DB { return notes.Order("created_at ASC").Order("id ASC") }).
 		Where(clause.Eq{Column: "id", Value: id}).
 		First(&record)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -188,7 +222,8 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) FindPageByOw
 	}
 
 	records := []entities.ContractTradeRecord{}
-	result := contractTradeRecordRepository.preloadChildren(matching.Session(&gorm.Session{})).
+	// The list leaves notes out; only the detail shows them.
+	result := contractTradeRecordRepository.preloadTags(contractTradeRecordRepository.preloadFills(matching.Session(&gorm.Session{}))).
 		Order("opened_at DESC").Order("id DESC").
 		Limit(filter.Limit).
 		Find(&records)
@@ -202,7 +237,11 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) FindPageByOw
 func (contractTradeRecordRepository *ContractTradeRecordRepository) FindClosedByOwner(
 	executionContext context.Context, ownerID uint, closedSince *time.Time,
 ) ([]entities.ContractTradeRecord, error) {
-	query := contractTradeRecordRepository.withChildren(executionContext).
+	// Statistics read only the mistake tags, never notes or setup tags.
+	query := contractTradeRecordRepository.preloadFills(contractTradeRecordRepository.notDeleted(executionContext)).
+		Preload("Tags", func(tags *gorm.DB) *gorm.DB {
+			return tags.Where(clause.Eq{Column: "kind", Value: string(vo.TradeTagKindMistake)}).Order("name ASC")
+		}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.IN{Column: clause.Column{Name: "status"}, Values: closedContractTradeStatuses})
 	if closedSince != nil {
@@ -222,7 +261,7 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) FindClosedBy
 ) ([]entities.ContractTradeRecord, error) {
 	records := []entities.ContractTradeRecord{}
 
-	result := contractTradeRecordRepository.withChildren(executionContext).
+	result := contractTradeRecordRepository.preloadFills(contractTradeRecordRepository.notDeleted(executionContext)).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "trading_strategy_id", Value: tradingStrategyID}).
 		Where(clause.IN{Column: clause.Column{Name: "status"}, Values: closedContractTradeStatuses}).
@@ -240,7 +279,7 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) FindOpenByOw
 ) (entities.ContractTradeRecord, bool, error) {
 	records := []entities.ContractTradeRecord{}
 
-	result := contractTradeRecordRepository.withChildren(executionContext).
+	result := contractTradeRecordRepository.preloadFills(contractTradeRecordRepository.notDeleted(executionContext)).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Eq{Column: "direction", Value: direction}).
@@ -310,16 +349,10 @@ func (contractTradeRecordRepository *ContractTradeRecordRepository) notDeleted(
 		Where(clause.Eq{Column: "is_deleted", Value: false})
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) withChildren(
-	executionContext context.Context,
-) *gorm.DB {
-	return contractTradeRecordRepository.preloadChildren(
-		contractTradeRecordRepository.notDeleted(executionContext))
+func (contractTradeRecordRepository *ContractTradeRecordRepository) preloadFills(query *gorm.DB) *gorm.DB {
+	return query.Preload("Fills", func(fills *gorm.DB) *gorm.DB { return fills.Order("filled_at ASC").Order("id ASC") })
 }
 
-func (contractTradeRecordRepository *ContractTradeRecordRepository) preloadChildren(query *gorm.DB) *gorm.DB {
-	return query.
-		Preload("Fills", func(fills *gorm.DB) *gorm.DB { return fills.Order("filled_at ASC").Order("id ASC") }).
-		Preload("Notes", func(notes *gorm.DB) *gorm.DB { return notes.Order("created_at ASC").Order("id ASC") }).
-		Preload("Tags", func(tags *gorm.DB) *gorm.DB { return tags.Order("kind ASC").Order("name ASC") })
+func (contractTradeRecordRepository *ContractTradeRecordRepository) preloadTags(query *gorm.DB) *gorm.DB {
+	return query.Preload("Tags", func(tags *gorm.DB) *gorm.DB { return tags.Order("kind ASC").Order("name ASC") })
 }

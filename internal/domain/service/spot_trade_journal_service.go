@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -68,15 +68,16 @@ func (journalService *SpotTradeJournalService) RecordTrade(
 	}
 
 	if writeDto.TradingStrategyID != nil {
-		tradingStrategy, strategyFindError := journalService.tradingStrategyRepository.FindOne(
-			executionContext, *writeDto.TradingStrategyID)
+		// Reading only the viewer's strategies answers not found for a missing or foreign one in the same call.
+		tradingStrategies, strategyFindError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
+			executionContext, viewerID, []uint{*writeDto.TradingStrategyID})
 		if strategyFindError != nil {
 			return dto.SpotTradeRecordDto{}, strategyFindError
 		}
-		if tradingStrategy.OwnerID != viewerID {
+		if len(tradingStrategies) == 0 {
 			return dto.SpotTradeRecordDto{}, domains.TradingStrategyNotFound(*writeDto.TradingStrategyID)
 		}
-		marketDataKind, _ := domains.NewMarketDataKindDomain(tradingStrategy.MarketDataKind)
+		marketDataKind, _ := domains.NewMarketDataKindDomain(tradingStrategies[0].MarketDataKind)
 		if marketDataKind.IsContract() {
 			return dto.SpotTradeRecordDto{}, fmt.Errorf("%w: 只能指名 K 線（現貨）交易策略", domains.ErrSpotTradeValidation)
 		}
@@ -93,6 +94,17 @@ func (journalService *SpotTradeJournalService) RecordTrade(
 		journalService.fillOf(writeDto.FirstBuyFill, now), setupTags, now)
 	if validationError != nil {
 		return dto.SpotTradeRecordDto{}, validationError
+	}
+
+	// The further fills are checked in memory before anything is stored, so a rejected one leaves no trade behind.
+	if len(writeDto.AdditionalFills) > 0 {
+		additionalFills := make([]entities.SpotTradeFill, 0, len(writeDto.AdditionalFills))
+		for _, fillDto := range writeDto.AdditionalFills {
+			additionalFills = append(additionalFills, journalService.fillOf(fillDto, now))
+		}
+		if fillsError := recordDomain.AddFills(additionalFills, now); fillsError != nil {
+			return dto.SpotTradeRecordDto{}, fillsError
+		}
 	}
 
 	if linkRound != nil && journalService.belongsToSpotJournal(*linkRound) {
@@ -123,6 +135,21 @@ func (journalService *SpotTradeJournalService) AddFill(
 	return journalService.changeTrade(executionContext, viewerID, id,
 		func(recordDomain *domains.SpotTradeRecordDomain, now time.Time) error {
 			return recordDomain.AddFill(journalService.fillOf(fillDto, now), now)
+		})
+}
+
+// AddFills stores every fill in one save or none of them.
+func (journalService *SpotTradeJournalService) AddFills(
+	executionContext context.Context, viewerID uint, id uint, fillDtos []dto.SpotTradeFillWriteDto,
+) (dto.SpotTradeRecordDto, error) {
+	return journalService.changeTrade(executionContext, viewerID, id,
+		func(recordDomain *domains.SpotTradeRecordDomain, now time.Time) error {
+			fills := make([]entities.SpotTradeFill, 0, len(fillDtos))
+			for _, fillDto := range fillDtos {
+				fills = append(fills, journalService.fillOf(fillDto, now))
+			}
+
+			return recordDomain.AddFills(fills, now)
 		})
 }
 
@@ -255,10 +282,20 @@ func (journalService *SpotTradeJournalService) ListTrades(
 		return dto.SpotTradeRecordPageDto{}, findError
 	}
 
-	tradingStrategies, strategiesFindError := journalService.tradingStrategyRepository.FindAllByOwner(
-		executionContext, viewerID)
-	// Unreadable names mark nothing deleted, so no trade is wrongly shown as orphaned.
-	tradingStrategyNames := domains.NewTradingStrategyNamesDomain(tradingStrategies, strategiesFindError == nil)
+	followedStrategyIDs := []uint{}
+	for _, record := range records {
+		if record.TradingStrategyID != nil && !slices.Contains(followedStrategyIDs, *record.TradingStrategyID) {
+			followedStrategyIDs = append(followedStrategyIDs, *record.TradingStrategyID)
+		}
+	}
+
+	// A page following no strategy has no names to read; unreadable names mark nothing deleted, so no trade is wrongly shown as orphaned.
+	tradingStrategyNames := domains.NewTradingStrategyNamesDomain(nil, true)
+	if len(followedStrategyIDs) > 0 {
+		tradingStrategies, strategiesFindError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
+			executionContext, viewerID, followedStrategyIDs)
+		tradingStrategyNames = domains.NewTradingStrategyNamesDomain(tradingStrategies, strategiesFindError == nil)
+	}
 
 	return dto.SpotTradeRecordPageDto{
 		Trades:     journalService.summariesOf(executionContext, records, tradingStrategyNames),
@@ -424,14 +461,10 @@ func (journalService *SpotTradeJournalService) detailOf(
 	recordDto.Outcome = domains.NewSpotTradeOutcomeDomain(recordDomain, facts).Outcome()
 
 	if record.TradingStrategyID != nil {
-		tradingStrategy, findError := journalService.tradingStrategyRepository.FindOne(
-			executionContext, *record.TradingStrategyID)
-		followedStrategies := []entities.TradingStrategy{}
-		if findError == nil {
-			followedStrategies = append(followedStrategies, tradingStrategy)
-		}
+		followedStrategies, findError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
+			executionContext, record.OwnerID, []uint{*record.TradingStrategyID})
 		recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = domains.NewTradingStrategyNamesDomain(
-			followedStrategies, findError == nil || errors.Is(findError, domains.ErrTradingStrategyNotFound),
+			followedStrategies, findError == nil,
 		).Describe(record.TradingStrategyID)
 	}
 
@@ -473,23 +506,29 @@ func (journalService *SpotTradeJournalService) withLedgerFigures(
 	return recordDto
 }
 
-// latestPricesOf reads each held symbol's latest price once for all its trades, rather than once per trade.
+// latestPricesOf reads every held symbol's latest price in one call; a failed read leaves each held symbol without one, never at zero.
 func (journalService *SpotTradeJournalService) latestPricesOf(
 	executionContext context.Context, records []entities.SpotTradeRecord,
 ) map[string]vo.SpotTradeMarketFactsVo {
 	factsBySymbol := map[string]vo.SpotTradeMarketFactsVo{}
+	heldSymbols := []string{}
 	for _, record := range records {
-		if _, isRead := factsBySymbol[record.Symbol]; isRead || record.Status != string(vo.SpotTradeStatusOpen) {
+		if _, isHeld := factsBySymbol[record.Symbol]; isHeld || record.Status != string(vo.SpotTradeStatusOpen) {
 			continue
 		}
+		factsBySymbol[record.Symbol] = vo.SpotTradeMarketFactsVo{}
+		heldSymbols = append(heldSymbols, record.Symbol)
+	}
+	if len(heldSymbols) == 0 {
+		return factsBySymbol
+	}
 
-		facts := vo.SpotTradeMarketFactsVo{}
-		latestCandles, latestError := journalService.kCandleRepository.FindLatest(executionContext, record.Symbol, 1)
-		if latestError == nil && len(latestCandles) > 0 {
-			facts.LatestPrice = latestCandles[0].Close
-			facts.HasLatestPrice = true
-		}
-		factsBySymbol[record.Symbol] = facts
+	latestCandles, latestError := journalService.kCandleRepository.FindLatestBySymbols(executionContext, heldSymbols)
+	if latestError != nil {
+		return factsBySymbol
+	}
+	for _, latestCandle := range latestCandles {
+		factsBySymbol[latestCandle.Symbol] = vo.SpotTradeMarketFactsVo{LatestPrice: latestCandle.Close, HasLatestPrice: true}
 	}
 
 	return factsBySymbol

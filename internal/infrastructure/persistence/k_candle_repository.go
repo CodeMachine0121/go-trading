@@ -2,8 +2,10 @@ package persistence
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -290,4 +292,37 @@ func (kCandleRepository *KCandleRepository) FindPriceExtremesInRange(
 		LowestPrice:  extremes.LowestPrice.Decimal,
 		Has:          true,
 	}, nil
+}
+
+func (kCandleRepository *KCandleRepository) FindLatestBySymbols(
+	executionContext context.Context, symbols []string,
+) ([]entities.KCandle, error) {
+	requestedSymbols := slices.Clone(symbols)
+	slices.Sort(requestedSymbols)
+	requestedSymbols = slices.Compact(requestedSymbols)
+
+	latestKCandles := []entities.KCandle{}
+	if len(requestedSymbols) == 0 {
+		return latestKCandles, nil
+	}
+
+	// GORM expands a Go slice into a parenthesised list, which cannot become one array parameter, so the symbols travel as one JSON array.
+	encodedSymbols, encodeError := json.Marshal(requestedSymbols)
+	if encodeError != nil {
+		return nil, fmt.Errorf("encode symbols: %w", encodeError)
+	}
+
+	// Raw SQL because GORM cannot express a lateral join: DISTINCT ON or GROUP BY would read every candle of each symbol,
+	// as PostgreSQL has no index skip-scan, while one backward probe of the symbol/open-time index per symbol reads one row each.
+	result := kCandleRepository.database.WithContext(executionContext).
+		Raw("SELECT latest.* FROM jsonb_array_elements_text(?::jsonb) AS requested(symbol) "+
+			"CROSS JOIN LATERAL (SELECT * FROM ? WHERE symbol = requested.symbol ORDER BY open_time DESC LIMIT 1) AS latest "+
+			"ORDER BY latest.symbol ASC",
+			string(encodedSymbols), clause.Table{Name: entities.KCandle{}.TableName()}).
+		Scan(&latestKCandles)
+	if result.Error != nil {
+		return nil, fmt.Errorf("find latest K candles of several symbols: %w", result.Error)
+	}
+
+	return latestKCandles, nil
 }

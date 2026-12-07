@@ -47,7 +47,7 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(entities.TradingSymbol{Market: "taiwanStock"}, true, nil).AnyTimes()
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
-	kCandleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+	kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(vo.PriceExtremesVo{}, nil).AnyTimes()
 	fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
@@ -77,6 +77,7 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 	engine.GET("/spot-trade-records/:id", requiresSignIn, recordController.GetTrade)
 	engine.DELETE("/spot-trade-records/:id", requiresSignIn, recordController.DeleteTrade)
 	engine.POST("/spot-trade-records/:id/fills", requiresSignIn, recordController.AddFill)
+	engine.POST("/spot-trade-records/:id/fills/batch", requiresSignIn, recordController.AddFills)
 	engine.PUT("/spot-trade-records/:id/fills/:fillId", requiresSignIn, recordController.AmendFill)
 	engine.DELETE("/spot-trade-records/:id/fills/:fillId", requiresSignIn, recordController.RemoveFill)
 	engine.PUT("/spot-trade-records/:id/plan", requiresSignIn, recordController.AmendPlan)
@@ -182,7 +183,6 @@ func TestSpotTradeRouterReads(t *testing.T) {
 		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), signedInViewerID, vo.TradeListFilterVo{
 			Status: "closed", Symbol: "2330", Market: "taiwanStock", Limit: 20,
 		}).Return([]entities.SpotTradeRecord{}, int64(0), nil)
-		fixture.tradingStrategyRepository.EXPECT().FindAllByOwner(gomock.Any(), signedInViewerID).Return(nil, nil)
 
 		response := fixture.send(http.MethodGet, "/spot-trade-records?status=closed&symbol=2330&market=taiwanStock&limit=many", ``)
 
@@ -342,5 +342,50 @@ func TestSpotTradeRouterChanges(t *testing.T) {
 		assert.Contains(t, locked.Body.String(), "平倉後計畫已鎖定")
 		assert.Equal(t, http.StatusNoContent, deleted.Code)
 		assert.Equal(t, http.StatusBadGateway, failed.Code)
+	})
+}
+
+func TestSpotTradeRouterTakesSeveralFillsAtOnce(t *testing.T) {
+	t.Run("a batch answers the trade as it now stands, and a bad batch, body or trade is refused", func(t *testing.T) {
+		fixture := newSpotTradeRouterUnderTest(t)
+		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldSpotTradeOf(signedInViewerID), nil).AnyTimes()
+		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(99)).Return(aHeldSpotTradeOf(signedInViewerID+1), nil)
+		fixture.spotTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(echoingSpotSave).Times(1)
+
+		cases := []struct {
+			name         string
+			path         string
+			body         string
+			expectedCode int
+		}{
+			{"two fills", "/spot-trade-records/5/fills/batch", `{"fills":[{"kind":"buy","price":"1060","quantity":"100"},{"kind":"sell","price":"1100","quantity":"1200"}]}`, http.StatusOK},
+			{"no fills", "/spot-trade-records/5/fills/batch", `{"fills":[]}`, http.StatusBadRequest},
+			{"not json", "/spot-trade-records/5/fills/batch", `{`, http.StatusBadRequest},
+			{"an unreadable identifier", "/spot-trade-records/x/fills/batch", `{"fills":[{"kind":"buy","price":"1060","quantity":"100"}]}`, http.StatusBadRequest},
+			{"somebody else's trade", "/spot-trade-records/99/fills/batch", `{"fills":[{"kind":"buy","price":"1060","quantity":"100"}]}`, http.StatusNotFound},
+		}
+
+		for _, testCase := range cases {
+			response := fixture.send(http.MethodPost, testCase.path, testCase.body)
+
+			assert.Equal(t, testCase.expectedCode, response.Code, testCase.name)
+		}
+	})
+
+	t.Run("a new trade may carry further fills, stored with it", func(t *testing.T) {
+		fixture := newSpotTradeRouterUnderTest(t)
+		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), gomock.Any(), gomock.Any()).
+			Return(entities.SpotTradeRecord{}, false, nil)
+		fixture.spotTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).
+			DoAndReturn(func(_ context.Context, record entities.SpotTradeRecord) (entities.SpotTradeRecord, error) {
+				record.ID = 31
+				return record, nil
+			})
+
+		response := fixture.send(http.MethodPost, "/spot-trade-records", `{"symbol":"2330","firstBuyFill":{"price":"1050","quantity":"1000"},"additionalFills":[{"kind":"buy","price":"1060","quantity":"100"}]}`)
+
+		require.Equal(t, http.StatusCreated, response.Code)
+		assert.Contains(t, response.Body.String(), `"holding":"1100"`)
 	})
 }

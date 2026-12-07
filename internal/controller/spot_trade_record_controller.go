@@ -132,6 +132,23 @@ func (recordController *SpotTradeRecordController) AddFill(ginContext *gin.Conte
 	recordController.respondWithTrade(ginContext, recordDto, err)
 }
 
+func (recordController *SpotTradeRecordController) AddFills(ginContext *gin.Context) {
+	id, idIsReadable := recordController.readID(ginContext, "id")
+	if !idIsReadable {
+		return
+	}
+
+	var batchRequest models.SpotTradeFillBatchRequest
+	if bindError := ginContext.ShouldBindJSON(&batchRequest); bindError != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		return
+	}
+
+	recordDto, err := recordController.spotTradeJournalApplication.AddFills(
+		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id, batchRequest.ToWriteDtos())
+	recordController.respondWithTrade(ginContext, recordDto, err)
+}
+
 func (recordController *SpotTradeRecordController) AmendFill(ginContext *gin.Context) {
 	id, idIsReadable := recordController.readID(ginContext, "id")
 	if !idIsReadable {

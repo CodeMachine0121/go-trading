@@ -465,3 +465,80 @@ func TestContractTradeRecordDomainKeepsOnlyAMatchingSource(t *testing.T) {
 		})
 	}
 }
+
+func TestContractTradeRecordDomainAddsSeveralFillsTogether(t *testing.T) {
+	manyFills := func(count int) []entities.ContractTradeFill {
+		fills := make([]entities.ContractTradeFill, 0, count)
+		for index := range count {
+			fills = append(fills, entryFill(0, tradeOpenedAt.Add(time.Duration(index+1)*time.Minute), "97905", "0.001"))
+		}
+		return fills
+	}
+	testCases := []struct {
+		name           string
+		fills          []entities.ContractTradeFill
+		expectedError  error
+		expectedFills  int
+		expectedStatus vo.ContractTradeStatusVo
+	}{
+		{
+			name:          "no fills are refused",
+			fills:         []entities.ContractTradeFill{},
+			expectedError: domains.ErrContractTradeValidation,
+			expectedFills: 1, expectedStatus: vo.ContractTradeStatusOpen,
+		},
+		{
+			name:          "more than a hundred fills are refused",
+			fills:         manyFills(101),
+			expectedError: domains.ErrContractTradeValidation,
+			expectedFills: 1, expectedStatus: vo.ContractTradeStatusOpen,
+		},
+		{
+			name: "an entry then an exit to zero closes the trade",
+			fills: []entities.ContractTradeFill{
+				entryFill(0, tradeOpenedAt.Add(time.Minute), "98000", "0.010"),
+				exitFill(0, tradeOpenedAt.Add(time.Hour), "99000", "0.040"),
+			},
+			expectedFills: 3, expectedStatus: vo.ContractTradeStatusClosed,
+		},
+		{
+			name: "an exit beyond the position refuses the whole batch and changes nothing",
+			fills: []entities.ContractTradeFill{
+				entryFill(0, tradeOpenedAt.Add(time.Minute), "98000", "0.010"),
+				exitFill(0, tradeOpenedAt.Add(time.Hour), "99000", "0.050"),
+			},
+			expectedError: domains.ErrContractTradeValidation,
+			expectedFills: 1, expectedStatus: vo.ContractTradeStatusOpen,
+		},
+		{
+			name:          "a hundred fills are accepted",
+			fills:         manyFills(100),
+			expectedFills: 101, expectedStatus: vo.ContractTradeStatusOpen,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			recordDomain := openingTrade(t, "long", "97905")
+
+			err := recordDomain.AddFills(testCase.fills, ledgerNow)
+
+			if testCase.expectedError != nil {
+				require.ErrorIs(t, err, testCase.expectedError)
+			} else {
+				require.NoError(t, err)
+			}
+			entity := recordDomain.ToEntity()
+			assert.Len(t, entity.Fills, testCase.expectedFills)
+			assert.Equal(t, string(testCase.expectedStatus), entity.Status)
+		})
+	}
+
+	t.Run("a closed trade takes no more fills", func(t *testing.T) {
+		recordDomain := closedTrade(t)
+
+		err := recordDomain.AddFills([]entities.ContractTradeFill{entryFill(0, tradeOpenedAt.Add(2*time.Hour), "98000", "0.010")}, ledgerNow)
+
+		require.ErrorIs(t, err, domains.ErrContractTradeLocked)
+	})
+}

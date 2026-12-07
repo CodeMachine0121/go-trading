@@ -133,6 +133,21 @@ func (mr *MockIKCandleContractRepositoryMockRecorder) FindLatestBefore(execution
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindLatestBefore", reflect.TypeOf((*MockIKCandleContractRepository)(nil).FindLatestBefore), executionContext, symbol, cutoffTime, limit)
 }
 
+// FindLatestBySymbols mocks base method.
+func (m *MockIKCandleContractRepository) FindLatestBySymbols(executionContext context.Context, symbols []string) ([]entities.KCandleContract, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindLatestBySymbols", executionContext, symbols)
+	ret0, _ := ret[0].([]entities.KCandleContract)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindLatestBySymbols indicates an expected call of FindLatestBySymbols.
+func (mr *MockIKCandleContractRepositoryMockRecorder) FindLatestBySymbols(executionContext, symbols any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindLatestBySymbols", reflect.TypeOf((*MockIKCandleContractRepository)(nil).FindLatestBySymbols), executionContext, symbols)
+}
+
 // FindOne mocks base method.
 func (m *MockIKCandleContractRepository) FindOne(executionContext context.Context, symbol string, openTime time.Time) (entities.KCandleContract, error) {
 	m.ctrl.T.Helper()

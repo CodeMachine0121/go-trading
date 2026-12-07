@@ -109,6 +109,23 @@ func (recordDomain *SpotTradeRecordDomain) AddFill(fill entities.SpotTradeFill, 
 	return recordDomain.settle(append(slices.Clone(recordDomain.record.Fills), fill), now)
 }
 
+// AddFills adds every fill in order or none of them: the first rejection leaves the trade exactly as it was.
+func (recordDomain *SpotTradeRecordDomain) AddFills(fills []entities.SpotTradeFill, now time.Time) error {
+	if len(fills) == 0 || len(fills) > maximumFillsPerSubmission {
+		return fmt.Errorf("%w: 一次要加 1 到 %d 筆買賣", ErrSpotTradeValidation, maximumFillsPerSubmission)
+	}
+
+	pending := *recordDomain
+	for _, fill := range fills {
+		if addError := pending.AddFill(fill, now); addError != nil {
+			return addError
+		}
+	}
+	*recordDomain = pending
+
+	return nil
+}
+
 func (recordDomain *SpotTradeRecordDomain) AmendFill(fillID uint, fill entities.SpotTradeFill, now time.Time) error {
 	if !recordDomain.IsOpen() {
 		return fmt.Errorf("%w: 平倉後買賣已鎖定，可以加附註或刪除整筆重記", ErrSpotTradeLocked)

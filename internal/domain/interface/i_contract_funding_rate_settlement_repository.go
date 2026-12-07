@@ -2,6 +2,7 @@ package _interface
 
 import (
 	"context"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -25,5 +26,9 @@ type IContractFundingRateSettlementRepository interface {
 	// FindInRange includes both ends, earliest first, at most limit.
 	FindInRange(
 		executionContext context.Context, query domains.KCandleQueryDomain, limit int,
+	) ([]entities.ContractFundingRateSettlement, error)
+	// FindInSymbolWindows returns every settlement inside each symbol's own window, both ends included, ordered by symbol then time, with no cap.
+	FindInSymbolWindows(
+		executionContext context.Context, windows []vo.SymbolTimeWindowVo,
 	) ([]entities.ContractFundingRateSettlement, error)
 }

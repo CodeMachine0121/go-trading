@@ -1,12 +1,14 @@
 package persistence_test
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
@@ -187,4 +189,89 @@ func TestContractFundingRateSettlementRepositoryFindLatestBeforeReportsAStorageF
 	_, _, findError := settlementRepository.FindLatestBefore(t.Context(), "BTCUSDT", at(9, 0))
 
 	assert.Error(t, findError)
+}
+
+func TestContractFundingRateSettlementRepositoryReadsEachSymbolWithinItsOwnWindow(t *testing.T) {
+	firstSettlement := time.Date(2026, 9, 20, 0, 0, 0, 0, time.UTC)
+	settlementAt := func(eightHours int) time.Time {
+		return firstSettlement.Add(time.Duration(eightHours) * 8 * time.Hour)
+	}
+	testCases := []struct {
+		name     string
+		windows  []vo.SymbolTimeWindowVo
+		expected []string
+	}{
+		{
+			name: "each symbol keeps to its own window, both ends included",
+			windows: []vo.SymbolTimeWindowVo{
+				{Symbol: "BTCUSDT", StartTime: settlementAt(0), EndTime: settlementAt(2)},
+				{Symbol: "ETHUSDT", StartTime: settlementAt(3), EndTime: settlementAt(5)},
+			},
+			expected: []string{
+				"BTCUSDT@0", "BTCUSDT@1", "BTCUSDT@2",
+				"ETHUSDT@3", "ETHUSDT@4", "ETHUSDT@5",
+			},
+		},
+		{
+			name:     "no windows read nothing",
+			windows:  []vo.SymbolTimeWindowVo{},
+			expected: []string{},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			database := newTestDatabase(t)
+			repository := persistence.NewContractFundingRateSettlementRepository(database)
+			settlements := []entities.ContractFundingRateSettlement{}
+			for eightHours := range 6 {
+				settlements = append(settlements,
+					settlementOf("BTCUSDT", settlementAt(eightHours), "0.0001"),
+					settlementOf("ETHUSDT", settlementAt(eightHours), "0.0002"))
+			}
+			_, saveError := repository.SaveAllIfAbsent(t.Context(), settlements)
+			require.NoError(t, saveError)
+
+			found, findError := repository.FindInSymbolWindows(t.Context(), testCase.windows)
+
+			require.NoError(t, findError)
+			labels := []string{}
+			for _, settlement := range found {
+				eightHours := int(settlement.SettlementTime.Sub(firstSettlement) / (8 * time.Hour))
+				labels = append(labels, fmt.Sprintf("%s@%d", settlement.Symbol, eightHours))
+			}
+			assert.Equal(t, testCase.expected, labels)
+		})
+	}
+}
+
+func TestContractFundingRateSettlementRepositoryReadsMoreWindowsThanOneQueryCarries(t *testing.T) {
+	database := newTestDatabase(t)
+	repository := persistence.NewContractFundingRateSettlementRepository(database)
+	settlementTime := time.Date(2026, 9, 20, 0, 0, 0, 0, time.UTC)
+	settlements := []entities.ContractFundingRateSettlement{}
+	windows := []vo.SymbolTimeWindowVo{}
+	for index := range 60 {
+		symbol := fmt.Sprintf("COIN%02dUSDT", index)
+		settlements = append(settlements, settlementOf(symbol, settlementTime, "0.0001"))
+		windows = append(windows, vo.SymbolTimeWindowVo{Symbol: symbol, StartTime: settlementTime, EndTime: settlementTime})
+	}
+	_, saveError := repository.SaveAllIfAbsent(t.Context(), settlements)
+	require.NoError(t, saveError)
+
+	found, findError := repository.FindInSymbolWindows(t.Context(), windows)
+
+	require.NoError(t, findError)
+	assert.Len(t, found, 60)
+}
+
+func TestContractFundingRateSettlementRepositoryFindInSymbolWindowsReportsAStorageFailure(t *testing.T) {
+	repository := persistence.NewContractFundingRateSettlementRepository(closedDatabase(t))
+	settlementTime := time.Date(2026, 9, 20, 0, 0, 0, 0, time.UTC)
+
+	_, findError := repository.FindInSymbolWindows(t.Context(), []vo.SymbolTimeWindowVo{
+		{Symbol: "BTCUSDT", StartTime: settlementTime, EndTime: settlementTime},
+	})
+
+	require.Error(t, findError)
 }

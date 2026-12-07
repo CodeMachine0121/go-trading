@@ -100,6 +100,21 @@ func (mr *MockITradingStrategyRepositoryMockRecorder) FindOne(executionContext, 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindOne", reflect.TypeOf((*MockITradingStrategyRepository)(nil).FindOne), executionContext, id)
 }
 
+// FindSummariesByOwnerAndIDs mocks base method.
+func (m *MockITradingStrategyRepository) FindSummariesByOwnerAndIDs(executionContext context.Context, ownerID uint, ids []uint) ([]entities.TradingStrategy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindSummariesByOwnerAndIDs", executionContext, ownerID, ids)
+	ret0, _ := ret[0].([]entities.TradingStrategy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindSummariesByOwnerAndIDs indicates an expected call of FindSummariesByOwnerAndIDs.
+func (mr *MockITradingStrategyRepositoryMockRecorder) FindSummariesByOwnerAndIDs(executionContext, ownerID, ids any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindSummariesByOwnerAndIDs", reflect.TypeOf((*MockITradingStrategyRepository)(nil).FindSummariesByOwnerAndIDs), executionContext, ownerID, ids)
+}
+
 // Save mocks base method.
 func (m *MockITradingStrategyRepository) Save(executionContext context.Context, tradingStrategy entities.TradingStrategy) (entities.TradingStrategy, error) {
 	m.ctrl.T.Helper()

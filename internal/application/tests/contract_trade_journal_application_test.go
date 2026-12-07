@@ -68,14 +68,26 @@ func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJour
 func (fixture contractTradeJournalApplicationUnderTest) quietMarket() {
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(entities.ContractTradingSymbol{}, true, nil).AnyTimes()
-	fixture.contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
+		DoAndReturn(registeredContracts).AnyTimes()
+	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
 		Return([]entities.ContractFundingRateSettlement{}, nil).AnyTimes()
-	fixture.kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).
+	fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).
 		Return([]entities.KCandleContract{}, nil).AnyTimes()
 	fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(vo.PriceExtremesVo{}, nil).AnyTimes()
 	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return([]entities.ContractMaintenanceMarginTier{}, nil).AnyTimes()
+}
+
+// registeredContracts answers every asked contract as registered, without a specification.
+func registeredContracts(_ context.Context, symbols []string) ([]entities.ContractTradingSymbol, error) {
+	contractTradingSymbols := []entities.ContractTradingSymbol{}
+	for _, symbol := range symbols {
+		contractTradingSymbols = append(contractTradingSymbols, entities.ContractTradingSymbol{Symbol: symbol})
+	}
+
+	return contractTradingSymbols, nil
 }
 
 func (fixture contractTradeJournalApplicationUnderTest) withoutFeeRates() {
@@ -194,7 +206,8 @@ func TestContractTradeJournalApplicationRecordTrade(t *testing.T) {
 		fixture.quietMarket()
 		fixture.withoutFeeRates()
 		strategy := entities.TradingStrategy{ID: 12, OwnerID: journalOwnerID, Name: "BTC 趨勢跟隨", MarketDataKind: "contractKCandle"}
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(12)).Return(strategy, nil).Times(2)
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12}).
+			Return([]entities.TradingStrategy{strategy}, nil).Times(2)
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return([]entities.TradeTag{}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(entities.ContractTradeRecord{}, false, nil)
@@ -212,12 +225,13 @@ func TestContractTradeJournalApplicationRecordTrade(t *testing.T) {
 	t.Run("a spot strategy or somebody else's strategy cannot be linked", func(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		fixture.quietMarket()
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(13)).
-			Return(entities.TradingStrategy{ID: 13, OwnerID: journalOwnerID, MarketDataKind: "kCandle"}, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(14)).
-			Return(entities.TradingStrategy{ID: 14, OwnerID: 99, MarketDataKind: "contractKCandle"}, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(15)).
-			Return(entities.TradingStrategy{}, domains.TradingStrategyNotFound(15))
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{13}).
+			Return([]entities.TradingStrategy{{ID: 13, OwnerID: journalOwnerID, MarketDataKind: "kCandle"}}, nil)
+		// Somebody else's strategy and a missing one both read as absent among the person's own.
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{14}).
+			Return([]entities.TradingStrategy{}, nil)
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{15}).
+			Return([]entities.TradingStrategy{}, nil)
 		spotWrite, strangerWrite, missingWrite := aLongWrite(), aLongWrite(), aLongWrite()
 		spotWrite.TradingStrategyID = new(uint(13))
 		strangerWrite.TradingStrategyID = new(uint(14))
@@ -537,21 +551,26 @@ func TestContractTradeJournalApplicationGetTrade(t *testing.T) {
 		stored.PlannedStopLossPrice = percentage("96380")
 		stored.TradingStrategyID = new(uint(12))
 		specifiedAt := journalMoment
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(entities.ContractTradingSymbol{
-			Symbol: "BTCUSDT", TickSize: percentage("0.1"), MaintenanceMarginRate: percentage("0.005"), SpecificationUpdatedAt: &specifiedAt,
-		}, true, nil).AnyTimes()
+		// The contract read for the market facts also sets the trading rules, so it is read once.
+		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), []string{"BTCUSDT"}).Return(
+			[]entities.ContractTradingSymbol{{
+				Symbol: "BTCUSDT", TickSize: percentage("0.1"), MaintenanceMarginRate: percentage("0.005"), SpecificationUpdatedAt: &specifiedAt,
+			}}, nil).Times(1)
 		fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(nil, nil)
-		fixture.contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), 1000).Return(
+		fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []vo.SymbolTimeWindowVo{
+			{Symbol: "BTCUSDT", StartTime: journalEntryAt, EndTime: journalMoment},
+		}).Return(
 			[]entities.ContractFundingRateSettlement{{
 				Symbol: "BTCUSDT", SettlementTime: time.Date(2026, 9, 25, 16, 0, 0, 0, time.UTC),
 				FundingRate: decimal.RequireFromString("0.0001"), MarkPrice: percentage("100000"),
 			}}, nil)
-		fixture.kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-			Return([]entities.KCandleContract{{Close: decimal.RequireFromString("98500")}}, nil)
+		fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"BTCUSDT"}).
+			Return([]entities.KCandleContract{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil)
 		fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), "BTCUSDT", journalEntryAt, journalMoment).
 			Return(vo.PriceExtremesVo{HighestPrice: decimal.RequireFromString("100960"), LowestPrice: decimal.RequireFromString("97110"), Has: true}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(stored, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(12)).Return(entities.TradingStrategy{}, domains.TradingStrategyNotFound(12))
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12}).
+			Return([]entities.TradingStrategy{}, nil)
 
 		recordDto, err := fixture.application.GetTrade(context.Background(), journalOwnerID, 27)
 
@@ -566,10 +585,10 @@ func TestContractTradeJournalApplicationGetTrade(t *testing.T) {
 
 	t.Run("failed market reads only leave their own figures unavailable", func(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(entities.ContractTradingSymbol{}, false, errStorageDown).AnyTimes()
-		fixture.contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
-		fixture.kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).Return(nil, errStorageDown)
+		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
+		fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+		fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
+		fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
 		fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(vo.PriceExtremesVo{}, errStorageDown)
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(aStoredOpenTrade(), nil)
@@ -595,19 +614,16 @@ func TestContractTradeJournalApplicationGetTrade(t *testing.T) {
 		assert.Equal(t, "noTradingSpecification", recordDto.Outcome.LiquidationPrice.UnavailableReason)
 	})
 
-	t.Run("a long holding reads its settlements page by page", func(t *testing.T) {
+	t.Run("a long holding reads every settlement of its window in one call", func(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
-		fullPage := make([]entities.ContractFundingRateSettlement, 1000)
-		for index := range fullPage {
-			fullPage[index] = entities.ContractFundingRateSettlement{
-				SettlementTime: journalEntryAt.Add(time.Duration(index+1) * time.Minute), FundingRate: decimal.Zero,
+		settlements := make([]entities.ContractFundingRateSettlement, 1001)
+		for index := range settlements {
+			settlements[index] = entities.ContractFundingRateSettlement{
+				Symbol: "BTCUSDT", SettlementTime: journalEntryAt.Add(time.Duration(index+1) * time.Minute), FundingRate: decimal.Zero,
 			}
 		}
-		gomock.InOrder(
-			fixture.contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), 1000).Return(fullPage, nil),
-			fixture.contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), 1000).
-				Return([]entities.ContractFundingRateSettlement{{SettlementTime: journalMoment.Add(-time.Hour), FundingRate: decimal.Zero}}, nil),
-		)
+		fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
+			Return(settlements, nil).Times(1)
 		fixture.quietMarket()
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(aStoredOpenTrade(), nil)
 
@@ -631,7 +647,7 @@ func TestContractTradeJournalApplicationListTrades(t *testing.T) {
 		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, vo.TradeListFilterVo{
 			Status: "open", Symbol: "BTCUSDT", OpenedSince: &openedSince, Limit: 20,
 		}).Return([]entities.ContractTradeRecord{linked, orphaned}, int64(2), nil)
-		fixture.tradingStrategyRepository.EXPECT().FindAllByOwner(gomock.Any(), journalOwnerID).
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12, 13}).
 			Return([]entities.TradingStrategy{{ID: 12, Name: "BTC 趨勢跟隨"}}, nil)
 
 		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID,
@@ -652,7 +668,8 @@ func TestContractTradeJournalApplicationListTrades(t *testing.T) {
 		linked.TradingStrategyID = new(uint(12))
 		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, vo.TradeListFilterVo{Limit: 200}).
 			Return([]entities.ContractTradeRecord{linked}, int64(1), nil)
-		fixture.tradingStrategyRepository.EXPECT().FindAllByOwner(gomock.Any(), journalOwnerID).Return(nil, errStorageDown)
+		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12}).
+			Return(nil, errStorageDown)
 
 		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, dto.ContractTradeListQueryDto{Limit: 500})
 
@@ -690,14 +707,13 @@ func TestContractTradeJournalApplicationGivesEachTradeOnlyItsOwnSettlements(t *t
 	stillOpen := aStoredOpenTrade()
 	stillOpen.ID = 21
 	stillOpen.Direction = "short"
-	fixture.contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), 1000).Return(
+	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).Return(
 		[]entities.ContractFundingRateSettlement{
-			{SettlementTime: journalEntryAt.Add(2 * time.Hour), FundingRate: decimal.RequireFromString("0.0001"), MarkPrice: percentage("100000")},
+			{Symbol: "BTCUSDT", SettlementTime: journalEntryAt.Add(2 * time.Hour), FundingRate: decimal.RequireFromString("0.0001"), MarkPrice: percentage("100000")},
 		}, nil)
 	fixture.quietMarket()
 	fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, gomock.Any()).
 		Return([]entities.ContractTradeRecord{later, earlier, stillOpen}, int64(3), nil)
-	fixture.tradingStrategyRepository.EXPECT().FindAllByOwner(gomock.Any(), journalOwnerID).Return(nil, nil)
 
 	page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, dto.ContractTradeListQueryDto{})
 
@@ -917,4 +933,250 @@ func TestContractTradeJournalApplicationRecordsWhereATradeCameFrom(t *testing.T)
 		require.NoError(t, err)
 		assert.Nil(t, recordDto.Source)
 	})
+}
+
+func aClosedTradeOn(id uint, symbol string, openedAt time.Time, closedAt time.Time) entities.ContractTradeRecord {
+	record := aStoredClosedTrade()
+	record.ID = id
+	record.Symbol = symbol
+	record.OpenedAt = openedAt
+	record.ClosedAt = &closedAt
+	record.Fills[0].FilledAt = openedAt
+	record.Fills[1].FilledAt = closedAt
+
+	return record
+}
+
+func TestContractTradeJournalApplicationReadsMarketFactsOncePerPage(t *testing.T) {
+	closedAt := journalEntryAt.Add(26 * time.Hour)
+	testCases := []struct {
+		name    string
+		records []entities.ContractTradeRecord
+		arrange func(fixture contractTradeJournalApplicationUnderTest)
+		verify  func(t *testing.T, page dto.ContractTradeRecordPageDto)
+	}{
+		{
+			name: "two symbols and one open trade cost one read of each kind",
+			records: []entities.ContractTradeRecord{
+				aStoredOpenTrade(),
+				aClosedTradeOn(26, "BTCUSDT", journalEntryAt.Add(-10*time.Hour), closedAt),
+				aClosedTradeOn(25, "ETHUSDT", journalEntryAt, closedAt),
+			},
+			arrange: func(fixture contractTradeJournalApplicationUnderTest) {
+				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), []string{"BTCUSDT", "ETHUSDT"}).
+					DoAndReturn(registeredContracts).Times(1)
+				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []vo.SymbolTimeWindowVo{
+					{Symbol: "BTCUSDT", StartTime: journalEntryAt.Add(-10 * time.Hour), EndTime: journalMoment},
+					{Symbol: "ETHUSDT", StartTime: journalEntryAt, EndTime: closedAt},
+				}).Return([]entities.ContractFundingRateSettlement{}, nil).Times(1)
+				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"BTCUSDT"}).
+					Return([]entities.KCandleContract{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil).Times(1)
+			},
+			verify: func(t *testing.T, page dto.ContractTradeRecordPageDto) {
+				require.Len(t, page.Trades, 3)
+				assert.Equal(t, "30.35", page.Trades[0].Outcome.FloatingProfit.Amount.StringFixed(2))
+			},
+		},
+		{
+			name:    "a page with nothing open and no strategy reads no latest price and no names",
+			records: []entities.ContractTradeRecord{aClosedTradeOn(25, "ETHUSDT", journalEntryAt, closedAt)},
+			arrange: func(fixture contractTradeJournalApplicationUnderTest) {
+				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
+					DoAndReturn(registeredContracts).Times(1)
+				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
+					Return([]entities.ContractFundingRateSettlement{}, nil).Times(1)
+				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Times(0)
+				fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
+			},
+			verify: func(t *testing.T, page dto.ContractTradeRecordPageDto) {
+				require.Len(t, page.Trades, 1)
+				assert.False(t, page.Trades[0].TradingStrategyDeleted)
+			},
+		},
+		{
+			name: "unreadable settlements and prices are reported missing, not zero",
+			records: []entities.ContractTradeRecord{
+				aStoredOpenTrade(),
+				aClosedTradeOn(25, "ETHUSDT", journalEntryAt, closedAt),
+			},
+			arrange: func(fixture contractTradeJournalApplicationUnderTest) {
+				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
+				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
+					Return(nil, errStorageDown)
+				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
+			},
+			verify: func(t *testing.T, page dto.ContractTradeRecordPageDto) {
+				require.Len(t, page.Trades, 2)
+				assert.Equal(t, "noLatestPrice", page.Trades[0].Outcome.FloatingProfit.UnavailableReason)
+				assert.Equal(t, "noSettlementData", page.Trades[1].Outcome.Funding.UnavailableReason)
+			},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newContractTradeJournalApplicationUnderTest(t)
+			testCase.arrange(fixture)
+			fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, gomock.Any()).
+				Return(testCase.records, int64(len(testCase.records)), nil)
+
+			page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, dto.ContractTradeListQueryDto{})
+
+			require.NoError(t, err)
+			testCase.verify(t, page)
+		})
+	}
+}
+
+func TestContractTradeJournalApplicationStatisticsReadFundingOverTheWholeHolding(t *testing.T) {
+	fixture := newContractTradeJournalApplicationUnderTest(t)
+	openedAt := journalMoment.AddDate(0, 0, -40)
+	closedAt := journalMoment.AddDate(0, 0, -5)
+	longHeld := aClosedTradeOn(30, "BTCUSDT", openedAt, closedAt)
+	closedSince := journalMoment.AddDate(0, 0, -30)
+	fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwner(gomock.Any(), journalOwnerID, &closedSince).
+		Return([]entities.ContractTradeRecord{longHeld}, nil)
+	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).DoAndReturn(registeredContracts)
+	// The window starts at the opening, not at the start of the period, so funding paid before the period still counts.
+	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []vo.SymbolTimeWindowVo{
+		{Symbol: "BTCUSDT", StartTime: openedAt, EndTime: closedAt},
+	}).Return([]entities.ContractFundingRateSettlement{}, nil).Times(1)
+
+	statistics, err := fixture.application.GetStatistics(context.Background(), journalOwnerID, "30d")
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, statistics.ClosedTradeCount)
+}
+
+func TestContractTradeJournalApplicationRecordsSeveralFillsAtOnce(t *testing.T) {
+	fillAt := func(offset time.Duration) *time.Time {
+		filledAt := journalEntryAt.Add(offset)
+		return &filledAt
+	}
+	testCases := []struct {
+		name             string
+		additionalFills  []dto.ContractTradeFillWriteDto
+		expectedError    error
+		expectedCreates  int
+		expectedPosition string
+	}{
+		{
+			name: "the first fill and the further ones are created as one trade",
+			additionalFills: []dto.ContractTradeFillWriteDto{
+				{Kind: "entry", FilledAt: fillAt(time.Minute), Price: decimal.RequireFromString("98000"), Quantity: decimal.RequireFromString("0.011")},
+				{Kind: "exit", FilledAt: fillAt(time.Hour), Price: decimal.RequireFromString("99000"), Quantity: decimal.RequireFromString("0.020")},
+			},
+			expectedCreates:  1,
+			expectedPosition: "0.021",
+		},
+		{
+			name: "one fill the trade cannot take stores nothing",
+			additionalFills: []dto.ContractTradeFillWriteDto{
+				{Kind: "entry", FilledAt: fillAt(time.Minute), Price: decimal.RequireFromString("98000"), Quantity: decimal.RequireFromString("0.011")},
+				{Kind: "exit", FilledAt: fillAt(time.Hour), Price: decimal.RequireFromString("99000"), Quantity: decimal.RequireFromString("0.050")},
+			},
+			expectedError:   domains.ErrContractTradeValidation,
+			expectedCreates: 0,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newContractTradeJournalApplicationUnderTest(t)
+			fixture.quietMarket()
+			fixture.withoutFeeRates()
+			fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return([]entities.TradeTag{}, nil)
+			fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+				Return(entities.ContractTradeRecord{}, false, nil).Times(testCase.expectedCreates)
+			createdFillCount := 0
+			fixture.contractTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(
+				func(executionContext context.Context, record entities.ContractTradeRecord) (entities.ContractTradeRecord, error) {
+					createdFillCount = len(record.Fills)
+					return echoCreated(executionContext, record)
+				}).Times(testCase.expectedCreates)
+			write := aLongWrite()
+			write.AdditionalFills = testCase.additionalFills
+
+			recordDto, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, write)
+
+			if testCase.expectedError != nil {
+				require.ErrorIs(t, err, testCase.expectedError)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, 3, createdFillCount)
+			assert.Equal(t, testCase.expectedPosition, recordDto.Position.String())
+		})
+	}
+}
+
+func TestContractTradeJournalApplicationAddsSeveralFillsAtOnce(t *testing.T) {
+	addedAt := journalEntryAt.Add(time.Hour)
+	exitAt := journalEntryAt.Add(26 * time.Hour)
+	testCases := []struct {
+		name          string
+		stored        entities.ContractTradeRecord
+		fills         []dto.ContractTradeFillWriteDto
+		expectedError error
+		expectedSaves int
+		expectedFills int
+	}{
+		{
+			name:   "every fill lands in one save and the detail is worked out once",
+			stored: aStoredOpenTrade(),
+			fills: []dto.ContractTradeFillWriteDto{
+				{Kind: "entry", FilledAt: &addedAt, Price: decimal.RequireFromString("97960"), Quantity: decimal.RequireFromString("0.021")},
+				{Kind: "exit", FilledAt: &exitAt, Price: decimal.RequireFromString("100420"), Quantity: decimal.RequireFromString("0.072")},
+			},
+			expectedSaves: 1,
+			expectedFills: 3,
+		},
+		{
+			name:   "a fill the trade cannot take saves none of them",
+			stored: aStoredOpenTrade(),
+			fills: []dto.ContractTradeFillWriteDto{
+				{Kind: "entry", FilledAt: &addedAt, Price: decimal.RequireFromString("97960"), Quantity: decimal.RequireFromString("0.021")},
+				{Kind: "exit", FilledAt: &exitAt, Price: decimal.RequireFromString("100420"), Quantity: decimal.RequireFromString("0.500")},
+			},
+			expectedError: domains.ErrContractTradeValidation,
+		},
+		{
+			name:          "an empty batch is refused",
+			stored:        aStoredOpenTrade(),
+			fills:         []dto.ContractTradeFillWriteDto{},
+			expectedError: domains.ErrContractTradeValidation,
+		},
+		{
+			name:   "a closed trade takes no batch",
+			stored: aStoredClosedTrade(),
+			fills: []dto.ContractTradeFillWriteDto{
+				{Kind: "entry", FilledAt: &addedAt, Price: decimal.RequireFromString("97960"), Quantity: decimal.RequireFromString("0.021")},
+			},
+			expectedError: domains.ErrContractTradeLocked,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newContractTradeJournalApplicationUnderTest(t)
+			fixture.withoutFeeRates()
+			fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(testCase.stored, nil)
+			fixture.contractTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(echoSaved).
+				Times(testCase.expectedSaves)
+			// The excursion is read only by the detail, so it counts how many times the detail was worked out.
+			fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+				Return(vo.PriceExtremesVo{}, nil).Times(testCase.expectedSaves)
+			fixture.quietMarket()
+
+			recordDto, err := fixture.application.AddFills(context.Background(), journalOwnerID, 27, testCase.fills)
+
+			if testCase.expectedError != nil {
+				require.ErrorIs(t, err, testCase.expectedError)
+				return
+			}
+			require.NoError(t, err)
+			assert.Len(t, recordDto.Fills, testCase.expectedFills)
+			assert.Equal(t, "closed", recordDto.Status)
+		})
+	}
 }

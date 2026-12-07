@@ -394,3 +394,77 @@ func TestSpotTradeMarketDomain(t *testing.T) {
 		assert.NoError(t, domains.NewSpotTradeMarketDomain("crypto").RequireQuantity(decimal.RequireFromString("0.05")))
 	})
 }
+
+func TestSpotTradeRecordDomainAddsSeveralFillsTogether(t *testing.T) {
+	manyBuys := func(count int) []entities.SpotTradeFill {
+		fills := make([]entities.SpotTradeFill, 0, count)
+		for index := range count {
+			fills = append(fills, spotBuy(0, spotBoughtAt.Add(time.Duration(index+1)*time.Minute), "1050", "1"))
+		}
+		return fills
+	}
+	testCases := []struct {
+		name           string
+		fills          []entities.SpotTradeFill
+		expectedError  error
+		expectedFills  int
+		expectedStatus vo.SpotTradeStatusVo
+	}{
+		{
+			name: "no fills are refused", fills: []entities.SpotTradeFill{},
+			expectedError: domains.ErrSpotTradeValidation, expectedFills: 1, expectedStatus: vo.SpotTradeStatusOpen,
+		},
+		{
+			name: "more than a hundred fills are refused", fills: manyBuys(101),
+			expectedError: domains.ErrSpotTradeValidation, expectedFills: 1, expectedStatus: vo.SpotTradeStatusOpen,
+		},
+		{
+			name: "a buy then a sell of everything closes the trade",
+			fills: []entities.SpotTradeFill{
+				spotBuy(0, spotBoughtAt.Add(time.Minute), "1060", "400"),
+				spotSell(0, spotBoughtAt.Add(time.Hour), "1120", "1000"),
+			},
+			expectedFills: 3, expectedStatus: vo.SpotTradeStatusClosed,
+		},
+		{
+			name: "a sell beyond the holding refuses the whole batch and changes nothing",
+			fills: []entities.SpotTradeFill{
+				spotBuy(0, spotBoughtAt.Add(time.Minute), "1060", "400"),
+				spotSell(0, spotBoughtAt.Add(time.Hour), "1120", "1001"),
+			},
+			expectedError: domains.ErrSpotTradeValidation, expectedFills: 1, expectedStatus: vo.SpotTradeStatusOpen,
+		},
+		{
+			name: "a fractional Taiwan share anywhere in the batch refuses it", fills: []entities.SpotTradeFill{
+				spotBuy(0, spotBoughtAt.Add(time.Minute), "1060", "400"),
+				spotBuy(0, spotBoughtAt.Add(2*time.Minute), "1060", "0.5"),
+			},
+			expectedError: domains.ErrSpotTradeValidation, expectedFills: 1, expectedStatus: vo.SpotTradeStatusOpen,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			recordDomain := openingSpotTrade(t, "taiwanStock", "2330", spotBuy(1, spotBoughtAt, "1050", "600"))
+
+			err := recordDomain.AddFills(testCase.fills, ledgerNow)
+
+			if testCase.expectedError != nil {
+				require.ErrorIs(t, err, testCase.expectedError)
+			} else {
+				require.NoError(t, err)
+			}
+			entity := recordDomain.ToEntity()
+			assert.Len(t, entity.Fills, testCase.expectedFills)
+			assert.Equal(t, string(testCase.expectedStatus), entity.Status)
+		})
+	}
+
+	t.Run("a closed trade takes no more fills", func(t *testing.T) {
+		recordDomain := closedSpotTrade(t)
+
+		err := recordDomain.AddFills([]entities.SpotTradeFill{spotBuy(0, spotBoughtAt.Add(2*time.Hour), "1060", "1")}, ledgerNow)
+
+		require.ErrorIs(t, err, domains.ErrSpotTradeLocked)
+	})
+}
