@@ -136,6 +136,7 @@ flowchart TD
 - **Where it lands:**
   - 兩條通道 → **只有設定值**。`LiveFollowRosterDomain.Channels()` 已經是「依每條檔數切段」，切成兩段跟切成一段走同一段程式。
   - 加密貨幣共用通道 → `BinanceLiveMarketDataProxy` 改用 combined stream，加上它自己的 wire 型別；**服務層與領域層一行都不用動**，因為契約已經是「一組」。
+    - **已完成（`2026-12-07-binance-multiplexed-live-stream`），但在傳輸層：** 共用的是底下的連線，不是通道。通道仍是一檔一條（方案規則不變），連線以 `SUBSCRIBE` / `UNSUBSCRIBE` 增減訂閱，所以別人新開一檔不會讓既有觀看者閃「即時更新停止」。
   - 不中斷增減訂閱 → 這是唯一會動到識別方式的方向：通道將不再由「它承載的名單」識別，而要帶著可變狀態。屆時 `LiveFollowChannelVo` 的鍵要改成市場本身，並在 `kCandleFollowChannel` 上多一個「調整訂閱」的行為。**本次刻意不預留**——預留一個可變狀態來服務一個還沒有的需求，正是現在這個 bug 的來源。
 
 - **How to add it:**

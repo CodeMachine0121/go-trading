@@ -173,6 +173,10 @@ Stop()
 通道結束時關閉 channel。與既有的 `BinanceMarketDataProxy` 並存——
 兩者是同一個供應商的兩種取得方式，不是彼此的替代品。
 
+> **Amended by `2026-12-07-binance-multiplexed-live-stream`:** 一條實體連線現在承載許多份跟盤——
+> 以 `SUBSCRIBE` / `UNSUBSCRIBE` 在已開的連線上增減訂閱、等來源回覆才交出 channel、控制訊息每秒 4 則、
+> 23 小時前先換線。`FollowKCandles` 的契約（一次呼叫一條通道、channel 關閉即結束）不變。
+
 ### Depth check（deep-module 診斷）
 
 | 診斷 | 結果 |

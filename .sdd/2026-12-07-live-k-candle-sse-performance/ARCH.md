@@ -70,8 +70,9 @@ The contract follow (`KCandleContractFollowService`) stores nothing and is not c
 - SSE headers, event shape, statuses, and `go-trading-mcp` compatibility (`peekLiveUpdates` only reads
   `data:` lines, so `: ping` comments are skipped).
 - `internal/config/**`, `cmd/server/**`.
-- Binance per-symbol websocket: combined-stream multiplexing is a separate follow-up PR (decision S5-D4,
-  branch `perf/s5-binance-combined-stream`).
+- Binance per-symbol websocket: multiplexing is a separate follow-up PR (decision S5-D4, branch
+  `perf/s5-binance-combined-stream`), designed in `2026-12-07-binance-multiplexed-live-stream` — shared
+  connections with `SUBSCRIBE`/`UNSUBSCRIBE`, not a URL-based combined stream.
 
 ## 4. Component Relationships
 

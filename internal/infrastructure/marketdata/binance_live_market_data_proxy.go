@@ -2,29 +2,77 @@ package marketdata
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 	"fmt"
-	"log"
 	"net/url"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/coder/websocket"
 )
 
 // liveKCandleBufferSize lets the reader run ahead of a busy consumer without an unbounded backlog.
 const liveKCandleBufferSize = 16
 
-// BinanceLiveMarketDataProxy follows one market over a websocket and exposes it as a channel that closes when the feed ends; it never retries, since backoff is a domain rule.
+// BinanceLiveMarketDataProxy carries many follows over a few shared websocket connections, adding and dropping symbols on the open connection so one viewer never interrupts another; each follow is still a channel that closes when its feed ends, and the proxy never retries, since backoff is a domain rule.
 type BinanceLiveMarketDataProxy struct {
-	baseUrl string
+	baseUrl               string
+	streamsPerConnection  int
+	idleConnectionGrace   time.Duration
+	connectionRotationAge time.Duration
+
+	mutex       sync.Mutex
+	connections []*binanceLiveStreamConnection
 }
 
-func NewBinanceLiveMarketDataProxy(baseUrl string) *BinanceLiveMarketDataProxy {
-	return &BinanceLiveMarketDataProxy{baseUrl: baseUrl}
+// BinanceLiveMarketDataProxyOption adjusts a connection limit; only tests need one.
+type BinanceLiveMarketDataProxyOption func(*BinanceLiveMarketDataProxy)
+
+// WithConnectionRotationAge sets how long a connection serves before it moves to a new socket; zero or less keeps the default.
+func WithConnectionRotationAge(connectionRotationAge time.Duration) BinanceLiveMarketDataProxyOption {
+	return func(proxy *BinanceLiveMarketDataProxy) {
+		if connectionRotationAge > 0 {
+			proxy.connectionRotationAge = connectionRotationAge
+		}
+	}
 }
 
-// FollowKCandles streams candles until the feed ends, the context is done, or a message is unreadable, then closes the channel; channels with more than one symbol are refused because combined streams are not supported.
+// WithIdleConnectionGrace sets how long a connection with no streams stays open; zero or less keeps the default.
+func WithIdleConnectionGrace(idleConnectionGrace time.Duration) BinanceLiveMarketDataProxyOption {
+	return func(proxy *BinanceLiveMarketDataProxy) {
+		if idleConnectionGrace > 0 {
+			proxy.idleConnectionGrace = idleConnectionGrace
+		}
+	}
+}
+
+// WithStreamsPerConnection sets how many streams one connection carries before another is opened; zero or less keeps the default.
+func WithStreamsPerConnection(streamsPerConnection int) BinanceLiveMarketDataProxyOption {
+	return func(proxy *BinanceLiveMarketDataProxy) {
+		if streamsPerConnection > 0 {
+			proxy.streamsPerConnection = streamsPerConnection
+		}
+	}
+}
+
+func NewBinanceLiveMarketDataProxy(
+	baseUrl string, options ...BinanceLiveMarketDataProxyOption,
+) *BinanceLiveMarketDataProxy {
+	proxy := &BinanceLiveMarketDataProxy{
+		baseUrl:               baseUrl,
+		streamsPerConnection:  maxStreamsPerConnection,
+		idleConnectionGrace:   idleConnectionGrace,
+		connectionRotationAge: connectionRotationAge,
+	}
+	for _, option := range options {
+		option(proxy)
+	}
+
+	return proxy
+}
+
+// FollowKCandles returns once the venue has acknowledged the symbol's stream, and the channel closes when the follow's context is done or its connection ends; channels with more than one symbol are refused, since one symbol per channel is the plan rule.
 func (binanceLiveMarketDataProxy *BinanceLiveMarketDataProxy) FollowKCandles(
 	executionContext context.Context, channel vo.LiveFollowChannelVo,
 ) (<-chan vo.LiveKCandleVo, error) {
@@ -33,78 +81,65 @@ func (binanceLiveMarketDataProxy *BinanceLiveMarketDataProxy) FollowKCandles(
 			"follow k candles for %s: this source follows one symbol to a channel, asked for %d",
 			channel.Market, len(channel.Symbols))
 	}
-	symbol := channel.Symbols[0]
 
-	streamUrl, urlError := binanceLiveMarketDataProxy.streamUrl(symbol)
-	if urlError != nil {
-		return nil, urlError
-	}
-
-	connection, _, dialError := websocket.Dial(executionContext, streamUrl, nil)
-	if dialError != nil {
-		return nil, fmt.Errorf("follow k candles from %s: %w", streamUrl, dialError)
-	}
-
-	liveKCandles := make(chan vo.LiveKCandleVo, liveKCandleBufferSize)
-	go binanceLiveMarketDataProxy.read(executionContext, connection, streamUrl, liveKCandles)
-
-	return liveKCandles, nil
-}
-
-// read closes both the connection and the channel on any exit, logging the reason once; close errors are ignored since the connection is usually already gone.
-func (binanceLiveMarketDataProxy *BinanceLiveMarketDataProxy) read(
-	executionContext context.Context,
-	connection *websocket.Conn,
-	streamUrl string,
-	liveKCandles chan<- vo.LiveKCandleVo,
-) {
-	defer close(liveKCandles)
-	defer func() { _ = connection.CloseNow() }()
-
-	for {
-		_, body, readError := connection.Read(executionContext)
-		if readError != nil {
-			// Do not log an intentional shutdown.
-			if executionContext.Err() == nil {
-				log.Printf("live market data: the feed from %s ended: %v", streamUrl, readError)
-			}
-
-			return
-		}
-
-		var message binanceLiveKLineMessage
-		if decodeError := json.Unmarshal(body, &message); decodeError != nil {
-			log.Printf("live market data: unreadable message from %s: %v", streamUrl, decodeError)
-
-			return
-		}
-
-		liveKCandle, conversionError := message.KLine.toLiveKCandleVo()
-		if conversionError != nil {
-			log.Printf("live market data: %s: %v", streamUrl, conversionError)
-
-			return
-		}
-
-		select {
-		case liveKCandles <- liveKCandle:
-		case <-executionContext.Done():
-			return
-		}
-	}
-}
-
-// streamUrl builds "<lowercase symbol>@kline_<interval>".
-func (binanceLiveMarketDataProxy *BinanceLiveMarketDataProxy) streamUrl(symbol string) (string, error) {
-	trimmedSymbol := strings.TrimSpace(symbol)
+	trimmedSymbol := strings.TrimSpace(channel.Symbols[0])
 	if trimmedSymbol == "" {
-		return "", fmt.Errorf("follow k candles: 請指定交易標的")
+		return nil, fmt.Errorf("follow k candles: 請指定交易標的")
 	}
 
-	baseUrl, parseError := url.Parse(binanceLiveMarketDataProxy.baseUrl)
-	if parseError != nil {
-		return "", fmt.Errorf("follow k candles: %w", parseError)
+	if _, parseError := url.Parse(binanceLiveMarketDataProxy.baseUrl); parseError != nil {
+		return nil, fmt.Errorf("follow k candles: %w", parseError)
 	}
 
-	return baseUrl.JoinPath(strings.ToLower(trimmedSymbol) + "@kline_" + kCandleInterval).String(), nil
+	streamName := strings.ToLower(trimmedSymbol) + "@kline_" + kCandleInterval
+
+	// A connection can end between being picked and being joined; that alone is worth one more try on a fresh one.
+	for attempt := 1; ; attempt++ {
+		connection, connectionError := binanceLiveMarketDataProxy.connectionWithRoom(executionContext)
+		if connectionError != nil {
+			return nil, connectionError
+		}
+
+		subscriber, subscribeError := connection.subscribe(executionContext, streamName)
+		if errors.Is(subscribeError, errBinanceLiveConnectionEnded) && attempt == 1 {
+			continue
+		}
+		if subscribeError != nil {
+			return nil, subscribeError
+		}
+
+		return subscriber.liveKCandles, nil
+	}
+}
+
+// connectionWithRoom is kept apart from FollowKCandles only to scope the proxy mutex: it must be released before subscribing, which waits for the venue.
+func (binanceLiveMarketDataProxy *BinanceLiveMarketDataProxy) connectionWithRoom(
+	dialContext context.Context,
+) (*binanceLiveStreamConnection, error) {
+	binanceLiveMarketDataProxy.mutex.Lock()
+	defer binanceLiveMarketDataProxy.mutex.Unlock()
+
+	liveConnections := make([]*binanceLiveStreamConnection, 0, len(binanceLiveMarketDataProxy.connections))
+	for _, connection := range binanceLiveMarketDataProxy.connections {
+		if !connection.isEnded() {
+			liveConnections = append(liveConnections, connection)
+		}
+	}
+	binanceLiveMarketDataProxy.connections = liveConnections
+
+	for _, connection := range liveConnections {
+		if connection.streamCount() < binanceLiveMarketDataProxy.streamsPerConnection {
+			return connection, nil
+		}
+	}
+
+	connection, dialError := newBinanceLiveStreamConnection(
+		dialContext, binanceLiveMarketDataProxy.baseUrl,
+		binanceLiveMarketDataProxy.idleConnectionGrace, binanceLiveMarketDataProxy.connectionRotationAge)
+	if dialError != nil {
+		return nil, dialError
+	}
+	binanceLiveMarketDataProxy.connections = append(liveConnections, connection)
+
+	return connection, nil
 }
