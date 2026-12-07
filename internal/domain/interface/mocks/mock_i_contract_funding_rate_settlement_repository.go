@@ -16,6 +16,7 @@ import (
 
 	domains "github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -56,6 +57,21 @@ func (m *MockIContractFundingRateSettlementRepository) FindInRange(executionCont
 func (mr *MockIContractFundingRateSettlementRepositoryMockRecorder) FindInRange(executionContext, query, limit any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindInRange", reflect.TypeOf((*MockIContractFundingRateSettlementRepository)(nil).FindInRange), executionContext, query, limit)
+}
+
+// FindInSymbolWindows mocks base method.
+func (m *MockIContractFundingRateSettlementRepository) FindInSymbolWindows(executionContext context.Context, windows []vo.SymbolTimeWindowVo) ([]entities.ContractFundingRateSettlement, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindInSymbolWindows", executionContext, windows)
+	ret0, _ := ret[0].([]entities.ContractFundingRateSettlement)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindInSymbolWindows indicates an expected call of FindInSymbolWindows.
+func (mr *MockIContractFundingRateSettlementRepositoryMockRecorder) FindInSymbolWindows(executionContext, windows any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindInSymbolWindows", reflect.TypeOf((*MockIContractFundingRateSettlementRepository)(nil).FindInSymbolWindows), executionContext, windows)
 }
 
 // FindLatest mocks base method.

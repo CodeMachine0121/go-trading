@@ -673,3 +673,75 @@ func TestSaveAllIfAbsentWithNothingToWriteTouchesNothing(t *testing.T) {
 	require.NoError(t, saveAllError)
 	assert.Equal(t, 0, storedCount)
 }
+
+func TestKCandleRepositoryFindsTheLatestCandleOfSeveralSymbolsAtOnce(t *testing.T) {
+	firstOpenTime := time.Date(2026, 9, 25, 14, 0, 0, 0, time.UTC)
+	testCases := []struct {
+		name            string
+		requested       []string
+		expectedSymbols []string
+		expectedCloses  []string
+	}{
+		{
+			name:            "each symbol answers with its newest candle",
+			requested:       []string{"ETHUSDT", "BTCUSDT"},
+			expectedSymbols: []string{"BTCUSDT", "ETHUSDT"},
+			expectedCloses:  []string{"102", "202"},
+		},
+		{
+			name:            "a symbol without candles is absent",
+			requested:       []string{"BTCUSDT", "SOLUSDT"},
+			expectedSymbols: []string{"BTCUSDT"},
+			expectedCloses:  []string{"102"},
+		},
+		{
+			name:            "a symbol asked twice answers once",
+			requested:       []string{"BTCUSDT", "BTCUSDT"},
+			expectedSymbols: []string{"BTCUSDT"},
+			expectedCloses:  []string{"102"},
+		},
+		{
+			name:            "asking for nothing answers nothing",
+			requested:       []string{},
+			expectedSymbols: []string{},
+			expectedCloses:  []string{},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			database := newTestDatabase(t)
+			repository := persistence.NewKCandleRepository(database)
+			for minute, closePrice := range []string{"100", "101", "102"} {
+				_, saveError := repository.Save(t.Context(),
+					kCandleAt("BTCUSDT", firstOpenTime.Add(time.Duration(minute)*time.Minute), closePrice))
+				require.NoError(t, saveError)
+			}
+			for minute, closePrice := range []string{"200", "201", "202"} {
+				_, saveError := repository.Save(t.Context(),
+					kCandleAt("ETHUSDT", firstOpenTime.Add(time.Duration(minute)*time.Minute), closePrice))
+				require.NoError(t, saveError)
+			}
+
+			latest, findError := repository.FindLatestBySymbols(t.Context(), testCase.requested)
+
+			require.NoError(t, findError)
+			symbols := []string{}
+			closes := []string{}
+			for _, candle := range latest {
+				symbols = append(symbols, candle.Symbol)
+				closes = append(closes, candle.Close.String())
+			}
+			assert.Equal(t, testCase.expectedSymbols, symbols)
+			assert.Equal(t, testCase.expectedCloses, closes)
+		})
+	}
+}
+
+func TestKCandleRepositoryFindLatestBySymbolsReportsAStorageFailure(t *testing.T) {
+	repository := persistence.NewKCandleRepository(closedDatabase(t))
+
+	_, findError := repository.FindLatestBySymbols(t.Context(), []string{"BTCUSDT"})
+
+	require.Error(t, findError)
+}

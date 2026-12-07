@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -103,6 +105,38 @@ func (settlementRepository *ContractFundingRateSettlementRepository) FindInRange
 		Find(&settlements)
 	if result.Error != nil {
 		return nil, fmt.Errorf("find contract funding rate settlements in range: %w", result.Error)
+	}
+
+	return settlements, nil
+}
+
+func (settlementRepository *ContractFundingRateSettlementRepository) FindInSymbolWindows(
+	executionContext context.Context, windows []vo.SymbolTimeWindowVo,
+) ([]entities.ContractFundingRateSettlement, error) {
+	// Each window costs three parameters, so windows go fifty to a query to keep the statement small.
+	const windowsPerQuery = 50
+
+	settlements := []entities.ContractFundingRateSettlement{}
+	for chunk := range slices.Chunk(windows, windowsPerQuery) {
+		windowConditions := make([]clause.Expression, 0, len(chunk))
+		for _, window := range chunk {
+			windowConditions = append(windowConditions, clause.And(
+				clause.Eq{Column: clause.Column{Name: "symbol"}, Value: window.Symbol},
+				clause.Gte{Column: clause.Column{Name: "settlement_time"}, Value: window.StartTime.UTC()},
+				clause.Lte{Column: clause.Column{Name: "settlement_time"}, Value: window.EndTime.UTC()},
+			))
+		}
+
+		chunkSettlements := []entities.ContractFundingRateSettlement{}
+		result := settlementRepository.database.WithContext(executionContext).
+			Where(clause.Or(windowConditions...)).
+			Order(clause.OrderByColumn{Column: clause.Column{Name: "symbol"}}).
+			Order(clause.OrderByColumn{Column: clause.Column{Name: "settlement_time"}}).
+			Find(&chunkSettlements)
+		if result.Error != nil {
+			return nil, fmt.Errorf("find contract funding rate settlements in symbol windows: %w", result.Error)
+		}
+		settlements = append(settlements, chunkSettlements...)
 	}
 
 	return settlements, nil

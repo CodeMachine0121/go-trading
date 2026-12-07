@@ -72,6 +72,21 @@ func (mr *MockIContractTradingSymbolRepositoryMockRecorder) FindBySymbol(executi
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindBySymbol", reflect.TypeOf((*MockIContractTradingSymbolRepository)(nil).FindBySymbol), executionContext, symbol)
 }
 
+// FindBySymbols mocks base method.
+func (m *MockIContractTradingSymbolRepository) FindBySymbols(executionContext context.Context, symbols []string) ([]entities.ContractTradingSymbol, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindBySymbols", executionContext, symbols)
+	ret0, _ := ret[0].([]entities.ContractTradingSymbol)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindBySymbols indicates an expected call of FindBySymbols.
+func (mr *MockIContractTradingSymbolRepositoryMockRecorder) FindBySymbols(executionContext, symbols any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindBySymbols", reflect.TypeOf((*MockIContractTradingSymbolRepository)(nil).FindBySymbols), executionContext, symbols)
+}
+
 // FindWatched mocks base method.
 func (m *MockIContractTradingSymbolRepository) FindWatched(executionContext context.Context) ([]entities.ContractTradingSymbol, error) {
 	m.ctrl.T.Helper()

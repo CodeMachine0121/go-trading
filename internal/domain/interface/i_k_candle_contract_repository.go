@@ -50,4 +50,8 @@ type IKCandleContractRepository interface {
 	FindPriceExtremesInRange(
 		executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
 	) (vo.PriceExtremesVo, error)
+	// FindLatestBySymbols returns the newest candle of each symbol that has any; symbols without candles are absent and duplicates count once.
+	FindLatestBySymbols(
+		executionContext context.Context, symbols []string,
+	) ([]entities.KCandleContract, error)
 }

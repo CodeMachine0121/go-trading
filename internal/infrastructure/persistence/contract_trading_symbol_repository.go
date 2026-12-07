@@ -142,3 +142,27 @@ func (contractTradingSymbolRepository *ContractTradingSymbolRepository) Register
 
 	return nil
 }
+
+func (contractTradingSymbolRepository *ContractTradingSymbolRepository) FindBySymbols(
+	executionContext context.Context, symbols []string,
+) ([]entities.ContractTradingSymbol, error) {
+	contractTradingSymbols := []entities.ContractTradingSymbol{}
+	if len(symbols) == 0 {
+		return contractTradingSymbols, nil
+	}
+
+	requestedSymbols := make([]any, 0, len(symbols))
+	for _, symbol := range symbols {
+		requestedSymbols = append(requestedSymbols, symbol)
+	}
+
+	found := contractTradingSymbolRepository.database.WithContext(executionContext).
+		Where(clause.IN{Column: clause.Column{Name: "symbol"}, Values: requestedSymbols}).
+		Order("symbol ASC").
+		Find(&contractTradingSymbols)
+	if found.Error != nil {
+		return nil, fmt.Errorf("find contract trading symbols: %w", found.Error)
+	}
+
+	return contractTradingSymbols, nil
+}

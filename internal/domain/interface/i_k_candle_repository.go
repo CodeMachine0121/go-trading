@@ -39,4 +39,6 @@ type IKCandleRepository interface {
 		executionContext context.Context, symbol string, cutoffTime time.Time, limit int,
 	) ([]entities.KCandle, error)
 	Delete(executionContext context.Context, symbol string, openTime time.Time) error
+	// FindLatestBySymbols returns the newest candle of each symbol that has any; symbols without candles are absent and duplicates count once.
+	FindLatestBySymbols(executionContext context.Context, symbols []string) ([]entities.KCandle, error)
 }

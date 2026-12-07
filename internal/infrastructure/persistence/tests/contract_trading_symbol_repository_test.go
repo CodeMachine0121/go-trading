@@ -365,3 +365,38 @@ func TestContractHistorySyncSweepSparesRunsOfReplicasStillAlive(t *testing.T) {
 	storedRun, _, _ := runRepository.FindOne(t.Context(), aliveRun.ID)
 	assert.Equal(t, string(vo.KCandleHistorySyncRunning), storedRun.Status)
 }
+
+func TestContractTradingSymbolRepositoryReadsSeveralContractsAtOnce(t *testing.T) {
+	testCases := []struct {
+		name      string
+		requested []string
+		expected  []string
+	}{
+		{name: "every registered contract is found", requested: []string{"ETHUSDT", "BTCUSDT"}, expected: []string{"BTCUSDT", "ETHUSDT"}},
+		{name: "an unregistered contract is absent", requested: []string{"BTCUSDT", "SOLUSDT"}, expected: []string{"BTCUSDT"}},
+		{name: "asking for nothing answers nothing", requested: []string{}, expected: []string{}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			database := newTestDatabase(t)
+			contractRepository := persistence.NewContractTradingSymbolRepository(database)
+			for _, symbol := range []string{"BTCUSDT", "ETHUSDT"} {
+				require.NoError(t, contractRepository.Save(t.Context(), entities.ContractTradingSymbol{Symbol: symbol}))
+			}
+
+			found, findError := contractRepository.FindBySymbols(t.Context(), testCase.requested)
+
+			require.NoError(t, findError)
+			assert.Equal(t, testCase.expected, symbolNamesOf(found))
+		})
+	}
+}
+
+func TestContractTradingSymbolRepositoryFindBySymbolsReportsAStorageFailure(t *testing.T) {
+	contractRepository := persistence.NewContractTradingSymbolRepository(closedDatabase(t))
+
+	_, findError := contractRepository.FindBySymbols(t.Context(), []string{"BTCUSDT"})
+
+	require.Error(t, findError)
+}

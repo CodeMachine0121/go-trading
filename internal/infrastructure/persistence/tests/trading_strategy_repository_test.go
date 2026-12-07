@@ -280,3 +280,65 @@ func TestTradingStrategyRepositorySaveReportsAFailedRewriteAsItself(t *testing.T
 
 	require.ErrorIs(t, rewriteError, domains.ErrTradingStrategyNameConflict)
 }
+
+func TestTradingStrategyRepositoryReadsSummariesOfTheOwnersStrategiesOnly(t *testing.T) {
+	testCases := []struct {
+		name          string
+		requestedIDs  func(ownID uint, strangersID uint) []uint
+		expectedNames []string
+	}{
+		{
+			name:          "the owner's strategy is named without its rules",
+			requestedIDs:  func(ownID uint, strangersID uint) []uint { return []uint{ownID} },
+			expectedNames: []string{"均線突破"},
+		},
+		{
+			name:          "another person's strategy is absent",
+			requestedIDs:  func(ownID uint, strangersID uint) []uint { return []uint{ownID, strangersID} },
+			expectedNames: []string{"均線突破"},
+		},
+		{
+			name:          "asking for nothing answers nothing",
+			requestedIDs:  func(ownID uint, strangersID uint) []uint { return []uint{} },
+			expectedNames: []string{},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			database := newTradingStrategyTestDatabase(t)
+			repository := persistence.NewTradingStrategyRepository(database)
+			own := aTradingStrategyRow("均線突破")
+			own.MarketDataKind = string(vo.MarketDataKindContractKCandle)
+			saved, saveError := repository.Save(t.Context(), own)
+			require.NoError(t, saveError)
+			stranger := aDeliveryOwner(t, database, "stranger@example.com")
+			strangers := aTradingStrategyRow("別人的策略")
+			strangers.OwnerID = stranger.ID
+			savedStrangers, strangersError := repository.Save(t.Context(), strangers)
+			require.NoError(t, strangersError)
+
+			summaries, findError := repository.FindSummariesByOwnerAndIDs(t.Context(), tradingStrategyRowOwnerID,
+				testCase.requestedIDs(saved.ID, savedStrangers.ID))
+
+			require.NoError(t, findError)
+			names := []string{}
+			for _, summary := range summaries {
+				names = append(names, summary.Name)
+				assert.Equal(t, string(vo.MarketDataKindContractKCandle), summary.MarketDataKind)
+				assert.Equal(t, tradingStrategyRowOwnerID, summary.OwnerID)
+				assert.Empty(t, summary.SignalSources)
+				assert.Empty(t, summary.ConditionNodes)
+			}
+			assert.Equal(t, testCase.expectedNames, names)
+		})
+	}
+}
+
+func TestTradingStrategyRepositoryFindSummariesReportsAStorageFailure(t *testing.T) {
+	repository := persistence.NewTradingStrategyRepository(closedDatabase(t))
+
+	_, findError := repository.FindSummariesByOwnerAndIDs(t.Context(), tradingStrategyRowOwnerID, []uint{1})
+
+	require.Error(t, findError)
+}

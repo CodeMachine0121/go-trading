@@ -26,4 +26,8 @@ type IContractTradingSymbolRepository interface {
 	RegisterAll(
 		executionContext context.Context, contractTradingSymbols []entities.ContractTradingSymbol,
 	) error
+	// FindBySymbols reads several contracts in one call; unregistered symbols are simply absent and an empty list reads nothing.
+	FindBySymbols(
+		executionContext context.Context, symbols []string,
+	) ([]entities.ContractTradingSymbol, error)
 }

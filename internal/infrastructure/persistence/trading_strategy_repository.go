@@ -234,3 +234,29 @@ func (tradingStrategyRepository *TradingStrategyRepository) FindNamesByStrategyS
 
 	return names, nil
 }
+
+func (tradingStrategyRepository *TradingStrategyRepository) FindSummariesByOwnerAndIDs(
+	executionContext context.Context, ownerID uint, ids []uint,
+) ([]entities.TradingStrategy, error) {
+	tradingStrategies := []entities.TradingStrategy{}
+	if len(ids) == 0 {
+		return tradingStrategies, nil
+	}
+
+	requestedIDs := make([]any, 0, len(ids))
+	for _, id := range ids {
+		requestedIDs = append(requestedIDs, id)
+	}
+
+	result := tradingStrategyRepository.database.WithContext(executionContext).
+		Select("id", "owner_id", "name", "market_data_kind").
+		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
+		Where(clause.IN{Column: clause.Column{Name: "id"}, Values: requestedIDs}).
+		Order("id ASC").
+		Find(&tradingStrategies)
+	if result.Error != nil {
+		return nil, fmt.Errorf("find trading strategy summaries: %w", result.Error)
+	}
+
+	return tradingStrategies, nil
+}
