@@ -1047,3 +1047,136 @@ func TestContractTradeJournalApplicationStatisticsReadFundingOverTheWholeHolding
 	require.NoError(t, err)
 	assert.Equal(t, 1, statistics.ClosedTradeCount)
 }
+
+func TestContractTradeJournalApplicationRecordsSeveralFillsAtOnce(t *testing.T) {
+	fillAt := func(offset time.Duration) *time.Time {
+		filledAt := journalEntryAt.Add(offset)
+		return &filledAt
+	}
+	testCases := []struct {
+		name             string
+		additionalFills  []dto.ContractTradeFillWriteDto
+		expectedError    error
+		expectedCreates  int
+		expectedPosition string
+	}{
+		{
+			name: "the first fill and the further ones are created as one trade",
+			additionalFills: []dto.ContractTradeFillWriteDto{
+				{Kind: "entry", FilledAt: fillAt(time.Minute), Price: decimal.RequireFromString("98000"), Quantity: decimal.RequireFromString("0.011")},
+				{Kind: "exit", FilledAt: fillAt(time.Hour), Price: decimal.RequireFromString("99000"), Quantity: decimal.RequireFromString("0.020")},
+			},
+			expectedCreates:  1,
+			expectedPosition: "0.021",
+		},
+		{
+			name: "one fill the trade cannot take stores nothing",
+			additionalFills: []dto.ContractTradeFillWriteDto{
+				{Kind: "entry", FilledAt: fillAt(time.Minute), Price: decimal.RequireFromString("98000"), Quantity: decimal.RequireFromString("0.011")},
+				{Kind: "exit", FilledAt: fillAt(time.Hour), Price: decimal.RequireFromString("99000"), Quantity: decimal.RequireFromString("0.050")},
+			},
+			expectedError:   domains.ErrContractTradeValidation,
+			expectedCreates: 0,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newContractTradeJournalApplicationUnderTest(t)
+			fixture.quietMarket()
+			fixture.withoutFeeRates()
+			fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return([]entities.TradeTag{}, nil)
+			fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+				Return(entities.ContractTradeRecord{}, false, nil).Times(testCase.expectedCreates)
+			createdFillCount := 0
+			fixture.contractTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(
+				func(executionContext context.Context, record entities.ContractTradeRecord) (entities.ContractTradeRecord, error) {
+					createdFillCount = len(record.Fills)
+					return echoCreated(executionContext, record)
+				}).Times(testCase.expectedCreates)
+			write := aLongWrite()
+			write.AdditionalFills = testCase.additionalFills
+
+			recordDto, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, write)
+
+			if testCase.expectedError != nil {
+				require.ErrorIs(t, err, testCase.expectedError)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, 3, createdFillCount)
+			assert.Equal(t, testCase.expectedPosition, recordDto.Position.String())
+		})
+	}
+}
+
+func TestContractTradeJournalApplicationAddsSeveralFillsAtOnce(t *testing.T) {
+	addedAt := journalEntryAt.Add(time.Hour)
+	exitAt := journalEntryAt.Add(26 * time.Hour)
+	testCases := []struct {
+		name          string
+		stored        entities.ContractTradeRecord
+		fills         []dto.ContractTradeFillWriteDto
+		expectedError error
+		expectedSaves int
+		expectedFills int
+	}{
+		{
+			name:   "every fill lands in one save and the detail is worked out once",
+			stored: aStoredOpenTrade(),
+			fills: []dto.ContractTradeFillWriteDto{
+				{Kind: "entry", FilledAt: &addedAt, Price: decimal.RequireFromString("97960"), Quantity: decimal.RequireFromString("0.021")},
+				{Kind: "exit", FilledAt: &exitAt, Price: decimal.RequireFromString("100420"), Quantity: decimal.RequireFromString("0.072")},
+			},
+			expectedSaves: 1,
+			expectedFills: 3,
+		},
+		{
+			name:   "a fill the trade cannot take saves none of them",
+			stored: aStoredOpenTrade(),
+			fills: []dto.ContractTradeFillWriteDto{
+				{Kind: "entry", FilledAt: &addedAt, Price: decimal.RequireFromString("97960"), Quantity: decimal.RequireFromString("0.021")},
+				{Kind: "exit", FilledAt: &exitAt, Price: decimal.RequireFromString("100420"), Quantity: decimal.RequireFromString("0.500")},
+			},
+			expectedError: domains.ErrContractTradeValidation,
+		},
+		{
+			name:          "an empty batch is refused",
+			stored:        aStoredOpenTrade(),
+			fills:         []dto.ContractTradeFillWriteDto{},
+			expectedError: domains.ErrContractTradeValidation,
+		},
+		{
+			name:   "a closed trade takes no batch",
+			stored: aStoredClosedTrade(),
+			fills: []dto.ContractTradeFillWriteDto{
+				{Kind: "entry", FilledAt: &addedAt, Price: decimal.RequireFromString("97960"), Quantity: decimal.RequireFromString("0.021")},
+			},
+			expectedError: domains.ErrContractTradeLocked,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newContractTradeJournalApplicationUnderTest(t)
+			fixture.withoutFeeRates()
+			fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(testCase.stored, nil)
+			fixture.contractTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(echoSaved).
+				Times(testCase.expectedSaves)
+			// The excursion is read only by the detail, so it counts how many times the detail was worked out.
+			fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+				Return(vo.PriceExtremesVo{}, nil).Times(testCase.expectedSaves)
+			fixture.quietMarket()
+
+			recordDto, err := fixture.application.AddFills(context.Background(), journalOwnerID, 27, testCase.fills)
+
+			if testCase.expectedError != nil {
+				require.ErrorIs(t, err, testCase.expectedError)
+				return
+			}
+			require.NoError(t, err)
+			assert.Len(t, recordDto.Fills, testCase.expectedFills)
+			assert.Equal(t, "closed", recordDto.Status)
+		})
+	}
+}

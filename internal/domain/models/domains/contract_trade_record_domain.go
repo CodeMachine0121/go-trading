@@ -12,6 +12,9 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// maximumFillsPerSubmission bounds one submission, so a single request cannot carry an unbounded batch.
+const maximumFillsPerSubmission = 100
+
 // contractTradeLedgerWording names a contract trade's entries and exits the way the venue does.
 var contractTradeLedgerWording = vo.TradeLedgerWordingVo{
 	Entry:           "開倉",
@@ -136,6 +139,23 @@ func (recordDomain *ContractTradeRecordDomain) AddFill(fill entities.ContractTra
 	}
 
 	return recordDomain.settle(append(slices.Clone(recordDomain.record.Fills), fill), now)
+}
+
+// AddFills adds every fill in order or none of them: the first rejection leaves the trade exactly as it was.
+func (recordDomain *ContractTradeRecordDomain) AddFills(fills []entities.ContractTradeFill, now time.Time) error {
+	if len(fills) == 0 || len(fills) > maximumFillsPerSubmission {
+		return fmt.Errorf("%w: 一次要加 1 到 %d 筆成交", ErrContractTradeValidation, maximumFillsPerSubmission)
+	}
+
+	pending := *recordDomain
+	for _, fill := range fills {
+		if addError := pending.AddFill(fill, now); addError != nil {
+			return addError
+		}
+	}
+	*recordDomain = pending
+
+	return nil
 }
 
 func (recordDomain *ContractTradeRecordDomain) AmendFill(

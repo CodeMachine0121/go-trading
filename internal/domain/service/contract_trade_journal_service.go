@@ -112,6 +112,17 @@ func (journalService *ContractTradeJournalService) RecordTrade(
 		return dto.ContractTradeRecordDto{}, validationError
 	}
 
+	// The further fills are checked in memory before anything is stored, so a rejected one leaves no trade behind.
+	if len(writeDto.AdditionalFills) > 0 {
+		additionalFills := make([]entities.ContractTradeFill, 0, len(writeDto.AdditionalFills))
+		for _, fillDto := range writeDto.AdditionalFills {
+			additionalFills = append(additionalFills, setting.PricedFill(fillDto, now))
+		}
+		if fillsError := recordDomain.AddFills(additionalFills, now); fillsError != nil {
+			return dto.ContractTradeRecordDto{}, fillsError
+		}
+	}
+
 	if linkRound != nil && journalService.belongsToContractJournal(*linkRound) {
 		recordDomain.WithSource(*linkRound)
 	}
@@ -142,6 +153,21 @@ func (journalService *ContractTradeJournalService) AddFill(
 	return journalService.changeTrade(executionContext, viewerID, id,
 		func(recordDomain *domains.ContractTradeRecordDomain, setting domains.TradeJournalSettingDomain, now time.Time) error {
 			return recordDomain.AddFill(setting.PricedFill(fillDto, now), now)
+		})
+}
+
+// AddFills stores every fill in one save or none of them.
+func (journalService *ContractTradeJournalService) AddFills(
+	executionContext context.Context, viewerID uint, id uint, fillDtos []dto.ContractTradeFillWriteDto,
+) (dto.ContractTradeRecordDto, error) {
+	return journalService.changeTrade(executionContext, viewerID, id,
+		func(recordDomain *domains.ContractTradeRecordDomain, setting domains.TradeJournalSettingDomain, now time.Time) error {
+			fills := make([]entities.ContractTradeFill, 0, len(fillDtos))
+			for _, fillDto := range fillDtos {
+				fills = append(fills, setting.PricedFill(fillDto, now))
+			}
+
+			return recordDomain.AddFills(fills, now)
 		})
 }
 

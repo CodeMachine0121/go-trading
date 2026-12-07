@@ -38,6 +38,12 @@ func (journalApplication *ContractTradeJournalApplication) AddFill(
 	return journalApplication.contractTradeJournalService.AddFill(executionContext, viewerID, id, fillDto)
 }
 
+func (journalApplication *ContractTradeJournalApplication) AddFills(
+	executionContext context.Context, viewerID uint, id uint, fillDtos []dto.ContractTradeFillWriteDto,
+) (dto.ContractTradeRecordDto, error) {
+	return journalApplication.contractTradeJournalService.AddFills(executionContext, viewerID, id, fillDtos)
+}
+
 func (journalApplication *ContractTradeJournalApplication) AmendFill(
 	executionContext context.Context, viewerID uint, id uint, fillID uint, fillDto dto.ContractTradeFillWriteDto,
 ) (dto.ContractTradeRecordDto, error) {

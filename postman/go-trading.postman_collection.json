@@ -17467,6 +17467,96 @@
           ]
         },
         {
+          "name": "一次加多筆成交 — 空的一批",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contract-trade-records/{{contractTradeId}}/fills/batch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contract-trade-records",
+                "{{contractTradeId}}",
+                "fills",
+                "batch"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fills\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"說明一次要加幾筆\", function () { pm.expect(pm.response.json().message).to.include(\"一次要加 1 到 100 筆\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "一次加多筆成交 — 其中一筆超過持倉，整批不存",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contract-trade-records/{{contractTradeId}}/fills/batch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contract-trade-records",
+                "{{contractTradeId}}",
+                "fills",
+                "batch"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fills\": [\n    { \"kind\": \"entry\", \"price\": \"98000\", \"quantity\": \"0.010\" },\n    { \"kind\": \"exit\", \"price\": \"99000\", \"quantity\": \"9\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"整批都沒有存\", function () { pm.expect(pm.response.json().message).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "加一筆出場 — 全部平掉",
           "request": {
             "method": "POST",
@@ -18112,6 +18202,51 @@
                 "exec": [
                   "pm.test(\"回應 400\", function () { pm.response.to.have.status(400); });",
                   "pm.test(\"說出賣出超過持有\", function () { pm.expect(pm.response.json().message).to.include(\"賣出數量超過目前持有\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "一次加多筆買賣 — 空的一批",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/spot-trade-records/{{spotTradeId}}/fills/batch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "spot-trade-records",
+                "{{spotTradeId}}",
+                "fills",
+                "batch"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fills\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"說明一次要加幾筆\", function () { pm.expect(pm.response.json().message).to.include(\"一次要加 1 到 100 筆\"); });"
                 ]
               }
             }

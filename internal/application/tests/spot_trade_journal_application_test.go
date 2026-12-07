@@ -939,3 +939,108 @@ func TestSpotTradeJournalApplicationReadsLatestPricesOncePerPage(t *testing.T) {
 		})
 	}
 }
+
+func TestSpotTradeJournalApplicationRecordsAndAddsSeveralFillsAtOnce(t *testing.T) {
+	fillAt := func(offset time.Duration) *time.Time {
+		filledAt := spotBoughtAt.Add(offset)
+		return &filledAt
+	}
+	aFill := func(kind string, offset time.Duration, quantity string) dto.SpotTradeFillWriteDto {
+		return dto.SpotTradeFillWriteDto{
+			Kind: kind, FilledAt: fillAt(offset), Price: decimal.RequireFromString("1060"), Quantity: decimal.RequireFromString(quantity),
+		}
+	}
+
+	t.Run("recording", func(t *testing.T) {
+		testCases := []struct {
+			name            string
+			additionalFills []dto.SpotTradeFillWriteDto
+			expectedError   error
+			expectedCreates int
+			expectedHolding string
+		}{
+			{
+				name:            "the first buy and the further fills are created as one trade",
+				additionalFills: []dto.SpotTradeFillWriteDto{aFill("buy", time.Minute, "400"), aFill("sell", time.Hour, "600")},
+				expectedCreates: 1,
+				expectedHolding: "800",
+			},
+			{
+				name:            "a fractional Taiwan share stores nothing",
+				additionalFills: []dto.SpotTradeFillWriteDto{aFill("buy", time.Minute, "400"), aFill("buy", time.Hour, "0.5")},
+				expectedError:   domains.ErrSpotTradeValidation,
+			},
+		}
+
+		for _, testCase := range testCases {
+			t.Run(testCase.name, func(t *testing.T) {
+				fixture := newSpotTradeJournalApplicationUnderTest(t)
+				fixture.quietMarket()
+				fixture.knowsSymbol("2330", "taiwanStock")
+				fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), gomock.Any(), gomock.Any()).
+					Return(entities.SpotTradeRecord{}, false, nil).Times(testCase.expectedCreates)
+				fixture.spotTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(
+					func(_ context.Context, record entities.SpotTradeRecord) (entities.SpotTradeRecord, error) {
+						record.ID = 5
+						return record, nil
+					}).Times(testCase.expectedCreates)
+
+				trade, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, dto.SpotTradeRecordWriteDto{
+					Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"), AdditionalFills: testCase.additionalFills})
+
+				if testCase.expectedError != nil {
+					require.ErrorIs(t, err, testCase.expectedError)
+					return
+				}
+				require.NoError(t, err)
+				assert.Len(t, trade.Fills, 3)
+				assert.Equal(t, testCase.expectedHolding, trade.Holding.String())
+			})
+		}
+	})
+
+	t.Run("adding to a stored trade", func(t *testing.T) {
+		testCases := []struct {
+			name          string
+			fills         []dto.SpotTradeFillWriteDto
+			expectedError error
+			expectedSaves int
+		}{
+			{
+				name:          "every fill lands in one save and the detail is worked out once",
+				fills:         []dto.SpotTradeFillWriteDto{aFill("buy", time.Minute, "400"), aFill("sell", time.Hour, "1400")},
+				expectedSaves: 1,
+			},
+			{
+				name:          "selling more than is held saves none of them",
+				fills:         []dto.SpotTradeFillWriteDto{aFill("buy", time.Minute, "400"), aFill("sell", time.Hour, "1401")},
+				expectedError: domains.ErrSpotTradeValidation,
+			},
+		}
+
+		for _, testCase := range testCases {
+			t.Run(testCase.name, func(t *testing.T) {
+				fixture := newSpotTradeJournalApplicationUnderTest(t)
+				fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldTaiwanTrade(), nil)
+				fixture.spotTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
+					func(_ context.Context, record entities.SpotTradeRecord) (entities.SpotTradeRecord, error) {
+						return record, nil
+					}).Times(testCase.expectedSaves)
+				// The swing is read only by the detail, so it counts how many times the detail was worked out.
+				fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+					Return(vo.PriceExtremesVo{}, nil).Times(testCase.expectedSaves)
+				fixture.quietMarket()
+
+				trade, err := fixture.application.AddFills(context.Background(), journalOwnerID, 5, testCase.fills)
+
+				if testCase.expectedError != nil {
+					require.ErrorIs(t, err, testCase.expectedError)
+					return
+				}
+				require.NoError(t, err)
+				assert.Len(t, trade.Fills, 3)
+				assert.Equal(t, "closed", trade.Status)
+			})
+		}
+	})
+}

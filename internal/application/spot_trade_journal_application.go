@@ -38,6 +38,12 @@ func (journalApplication *SpotTradeJournalApplication) AddFill(
 	return journalApplication.spotTradeJournalService.AddFill(executionContext, viewerID, id, fillDto)
 }
 
+func (journalApplication *SpotTradeJournalApplication) AddFills(
+	executionContext context.Context, viewerID uint, id uint, fillDtos []dto.SpotTradeFillWriteDto,
+) (dto.SpotTradeRecordDto, error) {
+	return journalApplication.spotTradeJournalService.AddFills(executionContext, viewerID, id, fillDtos)
+}
+
 func (journalApplication *SpotTradeJournalApplication) AmendFill(
 	executionContext context.Context, viewerID uint, id uint, fillID uint, fillDto dto.SpotTradeFillWriteDto,
 ) (dto.SpotTradeRecordDto, error) {

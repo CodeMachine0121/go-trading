@@ -92,6 +92,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 	engine.GET("/contract-trade-records/:id", requiresSignIn, recordController.GetTrade)
 	engine.DELETE("/contract-trade-records/:id", requiresSignIn, recordController.DeleteTrade)
 	engine.POST("/contract-trade-records/:id/fills", requiresSignIn, recordController.AddFill)
+	engine.POST("/contract-trade-records/:id/fills/batch", requiresSignIn, recordController.AddFills)
 	engine.PUT("/contract-trade-records/:id/fills/:fillId", requiresSignIn, recordController.AmendFill)
 	engine.DELETE("/contract-trade-records/:id/fills/:fillId", requiresSignIn, recordController.RemoveFill)
 	engine.PUT("/contract-trade-records/:id/plan", requiresSignIn, recordController.AmendPlan)
@@ -386,5 +387,50 @@ func TestContractTradeRouterChanges(t *testing.T) {
 		assert.Contains(t, locked.Body.String(), "平倉後計畫已鎖定")
 		assert.Equal(t, http.StatusNoContent, deleted.Code)
 		assert.Equal(t, http.StatusBadGateway, failed.Code)
+	})
+}
+
+func TestContractTradeRouterTakesSeveralFillsAtOnce(t *testing.T) {
+	t.Run("a batch answers the trade as it now stands, and a bad batch, body or trade is refused", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(anOpenTradeOf(signedInViewerID), nil).AnyTimes()
+		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(99)).Return(anOpenTradeOf(signedInViewerID+1), nil)
+		fixture.contractTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(echoingSave).Times(1)
+
+		cases := []struct {
+			name         string
+			path         string
+			body         string
+			expectedCode int
+		}{
+			{"two fills", "/contract-trade-records/27/fills/batch", `{"fills":[{"kind":"entry","price":"97960","quantity":"0.01"},{"kind":"exit","price":"98000","quantity":"0.04"}]}`, http.StatusOK},
+			{"no fills", "/contract-trade-records/27/fills/batch", `{"fills":[]}`, http.StatusBadRequest},
+			{"not json", "/contract-trade-records/27/fills/batch", `{`, http.StatusBadRequest},
+			{"an unreadable identifier", "/contract-trade-records/x/fills/batch", `{"fills":[{"kind":"entry","price":"97960","quantity":"0.01"}]}`, http.StatusBadRequest},
+			{"somebody else's trade", "/contract-trade-records/99/fills/batch", `{"fills":[{"kind":"entry","price":"97960","quantity":"0.01"}]}`, http.StatusNotFound},
+		}
+
+		for _, testCase := range cases {
+			response := fixture.send(http.MethodPost, testCase.path, testCase.body)
+
+			assert.Equal(t, testCase.expectedCode, response.Code, testCase.name)
+		}
+	})
+
+	t.Run("a new trade may carry further fills, stored with it", func(t *testing.T) {
+		fixture := newContractTradeRouterUnderTest(t)
+		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+			Return(entities.ContractTradeRecord{}, false, nil)
+		fixture.contractTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).
+			DoAndReturn(func(_ context.Context, record entities.ContractTradeRecord) (entities.ContractTradeRecord, error) {
+				record.ID = 31
+				return record, nil
+			})
+
+		response := fixture.send(http.MethodPost, "/contract-trade-records", `{"symbol":"BTCUSDT","direction":"long","firstEntryFill":{"kind":"entry","price":"97905","quantity":"0.03"},"additionalFills":[{"kind":"entry","price":"97960","quantity":"0.01"}]}`)
+
+		require.Equal(t, http.StatusCreated, response.Code)
+		assert.Contains(t, response.Body.String(), `"position":"0.04"`)
 	})
 }

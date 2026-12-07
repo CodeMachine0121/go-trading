@@ -96,6 +96,17 @@ func (journalService *SpotTradeJournalService) RecordTrade(
 		return dto.SpotTradeRecordDto{}, validationError
 	}
 
+	// The further fills are checked in memory before anything is stored, so a rejected one leaves no trade behind.
+	if len(writeDto.AdditionalFills) > 0 {
+		additionalFills := make([]entities.SpotTradeFill, 0, len(writeDto.AdditionalFills))
+		for _, fillDto := range writeDto.AdditionalFills {
+			additionalFills = append(additionalFills, journalService.fillOf(fillDto, now))
+		}
+		if fillsError := recordDomain.AddFills(additionalFills, now); fillsError != nil {
+			return dto.SpotTradeRecordDto{}, fillsError
+		}
+	}
+
 	if linkRound != nil && journalService.belongsToSpotJournal(*linkRound) {
 		recordDomain.WithSource(*linkRound)
 	}
@@ -124,6 +135,21 @@ func (journalService *SpotTradeJournalService) AddFill(
 	return journalService.changeTrade(executionContext, viewerID, id,
 		func(recordDomain *domains.SpotTradeRecordDomain, now time.Time) error {
 			return recordDomain.AddFill(journalService.fillOf(fillDto, now), now)
+		})
+}
+
+// AddFills stores every fill in one save or none of them.
+func (journalService *SpotTradeJournalService) AddFills(
+	executionContext context.Context, viewerID uint, id uint, fillDtos []dto.SpotTradeFillWriteDto,
+) (dto.SpotTradeRecordDto, error) {
+	return journalService.changeTrade(executionContext, viewerID, id,
+		func(recordDomain *domains.SpotTradeRecordDomain, now time.Time) error {
+			fills := make([]entities.SpotTradeFill, 0, len(fillDtos))
+			for _, fillDto := range fillDtos {
+				fills = append(fills, journalService.fillOf(fillDto, now))
+			}
+
+			return recordDomain.AddFills(fills, now)
 		})
 }
 

@@ -17,6 +17,8 @@ type ContractTradeRecordWriteDto struct {
 	SetupTagIDs       []uint
 	// JournalLinkIdentifier names the bot round the person started from, so its suggestion is copied in.
 	JournalLinkIdentifier string
+	// AdditionalFills follow the first fill in order and are stored with it or not at all; nil means none.
+	AdditionalFills []ContractTradeFillWriteDto
 }
 
 type ContractTradeFillWriteDto struct {
