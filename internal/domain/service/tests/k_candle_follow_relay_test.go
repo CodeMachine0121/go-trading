@@ -40,6 +40,26 @@ func newRelayTestBed(t *testing.T) *relayTestBed {
 func newRelayTestBedGoingQuietAfter(t *testing.T, quietTimeout time.Duration) *relayTestBed {
 	t.Helper()
 
+	return newRelayTestBedWith(t, quietTimeout, nil)
+}
+
+// newRelayTestBedWithSnapshotGate holds every snapshot write, after reporting it, until the gate opens; the gate opens before the service stops.
+func newRelayTestBedWithSnapshotGate(t *testing.T) (*relayTestBed, func()) {
+	t.Helper()
+
+	gate := make(chan struct{})
+	var openOnce sync.Once
+	openGate := func() { openOnce.Do(func() { close(gate) }) }
+	testBed := newRelayTestBedWith(t, time.Hour, gate)
+	// Registered after the bed, so it runs before the bed's Stop.
+	t.Cleanup(openGate)
+
+	return testBed, openGate
+}
+
+func newRelayTestBedWith(t *testing.T, quietTimeout time.Duration, snapshotGate chan struct{}) *relayTestBed {
+	t.Helper()
+
 	mockController := gomock.NewController(t)
 	testBed := &relayTestBed{
 		sourceFeed:     make(chan vo.LiveKCandleVo, 8),
@@ -63,6 +83,9 @@ func newRelayTestBedGoingQuietAfter(t *testing.T, quietTimeout time.Duration) *r
 	snapshotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, snapshot entities.LiveKCandleSnapshot) error {
 			testBed.savedSnapshots <- snapshot
+			if snapshotGate != nil {
+				<-snapshotGate
+			}
 
 			return nil
 		}).AnyTimes()
@@ -327,4 +350,89 @@ func TestTheReplicaOnDutyDropsOldSnapshotsAsEachMinuteCloses(t *testing.T) {
 	assert.True(t, cutoff.Before(taipeiFollowAt(t, "2026-09-08T09:51:00+08:00")),
 		"only snapshots older than ten minutes are dropped")
 	assert.True(t, cutoff.After(taipeiFollowAt(t, "2026-09-08T09:49:00+08:00")))
+}
+
+func taiwanLiveKCandleOf(openTime time.Time, closePrice string, closed bool) vo.LiveKCandleVo {
+	liveKCandle := taiwanLiveKCandle(closePrice)
+	liveKCandle.OpenTime = openTime
+	liveKCandle.Closed = closed
+
+	return liveKCandle
+}
+
+// A relay must still see a minute close, even if a forming sighting of that minute arrives while the closing one waits to be stored.
+func TestAFormingMinuteNeverReplacesTheClosedMinuteBeforeIt(t *testing.T) {
+	testBed, openGate := newRelayTestBedWithSnapshotGate(t)
+	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	nextOf(t, testBed.sourceAsked)
+	updates, watchError := testBed.service.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, watchError)
+
+	// The first sighting holds the store busy while the rest queue up behind it.
+	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 1, 58, 0, 0, time.UTC), "1003", false)
+	assert.Equal(t, "1003", nextOf(t, testBed.savedSnapshots).Close.String())
+
+	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 1, 59, 0, 0, time.UTC), "1007", true)
+	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 1, 59, 0, 0, time.UTC), "1006", false)
+	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC), "1008", false)
+	// The feed reports one sighting at a time, so once the last reaches the viewer the earlier ones are queued.
+	for {
+		if firstCandleUpdateFrom(t, updates).KCandle.Close.String() == "1008" {
+			break
+		}
+	}
+	openGate()
+
+	closing := nextOf(t, testBed.savedSnapshots)
+	assert.True(t, closing.OpenTime.Equal(time.Date(2026, 9, 8, 1, 59, 0, 0, time.UTC)))
+	assert.True(t, closing.Closed, "the closing sighting was replaced by a forming one")
+	assert.Equal(t, "1007", closing.Close.String())
+
+	next := nextOf(t, testBed.savedSnapshots)
+	assert.True(t, next.OpenTime.Equal(time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC)))
+	assert.False(t, next.Closed)
+}
+
+func TestOldSnapshotsAreDroppedAtMostOncePerMinute(t *testing.T) {
+	testBed := newRelayTestBed(t)
+	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	nextOf(t, testBed.sourceAsked)
+
+	// The clock moves a millisecond per read, so both minutes close within the same minute of observation.
+	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 1, 59, 0, 0, time.UTC), "1007", true)
+	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC), "1008", true)
+	nextOf(t, testBed.savedSnapshots)
+	nextOf(t, testBed.savedSnapshots)
+
+	nextOf(t, testBed.trimmedBefore)
+	select {
+	case <-testBed.trimmedBefore:
+		t.Fatal("old snapshots were dropped twice within one minute")
+	case <-time.After(300 * time.Millisecond):
+	}
+}
+
+func TestRosteredViewersSeeCandlesWhileSnapshotsAreSlow(t *testing.T) {
+	testBed, _ := newRelayTestBedWithSnapshotGate(t)
+	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
+	nextOf(t, testBed.sourceAsked)
+	updates, watchError := testBed.service.WatchKCandles(t.Context(), "2330")
+	require.NoError(t, watchError)
+
+	testBed.sourceFeed <- taiwanLiveKCandle("1005")
+	nextOf(t, testBed.savedSnapshots)
+	testBed.sourceFeed <- taiwanLiveKCandle("1006")
+
+	select {
+	case update := <-updates:
+		assert.Equal(t, "1005", update.KCandle.Close.String())
+	case <-time.After(time.Second):
+		t.Fatal("a slow snapshot store held up the viewer")
+	}
+	select {
+	case update := <-updates:
+		assert.Equal(t, "1006", update.KCandle.Close.String(), "the viewer saw the next sighting while the store was still busy")
+	case <-time.After(time.Second):
+		t.Fatal("a slow snapshot store held up the viewer")
+	}
 }

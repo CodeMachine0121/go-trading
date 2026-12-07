@@ -17,20 +17,23 @@ import (
 // liveKCandleSnapshotRetention keeps snapshots long enough for a relay that reconnected after a short outage, and no longer.
 const liveKCandleSnapshotRetention = 10 * time.Minute
 
+// kCandleFollowPersistenceDrainGrace is how long Stop waits for queued storage; it fits inside the server's shutdown grace.
+const kCandleFollowPersistenceDrainGrace = 5 * time.Second
+
 // ErrKCandleFollowStopped lets callers tell "shutting down" apart from "this market cannot be followed".
 var ErrKCandleFollowStopped = errors.New("k candle follow stopped")
 
 // KCandleFollowService keeps one live follow per spot trading symbol, started by the first viewer and ended by the last, so many viewers share one source connection.
 type KCandleFollowService struct {
-	kCandleRepository       _interface.IKCandleRepository
 	tradingSymbolRepository _interface.ITradingSymbolRepository
 	clockProxy              _interface.IClockProxy
 	marketCatalogDomain     domains.MarketCatalogDomain
 	updateIntervalCeiling   time.Duration
 	feed                    *kCandleFollowFeed
 	// relayFeed follows a roster from what the replica on duty saw, for a replica off duty.
-	relayFeed                     *kCandleFollowFeed
-	liveKCandleSnapshotRepository _interface.ILiveKCandleSnapshotRepository
+	relayFeed *kCandleFollowFeed
+	// persistence stores closed candles and snapshots off the feed consumer, so viewers never wait on the database.
+	persistence *kCandleFollowPersistence
 
 	mutex   sync.Mutex
 	follows map[string]*kCandleFollowSymbol
@@ -52,14 +55,13 @@ func NewKCandleFollowService(
 	relayInterval time.Duration,
 ) *KCandleFollowService {
 	kCandleFollowService := &KCandleFollowService{
-		liveKCandleSnapshotRepository: liveKCandleSnapshotRepository,
-		kCandleRepository:             kCandleRepository,
-		tradingSymbolRepository:       tradingSymbolRepository,
-		clockProxy:                    clockProxy,
-		marketCatalogDomain:           marketCatalogDomain,
-		updateIntervalCeiling:         updateIntervalCeiling,
-		follows:                       make(map[string]*kCandleFollowSymbol),
-		channels:                      make(map[string]*kCandleFollowChannel),
+		tradingSymbolRepository: tradingSymbolRepository,
+		clockProxy:              clockProxy,
+		marketCatalogDomain:     marketCatalogDomain,
+		updateIntervalCeiling:   updateIntervalCeiling,
+		persistence:             newKCandleFollowPersistence(kCandleRepository, liveKCandleSnapshotRepository),
+		follows:                 make(map[string]*kCandleFollowSymbol),
+		channels:                make(map[string]*kCandleFollowChannel),
 	}
 	kCandleFollowService.feed = newKCandleFollowFeed(
 		"spot", liveMarketDataProxy, clockProxy, quietTimeout, maximumRetryDelay, kCandleFollowService.report)
@@ -319,7 +321,7 @@ func (kCandleFollowService *KCandleFollowService) noLivePlaceUpdates(
 	return updates
 }
 
-// Stop ends every follow and closes all viewers' updates; viewers arriving afterwards are turned away.
+// Stop ends every follow and closes all viewers' updates, then stores what is still queued; viewers arriving afterwards are turned away.
 func (kCandleFollowService *KCandleFollowService) Stop() {
 	kCandleFollowService.mutex.Lock()
 	if kCandleFollowService.stopped {
@@ -347,6 +349,8 @@ func (kCandleFollowService *KCandleFollowService) Stop() {
 	for _, follow := range stoppedFollows {
 		follow.end()
 	}
+	// Every channel has ended, so no report can queue more while the persistence drains.
+	kCandleFollowService.persistence.stop(kCandleFollowPersistenceDrainGrace)
 }
 
 // FollowedSymbolCount is the only observable effect of the one-follow-per-symbol rule.
@@ -390,34 +394,34 @@ func (kCandleFollowService *KCandleFollowService) leave(
 	}
 }
 
-// report passes the candle on through the throttle and stores it once closed; a rostered candle is also handed to the replicas off duty.
+// report passes the candle on to viewers first, then hands storage to the persistence worker: the snapshot for the replicas off duty when rostered, and the candle itself once closed.
 func (kCandleFollowService *KCandleFollowService) report(
-	executionContext context.Context,
+	_ context.Context,
 	follow *kCandleFollowSymbol,
 	liveKCandle vo.LiveKCandleVo,
 ) {
 	now := kCandleFollowService.clockProxy.Now()
+	admitted := follow.pass(liveKCandle, now)
 
+	// Every sighting is passed on, throttled or not, so relays see the same minutes the source reported.
 	if follow.isOnARoster {
-		if saveError := kCandleFollowService.liveKCandleSnapshotRepository.Save(executionContext,
-			domains.NewLiveKCandleSnapshotDomain(liveKCandle, now).ToEntity()); saveError != nil {
-			log.Printf("live k candle follow: %s could not be passed on to the other replicas: %v",
-				liveKCandle.Symbol, saveError)
-		}
-		// Trimmed as each minute closes, so the table holds only what a relay could still be reading.
-		if liveKCandle.Closed {
-			if trimError := kCandleFollowService.liveKCandleSnapshotRepository.DeleteObservedBefore(
-				executionContext, now.Add(-liveKCandleSnapshotRetention)); trimError != nil {
-				log.Printf("live k candle follow: old snapshots could not be dropped: %v", trimError)
-			}
-		}
+		kCandleFollowService.persistence.enqueueSnapshot(
+			domains.NewLiveKCandleSnapshotDomain(liveKCandle, now).ToEntity())
 	}
 
-	if !follow.pass(liveKCandle, now) || !liveKCandle.Closed {
+	if !admitted || !liveKCandle.Closed {
 		return
 	}
 
-	kCandleFollowService.store(executionContext, liveKCandle, now)
+	// Stored through the ordinary K candle rules; failures are only logged because the scheduled round will cover them.
+	kCandleDomain, validationError := domains.NewKCandleDomain(liveKCandle.ToWriteDto(), now)
+	if validationError != nil {
+		log.Printf("live k candle follow: %s at %s skipped: %v",
+			liveKCandle.Symbol, liveKCandle.OpenTime.UTC(), validationError)
+
+		return
+	}
+	kCandleFollowService.persistence.enqueueClosedCandle(kCandleDomain.ToEntity())
 }
 
 // reportRelayed only passes the candle on: the replica on duty already stores the closed one.
@@ -427,23 +431,4 @@ func (kCandleFollowService *KCandleFollowService) reportRelayed(
 	liveKCandle vo.LiveKCandleVo,
 ) {
 	follow.pass(liveKCandle, kCandleFollowService.clockProxy.Now())
-}
-
-// store saves a closed candle through the ordinary K candle rules, only logging failures because the scheduled round will cover them.
-func (kCandleFollowService *KCandleFollowService) store(
-	executionContext context.Context, liveKCandle vo.LiveKCandleVo, now time.Time,
-) {
-	kCandleDomain, validationError := domains.NewKCandleDomain(liveKCandle.ToWriteDto(), now)
-	if validationError != nil {
-		log.Printf("live k candle follow: %s at %s skipped: %v",
-			liveKCandle.Symbol, liveKCandle.OpenTime.UTC(), validationError)
-
-		return
-	}
-
-	if _, saveError := kCandleFollowService.kCandleRepository.
-		Save(executionContext, kCandleDomain.ToEntity()); saveError != nil {
-		log.Printf("live k candle follow: %s at %s not stored: %v",
-			liveKCandle.Symbol, liveKCandle.OpenTime.UTC(), saveError)
-	}
 }

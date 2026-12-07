@@ -499,6 +499,80 @@ func TestACandleThatCannotBeStoredDoesNotEndTheFollow(t *testing.T) {
 	}
 }
 
+// Storage is the database's pace, never the viewer's: a stuck write must not delay the next update.
+func TestAViewerIsNotHeldUpByASlowDatabase(t *testing.T) {
+	feed := newLiveFeed()
+	testBed := newFollowTestBed(t, func(string) (<-chan vo.LiveKCandleVo, error) {
+		return feed.kCandles, nil
+	})
+	release := make(chan struct{})
+	storing := make(chan struct{}, 4)
+	testBed.kCandleReposit.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, kCandle entities.KCandle) (entities.KCandle, error) {
+			storing <- struct{}{}
+			<-release
+
+			return kCandle, nil
+		}).AnyTimes()
+	// Registered after the bed, so the write is released before the bed stops the service.
+	t.Cleanup(func() { close(release) })
+
+	viewer, cancelViewer := context.WithCancel(context.Background())
+	defer cancelViewer()
+	updates, _ := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+
+	feed.report(liveKCandleAt(followOpenTime, "118", true))
+	require.Equal(t, dto.KCandleFollowStatusClosed, firstUpdateFrom(t, updates).Status)
+	select {
+	case <-storing:
+	case <-time.After(time.Second):
+		t.Fatal("the closed candle was never handed to the database")
+	}
+
+	feed.report(liveKCandleAt(followOpenTime.Add(5*time.Minute), "121", false))
+	select {
+	case update := <-updates:
+		assert.Equal(t, dto.KCandleFollowStatusForming, update.Status)
+	case <-time.After(time.Second):
+		t.Fatal("寫入卡住時，觀看者也跟著收不到行情")
+	}
+}
+
+// Closed candles reported before shutdown are still stored, in the order they were reported.
+func TestStoppingStoresClosedCandlesStillQueued(t *testing.T) {
+	feed := newLiveFeed()
+	testBed := newFollowTestBed(t, func(string) (<-chan vo.LiveKCandleVo, error) {
+		return feed.kCandles, nil
+	})
+	stored := make(chan time.Time, 4)
+	testBed.kCandleReposit.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, kCandle entities.KCandle) (entities.KCandle, error) {
+			time.Sleep(30 * time.Millisecond)
+			stored <- kCandle.OpenTime.UTC()
+
+			return kCandle, nil
+		}).AnyTimes()
+
+	viewer, cancelViewer := context.WithCancel(context.Background())
+	defer cancelViewer()
+	updates, _ := testBed.service.WatchKCandles(viewer, "BTCUSDT")
+
+	openTimes := []time.Time{
+		followOpenTime.Add(-10 * time.Minute), followOpenTime.Add(-5 * time.Minute), followOpenTime,
+	}
+	for _, openTime := range openTimes {
+		feed.report(liveKCandleAt(openTime, "118", true))
+		require.Equal(t, dto.KCandleFollowStatusClosed, firstUpdateFrom(t, updates).Status)
+	}
+
+	testBed.service.Stop()
+
+	require.Len(t, stored, len(openTimes), "收盤前已回報的 K 棒在停止時沒有全部存入")
+	for _, openTime := range openTimes {
+		assert.Equal(t, openTime, <-stored)
+	}
+}
+
 // Shutdown and a viewer leaving can race, and neither may be left holding a follow the other ended.
 func TestAViewerLeavingAfterShutdownChangesNothing(t *testing.T) {
 	feed := newLiveFeed()
