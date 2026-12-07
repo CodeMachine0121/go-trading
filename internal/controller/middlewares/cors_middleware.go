@@ -51,4 +51,4 @@ var (
 	allowedCorsHeaders = []string{"Content-Type", "Authorization"}
 )
 
-const corsPreflightMaxAgeSeconds = "600"
+const corsPreflightMaxAgeSeconds = "7200"
