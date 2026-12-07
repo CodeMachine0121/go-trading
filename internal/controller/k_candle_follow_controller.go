@@ -3,13 +3,17 @@ package controller
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/gin-gonic/gin"
+)
+
+var (
+	sseDataPrefix = []byte("data: ")
+	sseEventEnd   = []byte("\n\n")
 )
 
 // KCandleFollowController streams live spot and contract K candle updates as server-sent events, only translating what the application hands it.
@@ -96,12 +100,23 @@ func (kCandleFollowController *KCandleFollowController) stream(
 				return
 			}
 
-			body, encodeError := json.Marshal(update)
-			if encodeError != nil {
-				return
+			// The publisher encoded the update once for every viewer; only updates built elsewhere still need encoding here.
+			body := update.EncodedJson
+			if len(body) == 0 {
+				encoded, encodeError := json.Marshal(update)
+				if encodeError != nil {
+					return
+				}
+				body = encoded
 			}
 
-			if _, writeError := fmt.Fprintf(ginContext.Writer, "data: %s\n\n", body); writeError != nil {
+			if _, writeError := ginContext.Writer.Write(sseDataPrefix); writeError != nil {
+				return
+			}
+			if _, writeError := ginContext.Writer.Write(body); writeError != nil {
+				return
+			}
+			if _, writeError := ginContext.Writer.Write(sseEventEnd); writeError != nil {
 				return
 			}
 			ginContext.Writer.Flush()

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"encoding/json"
 	"sync"
 	"time"
 
@@ -82,7 +83,15 @@ func (followSymbol *kCandleFollowSymbol) leave(viewerId int) bool {
 }
 
 // publish sends the update to every viewer, dropping it for ones whose buffer is full, and remembers candle-carrying updates for the next arrival.
+// It encodes the update once, outside the lock, so viewers share the bytes instead of each encoding the same update.
 func (followSymbol *kCandleFollowSymbol) publish(update dto.KCandleFollowUpdateDto) {
+	// A failed encoding leaves EncodedJson empty and the viewer's writer encodes it instead.
+	if len(update.EncodedJson) == 0 {
+		if encoded, encodeError := json.Marshal(update); encodeError == nil {
+			update.EncodedJson = encoded
+		}
+	}
+
 	followSymbol.mutex.Lock()
 	defer followSymbol.mutex.Unlock()
 

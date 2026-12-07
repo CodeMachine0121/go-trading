@@ -2,11 +2,15 @@ package controller_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -14,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -82,11 +87,10 @@ func newFollowRouterUnderTest(t *testing.T, followError error) followRouterUnder
 	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 
-	readings := 0
+	// Atomic because concurrent viewers and the feed may read the clock at the same time.
+	var readings atomic.Int64
 	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time {
-		readings++
-
-		return followingOpenTime.Add(time.Duration(readings) * time.Minute)
+		return followingOpenTime.Add(time.Duration(readings.Add(1)) * time.Minute)
 	}).AnyTimes()
 
 	liveKCandles := make(chan vo.LiveKCandleVo, 4)
@@ -184,6 +188,83 @@ func TestEachUpdateIsWrittenAsOneEvent(t *testing.T) {
 	assert.Contains(t, body, `"symbol":"BTCUSDT"`)
 	assert.Contains(t, body, `"close":"118.25"`)
 	assert.True(t, strings.HasSuffix(body, "\n\n"), "每一則更新自成一個事件")
+}
+
+// serveFollow serves one live request in the background and returns its recorder and a way to end it that waits for the handler to return.
+func serveFollow(t *testing.T, router followRouterUnderTest) (*streamRecorder, func()) {
+	t.Helper()
+
+	requestContext, endTheRequest := context.WithCancel(context.Background())
+	request := httptest.NewRequest(http.MethodGet, "/k-candles/live?symbol=BTCUSDT", nil).
+		WithContext(requestContext)
+	recorder := newStreamRecorder()
+
+	served := make(chan struct{})
+	go func() {
+		router.engine.ServeHTTP(recorder, request)
+		close(served)
+	}()
+
+	end := func() {
+		endTheRequest()
+		select {
+		case <-served:
+		case <-time.After(2 * time.Second):
+			t.Fatal("請求結束了，串流卻沒有跟著收掉")
+		}
+	}
+	t.Cleanup(endTheRequest)
+
+	return recorder, end
+}
+
+func lastEvent(body string) string {
+	events := strings.Split(strings.TrimSuffix(body, "\n\n"), "\n\n")
+
+	return events[len(events)-1] + "\n\n"
+}
+
+// Viewers of one market get byte-identical events, and the wire shape carries only the update's own fields.
+func TestEveryViewerOfOneMarketReceivesTheSameEventBytes(t *testing.T) {
+	router := newFollowRouterUnderTest(t, nil)
+
+	firstViewer, endFirst := serveFollow(t, router)
+	router.liveKCandles <- vo.LiveKCandleVo{
+		Symbol: "BTCUSDT", OpenTime: followingOpenTime,
+		Close: decimal.RequireFromString("118"),
+	}
+	require.Eventually(t, func() bool { return strings.Contains(firstViewer.written(), "data:") },
+		2*time.Second, 10*time.Millisecond)
+
+	secondViewer, endSecond := serveFollow(t, router)
+	require.Eventually(t, func() bool { return strings.Contains(secondViewer.written(), "data:") },
+		2*time.Second, 10*time.Millisecond, "後到的觀看者先拿到目前那根")
+
+	router.liveKCandles <- vo.LiveKCandleVo{
+		Symbol: "BTCUSDT", OpenTime: followingOpenTime,
+		Close: decimal.RequireFromString("118.25"), Closed: true,
+	}
+	require.Eventually(t, func() bool {
+		return strings.Contains(firstViewer.written(), `"status":"closed"`) &&
+			strings.Contains(secondViewer.written(), `"status":"closed"`)
+	}, 2*time.Second, 10*time.Millisecond)
+	endFirst()
+	endSecond()
+
+	firstEvent := lastEvent(firstViewer.written())
+	assert.Equal(t, firstEvent, lastEvent(secondViewer.written()))
+	require.True(t, strings.HasPrefix(firstEvent, "data: "))
+
+	eventJson := []byte(strings.TrimSpace(strings.TrimPrefix(firstEvent, "data: ")))
+	var update dto.KCandleFollowUpdateDto
+	require.NoError(t, json.Unmarshal(eventJson, &update))
+	assert.Equal(t, dto.KCandleFollowStatusClosed, update.Status)
+	assert.Equal(t, "118.25", update.KCandle.Close.String())
+
+	var fields map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(eventJson, &fields))
+	assert.ElementsMatch(t, []string{"symbol", "status", "kCandle"}, slices.Collect(maps.Keys(fields)),
+		"只有更新本身的欄位上線")
 }
 
 func TestTheRequestEndsWhenTheViewerLeaves(t *testing.T) {
