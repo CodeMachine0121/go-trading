@@ -71,3 +71,12 @@ Notes:
 - Needs James: AC-01.a, AC-01.b, AC-01.d, AC-01.e, AC-01.f, AC-02.a, AC-03.a, AC-03.b, AC-04.b, AC-05.b, AC-06.a, AC-06.b: routed `escalate` only for Jev's low code confidence (arithmetic it cannot run); no disagreement after the corrected rerun
 
 Ceiling: static conformance audit. Verdicts come from comparing tests and code against the PRD oracle, not from running the whole suite.
+
+## Round 1 fixes
+
+Verdicts unchanged; only evidence moved or grew.
+
+- AC-01.b, AC-01.d, BR-3: SC:86 and SC:136 now look the market up by the normalised symbol. New evidence ST:182 — a lowercase registered Taiwan symbol (`00631l`) annualises over 252 in both the script and the trading-strategy replay.
+- AC-01.*, AC-02.*, AC-04.*, BR-1, BR-2, BR-4: DC lines moved. Daily returns are now derived once in the constructor (DC:35-63); Sharpe DC:73-96, Sortino DC:99-121, Calmar DC:124-139.
+- AC-04.c, BR-4: Sharpe is not applicable when every daily return is identical (DC:77-85), no longer decided by a float `== 0` on the deviation; Sortino is not applicable when no day loses (DC:107-115). New evidence DT:174 (three +10% days) and DT:180 (three −10% Taiwan days, Sortino −15.87).
+- AC-04.d: Calmar is not applicable for any drawdown `<= 0` (DC:126); new evidence DT:186.
