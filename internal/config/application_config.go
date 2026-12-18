@@ -755,6 +755,7 @@ func marketRules(taiwanStockConfig TaiwanStockConfig) map[vo.MarketVo]vo.MarketR
 			// per-channel cap stays zero (uncapped) because the exchange sells no subscriptions.
 			FollowsFixedRoster:    true,
 			SymbolsPerLiveChannel: taiwanStockConfig.SymbolsPerLiveChannel,
+			TradingDaysPerYear:    252,
 		},
 	}
 }
