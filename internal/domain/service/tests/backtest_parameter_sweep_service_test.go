@@ -468,3 +468,32 @@ func decimalPointer(value string) *decimal.Decimal {
 
 	return &parsed
 }
+
+func TestParameterSweepServicePassesOnAFailureToReadTheVenueRules(t *testing.T) {
+	contractScript := contractBacktestServiceRequest()
+	contractStrategy := contractTradingStrategyBacktestServiceRequest()
+	testCases := []struct {
+		kind    string
+		request dto.BacktestRunRequestDto
+	}{
+		{kind: "contractScript", request: dto.BacktestRunRequestDto{ContractScript: &contractScript}},
+		{kind: "contractTradingStrategy", request: dto.BacktestRunRequestDto{ContractTradingStrategy: &contractStrategy}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.kind, func(t *testing.T) {
+			fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold,
+				func(boundaries contractBacktestServiceMocks) {
+					boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
+						Return(nil, errStorageUnavailable)
+				})
+
+			err := fixture.sweepService.ValidateSweep(t.Context(), testCase.kind, testCase.request,
+				dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{
+					sweepAxisListing("leverage", "", 2, 3), sweepAxisListing("stopLossPercentage", "", 1, 2),
+				}})
+
+			require.ErrorIs(t, err, errStorageUnavailable)
+			assert.NotErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		})
+	}
+}

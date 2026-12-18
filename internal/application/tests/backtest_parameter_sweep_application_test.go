@@ -32,6 +32,21 @@ func sweepingValues(field string, values ...int64) dto.ParameterSweepAxisDto {
 	return dto.ParameterSweepAxisDto{Field: field, Values: decimals}
 }
 
+func sweepingDecimals(field string, values ...string) dto.ParameterSweepAxisDto {
+	decimals := make([]decimal.Decimal, 0, len(values))
+	for _, value := range values {
+		decimals = append(decimals, decimal.RequireFromString(value))
+	}
+
+	return dto.ParameterSweepAxisDto{Field: field, Values: decimals}
+}
+
+// leverageAgainstEntryCost pairs leverage 1 and 20 with an entry cost of 0.05% and 1%: each value is affordable beside the
+// other axis as submitted, but leverage 20 at a 1% entry cost charges 20% of the margin, so a 90% stake never opens.
+func leverageAgainstEntryCost() *dto.ParameterSweepDto {
+	return sweeping(sweepingDecimals("leverage", "1", "20"), sweepingDecimals("entryCostPercentage", "0.05", "1"))
+}
+
 func sweeping(axes ...dto.ParameterSweepAxisDto) *dto.ParameterSweepDto {
 	return &dto.ParameterSweepDto{Axes: axes}
 }
@@ -150,8 +165,8 @@ func TestSubmitContractBacktestWithAParameterSweep(t *testing.T) {
 	t.Run("one leverage axis is one row of three cells", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.runQueue.acceptsOneRun(0)
-		// The symbol is read for the base request and again for each leverage judged.
-		for range 4 {
+		// The symbol is read for the base request and once more for the whole sweep.
+		for range 2 {
 			fixture.expectTheSymbolIsSpecified()
 		}
 
@@ -179,12 +194,93 @@ func TestSubmitContractBacktestWithAParameterSweep(t *testing.T) {
 	})
 }
 
+func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testing.T) {
+	stakingNinetyPercent := func() dto.ContractBacktestRequestDto {
+		requestDto := contractBacktestRequestDto()
+		requestDto.Leverage = decimal.NewFromInt(1)
+		requestDto.EntryCostPercentage = decimal.RequireFromString("0.05")
+		requestDto.PositionSizingMode = "percentage"
+		requestDto.PositionSizingValue = decimal.NewFromInt(90)
+
+		return requestDto
+	}
+
+	t.Run("a combination that never opens anything is refused and nothing is queued", func(t *testing.T) {
+		fixture := newContractBacktestUnderTest(t)
+		fixture.runQueue.queuesNothing()
+		fixture.expectTheSymbolIsSpecified()
+		fixture.expectTheSymbolIsSpecified()
+
+		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID,
+			namingStrategyScript(t, contractReplayScriptID), stakingNinetyPercent(), leverageAgainstEntryCost())
+
+		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		assert.Contains(t, err.Error(), "槓桿 20 × 進場成本率 1 這一格 不合法")
+	})
+
+	t.Run("venue rules that cannot be read are not called a refused sweep", func(t *testing.T) {
+		fixture := newContractBacktestUnderTest(t)
+		fixture.runQueue.queuesNothing()
+		fixture.expectTheSymbolIsSpecified()
+		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+			Return(entities.ContractTradingSymbol{}, false, errStorageDown)
+
+		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID,
+			namingStrategyScript(t, contractReplayScriptID), stakingNinetyPercent(), leverageAgainstEntryCost())
+
+		require.ErrorIs(t, err, errStorageDown)
+		assert.NotErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		assert.NotErrorIs(t, err, domains.ErrBacktestValidation)
+	})
+}
+
+func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameterSweep(t *testing.T) {
+	stakingNinetyPercent := contractTradingStrategyBacktestRequestDto()
+	stakingNinetyPercent.Leverage = decimal.NewFromInt(1)
+	stakingNinetyPercent.EntryCostPercentage = decimal.RequireFromString("0.05")
+	stakingNinetyPercent.PositionSizingMode = "percentage"
+	stakingNinetyPercent.PositionSizingValue = decimal.NewFromInt(90)
+
+	t.Run("a combination that never opens anything is refused and nothing is queued", func(t *testing.T) {
+		fixture := newContractBacktestUnderTest(t)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
+			Return(aContractTradingStrategy("contractKCandle"), nil)
+		fixture.runQueue.queuesNothing()
+		fixture.expectTheSymbolIsSpecified()
+		fixture.expectTheSymbolIsSpecified()
+
+		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
+			t.Context(), backtestViewerID, contractReplayTradingStrategyID, stakingNinetyPercent,
+			leverageAgainstEntryCost())
+
+		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		assert.Contains(t, err.Error(), "槓桿 20 × 進場成本率 1 這一格 不合法")
+	})
+
+	t.Run("venue rules that cannot be read are not called a refused sweep", func(t *testing.T) {
+		fixture := newContractBacktestUnderTest(t)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
+			Return(aContractTradingStrategy("contractKCandle"), nil)
+		fixture.runQueue.queuesNothing()
+		fixture.expectTheSymbolIsSpecified()
+		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+			Return(entities.ContractTradingSymbol{}, false, errStorageDown)
+
+		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
+			t.Context(), backtestViewerID, contractReplayTradingStrategyID, stakingNinetyPercent,
+			leverageAgainstEntryCost())
+
+		require.ErrorIs(t, err, errStorageDown)
+		assert.NotErrorIs(t, err, domains.ErrParameterSweepInvalid)
+	})
+}
+
 func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 	t.Run("a contract trading strategy sweep is queued", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil)
-		for range 3 {
+		for range 2 {
 			fixture.expectTheSymbolIsSpecified()
 		}
 		fixture.runQueue.acceptsOneRun(0)

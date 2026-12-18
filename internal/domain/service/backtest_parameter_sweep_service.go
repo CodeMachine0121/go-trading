@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -30,7 +31,7 @@ func NewBacktestParameterSweepService(
 	}
 }
 
-// ValidateSweep judges the axes, then every value of every axis by the rules a single replay of its kind is judged by, naming the first value refused, and last the cell count.
+// ValidateSweep judges the axes, then every value of every axis by the rules a single replay of its kind is judged by, naming the first value refused, then the cell count, and last every whole cell, naming the first combination refused: two values each fine beside the rest as submitted can still clash with each other. Contract venue rules are read once for the whole sweep; a failure to read them, or any other failure that is not a refusal, comes back unchanged.
 func (sweepService *BacktestParameterSweepService) ValidateSweep(
 	executionContext context.Context, kind string, request dto.BacktestRunRequestDto, sweepDto dto.ParameterSweepDto,
 ) error {
@@ -41,38 +42,71 @@ func (sweepService *BacktestParameterSweepService) ValidateSweep(
 	}
 
 	// The description lists the axes in the order the requests vary them, which is how a refusal finds its axis and value.
-	refusedValues := []string{}
-	for _, axis := range sweepDomain.ToDescriptionDto().Axes {
+	axes := sweepDomain.ToDescriptionDto().Axes
+	judgedRequests := sweepDomain.AxisValueRequests()
+	refusedValues := make([]string, 0, len(judgedRequests))
+	for _, axis := range axes {
 		for _, value := range axis.Values {
 			refusedValues = append(refusedValues, fmt.Sprintf("%s 的 %s", axis.Label, value.String()))
 		}
 	}
-
-	for requestIndex, axisValueRequest := range sweepDomain.AxisValueRequests() {
-		validationError := error(nil)
-		switch runKind {
-		case vo.BacktestRunSpotScript:
-			validationError = sweepService.backtestService.ValidateBacktest(*axisValueRequest.SpotScript)
-		case vo.BacktestRunSpotTradingStrategy:
-			validationError = sweepService.backtestService.ValidateTradingStrategyBacktest(
-				*axisValueRequest.SpotTradingStrategy)
-		case vo.BacktestRunContractScript:
-			validationError = sweepService.contractBacktestService.ValidateContractBacktest(
-				executionContext, *axisValueRequest.ContractScript)
-		case vo.BacktestRunContractTradingStrategy:
-			validationError = sweepService.contractBacktestService.ValidateContractTradingStrategyBacktest(
-				executionContext, *axisValueRequest.ContractTradingStrategy)
-		}
-		if validationError != nil {
-			return fmt.Errorf("%w: %s 不合法——%w", domains.ErrParameterSweepInvalid,
-				refusedValues[requestIndex], validationError)
+	// A single axis' cells are exactly its values, so only two axes have combinations left to judge, and only once they fit the cap.
+	cellCountError := sweepDomain.RequireWithin(sweepService.maximumCellCount)
+	if cellCountError == nil && len(axes) > 1 {
+		for _, values := range sweepDomain.Cells() {
+			combination := make([]string, 0, len(values))
+			for axisIndex, value := range values {
+				combination = append(combination, fmt.Sprintf("%s %s", axes[axisIndex].Label, value.String()))
+			}
+			judgedRequests = append(judgedRequests, sweepDomain.CellRequest(values))
+			refusedValues = append(refusedValues, strings.Join(combination, " × ")+" 這一格")
 		}
 	}
 
-	return sweepDomain.RequireWithin(sweepService.maximumCellCount)
+	refusedIndex, validationError := -1, error(nil)
+	switch runKind {
+	case vo.BacktestRunSpotScript:
+		for requestIndex, judgedRequest := range judgedRequests {
+			if refusal := sweepService.backtestService.ValidateBacktest(*judgedRequest.SpotScript); refusal != nil {
+				refusedIndex, validationError = requestIndex, refusal
+				break
+			}
+		}
+	case vo.BacktestRunSpotTradingStrategy:
+		for requestIndex, judgedRequest := range judgedRequests {
+			if refusal := sweepService.backtestService.ValidateTradingStrategyBacktest(
+				*judgedRequest.SpotTradingStrategy); refusal != nil {
+				refusedIndex, validationError = requestIndex, refusal
+				break
+			}
+		}
+	case vo.BacktestRunContractScript:
+		contractRequests := make([]dto.ContractBacktestRequestDto, 0, len(judgedRequests))
+		for _, judgedRequest := range judgedRequests {
+			contractRequests = append(contractRequests, *judgedRequest.ContractScript)
+		}
+		refusedIndex, validationError = sweepService.contractBacktestService.ValidateContractBacktests(
+			executionContext, request.ContractScript.Symbol, contractRequests)
+	case vo.BacktestRunContractTradingStrategy:
+		contractRequests := make([]dto.ContractTradingStrategyBacktestRequestDto, 0, len(judgedRequests))
+		for _, judgedRequest := range judgedRequests {
+			contractRequests = append(contractRequests, *judgedRequest.ContractTradingStrategy)
+		}
+		refusedIndex, validationError = sweepService.contractBacktestService.ValidateContractTradingStrategyBacktests(
+			executionContext, request.ContractTradingStrategy.Symbol, contractRequests)
+	}
+	if validationError != nil {
+		if refusedIndex < 0 || !errors.Is(validationError, domains.ErrBacktestValidation) {
+			return validationError
+		}
+		return fmt.Errorf("%w: %s 不合法——%w", domains.ErrParameterSweepInvalid,
+			refusedValues[refusedIndex], validationError)
+	}
+
+	return cellCountError
 }
 
-// RunSweep replays the cells one after another, each exactly as a single replay of that request would run; a failing cell is recorded and the rest still run, while a cancel or the sweep's own allowance running out ends it with no matrix.
+// RunSweep replays the cells one after another, each exactly as a single replay of that request would run; a failing cell is recorded and the rest still run, while a cancel or the sweep's own allowance running out ends it with no matrix. It checks no cell cap and judges no value: callers run only a sweep ValidateSweep accepted when it was submitted.
 func (sweepService *BacktestParameterSweepService) RunSweep(
 	executionContext context.Context, requestDto dto.ParameterSweepRequestDto, progress domaininterface.IReplayProgressSink,
 ) (dto.ParameterSweepResultDto, error) {
