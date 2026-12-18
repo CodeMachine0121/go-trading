@@ -63,6 +63,21 @@ func (backtestRunner *backtestRunner) run() {
 	}()
 	go backtestRunner.watchForCancellation()
 
+	// A sweep is one run whose matrix replaces the single report; it ends through the same paths.
+	if backtestRunner.request.ParameterSweep != nil {
+		resultDto, sweepError := service.parameterSweepService.RunSweep(backtestRunner.replayContext,
+			dto.ParameterSweepRequestDto{
+				Kind:          string(backtestRunner.kind),
+				Request:       backtestRunner.request,
+				Sweep:         *backtestRunner.request.ParameterSweep,
+				TimeAllowance: service.parameterSweepTimeAllowance,
+			}, backtestRunner)
+		backtestRunner.end(sweepError, dto.BacktestRunSummaryDto{},
+			&entities.BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, ParameterSweepResult: &resultDto})
+
+		return
+	}
+
 	switch backtestRunner.kind {
 	case vo.BacktestRunSpotScript:
 		requestDto := *backtestRunner.request.SpotScript

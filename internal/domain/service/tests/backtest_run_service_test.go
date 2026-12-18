@@ -98,11 +98,14 @@ func newBacktestRunServiceCheckingStatusEvery(
 			fixture.writes = append(fixture.writes, write)
 			return fixture.stillRunning(write), nil
 		}).AnyTimes()
+	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0)
+	contractBacktestService := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {})
+	// A sweep is held to the same allowance as a single run here, so one setting drives both.
 	fixture.backtestRunService = service.NewBacktestRunService(
 		fixture.runRepository, fixture.resultRepository, transactionRepository, clockProxy,
-		service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0),
-		newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}),
-		domains.NewBacktestRunAdmissionDomain(3), "replica-a", timeAllowance, progressWriteEveryBars,
+		backtestService, contractBacktestService,
+		service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100),
+		domains.NewBacktestRunAdmissionDomain(3), "replica-a", timeAllowance, timeAllowance, progressWriteEveryBars,
 		statusCheckInterval)
 
 	return fixture

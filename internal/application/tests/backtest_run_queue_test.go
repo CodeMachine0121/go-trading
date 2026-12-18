@@ -70,7 +70,7 @@ func newQueueingBacktestRunService(
 
 	return service.NewBacktestRunService(
 		queue.runRepository, queue.resultRepository, transactionRepository, clockProxy,
-		backtestService, contractBacktestService,
+		backtestService, contractBacktestService, nil,
 		domains.NewBacktestRunAdmissionDomain(backtestRunOwnerActiveLimit),
-		"replica-test", 30*time.Minute, 100, time.Minute)
+		"replica-test", 30*time.Minute, 0, 100, time.Minute)
 }

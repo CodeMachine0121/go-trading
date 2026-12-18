@@ -28,9 +28,11 @@ type BacktestRunService struct {
 	clockProxy                  domaininterface.IClockProxy
 	backtestService             *BacktestService
 	contractBacktestService     *ContractBacktestService
+	parameterSweepService       *BacktestParameterSweepService
 	admission                   domains.BacktestRunAdmissionDomain
 	replicaName                 string
 	timeAllowance               time.Duration
+	parameterSweepTimeAllowance time.Duration
 	progressWriteEveryBars      int
 	statusCheckInterval         time.Duration
 	runningCount                atomic.Int32
@@ -48,9 +50,11 @@ func NewBacktestRunService(
 	clockProxy domaininterface.IClockProxy,
 	backtestService *BacktestService,
 	contractBacktestService *ContractBacktestService,
+	parameterSweepService *BacktestParameterSweepService,
 	admission domains.BacktestRunAdmissionDomain,
 	replicaName string,
 	timeAllowance time.Duration,
+	parameterSweepTimeAllowance time.Duration,
 	progressWriteEveryBars int,
 	statusCheckInterval time.Duration,
 ) *BacktestRunService {
@@ -63,9 +67,11 @@ func NewBacktestRunService(
 		clockProxy:                  clockProxy,
 		backtestService:             backtestService,
 		contractBacktestService:     contractBacktestService,
+		parameterSweepService:       parameterSweepService,
 		admission:                   admission,
 		replicaName:                 replicaName,
 		timeAllowance:               timeAllowance,
+		parameterSweepTimeAllowance: parameterSweepTimeAllowance,
 		progressWriteEveryBars:      max(progressWriteEveryBars, 1),
 		statusCheckInterval:         max(statusCheckInterval, time.Millisecond),
 		waitingEnded:                waitingEnded,
