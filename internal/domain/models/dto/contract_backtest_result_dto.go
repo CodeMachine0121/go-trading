@@ -37,3 +37,19 @@ func (resultDto ContractBacktestResultDto) ToBacktestRunSummaryDto() BacktestRun
 		TradeCount:      resultDto.Summary.PositionOpenCount,
 	}
 }
+
+// ToParameterSweepCellDto keeps the summaries only, so a matrix of many cells stays small.
+func (resultDto ContractBacktestResultDto) ToParameterSweepCellDto(values []decimal.Decimal) ParameterSweepCellDto {
+	summary := resultDto.Summary
+	cellDto := ParameterSweepCellDto{Values: values, Summary: &ParameterSweepSummaryDto{Contract: &summary}}
+	if resultDto.InSample != nil {
+		inSampleSummary := resultDto.InSample.Summary
+		cellDto.InSampleSummary = &ParameterSweepSummaryDto{Contract: &inSampleSummary}
+	}
+	if resultDto.Validation != nil {
+		validationSummary := resultDto.Validation.Summary
+		cellDto.ValidationSummary = &ParameterSweepSummaryDto{Contract: &validationSummary}
+	}
+
+	return cellDto
+}

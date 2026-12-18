@@ -497,6 +497,35 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 				assert.True(t, decimal.NewFromInt(5).Equal(found.ContractResult.Leverage))
 			},
 		},
+		{
+			name: "a parameter sweep's matrix",
+			result: func(backtestRunID uint) entities.BacktestRunResult {
+				return entities.BacktestRunResult{BacktestRunID: backtestRunID, ParameterSweepResult: &dto.ParameterSweepResultDto{
+					Axes: []dto.ParameterSweepAxisResultDto{{Label: "槓桿", Field: "leverage",
+						Values: []decimal.Decimal{decimal.NewFromInt(2), decimal.NewFromInt(3)}}},
+					Cells: []dto.ParameterSweepCellDto{
+						{Values: []decimal.Decimal{decimal.NewFromInt(2)}, Summary: &dto.ParameterSweepSummaryDto{
+							Contract: &dto.ContractBacktestSummaryDto{TotalReturnRate: 0.25, LiquidationExitCount: 1}}},
+						{Values: []decimal.Decimal{decimal.NewFromInt(3)}, FailureReason: "腳本出錯"},
+					},
+				}}
+			},
+			check: func(t *testing.T, found entities.BacktestRunResult) {
+				assert.Nil(t, found.SpotResult)
+				assert.Nil(t, found.ContractResult)
+				require.NotNil(t, found.ParameterSweepResult)
+				require.Len(t, found.ParameterSweepResult.Axes, 1)
+				assert.Equal(t, "槓桿", found.ParameterSweepResult.Axes[0].Label)
+				require.Len(t, found.ParameterSweepResult.Cells, 2)
+				require.NotNil(t, found.ParameterSweepResult.Cells[0].Summary)
+				require.NotNil(t, found.ParameterSweepResult.Cells[0].Summary.Contract)
+				assert.Equal(t, 0.25, found.ParameterSweepResult.Cells[0].Summary.Contract.TotalReturnRate)
+				assert.Equal(t, 1, found.ParameterSweepResult.Cells[0].Summary.Contract.LiquidationExitCount)
+				assert.Nil(t, found.ParameterSweepResult.Cells[1].Summary)
+				assert.Equal(t, "腳本出錯", found.ParameterSweepResult.Cells[1].FailureReason)
+				assert.True(t, decimal.NewFromInt(3).Equal(found.ParameterSweepResult.Cells[1].Values[0]))
+			},
+		},
 	}
 
 	for _, testCase := range testCases {
@@ -514,4 +543,30 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 			testCase.check(t, found)
 		})
 	}
+}
+
+func TestBacktestRunRepositoryKeepsASweepInTheRequest(t *testing.T) {
+	repository := persistence.NewBacktestRunRepository(newBacktestRunTestDatabase(t))
+	sweptRun := aQueuedBacktestRun(backtestRunOwnerID, 0)
+	from, to, step := decimal.NewFromInt(10), decimal.NewFromInt(30), decimal.NewFromInt(10)
+	sweptRun.Request.ParameterSweep = &dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{
+		{Field: "strategyScriptParameter", StrategyScriptParameterName: "均線週期", From: &from, To: &to, Step: &step},
+		{Field: "stopLossPercentage", Values: []decimal.Decimal{decimal.NewFromInt(1), decimal.NewFromInt(2)}},
+	}}
+	saved, saveError := repository.Save(t.Context(), sweptRun)
+	require.NoError(t, saveError)
+	single, singleError := repository.Save(t.Context(), aQueuedBacktestRun(backtestRunOwnerID, 1))
+	require.NoError(t, singleError)
+
+	found, isFound, findError := repository.FindOneOwned(t.Context(), backtestRunOwnerID, saved.ID)
+	foundSingle, _, _ := repository.FindOneOwned(t.Context(), backtestRunOwnerID, single.ID)
+
+	require.NoError(t, findError)
+	require.True(t, isFound)
+	require.NotNil(t, found.Request.ParameterSweep)
+	require.Len(t, found.Request.ParameterSweep.Axes, 2)
+	assert.Equal(t, "均線週期", found.Request.ParameterSweep.Axes[0].StrategyScriptParameterName)
+	assert.True(t, step.Equal(*found.Request.ParameterSweep.Axes[0].Step))
+	assert.Len(t, found.Request.ParameterSweep.Axes[1].Values, 2)
+	assert.Nil(t, foundSingle.Request.ParameterSweep)
 }
