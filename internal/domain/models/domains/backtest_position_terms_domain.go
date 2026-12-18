@@ -12,6 +12,7 @@ type BacktestPositionTermsDomain struct {
 	sizing           PositionSizingDomain
 	exitLevels       BacktestExitLevelsDomain
 	transactionCosts BacktestTransactionCostsDomain
+	slippage         BacktestSlippageDomain
 }
 
 // NewBacktestPositionTermsDomain validates nothing; each part validated itself when built.
@@ -19,11 +20,13 @@ func NewBacktestPositionTermsDomain(
 	sizing PositionSizingDomain,
 	exitLevels BacktestExitLevelsDomain,
 	transactionCosts BacktestTransactionCostsDomain,
+	slippage BacktestSlippageDomain,
 ) BacktestPositionTermsDomain {
 	return BacktestPositionTermsDomain{
 		sizing:           sizing,
 		exitLevels:       exitLevels,
 		transactionCosts: transactionCosts,
+		slippage:         slippage,
 	}
 }
 
@@ -33,10 +36,11 @@ func (backtestPositionTermsDomain BacktestPositionTermsDomain) NeverOpensAnythin
 		backtestPositionTermsDomain.transactionCosts)
 }
 
-// OpenFor returns false when the cash cannot cover a stake or the price is zero; the replay just carries on.
+// OpenFor buys at the fill price moved by slippage, so units and exit levels are measured from what was actually paid.
+// It returns false when the cash cannot cover a stake or the price is zero; the replay just carries on.
 func (backtestPositionTermsDomain BacktestPositionTermsDomain) OpenFor(
 	entryTime time.Time,
-	entryPrice decimal.Decimal,
+	fillPrice decimal.Decimal,
 	availableCash decimal.Decimal,
 ) (BacktestPositionDomain, bool) {
 	stake, canStake := backtestPositionTermsDomain.sizing.StakeFor(
@@ -46,7 +50,8 @@ func (backtestPositionTermsDomain BacktestPositionTermsDomain) OpenFor(
 	}
 
 	return newBacktestPositionDomain(
-		entryTime, entryPrice, stake,
+		entryTime, backtestPositionTermsDomain.slippage.BuyingAt(fillPrice), stake,
 		backtestPositionTermsDomain.exitLevels,
-		backtestPositionTermsDomain.transactionCosts)
+		backtestPositionTermsDomain.transactionCosts,
+		backtestPositionTermsDomain.slippage)
 }

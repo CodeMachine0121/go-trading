@@ -17,6 +17,8 @@ type BacktestPositionDomain struct {
 	exitPrices vo.ExitPricesVo
 	// transactionCosts are carried so the exit is charged at the rates the position was opened under.
 	transactionCosts BacktestTransactionCostsDomain
+	// slippage is carried for the same reason: every exit fills under the terms the position was opened under.
+	slippage BacktestSlippageDomain
 	// entryCost is fixed at entry and is the only record that it was already paid.
 	entryCost decimal.Decimal
 }
@@ -28,6 +30,7 @@ func newBacktestPositionDomain(
 	stake decimal.Decimal,
 	exitLevels BacktestExitLevelsDomain,
 	transactionCosts BacktestTransactionCostsDomain,
+	slippage BacktestSlippageDomain,
 ) (BacktestPositionDomain, bool) {
 	if !entryPrice.IsPositive() || !stake.IsPositive() {
 		return BacktestPositionDomain{}, false
@@ -40,6 +43,7 @@ func newBacktestPositionDomain(
 		unitCount:        stake.Div(entryPrice),
 		exitPrices:       exitLevels.PricesFrom(entryPrice),
 		transactionCosts: transactionCosts,
+		slippage:         slippage,
 		entryCost:        transactionCosts.EntryCostFor(stake),
 	}, true
 }
@@ -69,6 +73,7 @@ func (backtestPositionDomain BacktestPositionDomain) ValueAt(
 
 // ExitOn checks the candle's low and high (not its close) against the exit prices, testing the stop first so bars touching both never flatter the strategy.
 // A stop gapped through at the open fills at the open; a gapped take profit still fills at its own price, which can only understate it.
+// Touches are judged on the unslipped levels; only the fill itself is moved down by slippage.
 func (backtestPositionDomain BacktestPositionDomain) ExitOn(
 	kCandle vo.KCandleVo, exitTime time.Time,
 ) (vo.ClosedTradeVo, bool) {
@@ -78,19 +83,29 @@ func (backtestPositionDomain BacktestPositionDomain) ExitOn(
 	if backtestPositionDomain.exitPrices.HasStopLoss &&
 		candleLow.LessThanOrEqual(backtestPositionDomain.exitPrices.StopLossPrice) {
 		return backtestPositionDomain.ClosedAt(
-			exitTime, decimal.Min(decimal.NewFromFloat(kCandle.Open),
-				backtestPositionDomain.exitPrices.StopLossPrice),
+			exitTime, backtestPositionDomain.slippage.SellingAt(
+				decimal.Min(decimal.NewFromFloat(kCandle.Open),
+					backtestPositionDomain.exitPrices.StopLossPrice)),
 			vo.TradeExitReasonStopLoss), true
 	}
 
 	if backtestPositionDomain.exitPrices.HasTakeProfit &&
 		candleHigh.GreaterThanOrEqual(backtestPositionDomain.exitPrices.TakeProfitPrice) {
 		return backtestPositionDomain.ClosedAt(
-			exitTime, backtestPositionDomain.exitPrices.TakeProfitPrice,
+			exitTime, backtestPositionDomain.slippage.SellingAt(
+				backtestPositionDomain.exitPrices.TakeProfitPrice),
 			vo.TradeExitReasonTakeProfit), true
 	}
 
 	return vo.ClosedTradeVo{}, false
+}
+
+// ClosedBySignalAt sells at the fill price moved down by slippage.
+func (backtestPositionDomain BacktestPositionDomain) ClosedBySignalAt(
+	exitTime time.Time, fillPrice decimal.Decimal,
+) vo.ClosedTradeVo {
+	return backtestPositionDomain.ClosedAt(
+		exitTime, backtestPositionDomain.slippage.SellingAt(fillPrice), vo.TradeExitReasonSignal)
 }
 
 // ClosedAt records the exit reason explicitly and reports profit net of both charges, so the win rate cannot flatter a strategy whose edge is eaten by costs.

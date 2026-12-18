@@ -6,7 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// BacktestSlippageDomain moves every contract fill against the trader by a percentage; the zero value means no slippage.
+// BacktestSlippageDomain moves every replay fill against the trader by a percentage; the zero value means no slippage.
 type BacktestSlippageDomain struct {
 	percentage decimal.Decimal
 }

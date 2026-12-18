@@ -294,3 +294,25 @@ func TestTradingStrategyBacktestRouterRefusesAMaintenanceMarginRate(t *testing.T
 	require.Equal(t, http.StatusBadRequest, response.Code)
 	assert.Contains(t, response.Body.String(), "沒有維持保證金率")
 }
+
+// Slippage is refused on its own box, the same one a script replay names.
+func TestTradingStrategyBacktestRouterRefusesASlippageAboveAHundred(t *testing.T) {
+	fixture := newTradingStrategyBacktestRouterUnderTest(t)
+	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
+		Return(aRoutedTradingStrategy("1h"), nil)
+
+	response := fixture.send("/trading-strategies/11/backtests", `{
+		"symbol":"BTCUSDT",
+		"startTime":"2026-08-29T00:00:00Z",
+		"endTime":"2026-08-29T04:00:00Z",
+		"initialCapital":"10000",
+		"positionSizingMode":"allIn",
+		"slippagePercentage":"101"
+	}`)
+
+	require.Equal(t, http.StatusBadRequest, response.Code)
+	answer := map[string]any{}
+	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &answer))
+	assert.Equal(t, "slippage", answer["field"])
+	assert.Contains(t, answer["message"], "滑點不得超過 100%")
+}

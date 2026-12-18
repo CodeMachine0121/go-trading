@@ -52,7 +52,7 @@ func replayOf(
 		decimal.NewFromInt(initialCapital),
 		domains.NewBacktestPositionTermsDomain(positionSizing,
 			domains.BacktestExitLevelsDomain{},
-			domains.BacktestTransactionCostsDomain{}),
+			domains.BacktestTransactionCostsDomain{}, domains.BacktestSlippageDomain{}),
 		domains.BacktestFillTimingDomain{},
 		inputKCandles, signalDomainsSaying(signals...))
 }

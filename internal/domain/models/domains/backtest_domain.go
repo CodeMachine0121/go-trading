@@ -100,9 +100,15 @@ func NewBacktestDomain(
 			BacktestTransactionCostsField, transactionCostsError.Error())
 	}
 
+	slippage, slippageError := NewBacktestSlippageDomain(requestDto.SlippagePercentage)
+	if slippageError != nil {
+		return BacktestDomain{}, BacktestValidationFailure(
+			BacktestSlippageField, slippageError.Error())
+	}
+
 	// A percentage whose entry cost is unaffordable would never open a trade, so refuse it on the sizing field rather than return an empty report.
 	positionTerms := NewBacktestPositionTermsDomain(
-		positionSizing, exitLevels, transactionCosts)
+		positionSizing, exitLevels, transactionCosts, slippage)
 
 	if positionTerms.NeverOpensAnything() {
 		return BacktestDomain{}, BacktestValidationFailure(

@@ -40,6 +40,9 @@ type BacktestRequestDto struct {
 	// missing exit cost defaults to the entry cost.
 	EntryCostPercentage decimal.Decimal
 	ExitCostPercentage  decimal.Decimal
+	// SlippagePercentage is an optional percentage every fill moves against the trader; zero
+	// means none.
+	SlippagePercentage decimal.Decimal
 	// FillTiming is close (blank) or nextOpen.
 	FillTiming string
 	// ValidationStartTime splits the replay for validation; zero is no split.

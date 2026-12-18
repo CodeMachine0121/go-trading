@@ -56,7 +56,7 @@ func replayWithExitsOf(
 	return domains.NewBacktestSimulationDomain(
 		decimal.NewFromInt(10000),
 		domains.NewBacktestPositionTermsDomain(positionSizing, exitLevels,
-			domains.BacktestTransactionCostsDomain{}),
+			domains.BacktestTransactionCostsDomain{}, domains.BacktestSlippageDomain{}),
 		domains.BacktestFillTimingDomain{},
 		inputKCandles, signalDomainsSaying(signals...)).ToDto()
 }

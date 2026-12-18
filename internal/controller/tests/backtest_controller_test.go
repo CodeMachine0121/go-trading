@@ -194,6 +194,12 @@ func TestSubmitBacktestEndpointRefusesBeforeQueueing(t *testing.T) {
 			expectedStatus: http.StatusBadRequest, expectedField: "leverage", expectedMessage: "沒有維持保證金率",
 		},
 		{
+			name: "a negative slippage names the slippage box",
+			body: backtestBodyWith(`"positionSizingMode":"allIn"`,
+				`"positionSizingMode":"allIn", "slippagePercentage":"-1"`),
+			expectedStatus: http.StatusBadRequest, expectedField: "slippage", expectedMessage: "滑點不得為負",
+		},
+		{
 			name:           "a script that is somebody else's is not found",
 			body:           backtestBodyWith(`"strategyScriptId":9`, `"strategyScriptId":90`),
 			expectedStatus: http.StatusNotFound,

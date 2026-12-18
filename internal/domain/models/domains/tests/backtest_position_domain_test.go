@@ -33,7 +33,7 @@ func positionTakenOn(
 	require.NoError(t, sizingError)
 
 	return domains.NewBacktestPositionTermsDomain(
-		sizing, exitLevels, transactionCosts).
+		sizing, exitLevels, transactionCosts, domains.BacktestSlippageDomain{}).
 		OpenFor(positionEntryTime, entryPrice, availableCash)
 }
 

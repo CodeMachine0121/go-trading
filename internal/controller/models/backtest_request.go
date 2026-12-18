@@ -35,6 +35,8 @@ type BacktestRequest struct {
 	// Percentages of traded notional; both empty means free trading, and an empty exit cost equals the entry cost.
 	EntryCostPercentage decimal.Decimal `json:"entryCostPercentage"`
 	ExitCostPercentage  decimal.Decimal `json:"exitCostPercentage"`
+	// SlippagePercentage moves every fill against the trader by this many percent; empty means none.
+	SlippagePercentage decimal.Decimal `json:"slippagePercentage"`
 	// FillTiming is close (default, the signalling bar's close) or nextOpen (the next bar's open).
 	FillTiming string `json:"fillTiming"`
 	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the initial capital.
@@ -69,6 +71,7 @@ func (backtestRequest BacktestRequest) ToRequestDto() dto.BacktestRequestDto {
 
 		EntryCostPercentage: backtestRequest.EntryCostPercentage,
 		ExitCostPercentage:  backtestRequest.ExitCostPercentage,
+		SlippagePercentage:  backtestRequest.SlippagePercentage,
 		FillTiming:          backtestRequest.FillTiming,
 		ValidationStartTime: backtestRequest.ValidationStartTime,
 	}

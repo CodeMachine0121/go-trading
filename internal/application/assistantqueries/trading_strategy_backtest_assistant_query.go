@@ -24,12 +24,13 @@ type tradingStrategyBacktestAssistantArguments struct {
 	// PositionSizingValue goes with PositionSizingMode; staking everything needs no figure.
 	PositionSizingMode  string `json:"positionSizingMode"`
 	PositionSizingValue string `json:"positionSizingValue"`
-	// StopLossPercentage, TakeProfitPercentage and the two cost percentages are optional (left out,
+	// StopLossPercentage, TakeProfitPercentage, the two cost percentages and slippage are optional (left out,
 	// nothing is simulated or charged) and mirror the person's path so both get the same report card.
 	StopLossPercentage   string `json:"stopLossPercentage"`
 	TakeProfitPercentage string `json:"takeProfitPercentage"`
 	EntryCostPercentage  string `json:"entryCostPercentage"`
 	ExitCostPercentage   string `json:"exitCostPercentage"`
+	SlippagePercentage   string `json:"slippagePercentage"`
 }
 
 // ToRequestDto parses each amount as an exact decimal; an unparsable amount becomes zero because
@@ -46,6 +47,7 @@ func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() dto.Tr
 		TakeProfitPercentage: decimalOrZero(arguments.TakeProfitPercentage),
 		EntryCostPercentage:  decimalOrZero(arguments.EntryCostPercentage),
 		ExitCostPercentage:   decimalOrZero(arguments.ExitCostPercentage),
+		SlippagePercentage:   decimalOrZero(arguments.SlippagePercentage),
 	}
 }
 
@@ -127,6 +129,8 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 		"使用者問「扣掉手續費還賺嗎」，或在比較兩支交易頻率差很多的策略時，一定要把費率填進去再跑一次。" +
 		"成績單的 totalTransactionCost 是這次總共付掉多少；每一筆交易的 profit 已經是扣掉成本後的淨額，" +
 		"勝率也是照淨額算的。" +
+		"滑點（slippagePercentage）不給就當每一次都成交在那個價位本身——買不貴、賣不便宜，" +
+		"短線策略會偏樂觀；填了，每一次成交都往不利方向偏那麼多（買貴、賣便宜）。" +
 		"重演的是過去，不是對未來的保證；結果不留存，每次問都重算一遍。"
 }
 
@@ -143,7 +147,8 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 		`"stopLossPercentage":{"type":"string","description":"止損價離進場價幾個百分點，以字串給（例如 \"2\"）。不給就不模擬止損；0 到 100"},` +
 		`"takeProfitPercentage":{"type":"string","description":"止盈價離進場價幾個百分點，以字串給。不給就不模擬止盈；0 到 100"},` +
 		`"entryCostPercentage":{"type":"string","description":"開倉付的手續費，佔押注金額的百分之幾，以字串給（台股手續費六折約 \"0.0855\"、幣安約 \"0.1\"）。不給就當交易免費；0 到 100"},` +
-		`"exitCostPercentage":{"type":"string","description":"平倉付的手續費與稅，佔成交金額的百分之幾，以字串給（台股六折含證交稅約 \"0.3855\"）。不給就跟 entryCostPercentage 一樣；0 到 100"}` +
+		`"exitCostPercentage":{"type":"string","description":"平倉付的手續費與稅，佔成交金額的百分之幾，以字串給（台股六折含證交稅約 \"0.3855\"）。不給就跟 entryCostPercentage 一樣；0 到 100"},` +
+		`"slippagePercentage":{"type":"string","description":"每次成交往不利方向偏幾個百分點（買貴、賣便宜），以字串給（例如 \"0.05\"）。不給就不計；0 到 100"}` +
 		`},"required":["tradingStrategyId","symbol","startTime","endTime","initialCapital","positionSizingMode"],` +
 		`"additionalProperties":false}`
 }
