@@ -261,7 +261,7 @@ func TestSpotReplayOfATradingStrategyCarriesItsSlippage(t *testing.T) {
 		tradingStrategyRequest, backtestMaxCandleCount, backtestNow)
 	require.NoError(t, buildError)
 
-	tradingStrategyResult := tradingStrategyBacktest.ReplayOver(candles, [][]domains.SignalDomain{signals})
+	tradingStrategyResult := tradingStrategyBacktest.ReplayOver(candles, [][]domains.SignalDomain{signals}, domains.MarketDomain{})
 	scriptResult := replaySpotBars(t, slippedSpotRequest("1"), bars)
 
 	require.Len(t, tradingStrategyResult.ClosedTrades, 1)
