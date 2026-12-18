@@ -150,6 +150,8 @@ type replayReport struct {
 	} `json:"summary"`
 	ClosedTrades []struct {
 		Direction  string `json:"direction"`
+		EntryPrice string `json:"entryPrice"`
+		ExitPrice  string `json:"exitPrice"`
 		Profit     string `json:"profit"`
 		EntryCost  string `json:"entryCost"`
 		ExitCost   string `json:"exitCost"`
@@ -469,6 +471,56 @@ func TestTradingStrategyBacktestAssistantQueryChargesWhatTheAssistantSaysItCosts
 	})
 }
 
+// The assistant's slippage reaches the replay exactly as a person's would: dearer in, cheaper out.
+func TestTradingStrategyBacktestAssistantQuerySlipsEveryFillItWasToldTo(t *testing.T) {
+	replayingWith := func(t *testing.T, slippageArgument string) replayReport {
+		t.Helper()
+
+		fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
+		fixture.tradingStrategyRepository.EXPECT().
+			FindOne(gomock.Any(), assistantTradingStrategyID).
+			Return(aReplayableTradingStrategy("1h"), nil)
+		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+			Return([]entities.KCandle{
+				replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
+			}, nil)
+		fixture.indicatorScriptProxy.EXPECT().
+			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+			Return(replaySignals(vo.SignalBuy, vo.SignalSell, vo.SignalHold), nil)
+
+		report, _ := fixture.replay(t, `{
+  "tradingStrategyId": 11,
+  "symbol": "BTCUSDT",
+  "startTime": "2026-09-10T00:00:00Z",
+  "endTime": "2026-09-10T04:00:00Z",
+  "initialCapital": "10100",
+  "positionSizingMode": "allIn"`+slippageArgument+`
+}`)
+
+		return report
+	}
+
+	t.Run("one percent buys at 101 and sells at 118.8", func(t *testing.T) {
+		report := replayingWith(t, `,
+  "slippagePercentage": "1"`)
+
+		require.Len(t, report.ClosedTrades, 1)
+		assert.Equal(t, "101", report.ClosedTrades[0].EntryPrice)
+		assert.Equal(t, "118.8", report.ClosedTrades[0].ExitPrice)
+		assert.Equal(t, "1780", report.ClosedTrades[0].Profit)
+		assert.Equal(t, "11880", report.Summary.FinalEquity)
+	})
+
+	t.Run("naming none fills at the prices themselves", func(t *testing.T) {
+		report := replayingWith(t, "")
+
+		require.Len(t, report.ClosedTrades, 1)
+		assert.Equal(t, "100", report.ClosedTrades[0].EntryPrice)
+		assert.Equal(t, "120", report.ClosedTrades[0].ExitPrice)
+		assert.Equal(t, "12120", report.Summary.FinalEquity)
+	})
+}
+
 // Checks the exit distances are actually simulated, not merely declared in the schema.
 func TestTradingStrategyBacktestAssistantQuerySimulatesTheExitDistancesItWasGiven(t *testing.T) {
 	replayingWith := func(t *testing.T, exitArguments string) replayReport {
@@ -531,6 +583,7 @@ func TestTradingStrategyBacktestAssistantQueryOffersCostsAndExitsWithoutDemandin
 	for _, optionalArgument := range []string{
 		"entryCostPercentage", "exitCostPercentage",
 		"stopLossPercentage", "takeProfitPercentage",
+		"slippagePercentage",
 	} {
 		assert.Contains(t, argumentSchema, optionalArgument)
 		assert.NotContains(t, requiredArguments, optionalArgument)
