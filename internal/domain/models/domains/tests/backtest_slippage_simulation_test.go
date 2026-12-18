@@ -223,6 +223,17 @@ func TestSpotReplayDeclaresSlippageAsContractReplaysDo(t *testing.T) {
 		assertDecimalEqual(t, "5050", resultDto.EquityCurve[0].Equity)
 	})
 
+	t.Run("exactly a hundred sells at zero and loses the whole stake", func(t *testing.T) {
+		resultDto := replaySpotBars(t, slippedSpotRequest("100"), []shortTermBar{
+			{close: 100, signal: vo.SignalBuy}, {close: 100, signal: vo.SignalSell}})
+
+		require.Len(t, resultDto.ClosedTrades, 1)
+		assertDecimalEqual(t, "200", resultDto.ClosedTrades[0].EntryPrice)
+		assertDecimalEqual(t, "0", resultDto.ClosedTrades[0].ExitPrice)
+		assertDecimalEqual(t, "-10100", resultDto.ClosedTrades[0].Profit)
+		assertDecimalEqual(t, "0", resultDto.Summary.FinalEquity)
+	})
+
 	t.Run("a contract replay refuses the same slippage in the same words", func(t *testing.T) {
 		requestDto := contractReplayRequest()
 		requestDto.SlippagePercentage = decimal.NewFromInt(101)
@@ -258,6 +269,8 @@ func TestSpotReplayOfATradingStrategyCarriesItsSlippage(t *testing.T) {
 	assertDecimalEqual(t, "108.9", tradingStrategyResult.ClosedTrades[0].ExitPrice)
 	assert.Equal(t, scriptResult.ClosedTrades, tradingStrategyResult.ClosedTrades)
 	assertDecimalEqual(t, scriptResult.Summary.FinalEquity.String(), tradingStrategyResult.Summary.FinalEquity)
+	assert.Equal(t, scriptResult.EquityCurve, tradingStrategyResult.EquityCurve)
+	assert.Equal(t, scriptResult.Summary.MaximumDrawdown, tradingStrategyResult.Summary.MaximumDrawdown)
 }
 
 func TestSpotReplayOfATradingStrategyRefusesItsSlippageOnTheSameField(t *testing.T) {
