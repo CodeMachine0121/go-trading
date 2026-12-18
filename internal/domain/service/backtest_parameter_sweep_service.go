@@ -31,7 +31,7 @@ func NewBacktestParameterSweepService(
 	}
 }
 
-// ValidateSweep judges the axes, then every value of every axis by the rules a single replay of its kind is judged by, naming the first value refused, then the cell count, and last every whole cell, naming the first combination refused: two values each fine beside the rest as submitted can still clash with each other. Contract venue rules are read once for the whole sweep; a failure to read them, or any other failure that is not a refusal, comes back unchanged.
+// ValidateSweep judges the axes, then every value of every axis by the rules a single replay of its kind is judged by, naming the first value refused, then the cell count, and last every whole cell, naming the first combination refused. Every request it judges is a cell that will run: a value is judged beside the other axis' first value, never beside the number the swept field was submitted with, so nothing that never runs can refuse a sweep. Contract venue rules are read once for the whole sweep; a failure to read them, or any other failure that is not a refusal, comes back unchanged.
 func (sweepService *BacktestParameterSweepService) ValidateSweep(
 	executionContext context.Context, kind string, request dto.BacktestRunRequestDto, sweepDto dto.ParameterSweepDto,
 ) error {
@@ -41,13 +41,23 @@ func (sweepService *BacktestParameterSweepService) ValidateSweep(
 		return sweepError
 	}
 
-	// The description lists the axes in the order the requests vary them, which is how a refusal finds its axis and value.
+	// The description lists the axes in the order the cells vary them, which is how a refusal finds its axis and value.
 	axes := sweepDomain.ToDescriptionDto().Axes
-	judgedRequests := sweepDomain.AxisValueRequests()
-	refusedValues := make([]string, 0, len(judgedRequests))
-	for _, axis := range axes {
+	axisValueCells := sweepDomain.AxisValueCells()
+	judgedRequests := make([]dto.BacktestRunRequestDto, 0, len(axisValueCells))
+	refusals := make([]string, 0, len(axisValueCells))
+	for axisIndex, axis := range axes {
 		for _, value := range axis.Values {
-			refusedValues = append(refusedValues, fmt.Sprintf("%s 的 %s", axis.Label, value.String()))
+			values := axisValueCells[len(judgedRequests)]
+			judgedRequests = append(judgedRequests, sweepDomain.CellRequest(values))
+			refusal := fmt.Sprintf("%s 的 %s 不合法", axis.Label, value.String())
+			// With two axes a value is judged in a real cell, and the refusal names the value it sat beside.
+			for partnerIndex, partner := range axes {
+				if partnerIndex != axisIndex {
+					refusal += fmt.Sprintf("（搭配 %s %s）", partner.Label, values[partnerIndex].String())
+				}
+			}
+			refusals = append(refusals, refusal)
 		}
 	}
 	// A single axis' cells are exactly its values, so only two axes have combinations left to judge, and only once they fit the cap.
@@ -59,7 +69,7 @@ func (sweepService *BacktestParameterSweepService) ValidateSweep(
 				combination = append(combination, fmt.Sprintf("%s %s", axes[axisIndex].Label, value.String()))
 			}
 			judgedRequests = append(judgedRequests, sweepDomain.CellRequest(values))
-			refusedValues = append(refusedValues, strings.Join(combination, " × ")+" 這一格")
+			refusals = append(refusals, strings.Join(combination, " × ")+" 這一格 不合法")
 		}
 	}
 
@@ -99,8 +109,7 @@ func (sweepService *BacktestParameterSweepService) ValidateSweep(
 		if refusedIndex < 0 || !errors.Is(validationError, domains.ErrBacktestValidation) {
 			return validationError
 		}
-		return fmt.Errorf("%w: %s 不合法——%w", domains.ErrParameterSweepInvalid,
-			refusedValues[refusedIndex], validationError)
+		return fmt.Errorf("%w: %s——%w", domains.ErrParameterSweepInvalid, refusals[refusedIndex], validationError)
 	}
 
 	return cellCountError

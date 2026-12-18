@@ -104,16 +104,22 @@ func (sweepDomain ParameterSweepDomain) CellRequest(values []decimal.Decimal) dt
 	return cellRequest
 }
 
-// AxisValueRequests vary one axis at a time, axis by axis and value by value, the others left as submitted; while every field rule stands alone, judging these judges every cell.
-func (sweepDomain ParameterSweepDomain) AxisValueRequests() []dto.BacktestRunRequestDto {
-	requests := []dto.BacktestRunRequestDto{}
+// AxisValueCells are, axis by axis and value by value, the cell holding that value beside every other axis' first value. Each is a real cell, never the submitted number of a swept field, so a value refused in one is refused in a combination that will run.
+func (sweepDomain ParameterSweepDomain) AxisValueCells() [][]decimal.Decimal {
+	firstValues := make([]decimal.Decimal, 0, len(sweepDomain.axes))
 	for _, axis := range sweepDomain.axes {
+		firstValues = append(firstValues, axis.Values()[0])
+	}
+	cells := [][]decimal.Decimal{}
+	for axisIndex, axis := range sweepDomain.axes {
 		for _, value := range axis.Values() {
-			requests = append(requests, axis.AppliedTo(sweepDomain.kind, sweepDomain.request, value))
+			cell := append(make([]decimal.Decimal, 0, len(firstValues)), firstValues...)
+			cell[axisIndex] = value
+			cells = append(cells, cell)
 		}
 	}
 
-	return requests
+	return cells
 }
 
 func (sweepDomain ParameterSweepDomain) ToDescriptionDto() dto.ParameterSweepDescriptionDto {

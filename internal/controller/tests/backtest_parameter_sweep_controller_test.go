@@ -112,3 +112,75 @@ func TestBacktestEndpointsTakeAParameterSweep(t *testing.T) {
 		assert.Contains(t, response.Body.String(), "要指明是哪一個信號來源")
 	})
 }
+
+// stakingNinetyPercentAt submits a 90% stake at the given leverage and entry cost, swept by leverage × entry cost.
+func stakingNinetyPercentAt(leverage string, entryCostPercentage string, sweep string) string {
+	return fmt.Sprintf(`,"leverage":%q,"entryCostPercentage":%q,"positionSizingMode":"percentage","positionSizingValue":"90",%s`,
+		leverage, entryCostPercentage, sweep)
+}
+
+const leverageAgainstEntryCostSweep = `"parameterSweep":{"axes":[` +
+	`{"field":"leverage","values":["%s","%s"]},{"field":"entryCostPercentage","values":["0.05","1"]}]}`
+
+func TestContractEndpointsJudgeASweepByTheCellsThatWillRun(t *testing.T) {
+	type contractRoute struct {
+		name string
+		path string
+		body func(extra string) string
+	}
+	routes := []contractRoute{
+		{name: "a contract script", path: "/contract-backtests", body: func(extra string) string {
+			return fmt.Sprintf(contractBacktestBody, contractRouterScriptID, extra)
+		}},
+		{name: "a contract trading strategy",
+			path: fmt.Sprintf("/trading-strategies/%d/contract-backtests", contractRouterStrategyID),
+			body: func(extra string) string { return fmt.Sprintf(contractTradingStrategyBacktestBody, extra) }},
+	}
+	testCases := []struct {
+		name             string
+		extra            string
+		expectedStatus   int
+		expectedReasons  []string
+		expectedCellSize float64
+	}{
+		{
+			// Leverage 20 at a 1% entry cost would never open a 90% stake, but no cell pairs them: the submitted 20 is swept away.
+			name:           "every cell affordable though the submitted leverage is not beside the dearest entry cost",
+			extra:          stakingNinetyPercentAt("20", "0.05", fmt.Sprintf(leverageAgainstEntryCostSweep, "1", "2")),
+			expectedStatus: http.StatusAccepted, expectedCellSize: 4,
+		},
+		{
+			name:           "a cell that never opens anything",
+			extra:          stakingNinetyPercentAt("1", "0.05", fmt.Sprintf(leverageAgainstEntryCostSweep, "1", "20")),
+			expectedStatus: http.StatusBadRequest, expectedReasons: []string{"槓桿 20 × 進場成本率 1 這一格 不合法"},
+		},
+		{
+			name:           "a value refused on its own",
+			extra:          `,"parameterSweep":{"axes":[{"field":"leverage","values":["2","0.5"]}]}`,
+			expectedStatus: http.StatusBadRequest, expectedReasons: []string{"槓桿 的 0.5 不合法"},
+		},
+	}
+	for _, route := range routes {
+		for _, testCase := range testCases {
+			t.Run(route.name+": "+testCase.name, func(t *testing.T) {
+				fixture := newContractBacktestRouterUnderTest(t)
+				fixture.expectASpecifiedSymbol()
+				fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
+					Return(aContractRouterStrategy(), nil).AnyTimes()
+				if testCase.expectedStatus == http.StatusAccepted {
+					fixture.runs.expectQueued()
+				}
+
+				response := fixture.post(route.path, route.body(testCase.extra))
+
+				require.Equal(t, testCase.expectedStatus, response.Code, response.Body.String())
+				if testCase.expectedStatus == http.StatusAccepted {
+					assert.Equal(t, testCase.expectedCellSize, describedCellCount(t, response.Body.Bytes()))
+				}
+				for _, expectedReason := range testCase.expectedReasons {
+					assert.Contains(t, response.Body.String(), expectedReason)
+				}
+			})
+		}
+	}
+}

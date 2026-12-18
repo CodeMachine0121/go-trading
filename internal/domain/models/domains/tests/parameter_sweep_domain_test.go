@@ -407,7 +407,7 @@ func TestParameterSweepOfATradingStrategyVariesOnlyTheNamedSignalSource(t *testi
 	assert.Equal(t, float64(30), submitted.SpotTradingStrategy.SignalSources[0].ParameterValues[0].Value)
 }
 
-func TestParameterSweepAxisValueRequestsVaryOneAxisAtATime(t *testing.T) {
+func TestParameterSweepAxisValueCellsHoldEachValueBesideTheOtherAxisFirstValue(t *testing.T) {
 	sweepDomain, err := domains.NewParameterSweepDomain(vo.BacktestRunSpotScript, sweptSpotScriptRequest(),
 		dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{
 			sweepScriptParameter("均線週期", "10", "20", "10"),
@@ -415,15 +415,16 @@ func TestParameterSweepAxisValueRequestsVaryOneAxisAtATime(t *testing.T) {
 		}}, 100)
 	require.NoError(t, err)
 
-	requests := sweepDomain.AxisValueRequests()
+	cells := sweepDomain.AxisValueCells()
 
-	require.Len(t, requests, 5)
-	assert.Equal(t, float64(10), requests[0].SpotScript.ParameterValues[0].Value)
-	assert.True(t, decimal.NewFromInt(3).Equal(requests[0].SpotScript.StopLossPercentage))
-	assert.Equal(t, float64(20), requests[1].SpotScript.ParameterValues[0].Value)
-	assert.Equal(t, float64(15), requests[2].SpotScript.ParameterValues[0].Value)
-	assert.True(t, decimal.NewFromInt(1).Equal(requests[2].SpotScript.StopLossPercentage))
-	assert.True(t, decimal.NewFromInt(4).Equal(requests[4].SpotScript.StopLossPercentage))
+	// The submitted 均線週期 15 and stop-loss 3 sit in no cell, so no judged cell carries them.
+	expected := [][]string{{"10", "1"}, {"20", "1"}, {"10", "1"}, {"10", "2"}, {"10", "4"}}
+	require.Len(t, cells, len(expected))
+	for cellIndex, expectedValues := range expected {
+		for axisIndex, expectedValue := range expectedValues {
+			assert.Equal(t, expectedValue, cells[cellIndex][axisIndex].String(), "cell %d axis %d", cellIndex, axisIndex)
+		}
+	}
 }
 
 func TestParameterSweepDescribesItsAxes(t *testing.T) {

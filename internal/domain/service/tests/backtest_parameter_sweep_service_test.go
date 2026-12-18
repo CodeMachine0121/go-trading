@@ -447,7 +447,7 @@ func TestParameterSweepServiceJudgesEveryValueAtSubmit(t *testing.T) {
 			}})
 
 		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
-		assert.Contains(t, err.Error(), "均線週期 的 0 不合法")
+		assert.Contains(t, err.Error(), "均線週期 的 0 不合法（搭配 回測止損距離 1）")
 		assert.NotContains(t, err.Error(), "110")
 	})
 
