@@ -24,7 +24,7 @@ const (
 	// BacktestLeverageField covers the multiplier and maintenance margin rate; the message says which.
 	BacktestLeverageField      = "leverage"
 	BacktestSignalSourcesField = "signalSources"
-	// BacktestSlippageField is how far every contract fill lands on the wrong side of its price.
+	// BacktestSlippageField is how far every replay fill lands on the wrong side of its price.
 	BacktestSlippageField = "slippage"
 	// BacktestMaintenanceMarginRateField marks a rate the caller supplied, which only the symbol's ladder may set.
 	BacktestMaintenanceMarginRateField = "maintenanceMarginRate"

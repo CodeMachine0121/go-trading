@@ -207,8 +207,9 @@ func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
 	direction := vo.PositionDirectionVo(plainPlan.Direction)
 	position, outcome := NewContractPositionTermsDomain(
 		NewBacktestPositionTermsDomain(
-			positionPlanDomain.sizing, positionPlanDomain.exitLevels, BacktestTransactionCostsDomain{}),
-		leverage, BacktestSlippageDomain{}, tradingRules,
+			positionPlanDomain.sizing, positionPlanDomain.exitLevels,
+			BacktestTransactionCostsDomain{}, BacktestSlippageDomain{}),
+		leverage, tradingRules,
 	).OpenFor(direction, referenceTime, referencePrice, positionPlanDomain.capital)
 
 	// An unopenable price keeps the plain suggestion rather than deriving a liquidation from a position never opened.

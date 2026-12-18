@@ -20,7 +20,7 @@ func accountStakingEverything(t *testing.T, initialCapital int64) *domains.Backt
 		decimal.NewFromInt(initialCapital),
 		domains.NewBacktestPositionTermsDomain(positionSizing,
 			domains.BacktestExitLevelsDomain{},
-			domains.BacktestTransactionCostsDomain{}))
+			domains.BacktestTransactionCostsDomain{}, domains.BacktestSlippageDomain{}))
 }
 
 func signalOf(signal vo.SignalVo) domains.SignalDomain {
@@ -65,7 +65,7 @@ func TestBacktestAccountDomainApply(t *testing.T) {
 			decimal.NewFromInt(2000),
 			domains.NewBacktestPositionTermsDomain(positionSizing,
 				domains.BacktestExitLevelsDomain{},
-				domains.BacktestTransactionCostsDomain{}))
+				domains.BacktestTransactionCostsDomain{}, domains.BacktestSlippageDomain{}))
 
 		account.Apply(signalOf(vo.SignalBuy), positionEntryTime, decimal.NewFromInt(100))
 
@@ -204,7 +204,7 @@ func TestBacktestAccountDomainTradingSpot(t *testing.T) {
 			decimal.NewFromInt(2000),
 			domains.NewBacktestPositionTermsDomain(positionSizing,
 				domains.BacktestExitLevelsDomain{},
-				domains.BacktestTransactionCostsDomain{}))
+				domains.BacktestTransactionCostsDomain{}, domains.BacktestSlippageDomain{}))
 
 		account.Apply(signalOf(vo.SignalBuy), positionEntryTime, decimal.NewFromInt(100))
 

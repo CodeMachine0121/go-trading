@@ -55,6 +55,7 @@ func (requestDto ContractBacktestRequestDto) ToBacktestRequestDto() BacktestRequ
 		TakeProfitPercentage:  requestDto.TakeProfitPercentage,
 		EntryCostPercentage:   requestDto.EntryCostPercentage,
 		ExitCostPercentage:    requestDto.ExitCostPercentage,
+		SlippagePercentage:    requestDto.SlippagePercentage,
 		FillTiming:            requestDto.FillTiming,
 		ValidationStartTime:   requestDto.ValidationStartTime,
 		TimeAllowance:         requestDto.TimeAllowance,

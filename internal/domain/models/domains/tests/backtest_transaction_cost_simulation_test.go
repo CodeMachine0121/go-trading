@@ -43,7 +43,7 @@ func (costedReplaySpec costedReplaySpec) run(t *testing.T) dto.BacktestResultDto
 	return domains.NewBacktestSimulationDomain(
 		decimal.RequireFromString(costedReplaySpec.initialCapital),
 		domains.NewBacktestPositionTermsDomain(positionSizing,
-			domains.BacktestExitLevelsDomain{}, transactionCosts),
+			domains.BacktestExitLevelsDomain{}, transactionCosts, domains.BacktestSlippageDomain{}),
 		domains.BacktestFillTimingDomain{},
 		inputKCandles, signalDomainsSaying(costedReplaySpec.signals...)).ToDto()
 }

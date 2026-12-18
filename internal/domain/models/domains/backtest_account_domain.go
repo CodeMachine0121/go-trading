@@ -64,8 +64,7 @@ func (backtestAccountDomain *BacktestAccountDomain) Apply(
 		}
 
 		backtestAccountDomain.settleOpenPosition(
-			backtestAccountDomain.openPosition.ClosedAt(
-				candleTime, fillPrice, vo.TradeExitReasonSignal))
+			backtestAccountDomain.openPosition.ClosedBySignalAt(candleTime, fillPrice))
 	}
 
 	if !wantsPosition {

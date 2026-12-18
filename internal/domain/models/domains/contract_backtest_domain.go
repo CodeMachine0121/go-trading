@@ -9,7 +9,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// ContractBacktestDomain validates a contract replay; everything shared with spot is validated by BacktestDomain so both give identical messages, and only leverage, trading mode, slippage and venue rules are read here.
+// ContractBacktestDomain validates a contract replay; everything shared with spot is validated by BacktestDomain so both give identical messages, and only leverage, trading mode and venue rules are read here.
 type ContractBacktestDomain struct {
 	backtest      BacktestDomain
 	tradingMode   ContractTradingModeDomain
@@ -57,13 +57,7 @@ func NewContractBacktestDomain(
 			"這個合約標的最高只能開 %d 倍槓桿", maximumLeverage))
 	}
 
-	slippage, slippageError := NewBacktestSlippageDomain(requestDto.SlippagePercentage)
-	if slippageError != nil {
-		return ContractBacktestDomain{}, BacktestValidationFailure(
-			BacktestSlippageField, slippageError.Error())
-	}
-
-	positionTerms := NewContractPositionTermsDomain(backtest.positionTerms, leverage, slippage, tradingRules)
+	positionTerms := NewContractPositionTermsDomain(backtest.positionTerms, leverage, tradingRules)
 	if positionTerms.NeverOpensAnything() {
 		return ContractBacktestDomain{}, BacktestValidationFailure(
 			BacktestPositionSizingValueField,

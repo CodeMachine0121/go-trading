@@ -7,7 +7,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// ContractPositionTermsDomain is the spot position terms plus leverage, slippage and the venue's trading rules, answering in one call how a contract position opens.
+// ContractPositionTermsDomain is the spot position terms (slippage included) plus leverage and the venue's trading rules, answering in one call how a contract position opens.
 type ContractPositionTermsDomain struct {
 	sizing           PositionSizingDomain
 	exitLevels       BacktestExitLevelsDomain
@@ -21,7 +21,6 @@ type ContractPositionTermsDomain struct {
 func NewContractPositionTermsDomain(
 	positionTerms BacktestPositionTermsDomain,
 	leverage decimal.Decimal,
-	slippage BacktestSlippageDomain,
 	tradingRules ContractTradingRulesDomain,
 ) ContractPositionTermsDomain {
 	return ContractPositionTermsDomain{
@@ -29,7 +28,7 @@ func NewContractPositionTermsDomain(
 		exitLevels:       positionTerms.exitLevels,
 		transactionCosts: positionTerms.transactionCosts,
 		leverage:         leverage,
-		slippage:         slippage,
+		slippage:         positionTerms.slippage,
 		tradingRules:     tradingRules,
 	}
 }
