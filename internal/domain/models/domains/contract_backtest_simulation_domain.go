@@ -51,6 +51,7 @@ func NewContractBacktestSimulationDomain(
 func (simulationDomain ContractBacktestSimulationDomain) ToDto() dto.ContractBacktestResultDto {
 	account := NewContractBacktestAccountDomain(simulationDomain.initialCapital, simulationDomain.positionTerms)
 	equityCurve := NewBacktestEquityCurveDomain(simulationDomain.initialCapital)
+	buyAndHold := simulationDomain.positionTerms.BuyAndHold(simulationDomain.initialCapital)
 
 	earliestFirstSettlements := slices.Clone(simulationDomain.settlements)
 	slices.SortFunc(earliestFirstSettlements, func(former, latter entities.ContractFundingRateSettlement) int {
@@ -88,10 +89,12 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() dto.ContractBac
 				account.Apply(
 					simulationDomain.tradingMode.TargetFor(simulationDomain.signals[bucketIndex-1]),
 					bucketStart, bucket.Open)
+				buyAndHold.FillAt(bucket.Open)
 			}
 			account.SettleFundingWithin(bucket, settlementsOfBucket[settledAtOpen:])
 			account.ApplyExitLevels(bucket, bucketStart)
 			equityCurve.Record(bucketStart, account.EquityAt(bucket.Close))
+			buyAndHold.Record(bucketStart, bucket.Close)
 
 			continue
 		}
@@ -101,7 +104,9 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() dto.ContractBac
 		account.Apply(
 			simulationDomain.tradingMode.TargetFor(simulationDomain.signals[bucketIndex]),
 			bucketStart, bucket.Close)
+		buyAndHold.FillAt(bucket.Close)
 		equityCurve.Record(bucketStart, account.EquityAt(bucket.Close))
+		buyAndHold.Record(bucketStart, bucket.Close)
 	}
 
 	summaryDto := account.SummaryDto()
@@ -110,6 +115,7 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() dto.ContractBac
 	summaryDto.TotalReturnRate = equityCurve.TotalReturnRate()
 	summaryDto.MaximumDrawdown = equityCurve.MaximumDrawdown()
 	summaryDto.BacktestRiskAdjustedReturnDto = equityCurve.RiskAdjustedReturnDto(roundTheClockTradingDaysPerYear)
+	summaryDto.BacktestBuyAndHoldBenchmarkDto = buyAndHold.ToDto(equityCurve.FinalEquity())
 	summaryDto.MaintenanceMarginBasis = simulationDomain.tradingRules.MaintenanceMarginBasisDto()
 
 	equityPointDtos := equityCurve.PointDtos()

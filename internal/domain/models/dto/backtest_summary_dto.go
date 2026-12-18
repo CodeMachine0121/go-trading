@@ -5,6 +5,7 @@ import "github.com/shopspring/decimal"
 type BacktestSummaryDto struct {
 	BacktestTradeStatisticsDto
 	BacktestRiskAdjustedReturnDto
+	BacktestBuyAndHoldBenchmarkDto
 	InitialCapital decimal.Decimal `json:"initialCapital"`
 	// FinalEquity includes the still-open position valued at the last candle's close.
 	FinalEquity     decimal.Decimal `json:"finalEquity"`

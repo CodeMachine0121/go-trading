@@ -55,3 +55,13 @@ func (backtestPositionTermsDomain BacktestPositionTermsDomain) OpenFor(
 		backtestPositionTermsDomain.transactionCosts,
 		backtestPositionTermsDomain.slippage)
 }
+
+// BuyAndHold builds the summary's benchmark under these terms' entry cost and slippage; sizing and exit levels do not apply to it.
+func (backtestPositionTermsDomain BacktestPositionTermsDomain) BuyAndHold(
+	initialCapital decimal.Decimal,
+) *BacktestBuyAndHoldDomain {
+	return newBacktestBuyAndHoldDomain(
+		initialCapital,
+		backtestPositionTermsDomain.transactionCosts,
+		backtestPositionTermsDomain.slippage)
+}
