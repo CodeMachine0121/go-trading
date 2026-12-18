@@ -171,6 +171,24 @@ func TestBacktestRiskAdjustedReturn(t *testing.T) {
 			sharpeRatio: notApplicable, sortinoRatio: notApplicable, calmarRatio: notApplicable,
 		},
 		{
+			name:           "three identical +10% days have no variation, so Sharpe is not applicable",
+			initialCapital: 100, points: dailyClosesOf(110, 121, 133.1),
+			maximumDrawdown: 0, tradingDaysPerYear: 365,
+			sharpeRatio: notApplicable, sortinoRatio: notApplicable,
+		},
+		{
+			name:           "three Taiwan limit-down days of −10% have no variation, so Sharpe is not applicable",
+			initialCapital: 100, points: dailyClosesOf(90, 81, 72.9),
+			maximumDrawdown: 0.271, tradingDaysPerYear: 252,
+			sharpeRatio: notApplicable, sortinoRatio: roundsTo(-15.87), calmarRatio: applicable,
+		},
+		{
+			name:           "a negative drawdown leaves Calmar not applicable rather than sign-inverted",
+			initialCapital: 100, points: dailyClosesOf(110, 99, 108.9),
+			maximumDrawdown: -0.1, tradingDaysPerYear: 365,
+			calmarRatio: notApplicable,
+		},
+		{
 			name:           "never retracing leaves Calmar not applicable",
 			initialCapital: 100, points: dailyClosesOf(101, 103, 104),
 			maximumDrawdown: 0, tradingDaysPerYear: 365,

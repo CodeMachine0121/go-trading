@@ -17,6 +17,8 @@ type BacktestRiskAdjustedReturnDomain struct {
 	// maximumDrawdown is the summary's figure, taken per candle, and is not recomputed from daily closes.
 	maximumDrawdown    float64
 	tradingDaysPerYear int
+	// dailyReturns is derived once from points, since every ratio reads the same series.
+	dailyReturns []float64
 }
 
 func NewBacktestRiskAdjustedReturnDomain(
@@ -29,18 +31,56 @@ func NewBacktestRiskAdjustedReturnDomain(
 		tradingDaysPerYear = roundTheClockTradingDaysPerYear
 	}
 
+	// Each UTC calendar day's last point is its closing equity; the first day is measured from the initial capital, and days without candles simply do not exist.
+	dailyReturns := make([]float64, 0)
+	if initialCapital.IsPositive() {
+		dailyClosingEquities := make([]decimal.Decimal, 0)
+		previousDay := ""
+		for _, point := range points {
+			day := point.OpenTime.UTC().Format(time.DateOnly)
+			if day == previousDay {
+				dailyClosingEquities[len(dailyClosingEquities)-1] = point.Equity
+				continue
+			}
+			dailyClosingEquities = append(dailyClosingEquities, point.Equity)
+			previousDay = day
+		}
+
+		previousClosingEquity := initialCapital
+		for _, closingEquity := range dailyClosingEquities {
+			// A day after the account reached zero has no measurable return; the growth from zero is undefined.
+			if !previousClosingEquity.IsPositive() {
+				dailyReturns = append(dailyReturns, 0)
+				previousClosingEquity = closingEquity
+				continue
+			}
+			dailyReturn, _ := closingEquity.Div(previousClosingEquity).Sub(decimal.NewFromInt(1)).Float64()
+			dailyReturns = append(dailyReturns, dailyReturn)
+			previousClosingEquity = closingEquity
+		}
+	}
+
 	return BacktestRiskAdjustedReturnDomain{
 		initialCapital:     initialCapital,
 		points:             points,
 		maximumDrawdown:    maximumDrawdown,
 		tradingDaysPerYear: tradingDaysPerYear,
+		dailyReturns:       dailyReturns,
 	}
 }
 
 // SharpeRatio uses a zero risk-free rate and the sample standard deviation of daily returns.
 func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) SharpeRatio() *float64 {
-	dailyReturns := riskAdjustedReturnDomain.dailyReturns()
+	dailyReturns := riskAdjustedReturnDomain.dailyReturns
 	if len(dailyReturns) < 2 {
+		return nil
+	}
+	// Identical daily returns have no variation; the computed deviation would be float noise, not zero.
+	varies := false
+	for _, dailyReturn := range dailyReturns {
+		varies = varies || dailyReturn != dailyReturns[0]
+	}
+	if !varies {
 		return nil
 	}
 
@@ -50,9 +90,6 @@ func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) SharpeRatio() *
 		squaredDeviationSum += (dailyReturn - mean) * (dailyReturn - mean)
 	}
 	standardDeviation := math.Sqrt(squaredDeviationSum / float64(len(dailyReturns)-1))
-	if standardDeviation == 0 {
-		return nil
-	}
 
 	return riskAdjustedReturnDomain.finiteOrNil(
 		mean / standardDeviation * math.Sqrt(float64(riskAdjustedReturnDomain.tradingDaysPerYear)))
@@ -60,20 +97,23 @@ func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) SharpeRatio() *
 
 // SortinoRatio uses a zero target, dividing the squared losses by every day rather than only losing ones.
 func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) SortinoRatio() *float64 {
-	dailyReturns := riskAdjustedReturnDomain.dailyReturns()
+	dailyReturns := riskAdjustedReturnDomain.dailyReturns
 	if len(dailyReturns) < 2 {
 		return nil
 	}
 
+	// Without a losing day there is no downside; testing the days, not the computed deviation, keeps float noise out.
 	squaredLossSum := 0.0
+	losesOnSomeDay := false
 	for _, dailyReturn := range dailyReturns {
 		loss := min(dailyReturn, 0)
 		squaredLossSum += loss * loss
+		losesOnSomeDay = losesOnSomeDay || dailyReturn < 0
 	}
-	downsideDeviation := math.Sqrt(squaredLossSum / float64(len(dailyReturns)))
-	if downsideDeviation == 0 {
+	if !losesOnSomeDay {
 		return nil
 	}
+	downsideDeviation := math.Sqrt(squaredLossSum / float64(len(dailyReturns)))
 
 	return riskAdjustedReturnDomain.finiteOrNil(
 		riskAdjustedReturnDomain.meanOf(dailyReturns) / downsideDeviation *
@@ -82,8 +122,8 @@ func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) SortinoRatio() 
 
 // CalmarRatio annualises by compounding over the number of daily returns; an account at or below zero counts as a −100% year.
 func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) CalmarRatio() *float64 {
-	dailyReturns := riskAdjustedReturnDomain.dailyReturns()
-	if len(dailyReturns) < 2 || riskAdjustedReturnDomain.maximumDrawdown == 0 {
+	dailyReturns := riskAdjustedReturnDomain.dailyReturns
+	if len(dailyReturns) < 2 || riskAdjustedReturnDomain.maximumDrawdown <= 0 {
 		return nil
 	}
 
@@ -105,41 +145,6 @@ func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) ToDto() dto.Bac
 		SortinoRatio: riskAdjustedReturnDomain.SortinoRatio(),
 		CalmarRatio:  riskAdjustedReturnDomain.CalmarRatio(),
 	}
-}
-
-// dailyReturns takes each UTC calendar day's last point as its closing equity; the first day is measured from the initial capital, and days without candles simply do not exist.
-func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) dailyReturns() []float64 {
-	if !riskAdjustedReturnDomain.initialCapital.IsPositive() {
-		return nil
-	}
-
-	dailyClosingEquities := make([]decimal.Decimal, 0)
-	previousDay := ""
-	for _, point := range riskAdjustedReturnDomain.points {
-		day := point.OpenTime.UTC().Format(time.DateOnly)
-		if day == previousDay {
-			dailyClosingEquities[len(dailyClosingEquities)-1] = point.Equity
-			continue
-		}
-		dailyClosingEquities = append(dailyClosingEquities, point.Equity)
-		previousDay = day
-	}
-
-	dailyReturns := make([]float64, 0, len(dailyClosingEquities))
-	previousClosingEquity := riskAdjustedReturnDomain.initialCapital
-	for _, closingEquity := range dailyClosingEquities {
-		// A day after the account reached zero has no measurable return; the growth from zero is undefined.
-		if !previousClosingEquity.IsPositive() {
-			dailyReturns = append(dailyReturns, 0)
-			previousClosingEquity = closingEquity
-			continue
-		}
-		dailyReturn, _ := closingEquity.Div(previousClosingEquity).Sub(decimal.NewFromInt(1)).Float64()
-		dailyReturns = append(dailyReturns, dailyReturn)
-		previousClosingEquity = closingEquity
-	}
-
-	return dailyReturns
 }
 
 func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) meanOf(dailyReturns []float64) float64 {
