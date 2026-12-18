@@ -81,7 +81,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
 
 	strategyScriptService := service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
-	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, queryMaxResults, 0)
+	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0)
 	contractBacktestService := service.NewContractBacktestService(
 		kCandleContractRepository,
 		contractFundingRateSettlementRepository,

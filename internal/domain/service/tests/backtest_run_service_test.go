@@ -100,7 +100,7 @@ func newBacktestRunServiceCheckingStatusEvery(
 		}).AnyTimes()
 	fixture.backtestRunService = service.NewBacktestRunService(
 		fixture.runRepository, fixture.resultRepository, transactionRepository, clockProxy,
-		service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, 1000, 0),
+		service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0),
 		newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}),
 		domains.NewBacktestRunAdmissionDomain(3), "replica-a", timeAllowance, progressWriteEveryBars,
 		statusCheckInterval)

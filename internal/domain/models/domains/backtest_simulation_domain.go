@@ -16,6 +16,8 @@ type BacktestSimulationDomain struct {
 	inputKCandles  []vo.KCandleVo
 	// signals holds exactly one opinion per candle; the script runner guarantees equal length.
 	signals []SignalDomain
+	// tradingDaysPerYear belongs to the replayed symbol's market and only annualises the risk-adjusted returns.
+	tradingDaysPerYear int
 }
 
 // NewBacktestSimulationDomain expects signals[n] to be the opinion produced on inputKCandles[n].
@@ -25,13 +27,15 @@ func NewBacktestSimulationDomain(
 	fillTiming BacktestFillTimingDomain,
 	inputKCandles []vo.KCandleVo,
 	signals []SignalDomain,
+	tradingDaysPerYear int,
 ) BacktestSimulationDomain {
 	return BacktestSimulationDomain{
-		initialCapital: initialCapital,
-		positionTerms:  positionTerms,
-		fillTiming:     fillTiming,
-		inputKCandles:  inputKCandles,
-		signals:        signals,
+		initialCapital:     initialCapital,
+		positionTerms:      positionTerms,
+		fillTiming:         fillTiming,
+		inputKCandles:      inputKCandles,
+		signals:            signals,
+		tradingDaysPerYear: tradingDaysPerYear,
 	}
 }
 
@@ -74,6 +78,8 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() dto.BacktestRes
 		TakeProfitExitCount:        account.ExitCountFor(vo.TradeExitReasonTakeProfit),
 		TotalTransactionCost:       account.TotalTransactionCost(),
 		BacktestTradeStatisticsDto: account.TradeStatisticsDto(),
+		BacktestRiskAdjustedReturnDto: equityCurve.RiskAdjustedReturnDto(
+			backtestSimulationDomain.tradingDaysPerYear),
 	}
 	// WinRate stays absent when nothing closed, so "no trades" is not reported as "every trade lost".
 	if winRate, isApplicable := account.WinRate(); isApplicable {

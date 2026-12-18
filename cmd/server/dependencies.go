@@ -463,6 +463,8 @@ func registerRoutes(
 		kCandleRepository,
 		script.NewYaegiIndicatorScriptProxy(backgroundBatchIndicatorScriptIsolation),
 		clock.NewSystemClockProxy(),
+		persistence.NewTradingSymbolRepository(database),
+		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.BacktestMaxCandleCount,
 		applicationConfig.BacktestDefaultWarmupBarCount,
 	)

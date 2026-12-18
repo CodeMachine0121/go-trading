@@ -64,7 +64,7 @@ func replaySpotBars(
 	require.NoError(t, err)
 	candles, signals := shortTermCandles(bars)
 
-	return backtestDomain.ReplayOver(candles, signals, nil)
+	return backtestDomain.ReplayOver(candles, signals, nil, domains.MarketDomain{})
 }
 
 func nextOpenRequest() dto.BacktestRequestDto {
@@ -360,7 +360,7 @@ func TestSpotReplayValidationSplit(t *testing.T) {
 		require.NoError(t, err)
 		candles, signals := shortTermCandles(sixBars)
 
-		resultDto := backtestDomain.ReplayOver(candles, signals, []bool{true, false, false, true, true, false})
+		resultDto := backtestDomain.ReplayOver(candles, signals, []bool{true, false, false, true, true, false}, domains.MarketDomain{})
 
 		assert.Equal(t, 3, resultDto.Summary.ConflictedCandleCount)
 		assert.Equal(t, 1, resultDto.InSample.Summary.ConflictedCandleCount)
@@ -456,7 +456,7 @@ func TestValidationSplitEdges(t *testing.T) {
 		require.NoError(t, err)
 		candles, signals := shortTermCandles([]shortTermBar{{close: 100}, {close: 100}})
 
-		resultDto := backtestDomain.ReplayOver(candles, signals, nil)
+		resultDto := backtestDomain.ReplayOver(candles, signals, nil, domains.MarketDomain{})
 
 		assert.Nil(t, resultDto.Validation)
 		assert.Equal(t, 2, resultDto.UsedCandleCount)

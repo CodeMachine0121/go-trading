@@ -67,7 +67,7 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 
 	backtestService := service.NewBacktestService(
 		mocks.NewMockIKCandleRepository(mockController), mocks.NewMockIIndicatorScriptProxy(mockController),
-		clockProxy, queryMaxResults, 0)
+		clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0)
 	runs := newRouterBacktestRuns(t, mockController, clockProxy, backtestService, nil)
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
 		service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),

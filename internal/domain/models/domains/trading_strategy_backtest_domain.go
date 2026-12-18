@@ -114,10 +114,10 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceParamet
 // ReplayOver combines each candle's source signals, replays them, then adds the
 // conflicted-candle count to the summary.
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ReplayOver(
-	inputKCandles []vo.KCandleVo, signalsBySource [][]SignalDomain,
+	inputKCandles []vo.KCandleVo, signalsBySource [][]SignalDomain, market MarketDomain,
 ) dto.BacktestResultDto {
 	verdicts, conflictedFlags := tradingStrategyBacktestDomain.sources.Combine(
 		len(inputKCandles), signalsBySource)
 
-	return tradingStrategyBacktestDomain.backtest.ReplayOver(inputKCandles, verdicts, conflictedFlags)
+	return tradingStrategyBacktestDomain.backtest.ReplayOver(inputKCandles, verdicts, conflictedFlags, market)
 }

@@ -54,7 +54,7 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 
 	backtestService := service.NewBacktestService(
 		mocks.NewMockIKCandleRepository(mockController), mocks.NewMockIIndicatorScriptProxy(mockController),
-		clockProxy, 1000, 0)
+		clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0)
 	runs := newRouterBacktestRuns(t, mockController, clockProxy, backtestService, nil)
 	tradingStrategyBacktestController := controller.NewTradingStrategyBacktestController(
 		application.NewTradingStrategyBacktestApplication(

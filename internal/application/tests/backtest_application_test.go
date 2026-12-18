@@ -58,7 +58,7 @@ func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
 
 	backtestService := service.NewBacktestService(
-		kCandleRepository, indicatorScriptProxy, clockProxy, queryMaxResults, 0)
+		kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0)
 	runQueue := newBacktestRunQueue(controller)
 
 	return backtestUnderTest{
@@ -486,7 +486,7 @@ func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) back
 	}
 
 	backtestService := service.NewBacktestService(
-		kCandleRepository, indicatorScriptProxy, clockProxy, queryMaxResults, 0)
+		kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0)
 	runQueue := newBacktestRunQueue(controller)
 
 	return backtestUnderTest{

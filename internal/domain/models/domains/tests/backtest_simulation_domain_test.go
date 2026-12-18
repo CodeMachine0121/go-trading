@@ -54,7 +54,7 @@ func replayOf(
 			domains.BacktestExitLevelsDomain{},
 			domains.BacktestTransactionCostsDomain{}, domains.BacktestSlippageDomain{}),
 		domains.BacktestFillTimingDomain{},
-		inputKCandles, signalDomainsSaying(signals...))
+		inputKCandles, signalDomainsSaying(signals...), 0)
 }
 
 func TestBacktestSimulationHoldsOnePositionAtATime(t *testing.T) {

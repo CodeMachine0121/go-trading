@@ -336,8 +336,9 @@ func (backtestDomain BacktestDomain) openTimesOf(kCandles []vo.KCandleVo) []time
 
 // ReplayOver replays the whole stretch and, when split, each part again from the initial capital, using the same signals throughout.
 // conflictedFlags marks candles where both of a trading strategy's trees held; strategy script replays pass nil.
+// market supplies the trading days per year, so each part annualises its own risk-adjusted returns the same way.
 func (backtestDomain BacktestDomain) ReplayOver(
-	inputKCandles []vo.KCandleVo, signals []SignalDomain, conflictedFlags []bool,
+	inputKCandles []vo.KCandleVo, signals []SignalDomain, conflictedFlags []bool, market MarketDomain,
 ) dto.BacktestResultDto {
 	if conflictedFlags == nil {
 		conflictedFlags = make([]bool, len(inputKCandles))
@@ -357,7 +358,8 @@ func (backtestDomain BacktestDomain) ReplayOver(
 			backtestDomain.positionTerms,
 			backtestDomain.fillTiming,
 			partKCandles,
-			partSignals).ToDto()
+			partSignals,
+			market.TradingDaysPerYear()).ToDto()
 
 		backtestResultDto.Symbol = backtestDomain.symbol
 		backtestResultDto.Interval = string(backtestDomain.interval.Value())
