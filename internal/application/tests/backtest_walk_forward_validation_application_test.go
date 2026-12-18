@@ -58,6 +58,19 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 		assert.NotNil(t, saved.Request.WalkForwardValidation)
 	})
 
+	t.Run("4 windows of 25 cells reach the trial cap exactly and are queued", func(t *testing.T) {
+		fixture := newContractBacktestUnderTest(t)
+		saved := fixture.runQueue.acceptsOneRun(0)
+
+		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
+			dailyBacktestRequestDto(5), sweeping(sweepingRange("stopLossPercentage", "", 1, 25, 1)), walkingForward(1, 1, ""))
+
+		require.NoError(t, err)
+		assert.Equal(t, 4, runDto.WalkForwardValidation.WindowCount)
+		assert.Equal(t, 25, runDto.ParameterSweep.CellCount)
+		assert.NotNil(t, saved.Request.WalkForwardValidation)
+	})
+
 	t.Run("refused once the owner's places are all taken, as any backtest is", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.runQueue.refusesAtTheLimit()
