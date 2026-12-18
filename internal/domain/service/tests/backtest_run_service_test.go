@@ -54,6 +54,16 @@ func newBacktestRunServiceCheckingStatusEvery(
 	replay scriptReplay,
 ) *backtestRunServiceUnderTest {
 	t.Helper()
+
+	return newBacktestRunServiceAllowing(t, statusCheckInterval, timeAllowance, timeAllowance, progressWriteEveryBars, replay)
+}
+
+// newBacktestRunServiceAllowing gives a single run and a sweep their own time allowances.
+func newBacktestRunServiceAllowing(
+	t *testing.T, statusCheckInterval time.Duration, timeAllowance time.Duration, parameterSweepTimeAllowance time.Duration,
+	progressWriteEveryBars int, replay scriptReplay,
+) *backtestRunServiceUnderTest {
+	t.Helper()
 	controller := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestRunServiceNow).AnyTimes()
@@ -100,12 +110,11 @@ func newBacktestRunServiceCheckingStatusEvery(
 		}).AnyTimes()
 	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0)
 	contractBacktestService := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {})
-	// A sweep is held to the same allowance as a single run here, so one setting drives both.
 	fixture.backtestRunService = service.NewBacktestRunService(
 		fixture.runRepository, fixture.resultRepository, transactionRepository, clockProxy,
 		backtestService, contractBacktestService,
 		service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100),
-		domains.NewBacktestRunAdmissionDomain(3), "replica-a", timeAllowance, timeAllowance, progressWriteEveryBars,
+		domains.NewBacktestRunAdmissionDomain(3), "replica-a", timeAllowance, parameterSweepTimeAllowance, progressWriteEveryBars,
 		statusCheckInterval)
 
 	return fixture

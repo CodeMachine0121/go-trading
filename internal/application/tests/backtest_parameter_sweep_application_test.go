@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -70,7 +71,8 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 
 	t.Run("a sweep of exactly the maximum takes one of the owner's places", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
-		fixture.runQueue.acceptsOneRun(backtestRunOwnerActiveLimit - 1)
+		// Two runs already active; the whole sweep is saved as exactly one more.
+		saved := fixture.runQueue.acceptsOneRun(backtestRunOwnerActiveLimit - 1)
 
 		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
 			backtestRequestDto(), sweeping(
@@ -79,6 +81,8 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 
 		require.NoError(t, err)
 		assert.Equal(t, 100, runDto.ParameterSweep.CellCount)
+		require.NotNil(t, saved.Request.ParameterSweep)
+		assert.Len(t, saved.Request.ParameterSweep.Axes, 2)
 	})
 
 	t.Run("a sweep is refused once the owner's places are all taken", func(t *testing.T) {
@@ -206,6 +210,19 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 
 		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
 		assert.Contains(t, err.Error(), "要指明是哪一個信號來源")
+	})
+
+	t.Run("a sweep over someone else's trading strategy is not found and queues nothing", func(t *testing.T) {
+		fixture := newContractBacktestUnderTest(t)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
+			Return(entities.TradingStrategy{}, domains.ErrTradingStrategyNotFound)
+		fixture.runQueue.queuesNothing()
+
+		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
+			t.Context(), backtestViewerID, contractReplayTradingStrategyID, contractTradingStrategyBacktestRequestDto(),
+			sweeping(sweepingValues("stopLossPercentage", 1, 2)))
+
+		require.ErrorIs(t, err, domains.ErrTradingStrategyNotFound)
 	})
 
 	spotTradingStrategy := aContractTradingStrategy("")
