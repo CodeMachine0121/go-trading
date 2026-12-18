@@ -11,26 +11,33 @@ import (
 
 // BacktestService is the application layer's only entry point for replaying strategy scripts over past market data; it only sequences the domain steps.
 type BacktestService struct {
-	kCandleRepository     domaininterface.IKCandleRepository
-	indicatorScriptProxy  domaininterface.IIndicatorScriptProxy
-	clockProxy            domaininterface.IClockProxy
-	maxCandleCount        int
-	defaultWarmupBarCount int
+	kCandleRepository    domaininterface.IKCandleRepository
+	indicatorScriptProxy domaininterface.IIndicatorScriptProxy
+	clockProxy           domaininterface.IClockProxy
+	// tradingSymbolRepository and marketCatalogDomain only tell a replay which market's year to annualise by.
+	tradingSymbolRepository domaininterface.ITradingSymbolRepository
+	marketCatalogDomain     domains.MarketCatalogDomain
+	maxCandleCount          int
+	defaultWarmupBarCount   int
 }
 
 func NewBacktestService(
 	kCandleRepository domaininterface.IKCandleRepository,
 	indicatorScriptProxy domaininterface.IIndicatorScriptProxy,
 	clockProxy domaininterface.IClockProxy,
+	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
+	marketCatalogDomain domains.MarketCatalogDomain,
 	maxCandleCount int,
 	defaultWarmupBarCount int,
 ) *BacktestService {
 	return &BacktestService{
-		kCandleRepository:     kCandleRepository,
-		indicatorScriptProxy:  indicatorScriptProxy,
-		clockProxy:            clockProxy,
-		maxCandleCount:        maxCandleCount,
-		defaultWarmupBarCount: defaultWarmupBarCount,
+		kCandleRepository:       kCandleRepository,
+		indicatorScriptProxy:    indicatorScriptProxy,
+		clockProxy:              clockProxy,
+		tradingSymbolRepository: tradingSymbolRepository,
+		marketCatalogDomain:     marketCatalogDomain,
+		maxCandleCount:          maxCandleCount,
+		defaultWarmupBarCount:   defaultWarmupBarCount,
 	}
 }
 
@@ -76,6 +83,11 @@ func (backtestService *BacktestService) RunBacktest(
 		return dto.BacktestResultDto{}, kindError
 	}
 
+	market, marketError := backtestService.marketOf(replayContext, backtestDomain.Symbol())
+	if marketError != nil {
+		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, marketError)
+	}
+
 	kCandles, findError := backtestService.kCandleRepository.FindInRange(
 		replayContext, backtestDomain.KCandleQuery(), backtestDomain.SourceCandleLimit())
 	if findError != nil {
@@ -99,7 +111,7 @@ func (backtestService *BacktestService) RunBacktest(
 	}
 
 	return backtestDomain.ReplayOver(
-		inputKCandles, signalsOf(perCandleIndicatorValues), nil), nil
+		inputKCandles, signalsOf(perCandleIndicatorValues), nil, market), nil
 }
 
 // RunTradingStrategyBacktest replays a whole trading strategy; candles are read once so every source sees the identical stretch, and progress counts every source's bars.
@@ -119,6 +131,11 @@ func (backtestService *BacktestService) RunTradingStrategyBacktest(
 		requestDto, backtestService.maxCandleCount, backtestService.clockProxy.Now())
 	if validationError != nil {
 		return dto.BacktestResultDto{}, validationError
+	}
+
+	market, marketError := backtestService.marketOf(replayContext, tradingStrategyBacktestDomain.Symbol())
+	if marketError != nil {
+		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, marketError)
 	}
 
 	kCandles, findError := backtestService.kCandleRepository.FindInRange(
@@ -169,7 +186,20 @@ func (backtestService *BacktestService) RunTradingStrategyBacktest(
 		signalsBySource = append(signalsBySource, sourceSignals)
 	}
 
-	return tradingStrategyBacktestDomain.ReplayOver(inputKCandles, signalsBySource), nil
+	return tradingStrategyBacktestDomain.ReplayOver(inputKCandles, signalsBySource, market), nil
+}
+
+// marketOf reads an unregistered symbol as the round-the-clock fallback market, as every other spot path does.
+func (backtestService *BacktestService) marketOf(
+	executionContext context.Context, symbol string,
+) (domains.MarketDomain, error) {
+	registeredSymbol, _, findSymbolError := backtestService.tradingSymbolRepository.
+		FindBySymbol(executionContext, symbol)
+	if findSymbolError != nil {
+		return domains.MarketDomain{}, findSymbolError
+	}
+
+	return backtestService.marketCatalogDomain.MarketOf(registeredSymbol.Market), nil
 }
 
 func signalsOf(perCandleIndicatorValues []map[string]vo.IndicatorValueVo) []domains.SignalDomain {

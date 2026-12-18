@@ -81,3 +81,14 @@ func (backtestEquityCurveDomain *BacktestEquityCurveDomain) TotalReturnRate() fl
 
 	return totalReturnRate
 }
+
+// RiskAdjustedReturnDto is the seam any curve (strategy or benchmark) uses to be measured by the same arithmetic and the same drawdown.
+func (backtestEquityCurveDomain *BacktestEquityCurveDomain) RiskAdjustedReturnDto(
+	tradingDaysPerYear int,
+) dto.BacktestRiskAdjustedReturnDto {
+	return NewBacktestRiskAdjustedReturnDomain(
+		backtestEquityCurveDomain.initialCapital,
+		backtestEquityCurveDomain.points,
+		backtestEquityCurveDomain.maximumDrawdown,
+		tradingDaysPerYear).ToDto()
+}

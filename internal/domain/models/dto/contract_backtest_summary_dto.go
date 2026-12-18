@@ -4,6 +4,7 @@ import "github.com/shopspring/decimal"
 
 type ContractBacktestSummaryDto struct {
 	BacktestTradeStatisticsDto
+	BacktestRiskAdjustedReturnDto
 	InitialCapital       decimal.Decimal `json:"initialCapital"`
 	FinalEquity          decimal.Decimal `json:"finalEquity"`
 	TotalReturnRate      float64         `json:"totalReturnRate"`

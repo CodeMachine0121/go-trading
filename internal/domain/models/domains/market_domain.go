@@ -306,3 +306,15 @@ func (marketDomain MarketDomain) emptyWindow(window vo.KCandleFetchWindowVo) vo.
 	return vo.NewKCandleFetchWindowVo(
 		window.Symbol, window.Market, window.EndTime.Add(KCandleInterval), window.EndTime)
 }
+
+// roundTheClockTradingDaysPerYear is shared by the fallback market and contract replays, which always trade every day.
+const roundTheClockTradingDaysPerYear = 365
+
+// TradingDaysPerYear is how many daily returns make a year when annualising risk-adjusted returns.
+func (marketDomain MarketDomain) TradingDaysPerYear() int {
+	if marketDomain.rules.TradingDaysPerYear <= 0 {
+		return roundTheClockTradingDaysPerYear
+	}
+
+	return marketDomain.rules.TradingDaysPerYear
+}

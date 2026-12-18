@@ -21,4 +21,6 @@ type MarketRulesVo struct {
 	SimultaneousChannelCeiling int
 	// SymbolsPerLiveChannel is how many symbols one channel may carry; zero means one.
 	SymbolsPerLiveChannel int
+	// TradingDaysPerYear annualises risk-adjusted returns; zero means a round-the-clock market's 365.
+	TradingDaysPerYear int
 }

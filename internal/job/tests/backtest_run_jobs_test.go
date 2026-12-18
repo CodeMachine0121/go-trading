@@ -80,7 +80,7 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 	return backtestRunJobsUnderTest{
 		backtestRunApplication: application.NewBacktestRunApplication(service.NewBacktestRunService(
 			runRepository, mocks.NewMockIBacktestRunResultRepository(controller), transactionRepository, clockProxy,
-			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, 1000, 0), nil,
+			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0), nil,
 			domains.NewBacktestRunAdmissionDomain(3), "replica-a", time.Minute, 100, time.Minute), 2, 30*24*time.Hour),
 		runRepository: runRepository,
 		replaying:     replaying,

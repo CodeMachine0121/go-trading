@@ -1174,6 +1174,13 @@ newman run postman/go-trading.postman_collection.json \
 成績單另有 `profitFactor`、`expectancy`、`averageHoldingSeconds`、`maximumConsecutiveLossCount`、
 `costToGrossProfitRatio`（不適用時為 `null`；只算已平倉交易；合約的資金費用不算成本）。
 
+成績單（整段、調參段、驗證段各算一次）也有**風險調整後報酬** `sharpeRatio`、`sortinoRatio`、`calmarRatio`，
+用完整、沒有抽樣的資金曲線算：每一個 UTC 日曆日取最後一根收盤後的權益當日終權益，第一天從初始資金算起，
+沒有 K 線的日子不算一天。無風險利率與目標報酬都是 0；夏普用樣本標準差，索提諾的下行偏差除以全部天數；
+卡瑪＝複利年化報酬 ÷ 成績單上的最大回撤（帳戶歸零以下視為 −100%）。年化天數：台股 252，加密貨幣與合約 365，
+沒登記市場的現貨標的當加密貨幣。每日報酬少於 2 個、或分母為 0 時該格為 `null`（不是 0，也不會是無限大）；
+這個功能之前存下的輪次成績單沒有這三格，讀起來一樣是 `null`。期間太短時年化數字不穩定。
+
 ### 合約重演怎麼算
 
 - **逐倉**：每一注有自己的一筆保證金，最多賠光它；名目 ＝ 保證金 × 槓桿。

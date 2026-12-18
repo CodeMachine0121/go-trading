@@ -45,7 +45,7 @@ func (costedReplaySpec costedReplaySpec) run(t *testing.T) dto.BacktestResultDto
 		domains.NewBacktestPositionTermsDomain(positionSizing,
 			domains.BacktestExitLevelsDomain{}, transactionCosts, domains.BacktestSlippageDomain{}),
 		domains.BacktestFillTimingDomain{},
-		inputKCandles, signalDomainsSaying(costedReplaySpec.signals...)).ToDto()
+		inputKCandles, signalDomainsSaying(costedReplaySpec.signals...), 0).ToDto()
 }
 
 // aStakedSpotReplay stakes everything from 10100.

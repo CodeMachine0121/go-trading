@@ -58,7 +58,7 @@ func replayWithExitsOf(
 		domains.NewBacktestPositionTermsDomain(positionSizing, exitLevels,
 			domains.BacktestTransactionCostsDomain{}, domains.BacktestSlippageDomain{}),
 		domains.BacktestFillTimingDomain{},
-		inputKCandles, signalDomainsSaying(signals...)).ToDto()
+		inputKCandles, signalDomainsSaying(signals...), 0).ToDto()
 }
 
 // aDippingBar dips to 97 and closes at 101: a 2% stop under 100 triggers inside it, which a close-only reading would miss.
