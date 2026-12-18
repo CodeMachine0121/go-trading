@@ -114,14 +114,15 @@ func TestBacktestRiskAdjustedReturn(t *testing.T) {
 			sharpeRatio: roundsTo(5.52), sortinoRatio: roundsTo(11.03),
 		},
 		{
+			// Day one runs up to 130 and closes at 105, so the days are +5%, −5%, +5% only if the run-up is ignored.
 			name:           "intraday swings do not count, only each day's last point",
 			initialCapital: 100,
 			points: []vo.EquityPointVo{
-				equityAt(0, 1, 130), equityAt(0, 2, 70), equityAt(0, 23, 110),
-				equityAt(1, 0, 150), equityAt(1, 23, 99),
-				equityAt(2, 5, 108.9),
+				equityAt(0, 1, 130), equityAt(0, 23, 105),
+				equityAt(1, 0, 120), equityAt(1, 23, 99.75),
+				equityAt(2, 5, 104.7375),
 			},
-			maximumDrawdown: 0.46, tradingDaysPerYear: 365,
+			maximumDrawdown: 0.2327, tradingDaysPerYear: 365,
 			sharpeRatio: roundsTo(5.52), sortinoRatio: roundsTo(11.03),
 		},
 		{
@@ -338,5 +339,6 @@ func TestContractReplaysAlwaysAnnualiseOverAFullYear(t *testing.T) {
 
 		assertRatio(t, "sharpe", roundsTo(5.52), resultDto.Summary.SharpeRatio)
 		assertRatio(t, "sortino", roundsTo(11.03), resultDto.Summary.SortinoRatio)
+		assertRatio(t, "calmar", applicable, resultDto.Summary.CalmarRatio)
 	})
 }
