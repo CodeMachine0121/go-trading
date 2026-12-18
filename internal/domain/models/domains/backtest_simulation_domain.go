@@ -45,6 +45,8 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() dto.BacktestRes
 		backtestSimulationDomain.initialCapital,
 		backtestSimulationDomain.positionTerms)
 	equityCurve := NewBacktestEquityCurveDomain(backtestSimulationDomain.initialCapital)
+	buyAndHold := backtestSimulationDomain.positionTerms.BuyAndHold(
+		backtestSimulationDomain.initialCapital)
 
 	for candleIndex, inputKCandle := range backtestSimulationDomain.inputKCandles {
 		candleTime := time.Unix(inputKCandle.OpenTimeUnixSeconds, 0).UTC()
@@ -54,10 +56,13 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() dto.BacktestRes
 		if backtestSimulationDomain.fillTiming.FillsAtNextOpen() {
 			if candleIndex > 0 {
 				previousSignal := backtestSimulationDomain.signals[candleIndex-1]
-				account.Apply(previousSignal, candleTime, decimal.NewFromFloat(inputKCandle.Open))
+				openPrice := decimal.NewFromFloat(inputKCandle.Open)
+				account.Apply(previousSignal, candleTime, openPrice)
+				buyAndHold.FillAt(openPrice)
 			}
 			account.ApplyExitLevels(inputKCandle, candleTime)
 			equityCurve.Record(candleTime, account.EquityAt(closePrice))
+			buyAndHold.Record(candleTime, closePrice)
 
 			continue
 		}
@@ -65,7 +70,9 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() dto.BacktestRes
 		// Close fills check exits before the signal, so a position opened at this close is first examined on the next candle.
 		account.ApplyExitLevels(inputKCandle, candleTime)
 		account.Apply(backtestSimulationDomain.signals[candleIndex], candleTime, closePrice)
+		buyAndHold.FillAt(closePrice)
 		equityCurve.Record(candleTime, account.EquityAt(closePrice))
+		buyAndHold.Record(candleTime, closePrice)
 	}
 
 	backtestSummaryDto := dto.BacktestSummaryDto{
@@ -80,6 +87,7 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() dto.BacktestRes
 		BacktestTradeStatisticsDto: account.TradeStatisticsDto(),
 		BacktestRiskAdjustedReturnDto: equityCurve.RiskAdjustedReturnDto(
 			backtestSimulationDomain.tradingDaysPerYear),
+		BacktestBuyAndHoldBenchmarkDto: buyAndHold.ToDto(equityCurve.FinalEquity()),
 	}
 	// WinRate stays absent when nothing closed, so "no trades" is not reported as "every trade lost".
 	if winRate, isApplicable := account.WinRate(); isApplicable {
