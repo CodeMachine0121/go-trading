@@ -245,6 +245,29 @@ func TestParameterSweepServiceRunsEveryKind(t *testing.T) {
 	}
 }
 
+func TestParameterSweepServiceRunsAnAcceptedSweepEvenOverTheCurrentCap(t *testing.T) {
+	fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, func(contractBacktestServiceMocks) {})
+	requestDto := sweptSpotScript()
+	stopLosses, takeProfits := []int64{}, []int64{}
+	for value := range int64(11) {
+		stopLosses = append(stopLosses, value+1)
+	}
+	for value := range int64(10) {
+		takeProfits = append(takeProfits, value+1)
+	}
+
+	resultDto, err := fixture.sweepService.RunSweep(t.Context(), dto.ParameterSweepRequestDto{
+		Kind: "spotScript", Request: dto.BacktestRunRequestDto{SpotScript: &requestDto},
+		Sweep: dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{
+			sweepAxisListing("stopLossPercentage", "", stopLosses...),
+			sweepAxisListing("takeProfitPercentage", "", takeProfits...),
+		}},
+	}, nil)
+
+	require.NoError(t, err)
+	assert.Len(t, resultDto.Cells, 110)
+}
+
 func TestParameterSweepServiceRefusesASweepItCannotRead(t *testing.T) {
 	fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, func(contractBacktestServiceMocks) {})
 	requestDto := sweptSpotScript()
@@ -412,6 +435,21 @@ func TestParameterSweepServiceJudgesEveryValueAtSubmit(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("a refused value is named before too many cells", func(t *testing.T) {
+		fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, withBitcoinLeverageCappedAt(125))
+
+		err := fixture.sweepService.ValidateSweep(t.Context(), "spotScript",
+			dto.BacktestRunRequestDto{SpotScript: &lookbackScript}, dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{
+				{Field: "strategyScriptParameter", StrategyScriptParameterName: "均線週期",
+					From: decimalPointer("0"), To: decimalPointer("10"), Step: decimalPointer("1")},
+				{Field: "stopLossPercentage", From: decimalPointer("1"), To: decimalPointer("10"), Step: decimalPointer("1")},
+			}})
+
+		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		assert.Contains(t, err.Error(), "均線週期 的 0 不合法")
+		assert.NotContains(t, err.Error(), "110")
+	})
 
 	t.Run("every value acceptable", func(t *testing.T) {
 		fixture := newParameterSweepServiceUnderTest(t, sellingAfterThreshold, withBitcoinLeverageCappedAt(125))

@@ -30,7 +30,7 @@ func NewBacktestParameterSweepService(
 	}
 }
 
-// ValidateSweep judges the axes and the cell count, then every value of every axis by the rules a single replay of its kind is judged by, naming the first value refused.
+// ValidateSweep judges the axes, then every value of every axis by the rules a single replay of its kind is judged by, naming the first value refused, and last the cell count.
 func (sweepService *BacktestParameterSweepService) ValidateSweep(
 	executionContext context.Context, kind string, request dto.BacktestRunRequestDto, sweepDto dto.ParameterSweepDto,
 ) error {
@@ -69,7 +69,7 @@ func (sweepService *BacktestParameterSweepService) ValidateSweep(
 		}
 	}
 
-	return nil
+	return sweepDomain.RequireWithin(sweepService.maximumCellCount)
 }
 
 // RunSweep replays the cells one after another, each exactly as a single replay of that request would run; a failing cell is recorded and the rest still run, while a cancel or the sweep's own allowance running out ends it with no matrix.
@@ -81,8 +81,8 @@ func (sweepService *BacktestParameterSweepService) RunSweep(
 	defer stopSweeping()
 
 	runKind := vo.NewBacktestRunKindVo(requestDto.Kind)
-	sweepDomain, sweepError := domains.NewParameterSweepDomain(
-		runKind, requestDto.Request, requestDto.Sweep, sweepService.maximumCellCount)
+	// A sweep is judged against the cell cap when submitted; one already queued runs even if the cap is lowered meanwhile.
+	sweepDomain, sweepError := domains.NewParameterSweepDomain(runKind, requestDto.Request, requestDto.Sweep, 0)
 	if sweepError != nil {
 		return dto.ParameterSweepResultDto{}, sweepError
 	}

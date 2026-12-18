@@ -187,13 +187,11 @@ func TestParameterSweepCountsItsCellsAgainstTheMaximum(t *testing.T) {
 	testCases := []struct {
 		name              string
 		firstAxisTo       string
-		maximumCellCount  int
 		expectedCellCount int
 		expectedReasons   []string
 	}{
-		{name: "exactly at the maximum", firstAxisTo: "10", maximumCellCount: 100, expectedCellCount: 100},
-		{name: "over the maximum", firstAxisTo: "11", maximumCellCount: 100, expectedReasons: []string{"100", "110"}},
-		{name: "no maximum for a sweep already accepted", firstAxisTo: "11", maximumCellCount: 0, expectedCellCount: 110},
+		{name: "exactly at the maximum", firstAxisTo: "10", expectedCellCount: 100},
+		{name: "over the maximum", firstAxisTo: "11", expectedReasons: []string{"100", "110"}},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -201,20 +199,41 @@ func TestParameterSweepCountsItsCellsAgainstTheMaximum(t *testing.T) {
 				dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{
 					sweepScriptParameter("均線週期", "1", testCase.firstAxisTo, "1"),
 					sweepRange("stopLossPercentage", "1", "10", "1"),
-				}}, testCase.maximumCellCount)
+				}}, 100)
+			require.NoError(t, err)
+
+			withinError := sweepDomain.RequireWithin(100)
 
 			if testCase.expectedReasons != nil {
-				require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+				require.ErrorIs(t, withinError, domains.ErrParameterSweepInvalid)
 				for _, expectedReason := range testCase.expectedReasons {
-					assert.Contains(t, err.Error(), expectedReason)
+					assert.Contains(t, withinError.Error(), expectedReason)
 				}
 				return
 			}
-			require.NoError(t, err)
+			require.NoError(t, withinError)
 			assert.Equal(t, testCase.expectedCellCount, sweepDomain.CellCount())
 			assert.Equal(t, testCase.expectedCellCount, sweepDomain.ToDescriptionDto().CellCount)
 		})
 	}
+
+	t.Run("an axis alone over the maximum is refused before its values are listed", func(t *testing.T) {
+		_, err := domains.NewParameterSweepDomain(vo.BacktestRunSpotScript, sweptSpotScriptRequest(),
+			dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{
+				sweepRange("stopLossPercentage", "0", "1000000000", "0.0001"),
+			}}, 100)
+
+		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		assert.Contains(t, err.Error(), "10000000000001")
+	})
+
+	t.Run("no maximum for a sweep already accepted", func(t *testing.T) {
+		sweepDomain, err := domains.NewParameterSweepDomain(vo.BacktestRunSpotScript, sweptSpotScriptRequest(),
+			dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{sweepRange("stopLossPercentage", "1", "110", "1")}}, 0)
+
+		require.NoError(t, err)
+		assert.Equal(t, 110, sweepDomain.CellCount())
+	})
 }
 
 func TestParameterSweepCellsRunTheFirstAxisDownAndTheSecondAcross(t *testing.T) {

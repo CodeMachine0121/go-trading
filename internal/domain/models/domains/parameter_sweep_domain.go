@@ -17,7 +17,7 @@ type ParameterSweepDomain struct {
 	axes    []ParameterSweepAxisDomain
 }
 
-// NewParameterSweepDomain refuses a sweep of more cells than maximumCellCount; zero checks no count, for a sweep already accepted.
+// NewParameterSweepDomain judges the axes; with a maximumCellCount above zero it also refuses an axis that alone holds more values than that, since such a sweep can never fit and listing its values would be wasted. Zero checks no count, for a sweep already accepted.
 func NewParameterSweepDomain(
 	kind vo.BacktestRunKindVo, request dto.BacktestRunRequestDto, sweepDto dto.ParameterSweepDto, maximumCellCount int,
 ) (ParameterSweepDomain, error) {
@@ -30,7 +30,6 @@ func NewParameterSweepDomain(
 	}
 
 	axes := make([]ParameterSweepAxisDomain, 0, len(sweepDto.Axes))
-	cellCount := decimal.NewFromInt(1)
 	for _, axisDto := range sweepDto.Axes {
 		axis, axisError := NewParameterSweepAxisDomain(kind, request, axisDto)
 		if axisError != nil {
@@ -43,15 +42,30 @@ func NewParameterSweepDomain(
 			}
 		}
 		axes = append(axes, axis)
-		cellCount = cellCount.Mul(axis.ValueCount())
 	}
 
-	if maximumCellCount > 0 && cellCount.GreaterThan(decimal.NewFromInt(int64(maximumCellCount))) {
-		return ParameterSweepDomain{}, fmt.Errorf("%w: 一次參數掃描最多 %d 格，這次是 %s 格",
+	sweepDomain := ParameterSweepDomain{kind: kind, request: request, axes: axes}
+	for _, axis := range axes {
+		if maximumCellCount > 0 && axis.ValueCount().GreaterThan(decimal.NewFromInt(int64(maximumCellCount))) {
+			return ParameterSweepDomain{}, sweepDomain.RequireWithin(maximumCellCount)
+		}
+	}
+
+	return sweepDomain, nil
+}
+
+// RequireWithin refuses more cells than maximumCellCount, naming both; it is judged after every value, so a sweep with a bad value hears about the value first.
+func (sweepDomain ParameterSweepDomain) RequireWithin(maximumCellCount int) error {
+	cellCount := decimal.NewFromInt(1)
+	for _, axis := range sweepDomain.axes {
+		cellCount = cellCount.Mul(axis.ValueCount())
+	}
+	if cellCount.GreaterThan(decimal.NewFromInt(int64(maximumCellCount))) {
+		return fmt.Errorf("%w: 一次參數掃描最多 %d 格，這次是 %s 格",
 			ErrParameterSweepInvalid, maximumCellCount, cellCount.String())
 	}
 
-	return ParameterSweepDomain{kind: kind, request: request, axes: axes}, nil
+	return nil
 }
 
 func (sweepDomain ParameterSweepDomain) CellCount() int {
