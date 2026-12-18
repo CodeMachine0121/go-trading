@@ -26,7 +26,8 @@ type BacktestRunDto struct {
 	StartedAt         *time.Time       `json:"startedAt"`
 	FinishedAt        *time.Time       `json:"finishedAt"`
 	// ParameterSweep is nil for a single replay.
-	ParameterSweep *ParameterSweepDescriptionDto `json:"parameterSweep"`
+	// It is left out of a single replay's answer, which stays exactly as it was before sweeps.
+	ParameterSweep *ParameterSweepDescriptionDto `json:"parameterSweep,omitempty"`
 	// TotalReturnRate, MaximumDrawdown and TradeCount are nil until the run succeeds, and always for a sweep.
 	TotalReturnRate *float64 `json:"totalReturnRate"`
 	MaximumDrawdown *float64 `json:"maximumDrawdown"`

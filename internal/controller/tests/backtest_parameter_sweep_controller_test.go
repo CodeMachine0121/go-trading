@@ -46,7 +46,7 @@ func TestBacktestEndpointsTakeAParameterSweep(t *testing.T) {
 		assert.Equal(t, "stopLossPercentage", saved.Request.ParameterSweep.Axes[0].Field)
 	})
 
-	t.Run("a single spot replay still answers with no sweep", func(t *testing.T) {
+	t.Run("a single spot replay answers exactly as before, with no sweep key", func(t *testing.T) {
 		fixture := newBacktestRouterUnderTest(t)
 		fixture.runs.expectQueued()
 
@@ -55,8 +55,7 @@ func TestBacktestEndpointsTakeAParameterSweep(t *testing.T) {
 		require.Equal(t, http.StatusAccepted, response.Code)
 		answer := map[string]any{}
 		require.NoError(t, json.Unmarshal(response.Body.Bytes(), &answer))
-		assert.Contains(t, answer, "parameterSweep")
-		assert.Nil(t, answer["parameterSweep"])
+		assert.NotContains(t, answer, "parameterSweep")
 	})
 
 	t.Run("a spot script sweep it cannot take is a bad request", func(t *testing.T) {
