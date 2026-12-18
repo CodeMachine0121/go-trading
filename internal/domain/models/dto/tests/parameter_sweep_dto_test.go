@@ -134,6 +134,15 @@ func TestParameterSweepMatrixReadsAsAxesAndCellsOfWholeSummaries(t *testing.T) {
 		broken := dto.ParameterSweepSummaryDto{}
 		assert.Error(t, json.Unmarshal([]byte(`[1]`), &broken))
 	})
+
+	t.Run("an empty summary written as null reads back as no summary", func(t *testing.T) {
+		readBack := dto.ParameterSweepSummaryDto{Spot: &spotSummary, Contract: &contractSummary}
+
+		require.NoError(t, json.Unmarshal([]byte(`null`), &readBack))
+
+		assert.Nil(t, readBack.Spot)
+		assert.Nil(t, readBack.Contract)
+	})
 }
 
 func keysOf(object map[string]json.RawMessage) []string {
