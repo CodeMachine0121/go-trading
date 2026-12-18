@@ -510,7 +510,7 @@ func registerRoutes(
 
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
 		strategyScriptService, backtestService, contractBacktestService, backtestRunService,
-		backtestParameterSweepService))
+		backtestParameterSweepService, backtestWalkForwardValidationService))
 	engine.POST("/backtests", requiresSignIn, backtestController.SubmitBacktest)
 	engine.POST("/contract-backtests", requiresSignIn, backtestController.SubmitContractBacktest)
 
@@ -740,6 +740,7 @@ func registerRoutes(
 		contractBacktestService,
 		backtestRunService,
 		backtestParameterSweepService,
+		backtestWalkForwardValidationService,
 		applicationConfig.BacktestTimeAllowance,
 	)
 

@@ -56,13 +56,14 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 		mocks.NewMockIKCandleRepository(mockController), mocks.NewMockIIndicatorScriptProxy(mockController),
 		clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0)
 	runs := newRouterBacktestRuns(t, mockController, clockProxy, backtestService, nil)
+	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, nil, 100)
 	tradingStrategyBacktestController := controller.NewTradingStrategyBacktestController(
 		application.NewTradingStrategyBacktestApplication(
 			service.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository),
-			backtestService, nil, runs.backtestRunService,
-			service.NewBacktestParameterSweepService(backtestService, nil, 100), time.Minute))
+			backtestService, nil, runs.backtestRunService, parameterSweepService,
+			service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100), time.Minute))
 
 	engine := gin.New()
 	engine.POST("/trading-strategies/:id/backtests", doorOpenFor(t, signedInViewerID),

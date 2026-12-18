@@ -36,6 +36,8 @@ type TradingStrategyBacktestRequest struct {
 	ValidationStartTime time.Time `json:"validationStartTime"`
 	// ParameterSweep, when given, replays this request once per combination of its axes.
 	ParameterSweep *ParameterSweepRequest `json:"parameterSweep"`
+	// WalkForwardValidation, when given with a sweep, rolls that sweep through windows instead of running it once.
+	WalkForwardValidation *WalkForwardValidationRequest `json:"walkForwardValidation"`
 }
 
 // ToRequestDto omits signal sources, conditions and trading mode, which come from the strategy named by the path.

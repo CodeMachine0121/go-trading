@@ -69,10 +69,11 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 		mocks.NewMockIKCandleRepository(mockController), mocks.NewMockIIndicatorScriptProxy(mockController),
 		clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0)
 	runs := newRouterBacktestRuns(t, mockController, clockProxy, backtestService, nil)
+	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, nil, 100)
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
 		service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
-		backtestService, nil, runs.backtestRunService,
-		service.NewBacktestParameterSweepService(backtestService, nil, 100)))
+		backtestService, nil, runs.backtestRunService, parameterSweepService,
+		service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100)))
 
 	engine := gin.New()
 	engine.POST("/backtests", doorOpenFor(t, signedInViewerID), backtestController.SubmitBacktest)
