@@ -151,16 +151,19 @@ func (backtestRunRepository *BacktestRunRepository) UpdateIfRunning(
 		Where(clause.Eq{Column: "status", Value: string(vo.BacktestRunRunning)}).
 		Where(clause.Eq{Column: "replica_name", Value: backtestRun.ReplicaName}).
 		Select("status", "completed_bar_count", "total_bar_count", "failure_reason",
-			"total_return_rate", "maximum_drawdown", "trade_count", "finished_at").
+			"total_return_rate", "maximum_drawdown", "trade_count",
+			"combined_validation_return_rate", "walk_forward_efficiency", "finished_at").
 		Updates(map[string]any{
-			"status":              backtestRun.Status,
-			"completed_bar_count": backtestRun.CompletedBarCount,
-			"total_bar_count":     backtestRun.TotalBarCount,
-			"failure_reason":      backtestRun.FailureReason,
-			"total_return_rate":   backtestRun.TotalReturnRate,
-			"maximum_drawdown":    backtestRun.MaximumDrawdown,
-			"trade_count":         backtestRun.TradeCount,
-			"finished_at":         backtestRun.FinishedAt,
+			"status":                          backtestRun.Status,
+			"completed_bar_count":             backtestRun.CompletedBarCount,
+			"total_bar_count":                 backtestRun.TotalBarCount,
+			"failure_reason":                  backtestRun.FailureReason,
+			"total_return_rate":               backtestRun.TotalReturnRate,
+			"maximum_drawdown":                backtestRun.MaximumDrawdown,
+			"trade_count":                     backtestRun.TradeCount,
+			"combined_validation_return_rate": backtestRun.CombinedValidationReturnRate,
+			"walk_forward_efficiency":         backtestRun.WalkForwardEfficiency,
+			"finished_at":                     backtestRun.FinishedAt,
 		})
 	if updated.Error != nil {
 		return false, fmt.Errorf("update running backtest run: %w", updated.Error)

@@ -63,6 +63,23 @@ func (backtestRunner *backtestRunner) run() {
 	}()
 	go backtestRunner.watchForCancellation()
 
+	// A walk-forward validation is one run whose windows replace the single report; it ends through the same paths.
+	if backtestRunner.request.WalkForwardValidation != nil {
+		resultDto, walkForwardError := service.walkForwardValidationService.RunWalkForwardValidation(
+			backtestRunner.replayContext,
+			dto.WalkForwardValidationRequestDto{
+				Kind:          string(backtestRunner.kind),
+				Request:       backtestRunner.request,
+				SubmittedAt:   backtestRunner.backtestRun.ToEntity().SubmittedAt,
+				TimeAllowance: service.parameterSweepTimeAllowance,
+			}, windowProgressSink{whole: backtestRunner, barsPerWindow: service.progressWriteEveryBars})
+		backtestRunner.end(walkForwardError, dto.BacktestRunSummaryDto{
+			CombinedValidationReturnRate: resultDto.CombinedValidationReturnRate,
+			WalkForwardEfficiency:        resultDto.WalkForwardEfficiency,
+		}, &entities.BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, WalkForwardValidationResult: &resultDto})
+
+		return
+	}
 	// A sweep is one run whose matrix replaces the single report; it ends through the same paths.
 	if backtestRunner.request.ParameterSweep != nil {
 		resultDto, sweepError := service.parameterSweepService.RunSweep(backtestRunner.replayContext,

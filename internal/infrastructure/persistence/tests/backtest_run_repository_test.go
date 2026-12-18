@@ -526,6 +526,38 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 				assert.True(t, decimal.NewFromInt(3).Equal(found.ParameterSweepResult.Cells[1].Values[0]))
 			},
 		},
+		{
+			name: "a walk-forward validation's windows",
+			result: func(backtestRunID uint) entities.BacktestRunResult {
+				combined := 0.045
+				return entities.BacktestRunResult{BacktestRunID: backtestRunID, WalkForwardValidationResult: &dto.WalkForwardValidationResultDto{
+					SelectionMetric: "maximumDrawdown",
+					Axes:            []dto.ParameterSweepAxisResultDto{{Label: "槓桿", Field: "leverage", Values: []decimal.Decimal{decimal.NewFromInt(2)}}},
+					Windows: []dto.WalkForwardWindowDto{
+						{ChosenValues: []decimal.Decimal{decimal.NewFromInt(2)}, TuningSelectionFigure: &combined,
+							TuningSummary:     &dto.ParameterSweepSummaryDto{Contract: &dto.ContractBacktestSummaryDto{TotalReturnRate: 0.2, LiquidationExitCount: 1}},
+							ValidationSummary: &dto.ParameterSweepSummaryDto{Spot: &dto.BacktestSummaryDto{TotalReturnRate: 0.045}}},
+						{NoSelectableValues: true},
+					},
+					CombinedValidationReturnRate: &combined,
+				}}
+			},
+			check: func(t *testing.T, found entities.BacktestRunResult) {
+				assert.Nil(t, found.ParameterSweepResult)
+				require.NotNil(t, found.WalkForwardValidationResult)
+				assert.Equal(t, "maximumDrawdown", found.WalkForwardValidationResult.SelectionMetric)
+				require.Len(t, found.WalkForwardValidationResult.Windows, 2)
+				first := found.WalkForwardValidationResult.Windows[0]
+				require.NotNil(t, first.TuningSummary)
+				assert.Equal(t, 1, first.TuningSummary.Contract.LiquidationExitCount)
+				require.NotNil(t, first.ValidationSummary)
+				assert.Equal(t, 0.045, first.ValidationSummary.Spot.TotalReturnRate)
+				assert.True(t, found.WalkForwardValidationResult.Windows[1].NoSelectableValues)
+				assert.Nil(t, found.WalkForwardValidationResult.Windows[1].ChosenValues)
+				require.NotNil(t, found.WalkForwardValidationResult.CombinedValidationReturnRate)
+				assert.Nil(t, found.WalkForwardValidationResult.WalkForwardEfficiency)
+			},
+		},
 	}
 
 	for _, testCase := range testCases {
@@ -569,4 +601,37 @@ func TestBacktestRunRepositoryKeepsASweepInTheRequest(t *testing.T) {
 	assert.True(t, step.Equal(*found.Request.ParameterSweep.Axes[0].Step))
 	assert.Len(t, found.Request.ParameterSweep.Axes[1].Values, 2)
 	assert.Nil(t, foundSingle.Request.ParameterSweep)
+}
+
+func TestBacktestRunRepositoryKeepsAWalkForwardValidationAndItsFigures(t *testing.T) {
+	repository := persistence.NewBacktestRunRepository(newBacktestRunTestDatabase(t))
+	walkingRun := aQueuedBacktestRun(backtestRunOwnerID, 0)
+	walkingRun.Request.ParameterSweep = &dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{
+		{Field: "stopLossPercentage", Values: []decimal.Decimal{decimal.NewFromInt(1), decimal.NewFromInt(2)}},
+	}}
+	walkingRun.Request.WalkForwardValidation = &dto.WalkForwardValidationDto{
+		TuningStretchDays: 180, ValidationStretchDays: 30, SelectionMetric: "winRate"}
+	saved := savedBacktestRunIn(t, repository, walkingRun, vo.BacktestRunRunning, "replica-a", nil)
+	finishedAt := backtestRunSubmittedAt.Add(time.Hour)
+	combined := 0.045
+	ended := saved
+	ended.Status = string(vo.BacktestRunSucceeded)
+	ended.CombinedValidationReturnRate = &combined
+	ended.FinishedAt = &finishedAt
+
+	written, writeError := repository.UpdateIfRunning(t.Context(), ended)
+
+	require.NoError(t, writeError)
+	assert.True(t, written)
+	stored, _, _ := repository.FindOneOwned(t.Context(), backtestRunOwnerID, saved.ID)
+	require.NotNil(t, stored.Request.WalkForwardValidation)
+	assert.Equal(t, dto.WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30, SelectionMetric: "winRate"},
+		*stored.Request.WalkForwardValidation)
+	require.NotNil(t, stored.CombinedValidationReturnRate)
+	assert.InDelta(t, 0.045, *stored.CombinedValidationReturnRate, 1e-12)
+	assert.Nil(t, stored.WalkForwardEfficiency)
+	listed, _, listError := repository.FindPageByOwner(t.Context(), backtestRunOwnerID, dto.BacktestRunListQueryDto{Limit: 10})
+	require.NoError(t, listError)
+	require.Len(t, listed, 1)
+	require.NotNil(t, listed[0].CombinedValidationReturnRate)
 }
