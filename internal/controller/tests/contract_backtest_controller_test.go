@@ -93,13 +93,15 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 		contractTradingSymbolRepository, tierRepository, contractIndicatorScriptProxy, noOrderFlowService(t), clockProxy, queryMaxResults, 0)
 
 	runs := newRouterBacktestRuns(t, mockController, clockProxy, backtestService, contractBacktestService)
+	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
 
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
-		strategyScriptService, backtestService, contractBacktestService, runs.backtestRunService))
+		strategyScriptService, backtestService, contractBacktestService, runs.backtestRunService, parameterSweepService))
 	tradingStrategyBacktestController := controller.NewTradingStrategyBacktestController(
 		application.NewTradingStrategyBacktestApplication(
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			strategyScriptService, backtestService, contractBacktestService, runs.backtestRunService, time.Minute))
+			strategyScriptService, backtestService, contractBacktestService, runs.backtestRunService,
+			parameterSweepService, time.Minute))
 
 	engine := gin.New()
 	engine.POST("/contract-backtests", doorOpenFor(t, signedInViewerID), backtestController.SubmitContractBacktest)

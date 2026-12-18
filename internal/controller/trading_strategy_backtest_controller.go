@@ -44,7 +44,8 @@ func (controller *TradingStrategyBacktestController) SubmitTradingStrategyBackte
 		ginContext.Request.Context(),
 		middlewares.CurrentUserID(ginContext),
 		tradingStrategyID,
-		request.ToRequestDto())
+		request.ToRequestDto(),
+		request.ParameterSweep.ToDto())
 	if err != nil {
 		controller.respondWithError(ginContext, err)
 		return
@@ -72,7 +73,8 @@ func (controller *TradingStrategyBacktestController) SubmitContractTradingStrate
 		ginContext.Request.Context(),
 		middlewares.CurrentUserID(ginContext),
 		tradingStrategyID,
-		request.ToRequestDto())
+		request.ToRequestDto(),
+		request.ParameterSweep.ToDto())
 	if err != nil {
 		controller.respondWithError(ginContext, err)
 		return
@@ -117,6 +119,7 @@ func (controller *TradingStrategyBacktestController) respondWithError(
 		return
 	}
 	if errors.Is(err, domains.ErrBacktestValidation) ||
+		errors.Is(err, domains.ErrParameterSweepInvalid) ||
 		errors.Is(err, domains.ErrStrategyScriptNotYours) ||
 		errors.Is(err, domains.ErrStrategyScriptUsageNotCalculation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})

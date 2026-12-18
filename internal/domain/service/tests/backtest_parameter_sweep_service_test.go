@@ -62,7 +62,7 @@ func newParameterSweepServiceUnderTest(
 			return replay(executionContext, threshold, kCandles, progress)
 		}).AnyTimes()
 
-	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, 1000, 0)
+	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0)
 
 	return parameterSweepServiceUnderTest{
 		sweepService: service.NewBacktestParameterSweepService(

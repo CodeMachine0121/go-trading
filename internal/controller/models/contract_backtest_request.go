@@ -36,6 +36,8 @@ type ContractBacktestRequest struct {
 	SlippagePercentage decimal.Decimal `json:"slippagePercentage"`
 	// MaintenanceMarginRate is carried only to be refused — see the request DTO.
 	MaintenanceMarginRate decimal.Decimal `json:"maintenanceMarginRate"`
+	// ParameterSweep, when given, replays this request once per combination of its axes.
+	ParameterSweep *ParameterSweepRequest `json:"parameterSweep"`
 }
 
 func (request ContractBacktestRequest) ToParameterWriteDtos() []dto.StrategyScriptParameterWriteDto {

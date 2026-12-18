@@ -29,6 +29,8 @@ type ContractTradingStrategyBacktestRequest struct {
 	TradingMode string `json:"tradingMode"`
 	// MaintenanceMarginRate is carried only to be refused: the symbol's ladder says it.
 	MaintenanceMarginRate decimal.Decimal `json:"maintenanceMarginRate"`
+	// ParameterSweep, when given, replays this request once per combination of its axes.
+	ParameterSweep *ParameterSweepRequest `json:"parameterSweep"`
 }
 
 func (request ContractTradingStrategyBacktestRequest) ToRequestDto() dto.ContractTradingStrategyBacktestRequestDto {

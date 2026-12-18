@@ -34,6 +34,8 @@ type TradingStrategyBacktestRequest struct {
 	FillTiming string `json:"fillTiming"`
 	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the initial capital.
 	ValidationStartTime time.Time `json:"validationStartTime"`
+	// ParameterSweep, when given, replays this request once per combination of its axes.
+	ParameterSweep *ParameterSweepRequest `json:"parameterSweep"`
 }
 
 // ToRequestDto omits signal sources, conditions and trading mode, which come from the strategy named by the path.
