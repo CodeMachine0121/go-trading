@@ -28,6 +28,8 @@ type TradingStrategyBacktestRequest struct {
 	// Asked for per run because trading costs depend on the owner's broker, not the strategy.
 	EntryCostPercentage decimal.Decimal `json:"entryCostPercentage"`
 	ExitCostPercentage  decimal.Decimal `json:"exitCostPercentage"`
+	// SlippagePercentage moves every fill against the trader by this many percent; empty means none.
+	SlippagePercentage decimal.Decimal `json:"slippagePercentage"`
 	// FillTiming is close (default, the signalling bar's close) or nextOpen (the next bar's open).
 	FillTiming string `json:"fillTiming"`
 	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the initial capital.
@@ -52,6 +54,7 @@ func (request TradingStrategyBacktestRequest) ToRequestDto() dto.TradingStrategy
 
 		EntryCostPercentage: request.EntryCostPercentage,
 		ExitCostPercentage:  request.ExitCostPercentage,
+		SlippagePercentage:  request.SlippagePercentage,
 		FillTiming:          request.FillTiming,
 		ValidationStartTime: request.ValidationStartTime,
 	}
