@@ -54,6 +54,16 @@ func newBacktestRunServiceCheckingStatusEvery(
 	replay scriptReplay,
 ) *backtestRunServiceUnderTest {
 	t.Helper()
+
+	return newBacktestRunServiceAllowing(t, statusCheckInterval, timeAllowance, timeAllowance, progressWriteEveryBars, replay)
+}
+
+// newBacktestRunServiceAllowing gives a single run and a sweep their own time allowances.
+func newBacktestRunServiceAllowing(
+	t *testing.T, statusCheckInterval time.Duration, timeAllowance time.Duration, parameterSweepTimeAllowance time.Duration,
+	progressWriteEveryBars int, replay scriptReplay,
+) *backtestRunServiceUnderTest {
+	t.Helper()
 	controller := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestRunServiceNow).AnyTimes()
@@ -98,11 +108,13 @@ func newBacktestRunServiceCheckingStatusEvery(
 			fixture.writes = append(fixture.writes, write)
 			return fixture.stillRunning(write), nil
 		}).AnyTimes()
+	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0)
+	contractBacktestService := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {})
 	fixture.backtestRunService = service.NewBacktestRunService(
 		fixture.runRepository, fixture.resultRepository, transactionRepository, clockProxy,
-		service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0),
-		newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}),
-		domains.NewBacktestRunAdmissionDomain(3), "replica-a", timeAllowance, progressWriteEveryBars,
+		backtestService, contractBacktestService,
+		service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100),
+		domains.NewBacktestRunAdmissionDomain(3), "replica-a", timeAllowance, parameterSweepTimeAllowance, progressWriteEveryBars,
 		statusCheckInterval)
 
 	return fixture

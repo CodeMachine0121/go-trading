@@ -270,6 +270,10 @@ type BacktestRunConfig struct {
 	ProgressWriteEveryBars int
 	// StatusCheckInterval is how soon a run cancelled on another replica stops using this replica's worker place.
 	StatusCheckInterval time.Duration
+	// ParameterSweepMaximumCellCount caps the combinations one sweep may replay.
+	ParameterSweepMaximumCellCount int
+	// ParameterSweepTimeAllowance bounds a whole sweep, all its cells together.
+	ParameterSweepTimeAllowance time.Duration
 }
 
 type SymbolScreeningConfig struct {
@@ -457,6 +461,9 @@ func loadAsWritten() ApplicationConfig {
 			ProgressWriteEveryBars: positiveIntWithDefault("BACKTEST_RUN_PROGRESS_WRITE_EVERY_BARS", 100),
 			StatusCheckInterval: time.Duration(
 				positiveIntWithDefault("BACKTEST_RUN_STATUS_CHECK_INTERVAL_SECONDS", 2)) * time.Second,
+			ParameterSweepMaximumCellCount: positiveIntWithDefault("BACKTEST_PARAMETER_SWEEP_MAXIMUM_CELL_COUNT", 100),
+			ParameterSweepTimeAllowance: time.Duration(
+				positiveIntWithDefault("BACKTEST_PARAMETER_SWEEP_TIME_ALLOWANCE_MINUTES", 120)) * time.Minute,
 		},
 		ChartDrawingLimits: vo.ChartDrawingLimitsVo{
 			BoardCapacity:          positiveIntWithDefault("CHART_DRAWING_BOARD_CAPACITY", 200),

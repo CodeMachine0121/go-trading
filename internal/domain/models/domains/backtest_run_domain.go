@@ -236,6 +236,18 @@ func (backtestRunDomain BacktestRunDomain) ToDto() dto.BacktestRunDto {
 		finishedAt = &finishedAtUtc
 	}
 
+	// A sweep has no single report, so it carries its description instead of the headline figures.
+	parameterSweep := (*dto.ParameterSweepDescriptionDto)(nil)
+	totalReturnRate, maximumDrawdown, tradeCount := backtestRun.TotalReturnRate, backtestRun.MaximumDrawdown, backtestRun.TradeCount
+	if backtestRun.Request.ParameterSweep != nil {
+		totalReturnRate, maximumDrawdown, tradeCount = nil, nil, nil
+		if sweepDomain, sweepError := NewParameterSweepDomain(
+			backtestRunDomain.kind, backtestRun.Request, *backtestRun.Request.ParameterSweep, 0); sweepError == nil {
+			description := sweepDomain.ToDescriptionDto()
+			parameterSweep = &description
+		}
+	}
+
 	return dto.BacktestRunDto{
 		ID:                backtestRun.ID,
 		Kind:              string(backtestRunDomain.kind),
@@ -253,9 +265,10 @@ func (backtestRunDomain BacktestRunDomain) ToDto() dto.BacktestRunDto {
 		SubmittedAt:       backtestRun.SubmittedAt.UTC(),
 		StartedAt:         startedAt,
 		FinishedAt:        finishedAt,
-		TotalReturnRate:   backtestRun.TotalReturnRate,
-		MaximumDrawdown:   backtestRun.MaximumDrawdown,
-		TradeCount:        backtestRun.TradeCount,
+		ParameterSweep:    parameterSweep,
+		TotalReturnRate:   totalReturnRate,
+		MaximumDrawdown:   maximumDrawdown,
+		TradeCount:        tradeCount,
 		FailureReason:     backtestRun.FailureReason,
 	}
 }

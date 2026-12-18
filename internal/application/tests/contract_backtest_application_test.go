@@ -96,12 +96,16 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	runQueue := newBacktestRunQueue(controller)
 	backtestRunService := newQueueingBacktestRunService(t, controller, runQueue, backtestService, contractBacktestService)
 
+	parameterSweepService := service.NewBacktestParameterSweepService(
+		backtestService, contractBacktestService, parameterSweepMaximumCellCount)
+
 	return contractBacktestUnderTest{
 		backtestApplication: application.NewBacktestApplication(
-			strategyScriptService, backtestService, contractBacktestService, backtestRunService),
+			strategyScriptService, backtestService, contractBacktestService, backtestRunService, parameterSweepService),
 		tradingStrategyBacktestApplication: application.NewTradingStrategyBacktestApplication(
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			strategyScriptService, backtestService, contractBacktestService, backtestRunService, time.Minute),
+			strategyScriptService, backtestService, contractBacktestService, backtestRunService, parameterSweepService,
+			time.Minute),
 		contractBacktestService:         contractBacktestService,
 		runQueue:                        runQueue,
 		kCandleContractRepository:       kCandleContractRepository,
@@ -170,7 +174,7 @@ func TestSubmitContractBacktest(t *testing.T) {
 		fixture.expectTheSymbolIsSpecified()
 
 		runDto, err := fixture.backtestApplication.SubmitContractBacktest(context.Background(), backtestViewerID,
-			namingStrategyScript(t, contractReplayScriptID), contractBacktestRequestDto())
+			namingStrategyScript(t, contractReplayScriptID), contractBacktestRequestDto(), nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, "queued", runDto.Status)
@@ -244,7 +248,7 @@ func TestRunContractBacktest(t *testing.T) {
 		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.backtestApplication.SubmitContractBacktest(context.Background(), backtestViewerID,
-			namingStrategyScript(t, contractReplayKCandleScriptID), contractBacktestRequestDto())
+			namingStrategyScript(t, contractReplayKCandleScriptID), contractBacktestRequestDto(), nil)
 
 		require.ErrorIs(t, err, domains.ErrStrategyScriptMarketDataKindMismatch)
 		assert.Contains(t, err.Error(), "吃的是 K 線")
@@ -257,7 +261,7 @@ func TestRunContractBacktest(t *testing.T) {
 			Return(entities.ContractTradingSymbol{}, false, nil)
 
 		_, err := fixture.backtestApplication.SubmitContractBacktest(context.Background(), backtestViewerID,
-			namingStrategyScript(t, contractReplayScriptID), contractBacktestRequestDto())
+			namingStrategyScript(t, contractReplayScriptID), contractBacktestRequestDto(), nil)
 
 		require.ErrorIs(t, err, domains.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "還沒有交易規格")
@@ -268,7 +272,7 @@ func TestRunContractBacktest(t *testing.T) {
 		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.backtestApplication.SubmitBacktest(context.Background(), backtestViewerID,
-			namingStrategyScript(t, contractReplayScriptID), backtestRequestDto())
+			namingStrategyScript(t, contractReplayScriptID), backtestRequestDto(), nil)
 
 		require.ErrorIs(t, err, domains.ErrStrategyScriptMarketDataKindMismatch)
 		assert.Contains(t, err.Error(), "吃的是合約行情")
@@ -320,7 +324,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 		requestDto := contractTradingStrategyBacktestRequestDto()
 		requestDto.TradingMode = "shortOnly"
 		runDto, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
-			context.Background(), backtestViewerID, contractReplayTradingStrategyID, requestDto)
+			context.Background(), backtestViewerID, contractReplayTradingStrategyID, requestDto, nil)
 		require.NoError(t, err)
 		assert.Equal(t, "contractTradingStrategy", runDto.Kind)
 		assert.Equal(t, "合約黃金交叉", runDto.SubjectName)
@@ -356,7 +360,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 
 		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
 			context.Background(), backtestViewerID, contractReplayTradingStrategyID,
-			contractTradingStrategyBacktestRequestDto())
+			contractTradingStrategyBacktestRequestDto(), nil)
 
 		require.ErrorIs(t, err, domains.ErrStrategyScriptUsageNotCalculation)
 		assert.Contains(t, err.Error(), "這支策略腳本是圖表用，不能當信號來源")
@@ -371,7 +375,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 
 		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
 			context.Background(), backtestViewerID, contractReplayTradingStrategyID,
-			contractTradingStrategyBacktestRequestDto())
+			contractTradingStrategyBacktestRequestDto(), nil)
 
 		require.ErrorIs(t, err, domains.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "吃的是 K 線")
@@ -385,7 +389,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 
 		_, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(
 			context.Background(), backtestViewerID, contractReplayTradingStrategyID,
-			tradingStrategyBacktestRequestDto())
+			tradingStrategyBacktestRequestDto(), nil)
 
 		require.ErrorIs(t, err, domains.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "吃的是合約行情")
@@ -401,7 +405,7 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 		require.NoError(t, err)
 
 		runDto, err := fixture.backtestApplication.SubmitContractBacktest(
-			context.Background(), backtestViewerID, runSubject, contractBacktestRequestDto())
+			context.Background(), backtestViewerID, runSubject, contractBacktestRequestDto(), nil)
 
 		require.NoError(t, err)
 		assert.Nil(t, runDto.StrategyScriptID)
@@ -415,10 +419,10 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 			Return(entities.StrategyScript{ID: 5, OwnerID: backtestViewerID, MarketDataKind: "option"}, nil)
 		backtestApplication := application.NewBacktestApplication(
 			service.NewStrategyScriptService(strategyScriptRepository,
-				mocks.NewMockIPublishedStrategyScriptRepository(controller)), nil, nil, nil)
+				mocks.NewMockIPublishedStrategyScriptRepository(controller)), nil, nil, nil, nil)
 
 		_, err := backtestApplication.SubmitContractBacktest(context.Background(), backtestViewerID,
-			namingStrategyScript(t, 5), contractBacktestRequestDto())
+			namingStrategyScript(t, 5), contractBacktestRequestDto(), nil)
 
 		assert.Error(t, err)
 	})
@@ -431,7 +435,7 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 
 		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
 			context.Background(), backtestViewerID, contractReplayTradingStrategyID,
-			contractTradingStrategyBacktestRequestDto())
+			contractTradingStrategyBacktestRequestDto(), nil)
 
 		require.ErrorIs(t, err, domains.ErrTradingStrategyNotFound)
 	})
@@ -448,11 +452,11 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 			service.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewStrategyScriptService(strategyScriptRepository,
 				mocks.NewMockIPublishedStrategyScriptRepository(controller)),
-			nil, nil, nil, time.Minute)
+			nil, nil, nil, nil, time.Minute)
 
 		_, err := tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
 			context.Background(), backtestViewerID, contractReplayTradingStrategyID,
-			contractTradingStrategyBacktestRequestDto())
+			contractTradingStrategyBacktestRequestDto(), nil)
 
 		require.ErrorIs(t, err, domains.ErrStrategyScriptNotFound)
 	})

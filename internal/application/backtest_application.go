@@ -14,6 +14,7 @@ type BacktestApplication struct {
 	backtestService         *service.BacktestService
 	contractBacktestService *service.ContractBacktestService
 	backtestRunService      *service.BacktestRunService
+	parameterSweepService   *service.BacktestParameterSweepService
 }
 
 func NewBacktestApplication(
@@ -21,21 +22,24 @@ func NewBacktestApplication(
 	backtestService *service.BacktestService,
 	contractBacktestService *service.ContractBacktestService,
 	backtestRunService *service.BacktestRunService,
+	parameterSweepService *service.BacktestParameterSweepService,
 ) *BacktestApplication {
 	return &BacktestApplication{
 		strategyScriptService:   strategyScriptService,
 		backtestService:         backtestService,
 		contractBacktestService: contractBacktestService,
 		backtestRunService:      backtestRunService,
+		parameterSweepService:   parameterSweepService,
 	}
 }
 
-// SubmitBacktest queues a spot replay of the named strategy script or the caller's own algorithm; the value kind is ignored because a replay always reads signals.
+// SubmitBacktest queues a spot replay of the named strategy script or the caller's own algorithm, or a sweep over it when one is given; the value kind is ignored because a replay always reads signals.
 func (backtestApplication *BacktestApplication) SubmitBacktest(
 	executionContext context.Context,
 	viewerID uint,
 	runSubjectDomain domains.RunSubjectDomain,
 	requestDto dto.BacktestRequestDto,
+	parameterSweep *dto.ParameterSweepDto,
 ) (dto.BacktestRunDto, error) {
 	runnableStrategyScriptDto, resolveError := backtestApplication.resolveReplayable(
 		executionContext, viewerID, runSubjectDomain, vo.MarketDataKindKCandle)
@@ -49,11 +53,20 @@ func (backtestApplication *BacktestApplication) SubmitBacktest(
 		return dto.BacktestRunDto{}, validationError
 	}
 
+	runRequest := dto.BacktestRunRequestDto{SpotScript: &requestDto}
+	if parameterSweep != nil {
+		if sweepError := backtestApplication.parameterSweepService.ValidateSweep(
+			executionContext, string(vo.BacktestRunSpotScript), runRequest, *parameterSweep); sweepError != nil {
+			return dto.BacktestRunDto{}, sweepError
+		}
+		runRequest.ParameterSweep = parameterSweep
+	}
+
 	strategyScriptID, subjectName := backtestApplication.subjectOf(executionContext, viewerID, runSubjectDomain)
 
 	return backtestApplication.backtestRunService.Submit(executionContext, viewerID, dto.BacktestRunSubmissionDto{
 		Kind:             string(vo.BacktestRunSpotScript),
-		Request:          dto.BacktestRunRequestDto{SpotScript: &requestDto},
+		Request:          runRequest,
 		StrategyScriptID: strategyScriptID,
 		SubjectName:      subjectName,
 	})
@@ -64,6 +77,7 @@ func (backtestApplication *BacktestApplication) SubmitContractBacktest(
 	viewerID uint,
 	runSubjectDomain domains.RunSubjectDomain,
 	requestDto dto.ContractBacktestRequestDto,
+	parameterSweep *dto.ParameterSweepDto,
 ) (dto.BacktestRunDto, error) {
 	runnableStrategyScriptDto, resolveError := backtestApplication.resolveReplayable(
 		executionContext, viewerID, runSubjectDomain, vo.MarketDataKindContractKCandle)
@@ -78,11 +92,20 @@ func (backtestApplication *BacktestApplication) SubmitContractBacktest(
 		return dto.BacktestRunDto{}, validationError
 	}
 
+	runRequest := dto.BacktestRunRequestDto{ContractScript: &requestDto}
+	if parameterSweep != nil {
+		if sweepError := backtestApplication.parameterSweepService.ValidateSweep(
+			executionContext, string(vo.BacktestRunContractScript), runRequest, *parameterSweep); sweepError != nil {
+			return dto.BacktestRunDto{}, sweepError
+		}
+		runRequest.ParameterSweep = parameterSweep
+	}
+
 	strategyScriptID, subjectName := backtestApplication.subjectOf(executionContext, viewerID, runSubjectDomain)
 
 	return backtestApplication.backtestRunService.Submit(executionContext, viewerID, dto.BacktestRunSubmissionDto{
 		Kind:             string(vo.BacktestRunContractScript),
-		Request:          dto.BacktestRunRequestDto{ContractScript: &requestDto},
+		Request:          runRequest,
 		StrategyScriptID: strategyScriptID,
 		SubjectName:      subjectName,
 	})

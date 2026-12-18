@@ -80,6 +80,44 @@ func (contractBacktestService *ContractBacktestService) ValidateContractTradingS
 	return validationError
 }
 
+// ValidateContractBacktests judges each request exactly as ValidateContractBacktest would, reading symbol's venue rules once for all of them, so each request must name that symbol; it answers the index of the first request refused, or -1 when the rules themselves cannot be read.
+func (contractBacktestService *ContractBacktestService) ValidateContractBacktests(
+	executionContext context.Context, symbol string, requestDtos []dto.ContractBacktestRequestDto,
+) (int, error) {
+	tradingRules, rulesError := contractBacktestService.readTradingRules(executionContext, symbol)
+	if rulesError != nil {
+		return -1, rulesError
+	}
+	for requestIndex, requestDto := range requestDtos {
+		requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
+		if _, validationError := domains.NewContractBacktestDomain(requestDto, tradingRules,
+			contractBacktestService.maxCandleCount, contractBacktestService.clockProxy.Now()); validationError != nil {
+			return requestIndex, validationError
+		}
+	}
+
+	return -1, nil
+}
+
+// ValidateContractTradingStrategyBacktests judges each request exactly as ValidateContractTradingStrategyBacktest would, reading symbol's venue rules once for all of them, so each request must name that symbol; it answers the index of the first request refused, or -1 when the rules themselves cannot be read.
+func (contractBacktestService *ContractBacktestService) ValidateContractTradingStrategyBacktests(
+	executionContext context.Context, symbol string, requestDtos []dto.ContractTradingStrategyBacktestRequestDto,
+) (int, error) {
+	tradingRules, rulesError := contractBacktestService.readTradingRules(executionContext, symbol)
+	if rulesError != nil {
+		return -1, rulesError
+	}
+	for requestIndex, requestDto := range requestDtos {
+		requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
+		if _, validationError := domains.NewContractTradingStrategyBacktestDomain(requestDto, tradingRules,
+			contractBacktestService.maxCandleCount, contractBacktestService.clockProxy.Now()); validationError != nil {
+			return requestIndex, validationError
+		}
+	}
+
+	return -1, nil
+}
+
 // RunContractBacktest replays one contract script once per finished bar, each run seeing the bars up to its own within the declared look-back; nothing is stored.
 func (contractBacktestService *ContractBacktestService) RunContractBacktest(
 	executionContext context.Context,

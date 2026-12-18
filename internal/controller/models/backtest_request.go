@@ -41,6 +41,8 @@ type BacktestRequest struct {
 	FillTiming string `json:"fillTiming"`
 	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the initial capital.
 	ValidationStartTime time.Time `json:"validationStartTime"`
+	// ParameterSweep, when given, replays this request once per combination of its axes.
+	ParameterSweep *ParameterSweepRequest `json:"parameterSweep"`
 }
 
 func (backtestRequest BacktestRequest) ToParameterWriteDtos() []dto.StrategyScriptParameterWriteDto {

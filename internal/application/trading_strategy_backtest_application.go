@@ -18,6 +18,7 @@ type TradingStrategyBacktestApplication struct {
 	backtestService         *service.BacktestService
 	contractBacktestService *service.ContractBacktestService
 	backtestRunService      *service.BacktestRunService
+	parameterSweepService   *service.BacktestParameterSweepService
 	onDemandAllowance       time.Duration
 }
 
@@ -27,6 +28,7 @@ func NewTradingStrategyBacktestApplication(
 	backtestService *service.BacktestService,
 	contractBacktestService *service.ContractBacktestService,
 	backtestRunService *service.BacktestRunService,
+	parameterSweepService *service.BacktestParameterSweepService,
 	onDemandAllowance time.Duration,
 ) *TradingStrategyBacktestApplication {
 	return &TradingStrategyBacktestApplication{
@@ -35,6 +37,7 @@ func NewTradingStrategyBacktestApplication(
 		backtestService:         backtestService,
 		contractBacktestService: contractBacktestService,
 		backtestRunService:      backtestRunService,
+		parameterSweepService:   parameterSweepService,
 		onDemandAllowance:       onDemandAllowance,
 	}
 }
@@ -44,6 +47,7 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Su
 	viewerID uint,
 	tradingStrategyID uint,
 	requestDto dto.TradingStrategyBacktestRequestDto,
+	parameterSweep *dto.ParameterSweepDto,
 ) (dto.BacktestRunDto, error) {
 	tradingStrategyDto, resolvedSources, authorship, resolveError := tradingStrategyBacktestApplication.
 		resolveTradingStrategy(executionContext, viewerID, tradingStrategyID)
@@ -60,10 +64,19 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Su
 		return dto.BacktestRunDto{}, authorship.AttributeFailure(validationError)
 	}
 
+	runRequest := dto.BacktestRunRequestDto{SpotTradingStrategy: &requestDto}
+	if parameterSweep != nil {
+		if sweepError := tradingStrategyBacktestApplication.parameterSweepService.ValidateSweep(
+			executionContext, string(vo.BacktestRunSpotTradingStrategy), runRequest, *parameterSweep); sweepError != nil {
+			return dto.BacktestRunDto{}, authorship.AttributeFailure(sweepError)
+		}
+		runRequest.ParameterSweep = parameterSweep
+	}
+
 	return tradingStrategyBacktestApplication.backtestRunService.Submit(executionContext, viewerID,
 		dto.BacktestRunSubmissionDto{
 			Kind:              string(vo.BacktestRunSpotTradingStrategy),
-			Request:           dto.BacktestRunRequestDto{SpotTradingStrategy: &requestDto},
+			Request:           runRequest,
 			TradingStrategyID: &tradingStrategyID,
 			SubjectName:       tradingStrategyDto.Name,
 		})
@@ -74,6 +87,7 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Su
 	viewerID uint,
 	tradingStrategyID uint,
 	requestDto dto.ContractTradingStrategyBacktestRequestDto,
+	parameterSweep *dto.ParameterSweepDto,
 ) (dto.BacktestRunDto, error) {
 	tradingStrategyDto, resolvedSources, authorship, resolveError := tradingStrategyBacktestApplication.
 		resolveTradingStrategy(executionContext, viewerID, tradingStrategyID)
@@ -90,10 +104,19 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Su
 		return dto.BacktestRunDto{}, authorship.AttributeFailure(validationError)
 	}
 
+	runRequest := dto.BacktestRunRequestDto{ContractTradingStrategy: &requestDto}
+	if parameterSweep != nil {
+		if sweepError := tradingStrategyBacktestApplication.parameterSweepService.ValidateSweep(
+			executionContext, string(vo.BacktestRunContractTradingStrategy), runRequest, *parameterSweep); sweepError != nil {
+			return dto.BacktestRunDto{}, authorship.AttributeFailure(sweepError)
+		}
+		runRequest.ParameterSweep = parameterSweep
+	}
+
 	return tradingStrategyBacktestApplication.backtestRunService.Submit(executionContext, viewerID,
 		dto.BacktestRunSubmissionDto{
 			Kind:              string(vo.BacktestRunContractTradingStrategy),
-			Request:           dto.BacktestRunRequestDto{ContractTradingStrategy: &requestDto},
+			Request:           runRequest,
 			TradingStrategyID: &tradingStrategyID,
 			SubjectName:       tradingStrategyDto.Name,
 		})

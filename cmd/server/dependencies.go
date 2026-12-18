@@ -482,6 +482,9 @@ func registerRoutes(
 		applicationConfig.BacktestDefaultWarmupBarCount,
 	)
 
+	backtestParameterSweepService := service.NewBacktestParameterSweepService(
+		backtestService, contractBacktestService, applicationConfig.BacktestRun.ParameterSweepMaximumCellCount)
+
 	backtestRunService := service.NewBacktestRunService(
 		persistence.NewBacktestRunRepository(database),
 		persistence.NewBacktestRunResultRepository(database),
@@ -489,9 +492,11 @@ func registerRoutes(
 		clock.NewSystemClockProxy(),
 		backtestService,
 		contractBacktestService,
+		backtestParameterSweepService,
 		domains.NewBacktestRunAdmissionDomain(applicationConfig.BacktestRun.OwnerActiveLimit),
 		applicationConfig.Replica.Name,
 		applicationConfig.BacktestRun.TimeAllowance,
+		applicationConfig.BacktestRun.ParameterSweepTimeAllowance,
 		applicationConfig.BacktestRun.ProgressWriteEveryBars,
 		applicationConfig.BacktestRun.StatusCheckInterval,
 	)
@@ -499,7 +504,8 @@ func registerRoutes(
 		backtestRunService, applicationConfig.BacktestRun.WorkerCount, applicationConfig.BacktestRun.Retention)
 
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
-		strategyScriptService, backtestService, contractBacktestService, backtestRunService))
+		strategyScriptService, backtestService, contractBacktestService, backtestRunService,
+		backtestParameterSweepService))
 	engine.POST("/backtests", requiresSignIn, backtestController.SubmitBacktest)
 	engine.POST("/contract-backtests", requiresSignIn, backtestController.SubmitContractBacktest)
 
@@ -728,6 +734,7 @@ func registerRoutes(
 		backtestService,
 		contractBacktestService,
 		backtestRunService,
+		backtestParameterSweepService,
 		applicationConfig.BacktestTimeAllowance,
 	)
 

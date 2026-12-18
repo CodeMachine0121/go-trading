@@ -37,7 +37,7 @@ func TestASpotBacktestOfAnAlgorithmDeclaringOrderFlowIsRefusedBeforeItIsQueued(t
 	fixture := newBacktestUnderTest(t)
 
 	_, err := fixture.backtestApplication.SubmitBacktest(
-		t.Context(), backtestViewerID, carryingWithOrderFlow(t), backtestRequestDto())
+		t.Context(), backtestViewerID, carryingWithOrderFlow(t), backtestRequestDto(), nil)
 
 	require.ErrorIs(t, err, domains.ErrBacktestValidation)
 	assert.Contains(t, err.Error(), spotRefusesOrderFlow)

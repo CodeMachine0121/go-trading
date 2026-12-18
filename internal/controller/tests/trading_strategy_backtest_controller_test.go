@@ -61,8 +61,8 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 			service.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository),
-			backtestService, nil, runs.backtestRunService, time.Minute,
-		))
+			backtestService, nil, runs.backtestRunService,
+			service.NewBacktestParameterSweepService(backtestService, nil, 100), time.Minute))
 
 	engine := gin.New()
 	engine.POST("/trading-strategies/:id/backtests", doorOpenFor(t, signedInViewerID),

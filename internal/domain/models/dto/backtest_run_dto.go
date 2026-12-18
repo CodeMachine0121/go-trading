@@ -25,7 +25,10 @@ type BacktestRunDto struct {
 	SubmittedAt       time.Time        `json:"submittedAt"`
 	StartedAt         *time.Time       `json:"startedAt"`
 	FinishedAt        *time.Time       `json:"finishedAt"`
-	// TotalReturnRate, MaximumDrawdown and TradeCount are nil until the run succeeds.
+	// ParameterSweep is nil for a single replay.
+	// It is left out of a single replay's answer, which stays exactly as it was before sweeps.
+	ParameterSweep *ParameterSweepDescriptionDto `json:"parameterSweep,omitempty"`
+	// TotalReturnRate, MaximumDrawdown and TradeCount are nil until the run succeeds, and always for a sweep.
 	TotalReturnRate *float64 `json:"totalReturnRate"`
 	MaximumDrawdown *float64 `json:"maximumDrawdown"`
 	TradeCount      *int     `json:"tradeCount"`
@@ -38,12 +41,16 @@ type BacktestRunDetailDto struct {
 }
 
 type BacktestRunResultDto struct {
-	Spot     *BacktestResultDto
-	Contract *ContractBacktestResultDto
+	Spot           *BacktestResultDto
+	Contract       *ContractBacktestResultDto
+	ParameterSweep *ParameterSweepResultDto
 }
 
 // MarshalJSON writes the one report present as itself, so a run's result reads exactly like the on-demand answer.
 func (resultDto BacktestRunResultDto) MarshalJSON() ([]byte, error) {
+	if resultDto.ParameterSweep != nil {
+		return json.Marshal(resultDto.ParameterSweep)
+	}
 	if resultDto.Contract != nil {
 		return json.Marshal(resultDto.Contract)
 	}

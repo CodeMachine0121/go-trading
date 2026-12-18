@@ -1,6 +1,10 @@
 package dto
 
-import "time"
+import (
+	"time"
+
+	"github.com/shopspring/decimal"
+)
 
 // BacktestResultDto is never stored, and reports the stretch actually replayed since it can
 // differ from the one requested when the end falls in an unfinished interval.
@@ -31,4 +35,20 @@ func (resultDto BacktestResultDto) ToBacktestRunSummaryDto() BacktestRunSummaryD
 		MaximumDrawdown: resultDto.Summary.MaximumDrawdown,
 		TradeCount:      resultDto.Summary.PositionOpenCount,
 	}
+}
+
+// ToParameterSweepCellDto keeps the summaries only, so a matrix of many cells stays small.
+func (resultDto BacktestResultDto) ToParameterSweepCellDto(values []decimal.Decimal) ParameterSweepCellDto {
+	summary := resultDto.Summary
+	cellDto := ParameterSweepCellDto{Values: values, Summary: &ParameterSweepSummaryDto{Spot: &summary}}
+	if resultDto.InSample != nil {
+		inSampleSummary := resultDto.InSample.Summary
+		cellDto.InSampleSummary = &ParameterSweepSummaryDto{Spot: &inSampleSummary}
+	}
+	if resultDto.Validation != nil {
+		validationSummary := resultDto.Validation.Summary
+		cellDto.ValidationSummary = &ParameterSweepSummaryDto{Spot: &validationSummary}
+	}
+
+	return cellDto
 }
