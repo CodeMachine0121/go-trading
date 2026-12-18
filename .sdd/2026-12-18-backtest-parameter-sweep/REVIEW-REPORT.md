@@ -46,6 +46,43 @@ scenarios.
 
 ---
 
+## Round 2 — BLOCKED
+
+- Date: 2026-12-18
+- Reviewer: Gemini 4 Neon (Antigravity) — fresh context: yes
+- Reviewed: `9b1f3c636c8af6c38261617ba9b2a5f025e344af..dce979f33e20b7bf8c9d71e0c9913ab98bdd8195` · working tree clean
+- Files reviewed: 6 (ignored: 3)
+- Scanners: builtin secret scan ran (0) · semgrep missing · osv-scanner missing · trivy missing · gitleaks missing · KEV data: fresh 2026-12-17
+- Ceiling: no external SAST or dependency scanner installed on PATH; 0 outside-diff candidates not reviewed
+- Actively exploited (KEV), anywhere in the repo: none (no dependency scanner installed)
+
+### Findings
+
+| ID | Grade | Tags | Location | Failing scenario | Status |
+|----|-------|------|----------|------------------|--------|
+| R2-1 | Important | | internal/domain/service/backtest_parameter_sweep_service.go:46-64 | Contract backtest (`POST /contract-backtests` or `POST /trading-strategies/:id/contract-backtests`) with `positionSizingMode: "percentage"`, `positionSizingValue: "90"`, valid base `leverage: "20"` and `entryCostPercentage: "0.05"` (`20×0.05%=1%`, max stake `99.01% ≥ 90%`), sweeping axis 1 `leverage: ["1", "2"]` × axis 2 `entryCostPercentage: ["0.05", "1"]`: every actual cell in the sweep — `(1, 0.05)`, `(1, 1)`, `(2, 0.05)`, `(2, 1)` — has margin cost `≤ 2%` (max stake `≥ 98.04% ≥ 90%`) and is completely valid, yet `ValidateSweep` prepends `sweepDomain.AxisValueRequests()` before `sweepDomain.Cells()` and validates the phantom combination `(base leverage 20, entryCostPercentage 1)` (`20×1%=20%`, max stake `83.33% < 90%`), wrongly refusing the valid sweep at submit time with HTTP 400 (`ErrParameterSweepInvalid: 進場成本率 的 1 不合法`) | open |
+
+Status values: `open` · `fixed in round {k}` · `dismissed (see Dismissals)` · `recorded` (Pre-existing).
+
+### Earlier findings re-checked this round
+
+| ID | Was | Now | Evidence |
+|----|-----|-----|----------|
+| R1-1 | open | fixed in round 2 | `internal/domain/service/backtest_parameter_sweep_service.go:54-64,83-96` appends `sweepDomain.Cells()` for 2-axis sweeps within the cap and validates them via `ContractBacktestService.ValidateContractBacktests` / `ValidateContractTradingStrategyBacktests` (`internal/domain/service/contract_backtest_service.go:84-119`), rejecting `(20, 1)` at submit time (note: prepending `AxisValueRequests()` left the dual false-rejection bug tracked as R2-1) |
+| R1-2 | open | fixed in round 2 | `internal/domain/service/backtest_parameter_sweep_service.go:98-104` only wraps errors when `refusedIndex >= 0 && errors.Is(validationError, domains.ErrBacktestValidation)`, returning storage/context failures from `readTradingRules` unchanged so controllers answer HTTP 502 |
+| R1-3 | open | open | Not modified in round 2 (non-blocking Nit) |
+| R1-4 | open | fixed in round 2 | `internal/domain/models/dto/parameter_sweep_summary_dto.go:32-37` checks `if keys == nil` and clears `Spot` and `Contract` to `nil` when unmarshaling JSON `null` |
+| R1-5 | open | fixed in round 2 | `internal/domain/service/backtest_parameter_sweep_service.go:109` doc comment now states `RunSweep` checks no cell cap and expects sweeps already accepted by `ValidateSweep` |
+
+### Spec gaps
+
+Business rules a finding revealed that the PRD does not state. Add them to `PRD.md` as
+scenarios.
+
+- A 2-axis contract parameter sweep over interacting fields (`leverage` × `entryCostPercentage`) must be judged by its actual cell combinations rather than synthetic combinations pairing one swept axis with the base request's discarded value of the other swept axis, so a valid sweep whose base request had higher leverage or cost is accepted.
+
+---
+
 ## Dismissals
 
 Human-only. A dismissed `Important` finding no longer blocks.
@@ -58,7 +95,7 @@ Human-only. A dismissed `Important` finding no longer blocks.
 
 ## Summary
 
-- Current verdict: BLOCKED (round 1 of max 3)
-- Open Important: R1-1, R1-2
+- Current verdict: BLOCKED (round 2 of max 3)
+- Open Important: R2-1
 - Security findings, all rounds: 0 found · 0 fixed · 0 dismissed
 - Pre-existing recorded: 0
