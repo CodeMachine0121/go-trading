@@ -13481,6 +13481,151 @@
           ]
         },
         {
+          "name": "參數掃描：止損距離不設與 2%",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtests"
+              ]
+            },
+            "description": "同一份要求，把**回測止損距離**掃過 0（不設）與 2：一次送出、算一筆回測輪次、兩格一格接一格跑。\n\n可掃的只有現成的數字：策略腳本已宣告的參數、回測止損距離、回測止盈距離、進場成本率、出場成本率；合約另有槓桿、滑價。取值擇一寫法：`from`／`to`／`step`，或 `values` 直接列出。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategyScriptId\": {{strategyScriptIdForBacktestExits}},\n  \"symbol\": \"{{symbol}}\",\n  \"aggregationInterval\": \"5m\",\n  \"startTime\": \"{{backtestStart}}\",\n  \"endTime\": \"{{backtestEnd}}\",\n  \"initialCapital\": \"12000\",\n  \"positionSizingMode\": \"allIn\",\n  \"stopLossPercentage\": \"2\",\n  \"parameterSweep\": {\"axes\": [{\"field\": \"stopLossPercentage\", \"values\": [\"0\", \"2\"]}]}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 202，先回一筆寫明是參數掃描的回測輪次\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    pm.expect([\"queued\", \"running\"]).to.include(pm.response.json().status);",
+                  "    pm.expect(pm.response.json().parameterSweep.cellCount).to.eql(2);",
+                  "    pm.expect(pm.response.json().parameterSweep.axes).to.have.lengthOf(1);",
+                  "    pm.expect(pm.response.json().totalReturnRate).to.eql(null);",
+                  "});",
+                  "pm.collectionVariables.set(\"backtestRunId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "參數掃描：止損距離不設與 2%（看矩陣）",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/backtest-runs/{{backtestRunId}}?waitSeconds=60",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtest-runs",
+                "{{backtestRunId}}"
+              ],
+              "query": [
+                {
+                  "key": "waitSeconds",
+                  "value": "60"
+                }
+              ]
+            },
+            "description": "等到這筆參數掃描結束（最多 60 秒）再讀它的結果矩陣：兩軸的取值與每一格的參數值與成績單，沒有交易明細與權益曲線，也沒有「最佳一組」。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"輪次完成，結果是一張矩陣\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"succeeded\");",
+                  "    pm.expect(Object.keys(pm.response.json().result)).to.have.members([\"axes\", \"cells\"]);",
+                  "    pm.expect(pm.response.json().result.cells).to.have.lengthOf(2);",
+                  "});",
+                  "pm.test(\"每一格只有成績單，沒有交易明細與權益曲線\", function () {",
+                  "    pm.response.json().result.cells.forEach(function (cell) {",
+                  "        pm.expect(cell).to.not.have.property(\"closedTrades\");",
+                  "        pm.expect(cell).to.not.have.property(\"equityCurve\");",
+                  "    });",
+                  "});",
+                  "pm.test(\"每一格與單獨回測那一組值一字不差\", function () {",
+                  "    // 不設止損是那一發「一路抱著」的 15,000；止損 2% 是上一發的 10,000。",
+                  "    pm.expect(pm.response.json().result.cells[0].summary.finalEquity).to.eql(\"15000\");",
+                  "    pm.expect(pm.response.json().result.cells[1].summary.finalEquity).to.eql(\"10000\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "拒絕：現貨回測不能掃槓桿",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtests"
+              ]
+            },
+            "description": "槓桿只有兩種合約重演能掃；現貨回測掃槓桿在送出時就整次拒絕、不留輪次。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategyScriptId\": {{strategyScriptIdForBacktestExits}},\n  \"symbol\": \"{{symbol}}\",\n  \"aggregationInterval\": \"5m\",\n  \"startTime\": \"{{backtestStart}}\",\n  \"endTime\": \"{{backtestEnd}}\",\n  \"initialCapital\": \"12000\",\n  \"positionSizingMode\": \"allIn\",\n  \"stopLossPercentage\": \"2\",\n  \"parameterSweep\": {\"axes\": [{\"field\": \"leverage\", \"values\": [\"2\", \"3\"]}]}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 400，說現貨回測不能掃槓桿\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().message).to.include(\"現貨回測不能掃槓桿\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "拒絕：止損距離為負",
           "request": {
             "method": "POST",
@@ -14574,6 +14719,103 @@
           ]
         },
         {
+          "name": "參數掃描：交易策略的止盈距離",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trading-strategies/{{tradingStrategyId}}/backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trading-strategies",
+                "{{tradingStrategyId}}",
+                "backtests"
+              ]
+            },
+            "description": "交易策略同樣能掃；掃腳本參數時要用 `signalSourceLabel` 指明是哪一個信號來源，其他信號來源維持要求上的值。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"symbol\": \"{{symbol}}\",\n  \"startTime\": \"{{backtestStartTime}}\",\n  \"endTime\": \"{{backtestEndTime}}\",\n  \"initialCapital\": \"10000\",\n  \"positionSizingMode\": \"allIn\",\n  \"parameterSweep\": {\"axes\": [{\"field\": \"takeProfitPercentage\", \"values\": [\"3\", \"5\", \"8\"]}]}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 202，先回一筆寫明是參數掃描的回測輪次\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    pm.expect([\"queued\", \"running\"]).to.include(pm.response.json().status);",
+                  "    pm.expect(pm.response.json().parameterSweep.cellCount).to.eql(3);",
+                  "    pm.expect(pm.response.json().parameterSweep.axes).to.have.lengthOf(1);",
+                  "    pm.expect(pm.response.json().totalReturnRate).to.eql(null);",
+                  "});",
+                  "pm.collectionVariables.set(\"backtestRunId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "參數掃描：交易策略的止盈距離（看矩陣）",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/backtest-runs/{{backtestRunId}}?waitSeconds=60",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtest-runs",
+                "{{backtestRunId}}"
+              ],
+              "query": [
+                {
+                  "key": "waitSeconds",
+                  "value": "60"
+                }
+              ]
+            },
+            "description": "等到這筆參數掃描結束（最多 60 秒）再讀它的結果矩陣：兩軸的取值與每一格的參數值與成績單，沒有交易明細與權益曲線，也沒有「最佳一組」。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"輪次完成，結果是一張矩陣\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"succeeded\");",
+                  "    pm.expect(Object.keys(pm.response.json().result)).to.have.members([\"axes\", \"cells\"]);",
+                  "    pm.expect(pm.response.json().result.cells).to.have.lengthOf(3);",
+                  "});",
+                  "pm.test(\"每一格只有成績單，沒有交易明細與權益曲線\", function () {",
+                  "    pm.response.json().result.cells.forEach(function (cell) {",
+                  "        pm.expect(cell).to.not.have.property(\"closedTrades\");",
+                  "        pm.expect(cell).to.not.have.property(\"equityCurve\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "重演：賣出就平倉回現金，不可能出現空倉",
           "request": {
             "method": "POST",
@@ -15001,6 +15243,96 @@
                   "const result = pm.response.json().result;",
                   "pm.test(\"說出交易模式與槓桿\", () => { pm.expect(result.tradingMode).to.eql(\"longShort\"); pm.expect(Number(result.leverage)).to.eql(5); });",
                   "pm.test(\"成績單說得出強平、資金費用與維持保證金依據\", () => { pm.expect(result.summary).to.have.property(\"liquidationExitCount\"); pm.expect(result.summary).to.have.property(\"totalFundingFee\"); pm.expect([\"tiers\", \"smallestTier\"]).to.include(result.summary.maintenanceMarginBasis.kind); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "參數掃描：合約的槓桿與止損距離",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategyScriptId\": {{contractBacktestStrategyScriptId}},\n  \"symbol\": \"{{contractWatchlistSymbol}}\",\n  \"aggregationInterval\": \"1h\",\n  \"startTime\": \"{{contractBacktestStartTime}}\",\n  \"endTime\": \"{{contractBacktestEndTime}}\",\n  \"initialCapital\": \"10000\",\n  \"leverage\": \"5\",\n  \"entryCostPercentage\": \"0.05\",\n  \"slippagePercentage\": \"0.01\",\n  \"parameterSweep\": {\"axes\": [{\"field\": \"leverage\", \"values\": [\"2\", \"5\"]}, {\"field\": \"stopLossPercentage\", \"from\": \"1\", \"to\": \"2\", \"step\": \"1\"}]}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/contract-backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contract-backtests"
+              ]
+            },
+            "description": "合約另能掃槓桿與滑價。兩軸時第一軸為列、第二軸為欄，共 2 × 2 = 4 格；每一個值在送出時就照既有規則判過（例如槓桿超過該標的上限即整次拒絕）。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 202，先回一筆寫明是參數掃描的回測輪次\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    pm.expect([\"queued\", \"running\"]).to.include(pm.response.json().status);",
+                  "    pm.expect(pm.response.json().parameterSweep.cellCount).to.eql(4);",
+                  "    pm.expect(pm.response.json().parameterSweep.axes).to.have.lengthOf(2);",
+                  "    pm.expect(pm.response.json().totalReturnRate).to.eql(null);",
+                  "});",
+                  "pm.collectionVariables.set(\"backtestRunId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "參數掃描：合約的槓桿與止損距離（看矩陣）",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/backtest-runs/{{backtestRunId}}?waitSeconds=60",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtest-runs",
+                "{{backtestRunId}}"
+              ],
+              "query": [
+                {
+                  "key": "waitSeconds",
+                  "value": "60"
+                }
+              ]
+            },
+            "description": "等到這筆參數掃描結束（最多 60 秒）再讀它的結果矩陣：兩軸的取值與每一格的參數值與成績單，沒有交易明細與權益曲線，也沒有「最佳一組」。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"輪次完成，結果是一張矩陣\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"succeeded\");",
+                  "    pm.expect(Object.keys(pm.response.json().result)).to.have.members([\"axes\", \"cells\"]);",
+                  "    pm.expect(pm.response.json().result.cells).to.have.lengthOf(4);",
+                  "});",
+                  "pm.test(\"每一格只有成績單，沒有交易明細與權益曲線\", function () {",
+                  "    pm.response.json().result.cells.forEach(function (cell) {",
+                  "        pm.expect(cell).to.not.have.property(\"closedTrades\");",
+                  "        pm.expect(cell).to.not.have.property(\"equityCurve\");",
+                  "    });",
+                  "});"
                 ]
               }
             }
@@ -15588,6 +15920,98 @@
                   "});",
                   "pm.test(\"回 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"照它自己的交易模式\", () => pm.expect(pm.response.json().result.tradingMode).to.eql(\"longOnly\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "參數掃描：合約交易策略的滑價",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"symbol\": \"{{contractWatchlistSymbol}}\",\n  \"startTime\": \"{{contractBacktestStartTime}}\",\n  \"endTime\": \"{{contractBacktestEndTime}}\",\n  \"initialCapital\": \"10000\",\n  \"leverage\": \"3\",\n  \"parameterSweep\": {\"axes\": [{\"field\": \"slippagePercentage\", \"values\": [\"0\", \"0.05\"]}]}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trading-strategies/{{contractTradingStrategyId}}/contract-backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trading-strategies",
+                "{{contractTradingStrategyId}}",
+                "contract-backtests"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 202，先回一筆寫明是參數掃描的回測輪次\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    pm.expect([\"queued\", \"running\"]).to.include(pm.response.json().status);",
+                  "    pm.expect(pm.response.json().parameterSweep.cellCount).to.eql(2);",
+                  "    pm.expect(pm.response.json().parameterSweep.axes).to.have.lengthOf(1);",
+                  "    pm.expect(pm.response.json().totalReturnRate).to.eql(null);",
+                  "});",
+                  "pm.collectionVariables.set(\"backtestRunId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "參數掃描：合約交易策略的滑價（看矩陣）",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/backtest-runs/{{backtestRunId}}?waitSeconds=60",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtest-runs",
+                "{{backtestRunId}}"
+              ],
+              "query": [
+                {
+                  "key": "waitSeconds",
+                  "value": "60"
+                }
+              ]
+            },
+            "description": "等到這筆參數掃描結束（最多 60 秒）再讀它的結果矩陣：兩軸的取值與每一格的參數值與成績單，沒有交易明細與權益曲線，也沒有「最佳一組」。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"輪次完成，結果是一張矩陣\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"succeeded\");",
+                  "    pm.expect(Object.keys(pm.response.json().result)).to.have.members([\"axes\", \"cells\"]);",
+                  "    pm.expect(pm.response.json().result.cells).to.have.lengthOf(2);",
+                  "});",
+                  "pm.test(\"每一格只有成績單，沒有交易明細與權益曲線\", function () {",
+                  "    pm.response.json().result.cells.forEach(function (cell) {",
+                  "        pm.expect(cell).to.not.have.property(\"closedTrades\");",
+                  "        pm.expect(cell).to.not.have.property(\"equityCurve\");",
+                  "    });",
+                  "});"
                 ]
               }
             }
