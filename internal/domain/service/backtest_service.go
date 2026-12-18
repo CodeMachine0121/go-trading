@@ -83,7 +83,7 @@ func (backtestService *BacktestService) RunBacktest(
 		return dto.BacktestResultDto{}, kindError
 	}
 
-	market, marketError := backtestService.marketOf(replayContext, requestDto.Symbol)
+	market, marketError := backtestService.marketOf(replayContext, backtestDomain.Symbol())
 	if marketError != nil {
 		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, marketError)
 	}
@@ -133,7 +133,7 @@ func (backtestService *BacktestService) RunTradingStrategyBacktest(
 		return dto.BacktestResultDto{}, validationError
 	}
 
-	market, marketError := backtestService.marketOf(replayContext, requestDto.Symbol)
+	market, marketError := backtestService.marketOf(replayContext, tradingStrategyBacktestDomain.Symbol())
 	if marketError != nil {
 		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, marketError)
 	}

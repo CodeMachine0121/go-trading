@@ -178,3 +178,38 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 		})
 	}
 }
+
+func TestSpotReplaysFindALowercaseSymbolsMarket(t *testing.T) {
+	registeredAsTaiwanStock := func(tradingSymbolRepository *mocks.MockITradingSymbolRepository) {
+		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "00631L").
+			Return(entities.TradingSymbol{Symbol: "00631L", Market: string(vo.MarketTaiwanStock)}, true, nil)
+	}
+
+	testCases := []struct {
+		name   string
+		replay func(*service.BacktestService) (dto.BacktestResultDto, error)
+	}{
+		{"replaying a script", func(backtestService *service.BacktestService) (dto.BacktestResultDto, error) {
+			requestDto := riskAdjustedScriptRequest()
+			requestDto.Symbol = "00631l"
+
+			return backtestService.RunBacktest(context.Background(), requestDto, nil)
+		}},
+		{"replaying a trading strategy", func(backtestService *service.BacktestService) (dto.BacktestResultDto, error) {
+			requestDto := riskAdjustedStrategyRequest()
+			requestDto.Symbol = "00631l"
+
+			return backtestService.RunTradingStrategyBacktest(context.Background(), requestDto, nil)
+		}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name+": a lowercase Taiwan stock still counts 252 days a year", func(t *testing.T) {
+			resultDto, err := testCase.replay(riskAdjustedBacktestService(t, registeredAsTaiwanStock, true))
+
+			require.NoError(t, err)
+			assert.Equal(t, 4.58, roundedToTwoPlaces(t, resultDto.Summary.SharpeRatio))
+			assert.Equal(t, 9.17, roundedToTwoPlaces(t, resultDto.Summary.SortinoRatio))
+		})
+	}
+}
