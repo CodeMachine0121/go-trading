@@ -83,6 +83,40 @@ scenarios.
 
 ---
 
+## Round 3 — PASS
+
+- Date: 2026-12-18
+- Reviewer: Gemini 4 Neon (Antigravity) — fresh context: yes
+- Reviewed: `dce979f33e20b7bf8c9d71e0c9913ab98bdd8195..615a48300fe58fb2ed3d0cccf85755558390a2d2` · working tree clean
+- Files reviewed: 5 (ignored: 4)
+- Scanners: builtin secret scan ran (0) · semgrep missing · osv-scanner missing · trivy missing · gitleaks missing · KEV data: fresh 2026-12-17
+- Ceiling: no external SAST or dependency scanner installed on PATH; 0 outside-diff candidates not reviewed
+- Actively exploited (KEV), anywhere in the repo: none (no dependency scanner installed)
+
+### Findings
+
+| ID | Grade | Tags | Location | Failing scenario | Status |
+|----|-------|------|----------|------------------|--------|
+| — | — | — | — | None | — |
+
+Status values: `open` · `fixed in round {k}` · `dismissed (see Dismissals)` · `recorded` (Pre-existing).
+
+### Earlier findings re-checked this round
+
+| ID | Was | Now | Evidence |
+|----|-----|-----|----------|
+| R2-1 | open | fixed in round 3 | `internal/domain/models/domains/parameter_sweep_domain.go:108-123` replaces `AxisValueRequests()` with `AxisValueCells()` (pairing each axis value with every other axis's first swept value, never the discarded base value); `internal/domain/service/backtest_parameter_sweep_service.go:46-74,108-113` validates only real cells via `CellRequest`, preserves single-value refusal wording (`"<axis> 的 <value> 不合法"` for 1-axis, with `（搭配 <partner> <value>）` for 2-axis), still validates all 2-axis combinations within the cap, reads contract trading rules once via `ValidateContractBacktests` / `ValidateContractTradingStrategyBacktests`, and wraps only `ErrBacktestValidation` (leaving storage errors unchanged for HTTP 502). Covered end-to-end for both contract routes in `internal/controller/tests/backtest_parameter_sweep_controller_test.go:22-83` |
+| R1-3 | open | open | Not modified in round 3 (non-blocking Nit) |
+
+### Spec gaps
+
+Business rules a finding revealed that the PRD does not state. Add them to `PRD.md` as
+scenarios.
+
+- None (round-2 spec gap addressed in commit `615a483`).
+
+---
+
 ## Dismissals
 
 Human-only. A dismissed `Important` finding no longer blocks.
@@ -95,7 +129,7 @@ Human-only. A dismissed `Important` finding no longer blocks.
 
 ## Summary
 
-- Current verdict: BLOCKED (round 2 of max 3)
-- Open Important: R2-1
+- Current verdict: PASS (round 3 of max 3)
+- Open Important: none
 - Security findings, all rounds: 0 found · 0 fixed · 0 dismissed
 - Pre-existing recorded: 0
