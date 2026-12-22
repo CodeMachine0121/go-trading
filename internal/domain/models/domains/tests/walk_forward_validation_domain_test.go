@@ -258,12 +258,13 @@ func TestWalkForwardValidationBuildsEachStretchSweep(t *testing.T) {
 
 	assert.Equal(t, "spotScript", tuningSweep.Kind)
 	assert.Equal(t, walkForwardDate(2025, 1, 31), tuningSweep.Request.SpotScript.StartTime)
-	assert.Equal(t, walkForwardDayEnd(2025, 7, 29), tuningSweep.Request.SpotScript.EndTime)
+	// A replay leaves out the bar its end falls in, so each stretch ends at the midnight after its last day.
+	assert.Equal(t, walkForwardDate(2025, 7, 30), tuningSweep.Request.SpotScript.EndTime)
 	assert.Equal(t, *request.ParameterSweep, tuningSweep.Sweep)
 	assert.Zero(t, tuningSweep.TimeAllowance)
 
 	assert.Equal(t, walkForwardDate(2025, 7, 30), validationSweep.Request.SpotScript.StartTime)
-	assert.Equal(t, walkForwardDayEnd(2025, 8, 28), validationSweep.Request.SpotScript.EndTime)
+	assert.Equal(t, walkForwardDate(2025, 8, 29), validationSweep.Request.SpotScript.EndTime)
 	assert.True(t, validationSweep.Request.SpotScript.ValidationStartTime.IsZero())
 	require.Len(t, validationSweep.Sweep.Axes, 2)
 	assert.Equal(t, "stopLossPercentage", validationSweep.Sweep.Axes[0].Field)

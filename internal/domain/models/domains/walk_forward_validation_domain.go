@@ -148,18 +148,19 @@ func (walkForwardValidationDomain WalkForwardValidationDomain) SelectionMetric()
 	return walkForwardValidationDomain.selectionMetric
 }
 
-// TuningSweepRequest is the submitted sweep over the window's tuning stretch, bounded only by the walk-forward validation's own allowance.
+// TuningSweepRequest is the submitted sweep over the window's tuning stretch, bounded only by the walk-forward validation's own allowance. A replay leaves out the bar its end falls in, so the stretch is handed over ending at the next midnight, which keeps its last bar.
 func (walkForwardValidationDomain WalkForwardValidationDomain) TuningSweepRequest(
 	window vo.WalkForwardWindowVo,
 ) dto.ParameterSweepRequestDto {
 	return dto.ParameterSweepRequestDto{
-		Kind:    string(walkForwardValidationDomain.kind),
-		Request: walkForwardValidationDomain.request.WithinStretch(window.TuningStartTime, window.TuningEndTime),
-		Sweep:   *walkForwardValidationDomain.request.ParameterSweep,
+		Kind: string(walkForwardValidationDomain.kind),
+		Request: walkForwardValidationDomain.request.WithinStretch(
+			window.TuningStartTime, window.TuningEndTime.Add(time.Nanosecond)),
+		Sweep: *walkForwardValidationDomain.request.ParameterSweep,
 	}
 }
 
-// ValidationSweepRequest is a one-cell sweep over the window's validation stretch: every axis lists only the value the tuning stretch chose, so the replay is an ordinary one from the initial capital with no position.
+// ValidationSweepRequest is a one-cell sweep over the window's validation stretch, ending at the next midnight as the tuning sweep does: every axis lists only the value the tuning stretch chose, so the replay is an ordinary one from the initial capital with no position.
 func (walkForwardValidationDomain WalkForwardValidationDomain) ValidationSweepRequest(
 	window vo.WalkForwardWindowVo, chosenValues []decimal.Decimal,
 ) dto.ParameterSweepRequestDto {
@@ -171,9 +172,10 @@ func (walkForwardValidationDomain WalkForwardValidationDomain) ValidationSweepRe
 	}
 
 	return dto.ParameterSweepRequestDto{
-		Kind:    string(walkForwardValidationDomain.kind),
-		Request: walkForwardValidationDomain.request.WithinStretch(window.ValidationStartTime, window.ValidationEndTime),
-		Sweep:   dto.ParameterSweepDto{Axes: axes},
+		Kind: string(walkForwardValidationDomain.kind),
+		Request: walkForwardValidationDomain.request.WithinStretch(
+			window.ValidationStartTime, window.ValidationEndTime.Add(time.Nanosecond)),
+		Sweep: dto.ParameterSweepDto{Axes: axes},
 	}
 }
 

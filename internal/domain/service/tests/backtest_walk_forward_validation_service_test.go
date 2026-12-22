@@ -26,11 +26,12 @@ var walkForwardFirstDay = time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
 // walkForwardWarmupBarCount bars are read before every stretch, so each replay's script sees history before its start.
 const walkForwardWarmupBarCount = 3
 
-// walkForwardReplay is one script run: the threshold the cell set and the first bar the replay trades.
+// walkForwardReplay is one script run: the threshold the cell set and the bars the replay trades.
 type walkForwardReplay struct {
 	threshold        float64
 	firstReadBarTime time.Time
 	firstTradedTime  time.Time
+	tradedBarTimes   []time.Time
 }
 
 // walkForwardScript decides a replay's per-bar values from the cell's threshold and the bars it reads.
@@ -55,7 +56,7 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
 			kCandles := []entities.KCandle{}
 			for openTime := query.StartTime().Truncate(time.Hour); !openTime.After(query.EndTime()); openTime = openTime.Add(time.Hour) {
-				price := decimal.NewFromInt(1000 + int64(openTime.Sub(walkForwardFirstDay)/time.Hour))
+				price := decimal.NewFromInt(20000 + int64(openTime.Sub(walkForwardFirstDay)/time.Hour))
 				kCandles = append(kCandles, entities.KCandle{
 					Symbol: "BTCUSDT", OpenTime: openTime, Open: price, High: price, Low: price, Close: price,
 				})
@@ -71,10 +72,14 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 			kCandles []vo.KCandleVo, parameters domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			threshold, _ := parameters.NumberOf("門檻")
+			tradedBarTimes := []time.Time{}
+			for _, kCandle := range kCandles[walkForwardWarmupBarCount:] {
+				tradedBarTimes = append(tradedBarTimes, time.Unix(kCandle.OpenTimeUnixSeconds, 0).UTC())
+			}
 			fixture.replaysMutex.Lock()
 			fixture.replays = append(fixture.replays, walkForwardReplay{
 				threshold: threshold, firstReadBarTime: time.Unix(kCandles[0].OpenTimeUnixSeconds, 0).UTC(),
-				firstTradedTime: time.Unix(kCandles[walkForwardWarmupBarCount].OpenTimeUnixSeconds, 0).UTC(),
+				firstTradedTime: tradedBarTimes[0], tradedBarTimes: tradedBarTimes,
 			})
 			fixture.replaysMutex.Unlock()
 			return script(executionContext, threshold, kCandles)
@@ -182,6 +187,87 @@ func TestWalkForwardValidationChoosesOnTuningAndReplaysTheChoiceOnValidation(t *
 		assert.Equal(t, 20.0, validationReplay.threshold)
 		assert.Equal(t, validationStart, validationReplay.firstTradedTime)
 		assert.True(t, validationReplay.firstReadBarTime.Before(validationStart))
+	}
+}
+
+func TestWalkForwardValidationReplaysEveryBarOfEachStretch(t *testing.T) {
+	testCases := []struct {
+		name                       string
+		aggregationInterval        string
+		barLength                  time.Duration
+		dayCount                   int
+		validation                 dto.WalkForwardValidationDto
+		expectedWindowCount        int
+		expectedTuningBarCount     int
+		expectedValidationBarCount int
+	}{
+		{name: "daily bars over a year", aggregationInterval: "1d", barLength: 24 * time.Hour, dayCount: 365,
+			validation:          dto.WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30},
+			expectedWindowCount: 6, expectedTuningBarCount: 180, expectedValidationBarCount: 30},
+		{name: "the shortest validation stretch daily bars can replay", aggregationInterval: "1d", barLength: 24 * time.Hour, dayCount: 31,
+			validation:          dto.WalkForwardValidationDto{TuningStretchDays: 20, ValidationStretchDays: 2},
+			expectedWindowCount: 5, expectedTuningBarCount: 20, expectedValidationBarCount: 2},
+		{name: "four-hour bars over one-day validation stretches", aggregationInterval: "4h", barLength: 4 * time.Hour, dayCount: 4,
+			validation:          dto.WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
+			expectedWindowCount: 2, expectedTuningBarCount: 12, expectedValidationBarCount: 6},
+		{name: "hourly bars over one-day validation stretches", aggregationInterval: "1h", barLength: time.Hour, dayCount: 4,
+			validation:          dto.WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
+			expectedWindowCount: 2, expectedTuningBarCount: 48, expectedValidationBarCount: 24},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newWalkForwardServiceUnderTest(t, holdingForThreshold)
+			firstDay := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+			request := walkForwardSpotScript(10)
+			request.SpotScript.AggregationInterval = testCase.aggregationInterval
+			request.SpotScript.StartTime = firstDay
+			request.SpotScript.EndTime = firstDay.AddDate(0, 0, testCase.dayCount).Add(-time.Nanosecond)
+			request.WalkForwardValidation = &testCase.validation
+
+			resultDto, err := fixture.walkForwardService.RunWalkForwardValidation(t.Context(), walkForwardRequest(request), nil)
+
+			require.NoError(t, err)
+			require.Len(t, resultDto.Windows, testCase.expectedWindowCount)
+			// Each window: one tuning replay, then one validation replay.
+			replays := fixture.replaysSoFar()
+			require.Len(t, replays, testCase.expectedWindowCount*2)
+			nextValidationBarTime := resultDto.Windows[0].ValidationStartTime
+			for windowIndex, window := range resultDto.Windows {
+				assert.Empty(t, window.FailureReason)
+				assert.NotNil(t, window.ValidationSummary)
+
+				tuningBarTimes := replays[windowIndex*2].tradedBarTimes
+				require.Len(t, tuningBarTimes, testCase.expectedTuningBarCount)
+				assert.Equal(t, window.TuningStartTime, tuningBarTimes[0])
+				assert.Equal(t, window.ValidationStartTime, tuningBarTimes[len(tuningBarTimes)-1].Add(testCase.barLength))
+
+				// Consecutive validation stretches replay every bar once: no gap and no overlap.
+				validationBarTimes := replays[windowIndex*2+1].tradedBarTimes
+				require.Len(t, validationBarTimes, testCase.expectedValidationBarCount)
+				for _, validationBarTime := range validationBarTimes {
+					assert.Equal(t, nextValidationBarTime, validationBarTime)
+					nextValidationBarTime = nextValidationBarTime.Add(testCase.barLength)
+				}
+			}
+		})
+	}
+}
+
+// A one-day stretch of daily bars is a single bar, which any replay refuses: a decision on it has no later price to be judged at.
+func TestWalkForwardValidationRecordsAValidationStretchOfASingleBarAsTooShort(t *testing.T) {
+	fixture := newWalkForwardServiceUnderTest(t, holdingForThreshold)
+	request := walkForwardSpotScript(10)
+	request.SpotScript.AggregationInterval = "1d"
+
+	resultDto, err := fixture.walkForwardService.RunWalkForwardValidation(t.Context(), walkForwardRequest(request), nil)
+
+	require.NoError(t, err)
+	require.Len(t, resultDto.Windows, 2)
+	for _, window := range resultDto.Windows {
+		assert.NotNil(t, window.TuningSummary)
+		assert.Nil(t, window.ValidationSummary)
+		assert.Contains(t, window.FailureReason, "目前湊得出 1 根，至少需要 2 根")
 	}
 }
 
