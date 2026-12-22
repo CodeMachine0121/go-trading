@@ -179,13 +179,16 @@ func (walkForwardValidationDomain WalkForwardValidationDomain) ValidationSweepRe
 	}
 }
 
-// ToResultDto adds up only the windows that chose a cell and have a validation summary: their validation returns compounded in order, and the mean annualised validation return over the mean annualised tuning return of the chosen cells. Either figure is nil when no window counts; the efficiency is also nil when the tuning mean is not above zero.
+// ToResultDto adds up only the windows that chose a cell and have a validation summary: their validation returns compounded in order, and the mean annualised validation return over the mean annualised tuning return of the chosen cells. Either figure is nil when no window counts; the efficiency is also nil when the tuning mean is not above zero. A figure too large for a float64 cannot be worked out either, so it is nil and the result can always be stored.
 func (walkForwardValidationDomain WalkForwardValidationDomain) ToResultDto(
 	axes []dto.ParameterSweepAxisResultDto, windowDtos []dto.WalkForwardWindowDto,
 ) dto.WalkForwardValidationResultDto {
 	// annualised compounds a return over a stretch of so many days to a year; a loss beyond everything reads as losing everything.
 	annualised := func(returnRate float64, stretchDays int) float64 {
 		return math.Pow(math.Max(1+returnRate, 0), float64(walkForwardDaysPerYear)/float64(stretchDays)) - 1
+	}
+	isFinite := func(figure float64) bool {
+		return !math.IsInf(figure, 0) && !math.IsNaN(figure)
 	}
 
 	countedCount := 0
@@ -212,12 +215,14 @@ func (walkForwardValidationDomain WalkForwardValidationDomain) ToResultDto(
 	if countedCount == 0 {
 		return resultDto
 	}
-	combinedValidationReturnRate := compounded - 1
-	resultDto.CombinedValidationReturnRate = &combinedValidationReturnRate
-	// Both means divide by the same count, so the sums give the same ratio.
-	if tuningAnnualisedSum/float64(countedCount) > walkForwardNegligibleReturn {
-		walkForwardEfficiency := validationAnnualisedSum / tuningAnnualisedSum
-		resultDto.WalkForwardEfficiency = &walkForwardEfficiency
+	if combinedValidationReturnRate := compounded - 1; isFinite(combinedValidationReturnRate) {
+		resultDto.CombinedValidationReturnRate = &combinedValidationReturnRate
+	}
+	// Both means divide by the same count, so the sums give the same ratio. The tuning sum is checked on its own, since dividing by infinity gives a plausible zero.
+	if isFinite(tuningAnnualisedSum) && tuningAnnualisedSum/float64(countedCount) > walkForwardNegligibleReturn {
+		if walkForwardEfficiency := validationAnnualisedSum / tuningAnnualisedSum; isFinite(walkForwardEfficiency) {
+			resultDto.WalkForwardEfficiency = &walkForwardEfficiency
+		}
 	}
 
 	return resultDto

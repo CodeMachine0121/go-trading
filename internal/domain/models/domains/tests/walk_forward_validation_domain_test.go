@@ -1,6 +1,8 @@
 package domains_test
 
 import (
+	"encoding/json"
+	"math"
 	"testing"
 	"time"
 
@@ -322,6 +324,29 @@ func TestWalkForwardValidationAddsUpTheWindows(t *testing.T) {
 		{name: "no window counts", tuningDays: 365, validationDays: 365,
 			windows:          []dto.WalkForwardWindowDto{noSelectable, noSelectable},
 			expectedCombined: nil, expectedEfficiency: nil},
+		// Eightfold in one day, compounded 365 times, is past what a float64 holds.
+		{name: "a validation return too large to annualise has no efficiency", tuningDays: 1, validationDays: 1,
+			windows:          []dto.WalkForwardWindowDto{walkForwardWindowRow(0.01, 7)},
+			expectedCombined: new(7.0), expectedEfficiency: nil},
+		{name: "a tuning return too large to annualise has no efficiency rather than zero", tuningDays: 1, validationDays: 1,
+			windows:          []dto.WalkForwardWindowDto{walkForwardWindowRow(7, 0.01)},
+			expectedCombined: new(0.01), expectedEfficiency: nil},
+		{name: "both returns too large to annualise have no efficiency", tuningDays: 1, validationDays: 1,
+			windows:          []dto.WalkForwardWindowDto{walkForwardWindowRow(7, 7)},
+			expectedCombined: new(7.0), expectedEfficiency: nil},
+		{name: "one window too large to annualise leaves the others without an efficiency", tuningDays: 1, validationDays: 1,
+			windows:          []dto.WalkForwardWindowDto{walkForwardWindowRow(0.01, 0.01), walkForwardWindowRow(0.01, 7)},
+			expectedCombined: new(7.08), expectedEfficiency: nil},
+		{name: "finite annualised returns whose ratio is too large have no efficiency", tuningDays: 365, validationDays: 365,
+			windows:          []dto.WalkForwardWindowDto{walkForwardWindowRow(1e-10, 1e300)},
+			expectedCombined: new(1e300), expectedEfficiency: nil},
+		{name: "validation returns too large to compound have no combined return", tuningDays: 365, validationDays: 365,
+			windows:          []dto.WalkForwardWindowDto{walkForwardWindowRow(1, 1e200), walkForwardWindowRow(1, 1e200)},
+			expectedCombined: nil, expectedEfficiency: new(1e200)},
+		{name: "a total loss after returns too large to compound has no combined return", tuningDays: 365, validationDays: 365,
+			windows: []dto.WalkForwardWindowDto{
+				walkForwardWindowRow(1, 1e200), walkForwardWindowRow(1, 1e200), walkForwardWindowRow(1, -1)},
+			expectedCombined: nil, expectedEfficiency: new(2e200 / 3)},
 	}
 
 	for _, testCase := range testCases {
@@ -339,6 +364,9 @@ func TestWalkForwardValidationAddsUpTheWindows(t *testing.T) {
 			assert.Equal(t, testCase.windows, resultDto.Windows)
 			assertWalkForwardFigure(t, testCase.expectedCombined, resultDto.CombinedValidationReturnRate)
 			assertWalkForwardFigure(t, testCase.expectedEfficiency, resultDto.WalkForwardEfficiency)
+			// The result is stored as JSON, which holds no infinity and no NaN.
+			_, marshalError := json.Marshal(resultDto)
+			assert.NoError(t, marshalError)
 		})
 	}
 }
@@ -350,7 +378,7 @@ func assertWalkForwardFigure(t *testing.T, expected *float64, actual *float64) {
 		return
 	}
 	require.NotNil(t, actual)
-	assert.InDelta(t, *expected, *actual, 1e-9)
+	assert.InDelta(t, *expected, *actual, 1e-9*max(1, math.Abs(*expected)))
 }
 
 func TestWalkForwardValidationDescribesItselfForAList(t *testing.T) {
