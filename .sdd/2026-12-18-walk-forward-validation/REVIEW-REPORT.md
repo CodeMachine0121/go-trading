@@ -43,6 +43,38 @@ None (round 1).
 
 ---
 
+## Round 2 — PASS
+
+- Date: 2026-12-22
+- Reviewer: Google Gemini (Antigravity) — fresh context: yes
+- Reviewed: `9bb8ef5ac48241407653cc60dc2e0d04884faac0..e5b62c19ea08296728edb73de0634556cedfa95b` · working tree clean
+- Files reviewed: 3 (ignored: 2)
+- Scanners: built-in secret checks ran (0) · external SARIF/dependency scanners missing · KEV data: 2026-12-22
+- Ceiling: no external SARIF or dependency scanner installed; security review relied on built-in secret checks plus manual pass; 0 outside-diff candidates
+- Actively exploited (KEV), anywhere in the repo: none
+
+### Findings
+
+None.
+
+### Verification
+
+- `go vet ./... && go test -race ./...` passed on `e5b62c1` (19/19 test packages passed).
+
+### Earlier findings re-checked this round
+
+| ID | Was | Now | Evidence |
+|----|-----|-----|----------|
+| R1-1 | open | fixed in round 2 | `49fd26d`: `TuningSweepRequest` (`internal/domain/models/domains/walk_forward_validation_domain.go:157-158`) and `ValidationSweepRequest` (`internal/domain/models/domains/walk_forward_validation_domain.go:176-177`) pass `EndTime.Add(time.Nanosecond)` (next UTC midnight) to `WithinStretch`, keeping inclusive DTO timestamps while aligning `readCutoff` so every bar in each stretch replays once across `1d`/`4h`/`1h` with no gap or overlap (`TestWalkForwardValidationReplaysEveryBarOfEachStretch`). |
+| R1-2 | open | fixed in round 2 | `e5b62c1`: `ToResultDto` (`internal/domain/models/domains/walk_forward_validation_domain.go:190-192,218-226`) checks `isFinite` on `combinedValidationReturnRate`, `tuningAnnualisedSum`, and `walkForwardEfficiency`, reporting non-finite figures as `nil` instead of failing JSON persistence or returning `0` on `+Inf` denominator (`TestWalkForwardValidationAddsUpTheWindows`). |
+| R1-3 | open | open | Accepted by owner as a deliberate deviation (Nit; non-blocking). |
+
+### Spec gaps
+
+None new this round (the R1-2 overflow-to-`nil` rule from round 1 is implemented in `e5b62c1`).
+
+---
+
 ## Dismissals
 
 Human-only. A dismissed `Important` finding no longer blocks.
@@ -55,7 +87,7 @@ Human-only. A dismissed `Important` finding no longer blocks.
 
 ## Summary
 
-- Current verdict: BLOCKED (round 1 of max 3)
-- Open Important: R1-1, R1-2
+- Current verdict: PASS (round 2 of max 3)
+- Open Important: none
 - Security findings, all rounds: 0 found · 0 fixed · 0 dismissed
 - Pre-existing recorded: 0
