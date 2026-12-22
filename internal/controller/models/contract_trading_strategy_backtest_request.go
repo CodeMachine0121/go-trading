@@ -31,6 +31,8 @@ type ContractTradingStrategyBacktestRequest struct {
 	MaintenanceMarginRate decimal.Decimal `json:"maintenanceMarginRate"`
 	// ParameterSweep, when given, replays this request once per combination of its axes.
 	ParameterSweep *ParameterSweepRequest `json:"parameterSweep"`
+	// WalkForwardValidation, when given with a sweep, rolls that sweep through windows instead of running it once.
+	WalkForwardValidation *WalkForwardValidationRequest `json:"walkForwardValidation"`
 }
 
 func (request ContractTradingStrategyBacktestRequest) ToRequestDto() dto.ContractTradingStrategyBacktestRequestDto {

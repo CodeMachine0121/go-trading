@@ -13530,6 +13530,100 @@
           ]
         },
         {
+          "name": "滾動驗證：每 30 天重新調參一次",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtests"
+              ]
+            },
+            "description": "把一年切成好幾個前後相接的**窗格**：每個窗格在 180 天的調參段上掃一次止損距離、依**選優指標**挑最好的一格，再拿那一格跑緊接在後的 30 天驗證段。一次送出、算一筆回測輪次；回覆的 `walkForwardValidation` 寫著窗格數。\n\n`walkForwardValidation` 只能跟 `parameterSweep` 一起送；不能再給 `validationStartTime`。長度以整數天給、以世界標準時間的日計；選優指標三選一：`totalReturnRate`（預設）、`maximumDrawdown`、`winRate`。窗格最多 24 個，窗格數 × 每次掃描格數不得超過參數掃描的格數上限。\n\n跑完的明細 `result` 是每窗格一列（`windows`），加上 `combinedValidationReturnRate`（驗證段報酬率依序連乘）與 `walkForwardEfficiency`（驗證段年化平均 ÷ 挑中格調參段年化平均）；`null` 即無法計算。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategyScriptId\": {{strategyScriptIdForBacktestExits}},\n  \"symbol\": \"{{symbol}}\",\n  \"aggregationInterval\": \"1d\",\n  \"startTime\": \"2025-01-01T00:00:00Z\",\n  \"endTime\": \"2025-12-31T23:59:59Z\",\n  \"initialCapital\": \"12000\",\n  \"positionSizingMode\": \"allIn\",\n  \"parameterSweep\": {\"axes\": [{\"field\": \"stopLossPercentage\", \"values\": [\"0\", \"2\"]}]},\n  \"walkForwardValidation\": {\"tuningStretchDays\": 180, \"validationStretchDays\": 30, \"selectionMetric\": \"totalReturnRate\"}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 202，先回一筆寫明是滾動驗證的回測輪次\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    pm.expect([\"queued\", \"running\"]).to.include(pm.response.json().status);",
+                  "    pm.expect(pm.response.json().walkForwardValidation.windowCount).to.eql(6);",
+                  "    pm.expect(pm.response.json().walkForwardValidation.selectionMetric).to.eql(\"totalReturnRate\");",
+                  "    pm.expect(pm.response.json().parameterSweep.cellCount).to.eql(2);",
+                  "});",
+                  "pm.collectionVariables.set(\"backtestRunId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "拒絕：滾動驗證放不下任何一個窗格",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtests"
+              ]
+            },
+            "description": "期間 200 天，放不下調參段 180 天＋驗證段 30 天：當場 400，不留下任何回測輪次。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategyScriptId\": {{strategyScriptIdForBacktestExits}},\n  \"symbol\": \"{{symbol}}\",\n  \"aggregationInterval\": \"1d\",\n  \"startTime\": \"2025-01-01T00:00:00Z\",\n  \"endTime\": \"2025-07-19T23:59:59Z\",\n  \"initialCapital\": \"12000\",\n  \"positionSizingMode\": \"allIn\",\n  \"parameterSweep\": {\"axes\": [{\"field\": \"stopLossPercentage\", \"values\": [\"0\", \"2\"]}]},\n  \"walkForwardValidation\": {\"tuningStretchDays\": 180, \"validationStretchDays\": 30, \"selectionMetric\": \"totalReturnRate\"}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 400，說明這段期間放不下任何一個窗格\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().message).to.include(\"放不下任何一個窗格\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "參數掃描：止損距離不設與 2%（看矩陣）",
           "request": {
             "method": "GET",

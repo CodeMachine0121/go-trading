@@ -65,7 +65,7 @@ func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 		backtestApplication: application.NewBacktestApplication(
 			service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			backtestService, nil,
-			newQueueingBacktestRunService(t, controller, runQueue, backtestService, nil), nil),
+			newQueueingBacktestRunService(t, controller, runQueue, backtestService, nil), nil, nil),
 		backtestService:      backtestService,
 		runQueue:             runQueue,
 		kCandleRepository:    kCandleRepository,
@@ -124,7 +124,7 @@ func TestSubmitBacktest(t *testing.T) {
 		saved := fixture.runQueue.acceptsOneRun(0)
 
 		runDto, err := fixture.backtestApplication.SubmitBacktest(
-			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil)
+			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil, nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, "queued", runDto.Status)
@@ -148,7 +148,7 @@ func TestSubmitBacktest(t *testing.T) {
 		requestDto.EndTime = backtestStart.Add(2 * time.Hour)
 
 		runDto, err := fixture.backtestApplication.SubmitBacktest(
-			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), requestDto, nil)
+			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), requestDto, nil, nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, "queued", runDto.Status)
@@ -159,7 +159,7 @@ func TestSubmitBacktest(t *testing.T) {
 		saved := fixture.runQueue.acceptsOneRun(0)
 
 		runDto, err := fixture.backtestApplication.SubmitBacktest(
-			t.Context(), backtestViewerID, carrying(t, "written here"), backtestRequestDto(), nil)
+			t.Context(), backtestViewerID, carrying(t, "written here"), backtestRequestDto(), nil, nil)
 
 		require.NoError(t, err)
 		assert.Nil(t, runDto.StrategyScriptID)
@@ -175,7 +175,7 @@ func TestSubmitBacktest(t *testing.T) {
 		requestDto.EndTime = backtestStart
 
 		_, err := fixture.backtestApplication.SubmitBacktest(
-			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), requestDto, nil)
+			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), requestDto, nil, nil)
 
 		assert.ErrorIs(t, err, domains.ErrBacktestValidation)
 	})
@@ -187,7 +187,7 @@ func TestSubmitBacktest(t *testing.T) {
 		requestDto.InitialCapital = decimal.Zero
 
 		_, err := fixture.backtestApplication.SubmitBacktest(
-			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), requestDto, nil)
+			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), requestDto, nil, nil)
 
 		assert.ErrorIs(t, err, domains.ErrBacktestValidation)
 	})
@@ -199,7 +199,7 @@ func TestSubmitBacktest(t *testing.T) {
 		requestDto.ParameterValues = []dto.StrategyScriptParameterValueDto{{Name: "不存在的旋鈕", Value: 3}}
 
 		_, err := fixture.backtestApplication.SubmitBacktest(
-			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), requestDto, nil)
+			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), requestDto, nil, nil)
 
 		require.ErrorIs(t, err, domains.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "不存在的旋鈕")
@@ -210,7 +210,7 @@ func TestSubmitBacktest(t *testing.T) {
 		fixture.runQueue.refusesAtTheLimit()
 
 		_, err := fixture.backtestApplication.SubmitBacktest(
-			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil)
+			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil, nil)
 
 		require.ErrorIs(t, err, domains.ErrBacktestRunOwnerLimitReached)
 		limit, limitReached := domains.BacktestRunOwnerLimit(err)
@@ -221,7 +221,7 @@ func TestSubmitBacktest(t *testing.T) {
 		invalid := backtestRequestDto()
 		invalid.InitialCapital = decimal.Zero
 		_, invalidError := fixture.backtestApplication.SubmitBacktest(
-			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), invalid, nil)
+			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), invalid, nil, nil)
 
 		assert.ErrorIs(t, invalidError, domains.ErrBacktestValidation)
 		assert.NotErrorIs(t, invalidError, domains.ErrBacktestRunOwnerLimitReached)
@@ -232,7 +232,7 @@ func TestSubmitBacktest(t *testing.T) {
 		saved := fixture.runQueue.acceptsOneRun(backtestRunOwnerActiveLimit - 1)
 
 		_, err := fixture.backtestApplication.SubmitBacktest(
-			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil)
+			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil, nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, backtestViewerID, saved.OwnerID)
@@ -419,7 +419,7 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 		saved := fixture.runQueue.acceptsOneRun(0)
 
 		_, err := fixture.backtestApplication.SubmitBacktest(
-			t.Context(), backtestStrangerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil)
+			t.Context(), backtestStrangerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil, nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, backtestStrangerID, saved.OwnerID)
@@ -431,7 +431,7 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.backtestApplication.SubmitBacktest(
-			t.Context(), backtestStrangerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil)
+			t.Context(), backtestStrangerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil, nil)
 
 		require.ErrorIs(t, err, domains.ErrStrategyScriptNotFound)
 	})
@@ -441,7 +441,7 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.backtestApplication.SubmitBacktest(
-			t.Context(), backtestStrangerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil)
+			t.Context(), backtestStrangerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil, nil)
 
 		require.ErrorIs(t, err, domains.ErrStrategyScriptUsageNotCalculation)
 		assert.Contains(t, err.Error(), "這支策略腳本是圖表用，不能回測")
@@ -452,7 +452,7 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.backtestApplication.SubmitBacktest(
-			t.Context(), backtestStrangerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil)
+			t.Context(), backtestStrangerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil, nil)
 
 		require.ErrorIs(t, err, domains.ErrStrategyScriptValidation)
 	})
@@ -493,7 +493,7 @@ func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) back
 		backtestApplication: application.NewBacktestApplication(
 			service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			backtestService, nil,
-			newQueueingBacktestRunService(t, controller, runQueue, backtestService, nil), nil),
+			newQueueingBacktestRunService(t, controller, runQueue, backtestService, nil), nil, nil),
 		backtestService:      backtestService,
 		runQueue:             runQueue,
 		kCandleRepository:    kCandleRepository,

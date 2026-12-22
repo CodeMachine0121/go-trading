@@ -167,6 +167,8 @@ func (backtestRunDomain BacktestRunDomain) Succeeded(
 	backtestRunDomain.backtestRun.TotalReturnRate = &summary.TotalReturnRate
 	backtestRunDomain.backtestRun.MaximumDrawdown = &summary.MaximumDrawdown
 	backtestRunDomain.backtestRun.TradeCount = &summary.TradeCount
+	backtestRunDomain.backtestRun.CombinedValidationReturnRate = summary.CombinedValidationReturnRate
+	backtestRunDomain.backtestRun.WalkForwardEfficiency = summary.WalkForwardEfficiency
 	backtestRunDomain.backtestRun.CompletedBarCount = backtestRunDomain.backtestRun.TotalBarCount
 	backtestRunDomain.backtestRun.FinishedAt = &finishedAtUtc
 	backtestRunDomain.status = vo.BacktestRunSucceeded
@@ -238,6 +240,7 @@ func (backtestRunDomain BacktestRunDomain) ToDto() dto.BacktestRunDto {
 
 	// A sweep has no single report, so it carries its description instead of the headline figures.
 	parameterSweep := (*dto.ParameterSweepDescriptionDto)(nil)
+	walkForwardValidation := (*dto.WalkForwardValidationDescriptionDto)(nil)
 	totalReturnRate, maximumDrawdown, tradeCount := backtestRun.TotalReturnRate, backtestRun.MaximumDrawdown, backtestRun.TradeCount
 	if backtestRun.Request.ParameterSweep != nil {
 		totalReturnRate, maximumDrawdown, tradeCount = nil, nil, nil
@@ -245,31 +248,41 @@ func (backtestRunDomain BacktestRunDomain) ToDto() dto.BacktestRunDto {
 			backtestRunDomain.kind, backtestRun.Request, *backtestRun.Request.ParameterSweep, 0); sweepError == nil {
 			description := sweepDomain.ToDescriptionDto()
 			parameterSweep = &description
+			// A walk-forward validation is cut at its submit, so the list shows the windows it ran.
+			if backtestRun.Request.WalkForwardValidation != nil {
+				if walkForwardDomain, walkForwardError := NewWalkForwardValidationDomain(backtestRunDomain.kind,
+					backtestRun.Request, description.CellCount, 0, backtestRun.SubmittedAt); walkForwardError == nil {
+					walkForwardDescription := walkForwardDomain.ToDescriptionDto(
+						backtestRun.WalkForwardEfficiency, backtestRun.CombinedValidationReturnRate)
+					walkForwardValidation = &walkForwardDescription
+				}
+			}
 		}
 	}
 
 	return dto.BacktestRunDto{
-		ID:                backtestRun.ID,
-		Kind:              string(backtestRunDomain.kind),
-		Status:            string(backtestRunDomain.status),
-		ProgressPercent:   backtestRunDomain.ProgressPercent(),
-		Symbol:            backtestRun.Symbol,
-		Interval:          backtestRun.Interval,
-		StartTime:         backtestRun.StartTime.UTC(),
-		EndTime:           backtestRun.EndTime.UTC(),
-		Leverage:          leverage,
-		TradingMode:       tradingMode,
-		StrategyScriptID:  backtestRun.StrategyScriptID,
-		TradingStrategyID: backtestRun.TradingStrategyID,
-		SubjectName:       backtestRun.SubjectName,
-		SubmittedAt:       backtestRun.SubmittedAt.UTC(),
-		StartedAt:         startedAt,
-		FinishedAt:        finishedAt,
-		ParameterSweep:    parameterSweep,
-		TotalReturnRate:   totalReturnRate,
-		MaximumDrawdown:   maximumDrawdown,
-		TradeCount:        tradeCount,
-		FailureReason:     backtestRun.FailureReason,
+		ID:                    backtestRun.ID,
+		Kind:                  string(backtestRunDomain.kind),
+		Status:                string(backtestRunDomain.status),
+		ProgressPercent:       backtestRunDomain.ProgressPercent(),
+		Symbol:                backtestRun.Symbol,
+		Interval:              backtestRun.Interval,
+		StartTime:             backtestRun.StartTime.UTC(),
+		EndTime:               backtestRun.EndTime.UTC(),
+		Leverage:              leverage,
+		TradingMode:           tradingMode,
+		StrategyScriptID:      backtestRun.StrategyScriptID,
+		TradingStrategyID:     backtestRun.TradingStrategyID,
+		SubjectName:           backtestRun.SubjectName,
+		SubmittedAt:           backtestRun.SubmittedAt.UTC(),
+		StartedAt:             startedAt,
+		FinishedAt:            finishedAt,
+		ParameterSweep:        parameterSweep,
+		WalkForwardValidation: walkForwardValidation,
+		TotalReturnRate:       totalReturnRate,
+		MaximumDrawdown:       maximumDrawdown,
+		TradeCount:            tradeCount,
+		FailureReason:         backtestRun.FailureReason,
 	}
 }
 

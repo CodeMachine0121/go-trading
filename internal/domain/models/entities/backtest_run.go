@@ -33,9 +33,12 @@ type BacktestRun struct {
 	TotalReturnRate *float64 `gorm:"type:double precision"`
 	MaximumDrawdown *float64 `gorm:"type:double precision"`
 	TradeCount      *int
-	SubmittedAt     time.Time  `gorm:"type:timestamptz;not null"`
-	StartedAt       *time.Time `gorm:"type:timestamptz"`
-	FinishedAt      *time.Time `gorm:"type:timestamptz;index"`
+	// CombinedValidationReturnRate and WalkForwardEfficiency are a finished walk-forward validation's figures, nil when they cannot be worked out and for every other run.
+	CombinedValidationReturnRate *float64   `gorm:"type:double precision"`
+	WalkForwardEfficiency        *float64   `gorm:"type:double precision"`
+	SubmittedAt                  time.Time  `gorm:"type:timestamptz;not null"`
+	StartedAt                    *time.Time `gorm:"type:timestamptz"`
+	FinishedAt                   *time.Time `gorm:"type:timestamptz;index"`
 
 	Owner  User               `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`
 	Result *BacktestRunResult `gorm:"foreignKey:BacktestRunID;constraint:OnDelete:CASCADE"`

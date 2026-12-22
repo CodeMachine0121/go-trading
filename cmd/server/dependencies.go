@@ -484,6 +484,10 @@ func registerRoutes(
 
 	backtestParameterSweepService := service.NewBacktestParameterSweepService(
 		backtestService, contractBacktestService, applicationConfig.BacktestRun.ParameterSweepMaximumCellCount)
+	// A walk-forward validation's trial cap is the sweep's own cell cap.
+	backtestWalkForwardValidationService := service.NewBacktestWalkForwardValidationService(
+		backtestParameterSweepService, clock.NewSystemClockProxy(),
+		applicationConfig.BacktestRun.ParameterSweepMaximumCellCount)
 
 	backtestRunService := service.NewBacktestRunService(
 		persistence.NewBacktestRunRepository(database),
@@ -493,6 +497,7 @@ func registerRoutes(
 		backtestService,
 		contractBacktestService,
 		backtestParameterSweepService,
+		backtestWalkForwardValidationService,
 		domains.NewBacktestRunAdmissionDomain(applicationConfig.BacktestRun.OwnerActiveLimit),
 		applicationConfig.Replica.Name,
 		applicationConfig.BacktestRun.TimeAllowance,
@@ -505,7 +510,7 @@ func registerRoutes(
 
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
 		strategyScriptService, backtestService, contractBacktestService, backtestRunService,
-		backtestParameterSweepService))
+		backtestParameterSweepService, backtestWalkForwardValidationService))
 	engine.POST("/backtests", requiresSignIn, backtestController.SubmitBacktest)
 	engine.POST("/contract-backtests", requiresSignIn, backtestController.SubmitContractBacktest)
 
@@ -735,6 +740,7 @@ func registerRoutes(
 		contractBacktestService,
 		backtestRunService,
 		backtestParameterSweepService,
+		backtestWalkForwardValidationService,
 		applicationConfig.BacktestTimeAllowance,
 	)
 

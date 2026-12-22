@@ -64,12 +64,9 @@ func newBacktestRunServiceAllowing(
 	progressWriteEveryBars int, replay scriptReplay,
 ) *backtestRunServiceUnderTest {
 	t.Helper()
-	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(backtestRunServiceNow).AnyTimes()
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
-	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, domains.KCandleQueryDomain, int) ([]entities.KCandle, error) {
+
+	return newBacktestRunServiceReading(t, statusCheckInterval, timeAllowance, parameterSweepTimeAllowance,
+		progressWriteEveryBars, replay, func(domains.KCandleQueryDomain) []entities.KCandle {
 			kCandles := make([]entities.KCandle, 0, 3)
 			for hour, closePrice := range []int64{100, 110, 120} {
 				price := decimal.NewFromInt(closePrice)
@@ -78,7 +75,23 @@ func newBacktestRunServiceAllowing(
 					Open: price, High: price, Low: price, Close: price,
 				})
 			}
-			return kCandles, nil
+			return kCandles
+		})
+}
+
+// newBacktestRunServiceReading reads the candles kCandlesFor answers for each read.
+func newBacktestRunServiceReading(
+	t *testing.T, statusCheckInterval time.Duration, timeAllowance time.Duration, parameterSweepTimeAllowance time.Duration,
+	progressWriteEveryBars int, replay scriptReplay, kCandlesFor func(domains.KCandleQueryDomain) []entities.KCandle,
+) *backtestRunServiceUnderTest {
+	t.Helper()
+	controller := gomock.NewController(t)
+	clockProxy := mocks.NewMockIClockProxy(controller)
+	clockProxy.EXPECT().Now().Return(backtestRunServiceNow).AnyTimes()
+	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+			return kCandlesFor(query), nil
 		}).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	indicatorScriptProxy.EXPECT().
@@ -110,10 +123,11 @@ func newBacktestRunServiceAllowing(
 		}).AnyTimes()
 	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0)
 	contractBacktestService := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {})
+	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
 	fixture.backtestRunService = service.NewBacktestRunService(
 		fixture.runRepository, fixture.resultRepository, transactionRepository, clockProxy,
-		backtestService, contractBacktestService,
-		service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100),
+		backtestService, contractBacktestService, parameterSweepService,
+		service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100),
 		domains.NewBacktestRunAdmissionDomain(3), "replica-a", timeAllowance, parameterSweepTimeAllowance, progressWriteEveryBars,
 		statusCheckInterval)
 
@@ -136,7 +150,7 @@ func claimedBacktestRun(
 
 	return entities.BacktestRun{
 		ID: claimedBacktestRunID, OwnerID: 1, Kind: string(kind), Request: request,
-		Status: string(status), ReplicaName: "replica-a", StartedAt: &startedAt,
+		Status: string(status), ReplicaName: "replica-a", StartedAt: &startedAt, SubmittedAt: backtestRunServiceNow,
 	}
 }
 

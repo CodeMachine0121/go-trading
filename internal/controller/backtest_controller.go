@@ -36,7 +36,8 @@ func (backtestController *BacktestController) SubmitBacktest(ginContext *gin.Con
 
 	runDto, err := backtestController.backtestApplication.SubmitBacktest(
 		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), runSubjectDomain,
-		backtestRequest.ToRequestDto(), backtestRequest.ParameterSweep.ToDto())
+		backtestRequest.ToRequestDto(), backtestRequest.ParameterSweep.ToDto(),
+		backtestRequest.WalkForwardValidation.ToDto())
 	if err != nil {
 		backtestController.respondWithError(ginContext, err)
 		return
@@ -63,7 +64,8 @@ func (backtestController *BacktestController) SubmitContractBacktest(ginContext 
 
 	runDto, err := backtestController.backtestApplication.SubmitContractBacktest(
 		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), runSubjectDomain,
-		contractBacktestRequest.ToRequestDto(), contractBacktestRequest.ParameterSweep.ToDto())
+		contractBacktestRequest.ToRequestDto(), contractBacktestRequest.ParameterSweep.ToDto(),
+		contractBacktestRequest.WalkForwardValidation.ToDto())
 	if err != nil {
 		backtestController.respondWithError(ginContext, err)
 		return
@@ -93,7 +95,8 @@ func (backtestController *BacktestController) respondWithError(ginContext *gin.C
 		})
 		return
 	}
-	if errors.Is(err, domains.ErrBacktestValidation) || errors.Is(err, domains.ErrParameterSweepInvalid) {
+	if errors.Is(err, domains.ErrBacktestValidation) || errors.Is(err, domains.ErrParameterSweepInvalid) ||
+		errors.Is(err, domains.ErrWalkForwardValidationInvalid) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}

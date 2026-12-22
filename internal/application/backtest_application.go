@@ -15,6 +15,7 @@ type BacktestApplication struct {
 	contractBacktestService *service.ContractBacktestService
 	backtestRunService      *service.BacktestRunService
 	parameterSweepService   *service.BacktestParameterSweepService
+	walkForwardService      *service.BacktestWalkForwardValidationService
 }
 
 func NewBacktestApplication(
@@ -23,6 +24,7 @@ func NewBacktestApplication(
 	contractBacktestService *service.ContractBacktestService,
 	backtestRunService *service.BacktestRunService,
 	parameterSweepService *service.BacktestParameterSweepService,
+	walkForwardService *service.BacktestWalkForwardValidationService,
 ) *BacktestApplication {
 	return &BacktestApplication{
 		strategyScriptService:   strategyScriptService,
@@ -30,16 +32,18 @@ func NewBacktestApplication(
 		contractBacktestService: contractBacktestService,
 		backtestRunService:      backtestRunService,
 		parameterSweepService:   parameterSweepService,
+		walkForwardService:      walkForwardService,
 	}
 }
 
-// SubmitBacktest queues a spot replay of the named strategy script or the caller's own algorithm, or a sweep over it when one is given; the value kind is ignored because a replay always reads signals.
+// SubmitBacktest queues a spot replay of the named strategy script or the caller's own algorithm, a sweep over it when one is given, or a walk-forward validation of that sweep; the value kind is ignored because a replay always reads signals.
 func (backtestApplication *BacktestApplication) SubmitBacktest(
 	executionContext context.Context,
 	viewerID uint,
 	runSubjectDomain domains.RunSubjectDomain,
 	requestDto dto.BacktestRequestDto,
 	parameterSweep *dto.ParameterSweepDto,
+	walkForwardValidation *dto.WalkForwardValidationDto,
 ) (dto.BacktestRunDto, error) {
 	runnableStrategyScriptDto, resolveError := backtestApplication.resolveReplayable(
 		executionContext, viewerID, runSubjectDomain, vo.MarketDataKindKCandle)
@@ -61,6 +65,13 @@ func (backtestApplication *BacktestApplication) SubmitBacktest(
 		}
 		runRequest.ParameterSweep = parameterSweep
 	}
+	if walkForwardValidation != nil {
+		runRequest.WalkForwardValidation = walkForwardValidation
+		if walkForwardError := backtestApplication.walkForwardService.ValidateWalkForwardValidation(
+			string(vo.BacktestRunSpotScript), runRequest); walkForwardError != nil {
+			return dto.BacktestRunDto{}, walkForwardError
+		}
+	}
 
 	strategyScriptID, subjectName := backtestApplication.subjectOf(executionContext, viewerID, runSubjectDomain)
 
@@ -78,6 +89,7 @@ func (backtestApplication *BacktestApplication) SubmitContractBacktest(
 	runSubjectDomain domains.RunSubjectDomain,
 	requestDto dto.ContractBacktestRequestDto,
 	parameterSweep *dto.ParameterSweepDto,
+	walkForwardValidation *dto.WalkForwardValidationDto,
 ) (dto.BacktestRunDto, error) {
 	runnableStrategyScriptDto, resolveError := backtestApplication.resolveReplayable(
 		executionContext, viewerID, runSubjectDomain, vo.MarketDataKindContractKCandle)
@@ -99,6 +111,13 @@ func (backtestApplication *BacktestApplication) SubmitContractBacktest(
 			return dto.BacktestRunDto{}, sweepError
 		}
 		runRequest.ParameterSweep = parameterSweep
+	}
+	if walkForwardValidation != nil {
+		runRequest.WalkForwardValidation = walkForwardValidation
+		if walkForwardError := backtestApplication.walkForwardService.ValidateWalkForwardValidation(
+			string(vo.BacktestRunContractScript), runRequest); walkForwardError != nil {
+			return dto.BacktestRunDto{}, walkForwardError
+		}
 	}
 
 	strategyScriptID, subjectName := backtestApplication.subjectOf(executionContext, viewerID, runSubjectDomain)

@@ -22,22 +22,23 @@ const (
 )
 
 type BacktestRunService struct {
-	backtestRunRepository       domaininterface.IBacktestRunRepository
-	backtestRunResultRepository domaininterface.IBacktestRunResultRepository
-	transactionRepository       domaininterface.ITransactionRepository
-	clockProxy                  domaininterface.IClockProxy
-	backtestService             *BacktestService
-	contractBacktestService     *ContractBacktestService
-	parameterSweepService       *BacktestParameterSweepService
-	admission                   domains.BacktestRunAdmissionDomain
-	replicaName                 string
-	timeAllowance               time.Duration
-	parameterSweepTimeAllowance time.Duration
-	progressWriteEveryBars      int
-	statusCheckInterval         time.Duration
-	runningCount                atomic.Int32
-	runners                     sync.Map
-	runnersEnded                sync.WaitGroup
+	backtestRunRepository        domaininterface.IBacktestRunRepository
+	backtestRunResultRepository  domaininterface.IBacktestRunResultRepository
+	transactionRepository        domaininterface.ITransactionRepository
+	clockProxy                   domaininterface.IClockProxy
+	backtestService              *BacktestService
+	contractBacktestService      *ContractBacktestService
+	parameterSweepService        *BacktestParameterSweepService
+	walkForwardValidationService *BacktestWalkForwardValidationService
+	admission                    domains.BacktestRunAdmissionDomain
+	replicaName                  string
+	timeAllowance                time.Duration
+	parameterSweepTimeAllowance  time.Duration
+	progressWriteEveryBars       int
+	statusCheckInterval          time.Duration
+	runningCount                 atomic.Int32
+	runners                      sync.Map
+	runnersEnded                 sync.WaitGroup
 	// waitingEnded releases reads hanging on for a run to end, so a server shutdown does not wait out their waits.
 	waitingEnded context.Context
 	endWaiting   context.CancelFunc
@@ -51,6 +52,7 @@ func NewBacktestRunService(
 	backtestService *BacktestService,
 	contractBacktestService *ContractBacktestService,
 	parameterSweepService *BacktestParameterSweepService,
+	walkForwardValidationService *BacktestWalkForwardValidationService,
 	admission domains.BacktestRunAdmissionDomain,
 	replicaName string,
 	timeAllowance time.Duration,
@@ -61,21 +63,22 @@ func NewBacktestRunService(
 	waitingEnded, endWaiting := context.WithCancel(context.Background())
 
 	return &BacktestRunService{
-		backtestRunRepository:       backtestRunRepository,
-		backtestRunResultRepository: backtestRunResultRepository,
-		transactionRepository:       transactionRepository,
-		clockProxy:                  clockProxy,
-		backtestService:             backtestService,
-		contractBacktestService:     contractBacktestService,
-		parameterSweepService:       parameterSweepService,
-		admission:                   admission,
-		replicaName:                 replicaName,
-		timeAllowance:               timeAllowance,
-		parameterSweepTimeAllowance: parameterSweepTimeAllowance,
-		progressWriteEveryBars:      max(progressWriteEveryBars, 1),
-		statusCheckInterval:         max(statusCheckInterval, time.Millisecond),
-		waitingEnded:                waitingEnded,
-		endWaiting:                  endWaiting,
+		backtestRunRepository:        backtestRunRepository,
+		backtestRunResultRepository:  backtestRunResultRepository,
+		transactionRepository:        transactionRepository,
+		clockProxy:                   clockProxy,
+		backtestService:              backtestService,
+		contractBacktestService:      contractBacktestService,
+		parameterSweepService:        parameterSweepService,
+		walkForwardValidationService: walkForwardValidationService,
+		admission:                    admission,
+		replicaName:                  replicaName,
+		timeAllowance:                timeAllowance,
+		parameterSweepTimeAllowance:  parameterSweepTimeAllowance,
+		progressWriteEveryBars:       max(progressWriteEveryBars, 1),
+		statusCheckInterval:          max(statusCheckInterval, time.Millisecond),
+		waitingEnded:                 waitingEnded,
+		endWaiting:                   endWaiting,
 	}
 }
 
