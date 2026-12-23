@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/shopspring/decimal"
 )
 
 // MarketDomain answers every market-behaviour question (trading hours, fetchable stretches, follow ceiling, local calendar) through one set of rules, so no caller branches on a specific market.
@@ -326,6 +327,11 @@ func (marketDomain MarketDomain) localMidnightOf(localMoment time.Time) time.Tim
 func (marketDomain MarketDomain) emptyWindow(window vo.KCandleFetchWindowVo) vo.KCandleFetchWindowVo {
 	return vo.NewKCandleFetchWindowVo(
 		window.Symbol, window.Market, window.EndTime.Add(KCandleInterval), window.EndTime)
+}
+
+// DailyPriceLimitRate is zero for a market whose prices may move any distance in a day.
+func (marketDomain MarketDomain) DailyPriceLimitRate() decimal.Decimal {
+	return marketDomain.rules.DailyPriceLimitRate
 }
 
 // roundTheClockTradingDaysPerYear is shared by the fallback market and contract replays, which always trade every day.

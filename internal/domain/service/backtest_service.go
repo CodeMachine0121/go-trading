@@ -94,6 +94,9 @@ func (backtestService *BacktestService) RunBacktest(
 		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, findError)
 	}
 
+	// Adjusted once, before anything reads them, so signals, fills and the benchmark all see one series.
+	kCandles = domains.NewPriceAdjustmentDomain(market).Adjusted(kCandles)
+
 	inputKCandles, selectionError := backtestDomain.SelectInputCandles(kCandles)
 	if selectionError != nil {
 		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, selectionError)
@@ -145,6 +148,9 @@ func (backtestService *BacktestService) RunTradingStrategyBacktest(
 	if findError != nil {
 		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, findError)
 	}
+
+	// Adjusted once, before anything reads them, so signals, fills and the benchmark all see one series.
+	kCandles = domains.NewPriceAdjustmentDomain(market).Adjusted(kCandles)
 
 	inputKCandles, selectionError := tradingStrategyBacktestDomain.SelectInputCandles(kCandles)
 	if selectionError != nil {
