@@ -46,6 +46,43 @@ scenarios.
 
 ---
 
+## Round 2 — PASS
+
+- Date: 2026-12-23
+- Reviewer: Gemini (round-2 review agent) — fresh context: yes
+- Reviewed: `8bf16d424527f2cad63461abb9a9ab59dabd643f..bbd943176d7775a7c22e300fdbdb7f3961b7fee5` (full `main...HEAD` diff, including round-2 delta `f5b20fc85e47c1a6d457c9e7f8dbcaddfaca770e..bbd943176d7775a7c22e300fdbdb7f3961b7fee5`) · working tree clean (untracked `SECURITY-SCAN.json` excluded)
+- Files reviewed: 112 full / 21 delta (ignored: 7 full / 5 delta — `.sdd/**`, `internal/domain/interface/mocks/**`, `go.sum`)
+- Scanners: built-in secret check ran (0 candidates) · external SARIF scanners none installed · KEV data: 2026-12-23
+- Ceiling: No external SAST or dependency scanners installed on host; security pass relied on `sec_scan.py` built-in secret scan across the full `main...HEAD` diff plus manual review of all 112 reviewed files (including the 8 new commits `8c5ec32..bbd9431`). 0 outside-diff candidates reported. Sensitive path note: `internal/config/application_config.go` (+3 lines adding Taiwan `DailyPriceLimitRate = 0.1`) remains the only sensitive-path change, with no security issue.
+- Actively exploited (KEV), anywhere in the repo: none reported (no dependency scanner installed)
+
+### Findings
+
+| ID | Grade | Tags | Location | Failing scenario | Status |
+|----|-------|------|----------|------------------|--------|
+| R2-1 | Nit | | `internal/domain/models/domains/backtest_sleeve_domain.go:65-69` | Two sleeves with extreme synthetic returns where `covariance` stays finite while `variance * otherVariance` overflows `float64` to `+Inf` (e.g. both sleeves closing `1 → 1e100 → 1e100` give `covariance = variance = otherVariance = 5e199`, `variance * otherVariance = +Inf`; or sleeve A closing `1 → 1e160 → 1e160` paired with sleeve B `100 → 110 → 110` gives `covariance = 5e158`, `variance = +Inf`) → `covariance / math.Sqrt(variance * otherVariance)` evaluates to `0.0` (not `NaN`), returning `0.0` instead of `1.0` or `nil`. Not reachable from stored Postgres `numeric(38,18)` prices (max squared return `~1e76`, product `<= 1e152`). Computing `denominator := math.Sqrt(variance) * math.Sqrt(otherVariance)` and returning `nil` when `denominator == 0 || math.IsInf(denominator, 0) || math.IsNaN(correlation)` closes the gap. | open |
+
+Status values: `open` · `fixed in round {k}` · `dismissed (see Dismissals)` · `recorded` (Pre-existing).
+
+### Earlier findings re-checked this round
+
+| ID | Was | Now | Evidence |
+|----|-----|-----|----------|
+| R1-1 | open | fixed in round 2 | `internal/domain/models/domains/cash_flow_ledger_domain.go:72-75,99-102` skips non-positive deposits (`if !ledgerDomain.deposits[pointIndex].IsPositive() { continue }`) and checks `if isCovered := shortfallAt(maximumGrowthLogarithm) <= 0; !isCovered { return nil }`; verified with `cash_flow_ledger_domain_test.go:96-104` (both multi-year depositless failing scenarios return `nil`). |
+| R1-2 | open | fixed in round 2 | `internal/domain/models/domains/backtest_domain.go:305-315` (`ReplayedCandles`), `trading_strategy_backtest_domain.go:67-71`, and `internal/domain/service/backtest_service.go:153,207` drop candles with `!kCandle.OpenTime.Before(readCutoff)` before calling `PriceAdjustmentDomain.Adjusted`; verified across script, trading strategy, and both portfolio paths in `backtest_split_adjustment_test.go:67-156`. |
+| R1-3 | open | fixed in round 2 | `internal/domain/service/contract_backtest_service.go:58-62,77-81` runs `domains.NewContractReplayExecutionDomain(requestDto.Execution, requestDto.Portfolio)` before `readTradingRules` in both `ValidateContractBacktest` and `ValidateContractTradingStrategyBacktest`; verified for both `/contract-backtests` and `/trading-strategies/:id/contract-backtests` without top-level `symbol` in `backtest_execution_controller_test.go:137-151`. |
+| R1-4 | open | fixed in round 2 | `internal/domain/service/backtest_runner.go:183-188` computes `barsSinceWrite := completedBarCount - backtestRunner.writtenBarCount` and skips DB writes only when `barsSinceWrite >= 0 && barsSinceWrite < progressWriteEveryBars && completedBarCount != totalBarCount`, so a shorter subsequent symbol resets progress writes immediately; verified in `backtest_portfolio_run_test.go:94-118`. |
+| R1-5 | open | fixed in round 2 | `internal/domain/models/domains/backtest_sleeve_domain.go:66-69` guards `if math.IsNaN(correlation) { return nil }`, preventing `0.0/0.0` or `+Inf/+Inf` from reaching JSON marshaling; verified in `backtest_portfolio_result_domain_test.go:228-238`. |
+
+### Spec gaps
+
+Business rules a finding revealed that the PRD does not state. Add them to `PRD.md` as
+scenarios.
+
+- None. Both the run-list `executionMode` requirement and the symbol-less contract portfolio refusal were added to `PRD.md` and `ARCH.md` before round 2.
+
+---
+
 ## Dismissals
 
 Human-only. A dismissed `Important` finding no longer blocks.
@@ -58,7 +95,8 @@ Human-only. A dismissed `Important` finding no longer blocks.
 
 ## Summary
 
-- Current verdict: **BLOCKED** (round 1 of max 3)
-- Open Important: `R1-1`, `R1-2`, `R1-3`
+- Current verdict: **PASS** (round 2 of max 3)
+- Open Important: none (`R1-1`, `R1-2`, `R1-3` all fixed in round 2)
+- Open Nit: `R2-1` (`R1-4`, `R1-5` fixed in round 2)
 - Security findings, all rounds: 0 found · 0 fixed · 0 dismissed
 - Pre-existing recorded: 0
