@@ -2,7 +2,7 @@
 
 ## Goal
 
-Today a backtest puts one lump sum to work, all in or all out, and may only open when flat. That cannot answer whether a Smart DCA works: a fixed amount arrives every month, is bought in tranches when the strategy says buy, and whatever is left is bought before the month ends. This feature lets a backtest replay exactly that, judges it with returns that do not mistake deposits for profit, compares it with buying blindly on the first trading day, stops stock splits and dividends from distorting any figure, and lets several symbols be replayed together as one weighted portfolio in a single backtest run.
+Today a backtest puts one lump sum to work, all in or all out, and may only open when flat. That cannot answer whether a Smart DCA works: a fixed amount arrives every month, is bought in tranches when the strategy says buy, and whatever is left is bought before the month ends. This feature lets a backtest replay exactly that, judges it with returns that do not mistake deposits for profit, compares it with buying blindly on the first trading day, stops stock splits from distorting any figure, and lets several symbols be replayed together as one weighted portfolio in a single backtest run.
 
 ## Requirements
 
@@ -22,7 +22,7 @@ Today a backtest puts one lump sum to work, all in or all out, and may only open
 
 ### 3. One adjusted price series (P1)
 
-- Signals, fills, the equity curve and both comparisons (buy-and-hold and first-day DCA) read the same prices, restored for splits and dividends.
+- Signals, fills, the equity curve and both comparisons (buy-and-hold and first-day DCA) read the same prices, restored for splits. Dividends are not restored (see A28).
 
 ### 4. Portfolio backtest (P2)
 
@@ -86,13 +86,12 @@ Today a backtest puts one lump sum to work, all in or all out, and may only open
 | 3 (boundary) | Backtest from 1 January to 31 December | The report is made | 12 monthly lines |
 | 4 (boundary) | Backtest from 15 January to 31 March | The report is made | 2 monthly lines (February, March) |
 
-### Rule: prices are restored for splits and dividends
+### Rule: prices are restored for splits
 | # | Given | When | Then |
 |---|---|---|---|
 | 1 (happy) | 188 before a 1-for-4 split, 47 after | The backtest runs | Buy-and-hold shows about 0%, not −75% |
-| 2 (happy) | A cash dividend takes the reference price from 100 to 97 and the day opens at 97 | The backtest runs | That day shows no loss |
-| 3 (boundary) | No split or dividend in the replayed prices | The backtest runs | Every figure is identical to before |
-| 4 (exception) | A crypto pair halves overnight | The backtest runs | The fall is kept as a real loss |
+| 2 (boundary) | No split in the replayed prices | The backtest runs | Every figure is identical to before |
+| 3 (exception) | A crypto pair halves overnight | The backtest runs | The fall is kept as a real loss |
 
 ### Rule: a portfolio is one run
 | # | Given | When | Then |
@@ -127,8 +126,8 @@ There was nobody to ask, so every open question was settled with the conventiona
 | A16 | Whole shares or fractions? | Fractions, as every backtest here already does | The source's sample shows 14.2 shares |
 | A17 | What do the existing return, drawdown and risk ratios mean in DCA accumulation? | They follow the time-weighted return | A deposit must not look like a gain or hide a drawdown |
 | A18 | Buy-and-hold in DCA accumulation? | Unchanged: one lump sum at the first fill, as a rate | The existing definition; first-day DCA has its own comparison |
-| A19 | Does price restoration also apply to single-position backtests? | Yes. Without a split or dividend nothing changes; with one, the figures are corrected | The −63% defect was seen there. This is the one intended exception to "unchanged" |
-| A20 | Where do splits and dividends come from? | Recorded events from the Taiwan market data source; an unrecorded split is recognised from a price jump Taiwan's 10% daily limit makes impossible | Works even when the data plan lacks events. A dividend cannot be recognised that way |
+| A19 | Does price restoration also apply to single-position backtests? | Yes. Without a split nothing changes; with one, the figures are corrected | The −63% defect was seen there. This is the one intended exception to "unchanged" |
+| A20 | Where do splits come from? | They are recognised from an overnight price jump that Taiwan's 10% daily limit makes impossible | No split record exists, and none is needed: works on the stored candles alone |
 | A21 | Do portfolio weights get rebalanced? | No; each symbol keeps its own share | The bots' fixed capital allocation works the same way |
 | A22 | Fixed money amounts in a portfolio? | They are for the whole portfolio and split by weight | Keeps the total equal to what was asked |
 | A23 | Portfolio without DCA? | Allowed; initial capital is split by weight | The source offers it independently of the mode |
@@ -136,10 +135,12 @@ There was nobody to ask, so every open question was settled with the conventiona
 | A25 | One symbol cannot be replayed? | The whole run fails and names the symbol | A partial portfolio would be misleading |
 | A26 | Combine with a validation start, parameter sweep or walk-forward validation? | Refused for DCA accumulation and for portfolios | Not requested; the meaning of deposits across windows is undefined |
 | A27 | Contract backtests? | Refused | The source is about spot stocks |
+| A28 | Are cash dividends restored? | **No.** Decided by the product owner on 23 December 2026: dividends are out of scope, and so is the outside source of recorded corporate events they would need | Only splits caused the reported distortion. A dividend is a small, ordinary-looking fall that cannot be told from a real one without outside records |
 
 ## Out of Scope
 
 - Selling, rebalancing or withdrawing in DCA accumulation.
+- Restoring cash dividends, and importing recorded corporate events (A28). An ex-dividend fall is reported as a price fall.
 - Contract DCA or contract portfolios.
 - Sweeps and walk-forward validation over DCA or portfolios.
 - A minimum fee per order, and whole-share or board-lot rounding.
@@ -154,5 +155,5 @@ None. All are settled above; A3, A6, A19 and A20 are the ones most worth a secon
 
 - Source: *Backtest Engine v2 Extension Spec*, 22 December 2026.
 - Reused as is: buy-and-hold benchmark, risk-adjusted returns, trading costs, slippage, fill timing, background backtest runs.
-- Stored candles are unadjusted prices, and no split or dividend record exists today.
+- Stored candles are unadjusted prices, and no split record exists today.
 - Recommended stages: clarify → prd → architecture → implement → contract.

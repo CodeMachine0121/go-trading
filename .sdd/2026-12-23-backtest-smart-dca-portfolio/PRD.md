@@ -1,7 +1,7 @@
 # Product Requirements Document (PRD) — Smart DCA & Portfolio Backtest
 
 **Status:** Finalized (autonomous run; assumptions are in `BRIEF.md`)
-**Version:** v1.0
+**Version:** v1.1 (dividend restoration removed from scope)
 **Owner:** James Hsueh
 **Stakeholders:** Engineering, QA
 
@@ -13,10 +13,10 @@
 - **Expected Outcome:**
   - A Smart DCA can be replayed end to end, with every deposit and purchase visible.
   - Returns exclude deposits, and the report says whether timing beat buying on the first trading day.
-  - A split or dividend never appears as a gain or loss.
+  - A split never appears as a gain or loss.
   - Up to 10 symbols are replayed in one backtest run.
   - Existing backtests are unchanged.
-- **Out of Scope:** selling, rebalancing and withdrawals in DCA accumulation; contract backtests; sweeps, walk-forward validation and validation starts over DCA or portfolios; minimum fees and whole-share rounding; adjusted prices on charts, indicator calculations or live bots; screen and assistant changes.
+- **Out of Scope:** selling, rebalancing and withdrawals in DCA accumulation; contract backtests; sweeps, walk-forward validation and validation starts over DCA or portfolios; minimum fees and whole-share rounding; dividend restoration; adjusted prices on charts, indicator calculations or live bots; screen and assistant changes.
 
 ---
 
@@ -202,7 +202,7 @@ Scenario: Monthly win rate
 ```
 
 ### US-03 — [priority: P1] One adjusted price series
-**As a** quant strategy developer, **I want** splits and dividends restored everywhere at once, **so that** no comparison is distorted.
+**As a** quant strategy developer, **I want** splits restored everywhere at once, **so that** no comparison is distorted.
 
 ```gherkin
 Scenario: [Spec] A split does not distort the comparison
@@ -216,16 +216,10 @@ Scenario: A 1-for-4 split with an unchanged value
   When buy-and-hold is computed without costs
   Then its total return is 0%
 
-Scenario: A split that was never recorded
-  Given a Taiwan stock's price falls to a quarter between two trading days and no split is recorded
+Scenario: A split is recognised from the prices alone
+  Given a Taiwan stock's price falls to a quarter between two trading days
   When the backtest runs
   Then the fall is treated as a 1-for-4 split
-
-Scenario: A cash dividend
-  Given a recorded dividend that lowers the reference price from 100 to 97
-  And the stock opens at 97 on that day
-  When the backtest runs
-  Then that opening shows no loss
 
 Scenario: A real crash is kept
   Given a crypto pair's price halves overnight
@@ -293,7 +287,7 @@ Scenario: A symbol that cannot be replayed
 ```gherkin
 Scenario: [Spec] No execution mode, or single position
   Given a backtest that names no execution mode, and the same one naming single position
-  And neither stretch contains a split or dividend
+  And neither stretch contains a split
   When both run
   Then both reports equal the report made before this feature, with no item added or removed
 
@@ -325,7 +319,7 @@ Scenario: Contract backtests
   - Correlation: daily closing returns on days both symbols traded; not available when it cannot be computed.
 - **Edge Cases:**
   - Cancelling, restarts, time limits and retention follow the existing backtest run rules.
-  - If the split and dividend source is unavailable, backtests still run. Unrecorded splits are still recognised; missing dividends are not restored.
+  - A split is recognised from an overnight jump that the market's daily price limit makes impossible. A market without a daily price limit is never adjusted.
 
 ---
 
@@ -347,8 +341,8 @@ N/A — no screen changes in this release.
 
 ## 7. Dependencies & Risks
 
-- **External Dependencies:** the Taiwan market data source's split and dividend events, which need a developer plan or above. Whether the current plan includes them is unconfirmed.
-- **Known Risks:** a dividend missing from the records is not restored; exchange holidays are unknown, so a stretch starting just after a holiday on the 1st treats that month as partial.
+- **External Dependencies:** none.
+- **Known Risks:** splits are inferred from prices, not looked up; exchange holidays are unknown, so a stretch starting just after a holiday on the 1st treats that month as partial.
 
 ---
 

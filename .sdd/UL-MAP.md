@@ -525,8 +525,7 @@
 | 資金加權年化報酬率 | `CashFlowLedgerDomain.MoneyWeightedReturn` | 資金加權年化報酬率 | 讓每一筆入金（照日期）與期末市值平衡的年化報酬率，一年以 365 天計。算不出來時為「無法計算」 | Archeology |
 | 月初定期定額對照 | `DcaBaselineComparisonDto` | 月初定期定額對照 | 同樣的入金在每期第一個交易日全額買進的對照線。比較平均成本（含手續費與滑價）與累積股數 | Archeology |
 | 完整交易月份 | `DepositPeriodCalendarDomain` | — | 要求的期間涵蓋當月每一個平日交易時段的月份。每月結算只列完整交易月份 | Archeology |
-| 公司行動 | `CorporateAction` | 除權息與分割 | 讓股價跳動卻不改變持有價值的事件：分割、面額變更、減資、除權息。記下前收盤價與參考價 | Archeology |
-| 還原股價 | `PriceAdjustmentDomain` | 還原股價 | 把公司行動之前的價格換算到最新價格的尺度。回測的信號、成交價、資金曲線與對照線一律用同一套；儲存的 K 線維持原始價 | Archeology |
+| 還原股價 | `PriceAdjustmentDomain` | 還原股價 | 把**股票分割**之前的價格換算到最新價格的尺度；分割從台股漲跌幅限制下不可能出現的隔夜跳動認出來。**不還原除權息**。回測的信號、成交價、資金曲線與對照線一律用同一套；儲存的 K 線維持原始價 | Archeology |
 | 投資組合回測 | `BacktestPortfolioService` | 投資組合回測 | 一次重演最多 10 個同市場標的，各依**投資組合權重**分到固定一份錢，互不借用、不再平衡。**一次就是一筆回測輪次** | Archeology |
 | 投資組合權重 | `BacktestPortfolioDto.Weights` | 權重 | 一個標的分到整體資金的比例。每個大於 0，合計 1.0（容許誤差 ±0.001） | Archeology |
 | 相關性矩陣 | `BacktestPortfolioResultDomain` | 相關性矩陣 | 組合內兩兩標的還原後每日收盤報酬率的相關係數，只看雙方都有交易的日子 | Archeology |

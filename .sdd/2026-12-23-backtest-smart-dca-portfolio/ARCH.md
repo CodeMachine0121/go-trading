@@ -1,6 +1,6 @@
 # Smart DCA & Portfolio Backtest — Architecture Design
 
-**Status:** Confirmed (autonomous run; decisions are in `BRIEF.md` A1–A27 and §8)
+**Status:** Confirmed (autonomous run; decisions are in `BRIEF.md` A1–A28 and §8)
 **Source PRD:** `.sdd/2026-12-23-backtest-smart-dca-portfolio/PRD.md`
 **Tech context:** Go · Gin · GORM (Postgres) · Clean / Onion · mockgen · background backtest runs
 
@@ -24,9 +24,9 @@
 | `controller` | **Modify** `BacktestController`, `TradingStrategyBacktestController` | Pass the portfolio on. Existing 400 mapping is reused |
 | `application` | **Modify** `BacktestApplication`, `TradingStrategyBacktestApplication` | Validate the portfolio before queueing |
 | `domain/models/domains` | **Add** the domain models in §3. **Modify** `BacktestDomain`, `BacktestRunDomain`, `BacktestPositionTermsDomain`, `MarketDomain`, `backtest_errors.go` | DCA, cash-flow measurement, adjustment, portfolio |
-| `domain/models/{dto,vo,entities}` | **Add** see §3. **Modify** `ClosedTradeDto` (`symbol`, omitted when empty), `BacktestRequestDto`, `TradingStrategyBacktestRequestDto`, `ContractBacktestRequestDto`, `ContractTradingStrategyBacktestRequestDto`, `BacktestRunRequestDto`, `BacktestResultDto`, `BacktestRun` | Carry the request and the report. `BacktestRun.Symbol` widens from 64 to 255 for joined portfolio symbols |
-| `domain/service` | **Add** `BacktestPortfolioService`, `CorporateActionService`. **Modify** `BacktestService`, `backtestRunner`, `BacktestRunService` | Portfolio replay; event ingestion; one adjustment step; one dispatch branch |
-| `infrastructure`, `job`, `config`, `cmd/server` | **Add** `FugleCorporateActionProxy`, `CorporateActionRepository`, `CorporateActionIngestionJob`, their settings and wiring | Recorded splits and dividends |
+| `domain/models/{dto,vo,entities}` | **Add** see §3 (no new entity). **Modify** `ClosedTradeDto` (`symbol`, omitted when empty), `BacktestRequestDto`, `TradingStrategyBacktestRequestDto`, `ContractBacktestRequestDto`, `ContractTradingStrategyBacktestRequestDto`, `BacktestRunRequestDto`, `BacktestResultDto`, `BacktestRun` | Carry the request and the report. `BacktestRun.Symbol` widens from 64 to 255 for joined portfolio symbols |
+| `domain/service` | **Add** `BacktestPortfolioService`. **Modify** `BacktestService`, `backtestRunner`, `BacktestRunService` | Portfolio replay; one adjustment step; one dispatch branch |
+| `cmd/server`, `config` | **Modify** the wiring and the Taiwan market rules | Portfolio service; daily price limit |
 | Postman collection, `UL-MAP.md` | **Modify** | Examples; vocabulary |
 | `BacktestAccountDomain`, `BacktestSimulationDomain`, `BacktestPositionDomain` | **Not touched** | Guarantees the single-position rules cannot move |
 | `BacktestBuyAndHoldDomain`, `BacktestEquityCurveDomain`, `BacktestRiskAdjustedReturnDomain` | **Reused** (at most an accessor for curve points) | Already generic over "initial capital + curve" |
@@ -62,13 +62,9 @@ The baseline is a **second `DcaAccountDomain`** that spends each deposit at once
 
 | Name | Kind | Responsibility | Satisfies |
 | :--- | :--- | :--- | :--- |
-| `PriceAdjustmentDomain` | Domain model | `NewPriceAdjustmentDomain(market, corporateActions)`; `Adjusted(kCandles) []entities.KCandle`. Holds the factor arithmetic **and** the unrecorded-split rule. Returns its input untouched when there is nothing to adjust | US-03 |
-| `CorporateAction` | Entity | `Symbol`, `EffectiveDate`, `Kind`, `PreviousClose`, `ReferencePrice`; unique on the first three. Table `CorporateActions`, made by AutoMigrate | Dividend, split |
-| `CorporateActionKindVo` | VO | `split`, `parValueChange`, `capitalReduction`, `dividend` | — |
-| `CorporateActionVo` | VO | What the proxy returns | — |
-| `ICorporateActionProxy` / `FugleCorporateActionProxy` | Interface / proxy | `FetchCorporateActions(ctx, from, to)`; merges Fugle's `capital-changes` and `dividends` | — |
-| `ICorporateActionRepository` / `CorporateActionRepository` | Interface / repository | `SaveAll` (upsert), `FindInRange(symbol, from, to)`, `FindLatestEffectiveDate` | — |
-| `CorporateActionService`, `CorporateActionApplication`, `CorporateActionIngestionJob` | Service / application / job | One leader-only round per interval, following `ContractFundingRateIngestionJob` | — |
+| `PriceAdjustmentDomain` | Domain model | `NewPriceAdjustmentDomain(market)`; `Adjusted(kCandles) []entities.KCandle`. Holds the factor arithmetic **and** the rule that recognises a split. Returns its input untouched when there is nothing to adjust | US-03 |
+
+Nothing is looked up or stored: there is no corporate-action record, proxy, repository or job.
 
 ### 3.4 Portfolio (P2)
 
@@ -124,13 +120,13 @@ A `nextOpen` signal on a period's last candle fills in the next period, after it
 
 ### 4.5 Price adjustment
 
-- Factor of an event = `referencePrice ÷ previousClose`. It applies to every candle before the event's market-local date; factors multiply. The newest candle read is never changed.
-- Share-count events (`split`, `parValueChange`, `capitalReduction`) also divide earlier `Volume` and `TakerBuyBaseVolume` by the factor. Dividends change prices only.
-- **Unrecorded split**, only in markets with a daily price limit (new `MarketRulesVo.DailyPriceLimitRate`; Taiwan 0.10, crypto 0 = never):
+- A 1-for-`n` split has factor `1 ÷ n`; an `n`-for-1 reverse split has factor `n`. It applies to every candle before the split's market-local date; factors multiply. The newest candle read is never changed.
+- Earlier `Volume` and `TakerBuyBaseVolume` are divided by the factor, because the share count changed. Quote volumes are money and stay.
+- **Recognising a split**, only in markets with a daily price limit (new `MarketRulesVo.DailyPriceLimitRate`; Taiwan 0.10, crypto 0 = never):
   - Compare each day's first open with the previous trading day's last close.
   - Take `q` = the larger ÷ the smaller, and `n` = `q` rounded to a whole number.
-  - Treat it as a 1-for-`n` split (or a reverse split) when `n ≥ 2`, `q ÷ n` is within 0.90–1.10, the two days are at most 15 calendar days apart, and no recorded event falls between them.
-- Proxy rules: skip announcements without prices; skip a stock-rights entry with no free shares, because that is a paid capital increase and Fugle's own adjusted series ignores it.
+  - Treat it as a 1-for-`n` split (or a reverse split) when `n ≥ 2`, `q ÷ n` is within 0.90–1.10, and the two days are at most 15 calendar days apart.
+- Dividends are not adjusted (`BRIEF.md` A28); an ex-dividend fall stays in every figure.
 - `BacktestService` applies this between `FindInRange` and `SelectInputCandles`, in both `RunBacktest` and `RunTradingStrategyBacktest`.
 
 ### 4.6 Portfolio
@@ -257,7 +253,7 @@ Existing fields to read:
 | D3 | `cashBalance`, `currentMonthRemainingBudget`, `avgEntryPrice` and the order reason appear in scenarios but not in the output schema | Exposed through the added `deposits[]` and `orders[]` | Otherwise the scenarios cannot be observed |
 | D4 | No names given for trade count, correlation or per-symbol results | `totalTradeCount`, `correlationMatrix`, `symbolResults` | Named here |
 | D5 | Module table lists `symbols[]` and `weights[]` | Nested under `portfolio`, as in the specification's own request sample | — |
-| D6 | "All existing behaviour stays 100% unchanged" | True, except that a stretch containing a split or dividend now reports corrected prices | Feature 3 requires it |
+| D6 | "All existing behaviour stays 100% unchanged" | True, except that a stretch containing a split now reports corrected prices | Feature 3 requires it |
 | D7 | `currentMonthRemainingBudget` | Same name with weekly deposits, where it holds the week's budget | One name for both intervals |
 
 **Notes for black-box tests**
@@ -282,7 +278,6 @@ flowchart TD
     PS -->|per sleeve| BS
     PS --> PR[BacktestPortfolioResultDomain]
     BS --> K[(KCandles)]
-    BS --> CA[(CorporateActions)]
     BS --> PA[PriceAdjustmentDomain]
     PA --> BD[BacktestDomain]
     BD -->|singlePosition| SIM[BacktestSimulationDomain]
@@ -291,8 +286,6 @@ flowchart TD
     DCA --> CAL[DepositPeriodCalendarDomain]
     DCA --> LED[CashFlowLedgerDomain]
     LED --> EC[BacktestEquityCurveDomain]
-    J[CorporateActionIngestionJob] --> CS[CorporateActionService] --> FP[FugleCorporateActionProxy]
-    CS --> CA
 ```
 
 **Modified components**
@@ -300,13 +293,13 @@ flowchart TD
 | Component | Change |
 | :--- | :--- |
 | `BacktestDomain` | Holds an optional `DcaPlanDomain`. Validation branches once on the mode; `ReplayOver` picks the simulation once. It can also return a `BacktestSleeveDomain` for portfolios |
-| `BacktestService` | Gains `ICorporateActionRepository`; adjusts candles in both run methods; offers the sleeve variant of each |
+| `BacktestService` | Adjusts candles in both run methods; offers the sleeve variant of each |
 | `BacktestPositionTermsDomain` | Exposes "spend this amount at this price" (§4.2), so costs stay in one place |
 | `backtestRunner` | One branch: a portfolio goes to `BacktestPortfolioService` |
 | `BacktestRunDomain` | Joins portfolio symbols for the run row. Headline figures are unchanged in meaning: rate, drawdown, trade count |
 | `MarketDomain`, `MarketRulesVo` | Add the daily price limit |
 
-**New settings:** `TAIWAN_STOCK_CORPORATE_ACTIONS_URL`; `CORPORATE_ACTION_INGESTION_INTERVAL_MINUTES` (default 1440; 0 or less disables). The first round starts at 2023-05-23, where the source's minute candles begin, one year per request. Later rounds restart 7 days before the newest stored event.
+**New settings:** none.
 
 ---
 
@@ -316,7 +309,8 @@ flowchart TD
 
 - **Most likely next requirement:** another tranche rule or deposit day. It lands in `DcaPlanDomain` and `DepositPeriodCalendarDomain`; the account and simulation do not change.
 - **Selling in DCA:** add it to `DcaAccountDomain` and first decide what happens to the proceeds.
-- **Another market's splits:** implement `ICorporateActionProxy`; `PriceAdjustmentDomain` does not change.
+- **Another market's splits:** give that market a daily price limit; `PriceAdjustmentDomain` does not change.
+- **Dividends or recorded splits:** pass recorded events into `PriceAdjustmentDomain`; everything after it already reads one adjusted series.
 - **Rebalancing:** this breaks the independent-sleeve assumption and needs a shared-cash simulation. Do not patch it into the merge.
 - **Do not hardcode:** the 10% limit outside the market rules, or `monthly` outside the calendar.
 - **Deferred:** a fixed minimum fee; sweeping DCA settings.
@@ -327,10 +321,9 @@ Each step ships on its own.
 
 1. **P0a** — request fields, validation and contract refusals; `DcaPlanDomain`, calendar, account and simulation; `deposits[]` and `orders[]`. Pin single-position JSON with a golden test **before** this step.
 2. **P0b** — ledger, TWR, XIRR, monthly lines, baseline.
-3. **P1a** — `PriceAdjustmentDomain` with the unrecorded-split rule. No external dependency; closes the specification's split scenario.
-4. **P1b** — corporate action entity, proxy, job and dividend adjustment.
-5. **P2** — portfolio.
-6. Postman examples.
+3. **P1** — `PriceAdjustmentDomain`. No external dependency; closes the specification's split scenario.
+4. **P2** — portfolio.
+5. Postman examples.
 
 ### 7.3 Follow-ups outside this repository's scope
 
@@ -351,8 +344,7 @@ Each step ships on its own.
 | US-02 TWR and XIRR; one deposit; 10%; not available | `CashFlowLedgerDomain` |
 | US-02 first-day DCA comparison; cheaper cost; never bought | `DcaPerformanceDomain`, baseline `DcaAccountDomain` |
 | US-02 partial months; monthly win rate | `DepositPeriodCalendarDomain`, `DcaPerformanceDomain` |
-| US-03 split; 1-for-4; unrecorded split; real crash kept | `PriceAdjustmentDomain`, `MarketDomain`, `BacktestService` |
-| US-03 cash dividend | `CorporateAction`, `CorporateActionRepository`, `PriceAdjustmentDomain` |
+| US-03 split; 1-for-4; recognised from the prices alone; real crash kept | `PriceAdjustmentDomain`, `MarketDomain`, `BacktestService` |
 | US-04 one run; symbol that cannot be replayed | `backtestRunner`, `BacktestPortfolioService` |
 | US-04 combined report; correlation matrix | `BacktestPortfolioResultDomain` |
 | US-04 weight tolerance; unusable portfolio; deposits by weight | `BacktestPortfolioDomain`, `BacktestPortfolioService` (one market), applications (sweep, walk-forward) |
@@ -363,9 +355,9 @@ Each step ships on its own.
 
 ## 8. Risks & Open Decisions
 
-- **The Fugle plan is unconfirmed.** Corporate actions need the developer plan or above. Without it the ingestion round fails and is logged, backtests still run, and unrecorded splits are still recognised, but dividends are not restored. Someone must check the plan before P1b.
-- **The split rule is an inference.** It can misread a stock without a price limit that halves overnight. With large split ratios the rounded ratio can be one off, leaving an error of about one normal day's move. A recorded event always wins.
+- **Dividends are not restored.** A long backtest of a high-dividend stock understates its return, buy-and-hold included. This is a product decision, not a gap.
+- **The split rule is an inference.** It can misread a stock without a price limit that halves overnight. With large split ratios the rounded ratio can be one off, leaving an error of about one normal day's move.
 - **Adjusted entry prices.** Trades before a split show adjusted prices, not what was printed that day. The spot trade journal's comparison with a backtest inherits this.
 - **Holidays are unknown.** A stretch starting on 2 January after a weekday holiday treats January as partial. Starting on the 1st avoids it.
 - **Memory.** Sleeves are replayed one by one, and only curves, daily closes and results are kept between them.
-- **Open decisions:** none. Fugle's pages do not state a date-range limit for corporate actions; one year per request is a cautious choice.
+- **Open decisions:** none.
