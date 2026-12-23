@@ -21,7 +21,7 @@ type BacktestSleeveDomain struct {
 }
 
 // CorrelationWith is Pearson's, over the returns between the dates both symbols traded.
-// It is nil with fewer than two such returns, or when either symbol's never vary.
+// It is nil with fewer than two such returns, when either symbol's never vary, or when they are beyond what a float can work out.
 func (sleeveDomain BacktestSleeveDomain) CorrelationWith(other BacktestSleeveDomain) *float64 {
 	otherCloses := make(map[time.Time]decimal.Decimal, len(other.dailyCloses))
 	for _, otherClose := range other.dailyCloses {
@@ -63,6 +63,10 @@ func (sleeveDomain BacktestSleeveDomain) CorrelationWith(other BacktestSleeveDom
 		otherVariance += otherDeviation * otherDeviation
 	}
 	correlation := max(-1, min(1, covariance/math.Sqrt(variance*otherVariance)))
+	// Returns too large or too small to square leave no number, which JSON cannot carry.
+	if math.IsNaN(correlation) {
+		return nil
+	}
 
 	return &correlation
 }

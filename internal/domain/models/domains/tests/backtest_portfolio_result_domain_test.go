@@ -225,6 +225,18 @@ func TestCorrelationOfThreeSymbolsIsAThreeByThreeMatrix(t *testing.T) {
 	}
 }
 
+func TestACorrelationTooLargeToWorkOutIsNotAvailable(t *testing.T) {
+	// The squared return no longer fits a float, so the arithmetic ends in something that is not a number.
+	soaring := []dcaBar{{at: "2025-01-02", close: 1}, {at: "2025-01-03", close: 1e200}, {at: "2025-01-06", close: 1e200}}
+
+	resultDto := replayPortfolio(t, portfolioRequest(t, []string{"0050", "2330"}, "0.5", "0.5"), cryptoMarket(), soaring, soaring)
+
+	assert.Nil(t, resultDto.CorrelationMatrix[0][1])
+	assert.Nil(t, resultDto.CorrelationMatrix[1][0])
+	_, encodeError := json.Marshal(resultDto.CorrelationMatrix)
+	assert.NoError(t, encodeError)
+}
+
 func TestCorrelationIsOfDailyClosesOnTheMarketsOwnDates(t *testing.T) {
 	request := portfolioRequest(t, []string{"0050", "2330"}, "0.5", "0.5")
 	request.SpotScript.AggregationInterval = "1h"
