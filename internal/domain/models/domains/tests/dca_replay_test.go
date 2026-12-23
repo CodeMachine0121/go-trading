@@ -359,6 +359,28 @@ func TestDcaPurchases(t *testing.T) {
 	}
 }
 
+func TestDcaScalingInRecalculatesTheAverageCost(t *testing.T) {
+	requestDto := dcaRequest(t, "2025-01-02", "2025-01-31")
+	requestDto.EntryCostPercentage = decimal.RequireFromString("0.0855")
+	requestDto.SlippagePercentage = decimal.RequireFromString("0.05")
+
+	resultDto := replayDca(t, requestDto, taiwanStockMarket(), weekdayBars(t, "2025-01-02", "2025-01-31",
+		dcaBar{at: "2025-01-02", close: 100, signal: vo.SignalBuy},
+		// The month's 10th trading day.
+		dcaBar{at: "2025-01-15", close: 100, signal: vo.SignalBuy},
+		dcaBar{at: "2025-01-16", open: 80, close: 90}))
+
+	require.Len(t, resultDto.Orders, 2)
+	first, scaledIn := resultDto.Orders[0], resultDto.Orders[1]
+	assert.Equal(t, "2025-01-16", scaledIn.Time.Format(time.DateOnly))
+	assertDecimalEqual(t, "5000", scaledIn.Amount)
+	assertDecimalEqual(t, "0", scaledIn.RemainingBudget)
+	// A unit costs its slipped price plus the fee; equal money at two prices averages to their harmonic mean.
+	firstUnitCost, secondUnitCost := 100*1.0005*1.000855, 80*1.0005*1.000855
+	assert.InDelta(t, firstUnitCost, first.AverageEntryPrice.InexactFloat64(), 1e-9)
+	assert.InDelta(t, 2/(1/firstUnitCost+1/secondUnitCost), scaledIn.AverageEntryPrice.InexactFloat64(), 1e-9)
+}
+
 func TestDcaForcedPurchaseIsDecidedOnTheDaysLastCandle(t *testing.T) {
 	requestDto := dcaRequest(t, "2025-01-30", "2025-01-31")
 	requestDto.EndTime = dcaMoment(t, "2025-01-31T06:00")

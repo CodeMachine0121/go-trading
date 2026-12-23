@@ -2,6 +2,7 @@ package domains_test
 
 import (
 	"encoding/json"
+	"math"
 	"testing"
 	"time"
 
@@ -45,6 +46,9 @@ func TestAPortfolioIsMeasuredAsOneAccount(t *testing.T) {
 	assert.InDelta(t, 0.1, *resultDto.Summary.BuyAndHoldMaximumDrawdown, 1e-12)
 	assert.InDelta(t, 0, *resultDto.Summary.ExcessReturn, 1e-12)
 	assert.NotNil(t, resultDto.Summary.SharpeRatio)
+	// 12% over three trading days, compounded to the 365-day year of a market that states none, over a drawdown of 10%.
+	require.NotNil(t, resultDto.Summary.CalmarRatio)
+	assert.InEpsilon(t, (math.Pow(1.12, 365.0/3)-1)/0.1, *resultDto.Summary.CalmarRatio, 1e-9)
 	assert.Nil(t, resultDto.Summary.WinRate, "no position has closed")
 	assert.Empty(t, resultDto.ClosedTrades)
 	assert.Nil(t, resultDto.DcaReportDto)
@@ -193,6 +197,31 @@ func TestCorrelationOfAPortfolio(t *testing.T) {
 			assert.LessOrEqual(t, *resultDto.CorrelationMatrix[0][1], 1.0)
 			assert.GreaterOrEqual(t, *resultDto.CorrelationMatrix[0][1], -1.0)
 		})
+	}
+}
+
+func TestCorrelationOfThreeSymbolsIsAThreeByThreeMatrix(t *testing.T) {
+	closing := func(closes ...float64) []dcaBar {
+		bars := make([]dcaBar, 0, len(closes))
+		for dayIndex, day := range []string{"2025-01-02", "2025-01-03", "2025-01-06", "2025-01-07"} {
+			bars = append(bars, dcaBar{at: day, close: closes[dayIndex]})
+		}
+		return bars
+	}
+
+	resultDto := replayPortfolio(t, portfolioRequest(t, []string{"0050", "2330", "2454"}, "0.5", "0.3", "0.2"), taiwanStockMarket(),
+		// Returns 10%, −10%, 10%; 10%, 0, 0; and −10%, 10%, −10%.
+		closing(100, 110, 99, 108.9), closing(100, 110, 110, 110), closing(100, 90, 99, 89.1))
+
+	expected := [][]float64{{1, 0.5, -1}, {0.5, 1, -0.5}, {-1, -0.5, 1}}
+	require.Len(t, resultDto.CorrelationMatrix, 3)
+	for row, correlations := range resultDto.CorrelationMatrix {
+		require.Len(t, correlations, 3)
+		for column, correlation := range correlations {
+			require.NotNil(t, correlation)
+			assert.InDelta(t, expected[row][column], *correlation, 1e-9, "row %d, column %d", row, column)
+		}
+		assert.Equal(t, 1.0, *correlations[row])
 	}
 }
 
