@@ -16,6 +16,18 @@ type BacktestRunRequestDto struct {
 	WalkForwardValidation *WalkForwardValidationDto `json:"walkForwardValidation,omitempty"`
 }
 
+// SpotExecution is how the spot request spends its money; a contract request, which cannot say, reads as the undeclared default.
+func (requestDto BacktestRunRequestDto) SpotExecution() BacktestExecutionDto {
+	switch {
+	case requestDto.SpotScript != nil:
+		return requestDto.SpotScript.Execution
+	case requestDto.SpotTradingStrategy != nil:
+		return requestDto.SpotTradingStrategy.Execution
+	}
+
+	return BacktestExecutionDto{}
+}
+
 // WithinStretch is a copy whose request replays only startTime to endTime, unsplit, sharing nothing the caller could see change.
 func (requestDto BacktestRunRequestDto) WithinStretch(startTime time.Time, endTime time.Time) BacktestRunRequestDto {
 	stretched := requestDto

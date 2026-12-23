@@ -6,14 +6,7 @@ import "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 type BacktestRunCompositionDomain struct{}
 
 func NewBacktestRunCompositionDomain(request dto.BacktestRunRequestDto) (BacktestRunCompositionDomain, error) {
-	execution := dto.BacktestExecutionDto{}
-	switch {
-	case request.SpotScript != nil:
-		execution = request.SpotScript.Execution
-	case request.SpotTradingStrategy != nil:
-		execution = request.SpotTradingStrategy.Execution
-	}
-	plan, planError := NewDcaPlanDomain(execution)
+	plan, planError := NewDcaPlanDomain(request.SpotExecution())
 	if planError != nil {
 		return BacktestRunCompositionDomain{}, planError
 	}

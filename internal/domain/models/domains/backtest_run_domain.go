@@ -268,6 +268,9 @@ func (backtestRunDomain BacktestRunDomain) ToDto() dto.BacktestRunDto {
 		}
 	}
 
+	// Only a request already judged is stored, so an unreadable execution can only be the default.
+	plan, _ := NewDcaPlanDomain(backtestRun.Request.SpotExecution())
+
 	return dto.BacktestRunDto{
 		ID:                    backtestRun.ID,
 		Kind:                  string(backtestRunDomain.kind),
@@ -279,6 +282,7 @@ func (backtestRunDomain BacktestRunDomain) ToDto() dto.BacktestRunDto {
 		EndTime:               backtestRun.EndTime.UTC(),
 		Leverage:              leverage,
 		TradingMode:           tradingMode,
+		ExecutionMode:         string(plan.ExecutionMode()),
 		StrategyScriptID:      backtestRun.StrategyScriptID,
 		TradingStrategyID:     backtestRun.TradingStrategyID,
 		SubjectName:           backtestRun.SubjectName,

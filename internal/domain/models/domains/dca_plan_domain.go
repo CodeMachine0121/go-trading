@@ -101,6 +101,14 @@ func (planDomain DcaPlanDomain) Accumulates() bool {
 	return planDomain.accumulates
 }
 
+func (planDomain DcaPlanDomain) ExecutionMode() vo.BacktestExecutionModeVo {
+	if planDomain.accumulates {
+		return vo.BacktestExecutionModeDcaAccumulation
+	}
+
+	return vo.BacktestExecutionModeSinglePosition
+}
+
 // Settle refuses what an accumulating replay cannot use and fills in its own default fill timing; a single position's request comes back untouched.
 func (planDomain DcaPlanDomain) Settle(requestDto dto.BacktestRequestDto) (dto.BacktestRequestDto, error) {
 	if !planDomain.accumulates {

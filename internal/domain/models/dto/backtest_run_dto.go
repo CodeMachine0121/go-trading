@@ -17,14 +17,16 @@ type BacktestRunDto struct {
 	StartTime       time.Time `json:"startTime"`
 	EndTime         time.Time `json:"endTime"`
 	// Leverage and TradingMode are nil for spot replays.
-	Leverage          *decimal.Decimal `json:"leverage"`
-	TradingMode       *string          `json:"tradingMode"`
-	StrategyScriptID  *uint            `json:"strategyScriptId"`
-	TradingStrategyID *uint            `json:"tradingStrategyId"`
-	SubjectName       string           `json:"subjectName"`
-	SubmittedAt       time.Time        `json:"submittedAt"`
-	StartedAt         *time.Time       `json:"startedAt"`
-	FinishedAt        *time.Time       `json:"finishedAt"`
+	Leverage    *decimal.Decimal `json:"leverage"`
+	TradingMode *string          `json:"tradingMode"`
+	// ExecutionMode is singlePosition or dcaAccumulation; everything but an accumulating spot replay is a single position.
+	ExecutionMode     string     `json:"executionMode"`
+	StrategyScriptID  *uint      `json:"strategyScriptId"`
+	TradingStrategyID *uint      `json:"tradingStrategyId"`
+	SubjectName       string     `json:"subjectName"`
+	SubmittedAt       time.Time  `json:"submittedAt"`
+	StartedAt         *time.Time `json:"startedAt"`
+	FinishedAt        *time.Time `json:"finishedAt"`
 	// ParameterSweep is nil for a single replay.
 	// It is left out of a single replay's answer, which stays exactly as it was before sweeps.
 	ParameterSweep *ParameterSweepDescriptionDto `json:"parameterSweep,omitempty"`
