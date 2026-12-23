@@ -114,7 +114,7 @@ A `nextOpen` signal on a period's last candle fills in the next period, after it
 ### 4.4 Returns
 
 - Candle return = `equity ÷ (previous equity + deposit) − 1`; unit value multiplies by `1 + return`; if the denominator is 0 it stays unchanged. TWR = last unit value − 1.
-- XIRR solves `Σ deposit × (1+r)^((T−t)/365) = final equity`. The left side only rises with `r`, so bisection finds the single root. Return nil when every deposit is on day `T`, when no root exists above −1, or when the result is not finite.
+- XIRR solves `Σ deposit × (1+r)^((T−t)/365) = final equity`. Candles without a deposit are not cash flows. The left side only rises with `r`, so bisection finds the single root. Return nil when every deposit is on day `T`, when no root exists above −1, or when the result is not finite.
 - `summary.totalReturnRate`, `maximumDrawdown`, `sharpeRatio`, `sortinoRatio` and `calmarRatio` come from the unit-value curve. `summary.finalEquity` and `equityCurve` are money.
 - Buy-and-hold runs with a capital of 1, so `excessReturn = twr − buyAndHoldTotalReturnRate`.
 
@@ -127,6 +127,7 @@ A `nextOpen` signal on a period's last candle fills in the next period, after it
   - Take `q` = the larger ÷ the smaller, and `n` = `q` rounded to a whole number.
   - Treat it as a 1-for-`n` split (or a reverse split) when `n ≥ 2`, `q ÷ n` is within 0.90–1.10, and the two days are at most 15 calendar days apart.
 - Dividends are not adjusted (`BRIEF.md` A28); an ex-dividend fall stays in every figure.
+- Only replayed candles are compared. The read also returns the candle opening exactly at the cut-off; `ReplayedCandles` drops it first, so a split outside the stretch changes nothing.
 - `BacktestService` applies this between `FindInRange` and `SelectInputCandles`, in both `RunBacktest` and `RunTradingStrategyBacktest`.
 
 ### 4.6 Portfolio
@@ -137,7 +138,7 @@ A `nextOpen` signal on a period's last candle fills in the next period, after it
 - Deposits are summed by time into a combined ledger, which gives the combined TWR and XIRR. Buy-and-hold is the weighted sum of the sleeves' curves.
 - `BacktestSleeveDomain` replays `BacktestBuyAndHoldDomain` over its own candles to get that curve, so `BacktestSimulationDomain` stays untouched.
 - Other summary figures: money and counts are summed; win rate and trade statistics are recomputed from all closed trades; drawdown and risk ratios come from the combined curve.
-- Correlation is Pearson over daily returns of adjusted closes, on dates both symbols have. Null with fewer than 2 shared returns or no variation. The diagonal is 1.
+- Correlation is Pearson over daily returns of adjusted closes, on dates both symbols have. Null with fewer than 2 shared returns, no variation, or returns too extreme to compute. The diagonal is 1.
 - The run keeps its existing `kind` and one time allowance. Progress reuses `sweepProgressSink`.
 
 ---
@@ -150,6 +151,7 @@ A `nextOpen` signal on a period's last candle fills in the next period, after it
 | :--- | :--- | :--- |
 | `POST /backtests` | Submit a script backtest → `202` with a run | New optional fields |
 | `POST /trading-strategies/:id/backtests` | Submit a trading strategy backtest → `202` with a run | Same new fields |
+| `GET /backtest-runs?status=…&limit=…` | List runs, newest first | Each row gains `executionMode` (§5.5) |
 | `GET /backtest-runs/:id?wait=…` | Read status; the report is under `result` | New `result` fields |
 | `POST /contract-backtests`, `POST /trading-strategies/:id/contract-backtests` | — | New fields are refused with `400` |
 
@@ -262,6 +264,35 @@ Existing fields to read:
 - The candle containing `endTime` is not replayed, as today. To include 31 December in daily candles, end at `2026-01-01T00:00:00Z`.
 - With `nextOpen`, a forced purchase decided on the 2nd-to-last trading day has the **last** trading day's opening as its `time`.
 
+### 5.5 Run rows
+
+Every run object — a row of `GET /backtest-runs`, the `202` of a submit, a cancel, and the top level of `GET /backtest-runs/:id` — gains one field, right after `tradingMode`:
+
+| Field | Type | Meaning |
+| :--- | :--- | :--- |
+| `executionMode` | string, never null | `dcaAccumulation` for an accumulating spot run; `singlePosition` for every other run, contract runs and runs stored before this release included |
+
+```json
+{
+  "runs": [
+    {
+      "id": 31, "kind": "spotScript", "status": "succeeded", "progressPercent": 100,
+      "symbol": "0050,2330", "interval": "1d",
+      "startTime": "2025-01-01T00:00:00Z", "endTime": "2026-01-01T00:00:00Z",
+      "leverage": null, "tradingMode": null, "executionMode": "dcaAccumulation",
+      "strategyScriptId": 12, "tradingStrategyId": null, "subjectName": "Buy the dip",
+      "submittedAt": "2026-01-02T00:00:00Z", "startedAt": "2026-01-02T00:00:01Z", "finishedAt": "2026-01-02T00:00:09Z",
+      "totalReturnRate": 0.12, "maximumDrawdown": 0.1, "tradeCount": 24, "failureReason": ""
+    }
+  ],
+  "totalCount": 1
+}
+```
+
+- Rows of single-position runs keep every field they had, in the same order; `executionMode` is the only addition. A golden test pins the whole row. The report under `result` is unchanged.
+- The value is normalised, however the request spelled it. It is read from the stored request, so there is no new column and no migration.
+- A portfolio needs no flag of its own: its `symbol` is the symbols joined with commas. A portfolio of one symbol looks like a plain run.
+
 ---
 
 ## 6. Component Relationships
@@ -349,6 +380,7 @@ Each step ships on its own.
 | US-04 combined report; correlation matrix | `BacktestPortfolioResultDomain` |
 | US-04 weight tolerance; unusable portfolio; deposits by weight | `BacktestPortfolioDomain`, `BacktestPortfolioService` (one market), applications (sweep, walk-forward) |
 | US-05 unchanged reports | Untouched single-position domains; nil embedded report blocks; golden test |
+| US-05 the run list's execution mode | `DcaPlanDomain.ExecutionMode`, `BacktestRunDomain.ToDto`; golden row test |
 | US-05 DCA settings without the mode; contract backtests | `BacktestDomain`; contract request DTO validation |
 
 ---

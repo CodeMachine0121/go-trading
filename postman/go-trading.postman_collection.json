@@ -14468,7 +14468,7 @@
                 }
               ]
             },
-            "description": "`limit` 超過兩百一律當兩百；不給是二十。"
+            "description": "`limit` 超過兩百一律當兩百；不給是二十。\n\n每一筆都帶 `executionMode`：定期定額累積是 `dcaAccumulation`，其餘（含合約）一律 `singlePosition`，不必打開成績單就認得出來。投資組合的 `symbol` 是用逗號接起來的所有標的，例如 `0050,2330`。"
           },
           "event": [
             {
@@ -14484,6 +14484,11 @@
                   "});",
                   "pm.test(\"列表不帶成績單\", function () {",
                   "    pm.response.json().runs.forEach(function (run) { pm.expect(run).to.not.have.property(\"result\"); });",
+                  "});",
+                  "pm.test(\"每一筆都說怎麼用錢，前面送出的定期定額認得出來\", function () {",
+                  "    var modes = pm.response.json().runs.map(function (run) { return run.executionMode; });",
+                  "    modes.forEach(function (mode) { pm.expect([\"singlePosition\", \"dcaAccumulation\"]).to.include(mode); });",
+                  "    pm.expect(modes).to.include(\"dcaAccumulation\");",
                   "});",
                   "pm.test(\"新到舊\", function () {",
                   "    var ids = pm.response.json().runs.map(function (run) { return run.id; });",

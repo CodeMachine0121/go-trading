@@ -69,3 +69,10 @@
 | C63 | US-04 | Portfolio over its time allowance, or cancelled | fails with the allowance reason; no report | done |
 | C64 | US-04 | A trading strategy portfolio | same as a script portfolio | done |
 | C65 | — | A run stored before this release | still decodes, with nothing new set | done |
+| C66 | US-02 | Years without a deposit before the first one | xirr null or the true rate; the empty candles change nothing | done |
+| C67 | US-03 | The split falls on the candle the stretch stops before (script, trading strategy, portfolio of either) | prices stay at 188; nothing is adjusted | done |
+| C68 | US-05 | Contract submit with a portfolio and no `symbol`, both routes | 400, field `portfolio.symbols`, says only spot backtests support it | done |
+| C69 | US-04 | A shorter symbol after a longer one | its progress is still written along the way | done |
+| C70 | US-04 | Returns too large to compute a correlation from | null | done |
+| C71 | US-01 | Scaling in at another price, costs included | average cost is recalculated on that order | done |
+| C72 | US-05 | Run list rows | whole row pinned; `executionMode` is the only addition; DCA (portfolio and trading strategy included) reads `dcaAccumulation`, the rest `singlePosition` | done |

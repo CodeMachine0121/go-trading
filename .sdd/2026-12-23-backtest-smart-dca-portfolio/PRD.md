@@ -291,6 +291,13 @@ Scenario: [Spec] No execution mode, or single position
   When both run
   Then both reports equal the report made before this feature, with no item added or removed
 
+Scenario: The run list says how each run spends its money
+  Given a DCA accumulation run, a DCA accumulation portfolio run, a run that named no execution mode and a contract run
+  When I list my backtest runs
+  Then the first two are marked DCA accumulation and the others single position
+  And the portfolio run shows all its symbols
+  And every row still carries everything it did before, with the execution mode as the only addition
+
 Scenario: DCA settings without DCA accumulation
   When I submit a single-position backtest that also has a recurring deposit
   Then it is refused on the spot, saying recurring deposits need DCA accumulation
@@ -298,6 +305,7 @@ Scenario: DCA settings without DCA accumulation
 Scenario: Contract backtests
   When I submit a contract backtest with DCA accumulation or a portfolio
   Then it is refused on the spot, saying only spot backtests support it
+  And a portfolio is refused that way even when no single symbol is named
 ```
 
 ---
