@@ -179,7 +179,9 @@ func (backtestRunner *backtestRunner) ReplayAdvanced(completedBarCount int, tota
 		return
 	}
 	backtestRunner.backtestRun = backtestRunner.backtestRun.Advanced(completedBarCount, totalBarCount)
-	if completedBarCount-backtestRunner.writtenBarCount < backtestRunner.backtestRunService.progressWriteEveryBars &&
+	// Parts of different lengths each count the whole in their own bars, so a shorter one may start below what the last one wrote.
+	barsSinceWrite := completedBarCount - backtestRunner.writtenBarCount
+	if barsSinceWrite >= 0 && barsSinceWrite < backtestRunner.backtestRunService.progressWriteEveryBars &&
 		completedBarCount != totalBarCount {
 		return
 	}

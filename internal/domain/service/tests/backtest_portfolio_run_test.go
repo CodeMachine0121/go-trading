@@ -24,6 +24,16 @@ func endedPortfolioRun(
 	t *testing.T, request dto.BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
 ) (entities.BacktestRun, *entities.BacktestRunResult) {
 	t.Helper()
+	writes, stored := portfolioRunWrites(t, request, closes, timeAllowance, replay)
+
+	return writes[len(writes)-1], stored
+}
+
+// portfolioRunWrites is endedPortfolioRun with every write along the way, the ending last; progress is written every 100 bars.
+func portfolioRunWrites(
+	t *testing.T, request dto.BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
+) ([]entities.BacktestRun, *entities.BacktestRunResult) {
+	t.Helper()
 	controller := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestRunServiceNow).AnyTimes()
@@ -36,12 +46,12 @@ func endedPortfolioRun(
 	runRepository := mocks.NewMockIBacktestRunRepository(controller)
 	runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(queued, true, nil)
 	runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
-	writesMutex, ending := sync.Mutex{}, entities.BacktestRun{}
+	writesMutex, writes := sync.Mutex{}, make([]entities.BacktestRun, 0)
 	runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, write entities.BacktestRun) (bool, error) {
 			writesMutex.Lock()
 			defer writesMutex.Unlock()
-			ending = write
+			writes = append(writes, write)
 			return true, nil
 		}).AnyTimes()
 	var stored *entities.BacktestRunResult
@@ -63,7 +73,9 @@ func endedPortfolioRun(
 	writesMutex.Lock()
 	defer writesMutex.Unlock()
 
-	return ending, stored
+	require.NotEmpty(t, writes)
+
+	return writes, stored
 }
 
 func TestAPortfolioIsOneRun(t *testing.T) {
@@ -77,6 +89,32 @@ func TestAPortfolioIsOneRun(t *testing.T) {
 	assert.Equal(t, claimedBacktestRunID, stored.BacktestRunID)
 	require.NotNil(t, stored.SpotResult)
 	assert.Len(t, stored.SpotResult.SymbolResults, 3)
+}
+
+func TestAShorterSymbolStillWritesItsProgress(t *testing.T) {
+	barCounts := map[float64]int{100: 1000, 200: 400}
+	reportingEveryBar := func(
+		executionContext context.Context, kCandles []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+	) ([]map[string]vo.IndicatorValueVo, error) {
+		barCount := barCounts[kCandles[0].Close]
+		for completed := 1; completed <= barCount; completed++ {
+			progress.ReplayAdvanced(completed, barCount)
+		}
+
+		return buyingAndHolding(executionContext, kCandles, nil)
+	}
+
+	writes, _ := portfolioRunWrites(t, scriptPortfolioRun("0050", "2330"),
+		map[string][]int64{"0050": {100, 100}, "2330": {200, 200}}, time.Minute, reportingEveryBar)
+
+	percents := make([]int, 0)
+	for _, write := range writes[:len(writes)-1] {
+		// The second symbol counts out of 800, the first out of 2000.
+		if write.TotalBarCount == 800 {
+			percents = append(percents, write.CompletedBarCount*100/write.TotalBarCount)
+		}
+	}
+	assert.Equal(t, []int{50, 62, 75, 87, 100}, percents)
 }
 
 func TestAPortfolioThatCannotFinishLeavesItsReasonAndNoReport(t *testing.T) {
