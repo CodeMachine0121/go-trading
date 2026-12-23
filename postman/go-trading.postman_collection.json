@@ -14066,6 +14066,389 @@
           ]
         },
         {
+          "name": "重演：定期定額，跌下來就分批買",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtests"
+              ]
+            },
+            "description": "**定期定額累積**（`executionMode: dcaAccumulation`）：帳戶從零開始，每期第一個交易日存一筆錢進來，之後每個買入信號花掉一份。**只買不賣**，所以不收 `initialCapital`、`positionSizingMode`、止損與止盈。\n\n`recurringDeposit.interval` 是 `monthly` 或 `weekly`；`forceDeployDaysBeforeEnd` 大於零時，期末前那幾個交易日會把沒花完的錢一次買進。`orderSizing.mode` 是 `fixedAmount`（要給 `value`）或 `halfRemainingBudget`。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategyScriptId\": {{strategyScriptIdForBacktest1}},\n  \"symbol\": \"{{symbol}}\",\n  \"aggregationInterval\": \"5m\",\n  \"startTime\": \"{{backtestStart}}\",\n  \"endTime\": \"{{backtestEnd}}\",\n  \"fillTiming\": \"close\",\n  \"executionMode\": \"dcaAccumulation\",\n  \"recurringDeposit\": {\"amount\": \"12000\", \"interval\": \"monthly\", \"depositDay\": \"firstTradingDay\", \"forceDeployDaysBeforeEnd\": 0},\n  \"orderSizing\": {\"mode\": \"fixedAmount\", \"value\": \"6000\"}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 202，先回一筆回測輪次\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    pm.expect([\"queued\", \"running\"]).to.include(pm.response.json().status);",
+                  "    pm.expect(pm.response.json()).to.not.have.property(\"result\");",
+                  "});",
+                  "pm.collectionVariables.set(\"backtestRunId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "重演：定期定額，跌下來就分批買（看成績單）",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/backtest-runs/{{backtestRunId}}?waitSeconds=60",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtest-runs",
+                "{{backtestRunId}}"
+              ],
+              "query": [
+                {
+                  "key": "waitSeconds",
+                  "value": "60"
+                }
+              ]
+            },
+            "description": "等到這筆輪次結束（最多 60 秒）再讀它的成績單。`twr` 是時間加權報酬率（不把存進來的錢算成賺的），`xirr` 是資金加權的年化報酬率，`dcaBaselineComparison` 拿「每期一開始就全部買進」來比平均成本。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"輪次完成\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"succeeded\");",
+                  "});",
+                  "pm.test(\"存進一筆 12,000，分兩次買完\", function () {",
+                  "    const result = pm.response.json().result;",
+                  "    pm.expect(result.totalDepositedCapital).to.eql(\"12000\");",
+                  "    pm.expect(result.deposits).to.have.lengthOf(1);",
+                  "    // 第二根收盤 120、第三根收盤 130 各花 6,000；之後的信號沒有預算了。",
+                  "    pm.expect(result.orders.map(function (order) { return order.price; })).to.eql([\"120\", \"130\"]);",
+                  "    pm.expect(result.orders.map(function (order) { return order.reason; })).to.eql([\"signal\", \"signal\"]);",
+                  "    pm.expect(result.orders[1].currentMonthRemainingBudget).to.eql(\"0\");",
+                  "});",
+                  "pm.test(\"對照線在入金那一根就買，平均成本 110\", function () {",
+                  "    pm.expect(pm.response.json().result.dcaBaselineComparison.baselineAvgEntryPrice).to.eql(\"110\");",
+                  "});",
+                  "pm.test(\"報酬率不把存進來的錢算成賺的\", function () {",
+                  "    const result = pm.response.json().result;",
+                  "    pm.expect(result.twr).to.be.within(0.2, 0.21);",
+                  "    pm.expect(result.summary.totalReturnRate).to.eql(result.twr);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "拒絕：定期定額沒說每期存多少",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtests"
+              ]
+            },
+            "description": "只說要定期定額、沒給 `recurringDeposit`，就不知道錢從哪裡來。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategyScriptId\": {{strategyScriptIdForBacktest1}},\n  \"symbol\": \"{{symbol}}\",\n  \"aggregationInterval\": \"5m\",\n  \"startTime\": \"{{backtestStart}}\",\n  \"endTime\": \"{{backtestEnd}}\",\n  \"executionMode\": \"dcaAccumulation\",\n  \"orderSizing\": {\"mode\": \"fixedAmount\", \"value\": \"6000\"}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"說出為什麼\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"入金\");",
+                  "});",
+                  "pm.test(\"指名是哪一格要改\", function () {",
+                  "    pm.expect(pm.response.json().field).to.eql(\"recurringDeposit\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "重演：投資組合",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtests"
+              ]
+            },
+            "description": "**投資組合**：`portfolio.symbols` 一到十個**同一個市場**的標的，`portfolio.weights` 照同樣順序給比例，加起來要是 1（容許誤差 0.001）。每個標的各拿固定一份錢，互不借用，也不再平衡。整包是**一筆**回測輪次，`symbol` 是所有標的用逗號接起來。\n\n單一倉位與定期定額都能用；參數掃描、滾動驗證與 `validationStartTime` 不行。這裡只放一個標的，好讓數字對得回「一路抱著」那一發。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategyScriptId\": {{strategyScriptIdForBacktest1}},\n  \"aggregationInterval\": \"5m\",\n  \"startTime\": \"{{backtestStart}}\",\n  \"endTime\": \"{{backtestEnd}}\",\n  \"initialCapital\": \"12000\",\n  \"positionSizingMode\": \"allIn\",\n  \"portfolio\": {\"symbols\": [\"{{symbol}}\"], \"weights\": [\"1\"]}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 202，先回一筆回測輪次\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    pm.expect([\"queued\", \"running\"]).to.include(pm.response.json().status);",
+                  "    pm.expect(pm.response.json()).to.not.have.property(\"result\");",
+                  "});",
+                  "pm.collectionVariables.set(\"backtestRunId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "重演：投資組合（看成績單）",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/backtest-runs/{{backtestRunId}}?waitSeconds=60",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtest-runs",
+                "{{backtestRunId}}"
+              ],
+              "query": [
+                {
+                  "key": "waitSeconds",
+                  "value": "60"
+                }
+              ]
+            },
+            "description": "等到這筆輪次結束（最多 60 秒）再讀它的成績單：整體一張，`symbolResults` 每個標的各一份，`correlationMatrix` 是日報酬的相關係數。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"輪次完成\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"succeeded\");",
+                  "});",
+                  "pm.test(\"合起來的成績單，與單獨重演那個標的一樣\", function () {",
+                  "    pm.expect(pm.response.json().result.summary.finalEquity).to.eql(\"15000\");",
+                  "    pm.expect(pm.response.json().result.summary.totalReturnRate).to.eql(0.25);",
+                  "    pm.expect(pm.response.json().result.totalTradeCount).to.eql(1);",
+                  "});",
+                  "pm.test(\"每個標的各有一份，相關係數對自己是 1\", function () {",
+                  "    pm.expect(pm.response.json().result.symbolResults).to.have.lengthOf(1);",
+                  "    pm.expect(pm.response.json().result.correlationMatrix).to.eql([[1]]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "重演：投資組合裡有一個標的沒有 K 線",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtests"
+              ]
+            },
+            "description": "送出時看不出來，所以會先回一筆輪次；算到那個標的才知道。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategyScriptId\": {{strategyScriptIdForBacktest1}},\n  \"aggregationInterval\": \"5m\",\n  \"startTime\": \"{{backtestStart}}\",\n  \"endTime\": \"{{backtestEnd}}\",\n  \"initialCapital\": \"12000\",\n  \"positionSizingMode\": \"allIn\",\n  \"portfolio\": {\"symbols\": [\"{{symbol}}\", \"NOCANDLESUSDT\"], \"weights\": [\"0.5\", \"0.5\"]}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 202，先回一筆回測輪次\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    pm.expect([\"queued\", \"running\"]).to.include(pm.response.json().status);",
+                  "    pm.expect(pm.response.json()).to.not.have.property(\"result\");",
+                  "});",
+                  "pm.collectionVariables.set(\"backtestRunId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "重演：投資組合裡有一個標的沒有 K 線（看輪次）",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/backtest-runs/{{backtestRunId}}?waitSeconds=60",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtest-runs",
+                "{{backtestRunId}}"
+              ],
+              "query": [
+                {
+                  "key": "waitSeconds",
+                  "value": "60"
+                }
+              ]
+            },
+            "description": "少一個標的就是另一個投資組合，所以整筆失敗，並說出是哪一個。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"整筆失敗，而且說得出是哪一個標的\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"failed\");",
+                  "    pm.expect(pm.response.json().failureReason).to.include(\"NOCANDLESUSDT\");",
+                  "    pm.expect(pm.response.json().result).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "拒絕：投資組合的權重加起來不是 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "backtests"
+              ]
+            },
+            "description": "權重加起來是 0.9。不自動放大成 1，因為那會悄悄改掉使用者說的比例。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategyScriptId\": {{strategyScriptIdForBacktest1}},\n  \"aggregationInterval\": \"5m\",\n  \"startTime\": \"{{backtestStart}}\",\n  \"endTime\": \"{{backtestEnd}}\",\n  \"initialCapital\": \"12000\",\n  \"positionSizingMode\": \"allIn\",\n  \"portfolio\": {\"symbols\": [\"{{symbol}}\", \"ETHUSDT\"], \"weights\": [\"0.5\", \"0.4\"]}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"說出為什麼\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"0.9\");",
+                  "});",
+                  "pm.test(\"指名是哪一格要改\", function () {",
+                  "    pm.expect(pm.response.json().field).to.eql(\"portfolio.weights\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "回測輪次：列出自己的，新到舊",
           "request": {
             "method": "GET",
@@ -15818,6 +16201,51 @@
                 "exec": [
                   "pm.test(\"回 400\", () => pm.response.to.have.status(400));",
                   "pm.test(\"指向滑點\", () => pm.expect(pm.response.json().field).to.eql(\"slippage\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "拒絕：合約不能定期定額",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"strategyScriptId\": {{contractBacktestStrategyScriptId}},\n  \"symbol\": \"{{contractWatchlistSymbol}}\",\n  \"aggregationInterval\": \"1h\",\n  \"startTime\": \"{{contractBacktestStartTime}}\",\n  \"endTime\": \"{{contractBacktestEndTime}}\",\n  \"initialCapital\": \"10000\",\n  \"executionMode\": \"dcaAccumulation\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/contract-backtests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contract-backtests"
+              ]
+            },
+            "description": "定期定額累積與投資組合只有現貨回測支援。合約這邊看到這幾格就拒絕，不默默照單一倉位跑完。"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"回應 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"說出為什麼\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"只有現貨回測支援\");",
+                  "});",
+                  "pm.test(\"指名是哪一格要改\", function () {",
+                  "    pm.expect(pm.response.json().field).to.eql(\"executionMode\");",
+                  "});"
                 ]
               }
             }

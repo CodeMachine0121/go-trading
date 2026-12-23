@@ -287,13 +287,13 @@ curl localhost:8080/health
 | `DELETE` | `/contract-watchlist/{symbol}` | 停止追蹤那個合約。**只停止追蹤**，已抓回的一根都不刪，現貨那邊完全不受影響 |
 | `POST` | `/indicator-calculations` | 用自訂算式計算指標；可指定彙總刻度、要看幾格、算到哪個時間為止，以及這一次的參數值 |
 | `POST` | `/contract-indicator-calculations` | 對一個**合約**標的計算指標，body 與 `/indicator-calculations` 相同。算式收下一串 `indicator.ContractKCandle`（合約行情格）：現貨 K 線的每一項同名同義，另帶成交筆數、標記價格／指數價格／溢價指數各一組開高低收、**收盤時現行的資金費率**與**這一格內有沒有結算**、收盤前最近且夠新的**持倉統計**八項；沒有值一律為零。指名一支吃另一種行情的策略腳本回 `400` |
-| `POST` | `/backtests` | 在現貨帳戶上重演一支策略腳本（指名或自帶算式）。**驗證通過即回 `202` 與一筆回測輪次（`BacktestRunDto`），不等算完**；要求本身有錯當場 `400`／`404`、不留輪次；每人同時上限滿了回 `429`（`ownerActiveLimit`） |
-| `POST` | `/trading-strategies/{id}/backtests` | 在現貨帳戶上重演一份交易策略；同樣回 `202` 與一筆輪次 |
+| `POST` | `/backtests` | 在現貨帳戶上重演一支策略腳本（指名或自帶算式）。**驗證通過即回 `202` 與一筆回測輪次（`BacktestRunDto`），不等算完**；要求本身有錯當場 `400`／`404`、不留輪次；每人同時上限滿了回 `429`（`ownerActiveLimit`）。`executionMode: dcaAccumulation` 改成**定期定額累積**（另收 `recurringDeposit`、`orderSizing`、`allowScaleIn`，不收初始資金與止損止盈）；`portfolio`（`symbols`、`weights`）一次重演最多十個同市場標的，算一筆輪次。兩者都不能與參數掃描、滾動驗證、`validationStartTime` 併用。**台股的股票分割會先還原再重演**（不還原除權息） |
+| `POST` | `/trading-strategies/{id}/backtests` | 在現貨帳戶上重演一份交易策略；同樣回 `202` 與一筆輪次，也收 `/backtests` 的定期定額累積與投資組合那幾格 |
 | `GET` | `/backtest-runs?status=&strategyScriptId=&tradingStrategyId=&limit=` | 列出自己的回測輪次，新到舊，回 `{"runs":[...],"totalCount":n}`；`limit` 預設 20、最多 200，讀不懂用預設。列表只帶摘要（報酬率、最大回撤、交易筆數），不帶成績單 |
 | `GET` | `/backtest-runs/{id}?waitSeconds=` | 看一筆輪次；完成的帶 `result`（與當場回測的成績單一字不差），其餘為 `null`。`waitSeconds`（0–60）讓伺服器每秒重讀一次、直到結束或等滿；伺服器關機時正在等的請求會立刻拿到當下的狀態。別人的或不存在的回 `404` |
 | `POST` | `/backtest-runs/{id}/cancel` | 取消排隊中或進行中的輪次（在這台分身上跑的立刻停下，在別台跑的最晚 `BACKTEST_RUN_STATUS_CHECK_INTERVAL_SECONDS` 秒內停下；都不寫成績單）；已結束回 `409`，別人的回 `404` |
 | `POST` | `/contract-backtests` | 在**逐倉合約帳戶**上重演一支**合約**策略腳本（指名或自帶算式）。body 與 `/backtests` 相同，另收 `leverage`（留白即一倍）、`tradingMode`（`longShort`／`longOnly`／`shortOnly`，留白即多空反手）、`slippagePercentage`（留白即不計）。強平看**標記價格**、維持保證金查**分級**（沒有分級退回交易規格最小那一級）、**資金費率一律計入**、數量照交易規格取整。送 `maintenanceMarginRate` 或指名一支 K 線種類的策略腳本回 `400`。回 `202` 與一筆輪次 |
-| `POST` | `/trading-strategies/{id}/contract-backtests` | 在合約帳戶上重演一份**合約交易策略**；交易模式由那份交易策略自己說，重演時送 `tradingMode` 回 `400`。回 `202` 與一筆輪次 |
+| `POST` | `/trading-strategies/{id}/contract-backtests` | 在合約帳戶上重演一份**合約交易策略**；交易模式由那份交易策略自己說，重演時送 `tradingMode` 回 `400`。兩條合約回測都不收定期定額累積與投資組合，送了回 `400`。回 `202` 與一筆輪次 |
 | `GET` | `/k-candles/live?symbol=` | 持續送出該交易標的的即時更新（Server-Sent Events）；每則一個事件 |
 | `GET` | `/contract-k-candles/live?symbol=` | 持續送出**合約**標的的即時更新，形狀與上一條相同；只跟**合約追蹤名單上**的（不認得 `404`、不在名單上 `409`），**走完的那一根不由跟盤存入** |
 | `POST` | `/chat` | 問行情助手一句話；不指名對話即開一段新的。**回 202，不回答案**——收下問題、回覆對話識別碼與這次回答的識別碼，答案在連線之外寫完 |
@@ -962,7 +962,7 @@ newman run postman/go-trading.postman_collection.json \
        -e postman/go-trading.postman_environment.json
 ```
 
-二十五個資料夾、486 個請求、869 條斷言，含成功路徑與每一種被拒絕的情形。回測送出後先回一筆輪次，緊接著的「看成績單」請求以 `waitSeconds=60` 等它結束再驗成績單，所以整包照順序跑也不會碰到每人同時上限。
+二十五個資料夾、514 個請求、925 條斷言，含成功路徑與每一種被拒絕的情形。回測送出後先回一筆輪次，緊接著的「看成績單」請求以 `waitSeconds=60` 等它結束再驗成績單，所以整包照順序跑也不會碰到每人同時上限。
 其中**永續合約 K 線**一個資料夾就佔 24 個請求 40 條斷言，可以單獨跑：
 
 ```bash
