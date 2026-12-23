@@ -69,6 +69,10 @@ func (ledgerDomain *CashFlowLedgerDomain) MoneyWeightedReturn() *float64 {
 	amounts := make([]float64, 0, len(points))
 	lastDayDeposits := 0.0
 	for pointIndex, point := range points {
+		// A candle without a deposit is no cash flow; zero grown past what a float holds would be no number at all.
+		if !ledgerDomain.deposits[pointIndex].IsPositive() {
+			continue
+		}
 		amount, _ := ledgerDomain.deposits[pointIndex].Float64()
 		years := lastDay.Sub(point.OpenTime.UTC().Truncate(oneCalendarDay)).Hours() / 24 / daysPerMoneyWeightedYear
 		if years == 0 {
@@ -92,7 +96,8 @@ func (ledgerDomain *CashFlowLedgerDomain) MoneyWeightedReturn() *float64 {
 		return finalEquity - grown
 	}
 	// Without an earlier deposit nothing can grow, so this also ends a gain made within the last day.
-	if shortfallAt(maximumGrowthLogarithm) > 0 {
+	// Asked as "not covered" rather than "short", so a sum that is no number is refused too.
+	if isCovered := shortfallAt(maximumGrowthLogarithm) <= 0; !isCovered {
 		return nil
 	}
 	upper := maximumGrowthLogarithm

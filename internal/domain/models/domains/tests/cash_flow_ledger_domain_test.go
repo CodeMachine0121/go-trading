@@ -93,6 +93,15 @@ func TestMoneyWeightedReturn(t *testing.T) {
 			{"2025-01-01", "10000", "10000"}, {"2026-01-01", "10000", "9000"}}, nil},
 		{"tenfold in one day is too large a yearly rate", []cashFlow{
 			{"2025-01-01", "10000", "10000"}, {"2025-01-02", "0", "100000"}}, nil},
+		{"years without a deposit before the only one, on the last day", []cashFlow{
+			{"2024-01-01", "0", "0"}, {"2026-01-01", "10000", "12000"}}, nil},
+		{"years without a deposit before too large a yearly rate", []cashFlow{
+			{"2024-01-01", "0", "0"}, {"2025-12-31", "10000", "10000"}, {"2026-01-01", "0", "100000"}}, nil},
+		{"years without a deposit do not change the rate", []cashFlow{
+			{"2020-01-01", "0", "0"}, {"2025-01-01", "10000", "10000"}, {"2025-07-01", "0", "10500"},
+			{"2026-01-01", "0", "11000"}}, new(0.10)},
+		{"a tenth a year over three years", []cashFlow{
+			{"2023-01-02", "10000", "10000"}, {"2024-01-02", "0", "11000"}, {"2026-01-01", "0", "13310"}}, new(0.10)},
 	}
 
 	for _, testCase := range testCases {
