@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
@@ -518,42 +519,48 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 	})
 
 	t.Run("time running out mid replay fails the run", func(t *testing.T) {
-		underTest := newSymbolScreeningUnderTest(t, 100*time.Millisecond)
-		run := aQueuedRun()
-		run.CandidateCount = 1
-		underTest.claimsTheRun(run, "LINKUSDT")
-		underTest.runWritesSucceed()
-		underTest.isTrading("LINKUSDT", 0.01)
-		underTest.contractScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain, _ []vo.ContractKCandleVo,
-				_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
-				<-executionContext.Done()
-				return nil, executionContext.Err()
-			}).AnyTimes()
+		// Fake time moves only once the run is waiting, so real work can never spend the allowance first.
+		synctest.Test(t, func(t *testing.T) {
+			underTest := newSymbolScreeningUnderTest(t, 100*time.Millisecond)
+			run := aQueuedRun()
+			run.CandidateCount = 1
+			underTest.claimsTheRun(run, "LINKUSDT")
+			underTest.runWritesSucceed()
+			underTest.isTrading("LINKUSDT", 0.01)
+			underTest.contractScriptProxy.EXPECT().
+				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+				DoAndReturn(func(executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain, _ []vo.ContractKCandleVo,
+					_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+					<-executionContext.Done()
+					return nil, executionContext.Err()
+				}).AnyTimes()
 
-		underTest.startsScreening(t)
+			underTest.startsScreening(t)
 
-		assert.Equal(t, "超過時間上限", underTest.endingOf(t).FailureReason)
+			assert.Equal(t, "超過時間上限", underTest.endingOf(t).FailureReason)
+		})
 	})
 
 	t.Run("time running out while comparing with the baseline fails the run", func(t *testing.T) {
-		underTest := newSymbolScreeningUnderTest(t, 300*time.Millisecond)
-		run := aQueuedRun("BTCUSDT")
-		run.CandidateCount = 1
-		underTest.claimsTheRun(run, "LINKUSDT")
-		underTest.runWritesSucceed()
-		underTest.isTrading("LINKUSDT", 0.01)
-		underTest.scriptTradesEveryTenBars()
-		underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
-			DoAndReturn(func(executionContext context.Context, _ string) (vo.ContractSymbolListingVo, error) {
-				<-executionContext.Done()
-				return vo.ContractSymbolListingVo{}, executionContext.Err()
-			})
+		// Fake time moves only once the run is waiting, so real work can never spend the allowance first.
+		synctest.Test(t, func(t *testing.T) {
+			underTest := newSymbolScreeningUnderTest(t, 300*time.Millisecond)
+			run := aQueuedRun("BTCUSDT")
+			run.CandidateCount = 1
+			underTest.claimsTheRun(run, "LINKUSDT")
+			underTest.runWritesSucceed()
+			underTest.isTrading("LINKUSDT", 0.01)
+			underTest.scriptTradesEveryTenBars()
+			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
+				DoAndReturn(func(executionContext context.Context, _ string) (vo.ContractSymbolListingVo, error) {
+					<-executionContext.Done()
+					return vo.ContractSymbolListingVo{}, executionContext.Err()
+				})
 
-		underTest.startsScreening(t)
+			underTest.startsScreening(t)
 
-		assert.Equal(t, "超過時間上限", underTest.endingOf(t).FailureReason)
+			assert.Equal(t, "超過時間上限", underTest.endingOf(t).FailureReason)
+		})
 	})
 
 	t.Run("a rejected candidate is left out of the comparison", func(t *testing.T) {
