@@ -41,6 +41,8 @@ const (
 	BacktestOrderSizingField              = "orderSizing"
 	BacktestOrderSizingModeField          = "orderSizing.mode"
 	BacktestOrderSizingValueField         = "orderSizing.value"
+	BacktestPortfolioSymbolsField         = "portfolio.symbols"
+	BacktestPortfolioWeightsField         = "portfolio.weights"
 	BacktestParameterSweepField           = "parameterSweep"
 	BacktestWalkForwardValidationField    = "walkForwardValidation"
 )

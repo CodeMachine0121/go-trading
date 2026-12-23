@@ -7,6 +7,8 @@ import (
 )
 
 type ClosedTradeDto struct {
+	// Symbol is named only in a portfolio report, where trades of several symbols stand together.
+	Symbol     string          `json:"symbol,omitempty"`
 	Direction  string          `json:"direction"`
 	EntryTime  time.Time       `json:"entryTime"`
 	EntryPrice decimal.Decimal `json:"entryPrice"`

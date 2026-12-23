@@ -10,6 +10,8 @@ type BacktestRunRequestDto struct {
 	ContractTradingStrategy *ContractTradingStrategyBacktestRequestDto `json:"contractTradingStrategy,omitempty"`
 	// ParameterSweep makes the run a sweep over the request above; runs stored before sweeps existed read it as nil.
 	ParameterSweep *ParameterSweepDto `json:"parameterSweep,omitempty"`
+	// Portfolio spreads the spot request above over several symbols; runs stored before portfolios existed read it as nil.
+	Portfolio *BacktestPortfolioDto `json:"portfolio,omitempty"`
 	// WalkForwardValidation makes the sweep a walk-forward validation over rolling windows; runs stored before it existed read it as nil.
 	WalkForwardValidation *WalkForwardValidationDto `json:"walkForwardValidation,omitempty"`
 }

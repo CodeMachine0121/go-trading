@@ -13,3 +13,15 @@ type ReplayMonthVo struct {
 func (replayMonthVo ReplayMonthVo) Holds(moment time.Time) bool {
 	return !moment.Before(replayMonthVo.FirstOpenTime) && !moment.After(replayMonthVo.LastOpenTime)
 }
+
+// Covering stretches over another replay of the same month, whose first or last candle may lie outside this one's.
+func (replayMonthVo ReplayMonthVo) Covering(other ReplayMonthVo) ReplayMonthVo {
+	if other.FirstOpenTime.Before(replayMonthVo.FirstOpenTime) {
+		replayMonthVo.FirstOpenTime = other.FirstOpenTime
+	}
+	if other.LastOpenTime.After(replayMonthVo.LastOpenTime) {
+		replayMonthVo.LastOpenTime = other.LastOpenTime
+	}
+
+	return replayMonthVo
+}

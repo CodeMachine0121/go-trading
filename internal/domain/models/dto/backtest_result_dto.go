@@ -29,6 +29,8 @@ type BacktestResultDto struct {
 	Validation *BacktestResultDto `json:"validation,omitempty"`
 	// DcaReportDto is nil, and adds no key, unless the replay accumulated.
 	*DcaReportDto
+	// PortfolioReportDto is nil, and adds no key, unless several symbols were replayed together.
+	*PortfolioReportDto
 }
 
 func (resultDto BacktestResultDto) ToBacktestRunSummaryDto() BacktestRunSummaryDto {

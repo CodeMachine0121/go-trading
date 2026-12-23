@@ -349,6 +349,26 @@ func (backtestDomain BacktestDomain) openTimesOf(kCandles []vo.KCandleVo) []time
 	return openTimes
 }
 
+// ReadyToReplay brings the request together with what was read for it; see ReplayOver for what each part means.
+func (backtestDomain BacktestDomain) ReadyToReplay(
+	inputKCandles []vo.KCandleVo, signals []SignalDomain, conflictedFlags []bool, market MarketDomain,
+) BacktestReplayDomain {
+	return BacktestReplayDomain{
+		backtest:        backtestDomain,
+		inputKCandles:   inputKCandles,
+		signals:         signals,
+		conflictedFlags: conflictedFlags,
+		market:          market,
+	}
+}
+
+func (backtestDomain BacktestDomain) depositCalendarOver(
+	openTimes []time.Time, market MarketDomain,
+) DepositPeriodCalendarDomain {
+	return NewDepositPeriodCalendarDomain(
+		backtestDomain.dcaPlan, market, openTimes, backtestDomain.startTime, backtestDomain.endTime)
+}
+
 // ReplayOver replays the whole stretch and, when split, each part again from the initial capital, using the same signals throughout.
 // conflictedFlags marks candles where both of a trading strategy's trees held; strategy script replays pass nil.
 // market supplies the trading days per year, so each part annualises its own risk-adjusted returns the same way.
@@ -381,8 +401,7 @@ func (backtestDomain BacktestDomain) ReplayOver(
 				backtestDomain.dcaPlan,
 				backtestDomain.positionTerms,
 				backtestDomain.fillTiming,
-				NewDepositPeriodCalendarDomain(backtestDomain.dcaPlan, market,
-					backtestDomain.openTimesOf(partKCandles), backtestDomain.startTime, backtestDomain.endTime),
+				backtestDomain.depositCalendarOver(backtestDomain.openTimesOf(partKCandles), market),
 				partKCandles,
 				partSignals,
 				market.TradingDaysPerYear()).ToDto
