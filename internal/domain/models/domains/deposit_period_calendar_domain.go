@@ -75,14 +75,18 @@ func (calendarDomain DepositPeriodCalendarDomain) ReceivesDepositAt(candleIndex 
 	return calendarDomain.places[candleIndex].receivesDeposit
 }
 
-// ForcesPurchaseAfter reports that once this candle is over, whatever is left of the period's budget has to be spent.
+// ForcesPurchaseAfter reports that whatever is left of the period's budget has to be spent once this candle is over, and that the next candle still belongs to the period.
 func (calendarDomain DepositPeriodCalendarDomain) ForcesPurchaseAfter(candleIndex int) bool {
-	return calendarDomain.places[candleIndex].forcesPurchase
+	place := calendarDomain.places[candleIndex]
+
+	return place.forcesPurchase && place.continuesPeriod
 }
 
-// ContinuesPeriodAfter reports that the next candle still belongs to this candle's period.
-func (calendarDomain DepositPeriodCalendarDomain) ContinuesPeriodAfter(candleIndex int) bool {
-	return calendarDomain.places[candleIndex].continuesPeriod
+// ForcesPurchaseAtClose reports the same on the period's last candle, whose close is the last price the period has.
+func (calendarDomain DepositPeriodCalendarDomain) ForcesPurchaseAtClose(candleIndex int) bool {
+	place := calendarDomain.places[candleIndex]
+
+	return place.forcesPurchase && !place.continuesPeriod
 }
 
 // CompleteMonths are the calendar months the requested stretch covers whole, oldest first, whatever the deposit interval.

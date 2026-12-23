@@ -76,14 +76,11 @@ func (simulationDomain DcaSimulationDomain) ToDto() dto.BacktestResultDto {
 		if decidingIndex >= 0 {
 			strategy.BuyOnSignal(simulationDomain.signals[decidingIndex], candleTime, fillPrice)
 			buyAndHold.FillAt(fillPrice)
-			if simulationDomain.calendar.ForcesPurchaseAfter(decidingIndex) &&
-				simulationDomain.calendar.ContinuesPeriodAfter(decidingIndex) {
+			if simulationDomain.calendar.ForcesPurchaseAfter(decidingIndex) {
 				strategy.SpendRemainingBudget(candleTime, fillPrice)
 			}
 		}
-		// Decided on the period's last candle, a forced purchase cannot wait for an open that belongs to the next period.
-		if simulationDomain.calendar.ForcesPurchaseAfter(candleIndex) &&
-			!simulationDomain.calendar.ContinuesPeriodAfter(candleIndex) {
+		if simulationDomain.calendar.ForcesPurchaseAtClose(candleIndex) {
 			strategy.SpendRemainingBudget(candleTime, closePrice)
 		}
 

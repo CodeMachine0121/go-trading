@@ -4,7 +4,6 @@ import (
 	"slices"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
 )
 
@@ -14,8 +13,8 @@ type BacktestPortfolioResultDomain struct {
 	sleeves   []BacktestSleeveDomain
 }
 
-// newBacktestPortfolioResultDomain is reached only through the portfolio, which holds the shares the sleeves were cut by.
-func newBacktestPortfolioResultDomain(
+// NewBacktestPortfolioResultDomain expects one finished sleeve per symbol, in the portfolio's order.
+func NewBacktestPortfolioResultDomain(
 	portfolio BacktestPortfolioDomain, sleeves []BacktestSleeveDomain,
 ) BacktestPortfolioResultDomain {
 	return BacktestPortfolioResultDomain{portfolio: portfolio, sleeves: sleeves}
@@ -30,7 +29,7 @@ func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() dto.BacktestR
 		Portfolio: dto.BacktestPortfolioDto{Symbols: portfolio.symbols, Weights: portfolio.request.Portfolio.Weights},
 	}
 	usedCandleCount := 0
-	closedTradeDtos := make([]dto.ClosedTradeDto, 0)
+	trades, months := NewPortfolioTradesDomain(), NewPortfolioMonthsDomain()
 	depositDtos, orderDtos := make([]dto.DcaDepositDto, 0), make([]dto.DcaOrderDto, 0)
 	combinedEquity, combinedBuyAndHold := NewCombinedEquityCurveDomain(), NewCombinedEquityCurveDomain()
 	for symbolIndex, sleeve := range portfolioResultDomain.sleeves {
@@ -45,10 +44,8 @@ func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() dto.BacktestR
 		summaryDto.TakeProfitExitCount += sleeveSummary.TakeProfitExitCount
 		summaryDto.ConflictedCandleCount += sleeveSummary.ConflictedCandleCount
 		summaryDto.TotalTransactionCost = summaryDto.TotalTransactionCost.Add(sleeveSummary.TotalTransactionCost)
-		for _, closedTradeDto := range sleeve.resultDto.ClosedTrades {
-			closedTradeDto.Symbol = symbol
-			closedTradeDtos = append(closedTradeDtos, closedTradeDto)
-		}
+		trades.Add(symbol, sleeve.resultDto.ClosedTrades)
+		months.Add(sleeve.completeMonths)
 
 		symbolResultDto := dto.PortfolioSymbolResultDto{
 			Symbol: symbol, Weight: reportDto.Portfolio.Weights[symbolIndex], Summary: sleeveSummary}
@@ -71,30 +68,8 @@ func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() dto.BacktestR
 	}
 	reportDto.TotalTradeCount = summaryDto.PositionOpenCount
 
-	// Trades are told in the order they closed, which is also the order a losing streak is counted in.
-	slices.SortStableFunc(closedTradeDtos, func(one dto.ClosedTradeDto, other dto.ClosedTradeDto) int {
-		return one.ExitTime.Compare(other.ExitTime)
-	})
-	outcomes := make([]vo.TradeOutcomeVo, 0, len(closedTradeDtos))
-	winCount := 0
-	for _, closedTradeDto := range closedTradeDtos {
-		transactionCost := closedTradeDto.EntryCost.Add(closedTradeDto.ExitCost)
-		outcomes = append(outcomes, vo.TradeOutcomeVo{
-			NetProfit:       closedTradeDto.Profit,
-			GrossProfit:     closedTradeDto.Profit.Add(transactionCost),
-			TransactionCost: transactionCost,
-			EntryTime:       closedTradeDto.EntryTime,
-			ExitTime:        closedTradeDto.ExitTime,
-		})
-		if closedTradeDto.Profit.IsPositive() {
-			winCount++
-		}
-	}
-	summaryDto.BacktestTradeStatisticsDto = NewBacktestTradeStatisticsDomain(outcomes).ToDto()
-	if len(closedTradeDtos) > 0 {
-		winRate := float64(winCount) / float64(len(closedTradeDtos))
-		summaryDto.WinRate = &winRate
-	}
+	summaryDto.WinRate = trades.WinRate()
+	summaryDto.BacktestTradeStatisticsDto = trades.StatisticsDto()
 
 	depositedByOpenTime := make(map[int64]decimal.Decimal)
 	for _, depositDto := range depositDtos {
@@ -138,7 +113,7 @@ func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() dto.BacktestR
 		EndTime:            equityPointDtos[len(equityPointDtos)-1].OpenTime,
 		UsedCandleCount:    usedCandleCount,
 		Summary:            summaryDto,
-		ClosedTrades:       closedTradeDtos,
+		ClosedTrades:       trades.ToDtos(),
 		EquityCurve:        equityPointDtos,
 		FillTiming:         firstResultDto.FillTiming,
 		PortfolioReportDto: &reportDto,
@@ -147,30 +122,13 @@ func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() dto.BacktestR
 		return resultDto
 	}
 
-	// Every sleeve covers the same requested stretch, but one may be missing some of a month's candles.
-	completeMonths := make([]vo.ReplayMonthVo, 0)
-	for _, sleeve := range portfolioResultDomain.sleeves {
-		for _, sleeveMonth := range sleeve.completeMonths {
-			monthIndex := slices.IndexFunc(completeMonths, func(month vo.ReplayMonthVo) bool {
-				return month.Month == sleeveMonth.Month
-			})
-			if monthIndex < 0 {
-				completeMonths = append(completeMonths, sleeveMonth)
-				continue
-			}
-			completeMonths[monthIndex] = completeMonths[monthIndex].Covering(sleeveMonth)
-		}
-	}
-	slices.SortFunc(completeMonths, func(one vo.ReplayMonthVo, other vo.ReplayMonthVo) int {
-		return one.FirstOpenTime.Compare(other.FirstOpenTime)
-	})
 	slices.SortStableFunc(depositDtos, func(one dto.DcaDepositDto, other dto.DcaDepositDto) int {
 		return one.Time.Compare(other.Time)
 	})
 	slices.SortStableFunc(orderDtos, func(one dto.DcaOrderDto, other dto.DcaOrderDto) int {
 		return one.Time.Compare(other.Time)
 	})
-	dcaReportDto := NewDcaPerformanceDomain(ledger, completeMonths, depositDtos, orderDtos).ToDto()
+	dcaReportDto := NewDcaPerformanceDomain(ledger, months.Months(), depositDtos, orderDtos).ToDto()
 	// One average over shares of different symbols would mean nothing.
 	for monthIndex := range dcaReportDto.MonthlyStats {
 		dcaReportDto.MonthlyStats[monthIndex].AverageEntryPrice = decimal.NullDecimal{}

@@ -98,7 +98,7 @@ func (accountDomain *DcaAccountDomain) spend(
 		TransactionCost:   purchase.TransactionCost,
 		CashBalance:       accountDomain.cash,
 		RemainingBudget:   accountDomain.remainingBudget,
-		AverageEntryPrice: accountDomain.totalSpent.Div(accountDomain.units),
+		AverageEntryPrice: accountDomain.AverageEntryPrice().Decimal,
 	})
 }
 

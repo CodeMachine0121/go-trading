@@ -161,5 +161,5 @@ func (portfolioDomain BacktestPortfolioDomain) RequireOneMarket(markets []Market
 
 // Combined expects one finished sleeve per symbol, in the portfolio's order.
 func (portfolioDomain BacktestPortfolioDomain) Combined(sleeves []BacktestSleeveDomain) dto.BacktestResultDto {
-	return newBacktestPortfolioResultDomain(portfolioDomain, sleeves).ToDto()
+	return NewBacktestPortfolioResultDomain(portfolioDomain, sleeves).ToDto()
 }
