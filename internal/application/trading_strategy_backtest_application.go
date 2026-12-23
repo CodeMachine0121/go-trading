@@ -63,6 +63,14 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Su
 	requestDto.BuyCondition = tradingStrategyDto.BuyCondition
 	requestDto.SellCondition = tradingStrategyDto.SellCondition
 	requestDto.TradingStrategyMarketDataKind = tradingStrategyDto.MarketDataKind
+	if compositionError := tradingStrategyBacktestApplication.backtestRunService.ValidateComposition(
+		dto.BacktestRunRequestDto{
+			SpotTradingStrategy:   &requestDto,
+			ParameterSweep:        parameterSweep,
+			WalkForwardValidation: walkForwardValidation,
+		}); compositionError != nil {
+		return dto.BacktestRunDto{}, compositionError
+	}
 	if validationError := tradingStrategyBacktestApplication.backtestService.ValidateTradingStrategyBacktest(
 		requestDto); validationError != nil {
 		return dto.BacktestRunDto{}, authorship.AttributeFailure(validationError)

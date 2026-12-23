@@ -82,6 +82,13 @@ func NewBacktestRunService(
 	}
 }
 
+// ValidateComposition refuses a request whose parts cannot be replayed together, before any of them is judged on its own.
+func (backtestRunService *BacktestRunService) ValidateComposition(request dto.BacktestRunRequestDto) error {
+	_, compositionError := domains.NewBacktestRunCompositionDomain(request)
+
+	return compositionError
+}
+
 func (backtestRunService *BacktestRunService) Submit(
 	executionContext context.Context, ownerID uint, submission dto.BacktestRunSubmissionDto,
 ) (dto.BacktestRunDto, error) {

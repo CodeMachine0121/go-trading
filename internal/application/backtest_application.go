@@ -53,6 +53,13 @@ func (backtestApplication *BacktestApplication) SubmitBacktest(
 
 	requestDto.Script = runnableStrategyScriptDto.Script
 	requestDto.Parameters = runnableStrategyScriptDto.Parameters
+	if compositionError := backtestApplication.backtestRunService.ValidateComposition(dto.BacktestRunRequestDto{
+		SpotScript:            &requestDto,
+		ParameterSweep:        parameterSweep,
+		WalkForwardValidation: walkForwardValidation,
+	}); compositionError != nil {
+		return dto.BacktestRunDto{}, compositionError
+	}
 	if validationError := backtestApplication.backtestService.ValidateBacktest(requestDto); validationError != nil {
 		return dto.BacktestRunDto{}, validationError
 	}

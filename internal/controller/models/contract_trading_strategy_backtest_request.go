@@ -33,6 +33,7 @@ type ContractTradingStrategyBacktestRequest struct {
 	ParameterSweep *ParameterSweepRequest `json:"parameterSweep"`
 	// WalkForwardValidation, when given with a sweep, rolls that sweep through windows instead of running it once.
 	WalkForwardValidation *WalkForwardValidationRequest `json:"walkForwardValidation"`
+	BacktestExecutionRequest
 }
 
 func (request ContractTradingStrategyBacktestRequest) ToRequestDto() dto.ContractTradingStrategyBacktestRequestDto {
@@ -53,5 +54,6 @@ func (request ContractTradingStrategyBacktestRequest) ToRequestDto() dto.Contrac
 		SlippagePercentage:    request.SlippagePercentage,
 		TradingMode:           request.TradingMode,
 		MaintenanceMarginRate: request.MaintenanceMarginRate,
+		Execution:             request.ToExecutionDto(),
 	}
 }
