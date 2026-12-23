@@ -100,6 +100,14 @@ func NewSubmittedBacktestRunDomain(
 		return BacktestRunDomain{}, fmt.Errorf("%w: 認不得的回測種類 %q", ErrBacktestValidation, submission.Kind)
 	}
 
+	if submission.Request.Portfolio != nil {
+		portfolio, portfolioError := NewBacktestPortfolioDomain(submission.Request)
+		if portfolioError != nil {
+			return BacktestRunDomain{}, portfolioError
+		}
+		backtestRun.Symbol = portfolio.JoinedSymbol()
+	}
+
 	// A trading strategy replays at its finest source interval; an unreadable one is refused when the replay starts.
 	readableIntervals := make([]AggregationIntervalDomain, 0, len(strategySources))
 	for _, source := range strategySources {
@@ -260,6 +268,9 @@ func (backtestRunDomain BacktestRunDomain) ToDto() dto.BacktestRunDto {
 		}
 	}
 
+	// Only a request already judged is stored, so an unreadable execution can only be the default.
+	plan, _ := NewDcaPlanDomain(backtestRun.Request.SpotExecution())
+
 	return dto.BacktestRunDto{
 		ID:                    backtestRun.ID,
 		Kind:                  string(backtestRunDomain.kind),
@@ -271,6 +282,7 @@ func (backtestRunDomain BacktestRunDomain) ToDto() dto.BacktestRunDto {
 		EndTime:               backtestRun.EndTime.UTC(),
 		Leverage:              leverage,
 		TradingMode:           tradingMode,
+		ExecutionMode:         string(plan.ExecutionMode()),
 		StrategyScriptID:      backtestRun.StrategyScriptID,
 		TradingStrategyID:     backtestRun.TradingStrategyID,
 		SubjectName:           backtestRun.SubjectName,

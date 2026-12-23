@@ -21,9 +21,13 @@ type BacktestDomain struct {
 	parameters     StrategyScriptParametersDomain
 	initialCapital decimal.Decimal
 	positionTerms  BacktestPositionTermsDomain
-	fillTiming     BacktestFillTimingDomain
-	segments       BacktestSegmentsDomain
-	startTime      time.Time
+	// dcaPlan is what replaces the single position when the replay accumulates.
+	dcaPlan    DcaPlanDomain
+	fillTiming BacktestFillTimingDomain
+	segments   BacktestSegmentsDomain
+	startTime  time.Time
+	// endTime is the requested end, which only decides the months and deposit periods the stretch covers whole.
+	endTime time.Time
 	// readCutoff excludes the still-running last bucket: only buckets opened strictly before it are replayed.
 	readCutoff time.Time
 	// warmupBarCount is read before the stretch so indicators are settled on its first bar; those bars are never traded.
@@ -68,7 +72,16 @@ func NewBacktestDomain(
 		return BacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, intervalError)
 	}
 
-	if !requestDto.InitialCapital.IsPositive() {
+	dcaPlan, planError := NewDcaPlanDomain(requestDto.Execution)
+	if planError != nil {
+		return BacktestDomain{}, planError
+	}
+	requestDto, settleError := dcaPlan.Settle(requestDto)
+	if settleError != nil {
+		return BacktestDomain{}, settleError
+	}
+
+	if !dcaPlan.Accumulates() && !requestDto.InitialCapital.IsPositive() {
 		return BacktestDomain{}, BacktestValidationFailure(
 			BacktestInitialCapitalField, "初始資金必須大於零")
 	}
@@ -167,9 +180,11 @@ func NewBacktestDomain(
 		parameters:     parameters,
 		initialCapital: requestDto.InitialCapital,
 		positionTerms:  positionTerms,
+		dcaPlan:        dcaPlan,
 		fillTiming:     fillTiming,
 		segments:       segments,
 		startTime:      startTime,
+		endTime:        endTime,
 		readCutoff:     readCutoff,
 		warmupBarCount: warmupBarCount,
 	}, nil
@@ -287,6 +302,18 @@ func (backtestDomain BacktestDomain) SourceCandleLimit() int {
 			spareBucketCount)
 }
 
+// ReplayedCandles drops what KCandleQuery reads beyond the replay, so nothing measured across the candles is swayed by one that is never replayed.
+func (backtestDomain BacktestDomain) ReplayedCandles(kCandles []entities.KCandle) []entities.KCandle {
+	replayedKCandles := make([]entities.KCandle, 0, len(kCandles))
+	for _, kCandle := range kCandles {
+		if kCandle.OpenTime.Before(backtestDomain.readCutoff) {
+			replayedKCandles = append(replayedKCandles, kCandle)
+		}
+	}
+
+	return replayedKCandles
+}
+
 // SelectInputCandles aggregates into finished buckets, oldest first, refusing fewer than two.
 func (backtestDomain BacktestDomain) SelectInputCandles(
 	kCandles []entities.KCandle,
@@ -334,6 +361,26 @@ func (backtestDomain BacktestDomain) openTimesOf(kCandles []vo.KCandleVo) []time
 	return openTimes
 }
 
+// ReadyToReplay brings the request together with what was read for it; see ReplayOver for what each part means.
+func (backtestDomain BacktestDomain) ReadyToReplay(
+	inputKCandles []vo.KCandleVo, signals []SignalDomain, conflictedFlags []bool, market MarketDomain,
+) BacktestReplayDomain {
+	return BacktestReplayDomain{
+		backtest:        backtestDomain,
+		inputKCandles:   inputKCandles,
+		signals:         signals,
+		conflictedFlags: conflictedFlags,
+		market:          market,
+	}
+}
+
+func (backtestDomain BacktestDomain) depositCalendarOver(
+	openTimes []time.Time, market MarketDomain,
+) DepositPeriodCalendarDomain {
+	return NewDepositPeriodCalendarDomain(
+		backtestDomain.dcaPlan, market, openTimes, backtestDomain.startTime, backtestDomain.endTime)
+}
+
 // ReplayOver replays the whole stretch and, when split, each part again from the initial capital, using the same signals throughout.
 // conflictedFlags marks candles where both of a trading strategy's trees held; strategy script replays pass nil.
 // market supplies the trading days per year, so each part annualises its own risk-adjusted returns the same way.
@@ -353,13 +400,25 @@ func (backtestDomain BacktestDomain) ReplayOver(
 	replayed := func(
 		partKCandles []vo.KCandleVo, partSignals []SignalDomain, partConflictedFlags []bool,
 	) dto.BacktestResultDto {
-		backtestResultDto := NewBacktestSimulationDomain(
+		simulate := NewBacktestSimulationDomain(
 			backtestDomain.initialCapital,
 			backtestDomain.positionTerms,
 			backtestDomain.fillTiming,
 			partKCandles,
 			partSignals,
-			market.TradingDaysPerYear()).ToDto()
+			market.TradingDaysPerYear()).ToDto
+		if backtestDomain.dcaPlan.Accumulates() {
+			simulate = NewDcaSimulationDomain(
+				backtestDomain.symbol,
+				backtestDomain.dcaPlan,
+				backtestDomain.positionTerms,
+				backtestDomain.fillTiming,
+				backtestDomain.depositCalendarOver(backtestDomain.openTimesOf(partKCandles), market),
+				partKCandles,
+				partSignals,
+				market.TradingDaysPerYear()).ToDto
+		}
+		backtestResultDto := simulate()
 
 		backtestResultDto.Symbol = backtestDomain.symbol
 		backtestResultDto.Interval = string(backtestDomain.interval.Value())

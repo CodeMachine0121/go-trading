@@ -38,6 +38,7 @@ type TradingStrategyBacktestRequest struct {
 	ParameterSweep *ParameterSweepRequest `json:"parameterSweep"`
 	// WalkForwardValidation, when given with a sweep, rolls that sweep through windows instead of running it once.
 	WalkForwardValidation *WalkForwardValidationRequest `json:"walkForwardValidation"`
+	BacktestExecutionRequest
 }
 
 // ToRequestDto omits signal sources, conditions and trading mode, which come from the strategy named by the path.
@@ -61,5 +62,6 @@ func (request TradingStrategyBacktestRequest) ToRequestDto() dto.TradingStrategy
 		SlippagePercentage:  request.SlippagePercentage,
 		FillTiming:          request.FillTiming,
 		ValidationStartTime: request.ValidationStartTime,
+		Execution:           request.ToExecutionDto(),
 	}
 }

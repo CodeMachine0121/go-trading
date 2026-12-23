@@ -67,6 +67,61 @@ func (backtestService *BacktestService) RunBacktest(
 	requestDto dto.BacktestRequestDto,
 	progress domaininterface.IReplayProgressSink,
 ) (dto.BacktestResultDto, error) {
+	replay, replayError := backtestService.replayScript(executionContext, requestDto, progress)
+	if replayError != nil {
+		return dto.BacktestResultDto{}, replayError
+	}
+
+	return replay.ToDto(), nil
+}
+
+// RunBacktestSleeve is RunBacktest for one symbol of a portfolio, keeping what the portfolio's own figures need.
+func (backtestService *BacktestService) RunBacktestSleeve(
+	executionContext context.Context,
+	requestDto dto.BacktestRequestDto,
+	progress domaininterface.IReplayProgressSink,
+) (domains.BacktestSleeveDomain, error) {
+	replay, replayError := backtestService.replayScript(executionContext, requestDto, progress)
+	if replayError != nil {
+		return domains.BacktestSleeveDomain{}, replayError
+	}
+
+	return replay.ToSleeve(), nil
+}
+
+// RunTradingStrategyBacktest replays a whole trading strategy; candles are read once so every source sees the identical stretch, and progress counts every source's bars.
+func (backtestService *BacktestService) RunTradingStrategyBacktest(
+	executionContext context.Context,
+	requestDto dto.TradingStrategyBacktestRequestDto,
+	progress domaininterface.IReplayProgressSink,
+) (dto.BacktestResultDto, error) {
+	replay, replayError := backtestService.replayTradingStrategy(executionContext, requestDto, progress)
+	if replayError != nil {
+		return dto.BacktestResultDto{}, replayError
+	}
+
+	return replay.ToDto(), nil
+}
+
+// RunTradingStrategyBacktestSleeve is RunTradingStrategyBacktest for one symbol of a portfolio.
+func (backtestService *BacktestService) RunTradingStrategyBacktestSleeve(
+	executionContext context.Context,
+	requestDto dto.TradingStrategyBacktestRequestDto,
+	progress domaininterface.IReplayProgressSink,
+) (domains.BacktestSleeveDomain, error) {
+	replay, replayError := backtestService.replayTradingStrategy(executionContext, requestDto, progress)
+	if replayError != nil {
+		return domains.BacktestSleeveDomain{}, replayError
+	}
+
+	return replay.ToSleeve(), nil
+}
+
+func (backtestService *BacktestService) replayScript(
+	executionContext context.Context,
+	requestDto dto.BacktestRequestDto,
+	progress domaininterface.IReplayProgressSink,
+) (domains.BacktestReplayDomain, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	replayContext, stopReplaying := allowance.Bound(executionContext)
 	defer stopReplaying()
@@ -77,26 +132,29 @@ func (backtestService *BacktestService) RunBacktest(
 	backtestDomain, validationError := domains.NewBacktestDomain(
 		requestDto, backtestService.maxCandleCount, backtestService.clockProxy.Now())
 	if validationError != nil {
-		return dto.BacktestResultDto{}, validationError
+		return domains.BacktestReplayDomain{}, validationError
 	}
 	if kindError := backtestDomain.RequireSpotParameters(); kindError != nil {
-		return dto.BacktestResultDto{}, kindError
+		return domains.BacktestReplayDomain{}, kindError
 	}
 
 	market, marketError := backtestService.marketOf(replayContext, backtestDomain.Symbol())
 	if marketError != nil {
-		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, marketError)
+		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, marketError)
 	}
 
 	kCandles, findError := backtestService.kCandleRepository.FindInRange(
 		replayContext, backtestDomain.KCandleQuery(), backtestDomain.SourceCandleLimit())
 	if findError != nil {
-		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, findError)
+		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, findError)
 	}
+
+	// Adjusted once, before anything reads them, so signals, fills and the benchmark all see one series.
+	kCandles = domains.NewPriceAdjustmentDomain(market).Adjusted(backtestDomain.ReplayedCandles(kCandles))
 
 	inputKCandles, selectionError := backtestDomain.SelectInputCandles(kCandles)
 	if selectionError != nil {
-		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, selectionError)
+		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, selectionError)
 	}
 
 	perCandleIndicatorValues, executionError := backtestService.indicatorScriptProxy.ExecuteForEachCandle(
@@ -107,19 +165,18 @@ func (backtestService *BacktestService) RunBacktest(
 		backtestDomain.Parameters(),
 		progress)
 	if executionError != nil {
-		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, executionError)
+		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, executionError)
 	}
 
-	return backtestDomain.ReplayOver(
+	return backtestDomain.ReadyToReplay(
 		inputKCandles, signalsOf(perCandleIndicatorValues), nil, market), nil
 }
 
-// RunTradingStrategyBacktest replays a whole trading strategy; candles are read once so every source sees the identical stretch, and progress counts every source's bars.
-func (backtestService *BacktestService) RunTradingStrategyBacktest(
+func (backtestService *BacktestService) replayTradingStrategy(
 	executionContext context.Context,
 	requestDto dto.TradingStrategyBacktestRequestDto,
 	progress domaininterface.IReplayProgressSink,
-) (dto.BacktestResultDto, error) {
+) (domains.BacktestReplayDomain, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	replayContext, stopReplaying := allowance.Bound(executionContext)
 	defer stopReplaying()
@@ -130,12 +187,12 @@ func (backtestService *BacktestService) RunTradingStrategyBacktest(
 	tradingStrategyBacktestDomain, validationError := domains.NewTradingStrategyBacktestDomain(
 		requestDto, backtestService.maxCandleCount, backtestService.clockProxy.Now())
 	if validationError != nil {
-		return dto.BacktestResultDto{}, validationError
+		return domains.BacktestReplayDomain{}, validationError
 	}
 
 	market, marketError := backtestService.marketOf(replayContext, tradingStrategyBacktestDomain.Symbol())
 	if marketError != nil {
-		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, marketError)
+		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, marketError)
 	}
 
 	kCandles, findError := backtestService.kCandleRepository.FindInRange(
@@ -143,12 +200,15 @@ func (backtestService *BacktestService) RunTradingStrategyBacktest(
 		tradingStrategyBacktestDomain.KCandleQuery(),
 		tradingStrategyBacktestDomain.SourceCandleLimit())
 	if findError != nil {
-		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, findError)
+		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, findError)
 	}
+
+	// Adjusted once, before anything reads them, so signals, fills and the benchmark all see one series.
+	kCandles = domains.NewPriceAdjustmentDomain(market).Adjusted(tradingStrategyBacktestDomain.ReplayedCandles(kCandles))
 
 	inputKCandles, selectionError := tradingStrategyBacktestDomain.SelectInputCandles(kCandles)
 	if selectionError != nil {
-		return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, selectionError)
+		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, selectionError)
 	}
 
 	sourceCount := tradingStrategyBacktestDomain.SourceCount()
@@ -174,7 +234,7 @@ func (backtestService *BacktestService) RunTradingStrategyBacktest(
 			newSourceReplayProgress(progress, sourceIndex, sourceCount))
 		// One failing source ends the replay; missing signals would silently make conditions false.
 		if executionError != nil {
-			return dto.BacktestResultDto{}, allowance.RefusalFor(replayContext, executionError)
+			return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, executionError)
 		}
 
 		sourceSignals := signalsOf(perCandleIndicatorValues)
@@ -186,7 +246,7 @@ func (backtestService *BacktestService) RunTradingStrategyBacktest(
 		signalsBySource = append(signalsBySource, sourceSignals)
 	}
 
-	return tradingStrategyBacktestDomain.ReplayOver(inputKCandles, signalsBySource, market), nil
+	return tradingStrategyBacktestDomain.ReadyToReplay(inputKCandles, signalsBySource, market), nil
 }
 
 // marketOf reads an unregistered symbol as the round-the-clock fallback market, as every other spot path does.

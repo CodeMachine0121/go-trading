@@ -1,0 +1,195 @@
+{
+  "symbol": "BTCUSDT",
+  "interval": "1d",
+  "startTime": "2025-01-01T00:00:00Z",
+  "endTime": "2025-01-08T00:00:00Z",
+  "usedCandleCount": 8,
+  "summary": {
+    "profitFactor": null,
+    "expectancy": "232.5939864425964173",
+    "averageHoldingSeconds": 172800,
+    "maximumConsecutiveLossCount": 0,
+    "costToGrossProfitRatio": 0.1714849654636505,
+    "sharpeRatio": 9.985997226632401,
+    "sortinoRatio": 25.99612948250275,
+    "calmarRatio": 22989.692634409785,
+    "buyAndHoldTotalReturnRate": 0.0471243881287979,
+    "buyAndHoldMaximumDrawdown": 0.1272727272727273,
+    "excessReturn": 0.1145853675064489,
+    "initialCapital": "10000",
+    "finalEquity": "11617.0975563524677295068",
+    "totalReturnRate": 0.1617097556352468,
+    "maximumDrawdown": 0.0405584153181818,
+    "winRate": 1,
+    "positionOpenCount": 2,
+    "stopLossExitCount": 0,
+    "takeProfitExitCount": 0,
+    "totalTransactionCost": "56.8833951005385811",
+    "conflictedCandleCount": 0
+  },
+  "closedTrades": [
+    {
+      "direction": "long",
+      "entryTime": "2025-01-02T00:00:00Z",
+      "entryPrice": "103.0515",
+      "exitTime": "2025-01-04T00:00:00Z",
+      "exitPrice": "105.947",
+      "stake": "9991.4573040050756603",
+      "entryCost": "8.5426959949243397",
+      "exitCost": "39.5993051390472363",
+      "profit": "232.5939864425964173138",
+      "exitReason": "signal"
+    }
+  ],
+  "equityCurve": [
+    {
+      "openTime": "2025-01-01T00:00:00Z",
+      "equity": "10000"
+    },
+    {
+      "openTime": "2025-01-02T00:00:00Z",
+      "equity": "10083.4200338328686983446"
+    },
+    {
+      "openTime": "2025-01-03T00:00:00Z",
+      "equity": "10665.1558050155341999446"
+    },
+    {
+      "openTime": "2025-01-04T00:00:00Z",
+      "equity": "10232.5939864425964173138"
+    },
+    {
+      "openTime": "2025-01-05T00:00:00Z",
+      "equity": "10232.5939864425964173138"
+    },
+    {
+      "openTime": "2025-01-06T00:00:00Z",
+      "equity": "10326.3089389799713151068"
+    },
+    {
+      "openTime": "2025-01-07T00:00:00Z",
+      "equity": "11079.2689657805942235068"
+    },
+    {
+      "openTime": "2025-01-08T00:00:00Z",
+      "equity": "11617.0975563524677295068"
+    }
+  ],
+  "fillTiming": "nextOpen",
+  "validationStartTime": "2025-01-05T00:00:00Z",
+  "inSample": {
+    "symbol": "BTCUSDT",
+    "interval": "1d",
+    "startTime": "2025-01-01T00:00:00Z",
+    "endTime": "2025-01-04T00:00:00Z",
+    "usedCandleCount": 4,
+    "summary": {
+      "profitFactor": null,
+      "expectancy": "232.5939864425964173",
+      "averageHoldingSeconds": 172800,
+      "maximumConsecutiveLossCount": 0,
+      "costToGrossProfitRatio": 0.1714849654636505,
+      "sharpeRatio": 3.016716749836923,
+      "sortinoRatio": 6.000188878491904,
+      "calmarRatio": 176.30808564064128,
+      "buyAndHoldTotalReturnRate": 0.0374287919424201,
+      "buyAndHoldMaximumDrawdown": 0.0272727272727273,
+      "excessReturn": -0.0141693932981605,
+      "initialCapital": "10000",
+      "finalEquity": "10232.5939864425964173138",
+      "totalReturnRate": 0.0232593986442596,
+      "maximumDrawdown": 0.0405584153181818,
+      "winRate": 1,
+      "positionOpenCount": 1,
+      "stopLossExitCount": 0,
+      "takeProfitExitCount": 0,
+      "totalTransactionCost": "48.142001133971576",
+      "conflictedCandleCount": 0
+    },
+    "closedTrades": [
+      {
+        "direction": "long",
+        "entryTime": "2025-01-02T00:00:00Z",
+        "entryPrice": "103.0515",
+        "exitTime": "2025-01-04T00:00:00Z",
+        "exitPrice": "105.947",
+        "stake": "9991.4573040050756603",
+        "entryCost": "8.5426959949243397",
+        "exitCost": "39.5993051390472363",
+        "profit": "232.5939864425964173138",
+        "exitReason": "signal"
+      }
+    ],
+    "equityCurve": [
+      {
+        "openTime": "2025-01-01T00:00:00Z",
+        "equity": "10000"
+      },
+      {
+        "openTime": "2025-01-02T00:00:00Z",
+        "equity": "10083.4200338328686983446"
+      },
+      {
+        "openTime": "2025-01-03T00:00:00Z",
+        "equity": "10665.1558050155341999446"
+      },
+      {
+        "openTime": "2025-01-04T00:00:00Z",
+        "equity": "10232.5939864425964173138"
+      }
+    ],
+    "fillTiming": "nextOpen",
+    "validationStartTime": null
+  },
+  "validation": {
+    "symbol": "BTCUSDT",
+    "interval": "1d",
+    "startTime": "2025-01-05T00:00:00Z",
+    "endTime": "2025-01-08T00:00:00Z",
+    "usedCandleCount": 4,
+    "summary": {
+      "profitFactor": null,
+      "expectancy": null,
+      "averageHoldingSeconds": null,
+      "maximumConsecutiveLossCount": 0,
+      "costToGrossProfitRatio": null,
+      "sharpeRatio": 18.286168114312954,
+      "sortinoRatio": null,
+      "calmarRatio": null,
+      "buyAndHoldTotalReturnRate": 0.135303283971223,
+      "buyAndHoldMaximumDrawdown": 0,
+      "excessReturn": 0,
+      "initialCapital": "10000",
+      "finalEquity": "11353.03283971222989924125",
+      "totalReturnRate": 0.135303283971223,
+      "maximumDrawdown": 0,
+      "winRate": null,
+      "positionOpenCount": 1,
+      "stopLossExitCount": 0,
+      "takeProfitExitCount": 0,
+      "totalTransactionCost": "8.5426959949243397",
+      "conflictedCandleCount": 0
+    },
+    "closedTrades": [],
+    "equityCurve": [
+      {
+        "openTime": "2025-01-05T00:00:00Z",
+        "equity": "10000"
+      },
+      {
+        "openTime": "2025-01-06T00:00:00Z",
+        "equity": "10091.58474641087102124125"
+      },
+      {
+        "openTime": "2025-01-07T00:00:00Z",
+        "equity": "10827.42946750333036674125"
+      },
+      {
+        "openTime": "2025-01-08T00:00:00Z",
+        "equity": "11353.03283971222989924125"
+      }
+    ],
+    "fillTiming": "nextOpen",
+    "validationStartTime": null
+  }
+}

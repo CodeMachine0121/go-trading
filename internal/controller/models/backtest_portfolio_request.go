@@ -1,0 +1,22 @@
+package models
+
+import (
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/shopspring/decimal"
+)
+
+// BacktestPortfolioRequest is one to ten symbols of one market, with the share of the money each gets.
+type BacktestPortfolioRequest struct {
+	Symbols []string `json:"symbols"`
+	// Weights follow the order of Symbols and add up to 1, give or take 0.001.
+	Weights []decimal.Decimal `json:"weights"`
+}
+
+// ToDto is nil for a submit that replays a single symbol.
+func (request *BacktestPortfolioRequest) ToDto() *dto.BacktestPortfolioDto {
+	if request == nil {
+		return nil
+	}
+
+	return &dto.BacktestPortfolioDto{Symbols: request.Symbols, Weights: request.Weights}
+}

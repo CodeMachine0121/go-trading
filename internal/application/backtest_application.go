@@ -16,6 +16,7 @@ type BacktestApplication struct {
 	backtestRunService      *service.BacktestRunService
 	parameterSweepService   *service.BacktestParameterSweepService
 	walkForwardService      *service.BacktestWalkForwardValidationService
+	portfolioService        *service.BacktestPortfolioService
 }
 
 func NewBacktestApplication(
@@ -25,6 +26,7 @@ func NewBacktestApplication(
 	backtestRunService *service.BacktestRunService,
 	parameterSweepService *service.BacktestParameterSweepService,
 	walkForwardService *service.BacktestWalkForwardValidationService,
+	portfolioService *service.BacktestPortfolioService,
 ) *BacktestApplication {
 	return &BacktestApplication{
 		strategyScriptService:   strategyScriptService,
@@ -33,6 +35,7 @@ func NewBacktestApplication(
 		backtestRunService:      backtestRunService,
 		parameterSweepService:   parameterSweepService,
 		walkForwardService:      walkForwardService,
+		portfolioService:        portfolioService,
 	}
 }
 
@@ -44,6 +47,7 @@ func (backtestApplication *BacktestApplication) SubmitBacktest(
 	requestDto dto.BacktestRequestDto,
 	parameterSweep *dto.ParameterSweepDto,
 	walkForwardValidation *dto.WalkForwardValidationDto,
+	portfolio *dto.BacktestPortfolioDto,
 ) (dto.BacktestRunDto, error) {
 	runnableStrategyScriptDto, resolveError := backtestApplication.resolveReplayable(
 		executionContext, viewerID, runSubjectDomain, vo.MarketDataKindKCandle)
@@ -53,11 +57,24 @@ func (backtestApplication *BacktestApplication) SubmitBacktest(
 
 	requestDto.Script = runnableStrategyScriptDto.Script
 	requestDto.Parameters = runnableStrategyScriptDto.Parameters
-	if validationError := backtestApplication.backtestService.ValidateBacktest(requestDto); validationError != nil {
+	if compositionError := backtestApplication.backtestRunService.ValidateComposition(dto.BacktestRunRequestDto{
+		SpotScript:            &requestDto,
+		Portfolio:             portfolio,
+		ParameterSweep:        parameterSweep,
+		WalkForwardValidation: walkForwardValidation,
+	}); compositionError != nil {
+		return dto.BacktestRunDto{}, compositionError
+	}
+	runRequest := dto.BacktestRunRequestDto{SpotScript: &requestDto, Portfolio: portfolio}
+	if portfolio != nil {
+		if portfolioError := backtestApplication.portfolioService.ValidatePortfolioBacktest(
+			executionContext, runRequest); portfolioError != nil {
+			return dto.BacktestRunDto{}, portfolioError
+		}
+	} else if validationError := backtestApplication.backtestService.ValidateBacktest(requestDto); validationError != nil {
 		return dto.BacktestRunDto{}, validationError
 	}
 
-	runRequest := dto.BacktestRunRequestDto{SpotScript: &requestDto}
 	if parameterSweep != nil {
 		if sweepError := backtestApplication.parameterSweepService.ValidateSweep(
 			executionContext, string(vo.BacktestRunSpotScript), runRequest, *parameterSweep); sweepError != nil {

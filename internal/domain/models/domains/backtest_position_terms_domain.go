@@ -3,6 +3,7 @@ package domains
 import (
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
 )
 
@@ -54,6 +55,22 @@ func (backtestPositionTermsDomain BacktestPositionTermsDomain) OpenFor(
 		backtestPositionTermsDomain.exitLevels,
 		backtestPositionTermsDomain.transactionCosts,
 		backtestPositionTermsDomain.slippage)
+}
+
+// PurchaseFor buys with exactly this much money, the entry cost taken out of it rather than added on top, so spending all of the cash never overdraws it.
+// It returns false when the money buys nothing or the price is zero.
+func (backtestPositionTermsDomain BacktestPositionTermsDomain) PurchaseFor(
+	amount decimal.Decimal, fillPrice decimal.Decimal,
+) (vo.PurchaseVo, bool) {
+	price := backtestPositionTermsDomain.slippage.BuyingAt(fillPrice)
+	stake := backtestPositionTermsDomain.transactionCosts.MaximumStakeFrom(amount)
+	if !price.IsPositive() || !stake.IsPositive() {
+		return vo.PurchaseVo{}, false
+	}
+
+	units := stake.Div(price)
+
+	return vo.PurchaseVo{Price: price, Units: units, TransactionCost: amount.Sub(stake)}, units.IsPositive()
 }
 
 // BuyAndHold builds the summary's benchmark under these terms' entry cost and slippage; sizing and exit levels do not apply to it.

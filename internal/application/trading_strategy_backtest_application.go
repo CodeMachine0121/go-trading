@@ -20,6 +20,7 @@ type TradingStrategyBacktestApplication struct {
 	backtestRunService      *service.BacktestRunService
 	parameterSweepService   *service.BacktestParameterSweepService
 	walkForwardService      *service.BacktestWalkForwardValidationService
+	portfolioService        *service.BacktestPortfolioService
 	onDemandAllowance       time.Duration
 }
 
@@ -31,6 +32,7 @@ func NewTradingStrategyBacktestApplication(
 	backtestRunService *service.BacktestRunService,
 	parameterSweepService *service.BacktestParameterSweepService,
 	walkForwardService *service.BacktestWalkForwardValidationService,
+	portfolioService *service.BacktestPortfolioService,
 	onDemandAllowance time.Duration,
 ) *TradingStrategyBacktestApplication {
 	return &TradingStrategyBacktestApplication{
@@ -41,6 +43,7 @@ func NewTradingStrategyBacktestApplication(
 		backtestRunService:      backtestRunService,
 		parameterSweepService:   parameterSweepService,
 		walkForwardService:      walkForwardService,
+		portfolioService:        portfolioService,
 		onDemandAllowance:       onDemandAllowance,
 	}
 }
@@ -52,6 +55,7 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Su
 	requestDto dto.TradingStrategyBacktestRequestDto,
 	parameterSweep *dto.ParameterSweepDto,
 	walkForwardValidation *dto.WalkForwardValidationDto,
+	portfolio *dto.BacktestPortfolioDto,
 ) (dto.BacktestRunDto, error) {
 	tradingStrategyDto, resolvedSources, authorship, resolveError := tradingStrategyBacktestApplication.
 		resolveTradingStrategy(executionContext, viewerID, tradingStrategyID)
@@ -63,12 +67,26 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Su
 	requestDto.BuyCondition = tradingStrategyDto.BuyCondition
 	requestDto.SellCondition = tradingStrategyDto.SellCondition
 	requestDto.TradingStrategyMarketDataKind = tradingStrategyDto.MarketDataKind
-	if validationError := tradingStrategyBacktestApplication.backtestService.ValidateTradingStrategyBacktest(
+	if compositionError := tradingStrategyBacktestApplication.backtestRunService.ValidateComposition(
+		dto.BacktestRunRequestDto{
+			SpotTradingStrategy:   &requestDto,
+			Portfolio:             portfolio,
+			ParameterSweep:        parameterSweep,
+			WalkForwardValidation: walkForwardValidation,
+		}); compositionError != nil {
+		return dto.BacktestRunDto{}, compositionError
+	}
+	runRequest := dto.BacktestRunRequestDto{SpotTradingStrategy: &requestDto, Portfolio: portfolio}
+	if portfolio != nil {
+		if portfolioError := tradingStrategyBacktestApplication.portfolioService.ValidatePortfolioBacktest(
+			executionContext, runRequest); portfolioError != nil {
+			return dto.BacktestRunDto{}, authorship.AttributeFailure(portfolioError)
+		}
+	} else if validationError := tradingStrategyBacktestApplication.backtestService.ValidateTradingStrategyBacktest(
 		requestDto); validationError != nil {
 		return dto.BacktestRunDto{}, authorship.AttributeFailure(validationError)
 	}
 
-	runRequest := dto.BacktestRunRequestDto{SpotTradingStrategy: &requestDto}
 	if parameterSweep != nil {
 		if sweepError := tradingStrategyBacktestApplication.parameterSweepService.ValidateSweep(
 			executionContext, string(vo.BacktestRunSpotTradingStrategy), runRequest, *parameterSweep); sweepError != nil {

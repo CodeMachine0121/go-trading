@@ -188,7 +188,7 @@ func TestTradingStrategyBacktestApplicationMarksAReplayWithAnyForeignSourceAsFor
 				service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 				service.NewBacktestService(
 					kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0),
-				nil, nil, nil, nil, time.Minute)
+				nil, nil, nil, nil, nil, time.Minute)
 
 			_, err := tradingStrategyBacktestApplication.RunTradingStrategyBacktest(
 				t.Context(), backtestViewerID, replayedTradingStrategyID, tradingStrategyBacktestRequestDto())
@@ -225,7 +225,7 @@ func TestTradingStrategyBacktestApplicationRefusesToReplaySomeoneElsesScript(t *
 		service.NewBacktestService(
 			mocks.NewMockIKCandleRepository(controller), mocks.NewMockIIndicatorScriptProxy(controller),
 			mocks.NewMockIClockProxy(controller), unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0),
-		nil, nil, nil, nil, time.Minute)
+		nil, nil, nil, nil, nil, time.Minute)
 
 	_, err := tradingStrategyBacktestApplication.RunTradingStrategyBacktest(
 		t.Context(), backtestViewerID, replayedTradingStrategyID, tradingStrategyBacktestRequestDto())

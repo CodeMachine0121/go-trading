@@ -23,6 +23,11 @@ func NewContractBacktestDomain(
 	maxCandleCount int,
 	now time.Time,
 ) (ContractBacktestDomain, error) {
+	if _, executionRefusal := NewContractReplayExecutionDomain(
+		requestDto.Execution, requestDto.Portfolio); executionRefusal != nil {
+		return ContractBacktestDomain{}, executionRefusal
+	}
+
 	backtest, backtestError := NewBacktestDomain(requestDto.ToBacktestRequestDto(), maxCandleCount, now)
 	if backtestError != nil {
 		return ContractBacktestDomain{}, backtestError

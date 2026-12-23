@@ -64,6 +64,12 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceCandleL
 	return tradingStrategyBacktestDomain.backtest.SourceCandleLimit()
 }
 
+func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ReplayedCandles(
+	kCandles []entities.KCandle,
+) []entities.KCandle {
+	return tradingStrategyBacktestDomain.backtest.ReplayedCandles(kCandles)
+}
+
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SelectInputCandles(
 	kCandles []entities.KCandle,
 ) ([]vo.KCandleVo, error) {
@@ -111,13 +117,12 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceParamet
 	return tradingStrategyBacktestDomain.sources.SourceParameters(index)
 }
 
-// ReplayOver combines each candle's source signals, replays them, then adds the
-// conflicted-candle count to the summary.
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ReplayOver(
+// ReadyToReplay combines each candle's source signals into one opinion, noting the candles where both conditions held.
+func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ReadyToReplay(
 	inputKCandles []vo.KCandleVo, signalsBySource [][]SignalDomain, market MarketDomain,
-) dto.BacktestResultDto {
+) BacktestReplayDomain {
 	verdicts, conflictedFlags := tradingStrategyBacktestDomain.sources.Combine(
 		len(inputKCandles), signalsBySource)
 
-	return tradingStrategyBacktestDomain.backtest.ReplayOver(inputKCandles, verdicts, conflictedFlags, market)
+	return tradingStrategyBacktestDomain.backtest.ReadyToReplay(inputKCandles, verdicts, conflictedFlags, market)
 }

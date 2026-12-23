@@ -66,7 +66,7 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 			service.NewBacktestRunService(
 				backtestRunRepository, mocks.NewMockIBacktestRunResultRepository(controller),
 				mocks.NewMockITransactionRepository(controller), clockProxy, nil, nil, nil,
-				nil, domains.NewBacktestRunAdmissionDomain(3), thisSweepingReplica, 30*time.Minute, 0, 100, time.Minute),
+				nil, nil, domains.NewBacktestRunAdmissionDomain(3), thisSweepingReplica, 30*time.Minute, 0, 100, time.Minute),
 			service.NewSymbolScreeningRunService(screeningRunRepository, screeningCandidateRepository,
 				screeningTransactionRepository, clockProxy, nil, nil, thisSweepingReplica, 20,
 				2*time.Hour, 200)),

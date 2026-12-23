@@ -167,6 +167,8 @@ func TestTheRecognisedMarketsCarryTheirOwnRules(t *testing.T) {
 	marketCatalog := domains.NewMarketCatalogDomain(applicationConfig.MarketRules)
 	assert.Equal(t, 252, marketCatalog.MarketOf(string(vo.MarketTaiwanStock)).TradingDaysPerYear())
 	assert.Equal(t, 365, marketCatalog.MarketOf(string(vo.MarketCrypto)).TradingDaysPerYear())
+	assert.Equal(t, "0.1", marketCatalog.MarketOf(string(vo.MarketTaiwanStock)).DailyPriceLimitRate().String())
+	assert.True(t, marketCatalog.MarketOf(string(vo.MarketCrypto)).DailyPriceLimitRate().IsZero())
 }
 
 func TestLoadBoundsHowFarBackOneHistorySyncMayReach(t *testing.T) {

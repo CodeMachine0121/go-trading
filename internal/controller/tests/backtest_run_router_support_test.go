@@ -45,7 +45,7 @@ func newRouterBacktestRuns(
 		backtestRunService: service.NewBacktestRunService(
 			runRepository, resultRepository, transactionRepository, clockProxy,
 			backtestService, contractBacktestService, nil,
-			nil, domains.NewBacktestRunAdmissionDomain(routerBacktestRunOwnerActiveLimit),
+			nil, nil, domains.NewBacktestRunAdmissionDomain(routerBacktestRunOwnerActiveLimit),
 			"replica-a", 30*time.Minute, 0, 100, time.Minute),
 		runRepository:    runRepository,
 		resultRepository: resultRepository,

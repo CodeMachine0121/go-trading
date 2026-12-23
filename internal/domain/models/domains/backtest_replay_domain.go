@@ -1,0 +1,59 @@
+package domains
+
+import (
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/shopspring/decimal"
+)
+
+// BacktestReplayDomain is a judged request with its candles and every candle's opinion in hand: all that is left is to turn it into a report.
+type BacktestReplayDomain struct {
+	backtest        BacktestDomain
+	inputKCandles   []vo.KCandleVo
+	signals         []SignalDomain
+	conflictedFlags []bool
+	market          MarketDomain
+}
+
+func (replayDomain BacktestReplayDomain) ToDto() dto.BacktestResultDto {
+	return replayDomain.backtest.ReplayOver(
+		replayDomain.inputKCandles, replayDomain.signals, replayDomain.conflictedFlags, replayDomain.market)
+}
+
+// ToSleeve keeps, beside the report, only what a portfolio adds together, so the candles can be let go before the next symbol is read.
+func (replayDomain BacktestReplayDomain) ToSleeve() BacktestSleeveDomain {
+	backtest := replayDomain.backtest
+	inputOpenTimes := backtest.openTimesOf(replayDomain.inputKCandles)
+	tradeStartIndex := backtest.tradeStartIndex(inputOpenTimes)
+	openTimes := inputOpenTimes[tradeStartIndex:]
+
+	sleeve := BacktestSleeveDomain{
+		resultDto:   replayDomain.ToDto(),
+		market:      replayDomain.market,
+		dailyCloses: make([]vo.DailyCloseVo, 0),
+	}
+	buyAndHold := backtest.positionTerms.BuyAndHold(oneWhole)
+	for candleIndex, inputKCandle := range replayDomain.inputKCandles[tradeStartIndex:] {
+		candleTime, closePrice := openTimes[candleIndex], decimal.NewFromFloat(inputKCandle.Close)
+		switch {
+		case !backtest.fillTiming.FillsAtNextOpen():
+			buyAndHold.FillAt(closePrice)
+		case candleIndex > 0:
+			buyAndHold.FillAt(decimal.NewFromFloat(inputKCandle.Open))
+		}
+		buyAndHold.Record(candleTime, closePrice)
+
+		date := replayDomain.market.CalendarDateOf(candleTime)
+		if lastIndex := len(sleeve.dailyCloses) - 1; lastIndex >= 0 && sleeve.dailyCloses[lastIndex].Date.Equal(date) {
+			sleeve.dailyCloses[lastIndex].Close = closePrice
+			continue
+		}
+		sleeve.dailyCloses = append(sleeve.dailyCloses, vo.DailyCloseVo{Date: date, Close: closePrice})
+	}
+	sleeve.buyAndHoldPoints = buyAndHold.equityCurve.PointDtos()
+	if backtest.dcaPlan.Accumulates() {
+		sleeve.completeMonths = backtest.depositCalendarOver(openTimes, replayDomain.market).CompleteMonths()
+	}
+
+	return sleeve
+}

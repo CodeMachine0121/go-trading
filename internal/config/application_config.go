@@ -13,6 +13,7 @@ import (
 	_ "time/tzdata"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/shopspring/decimal"
 )
 
 type DatabaseConfig struct {
@@ -763,6 +764,8 @@ func marketRules(taiwanStockConfig TaiwanStockConfig) map[vo.MarketVo]vo.MarketR
 			FollowsFixedRoster:    true,
 			SymbolsPerLiveChannel: taiwanStockConfig.SymbolsPerLiveChannel,
 			TradingDaysPerYear:    252,
+			// The exchange refuses any order more than 10% away from the previous close.
+			DailyPriceLimitRate: decimal.RequireFromString("0.1"),
 		},
 	}
 }

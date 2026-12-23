@@ -1,6 +1,10 @@
 package vo
 
-import "time"
+import (
+	"time"
+
+	"github.com/shopspring/decimal"
+)
 
 // TradingSessionVo is a market's daily trading window in its own time zone (so daylight saving is handled); a nil Location means it never closes.
 type TradingSessionVo struct {
@@ -23,4 +27,6 @@ type MarketRulesVo struct {
 	SymbolsPerLiveChannel int
 	// TradingDaysPerYear annualises risk-adjusted returns; zero means a round-the-clock market's 365.
 	TradingDaysPerYear int
+	// DailyPriceLimitRate is how far a price may move within one day, 0.1 being 10%; zero means the market sets no limit.
+	DailyPriceLimitRate decimal.Decimal
 }

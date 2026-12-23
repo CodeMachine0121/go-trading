@@ -30,6 +30,7 @@ type BacktestRunService struct {
 	contractBacktestService      *ContractBacktestService
 	parameterSweepService        *BacktestParameterSweepService
 	walkForwardValidationService *BacktestWalkForwardValidationService
+	portfolioService             *BacktestPortfolioService
 	admission                    domains.BacktestRunAdmissionDomain
 	replicaName                  string
 	timeAllowance                time.Duration
@@ -53,6 +54,7 @@ func NewBacktestRunService(
 	contractBacktestService *ContractBacktestService,
 	parameterSweepService *BacktestParameterSweepService,
 	walkForwardValidationService *BacktestWalkForwardValidationService,
+	portfolioService *BacktestPortfolioService,
 	admission domains.BacktestRunAdmissionDomain,
 	replicaName string,
 	timeAllowance time.Duration,
@@ -71,6 +73,7 @@ func NewBacktestRunService(
 		contractBacktestService:      contractBacktestService,
 		parameterSweepService:        parameterSweepService,
 		walkForwardValidationService: walkForwardValidationService,
+		portfolioService:             portfolioService,
 		admission:                    admission,
 		replicaName:                  replicaName,
 		timeAllowance:                timeAllowance,
@@ -80,6 +83,13 @@ func NewBacktestRunService(
 		waitingEnded:                 waitingEnded,
 		endWaiting:                   endWaiting,
 	}
+}
+
+// ValidateComposition refuses a request whose parts cannot be replayed together, before any of them is judged on its own.
+func (backtestRunService *BacktestRunService) ValidateComposition(request dto.BacktestRunRequestDto) error {
+	_, compositionError := domains.NewBacktestRunCompositionDomain(request)
+
+	return compositionError
 }
 
 func (backtestRunService *BacktestRunService) Submit(

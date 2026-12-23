@@ -30,6 +30,21 @@ const (
 	BacktestMaintenanceMarginRateField = "maintenanceMarginRate"
 	BacktestFillTimingField            = "fillTiming"
 	BacktestValidationStartTimeField   = "validationStartTime"
+
+	BacktestExecutionModeField            = "executionMode"
+	BacktestAllowScaleInField             = "allowScaleIn"
+	BacktestRecurringDepositField         = "recurringDeposit"
+	BacktestRecurringDepositAmountField   = "recurringDeposit.amount"
+	BacktestRecurringDepositIntervalField = "recurringDeposit.interval"
+	BacktestRecurringDepositDayField      = "recurringDeposit.depositDay"
+	BacktestForceDeployDaysBeforeEndField = "recurringDeposit.forceDeployDaysBeforeEnd"
+	BacktestOrderSizingField              = "orderSizing"
+	BacktestOrderSizingModeField          = "orderSizing.mode"
+	BacktestOrderSizingValueField         = "orderSizing.value"
+	BacktestPortfolioSymbolsField         = "portfolio.symbols"
+	BacktestPortfolioWeightsField         = "portfolio.weights"
+	BacktestParameterSweepField           = "parameterSweep"
+	BacktestWalkForwardValidationField    = "walkForwardValidation"
 )
 
 // BacktestFieldName extracts the field a refusal is about, so callers never match on message text.

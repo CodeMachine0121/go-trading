@@ -1117,11 +1117,7 @@ func TestChannelsAreGivenUpBeforeNewOnesAreTaken(t *testing.T) {
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(followContext context.Context, _ vo.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
-			concurrentFeeds.opened()
-			go func() {
-				<-followContext.Done()
-				concurrentFeeds.closed()
-			}()
+			concurrentFeeds.opened(followContext)
 
 			return make(chan vo.LiveKCandleVo), nil
 		}).AnyTimes()
@@ -1135,12 +1131,12 @@ func TestChannelsAreGivenUpBeforeNewOnesAreTaken(t *testing.T) {
 
 	require.NoError(t, followService.RefreshFixedFollows(t.Context()))
 	// The line must really be open before the swap, or a high-water mark of one proves nothing.
-	require.Eventually(t, func() bool { return concurrentFeeds.currentlyOpen() == 1 },
+	require.Eventually(t, func() bool { return concurrentFeeds.totalOpened() == 1 },
 		2*time.Second, 10*time.Millisecond)
 
 	require.NoError(t, followService.RefreshFixedFollows(t.Context()))
 
-	require.Eventually(t, func() bool { return concurrentFeeds.currentlyOpen() == 1 },
+	require.Eventually(t, func() bool { return concurrentFeeds.totalOpened() == 2 },
 		2*time.Second, 10*time.Millisecond)
 	assert.Equal(t, 1, concurrentFeeds.highWaterMark(),
 		"方案只准一條，換名單的那一瞬間也不能有第二條")
@@ -1159,42 +1155,33 @@ func taiwanWatchlist(symbols ...string) []entities.TradingSymbol {
 }
 
 // feedCounter records the peak number of simultaneously open feeds, the only trace an ordering bug leaves.
+// A feed is open until its context ends; reading the context itself, rather than a goroutine that waits on it, keeps a released feed from being counted while that goroutine is yet to run.
 type feedCounter struct {
-	mutex   sync.Mutex
-	open    int
-	highest int
-	total   int
+	mutex        sync.Mutex
+	feedContexts []context.Context
+	highest      int
 }
 
-func (counter *feedCounter) opened() {
+func (counter *feedCounter) opened(feedContext context.Context) {
 	counter.mutex.Lock()
 	defer counter.mutex.Unlock()
-	counter.open++
-	counter.total++
-	if counter.open > counter.highest {
-		counter.highest = counter.open
+	counter.feedContexts = append(counter.feedContexts, feedContext)
+
+	open := 0
+	for _, openedContext := range counter.feedContexts {
+		if openedContext.Err() == nil {
+			open++
+		}
 	}
+	counter.highest = max(counter.highest, open)
 }
 
-// totalOpened tells a high-water mark of one apart from nothing having been retried.
+// totalOpened tells a high-water mark of one apart from nothing having been opened again.
 func (counter *feedCounter) totalOpened() int {
 	counter.mutex.Lock()
 	defer counter.mutex.Unlock()
 
-	return counter.total
-}
-
-func (counter *feedCounter) closed() {
-	counter.mutex.Lock()
-	defer counter.mutex.Unlock()
-	counter.open--
-}
-
-func (counter *feedCounter) currentlyOpen() int {
-	counter.mutex.Lock()
-	defer counter.mutex.Unlock()
-
-	return counter.open
+	return len(counter.feedContexts)
 }
 
 func (counter *feedCounter) highWaterMark() int {
@@ -1586,12 +1573,8 @@ func TestAChannelThatFellSilentIsLetGoOfBeforeTheNextAttempt(t *testing.T) {
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(followContext context.Context, _ vo.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
-			concurrentFeeds.opened()
 			// Never delivers or ends on its own, like a silent line; it closes only when released.
-			go func() {
-				<-followContext.Done()
-				concurrentFeeds.closed()
-			}()
+			concurrentFeeds.opened(followContext)
 
 			return make(chan vo.LiveKCandleVo), nil
 		}).AnyTimes()

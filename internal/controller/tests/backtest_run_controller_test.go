@@ -2,8 +2,10 @@ package controller_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -300,6 +302,65 @@ func TestListBacktestRunsEndpoint(t *testing.T) {
 			assert.Equal(t, 0.101, body.Runs[0]["maximumDrawdown"])
 			assert.Equal(t, float64(4), body.Runs[0]["tradeCount"])
 			assert.NotContains(t, body.Runs[0], "result")
+		})
+	}
+}
+
+// TestListBacktestRunsEndpointRowsKeepTheirJson pins whole rows, so not one key may appear, vanish or move unnoticed.
+func TestListBacktestRunsEndpointRowsKeepTheirJson(t *testing.T) {
+	const succeededSpotRow = `{"id":12,"kind":"spotScript","status":"succeeded","progressPercent":100,"symbol":"%s",` +
+		`"interval":"1h","startTime":"2026-08-29T00:00:00Z","endTime":"2026-08-29T04:00:00Z","leverage":null,"tradingMode":null,` +
+		`"executionMode":"%s","strategyScriptId":null,"tradingStrategyId":null,"subjectName":"","submittedAt":"%s",` +
+		`"startedAt":null,"finishedAt":"%s","totalReturnRate":0.255,"maximumDrawdown":0.101,"tradeCount":4,"failureReason":""}`
+	submittedAt, finishedAt := backtestRouterNow.UTC().Format(time.RFC3339), backtestRouterNow.Add(time.Hour).UTC().Format(time.RFC3339)
+	accumulation := dto.BacktestExecutionDto{
+		ExecutionMode:    " DCAaccumulation ",
+		RecurringDeposit: &dto.RecurringDepositDto{Amount: decimal.NewFromInt(10000)},
+		OrderSizing:      &dto.OrderSizingDto{Mode: "halfRemainingBudget"},
+	}
+	spotRow := func(symbol string, executionMode string) string {
+		return fmt.Sprintf(succeededSpotRow, symbol, executionMode, submittedAt, finishedAt)
+	}
+	testCases := []struct {
+		name     string
+		symbol   string
+		kind     vo.BacktestRunKindVo
+		request  dto.BacktestRunRequestDto
+		expected string
+	}{
+		{"a run that names no execution mode", "BTCUSDT", vo.BacktestRunSpotScript,
+			dto.BacktestRunRequestDto{SpotScript: &dto.BacktestRequestDto{}}, spotRow("BTCUSDT", "singlePosition")},
+		{"a run naming the single position", "BTCUSDT", vo.BacktestRunSpotScript,
+			dto.BacktestRunRequestDto{SpotScript: &dto.BacktestRequestDto{
+				Execution: dto.BacktestExecutionDto{ExecutionMode: "singleposition"}}}, spotRow("BTCUSDT", "singlePosition")},
+		{"an accumulating script", "BTCUSDT", vo.BacktestRunSpotScript,
+			dto.BacktestRunRequestDto{SpotScript: &dto.BacktestRequestDto{Execution: accumulation}},
+			spotRow("BTCUSDT", "dcaAccumulation")},
+		{"an accumulating portfolio", "0050,2330", vo.BacktestRunSpotScript,
+			dto.BacktestRunRequestDto{SpotScript: &dto.BacktestRequestDto{Execution: accumulation},
+				Portfolio: &dto.BacktestPortfolioDto{Symbols: []string{"0050", "2330"}}},
+			spotRow("0050,2330", "dcaAccumulation")},
+		{"an accumulating trading strategy", "BTCUSDT", vo.BacktestRunSpotTradingStrategy,
+			dto.BacktestRunRequestDto{SpotTradingStrategy: &dto.TradingStrategyBacktestRequestDto{Execution: accumulation}},
+			strings.Replace(spotRow("BTCUSDT", "dcaAccumulation"), "spotScript", "spotTradingStrategy", 1)},
+		{"a contract run", "BTCUSDT", vo.BacktestRunContractScript,
+			dto.BacktestRunRequestDto{ContractScript: &dto.ContractBacktestRequestDto{}},
+			strings.NewReplacer("spotScript", "contractScript", `"leverage":null,"tradingMode":null`,
+				`"leverage":"5","tradingMode":"longShort"`).Replace(spotRow("BTCUSDT", "singlePosition"))},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newBacktestRunRouterUnderTest(t)
+			backtestRun := aSucceededBacktestRun(12, testCase.kind)
+			backtestRun.Symbol, backtestRun.Request = testCase.symbol, testCase.request
+			fixture.runs.runRepository.EXPECT().FindPageByOwner(gomock.Any(), signedInViewerID, gomock.Any()).
+				Return([]entities.BacktestRun{backtestRun}, int64(1), nil)
+
+			response := fixture.send(http.MethodGet, "/backtest-runs")
+
+			require.Equal(t, http.StatusOK, response.Code)
+			assert.Equal(t, `{"runs":[`+testCase.expected+`],"totalCount":1}`, response.Body.String())
 		})
 	}
 }

@@ -10,8 +10,22 @@ type BacktestRunRequestDto struct {
 	ContractTradingStrategy *ContractTradingStrategyBacktestRequestDto `json:"contractTradingStrategy,omitempty"`
 	// ParameterSweep makes the run a sweep over the request above; runs stored before sweeps existed read it as nil.
 	ParameterSweep *ParameterSweepDto `json:"parameterSweep,omitempty"`
+	// Portfolio spreads the spot request above over several symbols; runs stored before portfolios existed read it as nil.
+	Portfolio *BacktestPortfolioDto `json:"portfolio,omitempty"`
 	// WalkForwardValidation makes the sweep a walk-forward validation over rolling windows; runs stored before it existed read it as nil.
 	WalkForwardValidation *WalkForwardValidationDto `json:"walkForwardValidation,omitempty"`
+}
+
+// SpotExecution is how the spot request spends its money; a contract request, which cannot say, reads as the undeclared default.
+func (requestDto BacktestRunRequestDto) SpotExecution() BacktestExecutionDto {
+	switch {
+	case requestDto.SpotScript != nil:
+		return requestDto.SpotScript.Execution
+	case requestDto.SpotTradingStrategy != nil:
+		return requestDto.SpotTradingStrategy.Execution
+	}
+
+	return BacktestExecutionDto{}
 }
 
 // WithinStretch is a copy whose request replays only startTime to endTime, unsplit, sharing nothing the caller could see change.

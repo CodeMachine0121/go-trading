@@ -1,0 +1,80 @@
+{
+  "symbol": "BTCUSDT",
+  "interval": "1d",
+  "startTime": "2025-01-01T00:00:00Z",
+  "endTime": "2025-01-08T00:00:00Z",
+  "usedCandleCount": 8,
+  "summary": {
+    "profitFactor": null,
+    "expectancy": "937.2914968296808872",
+    "averageHoldingSeconds": 172800,
+    "maximumConsecutiveLossCount": 0,
+    "costToGrossProfitRatio": 0.0514785977766549,
+    "sharpeRatio": 9.66957395877577,
+    "sortinoRatio": 22.133192017680983,
+    "calmarRatio": 23445.53446170415,
+    "buyAndHoldTotalReturnRate": 0.0785381197726618,
+    "buyAndHoldMaximumDrawdown": 0.1272727272727273,
+    "excessReturn": 0.0894109699695368,
+    "initialCapital": "10000",
+    "finalEquity": "11679.490897421986400603",
+    "totalReturnRate": 0.1679490897421986,
+    "maximumDrawdown": 0.0507915337534329,
+    "winRate": 1,
+    "positionOpenCount": 2,
+    "stopLossExitCount": 0,
+    "takeProfitExitCount": 0,
+    "totalTransactionCost": "60.2125187181893732",
+    "conflictedCandleCount": 0
+  },
+  "closedTrades": [
+    {
+      "direction": "long",
+      "entryTime": "2025-01-01T00:00:00Z",
+      "entryPrice": "100.05",
+      "exitTime": "2025-01-03T00:00:00Z",
+      "exitPrice": "109.945",
+      "stake": "9991.4573040050756603",
+      "entryCost": "8.5426959949243397",
+      "exitCost": "42.3264270967363384",
+      "profit": "937.2914968296808872345",
+      "exitReason": "signal"
+    }
+  ],
+  "equityCurve": [
+    {
+      "openTime": "2025-01-01T00:00:00Z",
+      "equity": "9986.464071969091114745"
+    },
+    {
+      "openTime": "2025-01-02T00:00:00Z",
+      "equity": "10385.922634847854759145"
+    },
+    {
+      "openTime": "2025-01-03T00:00:00Z",
+      "equity": "10937.2914968296808872345"
+    },
+    {
+      "openTime": "2025-01-04T00:00:00Z",
+      "equity": "10937.2914968296808872345"
+    },
+    {
+      "openTime": "2025-01-05T00:00:00Z",
+      "equity": "10922.486857774265059603"
+    },
+    {
+      "openTime": "2025-01-06T00:00:00Z",
+      "equity": "10381.769686597321244603"
+    },
+    {
+      "openTime": "2025-01-07T00:00:00Z",
+      "equity": "11138.773726245042585603"
+    },
+    {
+      "openTime": "2025-01-08T00:00:00Z",
+      "equity": "11679.490897421986400603"
+    }
+  ],
+  "fillTiming": "close",
+  "validationStartTime": null
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -171,17 +172,20 @@ func (underTest symbolScreeningUnderTest) blocksUntilStopped(symbol string) chan
 
 func TestSymbolScreeningRunStopsEarly(t *testing.T) {
 	t.Run("over the time allowance it fails and keeps nothing unfinished", func(t *testing.T) {
-		underTest := newSymbolScreeningUnderTest(t, 50*time.Millisecond)
-		underTest.claimsTheRun(aQueuedRun(), "LINKUSDT", "ADAUSDT")
-		underTest.runWritesSucceed()
-		underTest.blocksUntilStopped("LINKUSDT")
+		// Fake time moves only once the run is waiting, so real work can never spend the allowance first.
+		synctest.Test(t, func(t *testing.T) {
+			underTest := newSymbolScreeningUnderTest(t, 50*time.Millisecond)
+			underTest.claimsTheRun(aQueuedRun(), "LINKUSDT", "ADAUSDT")
+			underTest.runWritesSucceed()
+			underTest.blocksUntilStopped("LINKUSDT")
 
-		underTest.startsScreening(t)
-		ending := underTest.endingOf(t)
+			underTest.startsScreening(t)
+			ending := underTest.endingOf(t)
 
-		assert.Equal(t, "failed", ending.Status)
-		assert.Equal(t, "超過時間上限", ending.FailureReason)
-		assert.Equal(t, screeningRunID, <-underTest.unfinishedCancelled)
+			assert.Equal(t, "failed", ending.Status)
+			assert.Equal(t, "超過時間上限", ending.FailureReason)
+			assert.Equal(t, screeningRunID, <-underTest.unfinishedCancelled)
+		})
 	})
 
 	t.Run("a restart fails it as interrupted", func(t *testing.T) {
