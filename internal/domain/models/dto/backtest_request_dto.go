@@ -51,4 +51,6 @@ type BacktestRequestDto struct {
 	TimeAllowance time.Duration
 	// DefaultWarmupBarCount is read before the stretch when the script declares no look-back count.
 	DefaultWarmupBarCount int
+	// Execution is blank for a single position; stored requests leave it out then, as they did before it existed.
+	Execution BacktestExecutionDto `json:"Execution,omitzero"`
 }

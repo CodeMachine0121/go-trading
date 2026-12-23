@@ -173,6 +173,27 @@ func (marketDomain MarketDomain) TradingDateOf(moment time.Time) time.Time {
 	).UTC()
 }
 
+// CalendarDateOf is the market's own date at this moment, written as UTC midnight of that date so dates can be compared and counted.
+func (marketDomain MarketDomain) CalendarDateOf(moment time.Time) time.Time {
+	localMoment := moment.UTC()
+	if !marketDomain.neverCloses() {
+		localMoment = moment.In(marketDomain.rules.TradingSession.Location)
+	}
+
+	return time.Date(localMoment.Year(), localMoment.Month(), localMoment.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+// HoldsSessionBetween asks about calendar dates, the last one excluded; holidays are unknown, so every trading weekday counts.
+func (marketDomain MarketDomain) HoldsSessionBetween(firstDate time.Time, endDate time.Time) bool {
+	for date := firstDate; date.Before(endDate); date = date.AddDate(0, 0, 1) {
+		if marketDomain.neverCloses() || marketDomain.tradesOn(date.Weekday()) {
+			return true
+		}
+	}
+
+	return false
+}
+
 // Zone is nil for a never-closing market and exists only for sources whose addresses need a local date spelled out; other market questions belong on this model.
 func (marketDomain MarketDomain) Zone() *time.Location {
 	return marketDomain.rules.TradingSession.Location

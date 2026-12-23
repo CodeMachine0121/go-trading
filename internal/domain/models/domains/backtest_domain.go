@@ -21,9 +21,13 @@ type BacktestDomain struct {
 	parameters     StrategyScriptParametersDomain
 	initialCapital decimal.Decimal
 	positionTerms  BacktestPositionTermsDomain
-	fillTiming     BacktestFillTimingDomain
-	segments       BacktestSegmentsDomain
-	startTime      time.Time
+	// dcaPlan is what replaces the single position when the replay accumulates.
+	dcaPlan    DcaPlanDomain
+	fillTiming BacktestFillTimingDomain
+	segments   BacktestSegmentsDomain
+	startTime  time.Time
+	// endTime is the requested end, which only decides the months and deposit periods the stretch covers whole.
+	endTime time.Time
 	// readCutoff excludes the still-running last bucket: only buckets opened strictly before it are replayed.
 	readCutoff time.Time
 	// warmupBarCount is read before the stretch so indicators are settled on its first bar; those bars are never traded.
@@ -68,7 +72,16 @@ func NewBacktestDomain(
 		return BacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, intervalError)
 	}
 
-	if !requestDto.InitialCapital.IsPositive() {
+	dcaPlan, planError := NewDcaPlanDomain(requestDto.Execution)
+	if planError != nil {
+		return BacktestDomain{}, planError
+	}
+	requestDto, settleError := dcaPlan.Settle(requestDto)
+	if settleError != nil {
+		return BacktestDomain{}, settleError
+	}
+
+	if !dcaPlan.Accumulates() && !requestDto.InitialCapital.IsPositive() {
 		return BacktestDomain{}, BacktestValidationFailure(
 			BacktestInitialCapitalField, "初始資金必須大於零")
 	}
@@ -167,9 +180,11 @@ func NewBacktestDomain(
 		parameters:     parameters,
 		initialCapital: requestDto.InitialCapital,
 		positionTerms:  positionTerms,
+		dcaPlan:        dcaPlan,
 		fillTiming:     fillTiming,
 		segments:       segments,
 		startTime:      startTime,
+		endTime:        endTime,
 		readCutoff:     readCutoff,
 		warmupBarCount: warmupBarCount,
 	}, nil
@@ -353,13 +368,26 @@ func (backtestDomain BacktestDomain) ReplayOver(
 	replayed := func(
 		partKCandles []vo.KCandleVo, partSignals []SignalDomain, partConflictedFlags []bool,
 	) dto.BacktestResultDto {
-		backtestResultDto := NewBacktestSimulationDomain(
+		simulate := NewBacktestSimulationDomain(
 			backtestDomain.initialCapital,
 			backtestDomain.positionTerms,
 			backtestDomain.fillTiming,
 			partKCandles,
 			partSignals,
-			market.TradingDaysPerYear()).ToDto()
+			market.TradingDaysPerYear()).ToDto
+		if backtestDomain.dcaPlan.Accumulates() {
+			simulate = NewDcaSimulationDomain(
+				backtestDomain.symbol,
+				backtestDomain.dcaPlan,
+				backtestDomain.positionTerms,
+				backtestDomain.fillTiming,
+				NewDepositPeriodCalendarDomain(backtestDomain.dcaPlan, market,
+					backtestDomain.openTimesOf(partKCandles), backtestDomain.startTime, backtestDomain.endTime),
+				partKCandles,
+				partSignals,
+				market.TradingDaysPerYear()).ToDto
+		}
+		backtestResultDto := simulate()
 
 		backtestResultDto.Symbol = backtestDomain.symbol
 		backtestResultDto.Interval = string(backtestDomain.interval.Value())

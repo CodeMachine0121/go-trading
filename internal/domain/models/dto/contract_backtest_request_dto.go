@@ -35,6 +35,8 @@ type ContractBacktestRequestDto struct {
 	MaintenanceMarginRate decimal.Decimal
 	TimeAllowance         time.Duration
 	DefaultWarmupBarCount int
+	// Execution is carried only to be refused, since only a spot replay accumulates.
+	Execution BacktestExecutionDto `json:"Execution,omitzero"`
 }
 
 // ToBacktestRequestDto extracts the spot-compatible part so it is validated by the same

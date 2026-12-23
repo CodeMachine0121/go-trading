@@ -90,6 +90,9 @@ func TestSinglePositionReportKeepsItsJson(t *testing.T) {
 		request    func(*dto.BacktestRequestDto)
 	}{
 		{"filling at the close", "single_position_close.golden.json", func(*dto.BacktestRequestDto) {}},
+		{"naming the single position out loud", "single_position_close.golden.json", func(requestDto *dto.BacktestRequestDto) {
+			requestDto.Execution.ExecutionMode = "singlePosition"
+		}},
 		{"filling at the next open, split for validation", "single_position_next_open_split.golden.json",
 			func(requestDto *dto.BacktestRequestDto) {
 				requestDto.FillTiming = "nextOpen"

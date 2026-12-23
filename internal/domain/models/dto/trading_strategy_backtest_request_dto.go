@@ -45,6 +45,8 @@ type TradingStrategyBacktestRequestDto struct {
 	ValidationStartTime   time.Time
 	TimeAllowance         time.Duration
 	DefaultWarmupBarCount int
+	// Execution is blank for a single position; stored requests leave it out then, as they did before it existed.
+	Execution BacktestExecutionDto `json:"Execution,omitzero"`
 }
 
 // ResolvedSignalSourceDto has its script pre-fetched because read access is checked outside
@@ -85,5 +87,6 @@ func (requestDto TradingStrategyBacktestRequestDto) ToBacktestRequestDto(
 		ValidationStartTime:   requestDto.ValidationStartTime,
 		TimeAllowance:         requestDto.TimeAllowance,
 		DefaultWarmupBarCount: requestDto.DefaultWarmupBarCount,
+		Execution:             requestDto.Execution,
 	}
 }

@@ -40,6 +40,8 @@ type ContractTradingStrategyBacktestRequestDto struct {
 	LegacyTradingStrategyTradingMode string `json:"TradingStrategyTradingMode,omitempty"`
 	TimeAllowance                    time.Duration
 	DefaultWarmupBarCount            int
+	// Execution is carried only to be refused, since only a spot replay accumulates.
+	Execution BacktestExecutionDto `json:"Execution,omitzero"`
 }
 
 func (requestDto ContractTradingStrategyBacktestRequestDto) ToContractBacktestRequestDto(
@@ -65,6 +67,7 @@ func (requestDto ContractTradingStrategyBacktestRequestDto) ToContractBacktestRe
 		MaintenanceMarginRate: requestDto.MaintenanceMarginRate,
 		TimeAllowance:         requestDto.TimeAllowance,
 		DefaultWarmupBarCount: requestDto.DefaultWarmupBarCount,
+		Execution:             requestDto.Execution,
 	}
 }
 

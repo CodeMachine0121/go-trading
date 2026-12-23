@@ -27,6 +27,8 @@ type BacktestResultDto struct {
 	// are nil when not split.
 	InSample   *BacktestResultDto `json:"inSample,omitempty"`
 	Validation *BacktestResultDto `json:"validation,omitempty"`
+	// DcaReportDto is nil, and adds no key, unless the replay accumulated.
+	*DcaReportDto
 }
 
 func (resultDto BacktestResultDto) ToBacktestRunSummaryDto() BacktestRunSummaryDto {
