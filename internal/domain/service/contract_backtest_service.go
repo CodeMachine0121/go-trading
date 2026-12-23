@@ -55,6 +55,11 @@ func NewContractBacktestService(
 func (contractBacktestService *ContractBacktestService) ValidateContractBacktest(
 	executionContext context.Context, requestDto dto.ContractBacktestRequestDto,
 ) error {
+	// Refused before the venue rules are read, since a portfolio may name no symbol to read them for.
+	if _, spotOnlyRefusal := domains.NewContractReplayExecutionDomain(
+		requestDto.Execution, requestDto.Portfolio); spotOnlyRefusal != nil {
+		return spotOnlyRefusal
+	}
 	tradingRules, rulesError := contractBacktestService.readTradingRules(executionContext, requestDto.Symbol)
 	if rulesError != nil {
 		return rulesError
@@ -69,6 +74,11 @@ func (contractBacktestService *ContractBacktestService) ValidateContractBacktest
 func (contractBacktestService *ContractBacktestService) ValidateContractTradingStrategyBacktest(
 	executionContext context.Context, requestDto dto.ContractTradingStrategyBacktestRequestDto,
 ) error {
+	// Refused before the venue rules are read, since a portfolio may name no symbol to read them for.
+	if _, spotOnlyRefusal := domains.NewContractReplayExecutionDomain(
+		requestDto.Execution, requestDto.Portfolio); spotOnlyRefusal != nil {
+		return spotOnlyRefusal
+	}
 	tradingRules, rulesError := contractBacktestService.readTradingRules(executionContext, requestDto.Symbol)
 	if rulesError != nil {
 		return rulesError

@@ -134,6 +134,22 @@ func TestContractSubmitsRefuseSpotOnlySettings(t *testing.T) {
 	}
 }
 
+func TestContractSubmitsRefuseAPortfolioThatNamesNoSymbolOfItsOwn(t *testing.T) {
+	for _, target := range []struct{ name, path, body string }{
+		{"a script", "/contract-backtests", fmt.Sprintf(contractBacktestBody, contractRouterScriptID, ","+spreading)},
+		{"a trading strategy", "/trading-strategies/11/contract-backtests",
+			fmt.Sprintf(contractTradingStrategyBacktestBody, ","+spreading)},
+	} {
+		t.Run(target.name, func(t *testing.T) {
+			fixture := newContractBacktestRouterUnderTest(t)
+			fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
+				Return(aContractRouterStrategy(), nil).AnyTimes()
+
+			requireRefusalNaming(t, fixture.post(target.path, withoutASymbol(target.body)), "portfolio.symbols", "只有現貨回測支援")
+		})
+	}
+}
+
 func withoutASymbol(body string) string {
 	return strings.Replace(body, `"symbol":"BTCUSDT",`, "", 1)
 }
