@@ -3,7 +3,7 @@
 **Project:** go-trading
 **Bounded Context:** K 線行情資料（K-Line Market Data）
 **Maintainer:** James Hsueh
-**Last Updated:** 2026-12-18
+**Last Updated:** 2026-12-23
 
 > 本文件只記錄**現在有效的詞彙**，不記錄變更歷史。詞彙不再使用就直接刪除該列。
 
@@ -514,6 +514,22 @@
 | 繪圖板版本 | *(尚未實作)* | — | 繪圖板每改一次加一；從沒畫過是 0。整份存回必須說出根據第幾版，對不上即拒絕並附上現在那一份——**不默默蓋掉助手剛畫的線** | Confirmed |
 | 助手錨點 | *(尚未實作)* | — | 助手畫的錨點：起始時間必須正好是**助手指定的彙總刻度**上一根存在的彙總 K 線（現貨繪圖板看 K 線、合約繪圖板看合約 K 線）的起始時間；價格「直接給」與「吸附那一根的開／高／低／收」**恰好一種** | Confirmed |
 | 繪圖預設樣式 | *(尚未實作)* | — | 助手沒給樣式時用的樣式，與看盤工作區相同：趨勢線、射線藍色線寬 2；水平線、水平射線、垂直線藍色線寬 1；矩形紫色線寬 1；斐波那契回撤灰色線寬 1；日期與價格範圍藍色線寬 1；奇異筆橙色線寬 2；一律實線、不鎖定、顯示 | Confirmed |
+| 執行模式 | `BacktestExecutionDto.ExecutionMode` | 執行模式 | 一次現貨回測怎麼用錢：**單一倉位**（一筆本金、空手才開倉，預設）或**定期定額累積** | Archeology |
+| 定期定額累積 | `DcaSimulationDomain` | 定期定額累積 | 帳戶從零開始，每個入金週期存進一筆**定期入金**，依買入信號分批買進。**只買不賣**：賣出信號不做事，止損止盈與初始資金一律拒絕 | Archeology |
+| 定期入金 | `RecurringDepositDto` | 定期入金 | 每月或每週（週一到週日）第一個交易日存進的固定金額。期間從週期中段開始時，第一個重演到的交易日就入金 | Archeology |
+| 當期剩餘預算 | `DcaAccountDomain` | 當期剩餘預算 | 這一期入金還沒花掉的部分。下一期入金時**重置**為一次入金的金額，不累加；沒花掉的留在現金裡，不再算預算 | Archeology |
+| 單筆下單金額 | `OrderSizingDto` | 單筆下單金額 | 定期定額累積裡一次買入信號花多少：固定金額，或當期剩餘預算的一半。超過剩餘預算時花光剩餘。手續費與滑價**內含**在這筆錢裡 | Archeology |
+| 期末強制買進 | `DcaOrderReasonVo` | 期末強制買進 | 週期最後 N 個交易日開始時，把當期剩餘預算一次買完。N 為 0 或沒給即不強制；期間沒走完的週期不強制 | Archeology |
+| 累積投入本金 | `TotalDepositedCapital` | 累積投入本金 | 整段期間所有定期入金的總和 | Archeology |
+| 時間加權報酬率 | `CashFlowLedgerDomain.TimeWeightedReturn` | 時間加權報酬率 | 以每次入金切成子期間，各段報酬率連乘再減一。入金不算獲利；還沒花掉的現金算在帳戶裡 | Archeology |
+| 資金加權年化報酬率 | `CashFlowLedgerDomain.MoneyWeightedReturn` | 資金加權年化報酬率 | 讓每一筆入金（照日期）與期末市值平衡的年化報酬率，一年以 365 天計。算不出來時為「無法計算」 | Archeology |
+| 月初定期定額對照 | `DcaBaselineComparisonDto` | 月初定期定額對照 | 同樣的入金在每期第一個交易日全額買進的對照線。比較平均成本（含手續費與滑價）與累積股數 | Archeology |
+| 完整交易月份 | `DepositPeriodCalendarDomain` | — | 要求的期間涵蓋當月每一個平日交易時段的月份。每月結算只列完整交易月份 | Archeology |
+| 公司行動 | `CorporateAction` | 除權息與分割 | 讓股價跳動卻不改變持有價值的事件：分割、面額變更、減資、除權息。記下前收盤價與參考價 | Archeology |
+| 還原股價 | `PriceAdjustmentDomain` | 還原股價 | 把公司行動之前的價格換算到最新價格的尺度。回測的信號、成交價、資金曲線與對照線一律用同一套；儲存的 K 線維持原始價 | Archeology |
+| 投資組合回測 | `BacktestPortfolioService` | 投資組合回測 | 一次重演最多 10 個同市場標的，各依**投資組合權重**分到固定一份錢，互不借用、不再平衡。**一次就是一筆回測輪次** | Archeology |
+| 投資組合權重 | `BacktestPortfolioDto.Weights` | 權重 | 一個標的分到整體資金的比例。每個大於 0，合計 1.0（容許誤差 ±0.001） | Archeology |
+| 相關性矩陣 | `BacktestPortfolioResultDomain` | 相關性矩陣 | 組合內兩兩標的還原後每日收盤報酬率的相關係數，只看雙方都有交易的日子 | Archeology |
 
 ## 2. Actions & Processes
 *Records business operations, function logic, and their corresponding business actions.*
