@@ -10,6 +10,8 @@ type BacktestExecutionRequest struct {
 	AllowScaleIn     *bool                    `json:"allowScaleIn"`
 	RecurringDeposit *RecurringDepositRequest `json:"recurringDeposit"`
 	OrderSizing      *OrderSizingRequest      `json:"orderSizing"`
+	// Portfolio, when given, replays this request over several symbols and reports them together.
+	Portfolio *BacktestPortfolioRequest `json:"portfolio"`
 }
 
 func (request BacktestExecutionRequest) ToExecutionDto() dto.BacktestExecutionDto {

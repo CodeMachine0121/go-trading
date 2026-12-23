@@ -1,0 +1,108 @@
+package service_test
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"testing"
+	"time"
+
+	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
+	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
+)
+
+// endedPortfolioRun claims one queued portfolio run and reports how it ended and what it stored.
+func endedPortfolioRun(
+	t *testing.T, request dto.BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
+) (entities.BacktestRun, *entities.BacktestRunResult) {
+	t.Helper()
+	controller := gomock.NewController(t)
+	clockProxy := mocks.NewMockIClockProxy(controller)
+	clockProxy.EXPECT().Now().Return(backtestRunServiceNow).AnyTimes()
+	transactionRepository := mocks.NewMockITransactionRepository(controller)
+	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
+			return work(executionContext)
+		}).AnyTimes()
+	queued := claimedBacktestRun(vo.BacktestRunSpotScript, request, vo.BacktestRunQueued)
+	runRepository := mocks.NewMockIBacktestRunRepository(controller)
+	runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(queued, true, nil)
+	runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
+	writesMutex, ending := sync.Mutex{}, entities.BacktestRun{}
+	runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, write entities.BacktestRun) (bool, error) {
+			writesMutex.Lock()
+			defer writesMutex.Unlock()
+			ending = write
+			return true, nil
+		}).AnyTimes()
+	var stored *entities.BacktestRunResult
+	resultRepository := mocks.NewMockIBacktestRunResultRepository(controller)
+	resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, result entities.BacktestRunResult) error {
+			stored = &result
+			return nil
+		}).AnyTimes()
+	portfolioService := newPortfolioService(t, closes, portfolioSymbolRepository(t, nil, nil), replay)
+	backtestRunService := service.NewBacktestRunService(runRepository, resultRepository, transactionRepository, clockProxy,
+		nil, nil, nil, nil, portfolioService, domains.NewBacktestRunAdmissionDomain(3), "replica-a",
+		timeAllowance, timeAllowance, 100, time.Minute)
+
+	claimed, claimError := backtestRunService.ClaimAndRun(t.Context())
+	require.NoError(t, claimError)
+	require.True(t, claimed)
+	require.Eventually(t, func() bool { return backtestRunService.RunningCount() == 0 }, 5*time.Second, 5*time.Millisecond)
+	writesMutex.Lock()
+	defer writesMutex.Unlock()
+
+	return ending, stored
+}
+
+func TestAPortfolioIsOneRun(t *testing.T) {
+	ending, stored := endedPortfolioRun(
+		t, scriptPortfolioRun("0050", "2330", "2454"), portfolioCloses, time.Minute, buyingAndHolding)
+
+	assert.Equal(t, "succeeded", ending.Status, ending.FailureReason)
+	require.NotNil(t, ending.TotalReturnRate)
+	assert.InDelta(t, 0.12, *ending.TotalReturnRate, 1e-12)
+	require.NotNil(t, stored)
+	assert.Equal(t, claimedBacktestRunID, stored.BacktestRunID)
+	require.NotNil(t, stored.SpotResult)
+	assert.Len(t, stored.SpotResult.SymbolResults, 3)
+}
+
+func TestAPortfolioThatCannotFinishLeavesItsReasonAndNoReport(t *testing.T) {
+	testCases := []struct {
+		name           string
+		closes         map[string][]int64
+		timeAllowance  time.Duration
+		replay         scriptReplay
+		expectedReason string
+	}{
+		{"one symbol has no candles", map[string][]int64{"0050": {100, 100}, "2330": {100, 100}}, time.Minute, buyingAndHolding, "2454"},
+		{"running past the time allowance", portfolioCloses, 20 * time.Millisecond,
+			func(executionContext context.Context, _ []vo.KCandleVo, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+				<-executionContext.Done()
+				return nil, errors.New("stopped")
+			}, "超過時間上限"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			ending, stored := endedPortfolioRun(
+				t, scriptPortfolioRun("0050", "2330", "2454"), testCase.closes, testCase.timeAllowance, testCase.replay)
+
+			assert.Equal(t, "failed", ending.Status)
+			assert.Contains(t, ending.FailureReason, testCase.expectedReason)
+			assert.Nil(t, stored)
+		})
+	}
+}

@@ -9,10 +9,11 @@ import (
 
 // BacktestRun is written when a replay request is accepted, so the row itself is the work that replicas claim, callers poll and a restart sweeps up.
 type BacktestRun struct {
-	ID                uint                `gorm:"primaryKey;index:idx_backtest_runs_owner_id_id,priority:2,sort:desc;index:idx_backtest_runs_status_id,priority:2"`
-	OwnerID           uint                `gorm:"not null;index:idx_backtest_runs_owner_id_id,priority:1"`
-	Kind              string              `gorm:"size:32;not null"`
-	Symbol            string              `gorm:"size:64;not null"`
+	ID      uint   `gorm:"primaryKey;index:idx_backtest_runs_owner_id_id,priority:2,sort:desc;index:idx_backtest_runs_status_id,priority:2"`
+	OwnerID uint   `gorm:"not null;index:idx_backtest_runs_owner_id_id,priority:1"`
+	Kind    string `gorm:"size:32;not null"`
+	// Symbol is every symbol joined with commas for a portfolio.
+	Symbol            string              `gorm:"size:255;not null"`
 	Interval          string              `gorm:"size:8;not null"`
 	StartTime         time.Time           `gorm:"type:timestamptz;not null"`
 	EndTime           time.Time           `gorm:"type:timestamptz;not null"`

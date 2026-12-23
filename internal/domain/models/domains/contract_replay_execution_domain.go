@@ -6,7 +6,9 @@ import "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 type ContractReplayExecutionDomain struct{}
 
 // NewContractReplayExecutionDomain refuses any such declaration, the single-position default included, rather than reporting a replay that ignored it.
-func NewContractReplayExecutionDomain(execution dto.BacktestExecutionDto) (ContractReplayExecutionDomain, error) {
+func NewContractReplayExecutionDomain(
+	execution dto.BacktestExecutionDto, portfolio *dto.BacktestPortfolioDto,
+) (ContractReplayExecutionDomain, error) {
 	refusedField := ""
 	switch {
 	case execution.ExecutionMode != "":
@@ -17,6 +19,8 @@ func NewContractReplayExecutionDomain(execution dto.BacktestExecutionDto) (Contr
 		refusedField = BacktestRecurringDepositField
 	case execution.OrderSizing != nil:
 		refusedField = BacktestOrderSizingField
+	case portfolio != nil:
+		refusedField = BacktestPortfolioSymbolsField
 	default:
 		return ContractReplayExecutionDomain{}, nil
 	}

@@ -100,6 +100,14 @@ func NewSubmittedBacktestRunDomain(
 		return BacktestRunDomain{}, fmt.Errorf("%w: 認不得的回測種類 %q", ErrBacktestValidation, submission.Kind)
 	}
 
+	if submission.Request.Portfolio != nil {
+		portfolio, portfolioError := NewBacktestPortfolioDomain(submission.Request)
+		if portfolioError != nil {
+			return BacktestRunDomain{}, portfolioError
+		}
+		backtestRun.Symbol = portfolio.JoinedSymbol()
+	}
+
 	// A trading strategy replays at its finest source interval; an unreadable one is refused when the replay starts.
 	readableIntervals := make([]AggregationIntervalDomain, 0, len(strategySources))
 	for _, source := range strategySources {

@@ -17,6 +17,7 @@ const (
 	accumulating = `"executionMode":"dcaAccumulation"`
 	depositing   = `"recurringDeposit":{"amount":10000,"interval":"weekly","depositDay":"firstTradingDay","forceDeployDaysBeforeEnd":2}`
 	halving      = `"orderSizing":{"mode":"halfRemainingBudget"}`
+	spreading    = `"portfolio":{"symbols":["btcusdt","ETHUSDT"],"weights":[0.6,"0.4"]}`
 )
 
 // accumulatingBody turns a single-position body into one that starts from nothing and deposits.
@@ -112,19 +113,89 @@ func TestSpotSubmitsRefuseWhatAccumulationCannotTake(t *testing.T) {
 	}
 }
 
-func TestContractSubmitsRefuseSpotOnlyExecution(t *testing.T) {
-	for _, target := range []struct{ name, path, body string }{
-		{"a script", "/contract-backtests", fmt.Sprintf(contractBacktestBody, contractRouterScriptID, ","+accumulating)},
-		{"a trading strategy", "/trading-strategies/11/contract-backtests",
-			fmt.Sprintf(contractTradingStrategyBacktestBody, ","+accumulating)},
+func TestContractSubmitsRefuseSpotOnlySettings(t *testing.T) {
+	for _, refused := range []struct{ name, setting, expectedField string }{
+		{"accumulating", accumulating, "executionMode"}, {"a portfolio", spreading, "portfolio.symbols"},
 	} {
-		t.Run(target.name, func(t *testing.T) {
-			fixture := newContractBacktestRouterUnderTest(t)
-			fixture.expectASpecifiedSymbol()
-			fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
-				Return(aContractRouterStrategy(), nil).AnyTimes()
+		for _, target := range []struct{ name, path, body string }{
+			{"a script", "/contract-backtests", fmt.Sprintf(contractBacktestBody, contractRouterScriptID, ","+refused.setting)},
+			{"a trading strategy", "/trading-strategies/11/contract-backtests",
+				fmt.Sprintf(contractTradingStrategyBacktestBody, ","+refused.setting)},
+		} {
+			t.Run(refused.name+", on "+target.name, func(t *testing.T) {
+				fixture := newContractBacktestRouterUnderTest(t)
+				fixture.expectASpecifiedSymbol()
+				fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
+					Return(aContractRouterStrategy(), nil).AnyTimes()
 
-			requireRefusalNaming(t, fixture.post(target.path, target.body), "executionMode", "只有現貨回測支援")
+				requireRefusalNaming(t, fixture.post(target.path, target.body), refused.expectedField, "只有現貨回測支援")
+			})
+		}
+	}
+}
+
+func withoutASymbol(body string) string {
+	return strings.Replace(body, `"symbol":"BTCUSDT",`, "", 1)
+}
+
+func TestSpotSubmitsQueueAPortfolioAsOneRun(t *testing.T) {
+	t.Run("a script", func(t *testing.T) {
+		fixture := newBacktestRouterUnderTest(t)
+		saved := fixture.runs.expectQueued()
+
+		response := fixture.post(withoutASymbol(withSweep(backtestBody, spreading)))
+
+		require.Equal(t, http.StatusAccepted, response.Code, response.Body.String())
+		assert.Contains(t, response.Body.String(), `"symbol":"BTCUSDT,ETHUSDT"`)
+		assert.Equal(t, "spotScript", saved.Kind)
+		assert.Equal(t, []string{"btcusdt", "ETHUSDT"}, saved.Request.Portfolio.Symbols)
+		assert.Equal(t, "0.4", saved.Request.Portfolio.Weights[1].String())
+	})
+
+	t.Run("a trading strategy", func(t *testing.T) {
+		fixture := newTradingStrategyBacktestRouterUnderTest(t)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).Return(aRoutedTradingStrategy("1h"), nil)
+		saved := fixture.runs.expectQueued()
+
+		response := fixture.send("/trading-strategies/11/backtests", withoutASymbol(withSweep(tradingStrategyBacktestBody, spreading)))
+
+		require.Equal(t, http.StatusAccepted, response.Code, response.Body.String())
+		assert.Equal(t, "BTCUSDT,ETHUSDT", saved.Symbol)
+		assert.Equal(t, "spotTradingStrategy", saved.Kind)
+		assert.NotNil(t, saved.Request.Portfolio)
+	})
+}
+
+func TestSpotSubmitsRefuseAPortfolioThatCannotBeReplayed(t *testing.T) {
+	testCases := []struct {
+		name            string
+		settings        []string
+		expectedField   string
+		expectedMessage string
+	}{
+		{"weights that miss one", []string{`"portfolio":{"symbols":["BTCUSDT","ETHUSDT"],"weights":[0.5,0.4]}`},
+			"portfolio.weights", "0.9"},
+		{"a parameter sweep", []string{spreading, stopLossSweep}, "parameterSweep", "參數掃描"},
+		{"a walk-forward validation", []string{spreading, walkingForwardBy(1)}, "walkForwardValidation", "滾動驗證"},
+		{"a setting no replay takes", []string{spreading, `"fillTiming":"whenever"`}, "fillTiming", ""},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name+", on a script", func(t *testing.T) {
+			response := newBacktestRouterUnderTest(t).post(withSweep(backtestBody, strings.Join(testCase.settings, ",")))
+
+			requireRefusalNaming(t, response, testCase.expectedField, testCase.expectedMessage)
+		})
+
+		t.Run(testCase.name+", on a trading strategy", func(t *testing.T) {
+			fixture := newTradingStrategyBacktestRouterUnderTest(t)
+			fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
+				Return(aRoutedTradingStrategy("1h"), nil)
+
+			response := fixture.send("/trading-strategies/11/backtests",
+				withSweep(tradingStrategyBacktestBody, strings.Join(testCase.settings, ",")))
+
+			requireRefusalNaming(t, response, testCase.expectedField, testCase.expectedMessage)
 		})
 	}
 }

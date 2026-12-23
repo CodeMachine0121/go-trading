@@ -63,7 +63,8 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 			service.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository),
 			backtestService, nil, runs.backtestRunService, parameterSweepService,
-			service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100), time.Minute))
+			service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100),
+			service.NewBacktestPortfolioService(backtestService, unregisteredTradingSymbols(t), fallbackMarketCatalog()), time.Minute))
 
 	engine := gin.New()
 	engine.POST("/trading-strategies/:id/backtests", doorOpenFor(t, signedInViewerID),

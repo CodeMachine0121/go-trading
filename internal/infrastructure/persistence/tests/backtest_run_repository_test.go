@@ -2,6 +2,7 @@ package persistence_test
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -451,6 +452,25 @@ func TestBacktestRunRepositoryDeletesRunsEndedBeforeTheCutoffWithTheirReports(t 
 	assert.True(t, keptFound)
 	_, unfinishedFound, _ := repository.FindOneOwned(t.Context(), backtestRunOwnerID, unfinished.ID)
 	assert.True(t, unfinishedFound)
+}
+
+func TestBacktestRunRepositoryKeepsAPortfolioWhole(t *testing.T) {
+	repository := persistence.NewBacktestRunRepository(newBacktestRunTestDatabase(t))
+	portfolioRun := aQueuedBacktestRun(backtestRunOwnerID, 0)
+	portfolioRun.Symbol = strings.Repeat("A", 255)
+	portfolioRun.Request.Portfolio = &dto.BacktestPortfolioDto{
+		Symbols: []string{"0050", "2330"},
+		Weights: []decimal.Decimal{decimal.RequireFromString("0.6"), decimal.RequireFromString("0.4")},
+	}
+	saved, saveError := repository.Save(t.Context(), portfolioRun)
+	require.NoError(t, saveError)
+
+	found, isFound, findError := repository.FindOneOwned(t.Context(), backtestRunOwnerID, saved.ID)
+
+	require.NoError(t, findError)
+	require.True(t, isFound)
+	assert.Equal(t, portfolioRun.Symbol, found.Symbol)
+	assert.Equal(t, portfolioRun.Request.Portfolio, found.Request.Portfolio)
 }
 
 func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {

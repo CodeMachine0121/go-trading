@@ -262,6 +262,8 @@ func TestSubmittedBacktestRunRefusesASubmissionItCannotDescribe(t *testing.T) {
 		{name: "a contract script with a trading mode nobody knows", submission: dto.BacktestRunSubmissionDto{
 			Kind: "contractScript", Request: dto.BacktestRunRequestDto{ContractScript: &dto.ContractBacktestRequestDto{
 				TradingMode: "sideways"}}}},
+		{"a portfolio without a symbol", dto.BacktestRunSubmissionDto{Kind: "spotScript", Request: dto.BacktestRunRequestDto{
+			SpotScript: &dto.BacktestRequestDto{AggregationInterval: "1h"}, Portfolio: &dto.BacktestPortfolioDto{}}}},
 	}
 
 	for _, testCase := range testCases {

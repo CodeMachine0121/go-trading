@@ -37,7 +37,7 @@ func (backtestController *BacktestController) SubmitBacktest(ginContext *gin.Con
 	runDto, err := backtestController.backtestApplication.SubmitBacktest(
 		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), runSubjectDomain,
 		backtestRequest.ToRequestDto(), backtestRequest.ParameterSweep.ToDto(),
-		backtestRequest.WalkForwardValidation.ToDto())
+		backtestRequest.WalkForwardValidation.ToDto(), backtestRequest.Portfolio.ToDto())
 	if err != nil {
 		backtestController.respondWithError(ginContext, err)
 		return

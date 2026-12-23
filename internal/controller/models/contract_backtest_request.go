@@ -78,5 +78,6 @@ func (request ContractBacktestRequest) ToRequestDto() dto.ContractBacktestReques
 		SlippagePercentage:    request.SlippagePercentage,
 		MaintenanceMarginRate: request.MaintenanceMarginRate,
 		Execution:             request.ToExecutionDto(),
+		Portfolio:             request.Portfolio.ToDto(),
 	}
 }

@@ -489,6 +489,12 @@ func registerRoutes(
 		backtestParameterSweepService, clock.NewSystemClockProxy(),
 		applicationConfig.BacktestRun.ParameterSweepMaximumCellCount)
 
+	backtestPortfolioService := service.NewBacktestPortfolioService(
+		backtestService,
+		persistence.NewTradingSymbolRepository(database),
+		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
+	)
+
 	backtestRunService := service.NewBacktestRunService(
 		persistence.NewBacktestRunRepository(database),
 		persistence.NewBacktestRunResultRepository(database),
@@ -498,6 +504,7 @@ func registerRoutes(
 		contractBacktestService,
 		backtestParameterSweepService,
 		backtestWalkForwardValidationService,
+		backtestPortfolioService,
 		domains.NewBacktestRunAdmissionDomain(applicationConfig.BacktestRun.OwnerActiveLimit),
 		applicationConfig.Replica.Name,
 		applicationConfig.BacktestRun.TimeAllowance,
@@ -510,7 +517,7 @@ func registerRoutes(
 
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
 		strategyScriptService, backtestService, contractBacktestService, backtestRunService,
-		backtestParameterSweepService, backtestWalkForwardValidationService))
+		backtestParameterSweepService, backtestWalkForwardValidationService, backtestPortfolioService))
 	engine.POST("/backtests", requiresSignIn, backtestController.SubmitBacktest)
 	engine.POST("/contract-backtests", requiresSignIn, backtestController.SubmitContractBacktest)
 
@@ -741,6 +748,7 @@ func registerRoutes(
 		backtestRunService,
 		backtestParameterSweepService,
 		backtestWalkForwardValidationService,
+		backtestPortfolioService,
 		applicationConfig.BacktestTimeAllowance,
 	)
 

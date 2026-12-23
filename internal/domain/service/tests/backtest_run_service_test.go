@@ -127,7 +127,7 @@ func newBacktestRunServiceReading(
 	fixture.backtestRunService = service.NewBacktestRunService(
 		fixture.runRepository, fixture.resultRepository, transactionRepository, clockProxy,
 		backtestService, contractBacktestService, parameterSweepService,
-		service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100),
+		service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100), nil,
 		domains.NewBacktestRunAdmissionDomain(3), "replica-a", timeAllowance, parameterSweepTimeAllowance, progressWriteEveryBars,
 		statusCheckInterval)
 

@@ -30,6 +30,7 @@ type BacktestRunService struct {
 	contractBacktestService      *ContractBacktestService
 	parameterSweepService        *BacktestParameterSweepService
 	walkForwardValidationService *BacktestWalkForwardValidationService
+	portfolioService             *BacktestPortfolioService
 	admission                    domains.BacktestRunAdmissionDomain
 	replicaName                  string
 	timeAllowance                time.Duration
@@ -53,6 +54,7 @@ func NewBacktestRunService(
 	contractBacktestService *ContractBacktestService,
 	parameterSweepService *BacktestParameterSweepService,
 	walkForwardValidationService *BacktestWalkForwardValidationService,
+	portfolioService *BacktestPortfolioService,
 	admission domains.BacktestRunAdmissionDomain,
 	replicaName string,
 	timeAllowance time.Duration,
@@ -71,6 +73,7 @@ func NewBacktestRunService(
 		contractBacktestService:      contractBacktestService,
 		parameterSweepService:        parameterSweepService,
 		walkForwardValidationService: walkForwardValidationService,
+		portfolioService:             portfolioService,
 		admission:                    admission,
 		replicaName:                  replicaName,
 		timeAllowance:                timeAllowance,

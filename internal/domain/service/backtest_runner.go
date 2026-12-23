@@ -95,6 +95,17 @@ func (backtestRunner *backtestRunner) run() {
 		return
 	}
 
+	// A portfolio is one run whose symbols share one report and one allowance.
+	if backtestRunner.request.Portfolio != nil {
+		resultDto, portfolioError := service.portfolioService.RunPortfolioBacktest(backtestRunner.replayContext,
+			dto.BacktestPortfolioRequestDto{Request: backtestRunner.request, TimeAllowance: service.timeAllowance},
+			backtestRunner)
+		backtestRunner.end(portfolioError, resultDto.ToBacktestRunSummaryDto(),
+			&entities.BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, SpotResult: &resultDto})
+
+		return
+	}
+
 	switch backtestRunner.kind {
 	case vo.BacktestRunSpotScript:
 		requestDto := *backtestRunner.request.SpotScript

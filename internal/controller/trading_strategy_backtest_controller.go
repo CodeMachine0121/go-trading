@@ -46,7 +46,8 @@ func (controller *TradingStrategyBacktestController) SubmitTradingStrategyBackte
 		tradingStrategyID,
 		request.ToRequestDto(),
 		request.ParameterSweep.ToDto(),
-		request.WalkForwardValidation.ToDto())
+		request.WalkForwardValidation.ToDto(),
+		request.Portfolio.ToDto())
 	if err != nil {
 		controller.respondWithError(ginContext, err)
 		return

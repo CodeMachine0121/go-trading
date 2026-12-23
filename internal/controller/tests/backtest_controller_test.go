@@ -73,7 +73,8 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
 		service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 		backtestService, nil, runs.backtestRunService, parameterSweepService,
-		service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100)))
+		service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100),
+		service.NewBacktestPortfolioService(backtestService, unregisteredTradingSymbols(t), fallbackMarketCatalog())))
 
 	engine := gin.New()
 	engine.POST("/backtests", doorOpenFor(t, signedInViewerID), backtestController.SubmitBacktest)

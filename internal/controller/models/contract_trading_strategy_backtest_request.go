@@ -55,5 +55,6 @@ func (request ContractTradingStrategyBacktestRequest) ToRequestDto() dto.Contrac
 		TradingMode:           request.TradingMode,
 		MaintenanceMarginRate: request.MaintenanceMarginRate,
 		Execution:             request.ToExecutionDto(),
+		Portfolio:             request.Portfolio.ToDto(),
 	}
 }

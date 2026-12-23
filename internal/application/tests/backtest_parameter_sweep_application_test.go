@@ -69,7 +69,7 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
 			backtestRequestDto(), sweeping(
 				sweepingRange("strategyScriptParameter", "均線週期", 10, 30, 10),
-				sweepingValues("stopLossPercentage", 1, 2)), nil)
+				sweepingValues("stopLossPercentage", 1, 2)), nil, nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, "queued", runDto.Status)
@@ -92,7 +92,7 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
 			backtestRequestDto(), sweeping(
 				sweepingRange("strategyScriptParameter", "均線週期", 1, 10, 1),
-				sweepingRange("stopLossPercentage", "", 1, 10, 1)), nil)
+				sweepingRange("stopLossPercentage", "", 1, 10, 1)), nil, nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, 100, runDto.ParameterSweep.CellCount)
@@ -105,7 +105,7 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		fixture.runQueue.refusesAtTheLimit()
 
 		_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
-			backtestRequestDto(), sweeping(sweepingValues("stopLossPercentage", 1, 2)), nil)
+			backtestRequestDto(), sweeping(sweepingValues("stopLossPercentage", 1, 2)), nil, nil)
 
 		ownerActiveLimit, limitReached := domains.BacktestRunOwnerLimit(err)
 		require.True(t, limitReached)
@@ -136,7 +136,7 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 			fixture.runQueue.queuesNothing()
 
 			_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
-				refusal.requestDto(), refusal.sweep, nil)
+				refusal.requestDto(), refusal.sweep, nil, nil)
 
 			require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
 			for _, expectedReason := range refusal.expectedReasons {
@@ -152,7 +152,7 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		requestDto.EndTime = requestDto.StartTime.Add(-4 * time.Hour)
 
 		_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
-			requestDto, sweeping(sweepingRange("stopLossPercentage", "", 30, 10, 1)), nil)
+			requestDto, sweeping(sweepingRange("stopLossPercentage", "", 30, 10, 1)), nil, nil)
 
 		fieldName, namesField := domains.BacktestFieldName(err)
 		require.True(t, namesField)
@@ -332,7 +332,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 
 		runDto, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(
 			t.Context(), backtestViewerID, contractReplayTradingStrategyID, tradingStrategyBacktestRequestDto(),
-			sweeping(sweepingValues("takeProfitPercentage", 3, 5, 8)), nil)
+			sweeping(sweepingValues("takeProfitPercentage", 3, 5, 8)), nil, nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, 3, runDto.ParameterSweep.CellCount)
@@ -346,7 +346,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 
 		_, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(
 			t.Context(), backtestViewerID, contractReplayTradingStrategyID, tradingStrategyBacktestRequestDto(),
-			sweeping(sweepingValues("leverage", 2, 3)), nil)
+			sweeping(sweepingValues("leverage", 2, 3)), nil, nil)
 
 		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
 		assert.Contains(t, err.Error(), "現貨回測不能掃槓桿")

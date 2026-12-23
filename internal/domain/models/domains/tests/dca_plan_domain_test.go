@@ -141,17 +141,19 @@ func TestContractReplaysRefuseEverySpotOnlyExecutionSetting(t *testing.T) {
 	testCases := []struct {
 		name          string
 		execution     dto.BacktestExecutionDto
+		portfolio     *dto.BacktestPortfolioDto
 		expectedField string
 	}{
-		{"an execution mode", dto.BacktestExecutionDto{ExecutionMode: "dcaAccumulation"}, "executionMode"},
-		{"scaling in", dto.BacktestExecutionDto{AllowScaleIn: new(true)}, "allowScaleIn"},
-		{"a recurring deposit", dto.BacktestExecutionDto{RecurringDeposit: &dto.RecurringDepositDto{}}, "recurringDeposit"},
-		{"an order sizing", dto.BacktestExecutionDto{OrderSizing: &dto.OrderSizingDto{}}, "orderSizing"},
+		{"an execution mode", dto.BacktestExecutionDto{ExecutionMode: "dcaAccumulation"}, nil, "executionMode"},
+		{"scaling in", dto.BacktestExecutionDto{AllowScaleIn: new(true)}, nil, "allowScaleIn"},
+		{"a recurring deposit", dto.BacktestExecutionDto{RecurringDeposit: &dto.RecurringDepositDto{}}, nil, "recurringDeposit"},
+		{"an order sizing", dto.BacktestExecutionDto{OrderSizing: &dto.OrderSizingDto{}}, nil, "orderSizing"},
+		{"a portfolio", dto.BacktestExecutionDto{}, &dto.BacktestPortfolioDto{}, "portfolio.symbols"},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, refusal := domains.NewContractReplayExecutionDomain(testCase.execution)
+			_, refusal := domains.NewContractReplayExecutionDomain(testCase.execution, testCase.portfolio)
 
 			require.ErrorIs(t, refusal, domains.ErrBacktestValidation)
 			field, _ := domains.BacktestFieldName(refusal)

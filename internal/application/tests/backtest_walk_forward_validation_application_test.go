@@ -33,7 +33,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 		saved := fixture.runQueue.acceptsOneRun(0)
 
 		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
-			dailyBacktestRequestDto(365), sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkingForward(180, 30, ""))
+			dailyBacktestRequestDto(365), sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkingForward(180, 30, ""), nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, "queued", runDto.Status)
@@ -51,7 +51,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 		saved := fixture.runQueue.acceptsOneRun(0)
 
 		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
-			dailyBacktestRequestDto(25), sweeping(sweepingValues("stopLossPercentage", 1, 2, 3, 4)), walkingForward(1, 1, ""))
+			dailyBacktestRequestDto(25), sweeping(sweepingValues("stopLossPercentage", 1, 2, 3, 4)), walkingForward(1, 1, ""), nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, 24, runDto.WalkForwardValidation.WindowCount)
@@ -63,7 +63,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 		saved := fixture.runQueue.acceptsOneRun(0)
 
 		runDto, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
-			dailyBacktestRequestDto(5), sweeping(sweepingRange("stopLossPercentage", "", 1, 25, 1)), walkingForward(1, 1, ""))
+			dailyBacktestRequestDto(5), sweeping(sweepingRange("stopLossPercentage", "", 1, 25, 1)), walkingForward(1, 1, ""), nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, 4, runDto.WalkForwardValidation.WindowCount)
@@ -76,7 +76,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 		fixture.runQueue.refusesAtTheLimit()
 
 		_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
-			dailyBacktestRequestDto(365), sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkingForward(180, 30, ""))
+			dailyBacktestRequestDto(365), sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkingForward(180, 30, ""), nil)
 
 		ownerActiveLimit, limitReached := domains.BacktestRunOwnerLimit(err)
 		require.True(t, limitReached)
@@ -129,7 +129,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 			fixture.runQueue.queuesNothing()
 
 			_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
-				refusal.requestDto, refusal.sweep, refusal.walkForward)
+				refusal.requestDto, refusal.sweep, refusal.walkForward, nil)
 
 			require.ErrorIs(t, err, refusal.expectedError)
 			if refusal.expectedError != domains.ErrWalkForwardValidationInvalid {
@@ -241,7 +241,7 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 
 		runDto, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(
 			t.Context(), backtestViewerID, contractReplayTradingStrategyID, spotRequest,
-			sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkingForward(1, 1, ""))
+			sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkingForward(1, 1, ""), nil)
 
 		require.NoError(t, err)
 		assert.Equal(t, 2, runDto.WalkForwardValidation.WindowCount)
@@ -257,7 +257,7 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 
 		_, err := fixture.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(
 			t.Context(), backtestViewerID, contractReplayTradingStrategyID, spotRequest,
-			sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkingForward(1, 1, "sharpeRatio"))
+			sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkingForward(1, 1, "sharpeRatio"), nil)
 
 		require.ErrorIs(t, err, domains.ErrWalkForwardValidationInvalid)
 	})

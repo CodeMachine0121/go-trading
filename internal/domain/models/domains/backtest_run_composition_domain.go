@@ -17,17 +17,22 @@ func NewBacktestRunCompositionDomain(request dto.BacktestRunRequestDto) (Backtes
 	if planError != nil {
 		return BacktestRunCompositionDomain{}, planError
 	}
-	if !plan.Accumulates() {
+	if request.Portfolio != nil {
+		if _, portfolioError := NewBacktestPortfolioDomain(request); portfolioError != nil {
+			return BacktestRunCompositionDomain{}, portfolioError
+		}
+	}
+	if !plan.Accumulates() && request.Portfolio == nil {
 		return BacktestRunCompositionDomain{}, nil
 	}
 
 	switch {
 	case request.ParameterSweep != nil:
 		return BacktestRunCompositionDomain{}, BacktestValidationFailure(
-			BacktestParameterSweepField, "定期定額累積不能做參數掃描")
+			BacktestParameterSweepField, "定期定額累積與投資組合都不能做參數掃描")
 	case request.WalkForwardValidation != nil:
 		return BacktestRunCompositionDomain{}, BacktestValidationFailure(
-			BacktestWalkForwardValidationField, "定期定額累積不能做滾動驗證")
+			BacktestWalkForwardValidationField, "定期定額累積與投資組合都不能做滾動驗證")
 	}
 
 	return BacktestRunCompositionDomain{}, nil
