@@ -150,7 +150,7 @@ func (backtestService *BacktestService) replayScript(
 	}
 
 	// Adjusted once, before anything reads them, so signals, fills and the benchmark all see one series.
-	kCandles = domains.NewPriceAdjustmentDomain(market).Adjusted(kCandles)
+	kCandles = domains.NewPriceAdjustmentDomain(market).Adjusted(backtestDomain.ReplayedCandles(kCandles))
 
 	inputKCandles, selectionError := backtestDomain.SelectInputCandles(kCandles)
 	if selectionError != nil {
@@ -204,7 +204,7 @@ func (backtestService *BacktestService) replayTradingStrategy(
 	}
 
 	// Adjusted once, before anything reads them, so signals, fills and the benchmark all see one series.
-	kCandles = domains.NewPriceAdjustmentDomain(market).Adjusted(kCandles)
+	kCandles = domains.NewPriceAdjustmentDomain(market).Adjusted(tradingStrategyBacktestDomain.ReplayedCandles(kCandles))
 
 	inputKCandles, selectionError := tradingStrategyBacktestDomain.SelectInputCandles(kCandles)
 	if selectionError != nil {

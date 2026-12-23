@@ -2,6 +2,7 @@ package service_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -61,6 +62,97 @@ func splitBacktestService(t *testing.T, registeredMarket vo.MarketVo, seenCloses
 			vo.MarketCrypto:      {},
 			vo.MarketTaiwanStock: {DailyPriceLimitRate: decimal.RequireFromString("0.1")},
 		}), 1000, 0)
+}
+
+// TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing stores 188 up to the cut-off and 47 on the candle opening exactly at it, which is read but never replayed.
+func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
+	splitTime := time.Date(2025, 6, 18, 1, 0, 0, 0, time.UTC)
+	startTime, endTime := splitTime.Add(-24*time.Hour), splitTime.Add(30*time.Minute)
+	scriptRequest := dto.BacktestRequestDto{
+		Symbol: "0050", AggregationInterval: "1h", Script: "the script",
+		StartTime: startTime, EndTime: endTime, InitialCapital: decimal.NewFromInt(18800),
+	}
+	portfolio := &dto.BacktestPortfolioDto{Symbols: []string{"0050"}, Weights: []decimal.Decimal{decimal.NewFromInt(1)}}
+	strategyRequest := dto.TradingStrategyBacktestRequestDto{
+		Symbol: "0050", StartTime: startTime, EndTime: endTime, InitialCapital: decimal.NewFromInt(18800),
+		SignalSources: []dto.ResolvedSignalSourceDto{
+			{Label: "A", AggregationInterval: "1h", Script: "fine"},
+			{Label: "B", AggregationInterval: "4h", Script: "coarse"},
+		},
+		BuyCondition:  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
+		SellCondition: dto.TradingStrategyConditionDto{SourceLabel: "B", Signal: "sell"},
+	}
+	testCases := []struct {
+		name string
+		run  func(*service.BacktestService, *service.BacktestPortfolioService) (dto.BacktestResultDto, error)
+	}{
+		{"a script", func(backtestService *service.BacktestService, _ *service.BacktestPortfolioService) (dto.BacktestResultDto, error) {
+			return backtestService.RunBacktest(t.Context(), scriptRequest, nil)
+		}},
+		{"a trading strategy", func(backtestService *service.BacktestService, _ *service.BacktestPortfolioService) (dto.BacktestResultDto, error) {
+			return backtestService.RunTradingStrategyBacktest(t.Context(), strategyRequest, nil)
+		}},
+		{"a script portfolio", func(_ *service.BacktestService, portfolioService *service.BacktestPortfolioService) (dto.BacktestResultDto, error) {
+			return portfolioService.RunPortfolioBacktest(t.Context(), dto.BacktestPortfolioRequestDto{
+				Request: dto.BacktestRunRequestDto{SpotScript: &scriptRequest, Portfolio: portfolio}}, nil)
+		}},
+		{"a trading strategy portfolio", func(_ *service.BacktestService, portfolioService *service.BacktestPortfolioService) (dto.BacktestResultDto, error) {
+			return portfolioService.RunPortfolioBacktest(t.Context(), dto.BacktestPortfolioRequestDto{
+				Request: dto.BacktestRunRequestDto{SpotTradingStrategy: &strategyRequest, Portfolio: portfolio}}, nil)
+		}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			controller := gomock.NewController(t)
+			kCandles := make([]entities.KCandle, 0)
+			for hour, storedPrice := range map[int]int64{0: 188, 1: 188, 2: 188, 3: 188, 4: 188, 24: 47} {
+				price := decimal.NewFromInt(storedPrice)
+				kCandles = append(kCandles, entities.KCandle{
+					Symbol: "0050", OpenTime: startTime.Add(time.Duration(hour) * time.Hour),
+					Open: price, High: price, Low: price, Close: price, Volume: decimal.NewFromInt(1)})
+			}
+			slices.SortFunc(kCandles, func(one entities.KCandle, other entities.KCandle) int {
+				return one.OpenTime.Compare(other.OpenTime)
+			})
+			kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+			kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(kCandles, nil)
+			seenCloses := make([]float64, 0)
+			indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+			indicatorScriptProxy.EXPECT().
+				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+				DoAndReturn(func(
+					executionContext context.Context, script string, resultType domains.IndicatorResultTypeDomain,
+					replayedKCandles []vo.KCandleVo, parameters domains.StrategyScriptParametersDomain,
+					progress domaininterface.IReplayProgressSink,
+				) ([]map[string]vo.IndicatorValueVo, error) {
+					for _, kCandle := range replayedKCandles {
+						seenCloses = append(seenCloses, kCandle.Close)
+					}
+
+					return buyingFirstThenHolding(executionContext, script, resultType, replayedKCandles, parameters, progress)
+				}).AnyTimes()
+			clockProxy := mocks.NewMockIClockProxy(controller)
+			clockProxy.EXPECT().Now().Return(splitTime.AddDate(0, 1, 0)).AnyTimes()
+			tradingSymbolRepository := portfolioSymbolRepository(t, portfolioMarkets{"0050": vo.MarketTaiwanStock}, nil)
+			marketCatalog := domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
+				vo.MarketCrypto: {}, vo.MarketTaiwanStock: {DailyPriceLimitRate: decimal.RequireFromString("0.1")}})
+			backtestService := service.NewBacktestService(
+				kCandleRepository, indicatorScriptProxy, clockProxy, tradingSymbolRepository, marketCatalog, 1000, 0)
+
+			resultDto, replayError := testCase.run(backtestService,
+				service.NewBacktestPortfolioService(backtestService, tradingSymbolRepository, marketCatalog))
+
+			require.NoError(t, replayError)
+			require.NotEmpty(t, seenCloses)
+			for _, seenClose := range seenCloses {
+				assert.InDelta(t, 188, seenClose, 1e-12)
+			}
+			assert.Equal(t, startTime.Add(4*time.Hour), resultDto.EndTime)
+			assert.Equal(t, 1, resultDto.Summary.PositionOpenCount)
+			assert.InDelta(t, 0, resultDto.Summary.TotalReturnRate, 1e-12)
+		})
+	}
 }
 
 func TestASplitDoesNotDistortTheReport(t *testing.T) {

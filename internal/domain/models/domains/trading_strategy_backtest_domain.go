@@ -64,6 +64,12 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceCandleL
 	return tradingStrategyBacktestDomain.backtest.SourceCandleLimit()
 }
 
+func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ReplayedCandles(
+	kCandles []entities.KCandle,
+) []entities.KCandle {
+	return tradingStrategyBacktestDomain.backtest.ReplayedCandles(kCandles)
+}
+
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SelectInputCandles(
 	kCandles []entities.KCandle,
 ) ([]vo.KCandleVo, error) {

@@ -302,6 +302,18 @@ func (backtestDomain BacktestDomain) SourceCandleLimit() int {
 			spareBucketCount)
 }
 
+// ReplayedCandles drops what KCandleQuery reads beyond the replay, so nothing measured across the candles is swayed by one that is never replayed.
+func (backtestDomain BacktestDomain) ReplayedCandles(kCandles []entities.KCandle) []entities.KCandle {
+	replayedKCandles := make([]entities.KCandle, 0, len(kCandles))
+	for _, kCandle := range kCandles {
+		if kCandle.OpenTime.Before(backtestDomain.readCutoff) {
+			replayedKCandles = append(replayedKCandles, kCandle)
+		}
+	}
+
+	return replayedKCandles
+}
+
 // SelectInputCandles aggregates into finished buckets, oldest first, refusing fewer than two.
 func (backtestDomain BacktestDomain) SelectInputCandles(
 	kCandles []entities.KCandle,
