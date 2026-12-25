@@ -1,0 +1,66 @@
+GET /trading-symbols
+401 application/json; charset=utf-8
+{"message":"請重新登入"}
+
+GET /trading-symbols as trader
+200 application/json; charset=utf-8
+[{"symbol":"BTCUSDT","displayName":"","market":"crypto","isWatched":true,"isWithinTradingSession":true,"hasTradingSession":false,"hasLiveUpdates":true},{"symbol":"ETHUSDT","displayName":"","market":"crypto","isWatched":true,"isWithinTradingSession":true,"hasTradingSession":false,"hasLiveUpdates":true}]
+
+POST /watchlist as trader
+> {"symbol":"btcusdt","market":"crypto"}
+204 
+
+
+POST /watchlist as trader
+> {"symbol":"NOSUCHUSDT","market":"crypto"}
+400 application/json; charset=utf-8
+{"message":"trading symbol not found in market: NOSUCHUSDT 在 crypto 找不到這個代號"}
+
+POST /watchlist as trader
+> {"symbol":"BTCUSDT","market":"moon"}
+400 application/json; charset=utf-8
+{"message":"watchlist entry validation failed: 市場只能是 crypto、taiwanStock 其中之一"}
+
+GET /trading-symbols as trader
+200 application/json; charset=utf-8
+[{"symbol":"BTCUSDT","displayName":"","market":"crypto","isWatched":true,"isWithinTradingSession":true,"hasTradingSession":false,"hasLiveUpdates":true},{"symbol":"ETHUSDT","displayName":"","market":"crypto","isWatched":true,"isWithinTradingSession":true,"hasTradingSession":false,"hasLiveUpdates":true}]
+
+DELETE /watchlist/BTCUSDT as trader
+204 
+
+
+DELETE /watchlist/NOSUCHUSDT as trader
+204 
+
+
+POST /watchlist as trader
+> {"symbol":"2330","market":"taiwanStock"}
+204 
+
+
+GET /contract-trading-symbols as trader
+200 application/json; charset=utf-8
+[]
+
+POST /contract-watchlist as trader
+> {"symbol":"BTCUSDT"}
+204 
+
+
+POST /contract-watchlist as trader
+> {"symbol":"NOSUCHUSDT"}
+400 application/json; charset=utf-8
+{"message":"trading symbol not found in market: 永續合約找不到 NOSUCHUSDT 這個代號"}
+
+GET /contract-trading-symbols as trader
+200 application/json; charset=utf-8
+[{"symbol":"BTCUSDT","isWatched":true,"tradingSpecification":{"tickSize":"0.1","quantityStep":"0.001","minimumQuantity":"0.001","minimumNotional":"100","maintenanceMarginRate":"0.025","liquidationFeeRate":"0.0125","fundingIntervalHours":8,"specificationUpdatedAt":"{now}"}}]
+
+DELETE /contract-watchlist/BTCUSDT as trader
+204 
+
+
+GET /contract-trading-symbols as trader
+200 application/json; charset=utf-8
+[{"symbol":"BTCUSDT","isWatched":false,"tradingSpecification":{"tickSize":"0.1","quantityStep":"0.001","minimumQuantity":"0.001","minimumNotional":"100","maintenanceMarginRate":"0.025","liquidationFeeRate":"0.0125","fundingIntervalHours":8,"specificationUpdatedAt":"{now}"}}]
+

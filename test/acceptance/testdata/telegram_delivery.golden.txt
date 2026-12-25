@@ -1,0 +1,48 @@
+GET /users/me/telegram-delivery as trader
+200 application/json; charset=utf-8
+{"configured":false,"chatId":"","botTokenTail":"","configuredAt":"0001-01-01T00:00:00Z"}
+
+POST /users/me/telegram-delivery/test-message as trader
+> {"message":"Hello"}
+409 application/json; charset=utf-8
+{"message":"尚未完成 Telegram 設定"}
+
+PUT /users/me/telegram-delivery as trader
+> {"botToken":"","chatId":""}
+400 application/json; charset=utf-8
+{"message":"telegram delivery validation failed: 必須給一組機器人金鑰"}
+
+PUT /users/me/telegram-delivery as trader
+> {"botToken":"123456:made-up-token","chatId":"404"}
+200 application/json; charset=utf-8
+{"configured":true,"chatId":"404","botTokenTail":"oken","configuredAt":"{now}"}
+
+POST /users/me/telegram-delivery/test-message as trader
+> {"message":"Hello"}
+200 application/json; charset=utf-8
+{"delivered":false,"failureReason":"destinationNotFound"}
+
+PUT /users/me/telegram-delivery as trader
+> {"botToken":"123456:made-up-token","chatId":"42"}
+200 application/json; charset=utf-8
+{"configured":true,"chatId":"42","botTokenTail":"oken","configuredAt":"{now}"}
+
+GET /users/me/telegram-delivery as trader
+200 application/json; charset=utf-8
+{"configured":true,"chatId":"42","botTokenTail":"oken","configuredAt":"{now}"}
+
+POST /users/me/telegram-delivery/test-message as trader
+> {"message":"Hello"}
+200 application/json; charset=utf-8
+{"delivered":true}
+
+DELETE /users/me/telegram-delivery as trader
+204 
+
+
+GET /users/me/telegram-delivery as trader
+200 application/json; charset=utf-8
+{"configured":false,"chatId":"","botTokenTail":"","configuredAt":"0001-01-01T00:00:00Z"}
+
+sent over Telegram: ["bot123456:made-up-token/sendMessage 42: Hello"]
+

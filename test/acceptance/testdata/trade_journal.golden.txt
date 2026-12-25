@@ -1,0 +1,185 @@
+GET /users/me/trade-journal-settings as trader
+200 application/json; charset=utf-8
+{"makerFeeRate":null,"takerFeeRate":null}
+
+PUT /users/me/trade-journal-settings as trader
+> {"makerFeeRate":"0.0002","takerFeeRate":"0.0005"}
+200 application/json; charset=utf-8
+{"makerFeeRate":"0.0002","takerFeeRate":"0.0005"}
+
+POST /users/me/trade-tags as trader
+> {"kind":"setup","name":"Breakout"}
+201 application/json; charset=utf-8
+{"id":1,"kind":"setup","name":"Breakout"}
+
+POST /users/me/trade-tags as trader
+> {"kind":"mistake","name":"Too early"}
+201 application/json; charset=utf-8
+{"id":2,"kind":"mistake","name":"Too early"}
+
+POST /users/me/trade-tags as trader
+> {"kind":"mood","name":"Happy"}
+400 application/json; charset=utf-8
+{"message":"trade tag validation failed: 標籤種類只有失誤（mistake）與型態（setup）"}
+
+PUT /users/me/trade-tags/1 as trader
+> {"name":"Break-out"}
+200 application/json; charset=utf-8
+{"id":1,"kind":"setup","name":"Break-out"}
+
+GET /users/me/trade-tags as trader
+200 application/json; charset=utf-8
+[{"id":2,"kind":"mistake","name":"Too early"},{"id":7,"kind":"mistake","name":"報復性交易"},{"id":5,"kind":"mistake","name":"提早出場"},{"id":4,"kind":"mistake","name":"移動止損"},{"id":3,"kind":"mistake","name":"追價進場"},{"id":6,"kind":"mistake","name":"部位過大"},{"id":1,"kind":"setup","name":"Break-out"}]
+
+POST /spot-trade-records as trader
+> {"symbol":"BTCUSDT"}
+400 application/json; charset=utf-8
+{"message":"spot trade validation failed: 價格與數量必須大於零"}
+
+POST /spot-trade-records as trader
+> {"symbol":"BTCUSDT","firstBuyFill":{"filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2"},"plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4},"setupTagIds":[1]}
+201 application/json; charset=utf-8
+{"id":1,"symbol":"BTCUSDT","market":"crypto","currency":"USDT","status":"open","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":false},"fills":[{"id":1,"kind":"buy","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","fee":"0"}],"notes":[],"setupTags":[{"id":1,"kind":"setup","name":"Break-out"}],"mistakeTags":[],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":null,"openedAt":"2026-01-01T01:00:00Z","closedAt":null,"averageBuyPrice":"108","averageSellPrice":null,"boughtQuantity":"2","holding":"2","outcome":{"grossProfit":"0","totalFee":"0","netProfit":"0","buyCost":"216","returnRate":0,"plannedRisk":"16","rMultiple":0,"rMultipleUnavailableReason":"","excursion":{"available":true,"adversePrice":"99.95","favorablePrice":"110.05","adverseProfit":"-16.1","favorableProfit":"4.1","adverseRMultiple":-1.00625,"favorableRMultiple":0.25625,"unavailableReason":""},"profitCaptureRate":null,"floatingProfit":{"available":true,"amount":"4","price":"110","unavailableReason":""},"entrySlippagePercentage":null}}
+
+POST /spot-trade-records/1/fills as trader
+> {"kind":"sell","filledAt":"2026-01-01T05:00:00Z","price":"112","quantity":"2","fee":"0.2"}
+200 application/json; charset=utf-8
+{"id":1,"symbol":"BTCUSDT","market":"crypto","currency":"USDT","status":"closed","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":true},"fills":[{"id":1,"kind":"buy","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","fee":"0"},{"id":2,"kind":"sell","filledAt":"2026-01-01T05:00:00Z","price":"112","quantity":"2","fee":"0.2"}],"notes":[],"setupTags":[{"id":1,"kind":"setup","name":"Break-out"}],"mistakeTags":[],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":null,"openedAt":"2026-01-01T01:00:00Z","closedAt":"2026-01-01T05:00:00Z","averageBuyPrice":"108","averageSellPrice":"112","boughtQuantity":"2","holding":"0","outcome":{"grossProfit":"8","totalFee":"0.2","netProfit":"7.8","buyCost":"216","returnRate":0.0361111111111111,"plannedRisk":"16","rMultiple":0.4875,"rMultipleUnavailableReason":"","excursion":{"available":true,"adversePrice":"101.59","favorablePrice":"108.38","adverseProfit":"-12.82","favorableProfit":"0.76","adverseRMultiple":-0.80125,"favorableRMultiple":0.0475,"unavailableReason":""},"profitCaptureRate":10.526315789473685,"floatingProfit":{"available":false,"amount":"0","price":"0","unavailableReason":"notOpen"},"entrySlippagePercentage":null}}
+
+POST /spot-trade-records/1/notes as trader
+> {"content":"Went well"}
+200 application/json; charset=utf-8
+{"id":1,"symbol":"BTCUSDT","market":"crypto","currency":"USDT","status":"closed","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":true},"fills":[{"id":1,"kind":"buy","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","fee":"0"},{"id":2,"kind":"sell","filledAt":"2026-01-01T05:00:00Z","price":"112","quantity":"2","fee":"0.2"}],"notes":[{"id":1,"content":"Went well","createdAt":"{now}"}],"setupTags":[{"id":1,"kind":"setup","name":"Break-out"}],"mistakeTags":[],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":null,"openedAt":"2026-01-01T01:00:00Z","closedAt":"2026-01-01T05:00:00Z","averageBuyPrice":"108","averageSellPrice":"112","boughtQuantity":"2","holding":"0","outcome":{"grossProfit":"8","totalFee":"0.2","netProfit":"7.8","buyCost":"216","returnRate":0.0361111111111111,"plannedRisk":"16","rMultiple":0.4875,"rMultipleUnavailableReason":"","excursion":{"available":true,"adversePrice":"101.59","favorablePrice":"108.38","adverseProfit":"-12.82","favorableProfit":"0.76","adverseRMultiple":-0.80125,"favorableRMultiple":0.0475,"unavailableReason":""},"profitCaptureRate":10.526315789473685,"floatingProfit":{"available":false,"amount":"0","price":"0","unavailableReason":"notOpen"},"entrySlippagePercentage":null}}
+
+PUT /spot-trade-records/1/plan as trader
+> {"plannedStopLossPrice":"101","entryReason":"Said later"}
+400 application/json; charset=utf-8
+{"message":"spot trade locked: 平倉後計畫已鎖定，可以加附註"}
+
+PUT /spot-trade-records/1/review as trader
+> {"wentWell":"Exit","wentWrong":"Entry","nextTime":"Wait","executionScore":3,"mistakeTagIds":[2]}
+200 application/json; charset=utf-8
+{"id":1,"symbol":"BTCUSDT","market":"crypto","currency":"USDT","status":"reviewed","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":true},"fills":[{"id":1,"kind":"buy","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","fee":"0"},{"id":2,"kind":"sell","filledAt":"2026-01-01T05:00:00Z","price":"112","quantity":"2","fee":"0.2"}],"notes":[{"id":1,"content":"Went well","createdAt":"{now}"}],"setupTags":[{"id":1,"kind":"setup","name":"Break-out"}],"mistakeTags":[{"id":2,"kind":"mistake","name":"Too early"}],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":{"wentWell":"Exit","wentWrong":"Entry","nextTime":"Wait","executionScore":3,"reviewedAt":"{now}"},"openedAt":"2026-01-01T01:00:00Z","closedAt":"2026-01-01T05:00:00Z","averageBuyPrice":"108","averageSellPrice":"112","boughtQuantity":"2","holding":"0","outcome":{"grossProfit":"8","totalFee":"0.2","netProfit":"7.8","buyCost":"216","returnRate":0.0361111111111111,"plannedRisk":"16","rMultiple":0.4875,"rMultipleUnavailableReason":"","excursion":{"available":true,"adversePrice":"101.59","favorablePrice":"108.38","adverseProfit":"-12.82","favorableProfit":"0.76","adverseRMultiple":-0.80125,"favorableRMultiple":0.0475,"unavailableReason":""},"profitCaptureRate":10.526315789473685,"floatingProfit":{"available":false,"amount":"0","price":"0","unavailableReason":"notOpen"},"entrySlippagePercentage":null}}
+
+PUT /spot-trade-records/1/setup-tags as trader
+> {"setupTagIds":[]}
+200 application/json; charset=utf-8
+{"id":1,"symbol":"BTCUSDT","market":"crypto","currency":"USDT","status":"reviewed","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":true},"fills":[{"id":1,"kind":"buy","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","fee":"0"},{"id":2,"kind":"sell","filledAt":"2026-01-01T05:00:00Z","price":"112","quantity":"2","fee":"0.2"}],"notes":[{"id":1,"content":"Went well","createdAt":"{now}"}],"setupTags":[],"mistakeTags":[{"id":2,"kind":"mistake","name":"Too early"}],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":{"wentWell":"Exit","wentWrong":"Entry","nextTime":"Wait","executionScore":3,"reviewedAt":"{now}"},"openedAt":"2026-01-01T01:00:00Z","closedAt":"2026-01-01T05:00:00Z","averageBuyPrice":"108","averageSellPrice":"112","boughtQuantity":"2","holding":"0","outcome":{"grossProfit":"8","totalFee":"0.2","netProfit":"7.8","buyCost":"216","returnRate":0.0361111111111111,"plannedRisk":"16","rMultiple":0.4875,"rMultipleUnavailableReason":"","excursion":{"available":true,"adversePrice":"101.59","favorablePrice":"108.38","adverseProfit":"-12.82","favorableProfit":"0.76","adverseRMultiple":-0.80125,"favorableRMultiple":0.0475,"unavailableReason":""},"profitCaptureRate":10.526315789473685,"floatingProfit":{"available":false,"amount":"0","price":"0","unavailableReason":"notOpen"},"entrySlippagePercentage":null}}
+
+GET /spot-trade-records/1 as trader
+200 application/json; charset=utf-8
+{"id":1,"symbol":"BTCUSDT","market":"crypto","currency":"USDT","status":"reviewed","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":true},"fills":[{"id":1,"kind":"buy","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","fee":"0"},{"id":2,"kind":"sell","filledAt":"2026-01-01T05:00:00Z","price":"112","quantity":"2","fee":"0.2"}],"notes":[{"id":1,"content":"Went well","createdAt":"{now}"}],"setupTags":[],"mistakeTags":[{"id":2,"kind":"mistake","name":"Too early"}],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":{"wentWell":"Exit","wentWrong":"Entry","nextTime":"Wait","executionScore":3,"reviewedAt":"{now}"},"openedAt":"2026-01-01T01:00:00Z","closedAt":"2026-01-01T05:00:00Z","averageBuyPrice":"108","averageSellPrice":"112","boughtQuantity":"2","holding":"0","outcome":{"grossProfit":"8","totalFee":"0.2","netProfit":"7.8","buyCost":"216","returnRate":0.0361111111111111,"plannedRisk":"16","rMultiple":0.4875,"rMultipleUnavailableReason":"","excursion":{"available":true,"adversePrice":"101.59","favorablePrice":"108.38","adverseProfit":"-12.82","favorableProfit":"0.76","adverseRMultiple":-0.80125,"favorableRMultiple":0.0475,"unavailableReason":""},"profitCaptureRate":10.526315789473685,"floatingProfit":{"available":false,"amount":"0","price":"0","unavailableReason":"notOpen"},"entrySlippagePercentage":null}}
+
+GET /spot-trade-records?status=reviewed as trader
+200 application/json; charset=utf-8
+{"trades":[{"id":1,"symbol":"BTCUSDT","market":"crypto","currency":"USDT","status":"reviewed","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":true},"fills":[{"id":1,"kind":"buy","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","fee":"0"},{"id":2,"kind":"sell","filledAt":"2026-01-01T05:00:00Z","price":"112","quantity":"2","fee":"0.2"}],"notes":[],"setupTags":[],"mistakeTags":[{"id":2,"kind":"mistake","name":"Too early"}],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":{"wentWell":"Exit","wentWrong":"Entry","nextTime":"Wait","executionScore":3,"reviewedAt":"{now}"},"openedAt":"2026-01-01T01:00:00Z","closedAt":"2026-01-01T05:00:00Z","averageBuyPrice":"108","averageSellPrice":"112","boughtQuantity":"2","holding":"0","outcome":{"grossProfit":"8","totalFee":"0.2","netProfit":"7.8","buyCost":"216","returnRate":0.0361111111111111,"plannedRisk":"16","rMultiple":0.4875,"rMultipleUnavailableReason":"","excursion":{"available":false,"adversePrice":"0","favorablePrice":"0","adverseProfit":"0","favorableProfit":"0","adverseRMultiple":null,"favorableRMultiple":null,"unavailableReason":"notComputed"},"profitCaptureRate":null,"floatingProfit":{"available":false,"amount":"0","price":"0","unavailableReason":"notOpen"},"entrySlippagePercentage":null}}],"totalCount":1}
+
+GET /spot-trade-records/statistics?period=all as trader
+200 application/json; charset=utf-8
+{"period":"all","markets":[{"market":"taiwanStock","currency":"TWD","closedTradeCount":0,"winCount":0,"winRate":null,"netProfit":"0","averageReturnRate":null,"profitFactor":null,"averageRMultiple":null,"rTradeCount":0,"cumulativeProfit":[],"returnDistribution":[{"label":"≤-10%","count":0},{"label":"-10%~-5%","count":0},{"label":"-5%~0%","count":0},{"label":"0%~5%","count":0},{"label":"5%~10%","count":0},{"label":"\u003e10%","count":0}],"mistakeCosts":[],"withTradingStrategy":{"tradeCount":0,"winRate":null,"averageReturnRate":null},"selfJudged":{"tradeCount":0,"winRate":null,"averageReturnRate":null},"averageEntrySlippagePercentage":null,"entrySlippageTradeCount":0},{"market":"crypto","currency":"USDT","closedTradeCount":1,"winCount":1,"winRate":1,"netProfit":"7.8","averageReturnRate":0.0361111111111111,"profitFactor":null,"averageRMultiple":0.4875,"rTradeCount":1,"cumulativeProfit":[{"tradeId":1,"closedAt":"2026-01-01T05:00:00Z","netProfit":"7.8","cumulativeNetProfit":"7.8"}],"returnDistribution":[{"label":"≤-10%","count":0},{"label":"-10%~-5%","count":0},{"label":"-5%~0%","count":0},{"label":"0%~5%","count":1},{"label":"5%~10%","count":0},{"label":"\u003e10%","count":0}],"mistakeCosts":[{"tagId":2,"name":"Too early","tradeCount":1,"totalNetProfit":"7.8","averageReturnRate":0.0361111111111111}],"withTradingStrategy":{"tradeCount":0,"winRate":null,"averageReturnRate":null},"selfJudged":{"tradeCount":1,"winRate":1,"averageReturnRate":0.0361111111111111},"averageEntrySlippagePercentage":null,"entrySlippageTradeCount":0}]}
+
+DELETE /spot-trade-records/1/fills/2 as trader
+400 application/json; charset=utf-8
+{"message":"spot trade locked: 平倉後買賣已鎖定，可以加附註或刪除整筆重記"}
+
+GET /spot-trade-records/journal-links/no-such-link as trader
+404 application/json; charset=utf-8
+{"message":"journal link not found: 這一輪的建議已不在紀錄中"}
+
+DELETE /spot-trade-records/1 as trader
+204 
+
+
+GET /spot-trade-records/1 as trader
+404 application/json; charset=utf-8
+{"message":"spot trade not found: 找不到這筆交易（識別碼 1）"}
+
+POST /contract-trade-records as trader
+> {"symbol":"BTCUSDT"}
+400 application/json; charset=utf-8
+{"message":"contract trade validation failed: 方向只有做多（long）與做空（short）"}
+
+POST /contract-trade-records as trader
+> {"symbol":"BTCUSDT","direction":"long","leverage":"3","firstEntryFill":{"filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","liquidity":"taker"},"plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4},"setupTagIds":[1]}
+201 application/json; charset=utf-8
+{"id":1,"symbol":"BTCUSDT","direction":"long","leverage":"3","status":"open","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":false},"fills":[{"id":1,"kind":"entry","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","liquidity":"taker","fee":"0.00108","feeRateMissing":false}],"notes":[],"setupTags":[{"id":1,"kind":"setup","name":"Break-out"}],"mistakeTags":[],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":null,"openedAt":"2026-01-01T01:00:00Z","closedAt":null,"averageEntryPrice":"108","averageExitPrice":null,"enteredQuantity":"2","position":"2","outcome":{"grossProfit":"0","totalFee":"0.00108","feeRateMissing":false,"funding":{"available":true,"amount":"-0.11","settlementCount":5,"unavailableReason":""},"netProfit":"-0.11108","netProfitExcludesFunding":false,"plannedRisk":"16","rMultiple":-0.0069425,"rMultipleUnavailableReason":"","excursion":{"available":true,"adversePrice":"99.95","favorablePrice":"110.05","adverseProfit":"-16.1","favorableProfit":"4.1","adverseRMultiple":-1.00625,"favorableRMultiple":0.25625,"unavailableReason":""},"profitCaptureRate":null,"floatingProfit":{"available":true,"amount":"4","price":"110","unavailableReason":""},"liquidationPrice":{"available":true,"price":"72.29","cannotBeLiquidated":false,"unavailableReason":""},"entrySlippagePercentage":null,"entryNotional":"216","entryMargin":"72","returnOnMarginPercentage":null,"returnOnMarginUnavailableReason":"notClosed","implausibleFeeFillIds":[1]}}
+
+POST /contract-trade-records/1/fills as trader
+> {"kind":"exit","filledAt":"2026-01-01T09:00:00Z","price":"112","quantity":"2","liquidity":"maker"}
+200 application/json; charset=utf-8
+{"id":1,"symbol":"BTCUSDT","direction":"long","leverage":"3","status":"closed","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":true},"fills":[{"id":1,"kind":"entry","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","liquidity":"taker","fee":"0.00108","feeRateMissing":false},{"id":2,"kind":"exit","filledAt":"2026-01-01T09:00:00Z","price":"112","quantity":"2","liquidity":"maker","fee":"0.000448","feeRateMissing":false}],"notes":[],"setupTags":[{"id":1,"kind":"setup","name":"Break-out"}],"mistakeTags":[],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":null,"openedAt":"2026-01-01T01:00:00Z","closedAt":"2026-01-01T09:00:00Z","averageEntryPrice":"108","averageExitPrice":"112","enteredQuantity":"2","position":"0","outcome":{"grossProfit":"8","totalFee":"0.001528","feeRateMissing":false,"funding":{"available":true,"amount":"-0.022","settlementCount":1,"unavailableReason":""},"netProfit":"7.976472","netProfitExcludesFunding":false,"plannedRisk":"16","rMultiple":0.4985295,"rMultipleUnavailableReason":"","excursion":{"available":true,"adversePrice":"99.95","favorablePrice":"108.38","adverseProfit":"-16.1","favorableProfit":"0.76","adverseRMultiple":-1.00625,"favorableRMultiple":0.0475,"unavailableReason":""},"profitCaptureRate":10.526315789473685,"floatingProfit":{"available":false,"amount":"0","price":"0","unavailableReason":"notOpen"},"liquidationPrice":{"available":false,"price":"0","cannotBeLiquidated":false,"unavailableReason":"notOpen"},"entrySlippagePercentage":null,"entryNotional":"216","entryMargin":"72","returnOnMarginPercentage":11.07843333333333,"returnOnMarginUnavailableReason":"","implausibleFeeFillIds":[1,2]}}
+
+POST /contract-trade-records/1/notes as trader
+> {"content":"Went well"}
+200 application/json; charset=utf-8
+{"id":1,"symbol":"BTCUSDT","direction":"long","leverage":"3","status":"closed","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":true},"fills":[{"id":1,"kind":"entry","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","liquidity":"taker","fee":"0.00108","feeRateMissing":false},{"id":2,"kind":"exit","filledAt":"2026-01-01T09:00:00Z","price":"112","quantity":"2","liquidity":"maker","fee":"0.000448","feeRateMissing":false}],"notes":[{"id":1,"content":"Went well","createdAt":"{now}"}],"setupTags":[{"id":1,"kind":"setup","name":"Break-out"}],"mistakeTags":[],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":null,"openedAt":"2026-01-01T01:00:00Z","closedAt":"2026-01-01T09:00:00Z","averageEntryPrice":"108","averageExitPrice":"112","enteredQuantity":"2","position":"0","outcome":{"grossProfit":"8","totalFee":"0.001528","feeRateMissing":false,"funding":{"available":true,"amount":"-0.022","settlementCount":1,"unavailableReason":""},"netProfit":"7.976472","netProfitExcludesFunding":false,"plannedRisk":"16","rMultiple":0.4985295,"rMultipleUnavailableReason":"","excursion":{"available":true,"adversePrice":"99.95","favorablePrice":"108.38","adverseProfit":"-16.1","favorableProfit":"0.76","adverseRMultiple":-1.00625,"favorableRMultiple":0.0475,"unavailableReason":""},"profitCaptureRate":10.526315789473685,"floatingProfit":{"available":false,"amount":"0","price":"0","unavailableReason":"notOpen"},"liquidationPrice":{"available":false,"price":"0","cannotBeLiquidated":false,"unavailableReason":"notOpen"},"entrySlippagePercentage":null,"entryNotional":"216","entryMargin":"72","returnOnMarginPercentage":11.07843333333333,"returnOnMarginUnavailableReason":"","implausibleFeeFillIds":[1,2]}}
+
+PUT /contract-trade-records/1/plan as trader
+> {"plannedStopLossPrice":"101","entryReason":"Said later"}
+400 application/json; charset=utf-8
+{"message":"contract trade locked: 平倉後計畫已鎖定，可以加附註"}
+
+PUT /contract-trade-records/1/review as trader
+> {"wentWell":"Exit","wentWrong":"Entry","nextTime":"Wait","executionScore":3,"mistakeTagIds":[2]}
+200 application/json; charset=utf-8
+{"id":1,"symbol":"BTCUSDT","direction":"long","leverage":"3","status":"reviewed","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":true},"fills":[{"id":1,"kind":"entry","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","liquidity":"taker","fee":"0.00108","feeRateMissing":false},{"id":2,"kind":"exit","filledAt":"2026-01-01T09:00:00Z","price":"112","quantity":"2","liquidity":"maker","fee":"0.000448","feeRateMissing":false}],"notes":[{"id":1,"content":"Went well","createdAt":"{now}"}],"setupTags":[{"id":1,"kind":"setup","name":"Break-out"}],"mistakeTags":[{"id":2,"kind":"mistake","name":"Too early"}],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":{"wentWell":"Exit","wentWrong":"Entry","nextTime":"Wait","executionScore":3,"reviewedAt":"{now}"},"openedAt":"2026-01-01T01:00:00Z","closedAt":"2026-01-01T09:00:00Z","averageEntryPrice":"108","averageExitPrice":"112","enteredQuantity":"2","position":"0","outcome":{"grossProfit":"8","totalFee":"0.001528","feeRateMissing":false,"funding":{"available":true,"amount":"-0.022","settlementCount":1,"unavailableReason":""},"netProfit":"7.976472","netProfitExcludesFunding":false,"plannedRisk":"16","rMultiple":0.4985295,"rMultipleUnavailableReason":"","excursion":{"available":true,"adversePrice":"99.95","favorablePrice":"108.38","adverseProfit":"-16.1","favorableProfit":"0.76","adverseRMultiple":-1.00625,"favorableRMultiple":0.0475,"unavailableReason":""},"profitCaptureRate":10.526315789473685,"floatingProfit":{"available":false,"amount":"0","price":"0","unavailableReason":"notOpen"},"liquidationPrice":{"available":false,"price":"0","cannotBeLiquidated":false,"unavailableReason":"notOpen"},"entrySlippagePercentage":null,"entryNotional":"216","entryMargin":"72","returnOnMarginPercentage":11.07843333333333,"returnOnMarginUnavailableReason":"","implausibleFeeFillIds":[1,2]}}
+
+PUT /contract-trade-records/1/setup-tags as trader
+> {"setupTagIds":[]}
+200 application/json; charset=utf-8
+{"id":1,"symbol":"BTCUSDT","direction":"long","leverage":"3","status":"reviewed","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":true},"fills":[{"id":1,"kind":"entry","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","liquidity":"taker","fee":"0.00108","feeRateMissing":false},{"id":2,"kind":"exit","filledAt":"2026-01-01T09:00:00Z","price":"112","quantity":"2","liquidity":"maker","fee":"0.000448","feeRateMissing":false}],"notes":[{"id":1,"content":"Went well","createdAt":"{now}"}],"setupTags":[],"mistakeTags":[{"id":2,"kind":"mistake","name":"Too early"}],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":{"wentWell":"Exit","wentWrong":"Entry","nextTime":"Wait","executionScore":3,"reviewedAt":"{now}"},"openedAt":"2026-01-01T01:00:00Z","closedAt":"2026-01-01T09:00:00Z","averageEntryPrice":"108","averageExitPrice":"112","enteredQuantity":"2","position":"0","outcome":{"grossProfit":"8","totalFee":"0.001528","feeRateMissing":false,"funding":{"available":true,"amount":"-0.022","settlementCount":1,"unavailableReason":""},"netProfit":"7.976472","netProfitExcludesFunding":false,"plannedRisk":"16","rMultiple":0.4985295,"rMultipleUnavailableReason":"","excursion":{"available":true,"adversePrice":"99.95","favorablePrice":"108.38","adverseProfit":"-16.1","favorableProfit":"0.76","adverseRMultiple":-1.00625,"favorableRMultiple":0.0475,"unavailableReason":""},"profitCaptureRate":10.526315789473685,"floatingProfit":{"available":false,"amount":"0","price":"0","unavailableReason":"notOpen"},"liquidationPrice":{"available":false,"price":"0","cannotBeLiquidated":false,"unavailableReason":"notOpen"},"entrySlippagePercentage":null,"entryNotional":"216","entryMargin":"72","returnOnMarginPercentage":11.07843333333333,"returnOnMarginUnavailableReason":"","implausibleFeeFillIds":[1,2]}}
+
+GET /contract-trade-records/1 as trader
+200 application/json; charset=utf-8
+{"id":1,"symbol":"BTCUSDT","direction":"long","leverage":"3","status":"reviewed","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":true},"fills":[{"id":1,"kind":"entry","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","liquidity":"taker","fee":"0.00108","feeRateMissing":false},{"id":2,"kind":"exit","filledAt":"2026-01-01T09:00:00Z","price":"112","quantity":"2","liquidity":"maker","fee":"0.000448","feeRateMissing":false}],"notes":[{"id":1,"content":"Went well","createdAt":"{now}"}],"setupTags":[],"mistakeTags":[{"id":2,"kind":"mistake","name":"Too early"}],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":{"wentWell":"Exit","wentWrong":"Entry","nextTime":"Wait","executionScore":3,"reviewedAt":"{now}"},"openedAt":"2026-01-01T01:00:00Z","closedAt":"2026-01-01T09:00:00Z","averageEntryPrice":"108","averageExitPrice":"112","enteredQuantity":"2","position":"0","outcome":{"grossProfit":"8","totalFee":"0.001528","feeRateMissing":false,"funding":{"available":true,"amount":"-0.022","settlementCount":1,"unavailableReason":""},"netProfit":"7.976472","netProfitExcludesFunding":false,"plannedRisk":"16","rMultiple":0.4985295,"rMultipleUnavailableReason":"","excursion":{"available":true,"adversePrice":"99.95","favorablePrice":"108.38","adverseProfit":"-16.1","favorableProfit":"0.76","adverseRMultiple":-1.00625,"favorableRMultiple":0.0475,"unavailableReason":""},"profitCaptureRate":10.526315789473685,"floatingProfit":{"available":false,"amount":"0","price":"0","unavailableReason":"notOpen"},"liquidationPrice":{"available":false,"price":"0","cannotBeLiquidated":false,"unavailableReason":"notOpen"},"entrySlippagePercentage":null,"entryNotional":"216","entryMargin":"72","returnOnMarginPercentage":11.07843333333333,"returnOnMarginUnavailableReason":"","implausibleFeeFillIds":[1,2]}}
+
+GET /contract-trade-records?status=reviewed as trader
+200 application/json; charset=utf-8
+{"trades":[{"id":1,"symbol":"BTCUSDT","direction":"long","leverage":"3","status":"reviewed","plan":{"plannedStopLossPrice":"100","plannedTakeProfitPrice":"120","entryReason":"It broke out","confidence":4,"locked":true},"fills":[{"id":1,"kind":"entry","filledAt":"2026-01-01T01:00:00Z","price":"108","quantity":"2","liquidity":"taker","fee":"0.00108","feeRateMissing":false},{"id":2,"kind":"exit","filledAt":"2026-01-01T09:00:00Z","price":"112","quantity":"2","liquidity":"maker","fee":"0.000448","feeRateMissing":false}],"notes":[],"setupTags":[],"mistakeTags":[{"id":2,"kind":"mistake","name":"Too early"}],"tradingStrategyId":null,"tradingStrategyName":"","tradingStrategyDeleted":false,"source":null,"review":{"wentWell":"Exit","wentWrong":"Entry","nextTime":"Wait","executionScore":3,"reviewedAt":"{now}"},"openedAt":"2026-01-01T01:00:00Z","closedAt":"2026-01-01T09:00:00Z","averageEntryPrice":"108","averageExitPrice":"112","enteredQuantity":"2","position":"0","outcome":{"grossProfit":"8","totalFee":"0.001528","feeRateMissing":false,"funding":{"available":true,"amount":"-0.022","settlementCount":1,"unavailableReason":""},"netProfit":"7.976472","netProfitExcludesFunding":false,"plannedRisk":"16","rMultiple":0.4985295,"rMultipleUnavailableReason":"","excursion":{"available":false,"adversePrice":"0","favorablePrice":"0","adverseProfit":"0","favorableProfit":"0","adverseRMultiple":null,"favorableRMultiple":null,"unavailableReason":"notComputed"},"profitCaptureRate":null,"floatingProfit":{"available":false,"amount":"0","price":"0","unavailableReason":"notOpen"},"liquidationPrice":{"available":false,"price":"0","cannotBeLiquidated":false,"unavailableReason":"notOpen"},"entrySlippagePercentage":null,"entryNotional":"216","entryMargin":"72","returnOnMarginPercentage":11.07843333333333,"returnOnMarginUnavailableReason":"","implausibleFeeFillIds":[1,2]}}],"totalCount":1}
+
+GET /contract-trade-records/statistics?period=all as trader
+200 application/json; charset=utf-8
+{"period":"all","closedTradeCount":1,"winCount":1,"winRate":1,"netProfit":"7.976472","averageRMultiple":0.4985295,"profitFactor":null,"rExcludedCount":0,"cumulativeR":[{"tradeId":1,"closedAt":"2026-01-01T09:00:00Z","rMultiple":0.4985295,"cumulativeRMultiple":0.4985295}],"rDistribution":[{"label":"≤-1","count":0},{"label":"-1~0","count":0},{"label":"0~1","count":1},{"label":"1~2","count":0},{"label":"2~3","count":0},{"label":"\u003e3","count":0}],"mistakeCosts":[{"tagId":2,"name":"Too early","tradeCount":1,"totalRMultiple":0.4985295}],"withTradingStrategy":{"tradeCount":0,"winRate":null,"averageRMultiple":null},"selfJudged":{"tradeCount":1,"winRate":1,"averageRMultiple":0.4985295},"averageEntrySlippagePercentage":null,"entrySlippageTradeCount":0,"feeToGrossProfitRatio":0.002941}
+
+DELETE /contract-trade-records/1/fills/2 as trader
+400 application/json; charset=utf-8
+{"message":"contract trade locked: 平倉後開平倉紀錄已鎖定，可以加附註或刪除整筆重記"}
+
+GET /contract-trade-records/journal-links/no-such-link as trader
+404 application/json; charset=utf-8
+{"message":"journal link not found: 這一輪的建議已不在紀錄中"}
+
+DELETE /contract-trade-records/1 as trader
+204 
+
+
+GET /contract-trade-records/1 as trader
+404 application/json; charset=utf-8
+{"message":"contract trade not found: 找不到這筆交易（識別碼 1）"}
+
+DELETE /users/me/trade-tags/1 as trader
+204 
+
+
+GET /trading-strategies/1/spot-trade-comparison as trader
+404 application/json; charset=utf-8
+{"message":"trading strategy not found: 找不到識別碼為 1 的交易策略"}
+
+POST /strategy-scripts as trader
+> {"name":"Below average","description":"Buys below the average","resultType":"signal","usage":"calculation","marketDataKind":"kCandle","parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}],"script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) indicator.Signal {\n\tif len(data) < indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close < average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n"}
+201 application/json; charset=utf-8
+{"id":1,"isAdoptedFromMarketplace":false,"name":"Below average","description":"Buys below the average","script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) indicator.Signal {\n\tif len(data) \u003c indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close \u003c average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"{now}","updatedAt":"{now}","published":false,"parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}]}
+
+POST /trading-strategies as trader
+> {"name":"Averages","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":1,"aggregationInterval":"1h","parameterValues":[{"name":"n","value":5}]}],"buyCondition":{"sourceLabel":"A","signal":"buy"},"sellCondition":{"sourceLabel":"A","signal":"sell"}}
+201 application/json; charset=utf-8
+{"id":1,"name":"Averages","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":1,"aggregationInterval":"1h","parameterValues":[{"name":"n","value":5}]}],"buyCondition":{"sourceLabel":"A","signal":"buy"},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"{now}","updatedAt":"{now}"}
+
+GET /trading-strategies/1/spot-trade-comparison as trader
+200 application/json; charset=utf-8
+{"tradingStrategyId":1,"tradingStrategyName":"Averages","tradingStrategyDeleted":false,"noClosedTrades":true,"rows":[],"averageEntrySlippagePercentage":null,"entrySlippageTradeCount":0}
+
+GET /trading-strategies/1/contract-trade-comparison as trader
+200 application/json; charset=utf-8
+{"tradingStrategyId":1,"tradingStrategyName":"Averages","tradingStrategyDeleted":false,"noClosedTrades":true,"rows":[],"averageEntrySlippagePercentage":null,"entrySlippageTradeCount":0}
+

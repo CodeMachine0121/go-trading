@@ -1,0 +1,45 @@
+GET /users/me/chart-drawings/spot/BTCUSDT as trader
+200 application/json; charset=utf-8
+{"market":"spot","symbol":"BTCUSDT","revision":0,"drawings":[]}
+
+PUT /users/me/chart-drawings/spot/BTCUSDT as trader
+> {"drawings":[]}
+400 application/json; charset=utf-8
+{"message":"要整份交回繪圖板，並以 revision 說出是根據第幾版改的（從沒存過給 0）：Key: 'ChartDrawingBoardRequest.Revision' Error:Field validation for 'Revision' failed on the 'required' tag"}
+
+PUT /users/me/chart-drawings/spot/BTCUSDT as trader
+> {"revision":0,"drawings":[{"id":1,"kind":"trendLine","color":"blue","lineWidth":2,"lineStyle":"solid","anchors":[{"openTime":"2026-01-01T00:00:00Z","price":"110"},{"openTime":"2026-01-01T06:00:00Z","price":"100"}],"locked":false,"visible":true}]}
+200 application/json; charset=utf-8
+{"market":"spot","symbol":"BTCUSDT","revision":1,"drawings":[{"id":1,"kind":"trendLine","anchors":[{"openTime":"2026-01-01T00:00:00Z","price":"110"},{"openTime":"2026-01-01T06:00:00Z","price":"100"}],"color":"blue","lineWidth":2,"lineStyle":"solid","locked":false,"visible":true,"source":"manual","assistantConversationId":null,"assistantTurnId":null}]}
+
+PUT /users/me/chart-drawings/spot/BTCUSDT as trader
+> {"revision":0,"drawings":[]}
+409 application/json; charset=utf-8
+{"board":{"market":"spot","symbol":"BTCUSDT","revision":1,"drawings":[{"id":1,"kind":"trendLine","anchors":[{"openTime":"2026-01-01T00:00:00Z","price":"110"},{"openTime":"2026-01-01T06:00:00Z","price":"100"}],"color":"blue","lineWidth":2,"lineStyle":"solid","locked":false,"visible":true,"source":"manual","assistantConversationId":null,"assistantTurnId":null}]},"message":"chart drawing board revision conflict: 繪圖板在你讀取之後已經變了（現在是第 1 版），請重新讀取後再存"}
+
+POST /users/me/chart-drawings/spot/BTCUSDT/assistant-drawings as trader
+> {"interval":"1h","drawings":[{"kind":"trendLine","color":"blue","lineWidth":2,"lineStyle":"solid","anchors":[{"openTime":"2026-01-01T00:00:00Z","price":"110"},{"openTime":"2026-01-01T06:00:00Z","price":"100"}]}]}
+201 application/json; charset=utf-8
+{"revision":2,"addedDrawings":[{"id":2,"kind":"trendLine","anchors":[{"openTime":"2026-01-01T00:00:00Z","price":"110"},{"openTime":"2026-01-01T06:00:00Z","price":"100"}],"color":"blue","lineWidth":2,"lineStyle":"solid","locked":false,"visible":true,"source":"assistant","assistantConversationId":null,"assistantTurnId":null}]}
+
+POST /users/me/chart-drawings/spot/BTCUSDT/assistant-drawings as trader
+> {"interval":"1h","drawings":[{"kind":"horizontalLine","anchors":[{"openTime":"2026-01-01T06:00:00Z","snapTo":"low"}]}]}
+201 application/json; charset=utf-8
+{"revision":3,"addedDrawings":[{"id":3,"kind":"horizontalLine","anchors":[{"openTime":"2026-01-01T06:00:00Z","price":"99.95"}],"color":"blue","lineWidth":1,"lineStyle":"solid","locked":false,"visible":true,"source":"assistant","assistantConversationId":null,"assistantTurnId":null}]}
+
+GET /users/me/chart-drawings/spot/BTCUSDT as trader
+200 application/json; charset=utf-8
+{"market":"spot","symbol":"BTCUSDT","revision":3,"drawings":[{"id":1,"kind":"trendLine","anchors":[{"openTime":"2026-01-01T00:00:00Z","price":"110"},{"openTime":"2026-01-01T06:00:00Z","price":"100"}],"color":"blue","lineWidth":2,"lineStyle":"solid","locked":false,"visible":true,"source":"manual","assistantConversationId":null,"assistantTurnId":null},{"id":2,"kind":"trendLine","anchors":[{"openTime":"2026-01-01T00:00:00Z","price":"110"},{"openTime":"2026-01-01T06:00:00Z","price":"100"}],"color":"blue","lineWidth":2,"lineStyle":"solid","locked":false,"visible":true,"source":"assistant","assistantConversationId":null,"assistantTurnId":null},{"id":3,"kind":"horizontalLine","anchors":[{"openTime":"2026-01-01T06:00:00Z","price":"99.95"}],"color":"blue","lineWidth":1,"lineStyle":"solid","locked":false,"visible":true,"source":"assistant","assistantConversationId":null,"assistantTurnId":null}]}
+
+DELETE /users/me/chart-drawings/spot/BTCUSDT/assistant-drawings?ids=2 as trader
+200 application/json; charset=utf-8
+{"revision":4,"removedCount":1,"removedDrawingIds":[2]}
+
+GET /users/me/chart-drawings/spot/BTCUSDT as trader
+200 application/json; charset=utf-8
+{"market":"spot","symbol":"BTCUSDT","revision":4,"drawings":[{"id":1,"kind":"trendLine","anchors":[{"openTime":"2026-01-01T00:00:00Z","price":"110"},{"openTime":"2026-01-01T06:00:00Z","price":"100"}],"color":"blue","lineWidth":2,"lineStyle":"solid","locked":false,"visible":true,"source":"manual","assistantConversationId":null,"assistantTurnId":null},{"id":3,"kind":"horizontalLine","anchors":[{"openTime":"2026-01-01T06:00:00Z","price":"99.95"}],"color":"blue","lineWidth":1,"lineStyle":"solid","locked":false,"visible":true,"source":"assistant","assistantConversationId":null,"assistantTurnId":null}]}
+
+GET /users/me/chart-drawings/moon/BTCUSDT as trader
+400 application/json; charset=utf-8
+{"message":"chart drawing validation failed: 市場只能是現貨（spot）或合約（contract），收到的是「moon」"}
+

@@ -1,0 +1,30 @@
+GET /users/me/binance-trading-key as trader
+200 application/json; charset=utf-8
+{"configured":false,"apiKeyTail":"","tradableMarkets":[],"configuredAt":"0001-01-01T00:00:00Z"}
+
+PUT /users/me/binance-trading-key as trader
+> {"apiKey":"","secretKey":""}
+400 application/json; charset=utf-8
+{"message":"binance trading key validation failed: 必須給 API Key"}
+
+PUT /users/me/binance-trading-key as trader
+> {"apiKey":"made-up-api-key-made-up-api-key-1234","secretKey":"made-up-secret-key-made-up-secret-5678"}
+200 application/json; charset=utf-8
+{"configured":true,"apiKeyTail":"1234","tradableMarkets":["spot","contract"],"configuredAt":"{now}"}
+
+GET /users/me/binance-trading-key as trader
+200 application/json; charset=utf-8
+{"configured":true,"apiKeyTail":"1234","tradableMarkets":["spot","contract"],"configuredAt":"{now}"}
+
+GET /users/me/binance-trading-key/status as trader
+200 application/json; charset=utf-8
+{"configured":true,"tradableMarkets":["spot","contract"],"configuredAt":"{now}"}
+
+DELETE /users/me/binance-trading-key as trader
+204 
+
+
+GET /users/me/binance-trading-key/status as trader
+200 application/json; charset=utf-8
+{"configured":false,"tradableMarkets":[],"configuredAt":"0001-01-01T00:00:00Z"}
+

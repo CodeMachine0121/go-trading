@@ -1,0 +1,93 @@
+GET /health
+200 application/json; charset=utf-8
+{"status":"Healthy"}
+
+GET /no-such-path
+404 text/plain
+404 page not found
+
+GET /users/me
+401 application/json; charset=utf-8
+{"message":"請重新登入"}
+
+POST /users
+> []
+400 application/json; charset=utf-8
+{"message":"json: cannot unmarshal array into Go value of type models.UserRegistrationRequest"}
+
+POST /users
+> {"email":"trader","password":"short"}
+400 application/json; charset=utf-8
+{"message":"user validation failed: 「trader」不是一個電子郵件的格式"}
+
+POST /users
+> {"email":"trader@example.com","password":"made-up-Passw0rd"}
+201 application/json; charset=utf-8
+{"id":1,"email":"trader@example.com","isEnabled":false,"isAdmin":false,"activationInstruction":{"requestMailbox":"operator@example.com","subject":"go-trading 開通申請：trader@example.com"}}
+
+POST /users
+> {"email":"trader@example.com","password":"made-up-Passw0rd"}
+409 application/json; charset=utf-8
+{"message":"email already registered: 電子郵件「trader@example.com」已經有人用了"}
+
+POST /sessions
+> {"email":"trader@example.com","password":"made-up-Passw0rd"}
+200 application/json; charset=utf-8
+{"accessToken":"{access token}","expiresAt":"{now}","refreshToken":"{waitingRefresh}","refreshTokenExpiresAt":"{now}"}
+
+GET /users/me as waiting
+200 application/json; charset=utf-8
+{"id":1,"email":"trader@example.com","isEnabled":false,"isAdmin":false,"activationInstruction":{"requestMailbox":"operator@example.com","subject":"go-trading 開通申請：trader@example.com"}}
+
+GET /strategy-scripts as waiting
+403 application/json; charset=utf-8
+{"activationInstruction":{"requestMailbox":"operator@example.com","subject":"go-trading 開通申請：trader@example.com"},"message":"帳號尚未開通，請寄信申請開通"}
+
+POST /sessions
+> {"email":"trader@example.com","password":"wrong"}
+401 application/json; charset=utf-8
+{"message":"電子郵件或密碼不正確"}
+
+POST /sessions
+> {"email":"trader@example.com","password":"made-up-Passw0rd"}
+200 application/json; charset=utf-8
+{"accessToken":"{access token}","expiresAt":"{now}","refreshToken":"{refresh}","refreshTokenExpiresAt":"{now}"}
+
+GET /users/me as trader
+200 application/json; charset=utf-8
+{"id":1,"email":"trader@example.com","isEnabled":true,"isAdmin":false}
+
+POST /sessions/renewal
+> {"refreshToken":"{refresh}"}
+200 application/json; charset=utf-8
+{"accessToken":"{access token}","expiresAt":"{now}","refreshToken":"{renewedRefresh}","refreshTokenExpiresAt":"{now}"}
+
+POST /users/me/password as renewed
+> {"currentPassword":"wrong","newPassword":"another-Passw0rd"}
+403 application/json; charset=utf-8
+{"message":"目前的密碼不正確"}
+
+POST /users/me/password as renewed
+> {"currentPassword":"made-up-Passw0rd","newPassword":"another-Passw0rd"}
+204 
+
+
+POST /sessions
+> {"email":"trader@example.com","password":"another-Passw0rd"}
+200 application/json; charset=utf-8
+{"accessToken":"{access token}","expiresAt":"{now}","refreshToken":"{againRefresh}","refreshTokenExpiresAt":"{now}"}
+
+POST /sessions/revocation
+> {"refreshToken":"{againRefresh}"}
+204 
+
+
+POST /sessions/renewal
+> {"refreshToken":"{againRefresh}"}
+401 application/json; charset=utf-8
+{"message":"請重新登入"}
+
+GET /symbol-screening-runs as again
+403 application/json; charset=utf-8
+{"message":"這是管理員功能"}
+

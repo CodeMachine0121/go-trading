@@ -1,0 +1,25 @@
+GET /k-candles/live as trader
+400 application/json; charset=utf-8
+{"message":"請指定交易標的"}
+
+GET /k-candles/live?symbol=NOSUCHUSDT as trader
+404 application/json; charset=utf-8
+{"message":"trading symbol not registered: NOSUCHUSDT"}
+
+GET /contract-k-candles/live?symbol=BTCUSDT as trader
+404 application/json; charset=utf-8
+{"message":"trading symbol not registered: 找不到這個合約標的 BTCUSDT"}
+
+POST /contract-watchlist as trader
+> {"symbol":"BTCUSDT"}
+204 
+
+
+GET /k-candles/live?symbol=BTCUSDT streams
+200 text/event-stream
+data: {"symbol":"BTCUSDT","status":"forming","kCandle":{"symbol":"BTCUSDT","openTime":"2026-01-01T00:00:00Z","open":"100.5","high":"102","low":"99","close":"101.25","volume":"12.5","quoteVolume":"1260","takerBuyBaseVolume":"6","takerBuyQuoteVolume":"605"}}
+
+GET /contract-k-candles/live?symbol=BTCUSDT streams
+200 text/event-stream
+data: {"symbol":"BTCUSDT","status":"forming","kCandle":{"symbol":"BTCUSDT","openTime":"2026-01-01T00:00:00Z","open":"100.5","high":"102","low":"99","close":"101.25","volume":"12.5","quoteVolume":"1260","takerBuyBaseVolume":"6","takerBuyQuoteVolume":"605"}}
+

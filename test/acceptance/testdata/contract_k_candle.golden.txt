@@ -1,0 +1,44 @@
+POST /contract-k-candles as trader
+> {"symbol":"BTCUSDT","openTime":"2026-01-05T00:00:00Z","open":"100","high":"110","low":"90","close":"105","volume":"12.5","quoteVolume":"1300","takerBuyBaseVolume":"6","takerBuyQuoteVolume":"624","tradeCount":3,"markOpen":"100","markHigh":"109","markLow":"91","markClose":"104"}
+400 application/json; charset=utf-8
+{"message":"contract k candle validation failed: 指數價格必填"}
+
+GET /contract-k-candles/BTCUSDT/2026-01-05T00:00:00Z as trader
+404 application/json; charset=utf-8
+{"message":"contract k candle not found"}
+
+PUT /contract-k-candles/BTCUSDT/2026-01-05T00:00:00Z as trader
+> {"open":"100","high":"110","low":"90","close":"105","volume":"12.5","quoteVolume":"1300","takerBuyBaseVolume":"6","takerBuyQuoteVolume":"624","tradeCount":3,"markOpen":"100","markHigh":"109","markLow":"91","markClose":"104","indexOpen":"100"}
+400 application/json; charset=utf-8
+{"message":"contract k candle validation failed: 指數價格必填"}
+
+DELETE /contract-k-candles/BTCUSDT/2026-01-05T00:00:00Z as trader
+404 application/json; charset=utf-8
+{"message":"contract k candle not found"}
+
+DELETE /contract-k-candles/BTCUSDT/2026-01-05T00:00:00Z as trader
+404 application/json; charset=utf-8
+{"message":"contract k candle not found"}
+
+GET /contract-k-candles?symbol=BTCUSDT&startTime=2026-01-01T00:00:00Z&endTime=2026-01-01T00:02:00Z as trader
+200 application/json; charset=utf-8
+[{"symbol":"BTCUSDT","openTime":"2026-01-01T00:00:00Z","open":"110","high":"110.05","low":"109.92","close":"109.97","volume":"100","quoteVolume":"11000","takerBuyBaseVolume":"50","takerBuyQuoteVolume":"5500","tradeCount":25,"markOpen":"110","markHigh":"110.04","markLow":"109.93","markClose":"109.97","indexOpen":null,"indexHigh":null,"indexLow":null,"indexClose":null,"premiumIndexOpen":null,"premiumIndexHigh":null,"premiumIndexLow":null,"premiumIndexClose":null},{"symbol":"BTCUSDT","openTime":"2026-01-01T00:01:00Z","open":"109.97","high":"110.02","low":"109.89","close":"109.94","volume":"101","quoteVolume":"11106.97","takerBuyBaseVolume":"50.5","takerBuyQuoteVolume":"5553.485","tradeCount":25,"markOpen":"109.97","markHigh":"110.01","markLow":"109.9","markClose":"109.94","indexOpen":null,"indexHigh":null,"indexLow":null,"indexClose":null,"premiumIndexOpen":null,"premiumIndexHigh":null,"premiumIndexLow":null,"premiumIndexClose":null},{"symbol":"BTCUSDT","openTime":"2026-01-01T00:02:00Z","open":"109.94","high":"109.99","low":"109.87","close":"109.92","volume":"102","quoteVolume":"11213.88","takerBuyBaseVolume":"51","takerBuyQuoteVolume":"5606.94","tradeCount":25,"markOpen":"109.94","markHigh":"109.98","markLow":"109.88","markClose":"109.92","indexOpen":null,"indexHigh":null,"indexLow":null,"indexClose":null,"premiumIndexOpen":null,"premiumIndexHigh":null,"premiumIndexLow":null,"premiumIndexClose":null}]
+
+GET /contract-k-candles/series?symbol=BTCUSDT&startTime=2026-01-01T00:00:00Z&endTime=2026-01-01T11:59:00Z&interval=4h as trader
+200 application/json; charset=utf-8
+{"symbol":"BTCUSDT","interval":"4h","kCandles":[{"symbol":"BTCUSDT","openTime":"2026-01-01T00:00:00Z","open":"110","high":"110.05","low":"103.28","close":"103.33","volume":"31080","quoteVolume":"3313631.8","takerBuyBaseVolume":"15540","takerBuyQuoteVolume":"1656815.9","tradeCount":6000,"markOpen":"110","markHigh":"110.04","markLow":"103.29","markClose":"103.33","indexOpen":null,"indexHigh":null,"indexLow":null,"indexClose":null,"premiumIndexOpen":null,"premiumIndexHigh":null,"premiumIndexLow":null,"premiumIndexClose":null},{"symbol":"BTCUSDT","openTime":"2026-01-01T04:00:00Z","open":"103.33","high":"103.38","low":"99.95","close":"103.33","volume":"31080","quoteVolume":"3159801.2","takerBuyBaseVolume":"15540","takerBuyQuoteVolume":"1579900.6","tradeCount":6000,"markOpen":"103.33","markHigh":"103.37","markLow":"99.96","markClose":"103.33","indexOpen":null,"indexHigh":null,"indexLow":null,"indexClose":null,"premiumIndexOpen":null,"premiumIndexHigh":null,"premiumIndexLow":null,"premiumIndexClose":null},{"symbol":"BTCUSDT","openTime":"2026-01-01T08:00:00Z","open":"103.33","high":"110.05","low":"103.28","close":"110","volume":"31080","quoteVolume":"3316767","takerBuyBaseVolume":"15540","takerBuyQuoteVolume":"1658383.5","tradeCount":6000,"markOpen":"103.33","markHigh":"110.04","markLow":"103.29","markClose":"110","indexOpen":null,"indexHigh":null,"indexLow":null,"indexClose":null,"premiumIndexOpen":null,"premiumIndexHigh":null,"premiumIndexLow":null,"premiumIndexClose":null}]}
+
+POST /contract-k-candles/backfill as trader
+> {"symbol":"NOSUCHUSDT"}
+404 application/json; charset=utf-8
+{"message":"trading symbol not registered: NOSUCHUSDT"}
+
+POST /contract-k-candles/history as trader
+> {"symbol":"NOSUCHUSDT","lookbackDays":1}
+404 application/json; charset=utf-8
+{"message":"trading symbol not registered: NOSUCHUSDT"}
+
+GET /contract-k-candles/history/99 as trader
+404 application/json; charset=utf-8
+{"message":"k candle history sync run not found"}
+

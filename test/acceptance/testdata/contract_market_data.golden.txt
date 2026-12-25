@@ -1,0 +1,20 @@
+GET /contract-funding-rate-settlements?symbol=BTCUSDT&startTime=2026-01-01T00:00:00Z&endTime=2026-01-02T00:00:00Z as trader
+200 application/json; charset=utf-8
+[{"symbol":"BTCUSDT","settlementTime":"2026-01-01T00:00:00Z","fundingRate":"0.0001","markPrice":"110"},{"symbol":"BTCUSDT","settlementTime":"2026-01-01T08:00:00Z","fundingRate":"0.0001","markPrice":"110"},{"symbol":"BTCUSDT","settlementTime":"2026-01-01T16:00:00Z","fundingRate":"0.0001","markPrice":"110"},{"symbol":"BTCUSDT","settlementTime":"2026-01-02T00:00:00Z","fundingRate":"0.0001","markPrice":"110"}]
+
+GET /contract-funding-rate-settlements?symbol=BTCUSDT&startTime=yesterday as trader
+400 application/json; charset=utf-8
+{"message":"startTime 必須為 RFC3339 格式的時間"}
+
+GET /contract-position-statistics?symbol=BTCUSDT&startTime=2026-01-01T00:00:00Z&endTime=2026-01-02T00:00:00Z as trader
+200 application/json; charset=utf-8
+[]
+
+GET /contract-maintenance-margin-tiers?symbol=BTCUSDT as trader
+200 application/json; charset=utf-8
+[]
+
+GET /contract-maintenance-margin-tiers as trader
+400 application/json; charset=utf-8
+{"message":"contract maintenance margin tier validation failed: 必須指定交易標的"}
+
