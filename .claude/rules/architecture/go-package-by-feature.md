@@ -20,7 +20,7 @@
 | 介面 | `internal/domain/interface/`，一介面一檔 | 消費它的 feature 的 `repository.go` |
 | mock | gomock，`internal/domain/interface/mocks/` | gomock，同資料夾的 `repository_mock.go`（Phase 7 改 testify/mock） |
 | 測試 | 該層的 `tests/`，外部 `<pkg>_test` package | 同資料夾、同一個 package |
-| 路由註冊 | `cmd/server/dependencies.go` 的 `registerRoutes` | feature 自己的 `Register(router, Deps)` |
+| 路由註冊 | `cmd/server/<feature>_registration.go` 的 `<feature>Deps.register`，由 `dependencies.go` 的 `registerRoutes` 由下往上呼叫；它要往上問的 service 先在 `upward_services.go` 建好 | feature 自己的 `Register(router, Deps)` |
 | 其他共用規則（命名、寫法、註解、五件事、`private` 門檻、Code First） | 新寫與改到的程式碼照做；沒碰到的舊程式碼不順手改 | 全部照做 |
 
 未搬的資料夾裡，新檔案放這裡：
@@ -99,7 +99,9 @@ go-trading/
 │   ├── config/                # 環境變數（server 與 migrate 共用）
 │   ├── domainerror/           # 跨 feature 共用的哨兵錯誤
 │   ├── testsupport/           # 多個 feature 的測試共用的準備程式；正式程式碼不得 import
-│   ├── utilities/             # 不得已的純技術工具（現有 wiretypename：型別搬家後，回答裡仍顯示舊的 package 名稱）
+│   ├── utilities/             # 不得已的純技術工具
+│   │   ├── wiretypename/      # 型別搬家後，回答裡仍顯示舊的 package 名稱
+│   │   └── nullabledecimal/   # 把可以沒有值的精確小數轉成資料庫欄位，以及轉回來
 │   └── infrastructure/        # 基礎設施實作
 │       ├── postgres/          # GORM + PostgreSQL 的 Repository 實作、連線、SchemaMigrator
 │       ├── binance/           # 幣安行情、下單與金鑰驗證的 Proxy
@@ -130,9 +132,9 @@ go-trading/
 | 0 | `market`、`user`、`requestadmission`、`replica` |
 | 1 | `connectorauthorization`、`telegramdelivery`、`tradingsymbol` |
 | 2 | `binancetradingkey`、`kcandle` |
-| 3 | `chartdrawing`、`contractmarketdata` |
-| 4 | `contractkcandle`、`watchlist` |
-| 5 | `contractorderflow`、`kcandlesummary`、`livefollow`、`position` |
+| 3 | `contractmarketdata` |
+| 4 | `contractkcandle` |
+| 5 | `chartdrawing`、`contractorderflow`、`kcandlesummary`、`livefollow`、`position`、`watchlist` |
 | 6 | `pendingmessage`、`strategyscript` |
 | 7 | `autoorder`、`indicator`、`tradingstrategy` |
 | 8 | `backtest`、`strategybot` |

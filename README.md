@@ -640,7 +640,7 @@ curl localhost:8080/chat/conversations
 
 ### 助手能做什麼，是一份注入的清單
 
-助手可發動的每一項能力都是一個 `IAssistantQuery` 實作，清單在 `cmd/server/dependencies.go`
+助手可發動的每一項能力都是一個 `IAssistantQuery` 實作，清單在 `cmd/server/assistant_registration.go`
 的 `assistantQueriesFor` 組出來。目前十六項：列出交易標的、查 K 線、查彙總 K 線序列、
 算指標、讀策略腳本、列策略腳本、建策略腳本、改策略腳本，
 **建交易策略、改交易策略、讀交易策略、列交易策略、回測交易策略**，以及
@@ -697,7 +697,7 @@ curl -X POST localhost:8080/chat/pending-revisions/70/confirm   # 200 {"id":70,�
 curl -X POST localhost:8080/chat/pending-revisions/70/reject    # 409 這筆修改已經處理過了
 ```
 
-新增一種助手改得動的東西時，實作一個 `IAssistantRevisionApplier` 並加進 `dependencies.go`
+新增一種助手改得動的東西時，實作一個 `IAssistantRevisionApplier` 並加進 `cmd/server/assistant_registration.go`
 的 applier 清單——提出、確認、拒絕與「被改過就作廢」都不必再寫一次。
 
 ### 帳單的四道天花板
@@ -743,7 +743,8 @@ curl -X POST localhost:8080/chat/pending-revisions/70/reject    # 409 這筆修�
 cmd/
 ├── server/
 │   ├── main.go          進入點：載入設定、開 DB、啟動 Gin
-│   └── dependencies.go  組裝根：手動 DI 與路由註冊
+│   ├── dependencies.go  組裝根：由下往上註冊每個 feature
+│   └── *_registration.go  一個 feature 一檔：手動 DI 與路由註冊
 └── migrate/
     └── main.go          migration 指令：把 entity 定義同步進資料庫
 
