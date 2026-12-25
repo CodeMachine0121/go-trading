@@ -117,7 +117,7 @@ func NewStrategyBotDomain(writeDto dto.StrategyBotWriteDto) (StrategyBotDomain, 
 	positionPlan, positionPlanError := NewPositionPlanDomain(writeDto.PositionPlan)
 	if positionPlanError != nil {
 		return StrategyBotDomain{}, fmt.Errorf(
-			"%w: %s", ErrStrategyBotValidation, positionPlanError)
+			"%w: %w", ErrStrategyBotValidation, positionPlanError)
 	}
 
 	capitalAllocation, allocationError := NewStrategyBotCapitalAllocationDomain(

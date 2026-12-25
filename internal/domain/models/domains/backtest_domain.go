@@ -97,7 +97,7 @@ func NewBacktestDomain(
 		}
 
 		return BacktestDomain{}, fmt.Errorf(
-			"%w: %s", ErrBacktestValidation, positionSizingError)
+			"%w: %w", ErrBacktestValidation, positionSizingError)
 	}
 
 	exitLevels, exitLevelsError := NewBacktestExitLevelsDomain(

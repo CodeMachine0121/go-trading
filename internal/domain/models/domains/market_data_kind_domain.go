@@ -127,7 +127,7 @@ func (marketDataKindDomain MarketDataKindDomain) LeverageForStrategyBot(
 	if !marketDataKindDomain.IsContract() {
 		if _, borrowingRefusal := NewSpotOnlyReplayDomain(
 			"", declaredLeverage, decimal.Zero); borrowingRefusal != nil {
-			return decimal.Zero, fmt.Errorf("%w: %s", ErrStrategyBotValidation, borrowingRefusal)
+			return decimal.Zero, fmt.Errorf("%w: %w", ErrStrategyBotValidation, borrowingRefusal)
 		}
 
 		return decimal.Zero, nil
@@ -139,7 +139,7 @@ func (marketDataKindDomain MarketDataKindDomain) LeverageForStrategyBot(
 
 	if declaredLeverage.LessThan(oneWhole) {
 		return decimal.Zero, fmt.Errorf(
-			"%w: %s", ErrStrategyBotValidation, ErrLeverageMultiplierBelowOne)
+			"%w: %w", ErrStrategyBotValidation, ErrLeverageMultiplierBelowOne)
 	}
 
 	return declaredLeverage, nil

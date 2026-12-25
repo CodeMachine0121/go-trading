@@ -217,7 +217,7 @@ func settleStrategyScriptParameter(
 	kindDomain, kindError := NewStrategyScriptParameterKindDomain(declaredParameter.Kind)
 	if kindError != nil {
 		return entities.StrategyScriptParameter{}, fmt.Errorf(
-			"%w: %v", ErrStrategyScriptParameterValidation, kindError)
+			"%w: %w", ErrStrategyScriptParameterValidation, kindError)
 	}
 
 	settledParameter := entities.StrategyScriptParameter{
