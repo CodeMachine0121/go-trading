@@ -196,10 +196,13 @@ func (underTest symbolScreeningUnderTest) candidateSaved(symbol string) entities
 	return underTest.savedCandidates[symbol]
 }
 
+// endingOf returns once the runner is done too: it still withdraws the unfinished candidates after writing the ending.
 func (underTest symbolScreeningUnderTest) endingOf(t *testing.T) entities.SymbolScreeningRun {
 	t.Helper()
 	select {
 	case ending := <-underTest.runEnded:
+		underTest.application.StopRunner()
+
 		return ending
 	case <-time.After(10 * time.Second):
 		t.Fatal("the run never ended")
