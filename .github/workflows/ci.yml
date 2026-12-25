@@ -25,7 +25,7 @@ permissions:
   contents: read
 
 jobs:
-  # The checks are three jobs rather than one so they run side by side: the run takes
+  # The tests and lint are three jobs rather than one so they run side by side: the run takes
   # as long as the slowest of them instead of all of them added up. Each restores and
   # saves its own build cache, because a race-detector build and a plain one share
   # almost nothing, and one cache key for all three would leave two of them cold.
@@ -229,6 +229,22 @@ jobs:
             ~/.cache/go-build
             ~/go/pkg/mod
           key: ${{ steps.go-cache.outputs.cache-primary-key }}
+
+  # A job of its own, and publish does not wait for it: a vulnerability published
+  # overnight turns the run red, but it must not hold back an urgent release.
+  vulnerabilities:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
   # Publishing is a separate job rather than more steps on the ones above, so that the
   # dependency between them is stated rather than implied by ordering: an image is
