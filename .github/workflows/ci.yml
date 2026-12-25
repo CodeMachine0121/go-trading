@@ -117,6 +117,13 @@ jobs:
   unit:
     runs-on: ubuntu-latest
 
+    env:
+      # Nothing listens here. A storage test that lands in this job by mistake fails
+      # on it, where with the variable unset it would skip and look like a pass.
+      TEST_POSTGRES_DSN: >-
+        host=127.0.0.1 port=1 user=postgres password=unused
+        dbname=misplaced_test sslmode=disable connect_timeout=2
+
     steps:
       - uses: actions/checkout@v5
 
@@ -141,7 +148,8 @@ jobs:
           set -euo pipefail
           # Listed first, so a package that fails to load fails the step instead of
           # quietly dropping out of the list go test is handed.
-          packages=$(go list ./... | grep -v '/internal/infrastructure/persistence/tests$')
+          storage=$(.github/scripts/storage-packages.sh)
+          packages=$(go list ./... | grep -vxF "$storage")
           if [ -z "$packages" ]; then
             echo "::error::go list found no packages to test"
             exit 1
@@ -211,8 +219,10 @@ jobs:
         run: |
           # Without pipefail the exit status here is tee's, so a storage test that
           # actually failed would be piped straight past this step.
-          set -o pipefail
-          go test ./internal/infrastructure/persistence/tests/ -count=1 -race -v -timeout 30m | tee storage.log
+          set -euo pipefail
+          storage=$(.github/scripts/storage-packages.sh)
+          # One package at a time: they all empty the same database.
+          go test -p 1 $storage -count=1 -race -v -timeout 30m | tee storage.log
           if grep -aq '^--- SKIP' storage.log; then
             echo "::error::storage tests skipped — TEST_POSTGRES_DSN never reached them"
             grep -a '^--- SKIP' storage.log
