@@ -97,7 +97,10 @@ func (chartDrawingService *ChartDrawingService) AddAssistantDrawings(
 				return dto.AssistantChartDrawingAdditionDto{}, seriesError
 			}
 			for _, kCandleContractDto := range seriesDto.KCandles {
-				anchorCandles = append(anchorCandles, kCandleContractDto.ToChartDrawingAnchorCandleDto())
+				// The traded prices, the line the contract chart draws.
+				anchorCandles = append(anchorCandles, dto.ChartDrawingAnchorCandleDto{
+					OpenTime: kCandleContractDto.OpenTime, Open: kCandleContractDto.Open, High: kCandleContractDto.High, Low: kCandleContractDto.Low, Close: kCandleContractDto.Close,
+				})
 			}
 			continue
 		}
@@ -107,7 +110,9 @@ func (chartDrawingService *ChartDrawingService) AddAssistantDrawings(
 			return dto.AssistantChartDrawingAdditionDto{}, seriesError
 		}
 		for _, kCandleDto := range seriesDto.KCandles {
-			anchorCandles = append(anchorCandles, kCandleDto.ToChartDrawingAnchorCandleDto())
+			anchorCandles = append(anchorCandles, dto.ChartDrawingAnchorCandleDto{
+				OpenTime: kCandleDto.OpenTime, Open: kCandleDto.Open, High: kCandleDto.High, Low: kCandleDto.Low, Close: kCandleDto.Close,
+			})
 		}
 	}
 
