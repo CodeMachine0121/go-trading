@@ -45,7 +45,10 @@ func main() {
 	engine := gin.Default()
 	liveFollows, kCandleIngestionApplication, kCandleContractIngestionApplication, kCandleSummaryApplication,
 		strategyBotJobs, interruptedWorkApplication,
-		contractSeries, backgroundRuns := registerRoutes(engine, database, applicationConfig)
+		contractSeries, backgroundRuns, refusal := registerRoutes(engine, database, applicationConfig)
+	if refusal != nil {
+		log.Fatal(refusal)
+	}
 
 	// Said alive before sweeping, then whatever is still running without a live replica behind it is marked failed:
 	// a crash never reaches a shutdown hook, and other replicas' work in flight is left alone. A failure is logged, not fatal.

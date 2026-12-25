@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
@@ -25,7 +26,8 @@ func mountProgram(t *testing.T, engine *gin.Engine) mountedProgram {
 	t.Helper()
 	applicationConfig := config.Load()
 	liveFollows, kCandleIngestion, contractKCandleIngestion, kCandleSummary, strategyBotJobs, interruptedWork,
-		contractSeries, backgroundRuns := registerRoutes(engine, nil, applicationConfig)
+		contractSeries, backgroundRuns, refusal := registerRoutes(engine, nil, applicationConfig)
+	require.NoError(t, refusal)
 
 	return mountedProgram{
 		backgroundJobs: backgroundJobsFor(applicationConfig, jobLeadershipApplicationFor(nil, applicationConfig),

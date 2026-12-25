@@ -1,7 +1,7 @@
 package main
 
 import (
-	"log"
+	"fmt"
 
 	"github.com/gin-gonic/gin"
 
@@ -25,17 +25,17 @@ type requestGuards struct {
 }
 
 // guardRequests must run before any route is registered, because gin copies global middleware into each route
-// at registration time.
+// at registration time. It refuses a range of trusted proxies it cannot read.
 func guardRequests(
 	engine *gin.Engine,
 	applicationConfig config.ApplicationConfig,
 	accessTokenReader domaininterface.IAccessTokenReader,
-) requestGuards {
+) (requestGuards, error) {
 	requestLimit := applicationConfig.RequestLimit
 
 	// Always set, because gin otherwise believes forwarding headers from anyone.
 	if trustError := engine.SetTrustedProxies(requestLimit.TrustedProxyCidrs); trustError != nil {
-		log.Fatalf("invalid TRUSTED_PROXY_CIDRS: %v", trustError)
+		return requestGuards{}, fmt.Errorf("invalid TRUSTED_PROXY_CIDRS: %w", trustError)
 	}
 	engine.RemoteIPHeaders = requestLimit.ClientIpHeaders
 
@@ -78,5 +78,5 @@ func guardRequests(
 		connectorTokenRequest: requestRateLimitMiddleware.HandleConnectorTokenRequest,
 		introspectionRequest:  requestRateLimitMiddleware.HandleIntrospectionRequest,
 		liveStream:            middlewares.NewLiveStreamLimitMiddleware(requestAdmissionApplication).Handle,
-	}
+	}, nil
 }

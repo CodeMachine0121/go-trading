@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
-	"os/exec"
 	"slices"
 	"strings"
 	"testing"
@@ -65,8 +63,9 @@ func TestClientAddressIsBelievedOnlyFromTrustedProxies(t *testing.T) {
 			t.Setenv("CLIENT_IP_HEADERS", testCase.clientIpHeaders)
 			engine := gin.New()
 			applicationConfig := config.Load()
-			guardRequests(engine, applicationConfig,
+			_, refusal := guardRequests(engine, applicationConfig,
 				security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey))
+			require.NoError(t, refusal)
 			engine.GET("/client-address", func(ginContext *gin.Context) {
 				ginContext.String(http.StatusOK, ginContext.ClientIP())
 			})
@@ -274,20 +273,12 @@ func TestLiveRoutesHoldALiveStreamPlace(t *testing.T) {
 	}
 }
 
-// TestInvalidTrustedProxiesStopStartup re-runs itself as a child, since the refusal ends the process.
+// The acceptance suite holds what the program then prints and how it ends.
 func TestInvalidTrustedProxiesStopStartup(t *testing.T) {
-	if os.Getenv("GUARD_REQUESTS_CHILD") == "1" {
-		applicationConfig := config.Load()
-		guardRequests(gin.New(), applicationConfig,
-			security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey))
-		return
-	}
+	t.Setenv("TRUSTED_PROXY_CIDRS", "not-a-range")
+	gin.SetMode(gin.TestMode)
 
-	child := exec.Command(os.Args[0], "-test.run=^TestInvalidTrustedProxiesStopStartup$")
-	child.Env = append(os.Environ(), "GUARD_REQUESTS_CHILD=1", "TRUSTED_PROXY_CIDRS=not-a-range")
-	runError := child.Run()
+	_, _, _, _, _, _, _, _, refusal := registerRoutes(gin.New(), nil, config.Load())
 
-	var exitError *exec.ExitError
-	require.ErrorAs(t, runError, &exitError)
-	assert.NotEqual(t, 0, exitError.ExitCode())
+	assert.EqualError(t, refusal, "invalid TRUSTED_PROXY_CIDRS: invalid IP address: not-a-range")
 }

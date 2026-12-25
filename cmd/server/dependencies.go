@@ -1,7 +1,7 @@
 package main
 
 import (
-	"log"
+	"fmt"
 	"net/http"
 	"os"
 	"time"
@@ -37,18 +37,19 @@ const (
 )
 
 // registerRoutes is the composition root; it returns the instances background jobs must share with
-// the routes, such as the ingestion that remembers which markets are closed today.
+// the routes, such as the ingestion that remembers which markets are closed today. An error means the program must not start.
 func registerRoutes(
 	engine *gin.Engine, database *gorm.DB, applicationConfig config.ApplicationConfig,
 ) (
-	liveFollowApplications,
-	*application.KCandleIngestionApplication,
-	*application.KCandleContractIngestionApplication,
-	*application.KCandleSummaryApplication,
-	strategyBotJobApplications,
-	*application.InterruptedWorkApplication,
-	contractSeriesApplications,
-	backgroundRunApplications,
+	liveFollows liveFollowApplications,
+	spotIngestion *application.KCandleIngestionApplication,
+	contractIngestion *application.KCandleContractIngestionApplication,
+	summary *application.KCandleSummaryApplication,
+	strategyBots strategyBotJobApplications,
+	interruptedWork *application.InterruptedWorkApplication,
+	contractSeries contractSeriesApplications,
+	backgroundRuns backgroundRunApplications,
+	refusal error,
 ) {
 	systemClock := clock.NewSystemClockProxy()
 	accessTokenProxy := security.NewCachingAccessTokenProxy(
@@ -64,7 +65,10 @@ func registerRoutes(
 	)
 
 	engine.Use(middlewares.NewCorsMiddleware(applicationConfig.CorsAllowedOrigins).Handle)
-	requestGuards := guardRequests(engine, applicationConfig, accessTokenProxy)
+	requestGuards, refusal := guardRequests(engine, applicationConfig, accessTokenProxy)
+	if refusal != nil {
+		return
+	}
 
 	engine.GET("/health", func(context *gin.Context) {
 		context.JSON(http.StatusOK, gin.H{"status": "Healthy"})
@@ -391,7 +395,9 @@ func registerRoutes(
 	// kills only its compartment.
 	serverExecutable, executableError := os.Executable()
 	if executableError != nil {
-		log.Fatalf("failed to locate the server binary for script compartments: %v", executableError)
+		refusal = fmt.Errorf("failed to locate the server binary for script compartments: %w", executableError)
+
+		return
 	}
 	indicatorScriptIsolation := script.IndicatorScriptIsolation{
 		WorkerCommand:    []string{serverExecutable, script.IndicatorScriptWorkerCommand},
@@ -1048,7 +1054,8 @@ func registerRoutes(
 			tradingSymbol:     contractTradingSymbolApplication,
 			maintenanceMargin: contractMaintenanceMarginTierApplication,
 		},
-		backgroundRunApplications{backtest: backtestRunApplication, symbolScreening: symbolScreeningApplication}
+		backgroundRunApplications{backtest: backtestRunApplication, symbolScreening: symbolScreeningApplication},
+		nil
 }
 
 // backgroundRunApplications are the queued runs the routes accept and background workers carry out.
