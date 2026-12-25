@@ -43,6 +43,7 @@
 - 全新的功能：它需要的東西都已搬完，就直接開 `internal/<feature>/`；還有依賴沒搬，就照未搬的規則放在舊的層。
 - `cmd/server/import_levels_test.go` 讀每個 feature 的 import，對照下面「誰可以 import 誰」的層級；往上、同級或指向舊的層都會失敗，
   沒列進層級表的資料夾也會。
+  放在 `<feature>_test` package 的測試也照查：它需要的較高 feature 或舊的層，逐一登記在該檔的 `externalTestImports`；不再需要的登記也會失敗。
 - 每搬完一個 feature，更新本節開頭的說明；全部搬完就刪掉本節。
 
 ## 目錄結構

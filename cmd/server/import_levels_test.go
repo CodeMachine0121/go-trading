@@ -5,6 +5,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"slices"
@@ -38,12 +39,16 @@ var (
 	sharedFolders = []string{"domainerror", "utilities"}
 	// outerFolders use the features. No feature may use them, and what they use themselves is not checked here.
 	outerFolders = []string{"application", "config", "controller", "domain", "infrastructure", "job", "testsupport"}
+	// externalTestImports are the tests in a <feature>_test package that use a folder their feature may not, each with
+	// exactly those folders. Such a test would close a circle inside its package. An entry nobody needs any more fails,
+	// so the list ends empty.
+	externalTestImports = map[string][]string{}
 )
 
 // The compiler refuses only a circle. An import that goes up is the first half of one, and the second half may be
 // written much later.
 func TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower(t *testing.T) {
-	check := importLevelCheck{internal: os.DirFS("../../internal")}
+	check := importLevelCheck{internal: os.DirFS("../../internal"), externalTestImports: externalTestImports}
 
 	findings, checkError := check.Findings()
 
@@ -78,7 +83,6 @@ func TestTheImportLevelCheckFindsWhatMayNotBe(t *testing.T) {
 		{"help for tests, in a test", "kcandle/usecase_test.go", imports("kcandle", "testsupport"), nil},
 		{"help for tests, in the program", "kcandle/usecase.go", imports("kcandle", "testsupport"),
 			[]string{"kcandle/usecase.go imports testsupport, which no feature may use"}},
-		{"a test from outside the package", "strategyscript/usecase_test.go", imports("strategyscript_test", "strategybot"), nil},
 		{"a shared folder that uses a feature", "utilities/clock/clock.go", imports("clock", "market"),
 			[]string{"utilities/clock/clock.go imports market, which is not on a lower level"}},
 		{"an old layer that uses a feature", "application/run.go", imports("application", "market"), nil},
@@ -98,6 +102,53 @@ func TestTheImportLevelCheckFindsWhatMayNotBe(t *testing.T) {
 	}
 }
 
+func TestATestFromOutsideThePackageUsesOnlyWhatIsListedForIt(t *testing.T) {
+	const file = "strategyscript/usecase_test.go"
+	tests := []struct {
+		name     string
+		files    map[string]string
+		listed   map[string][]string
+		expected []string
+	}{
+		{"a higher feature that is listed", map[string]string{file: imports("strategyscript_test", "strategybot")},
+			map[string][]string{file: {"strategybot"}}, nil},
+		{"what every test may use", map[string]string{file: imports("strategyscript_test", "strategyscript", "market", "testsupport")},
+			nil, nil},
+		{"a higher feature that is not listed", map[string]string{file: imports("strategyscript_test", "strategybot")}, nil,
+			[]string{"strategyscript/usecase_test.go imports strategybot, which is not on a lower level"}},
+		{"an old layer that is not listed", map[string]string{file: imports("strategyscript_test", "strategybot", "domain/models/vo")},
+			map[string][]string{file: {"strategybot"}},
+			[]string{"strategyscript/usecase_test.go imports domain/models/vo, which no feature may use"}},
+		{"listed, but inside the package", map[string]string{file: imports("strategyscript", "strategybot")},
+			map[string][]string{file: {"strategybot"}},
+			[]string{"strategyscript/usecase_test.go imports strategybot, which is not on a lower level",
+				"strategyscript/usecase_test.go is listed with strategybot and does not need it"}},
+		{"listed, but in a shared folder", map[string]string{"utilities/clock/clock_test.go": imports("clock_test", "market")},
+			map[string][]string{"utilities/clock/clock_test.go": {"market"}},
+			[]string{"utilities/clock/clock_test.go imports market, which is not on a lower level",
+				"utilities/clock/clock_test.go is listed with market and does not need it"}},
+		{"listed, but no longer used", map[string]string{file: imports("strategyscript_test", "market")},
+			map[string][]string{file: {"market", "strategybot"}, "strategyscript/gone_test.go": {"strategybot"}},
+			[]string{"strategyscript/gone_test.go is listed with strategybot and does not need it",
+				"strategyscript/usecase_test.go is listed with market and does not need it",
+				"strategyscript/usecase_test.go is listed with strategybot and does not need it"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			internal := fstest.MapFS{}
+			for name, source := range tt.files {
+				internal[name] = &fstest.MapFile{Data: []byte(source)}
+			}
+
+			findings, checkError := importLevelCheck{internal: internal, externalTestImports: tt.listed}.Findings()
+
+			require.NoError(t, checkError)
+			assert.Equal(t, tt.expected, findings)
+		})
+	}
+}
+
 // imports writes a file that imports folders of internal.
 func imports(packageName string, folders ...string) string {
 	source := "package " + packageName + "\n"
@@ -109,7 +160,16 @@ func imports(packageName string, folders ...string) string {
 
 // importLevelCheck reads the imports of every feature and shared folder below internal.
 type importLevelCheck struct {
-	internal fs.FS
+	internal            fs.FS
+	externalTestImports map[string][]string
+}
+
+// forbiddenImport is an import a file may not have, unless the file is a test outside its package that is listed with it.
+type forbiddenImport struct {
+	file           string
+	folder         string
+	reason         string
+	isExternalTest bool
 }
 
 // Features are the features that have a folder.
@@ -131,6 +191,7 @@ func (c importLevelCheck) Findings() ([]string, error) {
 	}
 
 	var findings []string
+	needed := map[string][]string{}
 	for _, folder := range folders {
 		level, isFeature := featureLevels[folder.Name()]
 		switch {
@@ -144,18 +205,31 @@ func (c importLevelCheck) Findings() ([]string, error) {
 			continue
 		}
 
-		found, folderError := c.findingsIn(folder.Name(), level)
+		forbidden, folderError := c.forbiddenImportsIn(folder.Name(), level)
 		if folderError != nil {
 			return nil, folderError
 		}
-		findings = append(findings, found...)
+		for _, found := range forbidden {
+			if isFeature && found.isExternalTest && slices.Contains(c.externalTestImports[found.file], found.folder) {
+				needed[found.file] = append(needed[found.file], found.folder)
+				continue
+			}
+			findings = append(findings, fmt.Sprintf("%s imports %s, which %s", found.file, found.folder, found.reason))
+		}
+	}
+	for _, file := range slices.Sorted(maps.Keys(c.externalTestImports)) {
+		for _, imported := range c.externalTestImports[file] {
+			if !slices.Contains(needed[file], imported) {
+				findings = append(findings, file+" is listed with "+imported+" and does not need it")
+			}
+		}
 	}
 
 	return findings, nil
 }
 
-func (c importLevelCheck) findingsIn(folder string, level int) ([]string, error) {
-	var findings []string
+func (c importLevelCheck) forbiddenImportsIn(folder string, level int) ([]forbiddenImport, error) {
+	var forbidden []forbiddenImport
 	walkError := fs.WalkDir(c.internal, folder, func(file string, entry fs.DirEntry, entryError error) error {
 		if entryError != nil || entry.IsDir() || path.Ext(file) != ".go" {
 			return entryError
@@ -168,11 +242,8 @@ func (c importLevelCheck) findingsIn(folder string, level int) ([]string, error)
 		if parseError != nil {
 			return parseError
 		}
-		// Outside its package a test makes no circle, so it may use whatever it needs.
 		isTest := strings.HasSuffix(file, "_test.go")
-		if isTest && strings.HasSuffix(parsed.Name.Name, "_test") {
-			return nil
-		}
+		isExternalTest := isTest && strings.HasSuffix(parsed.Name.Name, "_test")
 
 		for _, spec := range parsed.Imports {
 			imported, unquoteError := strconv.Unquote(spec.Path.Value)
@@ -185,13 +256,13 @@ func (c importLevelCheck) findingsIn(folder string, level int) ([]string, error)
 			switch {
 			case !isOurs, owner == folder, slices.Contains(sharedFolders, owner), isTest && owner == "testsupport":
 			case !isFeature:
-				findings = append(findings, fmt.Sprintf("%s imports %s, which no feature may use", file, target))
+				forbidden = append(forbidden, forbiddenImport{file, target, "no feature may use", isExternalTest})
 			case targetLevel >= level:
-				findings = append(findings, fmt.Sprintf("%s imports %s, which is not on a lower level", file, target))
+				forbidden = append(forbidden, forbiddenImport{file, target, "is not on a lower level", isExternalTest})
 			}
 		}
 		return nil
 	})
 
-	return findings, walkError
+	return forbidden, walkError
 }
