@@ -432,3 +432,63 @@ order (CORS → body limit → rate limit → routes).
 `golangci-lint run` (0 issues), `go run ./tools/singleuse` (`exceptions.go` untouched) and `go test ./... -race`. As
 intended, `c00aa5a` is red only in the second case above, which needs the `acceptance` tag. The whole acceptance suite
 ran in a Linux container on `7c8bae1`: 21 top-level tests passed, 0 skipped. The storage tests were left to CI.
+
+---
+
+## Wave 1b — review round 2
+
+- **Verdict:** **PASS** (round 2 of max 3)
+- **Range reviewed:** `b3b7c4c..1909ac1` (3 commits: `c00aa5a` test, `7c8bae1` fix, `1909ac1` docs; 3 reviewable files changed + 1 ignored `.sdd/` file, working tree clean)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51823761399`, head `1909ac1`):**
+  - `CI/lint`: PASS (`singleuse` baseline 146 on `main` → 142 here, `go run ./tools/singleuse` clean, script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (485 storage tests ran with 0 skips; 21 acceptance tests ran with 0 skips, including `TestAServiceThatCannotFindItsOwnBinaryRefusesToStart` and both subtests: `readable_proxy_ranges:_the_missing_binary_is_the_reason` `0.02s` and `unreadable_proxy_ranges_too:_the_ranges_are_the_reason,_because_they_are_checked_first` `0.02s`, guarded by `grep -aq '^ *--- SKIP' acceptance.log`)
+  - `CI/vulnerabilities`: PASS
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Independent Pass A (integration/bug) and Pass B (security) review of `b3b7c4c..1909ac1` against `.sdd/REVIEW.md` and Wave 1b Round 1 Important #1. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse` (`-count-baseline` = 142), and `go test -count=1 -race ./cmd/server/...` for all route, guard, golden, wire-type-name, request-admission, background-job, and shared-object tests (`TestMountedRoutesAreExactlyTheOnesIntended`, `TestEveryRouteKeepsItsGuardsInOrder`, `TestEveryRouteReachesItsOwnHandler`, `TestEveryGuardedRouteRefusesAMissingSignIn`, `TestRoutesAndBackgroundJobsShareWhatMustExistOnce`, `TestAMalformedBodyIsAnsweredWithTheSameTypeNames`, `TestInvalidTrustedProxiesStopStartup`, and all admission tests passed; the two loopback TCP socket tests in `cmd/server` rely on CI `unit` due to sandbox socket restrictions). Linux acceptance execution relied on PR #138 CI (`51823761399`) and static verification. Security scan (`sec_scan.py --base b3b7c4c`) ran built-in secret checks with KEV data fresh `2026-12-25` (0 candidates, 0 KEV hits, 0 outside-diff candidates); no external SARIF scanners were installed locally.
+
+### Earlier findings re-checked this round
+
+| ID | Was | Now | Evidence |
+|---|---|---|---|
+| Wave 1b R1 Important #1 | open | **fixed** | `cmd/server/dependencies.go:46-68` and `cmd/server/proxies.go:76-105` now build `accessTokens` beside `systemClock`, install `CorsMiddleware` and `requestAdmissionDeps.register(engine)` (`SetTrustedProxies`) first, and only then call `newProxies(applicationConfig, systemClock, accessTokens)` (`os.Executable()`). Pinned end-to-end on Linux by `TestAServiceThatCannotFindItsOwnBinaryRefusesToStart` (`test/acceptance/refused_start_test.go:38-92`), passed in CI run `51823761399`. |
+
+### Verification summary
+
+1. **Acceptance test (`c00aa5a`, `test/acceptance/refused_start_test.go:38-92`):**
+   - Constructs two nested 2,211-byte directory chains (`11 × 201` bytes) via `os.MkdirAll` + `os.OpenRoot` inside `t.TempDir()`, yielding an absolute executable path >4,428 bytes (>4,096-byte Linux `PATH_MAX`) while launching via a ~2,219-byte relative path (`"./"+deepFolders+"server"`) from `workingFolder`, so `execve` succeeds and Linux `readlink("/proc/self/exe")` inside `os.Executable()` genuinely fails with `ENAMETOOLONG` without any production seam. `workingRoot.Close()` runs via `t.Cleanup` LIFO before `t.TempDir()` cleanup, and `databaseEnvironment` returns a fresh slice (`test/acceptance/main_test.go:101-106`).
+   - Case 1 (`TRUSTED_PROXY_CIDRS=10.42.0.0/16`) passes `SetTrustedProxies` and asserts exit 1 with `failed to locate the server binary for script compartments: .+`, proving `os.Executable()` genuinely fails.
+   - Case 2 (`TRUSTED_PROXY_CIDRS=not-a-range`) fails on `c00aa5a` (where `newProxies` ran first and printed the missing-binary error) and passes on `7c8bae1` (printing `invalid TRUSTED_PROXY_CIDRS: invalid IP address: not-a-range` with exit 1), matching `origin/main`.
+   - Verified live in CI run `51823761399` (`ubuntu-latest`): top-level test and both subtests executed and passed (`acceptance tests that ran: 21`, 0 skips).
+2. **Behaviour & wiring parity (`7c8bae1`, `cmd/server/dependencies.go`, `cmd/server/proxies.go`):**
+   - Exact `origin/main` startup order restored: `systemClock` → `CachingAccessTokenProxy` (`30s`, `10000`) → `CorsMiddleware` → `requestAdmissionDeps.register` (`SetTrustedProxies`, `RemoteIPHeaders`, `RequestBodyLimitMiddleware`, `RequestRateLimitMiddleware`) → `newProxies` (`os.Executable()`, script compartments) → `/health` → all 25 feature registrations.
+   - All 141 routes, guards, and handlers (`route_guards.golden.txt`, `route_handlers.golden.txt`, `wire_type_names.golden.txt`) pass unchanged.
+   - Exactly one `*security.CachingAccessTokenProxy` is shared across `requestAdmissionDeps`, `userDeps` (`deps.outside.accessToken`), and `connectorAuthorizationDeps` (`deps.outside.accessToken`), pinned by `TestRoutesAndBackgroundJobsShareWhatMustExistOnce/verified_access_tokens`.
+   - Script compartments keep exact workload wiring over one shared `*script.IndicatorScriptCompartmentSlots`: `interactiveScripts` (`indicator_registration.go`), `backgroundBatchScripts` (`backtest_registration.go`, `symbol_screening_registration.go`), and `strategyBotScripts` (`strategy_bot_registration.go`).
+3. **Invariants & commit hygiene:**
+   - Zero existing expected values, goldens, or mocks edited; only new acceptance test added.
+   - `tools/singleuse/exceptions.go` untouched (baseline remains 142 vs 146 on `main`).
+   - All 3 commits (`c00aa5a`, `7c8bae1`, `1909ac1`) authored and committed by `CodeMachine0121 <CodeMachine0121@gmail.com>` with zero `Co-Authored-By`.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None.
+
+- **Sensitive paths touched:** None.
+- **Secrets / security:** None (`sec_scan.py --base b3b7c4c`: 0 candidates, 0 KEV hits; `TRUSTED_PROXY_CIDRS` fail-closed check now runs before proxy construction and before every route; acceptance test confines all writes to `os.OpenRoot` inside `t.TempDir()` with no real secrets).
+
+#### Nit
+
+None.
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 1b **PASS** (0 Important, 0 Nit, CI green on `1909ac1`). Ready to proceed to Wave 2.
