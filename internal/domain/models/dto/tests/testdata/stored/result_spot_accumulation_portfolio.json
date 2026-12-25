@@ -1,0 +1,180 @@
+{
+  "symbol": "0050,2330",
+  "interval": "1d",
+  "startTime": "2026-01-01T08:30:00Z",
+  "endTime": "2026-06-30T08:30:00Z",
+  "usedCandleCount": 120,
+  "summary": {
+    "profitFactor": 1.8,
+    "expectancy": "42.5",
+    "averageHoldingSeconds": 7200,
+    "maximumConsecutiveLossCount": 3,
+    "costToGrossProfitRatio": 0.04,
+    "sharpeRatio": 1.25,
+    "sortinoRatio": 1.75,
+    "calmarRatio": 0.9,
+    "buyAndHoldTotalReturnRate": 0.08,
+    "buyAndHoldMaximumDrawdown": 0.3,
+    "excessReturn": 0.04,
+    "initialCapital": "10000",
+    "finalEquity": "11200",
+    "totalReturnRate": 0.12,
+    "maximumDrawdown": 0.07,
+    "winRate": 0.6,
+    "positionOpenCount": 10,
+    "stopLossExitCount": 2,
+    "takeProfitExitCount": 4,
+    "totalTransactionCost": "12.34",
+    "conflictedCandleCount": 1
+  },
+  "closedTrades": [
+    {
+      "symbol": "0050",
+      "direction": "long",
+      "entryTime": "2026-01-02T08:30:00Z",
+      "entryPrice": "100",
+      "exitTime": "2026-01-05T08:30:00Z",
+      "exitPrice": "110",
+      "stake": "2500",
+      "entryCost": "1.25",
+      "exitCost": "1.5",
+      "profit": "247.25",
+      "exitReason": "signal"
+    }
+  ],
+  "equityCurve": [
+    {
+      "openTime": "2026-01-01T08:30:00Z",
+      "equity": "10000"
+    }
+  ],
+  "fillTiming": "close",
+  "validationStartTime": null,
+  "totalDepositedCapital": "3000",
+  "twr": 0.11,
+  "xirr": 0.13,
+  "monthlyWinRate": 0.8,
+  "dcaBaselineComparison": {
+    "baselineAvgEntryPrice": "101",
+    "strategyAvgEntryPrice": "99",
+    "costReductionPct": 0.0198,
+    "excessShares": "1.5"
+  },
+  "monthlyStats": [
+    {
+      "month": "2026-01",
+      "deposited": "500",
+      "deployed": "400",
+      "avgEntryPrice": "99.5",
+      "monthEndEquity": "510",
+      "monthlyReturnPct": 0.02
+    }
+  ],
+  "deposits": [
+    {
+      "symbol": "0050",
+      "time": "2026-01-02T08:30:00Z",
+      "amount": "500",
+      "cashBalance": "600",
+      "currentMonthRemainingBudget": "450",
+      "totalDepositedCapital": "500"
+    }
+  ],
+  "orders": [
+    {
+      "symbol": "0050",
+      "time": "2026-01-03T08:30:00Z",
+      "reason": "signal",
+      "amount": "100",
+      "price": "99.5",
+      "units": "1",
+      "transactionCost": "0.5",
+      "cashBalance": "500",
+      "currentMonthRemainingBudget": "350",
+      "avgEntryPrice": "100"
+    }
+  ],
+  "totalTradeCount": 11,
+  "portfolio": {
+    "symbols": [
+      "0050",
+      "2330"
+    ],
+    "weights": [
+      "0.6",
+      "0.4"
+    ]
+  },
+  "correlationMatrix": [
+    [
+      1,
+      null
+    ],
+    [
+      null,
+      1
+    ]
+  ],
+  "symbolResults": [
+    {
+      "symbol": "0050",
+      "weight": "0.6",
+      "summary": {
+        "profitFactor": 1.8,
+        "expectancy": "42.5",
+        "averageHoldingSeconds": 7200,
+        "maximumConsecutiveLossCount": 3,
+        "costToGrossProfitRatio": 0.04,
+        "sharpeRatio": 1.25,
+        "sortinoRatio": 1.75,
+        "calmarRatio": 0.9,
+        "buyAndHoldTotalReturnRate": 0.08,
+        "buyAndHoldMaximumDrawdown": 0.3,
+        "excessReturn": 0.04,
+        "initialCapital": "10000",
+        "finalEquity": "11200",
+        "totalReturnRate": 0.12,
+        "maximumDrawdown": 0.07,
+        "winRate": 0.6,
+        "positionOpenCount": 10,
+        "stopLossExitCount": 2,
+        "takeProfitExitCount": 4,
+        "totalTransactionCost": "12.34",
+        "conflictedCandleCount": 1
+      },
+      "dcaBaselineComparison": {
+        "baselineAvgEntryPrice": "101",
+        "strategyAvgEntryPrice": "99",
+        "costReductionPct": 0.0198,
+        "excessShares": "1.5"
+      }
+    },
+    {
+      "symbol": "2330",
+      "weight": "0.4",
+      "summary": {
+        "profitFactor": 1.8,
+        "expectancy": "42.5",
+        "averageHoldingSeconds": 7200,
+        "maximumConsecutiveLossCount": 3,
+        "costToGrossProfitRatio": 0.04,
+        "sharpeRatio": 1.25,
+        "sortinoRatio": 1.75,
+        "calmarRatio": 0.9,
+        "buyAndHoldTotalReturnRate": 0.08,
+        "buyAndHoldMaximumDrawdown": 0.3,
+        "excessReturn": 0.04,
+        "initialCapital": "10000",
+        "finalEquity": "11200",
+        "totalReturnRate": 0.12,
+        "maximumDrawdown": 0.07,
+        "winRate": 0.6,
+        "positionOpenCount": 10,
+        "stopLossExitCount": 2,
+        "takeProfitExitCount": 4,
+        "totalTransactionCost": "12.34",
+        "conflictedCandleCount": 1
+      }
+    }
+  ]
+}

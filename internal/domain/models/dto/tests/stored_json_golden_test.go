@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -24,7 +25,7 @@ type storedSample struct {
 
 // storedSamples are made up; no row of a real user may enter the repository.
 func storedSamples() []storedSample {
-	return storedRunRequestSamples()
+	return slices.Concat(storedRunRequestSamples(), storedRunResultSamples())
 }
 
 func sampleTime(month time.Month, day int) time.Time {
