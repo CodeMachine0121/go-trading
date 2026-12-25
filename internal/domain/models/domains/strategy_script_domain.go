@@ -22,7 +22,7 @@ type StrategyScriptDomain struct {
 	description string
 	script      string
 	resultType  IndicatorResultTypeDomain
-	// marketDataKind arrives already reconciled on rewrite (see MarketDataKindDomain.Retaining).
+	// marketDataKind arrives already reconciled on rewrite (see StrategyScriptMarketDataKindDomain.Retaining).
 	marketDataKind MarketDataKindDomain
 	usage          StrategyScriptUsageDomain
 	parameters     StrategyScriptParametersDomain

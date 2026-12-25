@@ -10,7 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
-func TestMarketDataKindDomainRefusesToRunWhereTheOtherKindOfMarketIsHandedOver(t *testing.T) {
+func TestStrategyScriptMarketDataKindDomainRefusesToRunWhereTheOtherKindOfMarketIsHandedOver(t *testing.T) {
 	testCases := []struct {
 		name          string
 		declared      string
@@ -28,7 +28,7 @@ func TestMarketDataKindDomainRefusesToRunWhereTheOtherKindOfMarketIsHandedOver(t
 			marketDataKind, declarationError := domains.NewMarketDataKindDomain(testCase.declared)
 			require.NoError(t, declarationError)
 
-			mismatchError := marketDataKind.RequireRunnableAs(testCase.expected)
+			mismatchError := domains.NewStrategyScriptMarketDataKindDomain(marketDataKind).RequireRunnableAs(testCase.expected)
 
 			require.ErrorIs(t, mismatchError, domains.ErrStrategyScriptMarketDataKindMismatch)
 			assert.Contains(t, mismatchError.Error(), testCase.expectedWords)
@@ -36,9 +36,9 @@ func TestMarketDataKindDomainRefusesToRunWhereTheOtherKindOfMarketIsHandedOver(t
 	}
 }
 
-func TestMarketDataKindDomainRunsWhereItsOwnKindOfMarketIsHandedOver(t *testing.T) {
+func TestStrategyScriptMarketDataKindDomainRunsWhereItsOwnKindOfMarketIsHandedOver(t *testing.T) {
 	marketDataKind, declarationError := domains.NewMarketDataKindDomain("")
 	require.NoError(t, declarationError)
 
-	assert.NoError(t, marketDataKind.RequireRunnableAs(vo.MarketDataKindKCandle))
+	assert.NoError(t, domains.NewStrategyScriptMarketDataKindDomain(marketDataKind).RequireRunnableAs(vo.MarketDataKindKCandle))
 }

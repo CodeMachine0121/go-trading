@@ -144,7 +144,8 @@ func (strategyScriptService *StrategyScriptService) preparedRewrite(
 		return entities.StrategyScript{}, domains.StrategyScriptDomain{}, existingKindError
 	}
 
-	marketDataKind, retainingError := existingMarketDataKind.Retaining(writeDto.MarketDataKind)
+	marketDataKind, retainingError := domains.NewStrategyScriptMarketDataKindDomain(existingMarketDataKind).
+		Retaining(writeDto.MarketDataKind)
 	if retainingError != nil {
 		return entities.StrategyScript{}, domains.StrategyScriptDomain{}, retainingError
 	}

@@ -169,7 +169,8 @@ func (backtestApplication *BacktestApplication) resolveReplayable(
 	if kindError != nil {
 		return dto.RunnableStrategyScriptDto{}, kindError
 	}
-	if mismatchError := marketDataKind.RequireReplayableAs(replayedMarketDataKind); mismatchError != nil {
+	if mismatchError := domains.NewStrategyScriptMarketDataKindDomain(marketDataKind).
+		RequireReplayableAs(replayedMarketDataKind); mismatchError != nil {
 		return dto.RunnableStrategyScriptDto{}, mismatchError
 	}
 

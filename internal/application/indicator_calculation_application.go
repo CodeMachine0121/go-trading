@@ -88,7 +88,8 @@ func (indicatorCalculationApplication *IndicatorCalculationApplication) resolveR
 		if kindError != nil {
 			return dto.IndicatorCalculationRequestDto{}, domains.StrategyScriptAuthorshipDomain{}, kindError
 		}
-		if mismatchError := marketDataKind.RequireRunnableAs(fedMarketDataKind); mismatchError != nil {
+		if mismatchError := domains.NewStrategyScriptMarketDataKindDomain(marketDataKind).
+			RequireRunnableAs(fedMarketDataKind); mismatchError != nil {
 			return dto.IndicatorCalculationRequestDto{}, domains.StrategyScriptAuthorshipDomain{}, mismatchError
 		}
 

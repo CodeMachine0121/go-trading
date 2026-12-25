@@ -137,7 +137,7 @@ func (tradingStrategySignalSourcesDomain TradingStrategySignalSourcesDomain) Req
 			return fmt.Errorf(
 				"%w: 信號來源 %q 指名的那支策略腳本吃的是%s，這份交易策略吃的是%s——"+
 					"一份交易策略的每一個信號來源都要吃同一種行情",
-				ErrTradingStrategyValidation, source.Label, sourceKind.label(), marketDataKind.label())
+				ErrTradingStrategyValidation, source.Label, sourceKind.Label(), marketDataKind.Label())
 		}
 	}
 

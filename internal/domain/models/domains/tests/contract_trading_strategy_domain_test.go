@@ -168,9 +168,9 @@ func TestMarketDataKindForTradingStrategiesAndBots(t *testing.T) {
 	})
 
 	t.Run("a script is replayable only over the kind it eats", func(t *testing.T) {
-		assert.NoError(t, contractKind.RequireReplayableAs(vo.MarketDataKindContractKCandle))
+		assert.NoError(t, domains.NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(vo.MarketDataKindContractKCandle))
 
-		mismatch := contractKind.RequireReplayableAs(vo.MarketDataKindKCandle)
+		mismatch := domains.NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(vo.MarketDataKindKCandle)
 		require.ErrorIs(t, mismatch, domains.ErrStrategyScriptMarketDataKindMismatch)
 		assert.Contains(t, mismatch.Error(), "吃的是合約行情")
 	})

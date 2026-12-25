@@ -57,7 +57,7 @@ func NewTradingStrategyReplaySourcesDomain(
 				BacktestSignalSourcesField, fmt.Sprintf(
 					"信號來源 %q 指名的那支策略腳本吃的是%s，這一種重演走的是%s——"+
 						"一份交易策略的每一個信號來源都要吃同一種行情",
-					label, sourceKind.label(), replayedMarketDataKind.label()))
+					label, sourceKind.Label(), replayedMarketDataKind.Label()))
 		}
 
 		declaredParameters, parametersError := NewStrategyScriptParametersDomain(signalSource.Parameters)

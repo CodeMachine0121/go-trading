@@ -46,48 +46,9 @@ func (marketDataKindDomain MarketDataKindDomain) Value() vo.MarketDataKindVo {
 	return marketDataKindDomain.value
 }
 
-// Retaining keeps the kind when a rewrite omits or restates it and refuses a switch.
-func (marketDataKindDomain MarketDataKindDomain) Retaining(requested string) (MarketDataKindDomain, error) {
-	return marketDataKindDomain.retaining(requested, ErrStrategyScriptValidation, "這支策略腳本", "一支")
-}
-
-// RequireRunnableAs refuses a mismatched kind up front, rather than letting the script fail as if it were written wrong.
-func (marketDataKindDomain MarketDataKindDomain) RequireRunnableAs(expected vo.MarketDataKindVo) error {
-	if marketDataKindDomain.value == expected {
-		return nil
-	}
-
-	return fmt.Errorf("%w: 這支策略腳本吃的是%s，不能拿來做這一種指標計算",
-		ErrStrategyScriptMarketDataKindMismatch, marketDataKindDomain.label())
-}
-
-// RequireReplayableAs is RequireRunnableAs worded for a replay.
-func (marketDataKindDomain MarketDataKindDomain) RequireReplayableAs(expected vo.MarketDataKindVo) error {
-	if marketDataKindDomain.value == expected {
-		return nil
-	}
-
-	return fmt.Errorf("%w: 這支策略腳本吃的是%s，不能拿來做這一種重演",
-		ErrStrategyScriptMarketDataKindMismatch, marketDataKindDomain.label())
-}
-
-// RetainingForTradingStrategy is Retaining for a trading strategy, whose signal sources all eat its kind.
-func (marketDataKindDomain MarketDataKindDomain) RetainingForTradingStrategy(
-	requested string,
-) (MarketDataKindDomain, error) {
-	return marketDataKindDomain.retaining(requested, ErrTradingStrategyValidation, "這份交易策略", "一份")
-}
-
-// RetainingForStrategyBot is Retaining for a strategy bot, which reads one kind of market every round.
-func (marketDataKindDomain MarketDataKindDomain) RetainingForStrategyBot(
-	requested string,
-) (MarketDataKindDomain, error) {
-	return marketDataKindDomain.retaining(requested, ErrStrategyBotValidation, "這台機器人", "一台")
-}
-
-// retaining is the rule shared by the Retaining methods; only the sentinel and the named subject differ.
-func (marketDataKindDomain MarketDataKindDomain) retaining(
-	requested string, validationSentinel error, subject string, anotherOne string,
+// Retaining keeps the kind when a rewrite omits or restates it and refuses a switch. The refusal carries no sentinel; subject and anotherOne word it, e.g. "這支策略腳本" and "一支".
+func (marketDataKindDomain MarketDataKindDomain) Retaining(
+	requested string, subject string, anotherOne string,
 ) (MarketDataKindDomain, error) {
 	if strings.TrimSpace(requested) == "" {
 		return marketDataKindDomain, nil
@@ -95,16 +56,40 @@ func (marketDataKindDomain MarketDataKindDomain) retaining(
 
 	requestedKind, declarationError := NewMarketDataKindDomain(requested)
 	if declarationError != nil {
-		return MarketDataKindDomain{}, fmt.Errorf("%w: %w", validationSentinel, declarationError)
+		return MarketDataKindDomain{}, declarationError
 	}
 
 	if requestedKind.value != marketDataKindDomain.value {
 		return MarketDataKindDomain{}, fmt.Errorf(
-			"%w: 行情種類建立後不得更換——%s吃的是%s；要吃%s請另建%s",
-			validationSentinel, subject, marketDataKindDomain.label(), requestedKind.label(), anotherOne)
+			"行情種類建立後不得更換——%s吃的是%s；要吃%s請另建%s",
+			subject, marketDataKindDomain.Label(), requestedKind.Label(), anotherOne)
 	}
 
 	return marketDataKindDomain, nil
+}
+
+// RetainingForTradingStrategy is Retaining for a trading strategy, whose signal sources all eat its kind.
+func (marketDataKindDomain MarketDataKindDomain) RetainingForTradingStrategy(
+	requested string,
+) (MarketDataKindDomain, error) {
+	retained, refusal := marketDataKindDomain.Retaining(requested, "這份交易策略", "一份")
+	if refusal != nil {
+		return MarketDataKindDomain{}, fmt.Errorf("%w: %w", ErrTradingStrategyValidation, refusal)
+	}
+
+	return retained, nil
+}
+
+// RetainingForStrategyBot is Retaining for a strategy bot, which reads one kind of market every round.
+func (marketDataKindDomain MarketDataKindDomain) RetainingForStrategyBot(
+	requested string,
+) (MarketDataKindDomain, error) {
+	retained, refusal := marketDataKindDomain.Retaining(requested, "這台機器人", "一台")
+	if refusal != nil {
+		return MarketDataKindDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, refusal)
+	}
+
+	return retained, nil
 }
 
 // RequireFollowableByStrategyBotOf refuses a trading strategy whose kind differs from the bot's, which would otherwise silently feed the wrong market shape every round.
@@ -116,7 +101,7 @@ func (marketDataKindDomain MarketDataKindDomain) RequireFollowableByStrategyBotO
 	}
 
 	return fmt.Errorf("%w: 這台機器人吃的是%s，那份交易策略吃的是%s——機器人只能引用行情種類相同的交易策略",
-		ErrStrategyBotValidation, botMarketDataKind.label(), marketDataKindDomain.label())
+		ErrStrategyBotValidation, botMarketDataKind.Label(), marketDataKindDomain.Label())
 }
 
 // LeverageForStrategyBot applies spot-replay rules to a spot bot and contract-replay rules (blank is 1x, below 1x refused) to a contract bot; the symbol ceiling is checked by ContractStrategyBotMarketDomain.
@@ -150,8 +135,8 @@ func (marketDataKindDomain MarketDataKindDomain) IsContract() bool {
 	return marketDataKindDomain.value == vo.MarketDataKindContractKCandle
 }
 
-// label is the kind's user-facing wording, shared by every refusal.
-func (marketDataKindDomain MarketDataKindDomain) label() string {
+// Label is the kind's user-facing wording, shared by every refusal.
+func (marketDataKindDomain MarketDataKindDomain) Label() string {
 	if marketDataKindDomain.value == vo.MarketDataKindContractKCandle {
 		return "合約行情"
 	}
