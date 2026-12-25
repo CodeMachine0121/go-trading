@@ -12,20 +12,20 @@ import (
 // alone, and it has no display name or market since it serves one venue whose pairs name
 // themselves.
 type ContractTradingSymbol struct {
-	Symbol    string `gorm:"primaryKey;size:64;not null"`
-	IsWatched bool   `gorm:"not null;default:false"`
+	Symbol    string `gorm:"column:symbol;primaryKey;size:64;not null"`
+	IsWatched bool   `gorm:"column:is_watched;not null;default:false"`
 
 	// Specification figures are nullable because contracts registered before specifications
 	// were recorded have none until the first refresh; SpecificationUpdatedAt marks them as
 	// set.
-	TickSize               decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	QuantityStep           decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	MinimumQuantity        decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	MinimumNotional        decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	MaintenanceMarginRate  decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	LiquidationFeeRate     decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	FundingIntervalHours   *int
-	SpecificationUpdatedAt *time.Time `gorm:"type:timestamptz"`
+	TickSize               decimal.NullDecimal `gorm:"column:tick_size;type:numeric(38,18)"`
+	QuantityStep           decimal.NullDecimal `gorm:"column:quantity_step;type:numeric(38,18)"`
+	MinimumQuantity        decimal.NullDecimal `gorm:"column:minimum_quantity;type:numeric(38,18)"`
+	MinimumNotional        decimal.NullDecimal `gorm:"column:minimum_notional;type:numeric(38,18)"`
+	MaintenanceMarginRate  decimal.NullDecimal `gorm:"column:maintenance_margin_rate;type:numeric(38,18)"`
+	LiquidationFeeRate     decimal.NullDecimal `gorm:"column:liquidation_fee_rate;type:numeric(38,18)"`
+	FundingIntervalHours   *int                `gorm:"column:funding_interval_hours"`
+	SpecificationUpdatedAt *time.Time          `gorm:"column:specification_updated_at;type:timestamptz"`
 }
 
 func (contractTradingSymbol ContractTradingSymbol) TableName() string {

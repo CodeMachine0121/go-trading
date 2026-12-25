@@ -1,0 +1,173 @@
+{
+  "symbol": "BTCUSDT",
+  "interval": "4h",
+  "tradingMode": "longShort",
+  "leverage": "3",
+  "startTime": "2026-01-01T08:30:00Z",
+  "endTime": "2026-06-30T08:30:00Z",
+  "usedCandleCount": 40,
+  "summary": {
+    "profitFactor": 1.8,
+    "expectancy": "42.5",
+    "averageHoldingSeconds": 7200,
+    "maximumConsecutiveLossCount": 3,
+    "costToGrossProfitRatio": 0.04,
+    "sharpeRatio": 1.25,
+    "sortinoRatio": 1.75,
+    "calmarRatio": 0.9,
+    "buyAndHoldTotalReturnRate": 0.08,
+    "buyAndHoldMaximumDrawdown": 0.3,
+    "excessReturn": 0.04,
+    "initialCapital": "10000",
+    "finalEquity": "11200",
+    "totalReturnRate": 0.12,
+    "maximumDrawdown": 0.07,
+    "winRate": 0.6,
+    "positionOpenCount": 10,
+    "stopLossExitCount": 2,
+    "takeProfitExitCount": 4,
+    "liquidationExitCount": 1,
+    "totalTransactionCost": "12.34",
+    "totalFundingFee": "-3.21",
+    "longTradeCount": 6,
+    "longWinRate": 0.5,
+    "shortTradeCount": 4,
+    "shortWinRate": 0.75,
+    "blockedOpeningCount": 5,
+    "conflictedCandleCount": 7,
+    "maintenanceMarginBasis": {
+      "kind": "tiers",
+      "confirmedAt": "2026-03-01T08:30:00Z"
+    }
+  },
+  "closedTrades": [
+    {
+      "direction": "short",
+      "entryTime": "2026-01-02T08:30:00Z",
+      "entryPrice": "100",
+      "exitTime": "2026-01-05T08:30:00Z",
+      "exitPrice": "90",
+      "leverage": "3",
+      "quantity": "75",
+      "margin": "2500",
+      "entryCost": "3.75",
+      "exitCost": "3.5",
+      "fundingFee": "-1.2",
+      "profit": "743.95",
+      "exitReason": "takeProfit"
+    }
+  ],
+  "equityCurve": [
+    {
+      "openTime": "2026-01-01T08:30:00Z",
+      "equity": "10000"
+    }
+  ],
+  "openPositionEntryTime": "2026-06-29T08:30:00Z",
+  "fillTiming": "nextOpen",
+  "validationStartTime": "2026-05-01T08:30:00Z",
+  "inSample": {
+    "symbol": "BTCUSDT",
+    "interval": "4h",
+    "tradingMode": "longShort",
+    "leverage": "3",
+    "startTime": "2026-01-01T08:30:00Z",
+    "endTime": "2026-04-30T08:30:00Z",
+    "usedCandleCount": 40,
+    "summary": {
+      "profitFactor": 1.8,
+      "expectancy": "42.5",
+      "averageHoldingSeconds": 7200,
+      "maximumConsecutiveLossCount": 3,
+      "costToGrossProfitRatio": 0.04,
+      "sharpeRatio": 1.25,
+      "sortinoRatio": 1.75,
+      "calmarRatio": 0.9,
+      "buyAndHoldTotalReturnRate": 0.08,
+      "buyAndHoldMaximumDrawdown": 0.3,
+      "excessReturn": 0.04,
+      "initialCapital": "10000",
+      "finalEquity": "11200",
+      "totalReturnRate": 0.12,
+      "maximumDrawdown": 0.07,
+      "winRate": 0.6,
+      "positionOpenCount": 10,
+      "stopLossExitCount": 2,
+      "takeProfitExitCount": 4,
+      "liquidationExitCount": 1,
+      "totalTransactionCost": "12.34",
+      "totalFundingFee": "-3.21",
+      "longTradeCount": 6,
+      "longWinRate": 0.5,
+      "shortTradeCount": 4,
+      "shortWinRate": 0.75,
+      "blockedOpeningCount": 5,
+      "conflictedCandleCount": 7,
+      "maintenanceMarginBasis": {
+        "kind": "tiers",
+        "confirmedAt": "2026-03-01T08:30:00Z"
+      }
+    },
+    "closedTrades": [],
+    "equityCurve": [
+      {
+        "openTime": "2026-01-01T08:30:00Z",
+        "equity": "10000"
+      }
+    ],
+    "fillTiming": "nextOpen",
+    "validationStartTime": null
+  },
+  "validation": {
+    "symbol": "BTCUSDT",
+    "interval": "4h",
+    "tradingMode": "longShort",
+    "leverage": "3",
+    "startTime": "2026-05-01T08:30:00Z",
+    "endTime": "2026-06-30T08:30:00Z",
+    "usedCandleCount": 40,
+    "summary": {
+      "profitFactor": 1.8,
+      "expectancy": "42.5",
+      "averageHoldingSeconds": 7200,
+      "maximumConsecutiveLossCount": 3,
+      "costToGrossProfitRatio": 0.04,
+      "sharpeRatio": 1.25,
+      "sortinoRatio": 1.75,
+      "calmarRatio": 0.9,
+      "buyAndHoldTotalReturnRate": 0.08,
+      "buyAndHoldMaximumDrawdown": 0.3,
+      "excessReturn": 0.04,
+      "initialCapital": "10000",
+      "finalEquity": "11200",
+      "totalReturnRate": 0.12,
+      "maximumDrawdown": 0.07,
+      "winRate": 0.6,
+      "positionOpenCount": 10,
+      "stopLossExitCount": 2,
+      "takeProfitExitCount": 4,
+      "liquidationExitCount": 1,
+      "totalTransactionCost": "12.34",
+      "totalFundingFee": "-3.21",
+      "longTradeCount": 6,
+      "longWinRate": 0.5,
+      "shortTradeCount": 4,
+      "shortWinRate": 0.75,
+      "blockedOpeningCount": 5,
+      "conflictedCandleCount": 7,
+      "maintenanceMarginBasis": {
+        "kind": "tiers",
+        "confirmedAt": "2026-03-01T08:30:00Z"
+      }
+    },
+    "closedTrades": [],
+    "equityCurve": [
+      {
+        "openTime": "2026-01-01T08:30:00Z",
+        "equity": "10000"
+      }
+    ],
+    "fillTiming": "nextOpen",
+    "validationStartTime": null
+  }
+}

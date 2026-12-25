@@ -10,21 +10,21 @@ import (
 // AssistantPendingRevision is written the moment the assistant proposes a rewrite, not when its answer ends, so a
 // proposal survives an answer that later fails.
 type AssistantPendingRevision struct {
-	ID uint `gorm:"primaryKey"`
+	ID uint `gorm:"column:id;primaryKey"`
 	// OwnerID is the asker, copied so confirming needs no read of the conversation.
-	OwnerID         uint   `gorm:"not null;index:idx_assistant_pending_revisions_owner"`
-	ConversationID  uint   `gorm:"not null"`
-	AssistantTurnID uint   `gorm:"not null;index:idx_assistant_pending_revisions_turn"`
-	SubjectKind     string `gorm:"size:32;not null"`
-	SubjectID       uint   `gorm:"not null"`
+	OwnerID         uint   `gorm:"column:owner_id;not null;index:idx_assistant_pending_revisions_owner"`
+	ConversationID  uint   `gorm:"column:conversation_id;not null"`
+	AssistantTurnID uint   `gorm:"column:assistant_turn_id;not null;index:idx_assistant_pending_revisions_turn"`
+	SubjectKind     string `gorm:"column:subject_kind;size:32;not null"`
+	SubjectID       uint   `gorm:"column:subject_id;not null"`
 	// SubjectName is the name when proposed, so the proposal still reads sensibly after a rename.
-	SubjectName string `gorm:"size:128;not null"`
+	SubjectName string `gorm:"column:subject_name;size:128;not null"`
 	// Content is the assistant's arguments verbatim: what the owner reviews is exactly what would be written.
-	Content string `gorm:"type:text;not null"`
+	Content string `gorm:"column:content;type:text;not null"`
 	// SubjectUpdatedAt is when the subject was last changed as of the proposal; any later change voids it.
-	SubjectUpdatedAt time.Time `gorm:"type:timestamptz;not null"`
-	Status           string    `gorm:"size:16;not null"`
-	ProposedAt       time.Time `gorm:"type:timestamptz;not null"`
+	SubjectUpdatedAt time.Time `gorm:"column:subject_updated_at;type:timestamptz;not null"`
+	Status           string    `gorm:"column:status;size:16;not null"`
+	ProposedAt       time.Time `gorm:"column:proposed_at;type:timestamptz;not null"`
 }
 
 func (assistantPendingRevision AssistantPendingRevision) TableName() string {

@@ -1,0 +1,22 @@
+{
+  "historyDays": 730,
+  "averageDailyQuoteVolume": "35000000.5",
+  "segments": [
+    {
+      "startTime": "2026-01-01T08:30:00Z",
+      "endTime": "2026-06-30T08:30:00Z",
+      "returnRate": 0.15,
+      "maximumDrawdown": 0.08,
+      "closedTradeCount": 12,
+      "liquidationCount": 1
+    }
+  ],
+  "returnWithoutBestSegment": 0.04,
+  "contribution": {
+    "inMarketShare": 0.4,
+    "overlapShare": 0.25,
+    "baselineLongestGapDays": 60,
+    "combinedLongestGapDays": 45,
+    "gapReductionDays": 15
+  }
+}

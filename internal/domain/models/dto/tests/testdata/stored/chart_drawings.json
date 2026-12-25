@@ -1,0 +1,42 @@
+[
+  {
+    "id": 7,
+    "kind": "trendLine",
+    "anchors": [
+      {
+        "openTime": "2026-01-01T08:30:00Z",
+        "price": "100.5"
+      },
+      {
+        "openTime": "2026-01-09T08:30:00Z",
+        "price": "120"
+      }
+    ],
+    "color": "#ff8800",
+    "lineWidth": 2,
+    "lineStyle": "dashed",
+    "locked": true,
+    "visible": true,
+    "source": "assistant",
+    "assistantConversationId": 31,
+    "assistantTurnId": 32
+  },
+  {
+    "id": 8,
+    "kind": "horizontalLine",
+    "anchors": [
+      {
+        "openTime": "2026-01-01T08:30:00Z",
+        "price": "90"
+      }
+    ],
+    "color": "#0088ff",
+    "lineWidth": 1,
+    "lineStyle": "solid",
+    "locked": false,
+    "visible": false,
+    "source": "user",
+    "assistantConversationId": null,
+    "assistantTurnId": null
+  }
+]

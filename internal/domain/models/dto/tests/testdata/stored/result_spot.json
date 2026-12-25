@@ -1,0 +1,130 @@
+{
+  "symbol": "BTCUSDT",
+  "interval": "1h",
+  "startTime": "2026-01-01T08:30:00Z",
+  "endTime": "2026-06-30T08:30:00Z",
+  "usedCandleCount": 40,
+  "summary": {
+    "profitFactor": 1.8,
+    "expectancy": "42.5",
+    "averageHoldingSeconds": 7200,
+    "maximumConsecutiveLossCount": 3,
+    "costToGrossProfitRatio": 0.04,
+    "sharpeRatio": 1.25,
+    "sortinoRatio": 1.75,
+    "calmarRatio": 0.9,
+    "buyAndHoldTotalReturnRate": 0.08,
+    "buyAndHoldMaximumDrawdown": 0.3,
+    "excessReturn": 0.04,
+    "initialCapital": "10000",
+    "finalEquity": "11200",
+    "totalReturnRate": 0.12,
+    "maximumDrawdown": 0.07,
+    "winRate": 0.6,
+    "positionOpenCount": 10,
+    "stopLossExitCount": 2,
+    "takeProfitExitCount": 4,
+    "totalTransactionCost": "12.34",
+    "conflictedCandleCount": 1
+  },
+  "closedTrades": [
+    {
+      "direction": "long",
+      "entryTime": "2026-01-02T08:30:00Z",
+      "entryPrice": "100",
+      "exitTime": "2026-01-05T08:30:00Z",
+      "exitPrice": "110",
+      "stake": "2500",
+      "entryCost": "1.25",
+      "exitCost": "1.5",
+      "profit": "247.25",
+      "exitReason": "signal"
+    }
+  ],
+  "equityCurve": [
+    {
+      "openTime": "2026-01-01T08:30:00Z",
+      "equity": "10000"
+    }
+  ],
+  "fillTiming": "nextOpen",
+  "validationStartTime": "2026-05-01T08:30:00Z",
+  "inSample": {
+    "symbol": "BTCUSDT",
+    "interval": "1h",
+    "startTime": "2026-01-01T08:30:00Z",
+    "endTime": "2026-04-30T08:30:00Z",
+    "usedCandleCount": 40,
+    "summary": {
+      "profitFactor": 1.8,
+      "expectancy": "42.5",
+      "averageHoldingSeconds": 7200,
+      "maximumConsecutiveLossCount": 3,
+      "costToGrossProfitRatio": 0.04,
+      "sharpeRatio": 1.25,
+      "sortinoRatio": 1.75,
+      "calmarRatio": 0.9,
+      "buyAndHoldTotalReturnRate": 0.08,
+      "buyAndHoldMaximumDrawdown": 0.3,
+      "excessReturn": 0.04,
+      "initialCapital": "10000",
+      "finalEquity": "11200",
+      "totalReturnRate": 0.12,
+      "maximumDrawdown": 0.07,
+      "winRate": 0.6,
+      "positionOpenCount": 10,
+      "stopLossExitCount": 2,
+      "takeProfitExitCount": 4,
+      "totalTransactionCost": "12.34",
+      "conflictedCandleCount": 1
+    },
+    "closedTrades": [],
+    "equityCurve": [
+      {
+        "openTime": "2026-01-01T08:30:00Z",
+        "equity": "10000"
+      }
+    ],
+    "fillTiming": "nextOpen",
+    "validationStartTime": null
+  },
+  "validation": {
+    "symbol": "BTCUSDT",
+    "interval": "1h",
+    "startTime": "2026-05-01T08:30:00Z",
+    "endTime": "2026-06-30T08:30:00Z",
+    "usedCandleCount": 40,
+    "summary": {
+      "profitFactor": 1.8,
+      "expectancy": "42.5",
+      "averageHoldingSeconds": 7200,
+      "maximumConsecutiveLossCount": 3,
+      "costToGrossProfitRatio": 0.04,
+      "sharpeRatio": 1.25,
+      "sortinoRatio": 1.75,
+      "calmarRatio": 0.9,
+      "buyAndHoldTotalReturnRate": 0.08,
+      "buyAndHoldMaximumDrawdown": 0.3,
+      "excessReturn": 0.04,
+      "initialCapital": "10000",
+      "finalEquity": "11200",
+      "totalReturnRate": 0.12,
+      "maximumDrawdown": 0.07,
+      "winRate": 0.6,
+      "positionOpenCount": 10,
+      "stopLossExitCount": 2,
+      "takeProfitExitCount": 4,
+      "totalTransactionCost": "12.34",
+      "conflictedCandleCount": 1
+    },
+    "closedTrades": [],
+    "equityCurve": [
+      {
+        "openTime": "2026-01-01T08:30:00Z",
+        "equity": "10000"
+      }
+    ],
+    "fillTiming": "nextOpen",
+    "validationStartTime": null
+  }
+}

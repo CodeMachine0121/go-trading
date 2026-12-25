@@ -21,8 +21,8 @@ import (
 // testDatabaseNameSuffix is required on the test database name because these tests wipe tables.
 const testDatabaseNameSuffix = "_test"
 
-// newTestDatabase connects via TEST_POSTGRES_DSN and empties the tables, skipping when the variable is unset.
-func newTestDatabase(t testing.TB) *gorm.DB {
+// testDataSourceName reads TEST_POSTGRES_DSN, skipping when it is unset and refusing any database not named as a test one.
+func testDataSourceName(t testing.TB) string {
 	dataSourceName := os.Getenv("TEST_POSTGRES_DSN")
 	if dataSourceName == "" {
 		t.Skip("TEST_POSTGRES_DSN is not set; skipping storage tests")
@@ -31,6 +31,13 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 	require.True(t, strings.HasSuffix(databaseNameIn(dataSourceName), testDatabaseNameSuffix),
 		"TEST_POSTGRES_DSN 指向的資料庫必須以 %s 結尾——這些測試每次都會清空 KCandles，"+
 			"指到應用程式在用的那一個會毀掉真實資料", testDatabaseNameSuffix)
+
+	return dataSourceName
+}
+
+// newTestDatabase connects via TEST_POSTGRES_DSN and empties the tables, skipping when the variable is unset.
+func newTestDatabase(t testing.TB) *gorm.DB {
+	dataSourceName := testDataSourceName(t)
 
 	database, err := persistence.NewDatabase(dataSourceName)
 	require.NoError(t, err)

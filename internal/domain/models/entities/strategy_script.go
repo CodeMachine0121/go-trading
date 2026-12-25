@@ -8,26 +8,26 @@ import (
 
 // StrategyScript is one saved algorithm and its owner; names are unique per owner via an index, not a read-then-write check.
 type StrategyScript struct {
-	ID uint `gorm:"primaryKey"`
+	ID uint `gorm:"column:id;primaryKey"`
 	// OwnerID is never on the rewrite column list, so a script cannot change hands.
-	OwnerID uint   `gorm:"not null;index:idx_strategies_owner;uniqueIndex:idx_strategies_owner_name"`
-	Name    string `gorm:"size:128;not null;uniqueIndex:idx_strategies_owner_name"`
+	OwnerID uint   `gorm:"column:owner_id;not null;index:idx_strategies_owner;uniqueIndex:idx_strategies_owner_name"`
+	Name    string `gorm:"column:name;size:128;not null;uniqueIndex:idx_strategies_owner_name"`
 	// Description is the only thing marketplace users can judge by, since the script itself is never handed out.
-	Description string `gorm:"type:text;not null;default:''"`
-	Script      string `gorm:"type:text;not null"`
-	ResultType  string `gorm:"size:32;not null"`
+	Description string `gorm:"column:description;type:text;not null;default:''"`
+	Script      string `gorm:"column:script;type:text;not null"`
+	ResultType  string `gorm:"column:result_type;size:32;not null"`
 	// MarketDataKind is fixed at creation; the default matches scripts saved before the choice existed.
-	MarketDataKind string `gorm:"size:32;not null;default:'kCandle'"`
+	MarketDataKind string `gorm:"column:market_data_kind;size:32;not null;default:'kCandle'"`
 	// Usage is chart or calculation; the default makes every script stored before the choice existed a calculation script, as the owner decided.
-	Usage string `gorm:"size:16;not null;default:'calculation'"`
+	Usage string `gorm:"column:usage;size:16;not null;default:'calculation'"`
 	// IsAdoptedFromMarketplace marks a copy made on adoption; it keeps no link to the original, which may change or vanish.
-	IsAdoptedFromMarketplace bool      `gorm:"not null;default:false"`
-	CreatedAt                time.Time `gorm:"type:timestamptz;not null"`
-	UpdatedAt                time.Time `gorm:"type:timestamptz;not null"`
-	Owner                    User      `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`
+	IsAdoptedFromMarketplace bool      `gorm:"column:is_adopted_from_marketplace;not null;default:false"`
+	CreatedAt                time.Time `gorm:"column:created_at;type:timestamptz;not null"`
+	UpdatedAt                time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
+	Owner                    User      `gorm:"foreignKey:OwnerID;constraint:fk_Strategies_owner,OnDelete:CASCADE"`
 	// Publication cascades so deleting a script removes it from the marketplace.
-	Publication *PublishedStrategyScript  `gorm:"foreignKey:StrategyScriptID;constraint:OnDelete:CASCADE"`
-	Parameters  []StrategyScriptParameter `gorm:"foreignKey:StrategyScriptID;constraint:OnDelete:CASCADE"`
+	Publication *PublishedStrategyScript  `gorm:"foreignKey:StrategyScriptID;constraint:fk_Strategies_publication,OnDelete:CASCADE"`
+	Parameters  []StrategyScriptParameter `gorm:"foreignKey:StrategyScriptID;constraint:fk_Strategies_parameters,OnDelete:CASCADE"`
 }
 
 // TableName keeps the pre-rename "Strategies" table because AutoMigrate would create a new table rather than move the data.

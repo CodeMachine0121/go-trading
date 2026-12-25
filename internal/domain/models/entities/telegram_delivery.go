@@ -8,16 +8,16 @@ import (
 
 // TelegramDelivery is one person's Telegram bot and chat; the token is stored sealed with its tail kept separately so reads never unseal it.
 type TelegramDelivery struct {
-	ID uint `gorm:"primaryKey"`
+	ID uint `gorm:"column:id;primaryKey"`
 	// UserID is uniquely indexed (one delivery per person) and cascades on delete.
-	UserID uint `gorm:"not null;uniqueIndex:idx_telegram_deliveries_user_id"`
+	UserID uint `gorm:"column:user_id;not null;uniqueIndex:idx_telegram_deliveries_user_id"`
 	// SealedBotToken is encrypted rather than hashed because every send needs it back.
-	SealedBotToken string `gorm:"size:512;not null"`
+	SealedBotToken string `gorm:"column:sealed_bot_token;size:512;not null"`
 	// BotTokenTail is stored so reading the setting never unseals the token.
-	BotTokenTail string    `gorm:"size:8;not null"`
-	ChatID       string    `gorm:"size:64;not null"`
-	CreatedAt    time.Time `gorm:"type:timestamptz;not null"`
-	UpdatedAt    time.Time `gorm:"type:timestamptz;not null"`
+	BotTokenTail string    `gorm:"column:bot_token_tail;size:8;not null"`
+	ChatID       string    `gorm:"column:chat_id;size:64;not null"`
+	CreatedAt    time.Time `gorm:"column:created_at;type:timestamptz;not null"`
+	UpdatedAt    time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
 }
 
 func (telegramDelivery TelegramDelivery) TableName() string {

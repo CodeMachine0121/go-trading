@@ -1,0 +1,70 @@
+{
+  "spotScript": {
+    "Symbol": "BTCUSDT",
+    "AggregationInterval": "1h",
+    "StartTime": "2026-01-01T08:30:00Z",
+    "EndTime": "2026-06-30T08:30:00Z",
+    "Script": "// a spot script",
+    "Parameters": [
+      {
+        "Name": "period",
+        "Kind": "lookbackCount",
+        "DefaultValue": 14
+      },
+      {
+        "Name": "threshold",
+        "Kind": "number",
+        "DefaultValue": 0
+      }
+    ],
+    "ParameterValues": [
+      {
+        "name": "period",
+        "value": 21
+      },
+      {
+        "name": "threshold",
+        "value": 0.5
+      }
+    ],
+    "InitialCapital": "10000",
+    "PositionSizingMode": "percentage",
+    "PositionSizingValue": "25",
+    "TradingMode": "longOnly",
+    "StopLossPercentage": "2.5",
+    "TakeProfitPercentage": "7.5",
+    "Leverage": "1",
+    "MaintenanceMarginRate": "0.004",
+    "EntryCostPercentage": "0.05",
+    "ExitCostPercentage": "0.06",
+    "SlippagePercentage": "0.02",
+    "FillTiming": "nextOpen",
+    "ValidationStartTime": "2026-05-01T08:30:00Z",
+    "TimeAllowance": 90000000000,
+    "DefaultWarmupBarCount": 120,
+    "Execution": {
+      "executionMode": "dcaAccumulation",
+      "allowScaleIn": true,
+      "recurringDeposit": {
+        "amount": "500",
+        "interval": "monthly",
+        "depositDay": "firstTradingDay",
+        "forceDeployDaysBeforeEnd": 3
+      },
+      "orderSizing": {
+        "mode": "fixedAmount",
+        "value": "100"
+      }
+    }
+  },
+  "portfolio": {
+    "symbols": [
+      "0050",
+      "2330"
+    ],
+    "weights": [
+      "0.6",
+      "0.4"
+    ]
+  }
+}
