@@ -208,12 +208,12 @@ UseCase → repository 介面拿到 entity → entity.ToDomain() → 執行業�
 | `utilities/plural`、`utilities/terminaltext` | 本專案沒有，不適用 |
 | 禁止手寫 SQL | 只有下面「GORM 做不到的 SQL」可以。測試程式碼可以用原生 SQL 塑造舊版 schema、讀系統目錄或準備 ORM 做不到的狀態，仍走參數化介面 |
 | 啟動時由 ORM 同步 schema | server 啟動時**不動** schema，一律由 `cmd/migrate` 明確套用；多台分身同時啟動時以資料庫鎖輪流 |
-| 總開關與間隔的例子（`CAJEX_*`、`--background-jobs`） | 只用環境變數。總開關是 `BACKGROUND_JOBS_ENABLED`；分身心跳不受它管。有些 job 的間隔目前不能用 `0` 停用，那是另外的功能，不在重構裡補 |
+| 總開關與間隔的例子（`CAJEX_*`、`--background-jobs`） | 只用環境變數。總開關是 `BACKGROUND_JOBS_ENABLED`；分身心跳不受它管。解析、預設值與驗證都在 `internal/config/`，不另開 `BackgroundJobSettingsDomain`。有些 job 的間隔目前不能用 `0` 停用，那是另外的功能，不在重構裡補 |
 | 背景 job 失敗只記錄錯誤 | 另外，長時間的工作要留下輪次記錄，見下面「長時間工作的輪次記錄」 |
 | 測試替身、測試檔位置 | 見 [../testing/go-package-by-feature.md](../testing/go-package-by-feature.md) |
 
-共用規則裡舉的 Cajex 例子（`cmd/cajex/daemon.go`、`git`、PTY、Daemon、Worktree）在這裡對應到 `cmd/server/dependencies.go`、
-行情來源與交易所、算式隔間、server。沒列在表上的共用規則（禁 static、`toXxx()` 轉換、Proxy 命名、Code First…）照常適用。
+共用規則裡舉的 Cajex 例子在這裡的對應：`cmd/cajex/daemon.go` → `cmd/server/dependencies.go`；`git` → 行情來源與交易所；
+PTY → 算式隔間；Daemon → server；Worktree 沒有對應，只當命名的例子看。沒列在表上的共用規則（禁 static、`toXxx()` 轉換、Proxy 命名、Code First…）照常適用。
 
 ### GORM 做不到的 SQL
 
