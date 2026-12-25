@@ -1,6 +1,7 @@
 # Brief: Conventional Code
 
-**Status:** ready for wave 0. Decisions 1 to 9 are the owner's (2026-12-25); the assumptions at the end are the author's.
+**Status:** wave 0. Decisions 1 to 9 are the owner's, L1 and L2 the lead's (2026-12-25); the assumptions at the end are the
+author's.
 
 ## Goal
 
@@ -33,6 +34,13 @@ refactor plan. Phases 0 (safety net) and 1 (bug fixes) are on `main`.
 | D11 | Merge commit, every commit kept |
 | D14 | Job intervals where 0 does not mean "off" stay as they are |
 | D15 | Receivers are renamed by a tool, last |
+
+## Decisions of the lead
+
+| # | Decision |
+|---|---|
+| L1 | Go package and type names that show in the error texts of the API, the assistant and scripts are kept byte for byte. The names of the `XxxRequest` structs are frozen |
+| L2 | `registerFeatures` and up to 11 methods that only frame a lock may stand in `tools/singleuse/exceptions.go`, from wave 17 on, each with its reason |
 
 ## Size, measured on `d97d9bc`
 
@@ -78,11 +86,11 @@ Since the inventory at `4065d8e`, three production files are new: `submitted_dec
 | # | Assumption | Why |
 |---|---|---|
 | A1 | The branch was fast-forwarded from `4065d8e` to `d97d9bc` before anything was written | It held no commit of its own and lacked phases 0 and 1 |
-| A2 | Error texts that show a Go package name are kept byte for byte, by a small formatter | They are answers of the API. Dropping the Go names would read better, but it is a change of text |
+| A2 | A small formatter keeps the Go package names in error texts | How L1 is carried out: the texts would otherwise change with every move |
 | A3 | `chartdrawing` and `watchlist` sit on level 5, not 3 and 4 | They use `contractkcandle` (level 4). Only `assistant` uses `chartdrawing`, and nothing uses `watchlist` |
 | A4 | `SubmittedDecimalVo` and its two companions go to `internal/utilities/submitteddecimal` | Seven features read requests with them and none owns them. They are a technical guard, not a trading rule |
 | A5 | Wave 0 adds a small acceptance suite over HTTP | Every unit test changes its package and its mocks in this work. These tests do not |
 | A6 | Test files move with the code they test. Only mocks and test names wait for the last waves | A moved package with tests elsewhere cannot use the mocks beside it |
-| A7 | Private methods that only frame a lock may stay, each named in `exceptions.go` with that reason | The architecture rules allow them; the tool still reports them |
+| A7 | Private methods that only frame a lock may stay, within the limits of L2 | The architecture rules allow them; the tool still reports them |
 | A8 | Only tests of the same method that differ in input are merged into tables | Turning all of them into tables adds risk and proves nothing |
 | A9 | Sizes of waves 18 to 34 are guesses | They depend on what the earlier waves leave. Each is measured when it starts and split at a feature border if it is too large |

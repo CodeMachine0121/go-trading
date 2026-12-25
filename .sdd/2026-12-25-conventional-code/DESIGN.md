@@ -528,9 +528,6 @@ pull requests do not depend on each other. Package names match its design; it ha
 
 ## 9. For the lead
 
-None of these stops wave 0; without an answer the recommendation is followed.
-
-| # | Question | Recommendation |
-|---|---|---|
-| 1 | Error texts that show Go package names, such as `models.KCandleRequest`: keep them, or clean them up? | Keep them byte for byte (A2). Cleaning up changes text people see and can follow later in one `fix` commit |
-| 2 | May `registerFeatures` and up to 11 methods that only frame a lock stand in `tools/singleuse/exceptions.go`? | Yes (A7). The rules allow them, but the list needs the owner's agreement. Needed by wave 17 |
+Both questions are answered; see "Decisions of the lead" in [BRIEF.md](BRIEF.md): the Go names in error texts are kept byte
+for byte (L1), and `registerFeatures` and up to 11 methods that only frame a lock may stand in
+`tools/singleuse/exceptions.go` from wave 17 on (L2).
