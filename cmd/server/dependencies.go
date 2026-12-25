@@ -1,9 +1,7 @@
 package main
 
 import (
-	"fmt"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -19,20 +17,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/messaging"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 )
 
 const (
-	accessTokenCacheTtl       = 30 * time.Second
-	accessTokenCacheCapacity  = 10000
 	userIdentityCacheCapacity = 10000
 )
 
@@ -51,13 +41,12 @@ func registerRoutes(
 	backgroundRuns backgroundRunApplications,
 	refusal error,
 ) {
+	stored := newRepositories(database)
 	systemClock := clock.NewSystemClockProxy()
-	accessTokenProxy := security.NewCachingAccessTokenProxy(
-		security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey),
-		systemClock,
-		accessTokenCacheTtl,
-		accessTokenCacheCapacity,
-	)
+	outside, refusal := newProxies(applicationConfig, systemClock)
+	if refusal != nil {
+		return
+	}
 	userIdentityMemory := service.NewUserIdentityMemory(
 		systemClock,
 		applicationConfig.Authentication.UserCacheTtl,
@@ -65,7 +54,7 @@ func registerRoutes(
 	)
 
 	engine.Use(middlewares.NewCorsMiddleware(applicationConfig.CorsAllowedOrigins).Handle)
-	requestGuards, refusal := guardRequests(engine, applicationConfig, accessTokenProxy)
+	requestGuards, refusal := guardRequests(engine, applicationConfig, outside.accessToken)
 	if refusal != nil {
 		return
 	}
@@ -80,11 +69,11 @@ func registerRoutes(
 		RefreshToken: applicationConfig.Authentication.RefreshTokenLifetime,
 	}
 	userService := service.NewUserService(
-		persistence.NewUserRepository(database),
-		persistence.NewSessionRepository(database),
-		security.NewBcryptPasswordProofProxy(),
-		accessTokenProxy,
-		security.NewRandomRefreshTokenProxy(),
+		stored.user,
+		stored.session,
+		outside.passwordProof,
+		outside.accessToken,
+		outside.refreshToken,
 		systemClock,
 		sessionLifetimes,
 		vo.AccountActivationPolicyVo{
@@ -104,20 +93,15 @@ func registerRoutes(
 	requiresSignIn := authenticationMiddleware.Handle
 	requiresWebSignIn := authenticationMiddleware.HandleWebSignIn
 
-	kCandleRepository := persistence.NewKCandleRepository(database)
-	kCandleSummaryDayRepository := persistence.NewKCandleSummaryDayRepository(database)
 	// Shared across chart series, interactive/bot indicators, and the summary job so concurrent missing-day reads coalesce.
 	spotSummaryFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
 	contractSummaryFlight := service.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
 
-	// 每個來源一個節奏，所有打到那個來源的 proxy 共用，因為額度是照來源算的。
-	venuePacers := newVenuePacers(applicationConfig)
-
 	kCandleService := service.NewKCandleService(
-		kCandleRepository,
-		kCandleSummaryDayRepository,
-		persistence.NewTradingSymbolRepository(database),
-		clock.NewSystemClockProxy(),
+		stored.kCandle,
+		stored.kCandleSummaryDay,
+		stored.tradingSymbol,
+		systemClock,
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
 		spotSummaryFlight,
@@ -136,11 +120,11 @@ func registerRoutes(
 
 	// 與背景工作共用同一份實例，否則「今天休市」會各記各的。
 	kCandleIngestionService := service.NewKCandleIngestionService(
-		kCandleRepository,
-		persistence.NewKCandleHistorySyncRunRepository(database),
-		persistence.NewTradingSymbolRepository(database),
-		marketDataProxyFor(applicationConfig, venuePacers),
-		clock.NewSystemClockProxy(),
+		stored.kCandle,
+		stored.kCandleHistorySyncRun,
+		stored.tradingSymbol,
+		outside.marketData,
+		systemClock,
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.Ingestion.RoundCandleCount,
 		applicationConfig.Ingestion.BackfillLookback,
@@ -161,10 +145,10 @@ func registerRoutes(
 
 	tradingSymbolApplication := application.NewTradingSymbolApplication(
 		service.NewTradingSymbolService(
-			persistence.NewTradingSymbolRepository(database),
-			kCandleRepository,
-			symbolLookupProxyFor(applicationConfig, venuePacers),
-			clock.NewSystemClockProxy(),
+			stored.tradingSymbol,
+			stored.kCandle,
+			outside.symbolLookup,
+			systemClock,
 			domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		),
 		kCandleIngestionService,
@@ -178,39 +162,21 @@ func registerRoutes(
 	engine.DELETE("/watchlist/:symbol", requiresSignIn, tradingSymbolController.RemoveFromWatchlist)
 
 	// 永續合約從來源到儲存都不與現貨共用：同一代號在兩個場所是不同商品，共用一張表會互相覆蓋。
-	contractKCandleRepository := persistence.NewKCandleContractRepository(database)
-	contractKCandleSummaryDayRepository := persistence.NewKCandleContractSummaryDayRepository(database)
-	contractTradingSymbolRepository := persistence.NewContractTradingSymbolRepository(database)
 	// Built before candle ingestion, which fills in position statistics after a history sync.
 	contractPositionStatisticService := service.NewContractPositionStatisticService(
-		persistence.NewContractPositionStatisticRepository(database),
-		contractTradingSymbolRepository,
-		marketdata.NewBinanceContractPositionStatisticProxy(
-			applicationConfig.ContractIngestion.StatisticsBaseUrl,
-			applicationConfig.ContractIngestion.RequestTimeout,
-			venuePacers.cryptoContractStatistics,
-		),
-		marketdata.NewBinanceContractPositionStatisticArchiveProxy(
-			applicationConfig.ContractIngestion.PositionStatisticArchiveBaseUrl,
-			applicationConfig.ContractIngestion.RequestTimeout,
-			venuePacers.cryptoContractArchive,
-		),
-		clock.NewSystemClockProxy(),
+		stored.contractPositionStatistic,
+		stored.contractTradingSymbol,
+		outside.contractPositionStatistic,
+		outside.contractPositionStatisticArchive,
+		systemClock,
 		applicationConfig.KCandleQueryMaxResults,
 	)
 	contractKCandleIngestionService := service.NewContractKCandleIngestionService(
-		contractKCandleRepository,
-		persistence.NewKCandleContractHistorySyncRunRepository(database),
-		contractTradingSymbolRepository,
-		marketdata.NewBinanceContractMarketDataProxy(
-			applicationConfig.ContractIngestion.BaseUrl,
-			applicationConfig.ContractIngestion.MarkPriceUrl,
-			applicationConfig.ContractIngestion.IndexPriceUrl,
-			applicationConfig.ContractIngestion.PremiumIndexUrl,
-			applicationConfig.ContractIngestion.RequestTimeout,
-			venuePacers.cryptoContract,
-		),
-		clock.NewSystemClockProxy(),
+		stored.kCandleContract,
+		stored.kCandleContractHistorySyncRun,
+		stored.contractTradingSymbol,
+		outside.contractMarketData,
+		systemClock,
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.ContractIngestion.RoundCandleCount,
 		applicationConfig.ContractIngestion.BackfillLookback,
@@ -221,47 +187,36 @@ func registerRoutes(
 		contractKCandleIngestionService)
 
 	contractFundingRateService := service.NewContractFundingRateService(
-		persistence.NewContractFundingRateSettlementRepository(database),
-		contractTradingSymbolRepository,
-		marketdata.NewBinanceContractFundingRateProxy(
-			applicationConfig.ContractIngestion.FundingRateUrl,
-			applicationConfig.ContractIngestion.RequestTimeout,
-			venuePacers.cryptoContract,
-		),
-		clock.NewSystemClockProxy(),
+		stored.contractFundingRateSettlement,
+		stored.contractTradingSymbol,
+		outside.contractFundingRate,
+		systemClock,
 		applicationConfig.KCandleQueryMaxResults,
 	)
 	// The tier ladder needs account credentials; without them the proxy reports so and callers go without.
 	contractMaintenanceMarginTierService := service.NewContractMaintenanceMarginTierService(
-		persistence.NewContractMaintenanceMarginTierRepository(database),
-		contractTradingSymbolRepository,
-		marketdata.NewBinanceContractMaintenanceMarginTierProxy(
-			applicationConfig.ContractIngestion.MaintenanceMarginTierUrl,
-			applicationConfig.ContractIngestion.AccountApiKey,
-			applicationConfig.ContractIngestion.AccountApiSecret,
-			applicationConfig.ContractIngestion.RequestTimeout,
-			venuePacers.cryptoContract,
-			clock.NewSystemClockProxy(),
-		),
-		clock.NewSystemClockProxy(),
+		stored.contractMaintenanceMarginTier,
+		stored.contractTradingSymbol,
+		outside.contractMaintenanceMarginTier,
+		systemClock,
 	)
 
 	// Shared with the contract bots, which quote the newest candle as the reference price.
 	kCandleContractService := service.NewKCandleContractService(
-		contractKCandleRepository,
-		contractKCandleSummaryDayRepository,
-		contractTradingSymbolRepository,
-		clock.NewSystemClockProxy(),
+		stored.kCandleContract,
+		stored.kCandleContractSummaryDay,
+		stored.contractTradingSymbol,
+		systemClock,
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
 		contractSummaryFlight,
 	)
 
 	kCandleSummaryApplication := application.NewKCandleSummaryApplication(service.NewKCandleSummaryService(
-		kCandleRepository, kCandleSummaryDayRepository,
-		contractKCandleRepository, contractKCandleSummaryDayRepository,
-		persistence.NewTradingSymbolRepository(database), contractTradingSymbolRepository,
-		clock.NewSystemClockProxy(), domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
+		stored.kCandle, stored.kCandleSummaryDay,
+		stored.kCandleContract, stored.kCandleContractSummaryDay,
+		stored.tradingSymbol, stored.contractTradingSymbol,
+		systemClock, domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		spotSummaryFlight, contractSummaryFlight))
 
 	kCandleContractController := controller.NewKCandleContractController(
@@ -306,22 +261,12 @@ func registerRoutes(
 		controller.NewContractPositionStatisticController(
 			contractPositionStatisticApplication).GetStatisticsInRange)
 
-	// Shared between contract watchlist/spec refresh and symbol screening so exchangeInfo and fundingInfo stay cached across both.
-	contractSymbolLookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
-		applicationConfig.ContractIngestion.SymbolCatalogUrl,
-		applicationConfig.ContractIngestion.FundingInfoUrl,
-		applicationConfig.ContractIngestion.RequestTimeout,
-		venuePacers.cryptoContract,
-		applicationConfig.ContractIngestion.SymbolCatalogueCacheTTL,
-		systemClock,
-	)
-
 	contractTradingSymbolApplication := application.NewContractTradingSymbolApplication(
 		service.NewContractTradingSymbolService(
-			contractTradingSymbolRepository,
-			contractKCandleRepository,
-			contractSymbolLookupProxy,
-			clock.NewSystemClockProxy(),
+			stored.contractTradingSymbol,
+			stored.kCandleContract,
+			outside.contractSymbolLookup,
+			systemClock,
 		),
 		contractKCandleIngestionService,
 		contractFundingRateService,
@@ -339,30 +284,27 @@ func registerRoutes(
 
 	// Every script run resolves its identifier here first, which lets a person run a published
 	// algorithm without ever being handed its source.
-	strategyScriptRepository := persistence.NewStrategyScriptRepository(database)
-	publishedStrategyScriptRepository := persistence.NewPublishedStrategyScriptRepository(database)
 
-	strategyScriptService := service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
+	strategyScriptService := service.NewStrategyScriptService(stored.strategyScript, stored.publishedStrategyScript)
 	// One service, two applications: managing bots is permission-checked per person, while runs are
 	// driven by the scheduler with no person to ask.
 	strategyBotService := service.NewStrategyBotService(
-		persistence.NewStrategyBotRepository(database),
-		persistence.NewStrategyBotRunRecordRepository(database),
-		contractTradingSymbolRepository,
-		persistence.NewContractMaintenanceMarginTierRepository(database),
-		persistence.NewContractFundingRateSettlementRepository(database),
-		persistence.NewPendingMessageRepository(database),
-		persistence.NewContractAutoOrderRepository(database),
-		persistence.NewTransactionRepository(database),
-		clock.NewSystemClockProxy(),
+		stored.strategyBot,
+		stored.strategyBotRunRecord,
+		stored.contractTradingSymbol,
+		stored.contractMaintenanceMarginTier,
+		stored.contractFundingRateSettlement,
+		stored.pendingMessage,
+		stored.contractAutoOrder,
+		stored.transaction,
+		systemClock,
 	)
 
 	tradingStrategyService := service.NewTradingStrategyService(
-		persistence.NewTradingStrategyRepository(database),
+		stored.tradingStrategy,
 	)
-	symbolScreeningRunRepository := persistence.NewSymbolScreeningRunRepository(database)
 	symbolScreeningProfileService := service.NewSymbolScreeningProfileService(
-		persistence.NewSymbolScreeningProfileRepository(database), symbolScreeningRunRepository, strategyScriptService)
+		stored.symbolScreeningProfile, stored.symbolScreeningRun, strategyScriptService)
 
 	strategyScriptApplication := application.NewStrategyScriptApplication(
 		strategyScriptService, strategyBotService, tradingStrategyService, symbolScreeningProfileService)
@@ -379,9 +321,9 @@ func registerRoutes(
 	strategyScriptMarketplaceController := controller.NewStrategyScriptMarketplaceController(
 		application.NewStrategyScriptMarketplaceApplication(
 			service.NewStrategyScriptMarketplaceService(
-				strategyScriptRepository,
-				publishedStrategyScriptRepository,
-				clock.NewSystemClockProxy(),
+				stored.strategyScript,
+				stored.publishedStrategyScript,
+				systemClock,
 			),
 		),
 	)
@@ -391,37 +333,12 @@ func registerRoutes(
 	engine.GET("/marketplace/strategy-scripts", requiresSignIn, strategyScriptMarketplaceController.BrowseMarketplace)
 	engine.POST("/marketplace/strategy-scripts/:id/adoption", requiresSignIn, strategyScriptMarketplaceController.AdoptStrategyScript)
 
-	// Each script runs in this binary re-launched as a memory-capped worker, so a runaway script
-	// kills only its compartment.
-	serverExecutable, executableError := os.Executable()
-	if executableError != nil {
-		refusal = fmt.Errorf("failed to locate the server binary for script compartments: %w", executableError)
-
-		return
-	}
-	indicatorScriptIsolation := script.IndicatorScriptIsolation{
-		WorkerCommand:    []string{serverExecutable, script.IndicatorScriptWorkerCommand},
-		ExecutionTimeout: applicationConfig.IndicatorScriptTimeout,
-		MemoryLimitBytes: applicationConfig.IndicatorScriptMemoryLimitBytes,
-		CompartmentSlots: script.NewIndicatorScriptCompartmentSlots(
-			applicationConfig.IndicatorScriptMaxConcurrentCompartments,
-			applicationConfig.IndicatorScriptInteractiveReservedCompartments,
-		),
-		Workload: script.InteractiveIndicatorScriptWorkload,
-	}
-	// Background batch replays (backtests, screening, comparisons) cannot exhaust the interactive reserve.
-	backgroundBatchIndicatorScriptIsolation := indicatorScriptIsolation
-	backgroundBatchIndicatorScriptIsolation.Workload = script.BackgroundBatchIndicatorScriptWorkload
-	// Bot rounds share the non-interactive allowance and wait ahead of on-demand and background calculations.
-	strategyBotIndicatorScriptIsolation := indicatorScriptIsolation
-	strategyBotIndicatorScriptIsolation.Workload = script.StrategyBotIndicatorScriptWorkload
-
 	indicatorCalculationService := service.NewIndicatorCalculationService(
-		kCandleRepository,
-		kCandleSummaryDayRepository,
-		persistence.NewTradingSymbolRepository(database),
-		script.NewYaegiIndicatorScriptProxy(indicatorScriptIsolation),
-		clock.NewSystemClockProxy(),
+		stored.kCandle,
+		stored.kCandleSummaryDay,
+		stored.tradingSymbol,
+		outside.interactiveScripts.spot,
+		systemClock,
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
 		spotSummaryFlight,
@@ -429,27 +346,19 @@ func registerRoutes(
 
 	// One memory for every contract calculation, replay and bot round, so a day gathered by one is there for the others.
 	contractOrderFlowService := service.NewContractOrderFlowService(
-		marketdata.NewBinanceContractTradeHistoryProxy(
-			applicationConfig.ContractOrderFlow.ArchiveBaseUrl,
-			applicationConfig.ContractOrderFlow.LiveTradesUrl,
-			applicationConfig.ContractOrderFlow.ArchiveTimeout,
-			applicationConfig.ContractIngestion.RequestTimeout,
-			venuePacers.cryptoContractArchive,
-			venuePacers.cryptoContractTrades,
-			applicationConfig.ContractOrderFlow.ConcurrentArchiveDownloads,
-		),
-		clock.NewSystemClockProxy(),
+		outside.contractTradeHistory,
+		systemClock,
 		service.NewContractOrderFlowMemory(applicationConfig.ContractOrderFlow.MemoryBytes),
 	)
 
 	contractIndicatorCalculationService := service.NewContractIndicatorCalculationService(
-		contractKCandleRepository,
-		contractKCandleSummaryDayRepository,
-		persistence.NewContractFundingRateSettlementRepository(database),
-		persistence.NewContractPositionStatisticRepository(database),
-		script.NewYaegiContractIndicatorScriptProxy(indicatorScriptIsolation),
+		stored.kCandleContract,
+		stored.kCandleContractSummaryDay,
+		stored.contractFundingRateSettlement,
+		stored.contractPositionStatistic,
+		outside.interactiveScripts.contract,
 		contractOrderFlowService,
-		clock.NewSystemClockProxy(),
+		systemClock,
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
 		contractSummaryFlight,
@@ -467,24 +376,24 @@ func registerRoutes(
 		indicatorCalculationController.CalculateContractIndicator)
 
 	backtestService := service.NewBacktestService(
-		kCandleRepository,
-		script.NewYaegiIndicatorScriptProxy(backgroundBatchIndicatorScriptIsolation),
-		clock.NewSystemClockProxy(),
-		persistence.NewTradingSymbolRepository(database),
+		stored.kCandle,
+		outside.backgroundBatchScripts.spot,
+		systemClock,
+		stored.tradingSymbol,
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.BacktestMaxCandleCount,
 		applicationConfig.BacktestDefaultWarmupBarCount,
 	)
 
 	contractBacktestService := service.NewContractBacktestService(
-		contractKCandleRepository,
-		persistence.NewContractFundingRateSettlementRepository(database),
-		persistence.NewContractPositionStatisticRepository(database),
-		contractTradingSymbolRepository,
-		persistence.NewContractMaintenanceMarginTierRepository(database),
-		script.NewYaegiContractIndicatorScriptProxy(backgroundBatchIndicatorScriptIsolation),
+		stored.kCandleContract,
+		stored.contractFundingRateSettlement,
+		stored.contractPositionStatistic,
+		stored.contractTradingSymbol,
+		stored.contractMaintenanceMarginTier,
+		outside.backgroundBatchScripts.contract,
 		contractOrderFlowService,
-		clock.NewSystemClockProxy(),
+		systemClock,
 		applicationConfig.BacktestMaxCandleCount,
 		applicationConfig.BacktestDefaultWarmupBarCount,
 	)
@@ -493,20 +402,20 @@ func registerRoutes(
 		backtestService, contractBacktestService, applicationConfig.BacktestRun.ParameterSweepMaximumCellCount)
 	// A walk-forward validation's trial cap is the sweep's own cell cap.
 	backtestWalkForwardValidationService := service.NewBacktestWalkForwardValidationService(
-		backtestParameterSweepService, clock.NewSystemClockProxy(),
+		backtestParameterSweepService, systemClock,
 		applicationConfig.BacktestRun.ParameterSweepMaximumCellCount)
 
 	backtestPortfolioService := service.NewBacktestPortfolioService(
 		backtestService,
-		persistence.NewTradingSymbolRepository(database),
+		stored.tradingSymbol,
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 	)
 
 	backtestRunService := service.NewBacktestRunService(
-		persistence.NewBacktestRunRepository(database),
-		persistence.NewBacktestRunResultRepository(database),
-		persistence.NewTransactionRepository(database),
-		clock.NewSystemClockProxy(),
+		stored.backtestRun,
+		stored.backtestRunResult,
+		stored.transaction,
+		systemClock,
 		backtestService,
 		contractBacktestService,
 		backtestParameterSweepService,
@@ -529,37 +438,19 @@ func registerRoutes(
 	engine.POST("/contract-backtests", requiresSignIn, backtestController.SubmitContractBacktest)
 
 	symbolScreeningMarketDataService := service.NewSymbolScreeningMarketDataService(
-		persistence.NewSymbolScreeningKCandleRepository(database),
-		persistence.NewSymbolScreeningFundingRateSettlementRepository(database),
-		marketdata.NewBinanceContractMarketDataProxy(
-			applicationConfig.ContractIngestion.BaseUrl,
-			applicationConfig.ContractIngestion.MarkPriceUrl,
-			applicationConfig.ContractIngestion.IndexPriceUrl,
-			applicationConfig.ContractIngestion.PremiumIndexUrl,
-			applicationConfig.ContractIngestion.RequestTimeout,
-			venuePacers.cryptoContract,
-		),
-		contractSymbolLookupProxy,
-		marketdata.NewBinanceContractFundingRateProxy(
-			applicationConfig.ContractIngestion.FundingRateUrl,
-			applicationConfig.ContractIngestion.RequestTimeout,
-			venuePacers.cryptoContract,
-		),
-		marketdata.NewBinanceContractMaintenanceMarginTierProxy(
-			applicationConfig.ContractIngestion.MaintenanceMarginTierUrl,
-			applicationConfig.ContractIngestion.AccountApiKey,
-			applicationConfig.ContractIngestion.AccountApiSecret,
-			applicationConfig.ContractIngestion.RequestTimeout,
-			venuePacers.cryptoContract,
-			clock.NewSystemClockProxy(),
-		),
-		clock.NewSystemClockProxy(),
+		stored.symbolScreeningKCandle,
+		stored.symbolScreeningFundingRateSettlement,
+		outside.contractMarketData,
+		outside.contractSymbolLookup,
+		outside.contractFundingRate,
+		outside.contractMaintenanceMarginTier,
+		systemClock,
 	)
 	symbolScreeningRunService := service.NewSymbolScreeningRunService(
-		symbolScreeningRunRepository,
-		persistence.NewSymbolScreeningCandidateRepository(database),
-		persistence.NewTransactionRepository(database),
-		clock.NewSystemClockProxy(),
+		stored.symbolScreeningRun,
+		stored.symbolScreeningCandidate,
+		stored.transaction,
+		systemClock,
 		symbolScreeningMarketDataService,
 		contractBacktestService,
 		applicationConfig.Replica.Name,
@@ -607,14 +498,14 @@ func registerRoutes(
 	connectorAuthorizationController := controller.NewConnectorAuthorizationController(
 		application.NewConnectorAuthorizationApplication(
 			service.NewConnectorAuthorizationService(
-				persistence.NewConnectorClientRepository(database),
-				persistence.NewConnectorAuthorizationRequestRepository(database),
-				persistence.NewConnectorAuthorizationCodeRepository(database),
-				persistence.NewSessionRepository(database),
-				persistence.NewUserRepository(database),
-				accessTokenProxy,
-				security.NewRandomRefreshTokenProxy(),
-				security.NewRandomOpaqueIdentifierProxy(),
+				stored.connectorClient,
+				stored.connectorAuthorizationRequest,
+				stored.connectorAuthorizationCode,
+				stored.session,
+				stored.user,
+				outside.accessToken,
+				outside.refreshToken,
+				outside.opaqueIdentifier,
 				systemClock,
 				sessionLifetimes,
 				vo.ConnectorAuthorizationPolicyVo{
@@ -649,16 +540,10 @@ func registerRoutes(
 	engine.POST(connectorIntrospectionRoutePath, requestGuards.introspectionRequest,
 		connectorAuthorizationController.IntrospectAccessToken)
 
-	secretSealProxy := security.NewAesSecretSealProxy(applicationConfig.Secrets.SealKey)
-	outboundTransport := newOutboundHttpTransport()
-
 	telegramDeliveryService := service.NewTelegramDeliveryService(
-		persistence.NewTelegramDeliveryRepository(database),
-		secretSealProxy,
-		messaging.NewTelegramMessageDeliveryProxy(
-			applicationConfig.Telegram.ApiBaseUrl,
-			&http.Client{Timeout: applicationConfig.Telegram.RequestTimeout, Transport: outboundTransport},
-		),
+		stored.telegramDelivery,
+		outside.secretSeal,
+		outside.telegramMessage,
 	)
 
 	telegramDeliveryController := controller.NewTelegramDeliveryController(
@@ -676,13 +561,9 @@ func registerRoutes(
 		requiresSignIn, telegramDeliveryController.SendTestMessage)
 
 	binanceTradingKeyService := service.NewBinanceTradingKeyService(
-		persistence.NewBinanceTradingKeyRepository(database),
-		secretSealProxy,
-		exchange.NewBinanceTradingKeyVerificationProxy(
-			applicationConfig.BinanceTrading.ApiBaseUrl,
-			&http.Client{Timeout: applicationConfig.BinanceTrading.RequestTimeout, Transport: outboundTransport},
-			clock.NewSystemClockProxy(),
-		),
+		stored.binanceTradingKey,
+		outside.secretSeal,
+		outside.tradingKeyVerification,
 	)
 
 	binanceTradingKeyController := controller.NewBinanceTradingKeyController(
@@ -701,16 +582,16 @@ func registerRoutes(
 
 	// Live follow only shortens the wait for viewers; the scheduled round still stores every closed candle.
 	kCandleFollowService := service.NewKCandleFollowService(
-		liveMarketDataProxyFor(applicationConfig, venuePacers),
-		kCandleRepository,
-		persistence.NewTradingSymbolRepository(database),
-		clock.NewSystemClockProxy(),
+		outside.liveMarketData,
+		stored.kCandle,
+		stored.tradingSymbol,
+		systemClock,
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.LiveFollow.UpdateIntervalCeiling,
 		applicationConfig.LiveFollow.QuietTimeout,
 		applicationConfig.LiveFollow.MaximumRetryDelay,
 		// Off duty, a roster is followed from what the replica on duty saw.
-		persistence.NewLiveKCandleSnapshotRepository(database),
+		stored.liveKCandleSnapshot,
 		applicationConfig.LiveFollow.RelayInterval,
 	)
 
@@ -720,9 +601,9 @@ func registerRoutes(
 	// needs four readings that only the ingestion round collects.
 	kCandleContractFollowApplication := application.NewKCandleContractFollowApplication(
 		service.NewKCandleContractFollowService(
-			marketdata.NewBinanceLiveMarketDataProxy(applicationConfig.LiveFollow.ContractMarketDataStreamUrl),
-			contractTradingSymbolRepository,
-			clock.NewSystemClockProxy(),
+			outside.contractLiveMarketData,
+			stored.contractTradingSymbol,
+			systemClock,
 			applicationConfig.LiveFollow.UpdateIntervalCeiling,
 			applicationConfig.LiveFollow.QuietTimeout,
 			applicationConfig.LiveFollow.MaximumRetryDelay,
@@ -767,24 +648,21 @@ func registerRoutes(
 	engine.POST("/trading-strategies/:id/contract-backtests", requiresSignIn,
 		tradingStrategyBacktestController.SubmitContractTradingStrategyBacktest)
 
-	contractTradeRecordRepository := persistence.NewContractTradeRecordRepository(database)
-	tradeTagRepository := persistence.NewTradeTagRepository(database)
-	tradeJournalSettingRepository := persistence.NewTradeJournalSettingRepository(database)
 	contractTradeJournalService := service.NewContractTradeJournalService(
-		contractTradeRecordRepository,
-		tradeTagRepository,
-		tradeJournalSettingRepository,
-		persistence.NewTradingStrategyRepository(database),
-		contractTradingSymbolRepository,
-		persistence.NewContractMaintenanceMarginTierRepository(database),
-		persistence.NewContractFundingRateSettlementRepository(database),
-		contractKCandleRepository,
-		clock.NewSystemClockProxy(),
+		stored.contractTradeRecord,
+		stored.tradeTag,
+		stored.tradeJournalSetting,
+		stored.tradingStrategy,
+		stored.contractTradingSymbol,
+		stored.contractMaintenanceMarginTier,
+		stored.contractFundingRateSettlement,
+		stored.kCandleContract,
+		systemClock,
 	)
 	tradeJournalLinkService := service.NewTradeJournalLinkService(
-		security.NewRandomOpaqueIdentifierProxy(),
-		persistence.NewStrategyBotRunRecordRepository(database),
-		persistence.NewStrategyBotRepository(database),
+		outside.opaqueIdentifier,
+		stored.strategyBotRunRecord,
+		stored.strategyBot,
 		applicationConfig.FrontendBaseUrl,
 	)
 	contractTradeRecordController := controller.NewContractTradeRecordController(
@@ -811,14 +689,13 @@ func registerRoutes(
 	engine.GET("/trading-strategies/:id/contract-trade-comparison", requiresSignIn,
 		contractTradeRecordController.CompareWithBacktest)
 
-	spotTradeRecordRepository := persistence.NewSpotTradeRecordRepository(database)
 	spotTradeJournalService := service.NewSpotTradeJournalService(
-		spotTradeRecordRepository,
-		tradeTagRepository,
-		persistence.NewTradingStrategyRepository(database),
-		persistence.NewTradingSymbolRepository(database),
-		kCandleRepository,
-		clock.NewSystemClockProxy(),
+		stored.spotTradeRecord,
+		stored.tradeTag,
+		stored.tradingStrategy,
+		stored.tradingSymbol,
+		stored.kCandle,
+		systemClock,
 	)
 	spotTradeRecordController := controller.NewSpotTradeRecordController(
 		application.NewSpotTradeJournalApplication(spotTradeJournalService, tradeJournalLinkService),
@@ -846,8 +723,8 @@ func registerRoutes(
 
 	tradeJournalSettingController := controller.NewTradeJournalSettingController(
 		application.NewTradeJournalSettingApplication(service.NewTradeJournalSettingService(
-			tradeJournalSettingRepository, tradeTagRepository, contractTradeRecordRepository, spotTradeRecordRepository,
-			clock.NewSystemClockProxy())))
+			stored.tradeJournalSetting, stored.tradeTag, stored.contractTradeRecord, stored.spotTradeRecord,
+			systemClock)))
 	engine.GET("/users/me/trade-journal-settings", requiresSignIn, tradeJournalSettingController.GetSetting)
 	engine.PUT("/users/me/trade-journal-settings", requiresSignIn, tradeJournalSettingController.SaveFeeRates)
 	engine.GET("/users/me/trade-tags", requiresSignIn, tradeJournalSettingController.ListTags)
@@ -856,7 +733,7 @@ func registerRoutes(
 	engine.DELETE("/users/me/trade-tags/:id", requiresSignIn, tradeJournalSettingController.DeleteTag)
 
 	chartDrawingApplication := application.NewChartDrawingApplication(service.NewChartDrawingService(
-		persistence.NewChartDrawingBoardRepository(database),
+		stored.chartDrawingBoard,
 		kCandleService,
 		kCandleContractService,
 		applicationConfig.ChartDrawingLimits,
@@ -873,26 +750,19 @@ func registerRoutes(
 	// Rewrites of what a person already has wait for their confirmation; each applier carries out one kind.
 	assistantRevisionApplication := application.NewAssistantRevisionApplication(
 		service.NewAssistantRevisionService(
-			persistence.NewAssistantPendingRevisionRepository(database),
-			persistence.NewAssistantCreatedSubjectRepository(database),
+			stored.assistantPendingRevision,
+			stored.assistantCreatedSubject,
 			[]domaininterface.IAssistantRevisionApplier{
 				assistantqueries.NewStrategyScriptRevisionApplier(strategyScriptApplication),
 				assistantqueries.NewTradingStrategyRevisionApplier(tradingStrategyApplication),
 			},
-			clock.NewSystemClockProxy(),
+			systemClock,
 		),
 	)
 
 	assistantConversationService := service.NewAssistantConversationService(
-		persistence.NewConversationRepository(database),
-		assistant.NewClaudeAssistantProxy(
-			applicationConfig.Assistant.ApiKey,
-			applicationConfig.Assistant.Model,
-			applicationConfig.Assistant.Effort,
-			applicationConfig.Assistant.BaseUrl,
-			applicationConfig.Assistant.ResponseTimeout,
-			&http.Client{Transport: outboundTransport},
-		),
+		stored.conversation,
+		outside.assistant,
 		assistantQueriesFor(
 			tradingSymbolApplication,
 			kCandleApplication,
@@ -905,7 +775,7 @@ func registerRoutes(
 			applicationConfig.Assistant.CandleLimit,
 			applicationConfig.ChartDrawingLimits,
 		),
-		clock.NewSystemClockProxy(),
+		systemClock,
 		applicationConfig.Assistant.RecentMessageLimit,
 		applicationConfig.Assistant.QueryLimit,
 		applicationConfig.Assistant.DailyUsageAllowance,
@@ -933,23 +803,23 @@ func registerRoutes(
 		tradingStrategyService,
 		strategyScriptService,
 		service.NewIndicatorCalculationService(
-			kCandleRepository,
-			kCandleSummaryDayRepository,
-			persistence.NewTradingSymbolRepository(database),
-			script.NewYaegiIndicatorScriptProxy(strategyBotIndicatorScriptIsolation),
-			clock.NewSystemClockProxy(),
+			stored.kCandle,
+			stored.kCandleSummaryDay,
+			stored.tradingSymbol,
+			outside.strategyBotScripts.spot,
+			systemClock,
 			domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			applicationConfig.KCandleQueryMaxResults,
 			spotSummaryFlight,
 		),
 		service.NewContractIndicatorCalculationService(
-			contractKCandleRepository,
-			contractKCandleSummaryDayRepository,
-			persistence.NewContractFundingRateSettlementRepository(database),
-			persistence.NewContractPositionStatisticRepository(database),
-			script.NewYaegiContractIndicatorScriptProxy(strategyBotIndicatorScriptIsolation),
+			stored.kCandleContract,
+			stored.kCandleContractSummaryDay,
+			stored.contractFundingRateSettlement,
+			stored.contractPositionStatistic,
+			outside.strategyBotScripts.contract,
 			contractOrderFlowService,
-			clock.NewSystemClockProxy(),
+			systemClock,
 			domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			applicationConfig.KCandleQueryMaxResults,
 			contractSummaryFlight,
@@ -957,11 +827,11 @@ func registerRoutes(
 		kCandleService,
 		kCandleContractService,
 		service.NewTradeJournalLinkService(
-			security.NewRandomOpaqueIdentifierProxy(),
-			persistence.NewStrategyBotRunRecordRepository(database),
-			persistence.NewStrategyBotRepository(database),
+			outside.opaqueIdentifier,
+			stored.strategyBotRunRecord,
+			stored.strategyBot,
 			applicationConfig.FrontendBaseUrl),
-		clock.NewSystemClockProxy(),
+		systemClock,
 		applicationConfig.Replica.Name,
 		applicationConfig.StrategyBot.MaxConcurrentRounds,
 		applicationConfig.StrategyBot.RoundTimeout,
@@ -970,11 +840,11 @@ func registerRoutes(
 
 	// Every replica sends queued messages; the queue hands each one to a single replica at a time.
 	pendingMessageService := service.NewPendingMessageService(
-		persistence.NewPendingMessageRepository(database),
+		stored.pendingMessage,
 		strategyBotService,
 		strategyBotService,
 		telegramDeliveryService,
-		clock.NewSystemClockProxy(),
+		systemClock,
 		applicationConfig.Replica.Name,
 		applicationConfig.PendingMessage.SendTimeout,
 		applicationConfig.PendingMessage.MaxConcurrentDeliveries,
@@ -984,25 +854,17 @@ func registerRoutes(
 	// Every replica carries out queued auto orders; the queue hands each one to a single replica at a time.
 	contractAutoOrderExecutionApplication := application.NewContractAutoOrderExecutionApplication(
 		service.NewContractAutoOrderService(
-			persistence.NewContractAutoOrderRepository(database),
+			stored.contractAutoOrder,
 			strategyBotService,
-			persistence.NewStrategyBotRepository(database),
-			persistence.NewBinanceTradingKeyRepository(database),
-			contractTradingSymbolRepository,
-			persistence.NewPendingMessageRepository(database),
-			persistence.NewTransactionRepository(database),
-			secretSealProxy,
-			exchange.NewBinanceContractOrderProxy(
-				applicationConfig.AutoOrder.ContractApiBaseUrl,
-				&http.Client{Timeout: applicationConfig.AutoOrder.RequestTimeout, Transport: outboundTransport},
-				clock.NewSystemClockProxy(),
-			),
-			exchange.NewBinanceTradingKeyVerificationProxy(
-				applicationConfig.BinanceTrading.ApiBaseUrl,
-				&http.Client{Timeout: applicationConfig.BinanceTrading.RequestTimeout, Transport: outboundTransport},
-				clock.NewSystemClockProxy(),
-			),
-			clock.NewSystemClockProxy(),
+			stored.strategyBot,
+			stored.binanceTradingKey,
+			stored.contractTradingSymbol,
+			stored.pendingMessage,
+			stored.transaction,
+			outside.secretSeal,
+			outside.contractOrder,
+			outside.tradingKeyVerification,
+			systemClock,
 			applicationConfig.Replica.Name,
 			applicationConfig.AutoOrder.ExecutionTimeout,
 			applicationConfig.AutoOrder.MaxConcurrentExecutions,
@@ -1044,7 +906,7 @@ func registerRoutes(
 		},
 		application.NewInterruptedWorkApplication(
 			service.NewReplicaPresenceService(
-				persistence.NewReplicaHeartbeatRepository(database), clock.NewSystemClockProxy(),
+				stored.replicaHeartbeat, systemClock,
 				applicationConfig.Replica.Name, applicationConfig.Replica.HeartbeatInterval),
 			assistantConversationService, kCandleIngestionService, contractKCandleIngestionService,
 			backtestRunService, symbolScreeningRunService),
@@ -1238,96 +1100,4 @@ func backgroundJobsFor(
 	}
 
 	return backgroundJobs
-}
-
-// venuePacers holds one pacer per venue allowance, shared by every proxy that spends it, because the
-// venue counts requests per host rather than per kind of question.
-type venuePacers struct {
-	crypto marketdata.RequestPacer
-	// cryptoContract is separate from spot because the two venues count allowances apart.
-	cryptoContract marketdata.RequestPacer
-	// cryptoContractStatistics is the venue's separate allowance for position statistics.
-	cryptoContractStatistics marketdata.RequestPacer
-	// cryptoContractArchive is a separate file host with its own allowance.
-	cryptoContractArchive marketdata.RequestPacer
-	// cryptoContractTrades keeps gathering footprints from ever spending the allowance candle ingestion needs.
-	cryptoContractTrades marketdata.RequestPacer
-	taiwanStock          marketdata.RequestPacer
-}
-
-func newVenuePacers(applicationConfig config.ApplicationConfig) venuePacers {
-	return venuePacers{
-		crypto: marketdata.NewRequestPacer(
-			applicationConfig.Ingestion.MarketDataRequestsPerMinute),
-		cryptoContract: marketdata.NewRequestPacer(
-			applicationConfig.ContractIngestion.RequestsPerMinute),
-		cryptoContractStatistics: marketdata.NewRequestPacer(
-			applicationConfig.ContractIngestion.StatisticsRequestsPerMinute),
-		cryptoContractArchive: marketdata.NewRequestPacer(
-			applicationConfig.ContractIngestion.PositionStatisticArchiveRequestsPerMinute),
-		cryptoContractTrades: marketdata.NewRequestPacer(
-			applicationConfig.ContractOrderFlow.LiveRequestsPerMinute),
-		taiwanStock: marketdata.NewRequestPacer(
-			applicationConfig.TaiwanStock.RequestsPerMinute),
-	}
-}
-
-func marketDataProxyFor(
-	applicationConfig config.ApplicationConfig, venuePacers venuePacers,
-) domaininterface.IMarketDataProxy {
-	return marketdata.NewMarketRoutedMarketDataProxy(
-		map[vo.MarketVo]domaininterface.IMarketDataProxy{
-			vo.MarketCrypto: marketdata.NewBinanceMarketDataProxy(
-				applicationConfig.Ingestion.MarketDataBaseUrl,
-				applicationConfig.Ingestion.MarketDataRequestTimeout,
-				venuePacers.crypto,
-			),
-			vo.MarketTaiwanStock: marketdata.NewFugleMarketDataProxy(
-				applicationConfig.TaiwanStock.IntradayCandlesUrl,
-				applicationConfig.TaiwanStock.HistoricalCandlesUrl,
-				applicationConfig.TaiwanStock.ApiKey,
-				// 給市場本身而不是時段，讓它能跳過窗口中間的休市日。
-				domains.NewMarketCatalogDomain(applicationConfig.MarketRules).
-					MarketOf(string(vo.MarketTaiwanStock)),
-				clock.NewSystemClockProxy(),
-				applicationConfig.TaiwanStock.RequestTimeout,
-				venuePacers.taiwanStock,
-			),
-		})
-}
-
-func liveMarketDataProxyFor(
-	applicationConfig config.ApplicationConfig, venuePacers venuePacers,
-) domaininterface.ILiveMarketDataProxy {
-	return marketdata.NewMarketRoutedLiveMarketDataProxy(
-		map[vo.MarketVo]domaininterface.ILiveMarketDataProxy{
-			vo.MarketCrypto: marketdata.NewBinanceLiveMarketDataProxy(
-				applicationConfig.LiveFollow.MarketDataStreamUrl),
-			// Same venue and pacer as stored history, so live and stored figures agree and share one allowance.
-			vo.MarketTaiwanStock: marketdata.NewFugleIntradayLiveMarketDataProxy(
-				applicationConfig.TaiwanStock.IntradayCandlesUrl,
-				applicationConfig.TaiwanStock.ApiKey,
-				applicationConfig.TaiwanStock.LiveCandleInterval,
-				applicationConfig.TaiwanStock.RequestsPerMinute,
-				applicationConfig.LiveFollow.QuietTimeout,
-				applicationConfig.TaiwanStock.RequestTimeout,
-				venuePacers.taiwanStock),
-		})
-}
-
-func symbolLookupProxyFor(
-	applicationConfig config.ApplicationConfig, venuePacers venuePacers,
-) domaininterface.ISymbolLookupProxy {
-	return marketdata.NewMarketRoutedSymbolLookupProxy(
-		map[vo.MarketVo]domaininterface.ISymbolLookupProxy{
-			vo.MarketCrypto: marketdata.NewBinanceSymbolLookupProxy(
-				applicationConfig.Ingestion.SymbolCatalogUrl,
-				applicationConfig.Ingestion.MarketDataRequestTimeout,
-				venuePacers.crypto),
-			vo.MarketTaiwanStock: marketdata.NewFugleSymbolLookupProxy(
-				applicationConfig.TaiwanStock.TickerUrl,
-				applicationConfig.TaiwanStock.ApiKey,
-				applicationConfig.TaiwanStock.RequestTimeout,
-				venuePacers.taiwanStock),
-		})
 }
