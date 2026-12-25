@@ -20,7 +20,7 @@ func TestSharedRulesRefuseInTheirOwnWordsUnderTheAskingFeaturesSentinel(t *testi
 			t.Helper()
 			marketDataKind, kindError := domains.NewMarketDataKindDomain(string(kind))
 			require.NoError(t, kindError)
-			_, refusal := marketDataKind.LeverageForStrategyBot(decimal.RequireFromString(leverage))
+			_, refusal := domains.NewStrategyBotMarketDataKindDomain(marketDataKind).Leverage(decimal.RequireFromString(leverage))
 
 			return refusal
 		}

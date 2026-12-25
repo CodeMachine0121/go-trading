@@ -41,7 +41,7 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 		return refusal
 	}
 	leverage := func(bot domains.MarketDataKindDomain, declared string) error {
-		_, refusal := bot.LeverageForStrategyBot(decimal.RequireFromString(declared))
+		_, refusal := domains.NewStrategyBotMarketDataKindDomain(bot).Leverage(decimal.RequireFromString(declared))
 
 		return refusal
 	}

@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/shopspring/decimal"
-
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
@@ -66,32 +64,6 @@ func (marketDataKindDomain MarketDataKindDomain) Retaining(
 	}
 
 	return marketDataKindDomain, nil
-}
-
-// LeverageForStrategyBot applies spot-replay rules to a spot bot and contract-replay rules (blank is 1x, below 1x refused) to a contract bot; the symbol ceiling is checked by ContractStrategyBotMarketDomain.
-// It runs at save time rather than in the per-round position plan so bots saved before this rule are not silently stopped.
-func (marketDataKindDomain MarketDataKindDomain) LeverageForStrategyBot(
-	declaredLeverage decimal.Decimal,
-) (decimal.Decimal, error) {
-	if !marketDataKindDomain.IsContract() {
-		if _, borrowingRefusal := NewSpotOnlyReplayDomain(
-			"", declaredLeverage, decimal.Zero); borrowingRefusal != nil {
-			return decimal.Zero, fmt.Errorf("%w: %w", ErrStrategyBotValidation, borrowingRefusal)
-		}
-
-		return decimal.Zero, nil
-	}
-
-	if declaredLeverage.IsZero() {
-		return oneWhole, nil
-	}
-
-	if declaredLeverage.LessThan(oneWhole) {
-		return decimal.Zero, fmt.Errorf(
-			"%w: %w", ErrStrategyBotValidation, ErrLeverageMultiplierBelowOne)
-	}
-
-	return declaredLeverage, nil
 }
 
 // IsContract reports whether this is the perpetual contract bar rather than the spot K candle.

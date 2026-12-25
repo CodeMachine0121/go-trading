@@ -132,7 +132,7 @@ func NewStrategyBotDomain(writeDto dto.StrategyBotWriteDto) (StrategyBotDomain, 
 			"%w: 必須指名這台機器人要用哪一份交易策略", ErrStrategyBotValidation)
 	}
 
-	leverage, leverageError := marketDataKind.LeverageForStrategyBot(writeDto.DeclaredLeverage)
+	leverage, leverageError := NewStrategyBotMarketDataKindDomain(marketDataKind).Leverage(writeDto.DeclaredLeverage)
 	if leverageError != nil {
 		return StrategyBotDomain{}, leverageError
 	}
