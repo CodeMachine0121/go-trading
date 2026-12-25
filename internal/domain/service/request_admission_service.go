@@ -10,7 +10,7 @@ import (
 // RequestAdmissionService decides whether a requester may be served right now; the state lives in memory
 // because the service always runs as a single replica.
 type RequestAdmissionService struct {
-	accessTokenProxy            domaininterface.IAccessTokenProxy
+	accessTokenReader           domaininterface.IAccessTokenReader
 	clockProxy                  domaininterface.IClockProxy
 	requestAllowances           *domains.RequestAllowanceLedgerDomain
 	credentialRequestAllowances *domains.RequestAllowanceLedgerDomain
@@ -20,7 +20,7 @@ type RequestAdmissionService struct {
 }
 
 func NewRequestAdmissionService(
-	accessTokenProxy domaininterface.IAccessTokenProxy,
+	accessTokenReader domaininterface.IAccessTokenReader,
 	clockProxy domaininterface.IClockProxy,
 	requestBudget vo.RequestBudgetVo,
 	credentialRequestBudget vo.RequestBudgetVo,
@@ -29,7 +29,7 @@ func NewRequestAdmissionService(
 	liveStreamCapacity vo.LiveStreamCapacityVo,
 ) *RequestAdmissionService {
 	return &RequestAdmissionService{
-		accessTokenProxy:            accessTokenProxy,
+		accessTokenReader:           accessTokenReader,
 		clockProxy:                  clockProxy,
 		requestAllowances:           domains.NewRequestAllowanceLedgerDomain(requestBudget),
 		credentialRequestAllowances: domains.NewRequestAllowanceLedgerDomain(credentialRequestBudget),
@@ -88,7 +88,7 @@ func (requestAdmissionService *RequestAdmissionService) requesterOf(requesterDto
 		return domains.NewRequesterDomain(0, requesterDto.ClientAddress)
 	}
 
-	userID, identifyError := requestAdmissionService.accessTokenProxy.UserIdentifiedBy(requesterDto.AccessToken)
+	userID, identifyError := requestAdmissionService.accessTokenReader.UserIdentifiedBy(requesterDto.AccessToken)
 	if identifyError != nil {
 		return domains.NewRequesterDomain(0, requesterDto.ClientAddress)
 	}

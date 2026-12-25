@@ -29,7 +29,7 @@ type requestGuards struct {
 func guardRequests(
 	engine *gin.Engine,
 	applicationConfig config.ApplicationConfig,
-	accessTokenProxy domaininterface.IAccessTokenProxy,
+	accessTokenReader domaininterface.IAccessTokenReader,
 ) requestGuards {
 	requestLimit := applicationConfig.RequestLimit
 
@@ -41,7 +41,7 @@ func guardRequests(
 
 	requestAdmissionApplication := application.NewRequestAdmissionApplication(
 		service.NewRequestAdmissionService(
-			accessTokenProxy,
+			accessTokenReader,
 			clock.NewSystemClockProxy(),
 			vo.RequestBudgetVo{
 				RequestsPerMinute: requestLimit.RequestsPerMinute,

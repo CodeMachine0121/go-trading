@@ -30,16 +30,16 @@ var (
 
 func newRequestAdmissionApplication(t *testing.T) *application.RequestAdmissionApplication {
 	mockController := gomock.NewController(t)
-	accessTokenProxy := mocks.NewMockIAccessTokenProxy(mockController)
-	accessTokenProxy.EXPECT().UserIdentifiedBy("xiaoming-token").Return(uint(1), nil).AnyTimes()
-	accessTokenProxy.EXPECT().UserIdentifiedBy("xiaohua-token").Return(uint(2), nil).AnyTimes()
-	accessTokenProxy.EXPECT().UserIdentifiedBy("expired-token").
+	accessTokenReader := mocks.NewMockIAccessTokenReader(mockController)
+	accessTokenReader.EXPECT().UserIdentifiedBy("xiaoming-token").Return(uint(1), nil).AnyTimes()
+	accessTokenReader.EXPECT().UserIdentifiedBy("xiaohua-token").Return(uint(2), nil).AnyTimes()
+	accessTokenReader.EXPECT().UserIdentifiedBy("expired-token").
 		Return(uint(0), domains.ErrAuthenticationRequired).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(admissionMoment).AnyTimes()
 
 	return application.NewRequestAdmissionApplication(service.NewRequestAdmissionService(
-		accessTokenProxy,
+		accessTokenReader,
 		clockProxy,
 		vo.RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
 		vo.RequestBudgetVo{RequestsPerMinute: 10, Burst: 10},

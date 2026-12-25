@@ -3,7 +3,6 @@ package middlewares
 import (
 	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -11,9 +10,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
-
-// Lower-cased because the scheme is compared case-insensitively.
-const bearerScheme = "bearer "
 
 // Unexported and read only through CurrentUserID so no handler can misspell the key.
 const currentUserKey = "currentUserID"
@@ -30,21 +26,21 @@ func NewAuthenticationMiddleware(userApplication *application.UserApplication) *
 // Handle lets through only identified, activated users; activation is decided by the domain, not here.
 func (authenticationMiddleware *AuthenticationMiddleware) Handle(ginContext *gin.Context) {
 	userDto, identifyError := authenticationMiddleware.userApplication.IdentifyActivatedUser(
-		ginContext.Request.Context(), accessTokenOf(ginContext))
+		ginContext.Request.Context(), bearerTokenOf(ginContext))
 	authenticationMiddleware.admitOrRefuse(ginContext, userDto, identifyError)
 }
 
 // HandleWebSignIn also refuses connector tokens, for the routes only the user in the browser may use.
 func (authenticationMiddleware *AuthenticationMiddleware) HandleWebSignIn(ginContext *gin.Context) {
 	userDto, identifyError := authenticationMiddleware.userApplication.IdentifyActivatedWebUser(
-		ginContext.Request.Context(), accessTokenOf(ginContext))
+		ginContext.Request.Context(), bearerTokenOf(ginContext))
 	authenticationMiddleware.admitOrRefuse(ginContext, userDto, identifyError)
 }
 
 // HandleAdministrator admits connector tokens too, since an administrator may work through a plugin.
 func (authenticationMiddleware *AuthenticationMiddleware) HandleAdministrator(ginContext *gin.Context) {
 	userDto, identifyError := authenticationMiddleware.userApplication.IdentifyActivatedAdministrator(
-		ginContext.Request.Context(), accessTokenOf(ginContext))
+		ginContext.Request.Context(), bearerTokenOf(ginContext))
 	if errors.Is(identifyError, domains.ErrAdministratorRequired) {
 		ginContext.AbortWithStatusJSON(http.StatusForbidden, gin.H{"message": identifyError.Error()})
 		return
@@ -84,12 +80,6 @@ func CurrentUserID(ginContext *gin.Context) uint {
 	return identifier
 }
 
-// accessTokenOf returns an empty string when the header is missing or not a bearer token, leaving rejection to the domain.
-func accessTokenOf(ginContext *gin.Context) string {
-	authorization := ginContext.GetHeader("Authorization")
-	if !strings.HasPrefix(strings.ToLower(authorization), bearerScheme) {
-		return ""
-	}
-
-	return strings.TrimSpace(authorization[len(bearerScheme):])
+func bearerTokenOf(ginContext *gin.Context) string {
+	return domains.NewBearerAuthorizationDomain(ginContext.GetHeader("Authorization")).AccessToken()
 }

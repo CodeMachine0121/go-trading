@@ -25,16 +25,16 @@ import (
 // newRequestAdmissionApplication uses the shipped defaults with a frozen clock, so nothing refills mid-test.
 func newRequestAdmissionApplication(t *testing.T) *application.RequestAdmissionApplication {
 	mockController := gomock.NewController(t)
-	accessTokenProxy := mocks.NewMockIAccessTokenProxy(mockController)
-	accessTokenProxy.EXPECT().UserIdentifiedBy("user-1-token").Return(uint(1), nil).AnyTimes()
-	accessTokenProxy.EXPECT().UserIdentifiedBy("user-2-token").Return(uint(2), nil).AnyTimes()
-	accessTokenProxy.EXPECT().UserIdentifiedBy(gomock.Any()).
+	accessTokenReader := mocks.NewMockIAccessTokenReader(mockController)
+	accessTokenReader.EXPECT().UserIdentifiedBy("user-1-token").Return(uint(1), nil).AnyTimes()
+	accessTokenReader.EXPECT().UserIdentifiedBy("user-2-token").Return(uint(2), nil).AnyTimes()
+	accessTokenReader.EXPECT().UserIdentifiedBy(gomock.Any()).
 		Return(uint(0), domains.ErrAuthenticationRequired).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC)).AnyTimes()
 
 	return application.NewRequestAdmissionApplication(service.NewRequestAdmissionService(
-		accessTokenProxy,
+		accessTokenReader,
 		clockProxy,
 		vo.RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
 		vo.RequestBudgetVo{RequestsPerMinute: 10, Burst: 10},

@@ -55,16 +55,13 @@ func (requestRateLimitMiddleware *RequestRateLimitMiddleware) HandleConnectorTok
 
 // HandleIntrospectionRequest spends the isolated introspection allowance, reading the inspected token from Authorization Bearer or a form-encoded "token" field.
 func (requestRateLimitMiddleware *RequestRateLimitMiddleware) HandleIntrospectionRequest(ginContext *gin.Context) {
-	accessToken := accessTokenOf(ginContext)
-	if accessToken == "" && ginContext.ContentType() == "application/x-www-form-urlencoded" {
-		accessToken = ginContext.PostForm("token")
+	requester := requesterOf(ginContext)
+	if requester.AccessToken == "" && ginContext.ContentType() == "application/x-www-form-urlencoded" {
+		requester.AccessToken = ginContext.PostForm("token")
 	}
 
 	requestRateLimitMiddleware.admitOrRefuse(ginContext,
-		requestRateLimitMiddleware.requestAdmissionApplication.AdmitIntrospectionRequest(dto.RequesterDto{
-			AccessToken:   accessToken,
-			ClientAddress: ginContext.ClientIP(),
-		}))
+		requestRateLimitMiddleware.requestAdmissionApplication.AdmitIntrospectionRequest(requester))
 }
 
 func (requestRateLimitMiddleware *RequestRateLimitMiddleware) admitOrRefuse(
@@ -82,5 +79,8 @@ func (requestRateLimitMiddleware *RequestRateLimitMiddleware) admitOrRefuse(
 
 // requesterOf reads the address through the engine's trusted-proxy settings, never the raw forwarding headers.
 func requesterOf(ginContext *gin.Context) dto.RequesterDto {
-	return dto.RequesterDto{AccessToken: accessTokenOf(ginContext), ClientAddress: ginContext.ClientIP()}
+	return dto.RequesterDto{
+		AccessToken:   domains.NewRequesterAuthorizationDomain(ginContext.GetHeader("Authorization")).AccessToken(),
+		ClientAddress: ginContext.ClientIP(),
+	}
 }
