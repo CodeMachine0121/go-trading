@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
@@ -17,11 +16,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/messaging"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
-)
-
-const (
-	accessTokenCacheTtl      = 30 * time.Second
-	accessTokenCacheCapacity = 10000
 )
 
 // proxies holds one proxy per outside resource, so every feature that uses a venue spends the same allowance.
@@ -79,7 +73,11 @@ func newIndicatorScriptProxies(
 }
 
 // newProxies refuses when the program cannot find its own binary, without which no script can run.
-func newProxies(applicationConfig config.ApplicationConfig, systemClock *clock.SystemClockProxy) (proxies, error) {
+func newProxies(
+	applicationConfig config.ApplicationConfig,
+	systemClock *clock.SystemClockProxy,
+	accessTokens *security.CachingAccessTokenProxy,
+) (proxies, error) {
 	// Each script runs in this binary re-launched as a memory-capped worker, so a runaway script
 	// kills only its compartment.
 	serverExecutable, executableError := os.Executable()
@@ -103,12 +101,7 @@ func newProxies(applicationConfig config.ApplicationConfig, systemClock *clock.S
 	contractIngestion, liveFollow := applicationConfig.ContractIngestion, applicationConfig.LiveFollow
 
 	return proxies{
-		accessToken: security.NewCachingAccessTokenProxy(
-			security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey),
-			systemClock,
-			accessTokenCacheTtl,
-			accessTokenCacheCapacity,
-		),
+		accessToken:      accessTokens,
 		passwordProof:    security.NewBcryptPasswordProofProxy(),
 		refreshToken:     security.NewRandomRefreshTokenProxy(),
 		opaqueIdentifier: security.NewRandomOpaqueIdentifierProxy(),

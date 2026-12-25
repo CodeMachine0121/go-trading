@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -10,6 +11,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
+)
+
+const (
+	accessTokenCacheTtl      = 30 * time.Second
+	accessTokenCacheCapacity = 10000
 )
 
 // registeredFeatures are the features the start, the background jobs and the shutdown go on using. They must be the
@@ -36,17 +43,25 @@ func registerRoutes(
 ) (registeredFeatures, error) {
 	stored := newRepositories(database)
 	systemClock := clock.NewSystemClockProxy()
-	outside, refusal := newProxies(applicationConfig, systemClock)
-	if refusal != nil {
-		return registeredFeatures{}, refusal
-	}
+	accessTokens := security.NewCachingAccessTokenProxy(
+		security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey),
+		systemClock,
+		accessTokenCacheTtl,
+		accessTokenCacheCapacity,
+	)
 
 	engine.Use(middlewares.NewCorsMiddleware(applicationConfig.CorsAllowedOrigins).Handle)
 	requestGuards, refusal := requestAdmissionDeps{
 		settings:     applicationConfig.RequestLimit,
 		clock:        systemClock,
-		accessTokens: outside.accessToken,
+		accessTokens: accessTokens,
 	}.register(engine)
+	if refusal != nil {
+		return registeredFeatures{}, refusal
+	}
+
+	// After the request guards, so that unreadable proxy ranges are the reason given when both refuse.
+	outside, refusal := newProxies(applicationConfig, systemClock, accessTokens)
 	if refusal != nil {
 		return registeredFeatures{}, refusal
 	}
