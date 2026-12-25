@@ -2,6 +2,7 @@ package entities_test
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -45,18 +46,25 @@ func TestEverythingStoredAsJsonNamesItsKeys(t *testing.T) {
 	assert.NotEmpty(t, visited, "no stored type was recognised, so no key was checked")
 }
 
-// declaredJsonColumnCount reads the sources, because reflection cannot list the entities of a package.
+// declaredJsonColumnCount reads the sources, because reflection cannot list the entities of a package. It reads all of
+// internal, so an entity is counted in whichever folder it lives.
 func declaredJsonColumnCount(t *testing.T) int {
 	t.Helper()
-	sourcePaths, globError := filepath.Glob(filepath.Join("..", "*.go"))
-	require.NoError(t, globError)
-
 	count := 0
-	for _, sourcePath := range sourcePaths {
-		source, readError := os.ReadFile(sourcePath)
-		require.NoError(t, readError)
-		count += strings.Count(string(source), jsonSerializerSetting)
-	}
+	walkError := filepath.WalkDir(filepath.Join("..", "..", "..", ".."),
+		func(path string, entry fs.DirEntry, entryError error) error {
+			if entryError != nil {
+				return entryError
+			}
+			if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+			source, readError := os.ReadFile(path)
+			count += strings.Count(string(source), jsonSerializerSetting)
+
+			return readError
+		})
+	require.NoError(t, walkError)
 
 	return count
 }
