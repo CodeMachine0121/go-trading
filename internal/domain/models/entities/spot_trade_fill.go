@@ -10,13 +10,13 @@ import (
 )
 
 type SpotTradeFill struct {
-	ID                uint            `gorm:"primaryKey"`
-	SpotTradeRecordID uint            `gorm:"not null;index"`
-	Kind              string          `gorm:"size:8;not null"`
-	FilledAt          time.Time       `gorm:"type:timestamptz;not null"`
-	Price             decimal.Decimal `gorm:"type:numeric(38,18);not null"`
-	Quantity          decimal.Decimal `gorm:"type:numeric(38,18);not null"`
-	Fee               decimal.Decimal `gorm:"type:numeric(38,18);not null"`
+	ID                uint            `gorm:"column:id;primaryKey"`
+	SpotTradeRecordID uint            `gorm:"column:spot_trade_record_id;not null;index"`
+	Kind              string          `gorm:"column:kind;size:8;not null"`
+	FilledAt          time.Time       `gorm:"column:filled_at;type:timestamptz;not null"`
+	Price             decimal.Decimal `gorm:"column:price;type:numeric(38,18);not null"`
+	Quantity          decimal.Decimal `gorm:"column:quantity;type:numeric(38,18);not null"`
+	Fee               decimal.Decimal `gorm:"column:fee;type:numeric(38,18);not null"`
 }
 
 func (spotTradeFill SpotTradeFill) TableName() string {
