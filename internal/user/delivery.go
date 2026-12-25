@@ -10,6 +10,60 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
+const userIdentityCacheCapacity = 10000
+
+// Deps is what the user feature needs of the rest of the program.
+type Deps struct {
+	Users          IUserRepository
+	Sessions       ISessionRepository
+	PasswordProofs IPasswordProofProxy
+	AccessTokens   IAccessTokenProxy
+	RefreshTokens  IRefreshTokenProxy
+	Now            func() time.Time
+
+	SessionLifetimes        SessionLifetimesVo
+	AccountActivationPolicy AccountActivationPolicyVo
+	SignInLockoutPolicy     SignInLockoutPolicyVo
+	UserCacheTtl            time.Duration
+
+	// CredentialRequest limits the routes that take a password or a refresh token.
+	CredentialRequest gin.HandlerFunc
+}
+
+// Register builds the feature once and registers its routes. The other features share what it returns: the service,
+// the memory of who has been identified, and the middleware that guards their routes.
+func Register(router gin.IRouter, deps Deps) (*UserService, *UserIdentityMemory, *AuthenticationMiddleware) {
+	userIdentityMemory := NewUserIdentityMemory(deps.Now, deps.UserCacheTtl, userIdentityCacheCapacity)
+	userService := NewUserService(
+		deps.Users,
+		deps.Sessions,
+		deps.PasswordProofs,
+		deps.AccessTokens,
+		deps.RefreshTokens,
+		deps.Now,
+		deps.SessionLifetimes,
+		deps.AccountActivationPolicy,
+		deps.SignInLockoutPolicy,
+		userIdentityMemory,
+	)
+	userApplication := NewUserApplication(userService)
+	authenticationMiddleware := NewAuthenticationMiddleware(userApplication)
+	userHandler := NewUserHandler(userApplication)
+
+	router.POST("/users", deps.CredentialRequest, userHandler.RegisterUser)
+	router.POST("/sessions", deps.CredentialRequest, userHandler.SignIn)
+	// POSTs rather than DELETE because the refresh token must travel in a body.
+	router.POST("/sessions/renewal", deps.CredentialRequest, userHandler.RenewSession)
+	router.POST("/sessions/revocation", userHandler.RevokeSession)
+	// Not behind the sign-in guard: it reads the token itself and would give the same rejection anyway.
+	router.GET("/users/me", userHandler.GetCurrentUser)
+	// Behind the sign-in guard so a bad token is not confused with a wrong current password.
+	router.POST("/users/me/password", deps.CredentialRequest, authenticationMiddleware.Handle,
+		userHandler.ChangePassword)
+
+	return userService, userIdentityMemory, authenticationMiddleware
+}
+
 type UserHandler struct {
 	userApplication *UserApplication
 }

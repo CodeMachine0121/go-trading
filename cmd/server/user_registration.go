@@ -6,8 +6,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-const userIdentityCacheCapacity = 10000
-
 // userDeps is what the user feature needs of the rest of the program.
 type userDeps struct {
 	foundation
@@ -31,50 +29,29 @@ type signInGuards struct {
 }
 
 func (deps userDeps) register(engine gin.IRouter) userFeature {
-	userIdentityMemory := user.NewUserIdentityMemory(
-		deps.clock.Now,
-		deps.settings.Authentication.UserCacheTtl,
-		userIdentityCacheCapacity,
-	)
-
 	sessionLifetimes := user.SessionLifetimesVo{
 		AccessToken:  deps.settings.Authentication.AccessTokenLifetime,
 		RefreshToken: deps.settings.Authentication.RefreshTokenLifetime,
 	}
-	userService := user.NewUserService(
-		deps.stored.user,
-		deps.stored.session,
-		deps.outside.passwordProof,
-		deps.outside.accessToken,
-		deps.outside.refreshToken,
-		deps.clock.Now,
-		sessionLifetimes,
-		user.AccountActivationPolicyVo{
+	userService, userIdentityMemory, authenticationMiddleware := user.Register(engine, user.Deps{
+		Users:            deps.stored.user,
+		Sessions:         deps.stored.session,
+		PasswordProofs:   deps.outside.passwordProof,
+		AccessTokens:     deps.outside.accessToken,
+		RefreshTokens:    deps.outside.refreshToken,
+		Now:              deps.clock.Now,
+		SessionLifetimes: sessionLifetimes,
+		AccountActivationPolicy: user.AccountActivationPolicyVo{
 			RequestMailbox: deps.settings.AccountActivation.RequestMailbox,
 			SubjectPrefix:  deps.settings.AccountActivation.SubjectPrefix,
 		},
-		user.SignInLockoutPolicyVo{
+		SignInLockoutPolicy: user.SignInLockoutPolicyVo{
 			FailureThreshold: deps.settings.SignInLockout.FailureThreshold,
 			LockoutDuration:  deps.settings.SignInLockout.LockoutDuration,
 		},
-		userIdentityMemory,
-	)
-	userApplication := user.NewUserApplication(userService)
-
-	authenticationMiddleware := user.NewAuthenticationMiddleware(userApplication)
-
-	userHandler := user.NewUserHandler(userApplication)
-
-	engine.POST("/users", deps.credentialRequest, userHandler.RegisterUser)
-	engine.POST("/sessions", deps.credentialRequest, userHandler.SignIn)
-	// POSTs rather than DELETE because the refresh token must travel in a body.
-	engine.POST("/sessions/renewal", deps.credentialRequest, userHandler.RenewSession)
-	engine.POST("/sessions/revocation", userHandler.RevokeSession)
-	// Not behind requiresSignIn: it reads the token itself and would give the same rejection anyway.
-	engine.GET("/users/me", userHandler.GetCurrentUser)
-	// Behind requiresSignIn so a bad token is not confused with a wrong current password.
-	engine.POST("/users/me/password", deps.credentialRequest, authenticationMiddleware.Handle,
-		userHandler.ChangePassword)
+		UserCacheTtl:      deps.settings.Authentication.UserCacheTtl,
+		CredentialRequest: deps.credentialRequest,
+	})
 
 	return userFeature{
 		service:          userService,
