@@ -99,13 +99,13 @@ func TestPendingMessageDomainAfterAnAttempt(t *testing.T) {
 			name:           "a rejected token is refused and halts the bot",
 			deliveryResult: vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureCredentialRejected},
 			expected: vo.PendingMessageAttemptOutcomeVo{Kind: vo.PendingMessageAttemptRefused,
-				HaltReason: vo.StrategyBotHaltCredentialRejected, AbandonReason: vo.PendingMessageAbandonedCredentialRejected},
+				AbandonReason: vo.PendingMessageAbandonedCredentialRejected},
 		},
 		{
 			name:           "an unknown chat is refused and halts the bot",
 			deliveryResult: vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureDestinationNotFound},
 			expected: vo.PendingMessageAttemptOutcomeVo{Kind: vo.PendingMessageAttemptRefused,
-				HaltReason: vo.StrategyBotHaltDestinationNotFound, AbandonReason: vo.PendingMessageAbandonedDestinationNotFound},
+				AbandonReason: vo.PendingMessageAbandonedDestinationNotFound},
 		},
 	}
 
@@ -131,8 +131,7 @@ func TestPendingMessageDomainAfterAnAttemptThatFailedOnThisSide(t *testing.T) {
 		{
 			name: "a removed delivery setting is refused and halts the bot", deliverError: domains.ErrTelegramDeliveryNotConfigured,
 			expected: vo.PendingMessageAttemptOutcomeVo{
-				Kind: vo.PendingMessageAttemptRefused, HaltReason: vo.StrategyBotHaltDeliveryNotConfigured,
-				AbandonReason: vo.PendingMessageAbandonedDeliveryNotConfigured},
+				Kind: vo.PendingMessageAttemptRefused, AbandonReason: vo.PendingMessageAbandonedDeliveryNotConfigured},
 		},
 		{
 			name: "any other failure on this side is retried, never halts", deliverError: errors.New("the request could not be built"),

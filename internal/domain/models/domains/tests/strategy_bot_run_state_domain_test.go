@@ -447,3 +447,27 @@ func TestStrategyBotWatchedSymbolRoundOutcomeRecordedResult(t *testing.T) {
 		})
 	}
 }
+
+func TestARefusedMessageHaltsTheBotForTheReasonItsOwnerCanFix(t *testing.T) {
+	haltedAt := time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)
+	testCases := []struct {
+		name               string
+		refusal            vo.PendingMessageAbandonReasonVo
+		expectedHaltReason vo.StrategyBotHaltReasonVo
+	}{
+		{"a rejected token", vo.PendingMessageAbandonedCredentialRejected, vo.StrategyBotHaltCredentialRejected},
+		{"an unknown chat", vo.PendingMessageAbandonedDestinationNotFound, vo.StrategyBotHaltDestinationNotFound},
+		{"a removed delivery setting", vo.PendingMessageAbandonedDeliveryNotConfigured, vo.StrategyBotHaltDeliveryNotConfigured},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			halted := domains.NewStrategyBotRunStateDomain(entities.StrategyBot{RunState: string(vo.StrategyBotRunning)}).
+				HaltForRefusedMessage(testCase.refusal, haltedAt)
+
+			assert.Equal(t, string(vo.StrategyBotStopped), halted.RunState)
+			assert.Equal(t, string(testCase.expectedHaltReason), halted.HaltReason)
+			assert.Equal(t, haltedAt, halted.NextRunAt)
+		})
+	}
+}

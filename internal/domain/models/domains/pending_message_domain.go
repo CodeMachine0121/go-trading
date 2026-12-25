@@ -149,8 +149,7 @@ func (pendingMessageDomain PendingMessageDomain) AfterAttempt(
 ) vo.PendingMessageAttemptOutcomeVo {
 	if errors.Is(deliverError, ErrTelegramDeliveryNotConfigured) {
 		return vo.PendingMessageAttemptOutcomeVo{
-			Kind: vo.PendingMessageAttemptRefused, HaltReason: vo.StrategyBotHaltDeliveryNotConfigured,
-			AbandonReason: vo.PendingMessageAbandonedDeliveryNotConfigured,
+			Kind: vo.PendingMessageAttemptRefused, AbandonReason: vo.PendingMessageAbandonedDeliveryNotConfigured,
 		}
 	}
 
@@ -167,13 +166,11 @@ func (pendingMessageDomain PendingMessageDomain) AfterAttempt(
 	switch failureReason {
 	case vo.DeliveryFailureCredentialRejected:
 		return vo.PendingMessageAttemptOutcomeVo{
-			Kind: vo.PendingMessageAttemptRefused, HaltReason: vo.StrategyBotHaltCredentialRejected,
-			AbandonReason: vo.PendingMessageAbandonedCredentialRejected,
+			Kind: vo.PendingMessageAttemptRefused, AbandonReason: vo.PendingMessageAbandonedCredentialRejected,
 		}
 	case vo.DeliveryFailureDestinationNotFound:
 		return vo.PendingMessageAttemptOutcomeVo{
-			Kind: vo.PendingMessageAttemptRefused, HaltReason: vo.StrategyBotHaltDestinationNotFound,
-			AbandonReason: vo.PendingMessageAbandonedDestinationNotFound,
+			Kind: vo.PendingMessageAttemptRefused, AbandonReason: vo.PendingMessageAbandonedDestinationNotFound,
 		}
 	}
 

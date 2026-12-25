@@ -182,7 +182,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 						}
 
 						return pendingMessageService.strategyBotRepository.UpdateRunState(
-							transactionContext, runState.Halt(outcome.HaltReason, settledAt))
+							transactionContext, runState.HaltForRefusedMessage(outcome.AbandonReason, settledAt))
 					})
 				if haltError != nil {
 					log.Printf("pending message %d was refused but its bot could not be halted: %v",
@@ -199,7 +199,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 					return
 				}
 
-				log.Printf("pending message %d given up and its bot halted: %s", dueMessage.ID(), outcome.HaltReason)
+				log.Printf("pending message %d given up and its bot halted: %s", dueMessage.ID(), outcome.AbandonReason)
 			default:
 				if rescheduleError := pendingMessageService.pendingMessageRepository.Reschedule(
 					executionContext, dueMessage.ID(), replicaName, outcome.AttemptCount,

@@ -11,6 +11,13 @@ import (
 // strategyBotRunningLimit caps each person's running bots, since every running bot is a fixed recurring script-and-network cost.
 const strategyBotRunningLimit = 10
 
+// strategyBotHaltReasonsByRefusal covers every way a message can be refused for good; an expired message is not refused and halts nothing.
+var strategyBotHaltReasonsByRefusal = map[vo.PendingMessageAbandonReasonVo]vo.StrategyBotHaltReasonVo{
+	vo.PendingMessageAbandonedCredentialRejected:    vo.StrategyBotHaltCredentialRejected,
+	vo.PendingMessageAbandonedDestinationNotFound:   vo.StrategyBotHaltDestinationNotFound,
+	vo.PendingMessageAbandonedDeliveryNotConfigured: vo.StrategyBotHaltDeliveryNotConfigured,
+}
+
 // StrategyBotRunStateDomain handles run-state transitions of an existing bot; each method returns the whole record so a transition can't be half-applied.
 type StrategyBotRunStateDomain struct {
 	bot entities.StrategyBot
@@ -88,6 +95,13 @@ func (strategyBotRunStateDomain StrategyBotRunStateDomain) Halt(
 	haltedBot.NextRunAt = now.UTC()
 
 	return haltedBot
+}
+
+// HaltForRefusedMessage halts a bot whose message was refused for a reason only its owner can fix.
+func (strategyBotRunStateDomain StrategyBotRunStateDomain) HaltForRefusedMessage(
+	refusal vo.PendingMessageAbandonReasonVo, now time.Time,
+) entities.StrategyBot {
+	return strategyBotRunStateDomain.Halt(strategyBotHaltReasonsByRefusal[refusal], now)
 }
 
 // Rescheduled schedules from now so missed rounds are never made up.
