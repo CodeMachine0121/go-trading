@@ -203,7 +203,7 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) FailInte
 	executionContext context.Context, liveReplicaNames []string,
 ) (int, error) {
 	return contractKCandleIngestionService.kCandleContractHistorySyncRunRepository.FailRunningOutside(
-		executionContext, liveReplicaNames, kCandleHistorySyncInterrupted,
+		executionContext, liveReplicaNames, contractKCandleHistorySyncInterrupted,
 		contractKCandleIngestionService.clockProxy.Now())
 }
 

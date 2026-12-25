@@ -4,11 +4,22 @@ import (
 	"context"
 	"log"
 	"runtime/debug"
+	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+)
+
+// contractKCandleHistorySyncInterrupted is the failure reason for a run cut off by a restart.
+const contractKCandleHistorySyncInterrupted = "interrupted by restart"
+
+// A progress write gets one attempt since the next chunk rewrites it; the closing write is the run's last word, so it is retried.
+const (
+	contractProgressWriteAttempts = 1
+	contractEndingWriteAttempts   = 3
+	betweenContractWriteAttempts  = 2 * time.Second
 )
 
 // contractKCandleHistorySyncRunner drives one contract history sync off the request so the fetch outlives it; all rules belong to the ingestion service.
@@ -82,7 +93,7 @@ func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) record
 	contractKCandleHistorySyncRunner.symbolReport = symbolReport
 
 	contractKCandleHistorySyncRunner.save(
-		context.Background(), contractKCandleHistorySyncRunner.currentRun(), progressWriteAttempts)
+		context.Background(), contractKCandleHistorySyncRunner.currentRun(), contractProgressWriteAttempts)
 }
 
 func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) recordPositionStatisticProgress(
@@ -91,7 +102,7 @@ func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) record
 	contractKCandleHistorySyncRunner.positionStatisticProgress = progress
 
 	contractKCandleHistorySyncRunner.save(
-		context.Background(), contractKCandleHistorySyncRunner.currentRun(), progressWriteAttempts)
+		context.Background(), contractKCandleHistorySyncRunner.currentRun(), contractProgressWriteAttempts)
 }
 
 // currentRun merges both walks' progress so neither write rolls back the other.
@@ -126,7 +137,7 @@ func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) record
 		syncRun.Status = string(vo.KCandleHistorySyncFailed)
 	}
 
-	contractKCandleHistorySyncRunner.save(executionContext, syncRun, endingWriteAttempts)
+	contractKCandleHistorySyncRunner.save(executionContext, syncRun, contractEndingWriteAttempts)
 }
 
 // save retries the write the given number of times and fails loudly.
@@ -145,7 +156,7 @@ func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) save(
 
 		if attempt+1 < attempts {
 			contractKCandleHistorySyncRunner.contractKCandleIngestionService.clockProxy.Sleep(
-				betweenWriteAttempts)
+				betweenContractWriteAttempts)
 		}
 	}
 }
