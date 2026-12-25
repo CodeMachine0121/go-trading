@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // riskAdjustedReturnMonday is a Monday at UTC midnight, so day offsets name weekdays.
@@ -264,7 +265,7 @@ func riskAdjustedSpotReplay(t *testing.T, validationStartHour int) dto.BacktestR
 	require.NoError(t, err)
 	candles, signals := shortTermCandles(riskAdjustedSpotBars())
 
-	return backtestDomain.ReplayOver(candles, signals, nil, domains.MarketDomain{})
+	return backtestDomain.ReplayOver(candles, signals, nil, market.MarketDomain{})
 }
 
 func TestSpotReplayPartsMeasureTheirOwnRiskAdjustedReturns(t *testing.T) {

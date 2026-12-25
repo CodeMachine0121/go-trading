@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // historySyncCeilingDays is the router's ceiling, which the refusal must carry.
@@ -47,8 +48,8 @@ func newHistorySyncRouterUnderTest(t *testing.T) historySyncRouterUnderTest {
 	historySyncController := controller.NewKCandleHistorySyncController(
 		application.NewKCandleIngestionApplication(service.NewKCandleIngestionService(
 			kCandleRepository, historySyncRunRepository, tradingSymbolRepository, marketDataProxy, clockProxy,
-			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-				vo.MarketCrypto: {},
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+				market.MarketCrypto: {},
 			}), 5, time.Hour, 2, "replica-under-test")),
 		historySyncCeilingDays)
 
@@ -125,7 +126,7 @@ func awaitRunEnding(t *testing.T, ended chan struct{}) {
 func (underTest historySyncRouterUnderTest) registersCrypto(symbol string) {
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), symbol).
 		Return(entities.TradingSymbol{
-			Symbol: symbol, Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).AnyTimes()
 	underTest.kCandleRepository.EXPECT().
 		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -135,11 +136,11 @@ func (underTest historySyncRouterUnderTest) registersCrypto(symbol string) {
 }
 
 // answersNothingForEveryChunk is a reachable source with no data, asked once per chunk.
-func (underTest historySyncRouterUnderTest) answersNothingForEveryChunk() *vo.KCandleFetchWindowVo {
-	firstAskedWindow := &vo.KCandleFetchWindowVo{}
+func (underTest historySyncRouterUnderTest) answersNothingForEveryChunk() *market.KCandleFetchWindowVo {
+	firstAskedWindow := &market.KCandleFetchWindowVo{}
 	asked := false
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ any, window vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		DoAndReturn(func(_ any, window market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			if !asked {
 				*firstAskedWindow = window
 				asked = true
@@ -330,7 +331,7 @@ func TestSyncingHistoryMapsEachRefusalOntoWhatTheCallerMustDoAboutIt(t *testing.
 				underTest.tradingSymbolRepository.EXPECT().
 					FindBySymbol(gomock.Any(), "BTCUSDT").
 					Return(entities.TradingSymbol{
-						Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+						Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 					}, true, nil)
 				underTest.historySyncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(1, nil)
 				underTest.historySyncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
@@ -350,7 +351,7 @@ func TestSyncingHistoryMapsEachRefusalOntoWhatTheCallerMustDoAboutIt(t *testing.
 				underTest.tradingSymbolRepository.EXPECT().
 					FindBySymbol(gomock.Any(), "SOLUSDT").
 					Return(entities.TradingSymbol{
-						Symbol: "SOLUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+						Symbol: "SOLUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 					}, true, nil)
 				underTest.historySyncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(2, nil)
 				underTest.historySyncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)

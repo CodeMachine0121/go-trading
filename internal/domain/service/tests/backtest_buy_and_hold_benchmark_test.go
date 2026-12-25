@@ -12,13 +12,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func TestEveryReplayCarriesTheBuyAndHoldBenchmark(t *testing.T) {
 	registeredAsTaiwanStock := func(tradingSymbolRepository *mocks.MockITradingSymbolRepository) {
 		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(entities.TradingSymbol{Symbol: "2330", Market: string(vo.MarketTaiwanStock)}, true, nil)
+			Return(entities.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
 	}
 
 	testCases := []struct {

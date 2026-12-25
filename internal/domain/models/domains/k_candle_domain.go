@@ -8,10 +8,11 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleIntervalMinutes is the interval in whole minutes, the unit every market source uses.
-const KCandleIntervalMinutes = int(KCandleInterval / time.Minute)
+const KCandleIntervalMinutes = int(market.KCandleInterval / time.Minute)
 
 // Fails to compile if KCandleInterval is shorter than a minute, which would make sources ask for "0m" candles and silently get nothing.
 const _ = uint(KCandleIntervalMinutes - 1)
@@ -32,13 +33,13 @@ type KCandleDomain struct {
 
 // NewKCandleDomain validates every K candle rule, judging "in the future" against currentTime.
 func NewKCandleDomain(writeDto dto.KCandleWriteDto, currentTime time.Time) (KCandleDomain, error) {
-	tradingSymbol, symbolError := NewTradingSymbolDomain(writeDto.Symbol)
+	tradingSymbol, symbolError := market.NewTradingSymbolDomain(writeDto.Symbol)
 	if symbolError != nil {
 		return KCandleDomain{}, fmt.Errorf("%w: %w", ErrKCandleValidation, symbolError)
 	}
 
 	openTime := writeDto.OpenTime.UTC()
-	if !openTime.Truncate(KCandleInterval).Equal(openTime) {
+	if !openTime.Truncate(market.KCandleInterval).Equal(openTime) {
 		return KCandleDomain{}, fmt.Errorf(
 			"%w: 起始時間必須落在%d分鐘刻度上", ErrKCandleValidation, KCandleIntervalMinutes)
 	}

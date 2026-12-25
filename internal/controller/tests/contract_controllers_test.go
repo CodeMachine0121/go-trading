@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const contractLookbackCeilingDays = 3650
@@ -82,14 +83,14 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 		statisticRepository, symbolRepository, statisticProxy, archiveProxy, clockProxy, queryMaxResults)
 	ingestionService := service.NewContractKCandleIngestionService(
 		candleRepository, syncRunRepository, symbolRepository, marketDataProxy, clockProxy,
-		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
+		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
 	ingestionApplication := application.NewKCandleContractIngestionApplication(ingestionService)
 
 	candleController := controller.NewKCandleContractController(
 		application.NewKCandleContractApplication(
 			service.NewKCandleContractService(candleRepository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), symbolRepository, clockProxy,
-				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), queryMaxResults, nil)))
+				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), queryMaxResults, nil)))
 	symbolController := controller.NewContractTradingSymbolController(
 		application.NewContractTradingSymbolApplication(
 			service.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, clockProxy),

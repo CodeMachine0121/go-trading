@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ContractPositionStatisticService records every watched contract's five-minute position statistics, since the venue keeps only thirty days; every trigger fetches from an hour before the last held statistic.
@@ -73,7 +74,7 @@ func (contractPositionStatisticService *ContractPositionStatisticService) RunRou
 func (contractPositionStatisticService *ContractPositionStatisticService) RunRoundFor(
 	executionContext context.Context, symbol string,
 ) (dto.ContractSeriesSymbolReportDto, error) {
-	contractSymbol, symbolError := domains.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
 		return dto.ContractSeriesSymbolReportDto{}, fmt.Errorf(
 			"%w: %w", domains.ErrTradingSymbolNamed, symbolError)

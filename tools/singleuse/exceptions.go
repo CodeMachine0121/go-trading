@@ -49,8 +49,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/domain/models/domains.ContractAutoOrderDomain.wantsProtection", reason: baseline},
 	{function: "internal/domain/models/domains.ContractAutoOrderIntentDomain.openQuantity", reason: baseline},
 	{function: "internal/domain/models/domains.KCandleContractSeriesDomain.mergeBucket", reason: baseline},
-	{function: "internal/domain/models/domains.MarketDomain.emptyWindow", reason: baseline},
-	{function: "internal/domain/models/domains.MarketDomain.overlappingCandleOpenTimes", reason: baseline},
 	{function: "internal/domain/models/domains.SignInLockoutDomain.lockServed", reason: baseline},
 	{function: "internal/domain/models/domains.StrategyBotMessageDomain.positionPlanLines", reason: baseline},
 	{function: "internal/domain/models/domains.StrategyBotMessageDomain.returnToHoldText", reason: baseline},
@@ -156,4 +154,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/job.LiveFollowRosterJob.run", reason: baseline},
 	{function: "internal/job.StrategyBotScanJob.run", reason: baseline},
 	{function: "internal/job.repeatingRound.run", reason: baseline},
+	{function: "internal/market.MarketDomain.emptyWindow", reason: baseline},
+	{function: "internal/market.MarketDomain.overlappingCandleOpenTimes", reason: baseline},
 }

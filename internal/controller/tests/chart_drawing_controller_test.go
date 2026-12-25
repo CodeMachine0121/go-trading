@@ -17,11 +17,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var chartDrawingRouteHour = time.Date(2026, 10, 19, 8, 0, 0, 0, time.UTC)
@@ -39,8 +39,8 @@ func newChartDrawingRouterUnderTest(t *testing.T) chartDrawingRouterUnderTest {
 	clockProxy.EXPECT().Now().Return(time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC)).AnyTimes()
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
-	marketCatalog := domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}})
+		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	fixture := chartDrawingRouterUnderTest{
 		chartDrawingBoardRepository: mocks.NewMockIChartDrawingBoardRepository(mockController),
 		kCandleRepository:           mocks.NewMockIKCandleRepository(mockController),

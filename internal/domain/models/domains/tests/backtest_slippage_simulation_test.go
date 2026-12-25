@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // slippedSpotRequest stakes everything from 10100 at one percent of slippage, so a first close of 100 buys 100 units at 101.
@@ -253,8 +254,8 @@ func TestSpotReplayOfATradingStrategyCarriesItsSlippage(t *testing.T) {
 
 	tradingStrategyRequest := tradingStrategyBacktestRequest()
 	tradingStrategyRequest.EndTime = backtestStart.Add(24 * time.Hour)
-	tradingStrategyRequest.TradingStrategyMarketDataKind = string(vo.MarketDataKindKCandle)
-	tradingStrategyRequest.SignalSources[0].MarketDataKind = string(vo.MarketDataKindKCandle)
+	tradingStrategyRequest.TradingStrategyMarketDataKind = string(market.MarketDataKindKCandle)
+	tradingStrategyRequest.SignalSources[0].MarketDataKind = string(market.MarketDataKindKCandle)
 	tradingStrategyRequest.InitialCapital = decimal.NewFromInt(10100)
 	tradingStrategyRequest.SlippagePercentage = decimal.NewFromInt(1)
 
@@ -263,7 +264,7 @@ func TestSpotReplayOfATradingStrategyCarriesItsSlippage(t *testing.T) {
 	require.NoError(t, buildError)
 
 	tradingStrategyResult := tradingStrategyBacktest.ReadyToReplay(
-		candles, [][]domains.SignalDomain{signals}, domains.MarketDomain{}).ToDto()
+		candles, [][]domains.SignalDomain{signals}, market.MarketDomain{}).ToDto()
 	scriptResult := replaySpotBars(t, slippedSpotRequest("1"), bars)
 
 	require.Len(t, tradingStrategyResult.ClosedTrades, 1)
@@ -277,8 +278,8 @@ func TestSpotReplayOfATradingStrategyCarriesItsSlippage(t *testing.T) {
 
 func TestSpotReplayOfATradingStrategyRefusesItsSlippageOnTheSameField(t *testing.T) {
 	tradingStrategyRequest := tradingStrategyBacktestRequest()
-	tradingStrategyRequest.TradingStrategyMarketDataKind = string(vo.MarketDataKindKCandle)
-	tradingStrategyRequest.SignalSources[0].MarketDataKind = string(vo.MarketDataKindKCandle)
+	tradingStrategyRequest.TradingStrategyMarketDataKind = string(market.MarketDataKindKCandle)
+	tradingStrategyRequest.SignalSources[0].MarketDataKind = string(market.MarketDataKindKCandle)
 	tradingStrategyRequest.SlippagePercentage = decimal.NewFromInt(-1)
 
 	_, buildError := domains.NewTradingStrategyBacktestDomain(

@@ -10,7 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ContractIndicatorCalculationService is the application layer's only entry point for running indicator scripts over contract bars; request rules are the spot calculation's, with a round-the-clock calendar.
@@ -21,7 +21,7 @@ type ContractIndicatorCalculationService struct {
 	contractIndicatorScriptProxy            domaininterface.IContractIndicatorScriptProxy
 	contractOrderFlowService                *ContractOrderFlowService
 	clockProxy                              domaininterface.IClockProxy
-	roundTheClockMarket                     domains.MarketDomain
+	roundTheClockMarket                     market.MarketDomain
 	maxCandleCount                          int
 }
 
@@ -33,7 +33,7 @@ func NewContractIndicatorCalculationService(
 	contractIndicatorScriptProxy domaininterface.IContractIndicatorScriptProxy,
 	contractOrderFlowService *ContractOrderFlowService,
 	clockProxy domaininterface.IClockProxy,
-	marketCatalogDomain domains.MarketCatalogDomain,
+	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,
 	summaryFlight *KCandleSummaryFlight[entities.KCandleContractSummaryDay],
 ) *ContractIndicatorCalculationService {
@@ -45,7 +45,7 @@ func NewContractIndicatorCalculationService(
 		contractIndicatorScriptProxy:            contractIndicatorScriptProxy,
 		contractOrderFlowService:                contractOrderFlowService,
 		clockProxy:                              clockProxy,
-		roundTheClockMarket:                     marketCatalogDomain.MarketOf(string(vo.MarketCrypto)),
+		roundTheClockMarket:                     marketCatalogDomain.MarketOf(string(market.MarketCrypto)),
 		maxCandleCount:                          maxCandleCount,
 	}
 }

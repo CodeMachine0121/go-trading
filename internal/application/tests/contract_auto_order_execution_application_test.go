@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const (
@@ -125,7 +126,7 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 
 	bot := entities.StrategyBot{
 		ID: autoOrderBotID, OwnerID: autoOrderOwnerID, Name: autoOrderBotName, WatchedSymbols: []entities.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}},
-		MarketDataKind: string(vo.MarketDataKindContractKCandle), RunState: string(vo.StrategyBotRunning),
+		MarketDataKind: string(market.MarketDataKindContractKCandle), RunState: string(vo.StrategyBotRunning),
 		AutoOrderEnabled: true,
 	}
 	positions := []vo.AutoOrderPositionVo{}
@@ -831,7 +832,7 @@ func TestAKeyWithoutContractTradingSwitchesOffOnlyContractBots(t *testing.T) {
 	underTest.execute(t)
 
 	require.Len(t, *underTest.switchedOff, 1)
-	assert.Equal(t, []string{string(vo.MarketDataKindContractKCandle)}, (*underTest.switchedOff)[0])
+	assert.Equal(t, []string{string(market.MarketDataKindContractKCandle)}, (*underTest.switchedOff)[0])
 }
 
 func TestARejectionAGoodKeyContradictsSwitchesNothingOff(t *testing.T) {

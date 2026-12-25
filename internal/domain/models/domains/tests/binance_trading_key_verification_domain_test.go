@@ -9,6 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func TestBinanceTradingKeyVerificationDomainRefusesWithTheNamedReason(t *testing.T) {
@@ -83,8 +84,8 @@ func TestBinanceTradingKeyVerificationDomainRecordsTheGrantedMarkets(t *testing.
 			tradableMarkets, err := domains.NewBinanceTradingKeyVerificationDomain(testCase.verification).TradableMarkets()
 
 			require.NoError(t, err)
-			assert.Equal(t, testCase.expectedSpot, tradableMarkets.Covers(vo.TradableMarketSpot))
-			assert.Equal(t, testCase.expectedContract, tradableMarkets.Covers(vo.TradableMarketContract))
+			assert.Equal(t, testCase.expectedSpot, tradableMarkets.Covers(market.TradableMarketSpot))
+			assert.Equal(t, testCase.expectedContract, tradableMarkets.Covers(market.TradableMarketContract))
 		})
 	}
 }

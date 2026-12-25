@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // minimumBacktestKCandleCount is two because a single candle gives a decision no later price to be judged at.
@@ -21,7 +22,7 @@ const backtestSpareBucketCount = 1
 // BacktestDomain validates what may be replayed; running the replay belongs to BacktestSimulationDomain.
 type BacktestDomain struct {
 	symbol         string
-	interval       AggregationIntervalDomain
+	interval       market.AggregationIntervalDomain
 	parameters     StrategyScriptParametersDomain
 	initialCapital decimal.Decimal
 	positionTerms  BacktestPositionTermsDomain
@@ -37,7 +38,7 @@ type BacktestDomain struct {
 	// warmupBarCount is read before the stretch so indicators are settled on its first bar; those bars are never traded.
 	warmupBarCount int
 	// readAlignment, when set, moves the read start back to its bucket start so a coarser source's first bar is whole.
-	readAlignment AggregationIntervalDomain
+	readAlignment market.AggregationIntervalDomain
 }
 
 // effectiveEndTime treats a zero or future end as now, since the market cannot be read past the present.
@@ -53,7 +54,7 @@ func effectiveEndTime(declaredEndTime time.Time, now time.Time) time.Time {
 func NewBacktestDomain(
 	requestDto dto.BacktestRequestDto, maxCandleCount int, now time.Time,
 ) (BacktestDomain, error) {
-	tradingSymbol, symbolError := NewTradingSymbolDomain(requestDto.Symbol)
+	tradingSymbol, symbolError := market.NewTradingSymbolDomain(requestDto.Symbol)
 	if symbolError != nil {
 		return BacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, symbolError)
 	}
@@ -71,7 +72,7 @@ func NewBacktestDomain(
 			refusedField, spotOnlyRefusal.Error())
 	}
 
-	interval, intervalError := NewAggregationIntervalDomain(requestDto.AggregationInterval)
+	interval, intervalError := market.NewAggregationIntervalDomain(requestDto.AggregationInterval)
 	if intervalError != nil {
 		return BacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, intervalError)
 	}
@@ -231,13 +232,13 @@ func (backtestDomain BacktestDomain) readStart() time.Time {
 }
 
 // isFinishedBy ignores the front edge because the read starts on a coarsest bucket edge.
-func (backtestDomain BacktestDomain) isFinishedBy(interval AggregationIntervalDomain, bucketOpenTime time.Time) bool {
+func (backtestDomain BacktestDomain) isFinishedBy(interval market.AggregationIntervalDomain, bucketOpenTime time.Time) bool {
 	return !bucketOpenTime.Add(interval.Duration()).After(backtestDomain.readCutoff)
 }
 
 // FinishedCandlesAt aggregates the read candles into another interval, keeping only finished buckets.
 func (backtestDomain BacktestDomain) FinishedCandlesAt(
-	interval AggregationIntervalDomain, kCandles []entities.KCandle,
+	interval market.AggregationIntervalDomain, kCandles []entities.KCandle,
 ) []vo.KCandleVo {
 	buckets := NewKCandleSeriesDomain(backtestDomain.symbol, interval, kCandles).Buckets()
 
@@ -266,7 +267,7 @@ func (backtestDomain BacktestDomain) Symbol() string {
 	return backtestDomain.symbol
 }
 
-func (backtestDomain BacktestDomain) Interval() AggregationIntervalDomain {
+func (backtestDomain BacktestDomain) Interval() market.AggregationIntervalDomain {
 	return backtestDomain.interval
 }
 
@@ -274,7 +275,7 @@ func (backtestDomain BacktestDomain) Interval() AggregationIntervalDomain {
 // RequireSpotParameters refuses an order flow declaration on a spot replay, whose bars carry no footprint; contract replays never ask.
 func (backtestDomain BacktestDomain) RequireSpotParameters() error {
 	if kindError := backtestDomain.parameters.RequireMarketDataKind(
-		NewSpotMarketDataKindDomain()); kindError != nil {
+		market.NewSpotMarketDataKindDomain()); kindError != nil {
 		return fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
 	}
 
@@ -378,7 +379,7 @@ func (backtestDomain BacktestDomain) openTimesOf(kCandles []vo.KCandleVo) []time
 
 // ReadyToReplay brings the request together with what was read for it; see ReplayOver for what each part means.
 func (backtestDomain BacktestDomain) ReadyToReplay(
-	inputKCandles []vo.KCandleVo, signals []SignalDomain, conflictedFlags []bool, market MarketDomain,
+	inputKCandles []vo.KCandleVo, signals []SignalDomain, conflictedFlags []bool, market market.MarketDomain,
 ) BacktestReplayDomain {
 	return BacktestReplayDomain{
 		backtest:        backtestDomain,
@@ -390,7 +391,7 @@ func (backtestDomain BacktestDomain) ReadyToReplay(
 }
 
 func (backtestDomain BacktestDomain) depositCalendarOver(
-	openTimes []time.Time, market MarketDomain,
+	openTimes []time.Time, market market.MarketDomain,
 ) DepositPeriodCalendarDomain {
 	return NewDepositPeriodCalendarDomain(
 		backtestDomain.dcaPlan, market, openTimes, backtestDomain.startTime, backtestDomain.endTime)
@@ -400,7 +401,7 @@ func (backtestDomain BacktestDomain) depositCalendarOver(
 // conflictedFlags marks candles where both of a trading strategy's trees held; strategy script replays pass nil.
 // market supplies the trading days per year, so each part annualises its own risk-adjusted returns the same way.
 func (backtestDomain BacktestDomain) ReplayOver(
-	inputKCandles []vo.KCandleVo, signals []SignalDomain, conflictedFlags []bool, market MarketDomain,
+	inputKCandles []vo.KCandleVo, signals []SignalDomain, conflictedFlags []bool, market market.MarketDomain,
 ) dto.BacktestResultDto {
 	if conflictedFlags == nil {
 		conflictedFlags = make([]bool, len(inputKCandles))

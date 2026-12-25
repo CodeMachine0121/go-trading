@@ -1,4 +1,4 @@
-package vo
+package market
 
 // AggregationIntervalVo is how long one aggregated K candle covers; parsing and alignment live in AggregationIntervalDomain.
 type AggregationIntervalVo string

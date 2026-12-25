@@ -14,11 +14,11 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type recordedLines struct {
@@ -78,7 +78,7 @@ func brokenKCandle(openTime time.Time) vo.MarketKCandleVo {
 func startJobWith(
 	t *testing.T,
 	roundCandleCount int,
-	fetch func(_ context.Context, window vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error),
+	fetch func(_ context.Context, window market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error),
 ) {
 	t.Helper()
 
@@ -89,7 +89,7 @@ func startJobEvery(
 	t *testing.T,
 	interval time.Duration,
 	roundCandleCount int,
-	fetch func(_ context.Context, window vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error),
+	fetch func(_ context.Context, window market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error),
 ) {
 	t.Helper()
 
@@ -105,14 +105,14 @@ func startJobEvery(
 
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]entities.TradingSymbol{
-		{Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true},
+		{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 	}, nil).AnyTimes()
 
 	ingestionJob := job.NewKCandleIngestionJob(
 		application.NewKCandleIngestionApplication(
 			service.NewKCandleIngestionService(
 				kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, clockProxy,
-				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
+				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, 2, "replica-under-test")),
 		onDuty(t), interval)
 	t.Cleanup(ingestionJob.Stop)
@@ -123,7 +123,7 @@ func TestTheJobRecordsWhichSymbolTheSourceWouldNotAnswerFor(t *testing.T) {
 	recorded := captureRecords(t)
 
 	startJobWith(t, roundCandleCount,
-		func(_ context.Context, window vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		func(_ context.Context, window market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			return nil, errors.New("market source unreachable")
 		})
 
@@ -136,7 +136,7 @@ func TestTheJobRecordsWhichCandleBrokeWhichRule(t *testing.T) {
 	recorded := captureRecords(t)
 
 	startJobWith(t, roundCandleCount,
-		func(_ context.Context, window vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		func(_ context.Context, window market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			return []vo.MarketKCandleVo{brokenKCandle(scheduledWindowStart)}, nil
 		})
 
@@ -149,7 +149,7 @@ func TestTheJobRecordsWhichCandleBrokeWhichRule(t *testing.T) {
 func TestTheJobRecordsARunThatCouldNotHappenAtAll(t *testing.T) {
 	recorded := captureRecords(t)
 
-	startJobWith(t, 0, func(_ context.Context, window vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+	startJobWith(t, 0, func(_ context.Context, window market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 		return []vo.MarketKCandleVo{}, nil
 	})
 
@@ -160,7 +160,7 @@ func TestRoundsKeepComingAfterAWholeRoundFails(t *testing.T) {
 	recorded := captureRecords(t)
 
 	startJobEvery(t, 20*time.Millisecond, roundCandleCount,
-		func(_ context.Context, window vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		func(_ context.Context, window market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			return nil, errors.New("market source unreachable")
 		})
 
@@ -183,7 +183,7 @@ func TestARoundWithNothingWrongRecordsNothing(t *testing.T) {
 	fetched := make(chan struct{}, 64)
 
 	startJobEvery(t, 20*time.Millisecond, roundCandleCount,
-		func(_ context.Context, window vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		func(_ context.Context, window market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			fetched <- struct{}{}
 			return []vo.MarketKCandleVo{soundKCandle(scheduledWindowStart)}, nil
 		})
@@ -207,7 +207,7 @@ func waitForFetch(t *testing.T, fetched chan struct{}) {
 func TestABackfillThatCouldNotRunIsTriedAgainNextRound(t *testing.T) {
 	recorded := captureRecords(t)
 
-	startJobEvery(t, 20*time.Millisecond, 0, func(_ context.Context, window vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+	startJobEvery(t, 20*time.Millisecond, 0, func(_ context.Context, window market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 		return []vo.MarketKCandleVo{}, nil
 	})
 

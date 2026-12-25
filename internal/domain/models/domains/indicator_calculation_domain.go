@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // spareBucketCount is the extra bucket every read reaches over, so the earliest bucket a candle-count limit may cut in half is never among those handed over.
@@ -19,7 +20,7 @@ type IndicatorCalculationDomain struct {
 	candleCount int
 	parameters  StrategyScriptParametersDomain
 	resultType  IndicatorResultTypeDomain
-	interval    AggregationIntervalDomain
+	interval    market.AggregationIntervalDomain
 	// endTime is already settled: never zero and never in the future.
 	endTime time.Time
 }
@@ -27,11 +28,11 @@ type IndicatorCalculationDomain struct {
 // NewIndicatorCalculationDomain validates the request and sizes the candle count; market and now are passed in so the result depends only on arguments.
 func NewIndicatorCalculationDomain(
 	requestDto dto.IndicatorCalculationRequestDto,
-	marketDomain MarketDomain,
+	marketDomain market.MarketDomain,
 	maxCandleCount int,
 	now time.Time,
 ) (IndicatorCalculationDomain, error) {
-	tradingSymbol, symbolError := NewTradingSymbolDomain(requestDto.Symbol)
+	tradingSymbol, symbolError := market.NewTradingSymbolDomain(requestDto.Symbol)
 	if symbolError != nil {
 		return IndicatorCalculationDomain{},
 			fmt.Errorf("%w: %w", ErrIndicatorCalculationValidation, symbolError)
@@ -49,13 +50,13 @@ func NewIndicatorCalculationDomain(
 			"%w: %w", ErrIndicatorCalculationValidation, applyError)
 	}
 
-	interval, intervalError := NewAggregationIntervalDomain(requestDto.AggregationInterval)
+	interval, intervalError := market.NewAggregationIntervalDomain(requestDto.AggregationInterval)
 	if intervalError != nil {
 		return IndicatorCalculationDomain{}, fmt.Errorf(
 			"%w: %w", ErrIndicatorCalculationValidation, intervalError)
 	}
 
-	observationWindow, windowError := NewObservationWindowDomain(
+	observationWindow, windowError := market.NewObservationWindowDomain(
 		requestDto.StartTime, requestDto.EndTime, now)
 	if windowError != nil {
 		return IndicatorCalculationDomain{}, fmt.Errorf(
@@ -102,7 +103,7 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) ResultType() Indica
 	return indicatorCalculationDomain.resultType
 }
 
-func (indicatorCalculationDomain IndicatorCalculationDomain) Interval() AggregationIntervalDomain {
+func (indicatorCalculationDomain IndicatorCalculationDomain) Interval() market.AggregationIntervalDomain {
 	return indicatorCalculationDomain.interval
 }
 
@@ -215,7 +216,7 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) CandleCount() int {
 // RequireSpotParameters refuses an order flow declaration on a spot calculation, whose bars carry no footprint; the contract calculation never asks.
 func (indicatorCalculationDomain IndicatorCalculationDomain) RequireSpotParameters() error {
 	if kindError := indicatorCalculationDomain.parameters.RequireMarketDataKind(
-		NewSpotMarketDataKindDomain()); kindError != nil {
+		market.NewSpotMarketDataKindDomain()); kindError != nil {
 		return fmt.Errorf("%w: %w", ErrIndicatorCalculationValidation, kindError)
 	}
 

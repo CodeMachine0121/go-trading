@@ -9,6 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func TestNewStrategyBotRoundFailureDomainReadsWhatAFailedRoundMeans(t *testing.T) {
@@ -53,7 +54,7 @@ func TestNewStrategyBotRoundFailureDomainReadsWhatAFailedRoundMeans(t *testing.T
 		{
 			// Closed markets reopen, so halting would switch off every bot each weekend.
 			name:         "a market that is not trading only skips the round",
-			roundError:   domains.ObservationWindowHoldsNoTrading(vo.MarketVo("taiwanStock")),
+			roundError:   domains.ObservationWindowHoldsNoTrading(market.MarketVo("taiwanStock")),
 			expectedKind: "skipped",
 		},
 		{

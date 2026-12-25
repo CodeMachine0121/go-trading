@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var journalEntryAt = time.Date(2026, 9, 25, 14, 3, 0, 0, time.UTC)
@@ -760,7 +761,7 @@ func TestContractTradeJournalApplicationGetStatistics(t *testing.T) {
 
 func theBotAndItsRound() (entities.StrategyBot, entities.StrategyBotRunRecord) {
 	return entities.StrategyBot{ID: 3, OwnerID: journalOwnerID, Name: "BTC 趨勢跟隨", WatchedSymbols: []entities.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}}, TradingStrategyID: 12,
-			MarketDataKind: string(vo.MarketDataKindContractKCandle)},
+			MarketDataKind: string(market.MarketDataKindContractKCandle)},
 		entities.StrategyBotRunRecord{
 			StrategyBotID: 3, Symbol: "BTCUSDT", RunNumber: 412, RanAt: journalEntryAt.Add(-3 * time.Minute),
 			SuggestedDirection: "long", SuggestedLeverage: percentage("10"),
@@ -774,7 +775,7 @@ func TestContractTradeJournalApplicationPrepareJournalLink(t *testing.T) {
 	t.Run("a spot bot's link does not open in the contract journal", func(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		strategyBot, runRecord := theBotAndItsRound()
-		strategyBot.MarketDataKind = string(vo.MarketDataKindKCandle)
+		strategyBot.MarketDataKind = string(market.MarketDataKindKCandle)
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "round-link-1").Return(runRecord, true, nil)
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategyBot, nil)
 

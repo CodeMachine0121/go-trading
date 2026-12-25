@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // It deliberately cannot reach scripts, K candles or Telegram (the application layer joins those); the contract readers are needed only to validate contract bots and plan contract positions.
@@ -83,7 +84,7 @@ func (strategyBotService *StrategyBotService) ListStrategyBots(
 ) ([]dto.StrategyBotDto, error) {
 	narrowsToKind := strings.TrimSpace(marketDataKind) != ""
 
-	wantedKind, kindError := domains.NewMarketDataKindDomain(marketDataKind)
+	wantedKind, kindError := market.NewMarketDataKindDomain(marketDataKind)
 	if kindError != nil {
 		return nil, fmt.Errorf("%w: %w", domains.ErrStrategyBotValidation, kindError)
 	}
@@ -137,7 +138,7 @@ func (strategyBotService *StrategyBotService) UpdateStrategyBot(
 	writeDto.OwnerID = storedBot.OwnerID
 
 	// Read through the kind domain so bots stored before the choice existed keep their original kind.
-	storedKind, storedKindError := domains.NewMarketDataKindDomain(storedBot.MarketDataKind)
+	storedKind, storedKindError := market.NewMarketDataKindDomain(storedBot.MarketDataKind)
 	if storedKindError != nil {
 		return dto.StrategyBotDto{}, fmt.Errorf("%w: %w", domains.ErrStrategyBotValidation, storedKindError)
 	}
@@ -709,7 +710,7 @@ func (strategyBotService *StrategyBotService) ListRunRecords(
 
 	narrowedSymbol := ""
 	if strings.TrimSpace(symbol) != "" {
-		tradingSymbol, symbolError := domains.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+		tradingSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 		if symbolError != nil {
 			return nil, fmt.Errorf("%w: %w", domains.ErrStrategyBotValidation, symbolError)
 		}

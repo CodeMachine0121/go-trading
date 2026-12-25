@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleContractFollowService keeps one live follow per perpetual contract, apart from the spot registry because spot and perpetual BTCUSDT are different markets.
@@ -55,7 +56,7 @@ func NewKCandleContractFollowService(
 func (kCandleContractFollowService *KCandleContractFollowService) WatchKCandleContracts(
 	executionContext context.Context, symbol string,
 ) (<-chan dto.KCandleFollowUpdateDto, error) {
-	contractSymbol, symbolError := domains.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
 		return nil, fmt.Errorf("%w: %w", domains.ErrKCandleContractValidation, symbolError)
 	}
@@ -85,13 +86,13 @@ func (kCandleContractFollowService *KCandleContractFollowService) WatchKCandleCo
 	follow, isFollowing := kCandleContractFollowService.follows[contractSymbol.Value()]
 	if !isFollowing {
 		// A zero last-sent time lets the first forming candle go out immediately instead of after a whole ceiling.
-		follow = newKCandleFollowSymbol(contractSymbol.Value(), vo.MarketCrypto, false,
+		follow = newKCandleFollowSymbol(contractSymbol.Value(), market.MarketCrypto, false,
 			domains.NewViewerUpdateThrottleDomain(
 				kCandleContractFollowService.updateIntervalCeiling, time.Time{}))
 		kCandleContractFollowService.follows[contractSymbol.Value()] = follow
 
 		// The line outlives the requesting viewer, so it must not inherit their cancellable context.
-		channel := vo.NewLiveFollowChannelVo(vo.MarketCrypto, []string{contractSymbol.Value()})
+		channel := vo.NewLiveFollowChannelVo(market.MarketCrypto, []string{contractSymbol.Value()})
 		channelContext, cancel := context.WithCancel(context.WithoutCancel(executionContext))
 		openChannel := newKCandleFollowChannel(
 			channel, map[string]*kCandleFollowSymbol{contractSymbol.Value(): follow}, cancel, false)

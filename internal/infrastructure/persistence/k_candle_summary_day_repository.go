@@ -11,7 +11,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleSummaryDayRepository stores spot summaries as one aggregate per UTC day; invalidation is done by the minute repository inside its own writes.
@@ -26,7 +26,7 @@ func NewKCandleSummaryDayRepository(database *gorm.DB) *KCandleSummaryDayReposit
 func (kCandleSummaryDayRepository *KCandleSummaryDayRepository) FindDaysInRange(
 	executionContext context.Context,
 	symbol string,
-	interval vo.AggregationIntervalVo,
+	interval market.AggregationIntervalVo,
 	startTime time.Time,
 	endTime time.Time,
 ) ([]entities.KCandleSummaryDay, error) {

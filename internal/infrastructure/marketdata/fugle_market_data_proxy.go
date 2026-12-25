@@ -12,6 +12,7 @@ import (
 	_interface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // fugleTimeframe is derived from the domain interval.
@@ -24,7 +25,7 @@ type FugleMarketDataProxy struct {
 	intradayBaseUrl   string
 	historicalBaseUrl string
 	apiKey            string
-	marketDomain      domains.MarketDomain
+	marketDomain      market.MarketDomain
 	clockProxy        _interface.IClockProxy
 	httpClient        *http.Client
 	pacer             RequestPacer
@@ -34,7 +35,7 @@ func NewFugleMarketDataProxy(
 	intradayBaseUrl string,
 	historicalBaseUrl string,
 	apiKey string,
-	marketDomain domains.MarketDomain,
+	marketDomain market.MarketDomain,
 	clockProxy _interface.IClockProxy,
 	requestTimeout time.Duration,
 	pacer RequestPacer,
@@ -52,7 +53,7 @@ func NewFugleMarketDataProxy(
 
 // FetchKCandles returns candles oldest first; an empty window is not an error.
 func (fugleMarketDataProxy *FugleMarketDataProxy) FetchKCandles(
-	executionContext context.Context, window vo.KCandleFetchWindowVo,
+	executionContext context.Context, window market.KCandleFetchWindowVo,
 ) ([]vo.MarketKCandleVo, error) {
 	marketKCandles := make([]vo.MarketKCandleVo, 0)
 

@@ -8,7 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func TestTradableMarketsDomainCovers(t *testing.T) {
@@ -29,10 +29,10 @@ func TestTradableMarketsDomainCovers(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			assert.Equal(t, testCase.expectedSpot, testCase.tradableMarkets.Covers(vo.TradableMarketSpot))
-			assert.Equal(t, testCase.expectedContract, testCase.tradableMarkets.Covers(vo.TradableMarketContract))
+			assert.Equal(t, testCase.expectedSpot, testCase.tradableMarkets.Covers(market.TradableMarketSpot))
+			assert.Equal(t, testCase.expectedContract, testCase.tradableMarkets.Covers(market.TradableMarketContract))
 			assert.Equal(t, testCase.expectedEmpty, testCase.tradableMarkets.IsEmpty())
-			assert.False(t, testCase.tradableMarkets.Covers(vo.TradableMarketVo("margin")))
+			assert.False(t, testCase.tradableMarkets.Covers(market.TradableMarketVo("margin")))
 		})
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const backtestMaxCandleCount = 1000
@@ -292,7 +293,7 @@ func TestBacktestDomainSimulation(t *testing.T) {
 
 		result := backtestDomain.ReplayOver(
 			[]vo.KCandleVo{replayedCandleAt(0, 100), replayedCandleAt(1, 110)},
-			signalDomainsSaying(vo.SignalBuy, vo.SignalHold), nil, domains.MarketDomain{})
+			signalDomainsSaying(vo.SignalBuy, vo.SignalHold), nil, market.MarketDomain{})
 
 		assert.True(t, decimal.NewFromInt(20000).Equal(result.Summary.InitialCapital))
 		assert.True(t, decimal.NewFromInt(22000).Equal(result.Summary.FinalEquity),
@@ -306,7 +307,7 @@ func TestBacktestDomainSimulation(t *testing.T) {
 
 		result := backtestDomain.ReplayOver(
 			[]vo.KCandleVo{replayedCandleAt(0, 100), replayedCandleAt(1, 110)},
-			signalDomainsSaying(vo.SignalHold, vo.SignalHold), nil, domains.MarketDomain{})
+			signalDomainsSaying(vo.SignalHold, vo.SignalHold), nil, market.MarketDomain{})
 
 		assert.Equal(t, "BTCUSDT", result.Symbol)
 		assert.Equal(t, "1h", result.Interval)

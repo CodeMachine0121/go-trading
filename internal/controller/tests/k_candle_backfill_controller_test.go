@@ -15,10 +15,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type backfillRouterUnderTest struct {
@@ -42,8 +42,8 @@ func newBackfillRouterUnderTest(t *testing.T) backfillRouterUnderTest {
 		application.NewKCandleIngestionApplication(
 			service.NewKCandleIngestionService(
 				kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, clockProxy,
-				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-					vo.MarketCrypto: {},
+				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+					market.MarketCrypto: {},
 				}), 5, time.Hour, 2, "replica-under-test")))
 
 	engine := gin.New()
@@ -72,7 +72,7 @@ func TestCatchingUpASymbolReportsWhatItCollected(t *testing.T) {
 	underTest := newBackfillRouterUnderTest(t)
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
 		Return([]entities.KCandle{}, nil)
@@ -91,7 +91,7 @@ func TestCatchingUpAnswersWithASkippedListEvenWhenTheSourceWillNotAnswer(t *test
 	underTest := newBackfillRouterUnderTest(t)
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
 		Return([]entities.KCandle{}, nil)

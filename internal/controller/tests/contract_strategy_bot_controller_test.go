@@ -13,6 +13,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const aContractStrategyBotBody = `{
@@ -31,7 +32,7 @@ const aContractStrategyBotBody = `{
 func aStoredContractStrategyBotRow() entities.StrategyBot {
 	bot := aStoredStrategyBotRow(vo.StrategyBotStopped)
 	bot.Name = "合約突破"
-	bot.MarketDataKind = string(vo.MarketDataKindContractKCandle)
+	bot.MarketDataKind = string(market.MarketDataKindContractKCandle)
 	bot.PositionPlanCapital = decimal.NewFromInt(1000)
 	bot.PositionPlanStopLossPercentage = decimal.NewFromInt(2)
 	bot.PositionPlanLeverage = decimal.NewFromInt(5)
@@ -44,7 +45,7 @@ func TestStrategyBotRouterCreatesAContractBotAndAnswersWithItsKind(t *testing.T)
 	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
 		Return(entities.TradingStrategy{
 			ID: 9, OwnerID: signedInViewerID, Name: "合約黃金交叉",
-			MarketDataKind: string(vo.MarketDataKindContractKCandle),
+			MarketDataKind: string(market.MarketDataKindContractKCandle),
 		}, nil)
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
@@ -52,7 +53,7 @@ func TestStrategyBotRouterCreatesAContractBotAndAnswersWithItsKind(t *testing.T)
 		Return(nil, nil)
 	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
-			assert.Equal(t, string(vo.MarketDataKindContractKCandle), bot.MarketDataKind)
+			assert.Equal(t, string(market.MarketDataKindContractKCandle), bot.MarketDataKind)
 			assert.Equal(t, "5", bot.PositionPlanLeverage.String())
 
 			return aStoredContractStrategyBotRow(), nil
@@ -78,7 +79,7 @@ func TestStrategyBotRouterRefusesAContractBotWatchingAnUnfollowedContract(t *tes
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
 		Return(entities.TradingStrategy{
-			ID: 9, OwnerID: signedInViewerID, MarketDataKind: string(vo.MarketDataKindContractKCandle),
+			ID: 9, OwnerID: signedInViewerID, MarketDataKind: string(market.MarketDataKindContractKCandle),
 		}, nil)
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(entities.ContractTradingSymbol{}, false, nil)

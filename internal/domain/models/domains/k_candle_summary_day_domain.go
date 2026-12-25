@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleSummaryDayDomain merges one UTC day of spot minutes into its hourly and daily summaries through the series merge itself, so a summary can never disagree with merging the minutes live.
@@ -23,7 +24,7 @@ func NewKCandleSummaryDayDomain(
 // ToEntity is marked summarized even with no minutes, so a day without trading is not merged again on every request.
 func (summaryDayDomain KCandleSummaryDayDomain) ToEntity() entities.KCandleSummaryDay {
 	summaries := make([]entities.KCandleSummary, 0, 25)
-	for _, interval := range SummaryAggregationIntervals() {
+	for _, interval := range market.SummaryAggregationIntervals() {
 		for _, bucket := range NewKCandleSeriesDomain(summaryDayDomain.symbol, interval, summaryDayDomain.kCandles).Buckets() {
 			merged := bucket.ToDto()
 			summaries = append(summaries, entities.KCandleSummary{

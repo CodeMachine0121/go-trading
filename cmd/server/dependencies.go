@@ -9,9 +9,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const (
@@ -73,7 +73,7 @@ func registerRoutes(
 	base := foundation{
 		settings: applicationConfig,
 		clock:    systemClock,
-		markets:  domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
+		markets:  market.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		stored:   stored,
 		outside:  outside,
 	}

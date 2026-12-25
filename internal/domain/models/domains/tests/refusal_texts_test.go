@@ -10,12 +10,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-func marketDataKindOf(t *testing.T, kind vo.MarketDataKindVo) domains.MarketDataKindDomain {
+func marketDataKindOf(t *testing.T, kind market.MarketDataKindVo) market.MarketDataKindDomain {
 	t.Helper()
-	marketDataKind, declarationError := domains.NewMarketDataKindDomain(string(kind))
+	marketDataKind, declarationError := market.NewMarketDataKindDomain(string(kind))
 	require.NoError(t, declarationError)
 
 	return marketDataKind
@@ -24,24 +24,24 @@ func marketDataKindOf(t *testing.T, kind vo.MarketDataKindVo) domains.MarketData
 // These refusals are due to be wrapped by their callers instead. A person reads the text and the status code follows
 // the sentinel, so both are pinned whole.
 func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
-	spot := marketDataKindOf(t, vo.MarketDataKindKCandle)
-	contract := marketDataKindOf(t, vo.MarketDataKindContractKCandle)
-	retainingScript := func(held domains.MarketDataKindDomain, requested string) error {
+	spot := marketDataKindOf(t, market.MarketDataKindKCandle)
+	contract := marketDataKindOf(t, market.MarketDataKindContractKCandle)
+	retainingScript := func(held market.MarketDataKindDomain, requested string) error {
 		_, refusal := domains.NewStrategyScriptMarketDataKindDomain(held).Retaining(requested)
 
 		return refusal
 	}
-	retainingTradingStrategy := func(held domains.MarketDataKindDomain, requested string) error {
+	retainingTradingStrategy := func(held market.MarketDataKindDomain, requested string) error {
 		_, refusal := domains.NewTradingStrategyMarketDataKindDomain(held).Retaining(requested)
 
 		return refusal
 	}
-	retainingStrategyBot := func(held domains.MarketDataKindDomain, requested string) error {
+	retainingStrategyBot := func(held market.MarketDataKindDomain, requested string) error {
 		_, refusal := domains.NewStrategyBotMarketDataKindDomain(held).Retaining(requested)
 
 		return refusal
 	}
-	leverage := func(bot domains.MarketDataKindDomain, declared string) error {
+	leverage := func(bot market.MarketDataKindDomain, declared string) error {
 		_, refusal := domains.NewStrategyBotMarketDataKindDomain(bot).Leverage(decimal.RequireFromString(declared))
 
 		return refusal
@@ -104,22 +104,22 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 			expectedSentinel: domains.ErrStrategyBotValidation,
 		},
 		{
-			name: "a spot script run on contract candles", refusal: domains.NewStrategyScriptMarketDataKindDomain(spot).RequireRunnableAs(vo.MarketDataKindContractKCandle),
+			name: "a spot script run on contract candles", refusal: domains.NewStrategyScriptMarketDataKindDomain(spot).RequireRunnableAs(market.MarketDataKindContractKCandle),
 			expectedText:     "strategy script market data kind mismatch: 這支策略腳本吃的是 K 線，不能拿來做這一種指標計算",
 			expectedSentinel: domains.ErrStrategyScriptMarketDataKindMismatch,
 		},
 		{
-			name: "a contract script run on spot candles", refusal: domains.NewStrategyScriptMarketDataKindDomain(contract).RequireRunnableAs(vo.MarketDataKindKCandle),
+			name: "a contract script run on spot candles", refusal: domains.NewStrategyScriptMarketDataKindDomain(contract).RequireRunnableAs(market.MarketDataKindKCandle),
 			expectedText:     "strategy script market data kind mismatch: 這支策略腳本吃的是合約行情，不能拿來做這一種指標計算",
 			expectedSentinel: domains.ErrStrategyScriptMarketDataKindMismatch,
 		},
 		{
-			name: "a spot script replayed on contract candles", refusal: domains.NewStrategyScriptMarketDataKindDomain(spot).RequireReplayableAs(vo.MarketDataKindContractKCandle),
+			name: "a spot script replayed on contract candles", refusal: domains.NewStrategyScriptMarketDataKindDomain(spot).RequireReplayableAs(market.MarketDataKindContractKCandle),
 			expectedText:     "strategy script market data kind mismatch: 這支策略腳本吃的是 K 線，不能拿來做這一種重演",
 			expectedSentinel: domains.ErrStrategyScriptMarketDataKindMismatch,
 		},
 		{
-			name: "a contract script replayed on spot candles", refusal: domains.NewStrategyScriptMarketDataKindDomain(contract).RequireReplayableAs(vo.MarketDataKindKCandle),
+			name: "a contract script replayed on spot candles", refusal: domains.NewStrategyScriptMarketDataKindDomain(contract).RequireReplayableAs(market.MarketDataKindKCandle),
 			expectedText:     "strategy script market data kind mismatch: 這支策略腳本吃的是合約行情，不能拿來做這一種重演",
 			expectedSentinel: domains.ErrStrategyScriptMarketDataKindMismatch,
 		},

@@ -8,8 +8,8 @@
 
 ## 遷移狀態
 
-> **程式碼還沒搬。** 截至 2026-12-25，`internal/` 仍是分層的（`controller`、`application`、`domain`、`infrastructure`、`job`），
-> 27 個 feature 資料夾一個都還沒有。本檔其餘各節寫的是**目標**，不是現況。
+> **程式碼正在搬。** 27 個 feature 裡**已搬完的有：`market`**。其餘仍在分層的資料夾裡（`controller`、`application`、`domain`、
+> `infrastructure`、`job`），本檔其餘各節對它們寫的是**目標**，不是現況。
 
 **怎麼判斷一段程式碼搬了沒：看路徑。** 在 `internal/<feature>/`（下面目錄結構列出的 feature）裡就是已搬；在舊的層資料夾裡就是未搬。
 
@@ -41,6 +41,8 @@
 - **暫時的例外：feature 之間可以 import 彼此的 entity 與 domain model。** 共用規則只准 DTO、VO 與哨兵錯誤；現在有幾十對
   feature 做不到，搬完再補讀取用的 model。新寫的程式碼不要再增加這種 import。這條例外比本節活得久，所以差異表也有一列。
 - 全新的功能：它需要的東西都已搬完，就直接開 `internal/<feature>/`；還有依賴沒搬，就照未搬的規則放在舊的層。
+- `cmd/server/import_levels_test.go` 讀每個 feature 的 import，對照下面「誰可以 import 誰」的層級；往上、同級或指向舊的層都會失敗，
+  沒列進層級表的資料夾也會。
 - 每搬完一個 feature，更新本節開頭的說明；全部搬完就刪掉本節。
 
 ## 目錄結構

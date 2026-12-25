@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type indicatorCalculationAssistantQueryUnderTest struct {
@@ -29,7 +30,7 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+		Return(entities.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
@@ -44,8 +45,8 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 				service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 				service.NewIndicatorCalculationService(
 					kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy,
-					domains.NewMarketCatalogDomain(
-						map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
+					market.NewMarketCatalogDomain(
+						map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 					queryMaxResults, nil),
 				// Nothing here calculates over contract bars.
 				nil),

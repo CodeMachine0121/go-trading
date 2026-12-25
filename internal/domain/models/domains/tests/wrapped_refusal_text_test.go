@@ -9,16 +9,16 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // These refusals come from a rule several features share and are passed on under the asking feature's own sentinel. The
 // sentence is shown to people, and the sentinel chooses the status code.
 func TestSharedRulesRefuseInTheirOwnWordsUnderTheAskingFeaturesSentinel(t *testing.T) {
-	leverageOf := func(kind vo.MarketDataKindVo, leverage string) func(*testing.T) error {
+	leverageOf := func(kind market.MarketDataKindVo, leverage string) func(*testing.T) error {
 		return func(t *testing.T) error {
 			t.Helper()
-			marketDataKind, kindError := domains.NewMarketDataKindDomain(string(kind))
+			marketDataKind, kindError := market.NewMarketDataKindDomain(string(kind))
 			require.NoError(t, kindError)
 			_, refusal := domains.NewStrategyBotMarketDataKindDomain(marketDataKind).Leverage(decimal.RequireFromString(leverage))
 
@@ -55,15 +55,15 @@ func TestSharedRulesRefuseInTheirOwnWordsUnderTheAskingFeaturesSentinel(t *testi
 			expectedText:     "backtest validation failed: 每次開倉押多少只能是 allIn、percentage、fixedAmount 其中之一",
 		},
 		{
-			name: "a spot bot asking to borrow", refuse: leverageOf(vo.MarketDataKindKCandle, "3"),
+			name: "a spot bot asking to borrow", refuse: leverageOf(market.MarketDataKindKCandle, "3"),
 			expectedSentinel: domains.ErrStrategyBotValidation, expectedText: "strategy bot validation failed: 這個系統只重演現貨，開不了槓桿——現貨是拿現金換東西，沒有人借錢給你",
 		},
 		{
-			name: "a spot bot below one times", refuse: leverageOf(vo.MarketDataKindKCandle, "0.5"),
+			name: "a spot bot below one times", refuse: leverageOf(market.MarketDataKindKCandle, "0.5"),
 			expectedSentinel: domains.ErrStrategyBotValidation, expectedText: "strategy bot validation failed: 槓桿倍數不得小於 1 倍",
 		},
 		{
-			name: "a contract bot below one times", refuse: leverageOf(vo.MarketDataKindContractKCandle, "0.5"),
+			name: "a contract bot below one times", refuse: leverageOf(market.MarketDataKindContractKCandle, "0.5"),
 			expectedSentinel: domains.ErrStrategyBotValidation, expectedText: "strategy bot validation failed: 槓桿倍數不得小於 1 倍",
 		},
 		{

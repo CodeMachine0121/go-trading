@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // kCandleSummaryInvalidation voids the days a minute write touched inside that write's transaction; it sits with the minute repositories because every minute write path ends in them.
@@ -17,7 +18,7 @@ func (kCandleSummaryInvalidation[TSummaryDay, TSummary]) invalidate(
 	transaction *gorm.DB, symbol string, openTimes []time.Time,
 ) error {
 	summaryIntervalValues := make([]any, 0, 2)
-	for _, intervalValue := range domains.KCandleSummaryIntervalValues() {
+	for _, intervalValue := range market.KCandleSummaryIntervalValues() {
 		summaryIntervalValues = append(summaryIntervalValues, string(intervalValue))
 	}
 

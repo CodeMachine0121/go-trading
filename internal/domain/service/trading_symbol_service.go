@@ -12,7 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // defaultTradingSymbols are registered at schema build so the console has something to offer before any ingestion.
@@ -23,7 +23,7 @@ type TradingSymbolService struct {
 	kCandleRepository       domaininterface.IKCandleRepository
 	symbolLookupProxy       domaininterface.ISymbolLookupProxy
 	clockProxy              domaininterface.IClockProxy
-	marketCatalogDomain     domains.MarketCatalogDomain
+	marketCatalogDomain     market.MarketCatalogDomain
 }
 
 func NewTradingSymbolService(
@@ -31,7 +31,7 @@ func NewTradingSymbolService(
 	kCandleRepository domaininterface.IKCandleRepository,
 	symbolLookupProxy domaininterface.ISymbolLookupProxy,
 	clockProxy domaininterface.IClockProxy,
-	marketCatalogDomain domains.MarketCatalogDomain,
+	marketCatalogDomain market.MarketCatalogDomain,
 ) *TradingSymbolService {
 	return &TradingSymbolService{
 		tradingSymbolRepository: tradingSymbolRepository,
@@ -155,7 +155,7 @@ func (tradingSymbolService *TradingSymbolService) RegisterDefaultTradingSymbols(
 		if !alreadyRegistered[defaultSymbol] {
 			newcomers = append(newcomers, entities.TradingSymbol{
 				Symbol:       defaultSymbol,
-				Market:       string(vo.MarketCrypto),
+				Market:       string(market.MarketCrypto),
 				IsWatched:    true,
 				RegisteredAt: registeredAt,
 			})
@@ -210,7 +210,7 @@ func (tradingSymbolService *TradingSymbolService) AddToWatchlist(
 func (tradingSymbolService *TradingSymbolService) RemoveFromWatchlist(
 	executionContext context.Context, symbol string,
 ) error {
-	tradingSymbolDomain, symbolError := domains.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	tradingSymbolDomain, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
 		return fmt.Errorf("%w: %w", domains.ErrWatchlistEntryValidation, symbolError)
 	}

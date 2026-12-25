@@ -15,7 +15,7 @@ import (
 	time "time"
 
 	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	market "github.com/CodeMachine0121/go-trading/internal/market"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -44,7 +44,7 @@ func (m *MockIKCandleContractSummaryDayRepository) EXPECT() *MockIKCandleContrac
 }
 
 // FindDaysInRange mocks base method.
-func (m *MockIKCandleContractSummaryDayRepository) FindDaysInRange(executionContext context.Context, symbol string, interval vo.AggregationIntervalVo, startTime, endTime time.Time) ([]entities.KCandleContractSummaryDay, error) {
+func (m *MockIKCandleContractSummaryDayRepository) FindDaysInRange(executionContext context.Context, symbol string, interval market.AggregationIntervalVo, startTime, endTime time.Time) ([]entities.KCandleContractSummaryDay, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindDaysInRange", executionContext, symbol, interval, startTime, endTime)
 	ret0, _ := ret[0].([]entities.KCandleContractSummaryDay)

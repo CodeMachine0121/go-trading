@@ -7,19 +7,20 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ContractKCandleAlignmentDomain lines funding settlements and position statistics up with finished contract bars for a script.
 // Every figure on a bar comes from strictly before its close (a record stamped at the close belongs to the next bar), and missing figures are zero, as ContractKCandleVo documents.
 type ContractKCandleAlignmentDomain struct {
-	interval AggregationIntervalDomain
+	interval market.AggregationIntervalDomain
 	// buckets are oldest first and never empty.
 	buckets []dto.KCandleContractDto
 }
 
 // NewContractKCandleAlignmentDomain takes buckets oldest first; only buckets with a contract K candle become bars, whatever settlements or statistics the stretch holds.
 func NewContractKCandleAlignmentDomain(
-	interval AggregationIntervalDomain, buckets []dto.KCandleContractDto,
+	interval market.AggregationIntervalDomain, buckets []dto.KCandleContractDto,
 ) ContractKCandleAlignmentDomain {
 	return ContractKCandleAlignmentDomain{interval: interval, buckets: buckets}
 }

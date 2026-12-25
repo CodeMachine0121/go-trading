@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // tradingStrategyNameMaxLength matches the strategy script and bot name limits and applies
@@ -20,7 +21,7 @@ type TradingStrategyDomain struct {
 	ownerID uint
 	name    string
 	// marketDataKind also carries the trading mode for contract trading strategies.
-	marketDataKind MarketDataKindDomain
+	marketDataKind market.MarketDataKindDomain
 	signalSources  TradingStrategySignalSourcesDomain
 	buyCondition   TradingStrategyConditionDomain
 	sellCondition  TradingStrategyConditionDomain
@@ -49,7 +50,7 @@ func NewTradingStrategyDomain(writeDto dto.TradingStrategyWriteDto) (TradingStra
 			ErrTradingStrategyValidation, tradingStrategyNameMaxLength)
 	}
 
-	marketDataKind, kindError := NewMarketDataKindDomain(writeDto.MarketDataKind)
+	marketDataKind, kindError := market.NewMarketDataKindDomain(writeDto.MarketDataKind)
 	if kindError != nil {
 		return TradingStrategyDomain{}, fmt.Errorf("%w: %w", ErrTradingStrategyValidation, kindError)
 	}

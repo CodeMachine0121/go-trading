@@ -7,6 +7,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // StrategyBot is one standing bot following a trading strategy on the symbols it watches; its run state is persisted so it survives restarts.
@@ -117,7 +118,7 @@ func (strategyBot StrategyBot) TableName() string {
 func (strategyBot StrategyBot) ToDto() dto.StrategyBotDto {
 	marketDataKind := strategyBot.MarketDataKind
 	if marketDataKind == "" {
-		marketDataKind = string(vo.MarketDataKindKCandle)
+		marketDataKind = string(market.MarketDataKindKCandle)
 	}
 
 	watchedSymbolDtos := make([]dto.StrategyBotWatchedSymbolDto, 0, len(strategyBot.WatchedSymbols))
@@ -159,7 +160,7 @@ func (strategyBot StrategyBot) NotificationsDto() dto.StrategyBotNotificationsDt
 
 // contractTradingMode reads a contract bot not yet upgraded as long-short, the mode nothing said means; spot bots have none.
 func (strategyBot StrategyBot) contractTradingMode(marketDataKind string) string {
-	if marketDataKind != string(vo.MarketDataKindContractKCandle) {
+	if marketDataKind != string(market.MarketDataKindContractKCandle) {
 		return ""
 	}
 	if strategyBot.ContractTradingMode == "" {
@@ -171,7 +172,7 @@ func (strategyBot StrategyBot) contractTradingMode(marketDataKind string) string
 
 // tradingDirections are shown only for contract bots.
 func (strategyBot StrategyBot) tradingDirections(marketDataKind string) []string {
-	if marketDataKind != string(vo.MarketDataKindContractKCandle) {
+	if marketDataKind != string(market.MarketDataKindContractKCandle) {
 		return nil
 	}
 

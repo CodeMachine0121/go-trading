@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ContractPositionStatisticInterval is the venue's sampling grid for position statistics.
@@ -21,7 +22,7 @@ type ContractPositionStatisticDomain struct {
 func NewContractPositionStatisticDomain(
 	statisticVo vo.ContractPositionStatisticVo, currentTime time.Time,
 ) (ContractPositionStatisticDomain, error) {
-	contractSymbol, symbolError := NewTradingSymbolDomain(statisticVo.Symbol)
+	contractSymbol, symbolError := market.NewTradingSymbolDomain(statisticVo.Symbol)
 	if symbolError != nil {
 		return ContractPositionStatisticDomain{}, fmt.Errorf(
 			"%w: %w", ErrContractPositionStatisticValidation, symbolError)

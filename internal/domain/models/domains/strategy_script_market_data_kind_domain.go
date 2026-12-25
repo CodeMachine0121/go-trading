@@ -3,30 +3,30 @@ package domains
 import (
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // StrategyScriptMarketDataKindDomain is the kind of market data a stored strategy script reads, refusing in the script's own words.
 type StrategyScriptMarketDataKindDomain struct {
-	marketDataKind MarketDataKindDomain
+	marketDataKind market.MarketDataKindDomain
 }
 
-func NewStrategyScriptMarketDataKindDomain(marketDataKind MarketDataKindDomain) StrategyScriptMarketDataKindDomain {
+func NewStrategyScriptMarketDataKindDomain(marketDataKind market.MarketDataKindDomain) StrategyScriptMarketDataKindDomain {
 	return StrategyScriptMarketDataKindDomain{marketDataKind: marketDataKind}
 }
 
 // Retaining keeps the kind when a rewrite omits or restates it and refuses a switch.
-func (kindDomain StrategyScriptMarketDataKindDomain) Retaining(requested string) (MarketDataKindDomain, error) {
+func (kindDomain StrategyScriptMarketDataKindDomain) Retaining(requested string) (market.MarketDataKindDomain, error) {
 	retained, refusal := kindDomain.marketDataKind.Retaining(requested, "這支策略腳本", "一支")
 	if refusal != nil {
-		return MarketDataKindDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, refusal)
+		return market.MarketDataKindDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, refusal)
 	}
 
 	return retained, nil
 }
 
 // RequireRunnableAs refuses a mismatched kind up front, rather than letting the script fail as if it were written wrong.
-func (kindDomain StrategyScriptMarketDataKindDomain) RequireRunnableAs(expected vo.MarketDataKindVo) error {
+func (kindDomain StrategyScriptMarketDataKindDomain) RequireRunnableAs(expected market.MarketDataKindVo) error {
 	if kindDomain.marketDataKind.Value() == expected {
 		return nil
 	}
@@ -36,7 +36,7 @@ func (kindDomain StrategyScriptMarketDataKindDomain) RequireRunnableAs(expected 
 }
 
 // RequireReplayableAs is RequireRunnableAs worded for a replay.
-func (kindDomain StrategyScriptMarketDataKindDomain) RequireReplayableAs(expected vo.MarketDataKindVo) error {
+func (kindDomain StrategyScriptMarketDataKindDomain) RequireReplayableAs(expected market.MarketDataKindVo) error {
 	if kindDomain.marketDataKind.Value() == expected {
 		return nil
 	}

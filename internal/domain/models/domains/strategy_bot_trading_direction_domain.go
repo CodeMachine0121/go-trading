@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // StrategyBotTradingDirectionDomain is a bot's settled trading direction: the directions a contract bot faces, translated once into the contract trading mode its rounds and auto orders read; spot bots have none.
@@ -15,7 +16,7 @@ type StrategyBotTradingDirectionDomain struct {
 
 // NewStrategyBotTradingDirectionDomain settles what was declared; nil means nothing was said, which keeps the retained mode on a rewrite and is long and short otherwise.
 func NewStrategyBotTradingDirectionDomain(
-	marketDataKind MarketDataKindDomain, declared *[]string, retainedContractTradingMode string,
+	marketDataKind market.MarketDataKindDomain, declared *[]string, retainedContractTradingMode string,
 ) (StrategyBotTradingDirectionDomain, error) {
 	if !marketDataKind.IsContract() {
 		if declared != nil && len(*declared) > 0 {

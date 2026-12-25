@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const (
@@ -21,8 +22,8 @@ const (
 var symbolScreeningPercentageCeiling = decimal.NewFromInt(100)
 
 var symbolScreeningIntervalSteps = map[string]time.Duration{
-	string(vo.AggregationIntervalFourHours): 4 * time.Hour,
-	string(vo.AggregationIntervalOneDay):    24 * time.Hour,
+	string(market.AggregationIntervalFourHours): 4 * time.Hour,
+	string(market.AggregationIntervalOneDay):    24 * time.Hour,
 }
 
 // SymbolScreeningProfileDomain fills unset figures with the defaults and keeps every figure inside the range screening can judge.
@@ -135,7 +136,7 @@ func NewSymbolScreeningProfileDomain(
 
 // AcceptScript refuses a script screening cannot replay: spot, non-signal, order-flow, or one whose declared knobs reject the profile's values.
 func (profileDomain SymbolScreeningProfileDomain) AcceptScript(runnableScript dto.RunnableStrategyScriptDto) error {
-	if runnableScript.MarketDataKind != string(vo.MarketDataKindContractKCandle) {
+	if runnableScript.MarketDataKind != string(market.MarketDataKindContractKCandle) {
 		return fmt.Errorf("%w: 策略腳本必須吃合約行情", ErrSymbolScreeningValidation)
 	}
 	if runnableScript.ResultType != string(vo.IndicatorResultTypeSignal) {

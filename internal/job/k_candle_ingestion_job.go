@@ -7,12 +7,12 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleIngestionInterval must equal the K candle length or candles would be skipped; it is not a tuning knob.
-const KCandleIngestionInterval = domains.KCandleInterval
+const KCandleIngestionInterval = market.KCandleInterval
 
 // KCandleIngestionJob backfills before keeping up, in one job so the ordering is sequential code.
 // It works only while this replica is on duty, and backfills again on every return to duty to close the handover gap.

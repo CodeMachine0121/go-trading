@@ -9,6 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const (
@@ -41,7 +42,7 @@ func NewBacktestPortfolioDomain(request dto.BacktestRunRequestDto) (BacktestPort
 
 	symbols := make([]string, 0, len(portfolio.Symbols))
 	for _, declaredSymbol := range portfolio.Symbols {
-		tradingSymbol, symbolError := NewTradingSymbolDomain(strings.TrimSpace(declaredSymbol))
+		tradingSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(declaredSymbol))
 		if symbolError != nil {
 			return BacktestPortfolioDomain{}, BacktestValidationFailure(
 				BacktestPortfolioSymbolsField, symbolError.Error())
@@ -148,7 +149,7 @@ func (portfolioDomain BacktestPortfolioDomain) SleeveRequest(symbolIndex int) dt
 }
 
 // RequireOneMarket takes each symbol's market in the portfolio's order; calendars and trading days could not be shared across two.
-func (portfolioDomain BacktestPortfolioDomain) RequireOneMarket(markets []MarketDomain) error {
+func (portfolioDomain BacktestPortfolioDomain) RequireOneMarket(markets []market.MarketDomain) error {
 	for symbolIndex, market := range markets {
 		if market.Value() != markets[0].Value() {
 			return BacktestValidationFailure(BacktestPortfolioSymbolsField, fmt.Sprintf(

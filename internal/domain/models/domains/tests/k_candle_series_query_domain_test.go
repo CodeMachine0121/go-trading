@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const seriesQueryMaxBucketCount = 1000
@@ -136,7 +137,7 @@ func displayableCandleCountOf(displayableCandleCount int) *int {
 func TestSeriesQueryPicksTheFinestIntervalTheCallerCanDisplay(t *testing.T) {
 	testCases := []struct {
 		name                   string
-		market                 domains.MarketDomain
+		market                 market.MarketDomain
 		startTime              string
 		endTime                string
 		displayableCandleCount int
@@ -325,7 +326,7 @@ func TestNewKCandleSeriesQueryDomainChoosesACoarsenessWhenTheCallerSaysNothing(t
 	// Callers naming neither interval nor display budget get the finest interval that fits instead of a refusal.
 	testCases := []struct {
 		name             string
-		market           domains.MarketDomain
+		market           market.MarketDomain
 		startTime        string
 		endTime          string
 		expectedInterval string

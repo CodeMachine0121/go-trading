@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // TradingStrategyReplaySourcesDomain is shared by spot and contract replays and judges
@@ -20,7 +21,7 @@ type TradingStrategyReplaySourcesDomain struct {
 type resolvedSignalSource struct {
 	label      string
 	script     string
-	interval   AggregationIntervalDomain
+	interval   market.AggregationIntervalDomain
 	parameters StrategyScriptParametersDomain
 }
 
@@ -30,7 +31,7 @@ func NewTradingStrategyReplaySourcesDomain(
 	signalSources []dto.ResolvedSignalSourceDto,
 	buyConditionDto dto.TradingStrategyConditionDto,
 	sellConditionDto dto.TradingStrategyConditionDto,
-	replayedMarketDataKind MarketDataKindDomain,
+	replayedMarketDataKind market.MarketDataKindDomain,
 ) (TradingStrategyReplaySourcesDomain, error) {
 	if len(signalSources) == 0 {
 		return TradingStrategyReplaySourcesDomain{}, BacktestValidationFailure(
@@ -42,13 +43,13 @@ func NewTradingStrategyReplaySourcesDomain(
 	for _, signalSource := range signalSources {
 		label := strings.TrimSpace(signalSource.Label)
 
-		interval, intervalError := NewAggregationIntervalDomain(signalSource.AggregationInterval)
+		interval, intervalError := market.NewAggregationIntervalDomain(signalSource.AggregationInterval)
 		if intervalError != nil {
 			return TradingStrategyReplaySourcesDomain{}, BacktestValidationFailure(
 				BacktestSignalSourcesField, fmt.Sprintf("信號來源 %q 的彙總刻度不對：%s", label, intervalError.Error()))
 		}
 
-		sourceKind, kindError := NewMarketDataKindDomain(signalSource.MarketDataKind)
+		sourceKind, kindError := market.NewMarketDataKindDomain(signalSource.MarketDataKind)
 		if kindError != nil {
 			return TradingStrategyReplaySourcesDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
 		}
@@ -95,7 +96,7 @@ func NewTradingStrategyReplaySourcesDomain(
 		return TradingStrategyReplaySourcesDomain{}, fmt.Errorf("%w（賣出條件）", sellError)
 	}
 
-	intervals := make([]AggregationIntervalDomain, 0, len(sources))
+	intervals := make([]market.AggregationIntervalDomain, 0, len(sources))
 	lookbackCounts := make([]int, 0, len(sources))
 	for _, source := range sources {
 		intervals = append(intervals, source.interval)
@@ -114,7 +115,7 @@ func (replaySourcesDomain TradingStrategyReplaySourcesDomain) Pace() ReplayPaceD
 	return replaySourcesDomain.pace
 }
 
-func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceInterval(index int) AggregationIntervalDomain {
+func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceInterval(index int) market.AggregationIntervalDomain {
 	return replaySourcesDomain.sources[index].interval
 }
 

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // sourceReachSpareBucketCount is the extra bucket a read by count reaches over, so the earliest bucket the limit may cut in half is never among those handed over.
@@ -13,7 +14,7 @@ const sourceReachSpareBucketCount = 1
 // It finds exactly the buckets a count-limited read of the latest minutes would keep, since a bucket holds at most its minute capacity and only the earliest one read could be cut short.
 type IndicatorSourceReachDomain struct {
 	symbol      string
-	interval    AggregationIntervalDomain
+	interval    market.AggregationIntervalDomain
 	candleCount int
 	cutoff      time.Time
 	// stretchStart and stretchEnd bound the stretch to read next, end excluded, both on bucket edges.
@@ -25,7 +26,7 @@ type IndicatorSourceReachDomain struct {
 
 // NewIndicatorSourceReachDomain starts with the stretch of candleCount buckets just before the cutoff, which is all a market trading every minute needs.
 func NewIndicatorSourceReachDomain(
-	symbol string, interval AggregationIntervalDomain, candleCount int, cutoff time.Time,
+	symbol string, interval market.AggregationIntervalDomain, candleCount int, cutoff time.Time,
 ) IndicatorSourceReachDomain {
 	return IndicatorSourceReachDomain{
 		symbol:       symbol,

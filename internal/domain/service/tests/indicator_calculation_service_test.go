@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const maxCandleCount = 1000
@@ -78,7 +79,7 @@ func newCalculationUnderTest(t *testing.T) calculationUnderTest {
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
 	// Symbols default to the round-the-clock market, which every stretch in this file assumes.
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+		Return(entities.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(calculationNow).AnyTimes()
@@ -127,7 +128,7 @@ func (fixture calculationUnderTest) holdKCandles(kCandles []entities.KCandle, su
 	fixture.kCandleSummaryDayRepository.EXPECT().
 		FindDaysInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, symbol string, interval vo.AggregationIntervalVo, startTime time.Time, endTime time.Time,
+			_ context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time,
 		) ([]entities.KCandleSummaryDay, error) {
 			summaryDays := []entities.KCandleSummaryDay{}
 			for _, day := range summarizedDays {
@@ -157,11 +158,11 @@ func (fixture calculationUnderTest) holdKCandles(kCandles []entities.KCandle, su
 }
 
 // marketCatalog holds the round-the-clock market and Taiwan's 09:00–13:30 Taipei, Monday–Friday session.
-func marketCatalog() domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketCrypto: {},
-		vo.MarketTaiwanStock: {
-			TradingSession: vo.TradingSessionVo{
+func marketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {},
+		market.MarketTaiwanStock: {
+			TradingSession: market.TradingSessionVo{
 				Location:   time.FixedZone("Asia/Taipei", 8*60*60),
 				DailyStart: 9 * time.Hour,
 				DailyEnd:   13*time.Hour + 30*time.Minute,
@@ -565,7 +566,7 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		pastCutoff := time.Date(2025, 3, 1, 14, 0, 0, 0, time.UTC)
 		fixture.kCandleSummaryDayRepository.EXPECT().
-			FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneHour, pastCutoff.Add(-2*time.Hour), pastCutoff).
+			FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneHour, pastCutoff.Add(-2*time.Hour), pastCutoff).
 			Return(nil, nil)
 		fixture.holdKCandles(nil)
 
@@ -696,7 +697,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 	sessionEnd := time.Date(2026, 9, 7, 5, 30, 0, 0, time.UTC)
 	askedAt := time.Date(2026, 9, 8, 0, 0, 0, 0, time.UTC)
 
-	buildFixture := func(t *testing.T, market vo.MarketVo) calculationUnderTest {
+	buildFixture := func(t *testing.T, market market.MarketVo) calculationUnderTest {
 		t.Helper()
 
 		controller := gomock.NewController(t)
@@ -729,7 +730,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 	}
 
 	t.Run("a whole day of a market that shuts asks for one session of slots", func(t *testing.T) {
-		fixture := buildFixture(t, vo.MarketTaiwanStock)
+		fixture := buildFixture(t, market.MarketTaiwanStock)
 		// 54 格加多讀的一格，五分鐘刻度下一格五根 → 275 根原始 K 線。
 		fixture.kCandleRepository.EXPECT().
 			FindLatestBefore(gomock.Any(), "2330", sessionEnd, 275).
@@ -743,7 +744,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 	})
 
 	t.Run("the same day of a market that never shuts asks for a day of slots", func(t *testing.T) {
-		fixture := buildFixture(t, vo.MarketCrypto)
+		fixture := buildFixture(t, market.MarketCrypto)
 		// 288 格加一 → 1445 根。
 		fixture.kCandleRepository.EXPECT().
 			FindLatestBefore(gomock.Any(), "2330", sessionEnd, 1445).
@@ -756,7 +757,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 	})
 
 	t.Run("a stretch a shutting market holds none of never reaches storage", func(t *testing.T) {
-		fixture := buildFixture(t, vo.MarketTaiwanStock)
+		fixture := buildFixture(t, market.MarketTaiwanStock)
 
 		_, err := fixture.indicatorCalculationService.CalculateIndicator(
 			t.Context(), requestOver(sessionEnd.Add(3*time.Hour), sessionEnd.Add(5*time.Hour)))
@@ -852,15 +853,15 @@ func TestCalculateIndicatorTakesFinishedDaysFromTheirSummaries(t *testing.T) {
 		dailyCandle(8, 28, 0, "120"), dailyCandle(8, 28, 12, "90"), dailyCandle(8, 28, 23, "130"),
 	}
 	fixture.kCandleSummaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay,
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay,
 			time.Date(2026, 8, 27, 0, 0, 0, 0, time.UTC), time.Date(2026, 8, 29, 0, 0, 0, 0, time.UTC)).
-		DoAndReturn(func(context.Context, string, vo.AggregationIntervalVo, time.Time, time.Time) ([]entities.KCandleSummaryDay, error) {
+		DoAndReturn(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) ([]entities.KCandleSummaryDay, error) {
 			summaryDays := []entities.KCandleSummaryDay{}
 			for _, day := range []time.Time{time.Date(2026, 8, 27, 0, 0, 0, 0, time.UTC), time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC)} {
 				summaryDay := domains.NewKCandleSummaryDayDomain("BTCUSDT", day, 1, theTwoDays).ToEntity()
 				dailySummaries := []entities.KCandleSummary{}
 				for _, summary := range summaryDay.Summaries {
-					if summary.Interval == string(vo.AggregationIntervalOneDay) && !summary.OpenTime.Before(day) &&
+					if summary.Interval == string(market.AggregationIntervalOneDay) && !summary.OpenTime.Before(day) &&
 						summary.OpenTime.Before(day.Add(24*time.Hour)) {
 						dailySummaries = append(dailySummaries, summary)
 					}

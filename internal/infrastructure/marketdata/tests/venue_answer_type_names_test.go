@@ -9,12 +9,13 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // A venue's answer in an unexpected shape is refused in a sentence that names our own type for it, and that sentence
 // reaches the caller of the API. The sentences are frozen: moving one of these types must not reach them.
 func TestAnUnreadableVenueAnswerIsReportedWithTheSameTypeNames(t *testing.T) {
-	window := vo.NewKCandleFetchWindowVo("BTCUSDT", vo.MarketCrypto, at(1, 0), at(1, 5))
+	window := market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(1, 0), at(1, 5))
 	readSpot := func(address string) error {
 		_, err := marketdata.NewBinanceMarketDataProxy(address, time.Second, unpaced()).
 			FetchKCandles(context.Background(), window)
@@ -27,7 +28,7 @@ func TestAnUnreadableVenueAnswerIsReportedWithTheSameTypeNames(t *testing.T) {
 	}
 	lookUpSpot := func(address string) error {
 		_, err := marketdata.NewBinanceSymbolLookupProxy(address, time.Second, unpaced()).
-			LookUpSymbol(context.Background(), vo.MarketCrypto, "BTCUSDT")
+			LookUpSymbol(context.Background(), market.MarketCrypto, "BTCUSDT")
 		return err
 	}
 	lookUpContract := func(address string) error {

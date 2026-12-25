@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type BacktestApplication struct {
@@ -50,7 +51,7 @@ func (backtestApplication *BacktestApplication) SubmitBacktest(
 	portfolio *dto.BacktestPortfolioDto,
 ) (dto.BacktestRunDto, error) {
 	runnableStrategyScriptDto, resolveError := backtestApplication.resolveReplayable(
-		executionContext, viewerID, runSubjectDomain, vo.MarketDataKindKCandle)
+		executionContext, viewerID, runSubjectDomain, market.MarketDataKindKCandle)
 	if resolveError != nil {
 		return dto.BacktestRunDto{}, resolveError
 	}
@@ -109,7 +110,7 @@ func (backtestApplication *BacktestApplication) SubmitContractBacktest(
 	walkForwardValidation *dto.WalkForwardValidationDto,
 ) (dto.BacktestRunDto, error) {
 	runnableStrategyScriptDto, resolveError := backtestApplication.resolveReplayable(
-		executionContext, viewerID, runSubjectDomain, vo.MarketDataKindContractKCandle)
+		executionContext, viewerID, runSubjectDomain, market.MarketDataKindContractKCandle)
 	if resolveError != nil {
 		return dto.BacktestRunDto{}, resolveError
 	}
@@ -152,7 +153,7 @@ func (backtestApplication *BacktestApplication) resolveReplayable(
 	executionContext context.Context,
 	viewerID uint,
 	runSubjectDomain domains.RunSubjectDomain,
-	replayedMarketDataKind vo.MarketDataKindVo,
+	replayedMarketDataKind market.MarketDataKindVo,
 ) (dto.RunnableStrategyScriptDto, error) {
 	strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID()
 	if !namesAStrategyScript {
@@ -165,7 +166,7 @@ func (backtestApplication *BacktestApplication) resolveReplayable(
 		return dto.RunnableStrategyScriptDto{}, resolveError
 	}
 
-	marketDataKind, kindError := domains.NewMarketDataKindDomain(resolved.MarketDataKind)
+	marketDataKind, kindError := market.NewMarketDataKindDomain(resolved.MarketDataKind)
 	if kindError != nil {
 		return dto.RunnableStrategyScriptDto{}, kindError
 	}

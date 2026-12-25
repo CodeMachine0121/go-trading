@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // strategyBotNameMaxLength matches the strategy script name limit.
@@ -35,7 +36,7 @@ type StrategyBotDomain struct {
 	ownerID                uint
 	name                   string
 	symbols                []string
-	marketDataKind         MarketDataKindDomain
+	marketDataKind         market.MarketDataKindDomain
 	tradingStrategyID      uint
 	triggerIntervalMinutes int
 	positionPlan           PositionPlanDomain
@@ -83,7 +84,7 @@ func NewStrategyBotDomain(writeDto dto.StrategyBotWriteDto) (StrategyBotDomain, 
 	symbols := make([]string, 0, len(writeDto.Symbols))
 	seenSymbols := map[string]bool{}
 	for _, requestedSymbol := range writeDto.Symbols {
-		tradingSymbol, symbolError := NewTradingSymbolDomain(strings.TrimSpace(requestedSymbol))
+		tradingSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(requestedSymbol))
 		if symbolError != nil {
 			return StrategyBotDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, symbolError)
 		}
@@ -96,7 +97,7 @@ func NewStrategyBotDomain(writeDto dto.StrategyBotWriteDto) (StrategyBotDomain, 
 		symbols = append(symbols, tradingSymbol.Value())
 	}
 
-	marketDataKind, kindError := NewMarketDataKindDomain(writeDto.MarketDataKind)
+	marketDataKind, kindError := market.NewMarketDataKindDomain(writeDto.MarketDataKind)
 	if kindError != nil {
 		return StrategyBotDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, kindError)
 	}
@@ -179,7 +180,7 @@ func (strategyBotDomain StrategyBotDomain) ChangesTradingDirectionOf(storedBot e
 
 // RequireFollowing refuses a trading strategy written for a different market data kind than this bot's.
 func (strategyBotDomain StrategyBotDomain) RequireFollowing(tradingStrategyMarketDataKind string) error {
-	tradingStrategyKind, kindError := NewMarketDataKindDomain(tradingStrategyMarketDataKind)
+	tradingStrategyKind, kindError := market.NewMarketDataKindDomain(tradingStrategyMarketDataKind)
 	if kindError != nil {
 		return fmt.Errorf("%w: %w", ErrStrategyBotValidation, kindError)
 	}

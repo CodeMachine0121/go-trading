@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // BacktestRiskAdjustedReturnDomain measures one equity curve against its own swings; it knows nothing of accounts or signals, so any curve (strategy or benchmark) gets the same arithmetic.
@@ -29,7 +30,7 @@ func NewBacktestRiskAdjustedReturnDomain(
 	tradingDaysPerYear int,
 ) BacktestRiskAdjustedReturnDomain {
 	if tradingDaysPerYear <= 0 {
-		tradingDaysPerYear = RoundTheClockTradingDaysPerYear
+		tradingDaysPerYear = market.RoundTheClockTradingDaysPerYear
 	}
 
 	// Each UTC calendar day's last point is its closing equity; the first day is measured from the initial capital, and days without candles simply do not exist.

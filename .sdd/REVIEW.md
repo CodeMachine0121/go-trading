@@ -5,10 +5,10 @@ model or AI provider runs the review. Keep it short and concrete; add a rule whe
 human finds a class of bug the review missed, or when the review keeps raising the same
 false alarm.
 
-**Last updated:** 2026-12-25
+**Last updated:** 2026-12-26
 
 > The code is moving from layers to one folder per feature (`.claude/rules/architecture/go-package-by-feature.md`,
-> 「遷移狀態」). Nothing has moved yet. Rules below that name a path give both places; each one counts for whichever
+> 「遷移狀態」). That section lists what has moved. Rules below that name a path give both places; each one counts for whichever
 > of them exists.
 
 ---

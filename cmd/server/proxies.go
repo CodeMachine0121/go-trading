@@ -7,8 +7,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
@@ -16,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/messaging"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // proxies holds one proxy per outside resource, so every feature that uses a venue spends the same allowance.
@@ -108,32 +107,32 @@ func newProxies(
 		secretSeal:       security.NewAesSecretSealProxy(applicationConfig.Secrets.SealKey),
 
 		marketData: marketdata.NewMarketRoutedMarketDataProxy(
-			map[vo.MarketVo]domaininterface.IMarketDataProxy{
-				vo.MarketCrypto: marketdata.NewBinanceMarketDataProxy(
+			map[market.MarketVo]domaininterface.IMarketDataProxy{
+				market.MarketCrypto: marketdata.NewBinanceMarketDataProxy(
 					ingestion.MarketDataBaseUrl, ingestion.MarketDataRequestTimeout, venuePacers.crypto),
-				vo.MarketTaiwanStock: marketdata.NewFugleMarketDataProxy(
+				market.MarketTaiwanStock: marketdata.NewFugleMarketDataProxy(
 					taiwanStock.IntradayCandlesUrl,
 					taiwanStock.HistoricalCandlesUrl,
 					taiwanStock.ApiKey,
 					// 給市場本身而不是時段，讓它能跳過窗口中間的休市日。
-					domains.NewMarketCatalogDomain(applicationConfig.MarketRules).MarketOf(string(vo.MarketTaiwanStock)),
+					market.NewMarketCatalogDomain(applicationConfig.MarketRules).MarketOf(string(market.MarketTaiwanStock)),
 					systemClock,
 					taiwanStock.RequestTimeout,
 					venuePacers.taiwanStock,
 				),
 			}),
 		symbolLookup: marketdata.NewMarketRoutedSymbolLookupProxy(
-			map[vo.MarketVo]domaininterface.ISymbolLookupProxy{
-				vo.MarketCrypto: marketdata.NewBinanceSymbolLookupProxy(
+			map[market.MarketVo]domaininterface.ISymbolLookupProxy{
+				market.MarketCrypto: marketdata.NewBinanceSymbolLookupProxy(
 					ingestion.SymbolCatalogUrl, ingestion.MarketDataRequestTimeout, venuePacers.crypto),
-				vo.MarketTaiwanStock: marketdata.NewFugleSymbolLookupProxy(
+				market.MarketTaiwanStock: marketdata.NewFugleSymbolLookupProxy(
 					taiwanStock.TickerUrl, taiwanStock.ApiKey, taiwanStock.RequestTimeout, venuePacers.taiwanStock),
 			}),
 		liveMarketData: marketdata.NewMarketRoutedLiveMarketDataProxy(
-			map[vo.MarketVo]domaininterface.ILiveMarketDataProxy{
-				vo.MarketCrypto: marketdata.NewBinanceLiveMarketDataProxy(liveFollow.MarketDataStreamUrl),
+			map[market.MarketVo]domaininterface.ILiveMarketDataProxy{
+				market.MarketCrypto: marketdata.NewBinanceLiveMarketDataProxy(liveFollow.MarketDataStreamUrl),
 				// Same venue and pacer as stored history, so live and stored figures agree and share one allowance.
-				vo.MarketTaiwanStock: marketdata.NewFugleIntradayLiveMarketDataProxy(
+				market.MarketTaiwanStock: marketdata.NewFugleIntradayLiveMarketDataProxy(
 					taiwanStock.IntradayCandlesUrl,
 					taiwanStock.ApiKey,
 					taiwanStock.LiveCandleInterval,

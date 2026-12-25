@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const (
@@ -110,9 +111,9 @@ func NewSubmittedBacktestRunDomain(
 	}
 
 	// A trading strategy replays at its finest source interval; an unreadable one is refused when the replay starts.
-	readableIntervals := make([]AggregationIntervalDomain, 0, len(strategySources))
+	readableIntervals := make([]market.AggregationIntervalDomain, 0, len(strategySources))
 	for _, source := range strategySources {
-		if sourceInterval, intervalError := NewAggregationIntervalDomain(source.AggregationInterval); intervalError == nil {
+		if sourceInterval, intervalError := market.NewAggregationIntervalDomain(source.AggregationInterval); intervalError == nil {
 			readableIntervals = append(readableIntervals, sourceInterval)
 		}
 	}

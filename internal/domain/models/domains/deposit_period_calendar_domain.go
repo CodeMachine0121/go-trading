@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // DepositPeriodCalendarDomain places every replayed candle in its deposit period, by the market's own dates; trading days are simply the dates that have candles.
@@ -20,7 +21,7 @@ type candlePeriodPlace struct {
 
 // NewDepositPeriodCalendarDomain judges the requested stretch by date rather than time of day, so an end at midnight on 31 December still covers December.
 func NewDepositPeriodCalendarDomain(
-	plan DcaPlanDomain, market MarketDomain, candleOpenTimes []time.Time, startTime time.Time, endTime time.Time,
+	plan DcaPlanDomain, market market.MarketDomain, candleOpenTimes []time.Time, startTime time.Time, endTime time.Time,
 ) DepositPeriodCalendarDomain {
 	candleDates := make([]time.Time, 0, len(candleOpenTimes))
 	for _, candleOpenTime := range candleOpenTimes {

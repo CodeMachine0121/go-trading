@@ -10,12 +10,12 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func aContractScriptOwnedByTheCaller(id uint) entities.StrategyScript {
 	strategyScript := aScriptOwnedByTheCaller(id)
-	strategyScript.MarketDataKind = string(vo.MarketDataKindContractKCandle)
+	strategyScript.MarketDataKind = string(market.MarketDataKindContractKCandle)
 
 	return strategyScript
 }

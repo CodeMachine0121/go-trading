@@ -14,8 +14,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const contractQueryMaxResults = 3
@@ -84,9 +84,9 @@ func newContractServiceUnderTest(t *testing.T) contractServiceUnderTest {
 			mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
 			symbolRepository,
 			clockProxy,
-			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-				vo.MarketCrypto: {},
-				vo.MarketTaiwanStock: {TradingSession: vo.TradingSessionVo{
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+				market.MarketCrypto: {},
+				market.MarketTaiwanStock: {TradingSession: market.TradingSessionVo{
 					Location:   time.FixedZone("Asia/Taipei", 8*60*60),
 					DailyStart: 9 * time.Hour, DailyEnd: 13*time.Hour + 30*time.Minute,
 					Weekdays: []time.Weekday{time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday},

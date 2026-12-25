@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // A round whose auto order cannot be queued is not booked at all, so the order is never silently lost while the round looks done.
@@ -24,7 +25,7 @@ func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *tes
 	runningBot := entities.StrategyBot{
 		ID: 3, OwnerID: 7, Name: "合約突破", RunState: string(vo.StrategyBotRunning),
 		WatchedSymbols: []entities.StrategyBotWatchedSymbol{{StrategyBotID: 3, Symbol: "BTCUSDT"}},
-		MarketDataKind: string(vo.MarketDataKindContractKCandle), AutoOrderEnabled: true,
+		MarketDataKind: string(market.MarketDataKindContractKCandle), AutoOrderEnabled: true,
 		TriggerIntervalMinutes: 5, NextRunAt: dueAt,
 	}
 
@@ -55,7 +56,7 @@ func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *tes
 			Symbol: "BTCUSDT", Kind: "concluded", Verdict: string(vo.SignalBuy), SentSignal: string(vo.SignalBuy),
 			HasMessage: true, HasAutoOrderIntent: true,
 			Round: dto.StrategyBotRoundDto{
-				BotName: "合約突破", Symbol: "BTCUSDT", MarketDataKind: string(vo.MarketDataKindContractKCandle),
+				BotName: "合約突破", Symbol: "BTCUSDT", MarketDataKind: string(market.MarketDataKindContractKCandle),
 				Verdict: string(vo.SignalBuy),
 			},
 			AutoOrderIntent: dto.ContractAutoOrderIntentDto{

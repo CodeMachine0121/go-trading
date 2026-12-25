@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleContractSummaryDayDomain is KCandleSummaryDayDomain for contracts, merging through the contract series so missing index and premium lines stay missing.
@@ -22,7 +23,7 @@ func NewKCandleContractSummaryDayDomain(
 
 func (summaryDayDomain KCandleContractSummaryDayDomain) ToEntity() entities.KCandleContractSummaryDay {
 	summaries := make([]entities.KCandleContractSummary, 0, 25)
-	for _, interval := range SummaryAggregationIntervals() {
+	for _, interval := range market.SummaryAggregationIntervals() {
 		for _, merged := range NewKCandleContractSeriesDomain(summaryDayDomain.symbol, interval, summaryDayDomain.kCandles).ToDto().KCandles {
 			summaries = append(summaries, entities.KCandleContractSummary{
 				Symbol:              summaryDayDomain.symbol,

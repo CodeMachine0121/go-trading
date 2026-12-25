@@ -18,6 +18,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // fugleIntradaySourceUnderTest serves the next set of candles per round, repeating the last once exhausted like the real venue between minutes.
@@ -106,7 +107,7 @@ func followFugleIntraday(
 		source.server.URL, "a-key", time.Millisecond, 0, time.Hour,
 		2*time.Second, marketdata.NewRequestPacer(0),
 	).FollowKCandles(executionContext,
-		vo.NewLiveFollowChannelVo(vo.MarketTaiwanStock, symbols))
+		vo.NewLiveFollowChannelVo(market.MarketTaiwanStock, symbols))
 	require.NoError(t, followError)
 
 	return liveKCandles, stopFollowing
@@ -242,7 +243,7 @@ func TestAVenueThatWillNotAnswerNeverHandsBackAFeed(t *testing.T) {
 				source.server.URL, "a-key", time.Millisecond, 0, time.Hour,
 				2*time.Second, marketdata.NewRequestPacer(0),
 			).FollowKCandles(executionContext,
-				vo.NewLiveFollowChannelVo(vo.MarketTaiwanStock, []string{"0050"}))
+				vo.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"0050"}))
 
 			assert.Error(t, followError)
 			assert.Nil(t, liveKCandles)
@@ -283,7 +284,7 @@ func TestAFollowSlowsItselfToWhatTheVenueAllowanceAffords(t *testing.T) {
 		source.server.URL, "a-key", time.Millisecond, 60, time.Hour,
 		2*time.Second, marketdata.NewRequestPacer(0),
 	).FollowKCandles(executionContext, vo.NewLiveFollowChannelVo(
-		vo.MarketTaiwanStock, []string{"1", "2", "3", "4", "5", "6"}))
+		market.MarketTaiwanStock, []string{"1", "2", "3", "4", "5", "6"}))
 	require.NoError(t, followError)
 
 	for range 6 {
@@ -315,7 +316,7 @@ func TestACandleWithAnUnreadableDateEndsTheRound(t *testing.T) {
 		source.server.URL, "a-key", time.Millisecond, 0, time.Hour,
 		2*time.Second, marketdata.NewRequestPacer(0),
 	).FollowKCandles(executionContext,
-		vo.NewLiveFollowChannelVo(vo.MarketTaiwanStock, []string{"0050"}))
+		vo.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"0050"}))
 
 	assert.Error(t, followError)
 	assert.Nil(t, liveKCandles)
@@ -350,7 +351,7 @@ func TestAFollowThatCannotEvenBeAttemptedIsRefusedAtOnce(t *testing.T) {
 				testCase.sourceUrl, "a-key", time.Millisecond, 0, time.Hour,
 				2*time.Second, testCase.pacer,
 			).FollowKCandles(testCase.executionContext,
-				vo.NewLiveFollowChannelVo(vo.MarketTaiwanStock, []string{"0050"}))
+				vo.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"0050"}))
 
 			assert.Error(t, followError)
 			assert.Nil(t, liveKCandles)
@@ -370,7 +371,7 @@ func TestEndingAFollowWaitingForItsNextRoundEndsItAtOnce(t *testing.T) {
 		source.server.URL, "a-key", time.Hour, 0, 2*time.Hour,
 		2*time.Second, marketdata.NewRequestPacer(0),
 	).FollowKCandles(executionContext,
-		vo.NewLiveFollowChannelVo(vo.MarketTaiwanStock, []string{"0050"}))
+		vo.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"0050"}))
 	require.NoError(t, followError)
 
 	stopFollowing()
@@ -437,7 +438,7 @@ func TestAWatchlistTooLongForTheAllowanceIsSaidOutLoud(t *testing.T) {
 		source.server.URL, "a-key", time.Millisecond, 60, 30*time.Second,
 		2*time.Second, marketdata.NewRequestPacer(0),
 	).FollowKCandles(executionContext,
-		vo.NewLiveFollowChannelVo(vo.MarketTaiwanStock, manySymbols))
+		vo.NewLiveFollowChannelVo(market.MarketTaiwanStock, manySymbols))
 	require.NoError(t, followError)
 
 	assert.Contains(t, writtenDown.text(), "longer than",

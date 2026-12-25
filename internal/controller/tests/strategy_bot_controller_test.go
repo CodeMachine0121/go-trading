@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type strategyBotRouterUnderTest struct {
@@ -78,10 +79,10 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+		Return(entities.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
-	marketCatalog := domains.NewMarketCatalogDomain(
-		map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}})
+	marketCatalog := market.NewMarketCatalogDomain(
+		map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
 	// 兩邊共用同一組 service，因為一台機器人只有一份狀態。
 	contractTradingSymbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
@@ -862,7 +863,7 @@ func TestStrategyBotRouterTakesAListOfSymbolsAndShowsEachOnesState(t *testing.T)
 			assert.Equal(t, []string{"BTCUSDT", "ETHUSDT"}, bot.Symbols())
 
 			storedBot := aStoredStrategyBotRow(vo.StrategyBotStopped)
-			storedBot.MarketDataKind = string(vo.MarketDataKindKCandle)
+			storedBot.MarketDataKind = string(market.MarketDataKindKCandle)
 			storedBot.WatchedSymbols = []entities.StrategyBotWatchedSymbol{
 				{Symbol: "BTCUSDT", AllocationPercentage: decimal.NewFromInt(50), LastSentSignal: string(vo.SignalBuy)},
 				{Symbol: "ETHUSDT", AllocationPercentage: decimal.NewFromInt(50), Conflicting: true, HaltReason: string(vo.StrategyBotHaltScriptFailed)},

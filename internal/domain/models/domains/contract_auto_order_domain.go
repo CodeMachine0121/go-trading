@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const (
@@ -537,7 +538,7 @@ func (orderDomain ContractAutoOrderDomain) SettledByFailure(
 	case vo.ContractOrderFailureNoContractPermission:
 		return orderDomain.withOpenFailure(
 				"你的幣安交易金鑰沒有合約交易權限，已關掉你所有合約機器人的自動下單，請到幣安開權限後重存金鑰", now),
-			[]string{string(vo.MarketDataKindContractKCandle)}, true
+			[]string{string(market.MarketDataKindContractKCandle)}, true
 	case vo.ContractOrderFailureInsufficientBalance:
 		return orderDomain.withOpenFailure("餘額不足", now), nil, false
 	case vo.ContractOrderFailureVenueRefused:

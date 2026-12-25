@@ -10,12 +10,12 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // A refusal from a rule several features share keeps the status and the whole body of the feature that asked.
 func TestSharedRuleRefusalsAnswerWithTheAskingFeaturesStatus(t *testing.T) {
-	postBot := func(kind vo.MarketDataKindVo, body string, replaced string, replacement string) func(*testing.T) (int, string) {
+	postBot := func(kind market.MarketDataKindVo, body string, replaced string, replacement string) func(*testing.T) (int, string) {
 		return func(t *testing.T) (int, string) {
 			t.Helper()
 			require.Contains(t, body, replaced)
@@ -30,7 +30,7 @@ func TestSharedRuleRefusalsAnswerWithTheAskingFeaturesStatus(t *testing.T) {
 		}
 	}
 	postSpotBot := func(replaced string, replacement string) func(*testing.T) (int, string) {
-		return postBot(vo.MarketDataKindKCandle, aPositionPlannedStrategyBotBody, replaced, replacement)
+		return postBot(market.MarketDataKindKCandle, aPositionPlannedStrategyBotBody, replaced, replacement)
 	}
 
 	testCases := []struct {
@@ -60,7 +60,7 @@ func TestSharedRuleRefusalsAnswerWithTheAskingFeaturesStatus(t *testing.T) {
 		},
 		{
 			name: "a contract bot below one times",
-			post: postBot(vo.MarketDataKindContractKCandle, aContractStrategyBotBody,
+			post: postBot(market.MarketDataKindContractKCandle, aContractStrategyBotBody,
 				`"leverage": "5"`, `"leverage": "0.5"`),
 			expectedBody: `{"message":"strategy bot validation failed: 槓桿倍數不得小於 1 倍"}`,
 		},

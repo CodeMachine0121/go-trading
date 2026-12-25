@@ -7,7 +7,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleContractSummarizedSeriesReader gathers a contract series' source candles, merging missing days one at a time so at most a day of minutes is held.
@@ -123,7 +123,7 @@ func (reader KCandleContractSummarizedSeriesReader) Summaries(
 		}
 
 		for _, summary := range mergedDay.Summaries {
-			if planDomain.IncludesSummary(vo.AggregationIntervalVo(summary.Interval), summary.OpenTime) {
+			if planDomain.IncludesSummary(market.AggregationIntervalVo(summary.Interval), summary.OpenTime) {
 				summaries = append(summaries, summary)
 			}
 		}

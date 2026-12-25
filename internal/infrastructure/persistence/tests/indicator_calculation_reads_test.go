@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // The old reads are rebuilt here from the domain's own rules, so the summarized reads are checked against them on the same stored market.
@@ -31,11 +32,11 @@ const readsMaxCandleCount = 1000
 // readsSeedBatchSize keeps each insert under PostgreSQL's parameter limit.
 const readsSeedBatchSize = 2000
 
-func readsMarketCatalog() domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketCrypto: {},
-		vo.MarketTaiwanStock: {
-			TradingSession: vo.TradingSessionVo{
+func readsMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {},
+		market.MarketTaiwanStock: {
+			TradingSession: market.TradingSessionVo{
 				Location:   time.FixedZone("Asia/Taipei", 8*60*60),
 				DailyStart: 9 * time.Hour,
 				DailyEnd:   13*time.Hour + 30*time.Minute,
@@ -215,7 +216,7 @@ func (underTest contractReadsUnderTest) barsFromMinutes(
 	executionContext context.Context, requestDto dto.IndicatorCalculationRequestDto, now time.Time,
 ) ([]vo.ContractKCandleVo, error) {
 	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
-		requestDto, readsMarketCatalog().MarketOf(string(vo.MarketCrypto)), readsMaxCandleCount, now)
+		requestDto, readsMarketCatalog().MarketOf(string(market.MarketCrypto)), readsMaxCandleCount, now)
 	if validationError != nil {
 		return nil, validationError
 	}
@@ -366,7 +367,7 @@ func (underTest spotReadsUnderTest) candlesFromSummaries(
 }
 
 func (underTest spotReadsUnderTest) candlesFromMinutes(
-	executionContext context.Context, requestDto dto.IndicatorCalculationRequestDto, market vo.MarketVo, now time.Time,
+	executionContext context.Context, requestDto dto.IndicatorCalculationRequestDto, market market.MarketVo, now time.Time,
 ) ([]vo.KCandleVo, error) {
 	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
 		requestDto, readsMarketCatalog().MarketOf(string(market)), readsMaxCandleCount, now)
@@ -385,33 +386,33 @@ func (underTest spotReadsUnderTest) candlesFromMinutes(
 func TestSpotIndicatorCalculationReadsTheSameCandlesFromSummariesAsFromMinutes(t *testing.T) {
 	database := newTestDatabase(t)
 	random := rand.New(rand.NewPCG(3, 5))
-	taiwanSession := readsMarketCatalog().MarketOf(string(vo.MarketTaiwanStock))
+	taiwanSession := readsMarketCatalog().MarketOf(string(market.MarketTaiwanStock))
 	seedSpotCandles(t, database, "2330",
 		seededMinutes(onDay(8, 3, 1, 0), readsNow, taiwanSession.IsOpen, random), random, false)
 	seedSpotCandles(t, database, "BTCUSDT",
 		seededMinutes(onDay(10, 2, 7, 45), readsNow, func(time.Time) bool { return true }, random), random, true)
 	require.NoError(t, persistence.NewTradingSymbolRepository(database).Save(t.Context(),
-		entities.TradingSymbol{Symbol: "2330", Market: string(vo.MarketTaiwanStock)}))
+		entities.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}))
 	underTest := newSpotReadsUnderTest(t, database, readsNow)
 
 	readsCases := []struct {
 		readsCase
-		market vo.MarketVo
+		market market.MarketVo
 	}{
 		{readsCase{name: "trading days of a market that closes", symbol: "2330", interval: "1d",
-			startTime: onDay(9, 21, 0, 0), endTime: readsNow, lookbackCount: 5}, vo.MarketTaiwanStock},
+			startTime: onDay(9, 21, 0, 0), endTime: readsNow, lookbackCount: 5}, market.MarketTaiwanStock},
 		{readsCase{name: "hours of a market that closes", symbol: "2330", interval: "1h",
-			startTime: onDay(10, 13, 0, 0), endTime: readsNow, lookbackCount: 10}, vo.MarketTaiwanStock},
+			startTime: onDay(10, 13, 0, 0), endTime: readsNow, lookbackCount: 10}, market.MarketTaiwanStock},
 		{readsCase{name: "four hours of a market that closes", symbol: "2330", interval: "4h",
-			startTime: onDay(10, 1, 0, 0), endTime: onDay(10, 17, 3, 0)}, vo.MarketTaiwanStock},
+			startTime: onDay(10, 1, 0, 0), endTime: onDay(10, 17, 3, 0)}, market.MarketTaiwanStock},
 		{readsCase{name: "more trading days than there is history", symbol: "2330", interval: "1d",
-			startTime: onDay(1, 5, 0, 0), endTime: readsNow}, vo.MarketTaiwanStock},
+			startTime: onDay(1, 5, 0, 0), endTime: readsNow}, market.MarketTaiwanStock},
 		{readsCase{name: "days of a market that never closes", symbol: "BTCUSDT", interval: "1d",
-			startTime: onDay(10, 6, 0, 0), endTime: readsNow, lookbackCount: 3}, vo.MarketCrypto},
+			startTime: onDay(10, 6, 0, 0), endTime: readsNow, lookbackCount: 3}, market.MarketCrypto},
 		{readsCase{name: "days starting with history's partial first day", symbol: "BTCUSDT", interval: "1d",
-			startTime: onDay(9, 1, 0, 0), endTime: onDay(10, 20, 0, 0)}, vo.MarketCrypto},
+			startTime: onDay(9, 1, 0, 0), endTime: onDay(10, 20, 0, 0)}, market.MarketCrypto},
 		{readsCase{name: "four hours of a market that never closes", symbol: "BTCUSDT", interval: "4h",
-			startTime: onDay(10, 19, 0, 0), endTime: readsNow}, vo.MarketCrypto},
+			startTime: onDay(10, 19, 0, 0), endTime: readsNow}, market.MarketCrypto},
 	}
 
 	for _, readsCase := range readsCases {
@@ -432,7 +433,7 @@ func TestSpotIndicatorCalculationReadsTheSameCandlesFromSummariesAsFromMinutes(t
 				assert.Equal(t, expectedCandles, kCandleVos, pass)
 				for _, kCandleVo := range kCandleVos {
 					openTime := time.Unix(kCandleVo.OpenTimeUnixSeconds, 0).UTC()
-					if readsCase.market == vo.MarketTaiwanStock {
+					if readsCase.market == market.MarketTaiwanStock {
 						assert.NotContains(t, []time.Weekday{time.Saturday, time.Sunday}, openTime.Weekday(),
 							"台股沒有行情的週末不會成為一格")
 					}

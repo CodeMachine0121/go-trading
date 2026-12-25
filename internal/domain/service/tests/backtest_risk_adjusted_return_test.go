@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var errSymbolLookupFailed = errors.New("the symbol registry is unreachable")
@@ -61,10 +62,10 @@ func buyingFirstThenHolding(
 	return perCandleIndicatorValues, nil
 }
 
-func riskAdjustedMarketCatalog() domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketCrypto:      {},
-		vo.MarketTaiwanStock: {TradingDaysPerYear: 252},
+func riskAdjustedMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto:      {},
+		market.MarketTaiwanStock: {TradingDaysPerYear: 252},
 	})
 }
 
@@ -151,8 +152,8 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 		expectedSharpe  float64
 		expectedSortino float64
 	}{
-		{"a Taiwan stock counts 252 days a year", registeredAs(string(vo.MarketTaiwanStock)), 4.58, 9.17},
-		{"a crypto symbol counts 365 days a year", registeredAs(string(vo.MarketCrypto)), 5.52, 11.03},
+		{"a Taiwan stock counts 252 days a year", registeredAs(string(market.MarketTaiwanStock)), 4.58, 9.17},
+		{"a crypto symbol counts 365 days a year", registeredAs(string(market.MarketCrypto)), 5.52, 11.03},
 		{"an unregistered symbol counts as crypto", unregistered, 5.52, 11.03},
 	}
 
@@ -183,7 +184,7 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 func TestSpotReplaysFindALowercaseSymbolsMarket(t *testing.T) {
 	registeredAsTaiwanStock := func(tradingSymbolRepository *mocks.MockITradingSymbolRepository) {
 		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "00631L").
-			Return(entities.TradingSymbol{Symbol: "00631L", Market: string(vo.MarketTaiwanStock)}, true, nil)
+			Return(entities.TradingSymbol{Symbol: "00631L", Market: string(market.MarketTaiwanStock)}, true, nil)
 	}
 
 	testCases := []struct {

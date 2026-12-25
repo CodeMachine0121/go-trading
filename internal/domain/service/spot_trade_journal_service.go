@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const (
@@ -52,7 +53,7 @@ func (journalService *SpotTradeJournalService) RecordTrade(
 	executionContext context.Context, viewerID uint, writeDto dto.SpotTradeRecordWriteDto,
 	linkRound *dto.JournalLinkRoundDto,
 ) (dto.SpotTradeRecordDto, error) {
-	spotSymbol, symbolError := domains.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
+	spotSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
 	if symbolError != nil {
 		return dto.SpotTradeRecordDto{}, fmt.Errorf("%w: %w", domains.ErrSpotTradeValidation, symbolError)
 	}
@@ -77,7 +78,7 @@ func (journalService *SpotTradeJournalService) RecordTrade(
 		if len(tradingStrategies) == 0 {
 			return dto.SpotTradeRecordDto{}, domains.TradingStrategyNotFound(*writeDto.TradingStrategyID)
 		}
-		marketDataKind, _ := domains.NewMarketDataKindDomain(tradingStrategies[0].MarketDataKind)
+		marketDataKind, _ := market.NewMarketDataKindDomain(tradingStrategies[0].MarketDataKind)
 		if marketDataKind.IsContract() {
 			return dto.SpotTradeRecordDto{}, fmt.Errorf("%w: 只能指名 K 線（現貨）交易策略", domains.ErrSpotTradeValidation)
 		}
@@ -248,15 +249,15 @@ func (journalService *SpotTradeJournalService) ListTrades(
 		return dto.SpotTradeRecordPageDto{}, fmt.Errorf("%w: 狀態只有 open、closed 與 reviewed", domains.ErrSpotTradeValidation)
 	}
 
-	switch vo.MarketVo(queryDto.Market) {
-	case "", vo.MarketCrypto, vo.MarketTaiwanStock:
+	switch market.MarketVo(queryDto.Market) {
+	case "", market.MarketCrypto, market.MarketTaiwanStock:
 		filter.Market = queryDto.Market
 	default:
 		return dto.SpotTradeRecordPageDto{}, fmt.Errorf("%w: 市場只有 crypto 與 taiwanStock", domains.ErrSpotTradeValidation)
 	}
 
 	if strings.TrimSpace(queryDto.Symbol) != "" {
-		spotSymbol, symbolError := domains.NewTradingSymbolDomain(strings.TrimSpace(queryDto.Symbol))
+		spotSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(queryDto.Symbol))
 		if symbolError != nil {
 			return dto.SpotTradeRecordPageDto{}, fmt.Errorf("%w: %w", domains.ErrSpotTradeValidation, symbolError)
 		}
@@ -372,7 +373,7 @@ func (journalService *SpotTradeJournalService) PrepareJournalLink(
 }
 
 func (journalService *SpotTradeJournalService) belongsToSpotJournal(linkRound dto.JournalLinkRoundDto) bool {
-	marketDataKind, _ := domains.NewMarketDataKindDomain(linkRound.MarketDataKind)
+	marketDataKind, _ := market.NewMarketDataKindDomain(linkRound.MarketDataKind)
 
 	return !marketDataKind.IsContract()
 }

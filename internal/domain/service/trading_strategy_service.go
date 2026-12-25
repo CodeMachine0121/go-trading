@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // It deliberately cannot reach scripts or bots; the application layer joins those checks in.
@@ -118,7 +119,7 @@ func (tradingStrategyService *TradingStrategyService) preparedRewrite(
 	writeDto.OwnerID = storedTradingStrategy.OwnerID
 
 	// Omitting the market data kind keeps the stored one; naming the other kind is refused.
-	storedMarketDataKind, storedKindError := domains.NewMarketDataKindDomain(
+	storedMarketDataKind, storedKindError := market.NewMarketDataKindDomain(
 		storedTradingStrategy.MarketDataKind)
 	if storedKindError != nil {
 		return entities.TradingStrategy{}, domains.TradingStrategyDomain{}, storedKindError

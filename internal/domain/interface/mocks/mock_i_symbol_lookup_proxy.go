@@ -14,6 +14,7 @@ import (
 	reflect "reflect"
 
 	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	market "github.com/CodeMachine0121/go-trading/internal/market"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -42,16 +43,16 @@ func (m *MockISymbolLookupProxy) EXPECT() *MockISymbolLookupProxyMockRecorder {
 }
 
 // LookUpSymbol mocks base method.
-func (m *MockISymbolLookupProxy) LookUpSymbol(executionContext context.Context, market vo.MarketVo, symbol string) (vo.SymbolListingVo, error) {
+func (m *MockISymbolLookupProxy) LookUpSymbol(executionContext context.Context, arg1 market.MarketVo, symbol string) (vo.SymbolListingVo, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "LookUpSymbol", executionContext, market, symbol)
+	ret := m.ctrl.Call(m, "LookUpSymbol", executionContext, arg1, symbol)
 	ret0, _ := ret[0].(vo.SymbolListingVo)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // LookUpSymbol indicates an expected call of LookUpSymbol.
-func (mr *MockISymbolLookupProxyMockRecorder) LookUpSymbol(executionContext, market, symbol any) *gomock.Call {
+func (mr *MockISymbolLookupProxyMockRecorder) LookUpSymbol(executionContext, arg1, symbol any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LookUpSymbol", reflect.TypeOf((*MockISymbolLookupProxy)(nil).LookUpSymbol), executionContext, market, symbol)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LookUpSymbol", reflect.TypeOf((*MockISymbolLookupProxy)(nil).LookUpSymbol), executionContext, arg1, symbol)
 }

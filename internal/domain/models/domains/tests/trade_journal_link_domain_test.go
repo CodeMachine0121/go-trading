@@ -8,11 +8,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func aRoundSuggestingALong() dto.StrategyBotRoundDto {
 	return dto.StrategyBotRoundDto{
-		BotName: "BTC 趨勢跟隨", Symbol: "BTCUSDT", MarketDataKind: string(vo.MarketDataKindContractKCandle),
+		BotName: "BTC 趨勢跟隨", Symbol: "BTCUSDT", MarketDataKind: string(market.MarketDataKindContractKCandle),
 		Verdict: string(vo.SignalBuy), HasPositionPlan: true,
 		PositionPlan: dto.PositionPlanDto{Affordable: true, Direction: "long", ForContract: true},
 	}
@@ -29,20 +30,20 @@ func TestTradeJournalLinkDomainOffersALinkForAContractPositionOrASpotBuyOrExit(t
 			round.PositionPlan.Direction = "short"
 		}, expectedOffer: true},
 		{name: "a spot buy", shape: func(round *dto.StrategyBotRoundDto) {
-			round.MarketDataKind = string(vo.MarketDataKindKCandle)
+			round.MarketDataKind = string(market.MarketDataKindKCandle)
 		}, expectedOffer: true},
 		{name: "a spot buy with no suggestion", shape: func(round *dto.StrategyBotRoundDto) {
-			round.MarketDataKind = string(vo.MarketDataKindKCandle)
+			round.MarketDataKind = string(market.MarketDataKindKCandle)
 			round.HasPositionPlan = false
 			round.PositionPlan = dto.PositionPlanDto{}
 		}, expectedOffer: true},
 		{name: "a spot exit", shape: func(round *dto.StrategyBotRoundDto) {
-			round.MarketDataKind = string(vo.MarketDataKindKCandle)
+			round.MarketDataKind = string(market.MarketDataKindKCandle)
 			round.Verdict = string(vo.SignalSell)
 			round.HasPositionPlan = false
 		}, expectedOffer: true},
 		{name: "a spot round saying hold", shape: func(round *dto.StrategyBotRoundDto) {
-			round.MarketDataKind = string(vo.MarketDataKindKCandle)
+			round.MarketDataKind = string(market.MarketDataKindKCandle)
 			round.Verdict = string(vo.SignalHold)
 		}},
 		{name: "a close with no suggestion", shape: func(round *dto.StrategyBotRoundDto) {
@@ -72,7 +73,7 @@ func TestTradeJournalLinkDomainOffersALinkForAContractPositionOrASpotBuyOrExit(t
 
 func TestTradeJournalLinkDomainPointsAtTheJournalOfTheBotsMarket(t *testing.T) {
 	spotRound := aRoundSuggestingALong()
-	spotRound.MarketDataKind = string(vo.MarketDataKindKCandle)
+	spotRound.MarketDataKind = string(market.MarketDataKindKCandle)
 
 	testCases := []struct {
 		name        string

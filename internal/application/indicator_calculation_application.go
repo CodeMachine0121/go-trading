@@ -5,8 +5,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // IndicatorCalculationApplication joins script resolution and calculation, so another person's published script can run without its source leaving the server.
@@ -36,7 +36,7 @@ func (indicatorCalculationApplication *IndicatorCalculationApplication) Calculat
 	requestDto dto.IndicatorCalculationRequestDto,
 ) (dto.IndicatorCalculationResultDto, error) {
 	runnableRequestDto, authorship, resolveError := indicatorCalculationApplication.resolveRunnable(
-		executionContext, viewerID, runSubjectDomain, vo.MarketDataKindKCandle, requestDto)
+		executionContext, viewerID, runSubjectDomain, market.MarketDataKindKCandle, requestDto)
 	if resolveError != nil {
 		return dto.IndicatorCalculationResultDto{}, resolveError
 	}
@@ -55,7 +55,7 @@ func (indicatorCalculationApplication *IndicatorCalculationApplication) Calculat
 	requestDto dto.IndicatorCalculationRequestDto,
 ) (dto.IndicatorCalculationResultDto, error) {
 	runnableRequestDto, authorship, resolveError := indicatorCalculationApplication.resolveRunnable(
-		executionContext, viewerID, runSubjectDomain, vo.MarketDataKindContractKCandle, requestDto)
+		executionContext, viewerID, runSubjectDomain, market.MarketDataKindContractKCandle, requestDto)
 	if resolveError != nil {
 		return dto.IndicatorCalculationResultDto{}, resolveError
 	}
@@ -72,7 +72,7 @@ func (indicatorCalculationApplication *IndicatorCalculationApplication) resolveR
 	executionContext context.Context,
 	viewerID uint,
 	runSubjectDomain domains.RunSubjectDomain,
-	fedMarketDataKind vo.MarketDataKindVo,
+	fedMarketDataKind market.MarketDataKindVo,
 	requestDto dto.IndicatorCalculationRequestDto,
 ) (dto.IndicatorCalculationRequestDto, domains.StrategyScriptAuthorshipDomain, error) {
 	runnableStrategyScriptDto := runSubjectDomain.ToRunnableDto()
@@ -84,7 +84,7 @@ func (indicatorCalculationApplication *IndicatorCalculationApplication) resolveR
 			return dto.IndicatorCalculationRequestDto{}, domains.StrategyScriptAuthorshipDomain{}, resolveError
 		}
 
-		marketDataKind, kindError := domains.NewMarketDataKindDomain(resolved.MarketDataKind)
+		marketDataKind, kindError := market.NewMarketDataKindDomain(resolved.MarketDataKind)
 		if kindError != nil {
 			return dto.IndicatorCalculationRequestDto{}, domains.StrategyScriptAuthorshipDomain{}, kindError
 		}

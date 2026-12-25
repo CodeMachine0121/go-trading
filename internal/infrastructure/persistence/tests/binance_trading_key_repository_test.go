@@ -11,8 +11,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const otherBotOwnerID = uint(2)
@@ -93,9 +93,9 @@ func TestBinanceTradingKeyRepositoryFindOneByUserSaysNothingIsThere(t *testing.T
 
 func TestBinanceTradingKeyRepositoryReplaceSwitchesOffOnlyTheOwnersUncoveredBots(t *testing.T) {
 	database := newTradingKeyTestDatabase(t)
-	contractBot := aSwitchedOnBot(t, database, botRowOwnerID, "合約甲", string(vo.MarketDataKindContractKCandle))
-	spotBot := aSwitchedOnBot(t, database, botRowOwnerID, "現貨乙", string(vo.MarketDataKindKCandle))
-	strangersContractBot := aSwitchedOnBot(t, database, otherBotOwnerID, "別人的合約", string(vo.MarketDataKindContractKCandle))
+	contractBot := aSwitchedOnBot(t, database, botRowOwnerID, "合約甲", string(market.MarketDataKindContractKCandle))
+	spotBot := aSwitchedOnBot(t, database, botRowOwnerID, "現貨乙", string(market.MarketDataKindKCandle))
+	strangersContractBot := aSwitchedOnBot(t, database, otherBotOwnerID, "別人的合約", string(market.MarketDataKindContractKCandle))
 
 	_, replaceError := persistence.NewBinanceTradingKeyRepository(database).Replace(t.Context(),
 		aTradingKeyOf(botRowOwnerID, "c3d4", true, false),
@@ -110,7 +110,7 @@ func TestBinanceTradingKeyRepositoryReplaceSwitchesOffOnlyTheOwnersUncoveredBots
 func TestBinanceTradingKeyRepositoryReplaceSwitchesOffOldBlankKindSpotBots(t *testing.T) {
 	database := newTradingKeyTestDatabase(t)
 	oldSpotBot := aSwitchedOnBot(t, database, botRowOwnerID, "舊現貨", "")
-	contractBot := aSwitchedOnBot(t, database, botRowOwnerID, "合約甲", string(vo.MarketDataKindContractKCandle))
+	contractBot := aSwitchedOnBot(t, database, botRowOwnerID, "合約甲", string(market.MarketDataKindContractKCandle))
 
 	_, replaceError := persistence.NewBinanceTradingKeyRepository(database).Replace(t.Context(),
 		aTradingKeyOf(botRowOwnerID, "c3d4", false, true),
@@ -126,9 +126,9 @@ func TestBinanceTradingKeyRepositoryDeleteByUserSwitchesEveryOneOfTheirBotsOff(t
 	repository := persistence.NewBinanceTradingKeyRepository(database)
 	_, replaceError := repository.Replace(t.Context(), aTradingKeyOf(botRowOwnerID, "a1b2", true, true), nil)
 	require.NoError(t, replaceError)
-	spotBot := aSwitchedOnBot(t, database, botRowOwnerID, "現貨乙", string(vo.MarketDataKindKCandle))
-	contractBot := aSwitchedOnBot(t, database, botRowOwnerID, "合約甲", string(vo.MarketDataKindContractKCandle))
-	strangersBot := aSwitchedOnBot(t, database, otherBotOwnerID, "別人的", string(vo.MarketDataKindKCandle))
+	spotBot := aSwitchedOnBot(t, database, botRowOwnerID, "現貨乙", string(market.MarketDataKindKCandle))
+	contractBot := aSwitchedOnBot(t, database, botRowOwnerID, "合約甲", string(market.MarketDataKindContractKCandle))
+	strangersBot := aSwitchedOnBot(t, database, otherBotOwnerID, "別人的", string(market.MarketDataKindKCandle))
 
 	require.NoError(t, repository.DeleteByUser(t.Context(), botRowOwnerID))
 
@@ -183,7 +183,7 @@ func TestStrategyBotRepositoryEnableAutoOrderOnlyAgainstTheKeyThatWasChecked(t *
 func TestStrategyBotRepositoryRewritesAndRoundsLeaveTheAutoOrderSwitchAlone(t *testing.T) {
 	database := newTradingKeyTestDatabase(t)
 	strategyBotRepository := persistence.NewStrategyBotRepository(database)
-	botID := aSwitchedOnBot(t, database, botRowOwnerID, "早盤突破", string(vo.MarketDataKindKCandle))
+	botID := aSwitchedOnBot(t, database, botRowOwnerID, "早盤突破", string(market.MarketDataKindKCandle))
 	storedBot, findError := strategyBotRepository.FindOne(t.Context(), botID)
 	require.NoError(t, findError)
 
@@ -270,7 +270,7 @@ func TestBinanceTradingKeyRepositoryKeyChangesRollBackWhenSwitchesCannotBeWritte
 	})
 
 	_, failedReplaceError := tradingKeyRepository.Replace(t.Context(),
-		aTradingKeyOf(botRowOwnerID, "c3d4", true, false), []string{string(vo.MarketDataKindContractKCandle)})
+		aTradingKeyOf(botRowOwnerID, "c3d4", true, false), []string{string(market.MarketDataKindContractKCandle)})
 	failedDeleteError := tradingKeyRepository.DeleteByUser(t.Context(), botRowOwnerID)
 	failedEnableError := persistence.NewStrategyBotRepository(database).EnableAutoOrder(
 		t.Context(), savedBot.ID, botRowOwnerID, checkedKey.UpdatedAt)
@@ -288,13 +288,13 @@ func TestBinanceTradingKeyRepositoryKeyChangesRollBackWhenSwitchesCannotBeWritte
 // Making the key table unwritable fails the first half of each write, which must then leave every switch as it was.
 func TestBinanceTradingKeyRepositoryLeavesSwitchesAloneWhenTheKeyCannotBeWritten(t *testing.T) {
 	database := newTradingKeyTestDatabase(t)
-	contractBot := aSwitchedOnBot(t, database, botRowOwnerID, "合約甲", string(vo.MarketDataKindContractKCandle))
+	contractBot := aSwitchedOnBot(t, database, botRowOwnerID, "合約甲", string(market.MarketDataKindContractKCandle))
 	require.NoError(t, database.Migrator().RenameTable("BinanceTradingKeys", "BinanceTradingKeysMoved"))
 	t.Cleanup(func() { _ = database.Migrator().RenameTable("BinanceTradingKeysMoved", "BinanceTradingKeys") })
 	tradingKeyRepository := persistence.NewBinanceTradingKeyRepository(database)
 
 	_, replaceError := tradingKeyRepository.Replace(t.Context(),
-		aTradingKeyOf(botRowOwnerID, "c3d4", true, false), []string{string(vo.MarketDataKindContractKCandle)})
+		aTradingKeyOf(botRowOwnerID, "c3d4", true, false), []string{string(market.MarketDataKindContractKCandle)})
 	deleteError := tradingKeyRepository.DeleteByUser(t.Context(), botRowOwnerID)
 	enableError := persistence.NewStrategyBotRepository(database).EnableAutoOrder(
 		t.Context(), contractBot, botRowOwnerID, time.Now())

@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // apiKeyTailLength is a constant, not a setting, so the mask cannot be widened by configuration.
@@ -69,7 +70,7 @@ func (binanceTradingKeyDomain BinanceTradingKeyDomain) ToEntity(
 		SealedApiKey:           sealedApiKey,
 		SealedSecretKey:        sealedSecretKey,
 		ApiKeyTail:             apiKeyTail,
-		SpotTradingEnabled:     tradableMarkets.Covers(vo.TradableMarketSpot),
-		ContractTradingEnabled: tradableMarkets.Covers(vo.TradableMarketContract),
+		SpotTradingEnabled:     tradableMarkets.Covers(market.TradableMarketSpot),
+		ContractTradingEnabled: tradableMarkets.Covers(market.TradableMarketContract),
 	}
 }

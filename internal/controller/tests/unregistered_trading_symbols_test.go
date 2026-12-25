@@ -7,9 +7,8 @@ import (
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // unregisteredTradingSymbols answers every spot replay's market lookup with "not registered", which reads as the round-the-clock market every replay had before markets mattered to it.
@@ -23,6 +22,6 @@ func unregisteredTradingSymbols(t *testing.T) domaininterface.ITradingSymbolRepo
 	return tradingSymbolRepository
 }
 
-func fallbackMarketCatalog() domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}})
+func fallbackMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 }

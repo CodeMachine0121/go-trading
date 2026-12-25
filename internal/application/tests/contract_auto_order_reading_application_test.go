@@ -13,12 +13,13 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func TestAContractBotShowsWhatItOpenedItself(t *testing.T) {
 	underTest := newStrategyBotApplicationUnderTest(t)
 	contractBot := storedBot(vo.StrategyBotRunning)
-	contractBot.MarketDataKind = string(vo.MarketDataKindContractKCandle)
+	contractBot.MarketDataKind = string(market.MarketDataKindContractKCandle)
 	contractBot.WatchedSymbols[0].AutoOrderPositionDirection = "long"
 	contractBot.WatchedSymbols[0].AutoOrderPositionQuantity = decimal.RequireFromString("0.002")
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(contractBot, nil)

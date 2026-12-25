@@ -1,4 +1,4 @@
-package domains_test
+package market
 
 import (
 	"testing"
@@ -6,8 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 // windowNow pins "now" so windows don't depend on when the suite runs.
@@ -48,7 +46,7 @@ func TestObservationWindowSettlesWhereTheStretchEnds(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			observationWindow, buildError := domains.NewObservationWindowDomain(
+			observationWindow, buildError := NewObservationWindowDomain(
 				testCase.declaredStart, testCase.declaredEnd, windowNow)
 
 			require.NoError(t, buildError)
@@ -93,10 +91,10 @@ func TestObservationWindowRefusesAStretchNobodyCouldLookAt(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, buildError := domains.NewObservationWindowDomain(
+			_, buildError := NewObservationWindowDomain(
 				testCase.declaredStart, testCase.declaredEnd, windowNow)
 
-			require.ErrorIs(t, buildError, domains.ErrObservationWindowValidation)
+			require.ErrorIs(t, buildError, ErrObservationWindowValidation)
 			assert.Contains(t, buildError.Error(), testCase.expectedReason)
 		})
 	}

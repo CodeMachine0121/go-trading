@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const (
@@ -63,7 +64,7 @@ func (journalService *ContractTradeJournalService) RecordTrade(
 	executionContext context.Context, viewerID uint, writeDto dto.ContractTradeRecordWriteDto,
 	linkRound *dto.JournalLinkRoundDto,
 ) (dto.ContractTradeRecordDto, error) {
-	contractSymbol, symbolError := domains.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
+	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
 	if symbolError != nil {
 		return dto.ContractTradeRecordDto{}, fmt.Errorf("%w: %w", domains.ErrContractTradeValidation, symbolError)
 	}
@@ -88,7 +89,7 @@ func (journalService *ContractTradeJournalService) RecordTrade(
 		if len(tradingStrategies) == 0 {
 			return dto.ContractTradeRecordDto{}, domains.TradingStrategyNotFound(*writeDto.TradingStrategyID)
 		}
-		marketDataKind, _ := domains.NewMarketDataKindDomain(tradingStrategies[0].MarketDataKind)
+		marketDataKind, _ := market.NewMarketDataKindDomain(tradingStrategies[0].MarketDataKind)
 		if !marketDataKind.IsContract() {
 			return dto.ContractTradeRecordDto{}, fmt.Errorf("%w: 只能指名合約交易策略", domains.ErrContractTradeValidation)
 		}
@@ -271,7 +272,7 @@ func (journalService *ContractTradeJournalService) ListTrades(
 	}
 
 	if strings.TrimSpace(queryDto.Symbol) != "" {
-		contractSymbol, symbolError := domains.NewTradingSymbolDomain(strings.TrimSpace(queryDto.Symbol))
+		contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(queryDto.Symbol))
 		if symbolError != nil {
 			return dto.ContractTradeRecordPageDto{}, fmt.Errorf("%w: %w", domains.ErrContractTradeValidation, symbolError)
 		}
@@ -392,7 +393,7 @@ func (journalService *ContractTradeJournalService) PrepareJournalLink(
 }
 
 func (journalService *ContractTradeJournalService) belongsToContractJournal(linkRound dto.JournalLinkRoundDto) bool {
-	marketDataKind, _ := domains.NewMarketDataKindDomain(linkRound.MarketDataKind)
+	marketDataKind, _ := market.NewMarketDataKindDomain(linkRound.MarketDataKind)
 
 	return marketDataKind.IsContract()
 }

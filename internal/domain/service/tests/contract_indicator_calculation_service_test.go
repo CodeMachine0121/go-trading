@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var contractCalculationNow = time.Date(2026, 8, 29, 23, 0, 0, 0, time.UTC)
@@ -97,7 +98,7 @@ func newContractCalculationUnderTest(t *testing.T) contractCalculationUnderTest 
 		contractIndicatorCalculationService: service.NewContractIndicatorCalculationService(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository, contractPositionStatisticRepository,
 			contractIndicatorScriptProxy, noOrderFlowService(t), clockProxy,
-			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), maxCandleCount, nil),
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), maxCandleCount, nil),
 		kCandleContractRepository:               kCandleContractRepository,
 		kCandleContractSummaryDayRepository:     kCandleContractSummaryDayRepository,
 		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
@@ -915,12 +916,12 @@ func TestContractCalculationTakesFinishedDaysFromTheirSummaries(t *testing.T) {
 	minutes := []entities.KCandleContract{aStoredContractCandle(theDay.Add(time.Hour)), aStoredContractCandle(theDay.Add(2 * time.Hour))}
 	minutes[1].Close = decimal.RequireFromString("120")
 	fixture.kCandleContractSummaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, theDay, theDay.Add(24*time.Hour)).
-		DoAndReturn(func(context.Context, string, vo.AggregationIntervalVo, time.Time, time.Time) ([]entities.KCandleContractSummaryDay, error) {
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, theDay, theDay.Add(24*time.Hour)).
+		DoAndReturn(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) ([]entities.KCandleContractSummaryDay, error) {
 			summaryDay := domains.NewKCandleContractSummaryDayDomain("BTCUSDT", theDay, 1, minutes).ToEntity()
 			dailySummaries := []entities.KCandleContractSummary{}
 			for _, summary := range summaryDay.Summaries {
-				if summary.Interval == string(vo.AggregationIntervalOneDay) {
+				if summary.Interval == string(market.AggregationIntervalOneDay) {
 					dailySummaries = append(dailySummaries, summary)
 				}
 			}

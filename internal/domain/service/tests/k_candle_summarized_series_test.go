@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var summarizedSeriesNow = time.Date(2026, 10, 18, 10, 20, 0, 0, time.UTC)
@@ -45,7 +46,7 @@ func newSummarizedContractSeriesUnderTest(t *testing.T) summarizedContractSeries
 	return summarizedContractSeriesUnderTest{
 		service: service.NewKCandleContractService(kCandleRepository, summaryDayRepository,
 			mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy,
-			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), 1000, nil),
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, nil),
 		kCandleRepository:    kCandleRepository,
 		summaryDayRepository: summaryDayRepository,
 	}
@@ -90,7 +91,7 @@ func (matcher stretchMatcher) String() string {
 	return "stretch " + matcher.startTime.String() + " – " + matcher.endTime.String()
 }
 
-func contractSummaryAt(interval vo.AggregationIntervalVo, openTime time.Time, openPrice string, closePrice string, volume string) entities.KCandleContractSummary {
+func contractSummaryAt(interval market.AggregationIntervalVo, openTime time.Time, openPrice string, closePrice string, volume string) entities.KCandleContractSummary {
 	return entities.KCandleContractSummary{
 		Symbol: "BTCUSDT", Interval: string(interval), OpenTime: openTime,
 		Open: decimal.RequireFromString(openPrice), High: decimal.RequireFromString("200"),
@@ -124,11 +125,11 @@ const (
 func TestDailySeriesOfSummarizedDaysIsTakenFromTheSummaries(t *testing.T) {
 	underTest := newSummarizedContractSeriesUnderTest(t)
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(10), octoberDay(13)).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(10), octoberDay(13)).
 		Return([]entities.KCandleContractSummaryDay{
-			summarizedContractDay(octoberDay(10), contractSummaryAt(vo.AggregationIntervalOneDay, octoberDay(10), "100", "101", "10")),
-			summarizedContractDay(octoberDay(11), contractSummaryAt(vo.AggregationIntervalOneDay, octoberDay(11), "101", "102", "11")),
-			summarizedContractDay(octoberDay(12), contractSummaryAt(vo.AggregationIntervalOneDay, octoberDay(12), "102", "103", "12")),
+			summarizedContractDay(octoberDay(10), contractSummaryAt(market.AggregationIntervalOneDay, octoberDay(10), "100", "101", "10")),
+			summarizedContractDay(octoberDay(11), contractSummaryAt(market.AggregationIntervalOneDay, octoberDay(11), "101", "102", "11")),
+			summarizedContractDay(octoberDay(12), contractSummaryAt(market.AggregationIntervalOneDay, octoberDay(12), "102", "103", "12")),
 		}, nil)
 	underTest.expectMinutes(octoberDay(13), octoberDay(13), 1, nil, nil)
 
@@ -148,11 +149,11 @@ func TestFourHourSeriesIsMergedFromHourlySummaries(t *testing.T) {
 	hourlySummaries := make([]entities.KCandleContractSummary, 0, 24)
 	for hour := range 24 {
 		price := decimal.NewFromInt(int64(100 + hour)).String()
-		hourlySummaries = append(hourlySummaries, contractSummaryAt(vo.AggregationIntervalOneHour,
+		hourlySummaries = append(hourlySummaries, contractSummaryAt(market.AggregationIntervalOneHour,
 			octoberDay(10).Add(time.Duration(hour)*time.Hour), price, price, decimal.NewFromInt(int64(hour+1)).String()))
 	}
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneHour, octoberDay(10), octoberDay(11)).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneHour, octoberDay(10), octoberDay(11)).
 		Return([]entities.KCandleContractSummaryDay{summarizedContractDay(octoberDay(10), hourlySummaries...)}, nil)
 	underTest.expectMinutes(octoberDay(11), octoberDay(11), 1, nil, nil)
 
@@ -170,9 +171,9 @@ func TestFourHourSeriesIsMergedFromHourlySummaries(t *testing.T) {
 func TestTodaysDailyCandleIsMergedFromTodaysMinutes(t *testing.T) {
 	underTest := newSummarizedContractSeriesUnderTest(t)
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(17), octoberDay(18)).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(17), octoberDay(18)).
 		Return([]entities.KCandleContractSummaryDay{
-			summarizedContractDay(octoberDay(17), contractSummaryAt(vo.AggregationIntervalOneDay, octoberDay(17), "100", "101", "10")),
+			summarizedContractDay(octoberDay(17), contractSummaryAt(market.AggregationIntervalOneDay, octoberDay(17), "100", "101", "10")),
 		}, nil)
 	underTest.expectMinutes(octoberDay(18), summarizedSeriesNow, 621, []entities.KCandleContract{
 		contractMinuteAt(octoberDay(18).Add(10*time.Hour+19*time.Minute), "108", "2"),
@@ -193,9 +194,9 @@ func TestTodaysDailyCandleIsMergedFromTodaysMinutes(t *testing.T) {
 func TestTodaysHourlyCandlesAreMergedFromTodaysMinutes(t *testing.T) {
 	underTest := newSummarizedContractSeriesUnderTest(t)
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneHour, octoberDay(17), octoberDay(18)).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneHour, octoberDay(17), octoberDay(18)).
 		Return([]entities.KCandleContractSummaryDay{summarizedContractDay(octoberDay(17),
-			contractSummaryAt(vo.AggregationIntervalOneHour, octoberDay(17).Add(23*time.Hour), "100", "101", "10"))}, nil)
+			contractSummaryAt(market.AggregationIntervalOneHour, octoberDay(17).Add(23*time.Hour), "100", "101", "10"))}, nil)
 	underTest.expectMinutes(octoberDay(18), summarizedSeriesNow, 621, []entities.KCandleContract{
 		contractMinuteAt(octoberDay(18), "104", "1"),
 		contractMinuteAt(octoberDay(18).Add(10*time.Hour+5*time.Minute), "108", "2"),
@@ -243,9 +244,9 @@ func TestMissingDaysAreMergedFromTheirMinutesAndStored(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newSummarizedContractSeriesUnderTest(t)
 			underTest.summaryDayRepository.EXPECT().
-				FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(10), octoberDay(12)).
+				FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(10), octoberDay(12)).
 				Return(append([]entities.KCandleContractSummaryDay{
-					summarizedContractDay(octoberDay(10), contractSummaryAt(vo.AggregationIntervalOneDay, octoberDay(10), "100", "101", "10")),
+					summarizedContractDay(octoberDay(10), contractSummaryAt(market.AggregationIntervalOneDay, octoberDay(10), "100", "101", "10")),
 				}, testCase.missingDayState...), nil)
 			underTest.expectProbe(octoberDay(11), octoberDay(12))
 			underTest.expectMinutes(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay), minutesInADay,
@@ -277,7 +278,7 @@ func TestMissingDaysAreMergedFromTheirMinutesAndStored(t *testing.T) {
 func TestDayWithoutMinutesIsStoredAsEmptyAndHasNoCandle(t *testing.T) {
 	underTest := newSummarizedContractSeriesUnderTest(t)
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(11), octoberDay(13)).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(13)).
 		Return(nil, nil)
 	underTest.expectProbe(octoberDay(11), octoberDay(13))
 	underTest.expectMinutes(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay), minutesInADay, nil, nil)
@@ -305,7 +306,7 @@ func TestDayWithoutMinutesIsStoredAsEmptyAndHasNoCandle(t *testing.T) {
 func TestStretchWithNoMinutesAtAllIsNeitherMergedNorStored(t *testing.T) {
 	underTest := newSummarizedContractSeriesUnderTest(t)
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(1), octoberDay(13)).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(1), octoberDay(13)).
 		Return(nil, nil)
 	underTest.expectMinutes(octoberDay(1), octoberDay(13).Add(-time.Microsecond), 1, nil, nil)
 	underTest.summaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), gomock.Any()).Times(0)
@@ -321,7 +322,7 @@ func TestFillingStopsAtTheFirstDayThatCannotBeReadKeepingTheDaysBefore(t *testin
 	underTest := newSummarizedContractSeriesUnderTest(t)
 	readFailure := errors.New("database unreachable")
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(10), octoberDay(13)).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(10), octoberDay(13)).
 		Return(nil, nil)
 	gomock.InOrder(
 		underTest.expectProbe(octoberDay(10), octoberDay(13)),
@@ -352,13 +353,13 @@ func newSummarizedSpotSeriesUnderTest(t *testing.T) summarizedSpotSeriesUnderTes
 	summaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(mockController)
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(summarizedSeriesNow).AnyTimes()
 
 	return summarizedSpotSeriesUnderTest{
 		service: service.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, clockProxy,
-			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), 1000, nil),
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, nil),
 		kCandleRepository:    kCandleRepository,
 		summaryDayRepository: summaryDayRepository,
 	}
@@ -379,7 +380,7 @@ func TestSpotDailySeriesKeepsFiguresNoMinuteReportedUnreported(t *testing.T) {
 		Volume: decimal.RequireFromString("1"),
 	}
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
 		Return(nil, nil)
 	underTest.expectSpotProbe(octoberDay(11), octoberDay(12), nil)
 	underTest.kCandleRepository.EXPECT().
@@ -499,7 +500,7 @@ func TestNineHundredSummarizedDaysAnswerEveryFigureOfEachDaysSummary(t *testing.
 	for dayIndex := range 900 {
 		day := firstDay.Add(time.Duration(dayIndex) * domains.KCandleSummaryDayLength)
 		summary := entities.KCandleContractSummary{
-			Symbol: "BTCUSDT", Interval: string(vo.AggregationIntervalOneDay), OpenTime: day,
+			Symbol: "BTCUSDT", Interval: string(market.AggregationIntervalOneDay), OpenTime: day,
 			Open: decimal.NewFromInt(int64(1000 + dayIndex)), High: decimal.NewFromInt(int64(2000 + dayIndex)),
 			Low: decimal.NewFromInt(int64(500 + dayIndex)), Close: decimal.NewFromInt(int64(1001 + dayIndex)),
 			Volume: decimal.NewFromInt(int64(dayIndex + 1)), QuoteVolume: decimal.NewFromInt(int64(dayIndex + 2)),
@@ -519,7 +520,7 @@ func TestNineHundredSummarizedDaysAnswerEveryFigureOfEachDaysSummary(t *testing.
 		summaryDays = append(summaryDays, summarizedContractDay(day, summary))
 	}
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, firstDay, lastDayEnd).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, firstDay, lastDayEnd).
 		Return(summaryDays, nil)
 	underTest.expectMinutes(lastDayEnd, lastDayEnd, 1, nil, nil)
 
@@ -538,7 +539,7 @@ func TestFourHourBucketWithOneHourMissingThePremiumHasNoPremium(t *testing.T) {
 	hourlySummaries := make([]entities.KCandleContractSummary, 0, 24)
 	for hour := range 24 {
 		price := decimal.NewFromInt(int64(100 + hour)).String()
-		summary := contractSummaryAt(vo.AggregationIntervalOneHour,
+		summary := contractSummaryAt(market.AggregationIntervalOneHour,
 			octoberDay(10).Add(time.Duration(hour)*time.Hour), price, price, "1")
 		if hour != 1 {
 			summary.PremiumIndexOpen = decimal.NewNullDecimal(decimal.RequireFromString("0.1"))
@@ -549,7 +550,7 @@ func TestFourHourBucketWithOneHourMissingThePremiumHasNoPremium(t *testing.T) {
 		hourlySummaries = append(hourlySummaries, summary)
 	}
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneHour, octoberDay(10), octoberDay(11)).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneHour, octoberDay(10), octoberDay(11)).
 		Return([]entities.KCandleContractSummaryDay{summarizedContractDay(octoberDay(10), hourlySummaries...)}, nil)
 	underTest.expectMinutes(octoberDay(11), octoberDay(11), 1, nil, nil)
 
@@ -566,7 +567,7 @@ func TestFourHourBucketWithOneHourMissingThePremiumHasNoPremium(t *testing.T) {
 func TestWeekWithTwoDaysWithoutMinutesHasFiveDailyCandles(t *testing.T) {
 	underTest := newSummarizedContractSeriesUnderTest(t)
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(10), octoberDay(17)).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(10), octoberDay(17)).
 		Return(nil, nil)
 	underTest.expectProbe(octoberDay(10), octoberDay(17))
 	for day := 10; day < 17; day++ {
@@ -617,14 +618,14 @@ func TestSpotSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
 	summaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(mockController)
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(summarizedSeriesNow).AnyTimes()
 
 	spotFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
 	kCandleService := service.NewKCandleService(
 		kCandleRepository, summaryDayRepository, tradingSymbolRepository, clockProxy,
-		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), 1000, spotFlight)
+		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, spotFlight)
 
 	dayMinutes := []entities.KCandle{
 		spotMinuteAt(octoberDay(11).Add(time.Hour), "100"),
@@ -701,13 +702,13 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 	summaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(mockController)
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	scriptProxy := mocks.NewMockIIndicatorScriptProxy(mockController)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	// Fixed at 2026-10-12T00:00:00Z so both a 1d series and a 1-bar 1d indicator calculation target octoberDay(11).
 	now := octoberDay(12)
 	clockProxy.EXPECT().Now().Return(now).AnyTimes()
-	catalog := domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}})
+	catalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
 	sharedFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
 	kCandleService := service.NewKCandleService(
@@ -720,7 +721,7 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 	}
 
 	summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
 		Return(nil, nil).Times(2)
 
 	probeCount := atomic.Int32{}
@@ -796,7 +797,7 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 	contractFlight := service.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
 	contractService := service.NewKCandleContractService(
 		kCandleRepository, summaryDayRepository, mocks.NewMockIContractTradingSymbolRepository(mockController),
-		clockProxy, domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), 1000, contractFlight)
+		clockProxy, market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, contractFlight)
 
 	dayMinutes := []entities.KCandleContract{
 		contractMinuteAt(octoberDay(11).Add(time.Hour), "100", "1"),
@@ -870,7 +871,7 @@ func TestSummaryFlightCancelingOneWaiterDoesNotCancelSibling(t *testing.T) {
 	dayMinutes := []entities.KCandle{spotMinuteAt(octoberDay(11).Add(time.Hour), "100")}
 
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
 		Return(nil, nil).Times(2)
 
 	probeCount := atomic.Int32{}
@@ -941,7 +942,7 @@ func TestSummaryFlightCancelingAllWaitersAbortsUnderlyingWorkAndEvictsKey(t *tes
 	dayMinutes := []entities.KCandle{spotMinuteAt(octoberDay(11).Add(time.Hour), "100")}
 
 	underTest.summaryDayRepository.EXPECT().
-		FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
+		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(11), octoberDay(12)).
 		Return(nil, nil).Times(3)
 
 	probeCount := atomic.Int32{}

@@ -18,12 +18,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var splitStart = time.Date(2025, 6, 16, 0, 0, 0, 0, time.UTC)
 
 // splitBacktestService stores a stock at 188 for two days and at 47 for the two after its 1-for-4 split; every price a script reads lands in seenCloses.
-func splitBacktestService(t *testing.T, registeredMarket vo.MarketVo, seenCloses *[]float64) *service.BacktestService {
+func splitBacktestService(t *testing.T, registeredMarket market.MarketVo, seenCloses *[]float64) *service.BacktestService {
 	t.Helper()
 	controller := gomock.NewController(t)
 
@@ -59,9 +60,9 @@ func splitBacktestService(t *testing.T, registeredMarket vo.MarketVo, seenCloses
 		Return(entities.TradingSymbol{Symbol: "0050", Market: string(registeredMarket)}, true, nil)
 
 	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingSymbolRepository,
-		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-			vo.MarketCrypto:      {},
-			vo.MarketTaiwanStock: {DailyPriceLimitRate: decimal.RequireFromString("0.1")},
+		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+			market.MarketCrypto:      {},
+			market.MarketTaiwanStock: {DailyPriceLimitRate: decimal.RequireFromString("0.1")},
 		}), 1000, 0)
 }
 
@@ -135,9 +136,9 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 				}).AnyTimes()
 			clockProxy := mocks.NewMockIClockProxy(controller)
 			clockProxy.EXPECT().Now().Return(splitTime.AddDate(0, 1, 0)).AnyTimes()
-			tradingSymbolRepository := portfolioSymbolRepository(t, portfolioMarkets{"0050": vo.MarketTaiwanStock}, nil)
-			marketCatalog := domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-				vo.MarketCrypto: {}, vo.MarketTaiwanStock: {DailyPriceLimitRate: decimal.RequireFromString("0.1")}})
+			tradingSymbolRepository := portfolioSymbolRepository(t, portfolioMarkets{"0050": market.MarketTaiwanStock}, nil)
+			marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+				market.MarketCrypto: {}, market.MarketTaiwanStock: {DailyPriceLimitRate: decimal.RequireFromString("0.1")}})
 			backtestService := service.NewBacktestService(
 				kCandleRepository, indicatorScriptProxy, clockProxy, tradingSymbolRepository, marketCatalog, 1000, 0)
 
@@ -183,7 +184,7 @@ func TestASplitDoesNotDistortTheReport(t *testing.T) {
 		t.Run(name+" on a Taiwan stock reads one price throughout", func(t *testing.T) {
 			seenCloses := make([]float64, 0)
 
-			resultDto, replayError := run(splitBacktestService(t, vo.MarketTaiwanStock, &seenCloses))
+			resultDto, replayError := run(splitBacktestService(t, market.MarketTaiwanStock, &seenCloses))
 
 			require.NoError(t, replayError)
 			require.NotEmpty(t, seenCloses)
@@ -197,7 +198,7 @@ func TestASplitDoesNotDistortTheReport(t *testing.T) {
 		})
 
 		t.Run(name+" on a crypto pair keeps the crash", func(t *testing.T) {
-			resultDto, replayError := run(splitBacktestService(t, vo.MarketCrypto, &[]float64{}))
+			resultDto, replayError := run(splitBacktestService(t, market.MarketCrypto, &[]float64{}))
 
 			require.NoError(t, replayError)
 			assert.InDelta(t, -0.75, *resultDto.Summary.BuyAndHoldTotalReturnRate, 1e-12)

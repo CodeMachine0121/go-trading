@@ -9,11 +9,12 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-func intervalOf(t *testing.T, declared vo.AggregationIntervalVo) domains.AggregationIntervalDomain {
+func intervalOf(t *testing.T, declared market.AggregationIntervalVo) market.AggregationIntervalDomain {
 	t.Helper()
-	interval, intervalError := domains.NewAggregationIntervalDomain(string(declared))
+	interval, intervalError := market.NewAggregationIntervalDomain(string(declared))
 	require.NoError(t, intervalError)
 
 	return interval
@@ -22,37 +23,37 @@ func intervalOf(t *testing.T, declared vo.AggregationIntervalVo) domains.Aggrega
 func TestReplayPaceIsTheFinestSourceInterval(t *testing.T) {
 	testCases := []struct {
 		name              string
-		sourceIntervals   []vo.AggregationIntervalVo
-		expectedPace      vo.AggregationIntervalVo
-		expectedCoarsest  vo.AggregationIntervalVo
+		sourceIntervals   []market.AggregationIntervalVo
+		expectedPace      market.AggregationIntervalVo
+		expectedCoarsest  market.AggregationIntervalVo
 		expectedMixesThem bool
 	}{
 		{
 			name:              "a day, four hours and fifteen minutes pace at fifteen minutes",
-			sourceIntervals:   []vo.AggregationIntervalVo{vo.AggregationIntervalOneDay, vo.AggregationIntervalFourHours, vo.AggregationIntervalFifteenMinutes},
-			expectedPace:      vo.AggregationIntervalFifteenMinutes,
-			expectedCoarsest:  vo.AggregationIntervalOneDay,
+			sourceIntervals:   []market.AggregationIntervalVo{market.AggregationIntervalOneDay, market.AggregationIntervalFourHours, market.AggregationIntervalFifteenMinutes},
+			expectedPace:      market.AggregationIntervalFifteenMinutes,
+			expectedCoarsest:  market.AggregationIntervalOneDay,
 			expectedMixesThem: true,
 		},
 		{
 			name:              "a day and four hours pace at four hours",
-			sourceIntervals:   []vo.AggregationIntervalVo{vo.AggregationIntervalOneDay, vo.AggregationIntervalFourHours},
-			expectedPace:      vo.AggregationIntervalFourHours,
-			expectedCoarsest:  vo.AggregationIntervalOneDay,
+			sourceIntervals:   []market.AggregationIntervalVo{market.AggregationIntervalOneDay, market.AggregationIntervalFourHours},
+			expectedPace:      market.AggregationIntervalFourHours,
+			expectedCoarsest:  market.AggregationIntervalOneDay,
 			expectedMixesThem: true,
 		},
 		{
 			name:              "all on one hour pace at one hour",
-			sourceIntervals:   []vo.AggregationIntervalVo{vo.AggregationIntervalOneHour, vo.AggregationIntervalOneHour},
-			expectedPace:      vo.AggregationIntervalOneHour,
-			expectedCoarsest:  vo.AggregationIntervalOneHour,
+			sourceIntervals:   []market.AggregationIntervalVo{market.AggregationIntervalOneHour, market.AggregationIntervalOneHour},
+			expectedPace:      market.AggregationIntervalOneHour,
+			expectedCoarsest:  market.AggregationIntervalOneHour,
 			expectedMixesThem: false,
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			intervals := []domains.AggregationIntervalDomain{}
+			intervals := []market.AggregationIntervalDomain{}
 			lookbackCounts := []int{}
 			for _, declared := range testCase.sourceIntervals {
 				intervals = append(intervals, intervalOf(t, declared))
@@ -71,25 +72,25 @@ func TestReplayPaceIsTheFinestSourceInterval(t *testing.T) {
 func TestReplayPaceCountsEachLookbackInItsOwnInterval(t *testing.T) {
 	testCases := []struct {
 		name            string
-		sourceIntervals []vo.AggregationIntervalVo
+		sourceIntervals []market.AggregationIntervalVo
 		lookbackCounts  []int
 		expectedWarmup  int
 	}{
 		{
 			name:            "eighty days outweigh a hundred quarter hours",
-			sourceIntervals: []vo.AggregationIntervalVo{vo.AggregationIntervalOneDay, vo.AggregationIntervalFifteenMinutes},
+			sourceIntervals: []market.AggregationIntervalVo{market.AggregationIntervalOneDay, market.AggregationIntervalFifteenMinutes},
 			lookbackCounts:  []int{80, 100},
 			expectedWarmup:  80 * 96,
 		},
 		{
 			name:            "on one interval the warm-up is the largest look-back",
-			sourceIntervals: []vo.AggregationIntervalVo{vo.AggregationIntervalFifteenMinutes, vo.AggregationIntervalFifteenMinutes},
+			sourceIntervals: []market.AggregationIntervalVo{market.AggregationIntervalFifteenMinutes, market.AggregationIntervalFifteenMinutes},
 			lookbackCounts:  []int{100, 40},
 			expectedWarmup:  100,
 		},
 		{
 			name:            "nothing declared needs no warm-up",
-			sourceIntervals: []vo.AggregationIntervalVo{vo.AggregationIntervalOneDay, vo.AggregationIntervalOneHour},
+			sourceIntervals: []market.AggregationIntervalVo{market.AggregationIntervalOneDay, market.AggregationIntervalOneHour},
 			lookbackCounts:  []int{0, 0},
 			expectedWarmup:  0,
 		},
@@ -97,7 +98,7 @@ func TestReplayPaceCountsEachLookbackInItsOwnInterval(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			intervals := []domains.AggregationIntervalDomain{}
+			intervals := []market.AggregationIntervalDomain{}
 			for _, declared := range testCase.sourceIntervals {
 				intervals = append(intervals, intervalOf(t, declared))
 			}
@@ -110,10 +111,10 @@ func TestReplayPaceCountsEachLookbackInItsOwnInterval(t *testing.T) {
 }
 
 func TestReplayPaceHearsACoarserSourceOnlyFromItsFinishedBars(t *testing.T) {
-	day := intervalOf(t, vo.AggregationIntervalOneDay)
-	quarterHour := intervalOf(t, vo.AggregationIntervalFifteenMinutes)
+	day := intervalOf(t, market.AggregationIntervalOneDay)
+	quarterHour := intervalOf(t, market.AggregationIntervalFifteenMinutes)
 	pace := domains.NewReplayPaceDomain(
-		[]domains.AggregationIntervalDomain{day, quarterHour}, []int{0, 0})
+		[]market.AggregationIntervalDomain{day, quarterHour}, []int{0, 0})
 
 	marchSecond := time.Date(2026, 3, 2, 0, 0, 0, 0, time.UTC)
 	marchThird := time.Date(2026, 3, 3, 0, 0, 0, 0, time.UTC)

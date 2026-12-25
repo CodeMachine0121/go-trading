@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // aDueBotWatching is the due spot bot watching each symbol, every one having last said what is given for it.
@@ -284,7 +285,7 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
 			return entities.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
-				ResultType: "signal", MarketDataKind: string(vo.MarketDataKindContractKCandle),
+				ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
 			}, nil
 		}).AnyTimes()
 

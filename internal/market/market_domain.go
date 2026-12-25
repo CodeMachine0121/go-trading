@@ -1,20 +1,18 @@
-package domains
+package market
 
 import (
 	"time"
 
 	"github.com/shopspring/decimal"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // MarketDomain answers every market-behaviour question (trading hours, fetchable stretches, follow ceiling, local calendar) through one set of rules, so no caller branches on a specific market.
 type MarketDomain struct {
-	value vo.MarketVo
-	rules vo.MarketRulesVo
+	value MarketVo
+	rules MarketRulesVo
 }
 
-func (marketDomain MarketDomain) Value() vo.MarketVo {
+func (marketDomain MarketDomain) Value() MarketVo {
 	return marketDomain.value
 }
 
@@ -37,8 +35,8 @@ func (marketDomain MarketDomain) IsOpen(moment time.Time) bool {
 
 // ClampToTradingSession narrows a fetch window to what a session could hold, returning an empty window for nights, weekends and holidays so closed markets need no special branch.
 func (marketDomain MarketDomain) ClampToTradingSession(
-	window vo.KCandleFetchWindowVo,
-) vo.KCandleFetchWindowVo {
+	window KCandleFetchWindowVo,
+) KCandleFetchWindowVo {
 	if marketDomain.neverCloses() || window.IsEmpty() {
 		return window
 	}
@@ -48,7 +46,7 @@ func (marketDomain MarketDomain) ClampToTradingSession(
 		return marketDomain.emptyWindow(window)
 	}
 
-	return vo.NewKCandleFetchWindowVo(
+	return NewKCandleFetchWindowVo(
 		window.Symbol, window.Market, earliestOpenTime, latestOpenTime)
 }
 
@@ -265,7 +263,7 @@ func (marketDomain MarketDomain) sinceLocalMidnight(localMoment time.Time) time.
 
 // overlappingCandleOpenTimes returns the first and last candle open times a session in the window could hold, walking days so holidays cost nothing extra.
 func (marketDomain MarketDomain) overlappingCandleOpenTimes(
-	window vo.KCandleFetchWindowVo,
+	window KCandleFetchWindowVo,
 ) (time.Time, time.Time, bool) {
 	earliestOpenTime := time.Time{}
 	latestOpenTime := time.Time{}
@@ -325,8 +323,8 @@ func (marketDomain MarketDomain) localMidnightOf(localMoment time.Time) time.Tim
 }
 
 // emptyWindow is the window shape the rest of the system reads as "nothing to do".
-func (marketDomain MarketDomain) emptyWindow(window vo.KCandleFetchWindowVo) vo.KCandleFetchWindowVo {
-	return vo.NewKCandleFetchWindowVo(
+func (marketDomain MarketDomain) emptyWindow(window KCandleFetchWindowVo) KCandleFetchWindowVo {
+	return NewKCandleFetchWindowVo(
 		window.Symbol, window.Market, window.EndTime.Add(KCandleInterval), window.EndTime)
 }
 

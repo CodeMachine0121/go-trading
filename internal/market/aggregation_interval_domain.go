@@ -1,11 +1,9 @@
-package domains
+package market
 
 import (
 	"fmt"
 	"strings"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // KCandleInterval is the single definition of a stored K candle's length; sources, ingestion, aggregation and session closes all derive from it.
@@ -13,24 +11,24 @@ const KCandleInterval = time.Minute
 
 // selectableAggregationInterval keeps each interval and its length together so neither can be declared without the other.
 type selectableAggregationInterval struct {
-	value    vo.AggregationIntervalVo
+	value    AggregationIntervalVo
 	duration time.Duration
 }
 
 // selectableAggregationIntervals is ordered shortest first (also the order offered in error messages), and every length must divide a day exactly.
 // Buckets are cut from UTC midnight and backfill aligns to the coarsest bucket edge, both of which rely on that invariant.
 var selectableAggregationIntervals = []selectableAggregationInterval{
-	{value: vo.AggregationIntervalOneMinute, duration: KCandleInterval},
-	{value: vo.AggregationIntervalFiveMinutes, duration: 5 * time.Minute},
-	{value: vo.AggregationIntervalFifteenMinutes, duration: 15 * time.Minute},
-	{value: vo.AggregationIntervalOneHour, duration: time.Hour},
-	{value: vo.AggregationIntervalFourHours, duration: 4 * time.Hour},
-	{value: vo.AggregationIntervalOneDay, duration: 24 * time.Hour},
+	{value: AggregationIntervalOneMinute, duration: KCandleInterval},
+	{value: AggregationIntervalFiveMinutes, duration: 5 * time.Minute},
+	{value: AggregationIntervalFifteenMinutes, duration: 15 * time.Minute},
+	{value: AggregationIntervalOneHour, duration: time.Hour},
+	{value: AggregationIntervalFourHours, duration: 4 * time.Hour},
+	{value: AggregationIntervalOneDay, duration: 24 * time.Hour},
 }
 
 // AggregationIntervalDomain is one declared interval; its zero value is unusable and only returned with an error.
 type AggregationIntervalDomain struct {
-	value    vo.AggregationIntervalVo
+	value    AggregationIntervalVo
 	duration time.Duration
 }
 
@@ -99,8 +97,8 @@ func coarsestSelectableAggregationInterval() selectableAggregationInterval {
 }
 
 // KCandleSummaryIntervalValues lets storage drop exactly the summary rows a day holds without knowing which lengths are stored.
-func KCandleSummaryIntervalValues() []vo.AggregationIntervalVo {
-	values := make([]vo.AggregationIntervalVo, 0, 2)
+func KCandleSummaryIntervalValues() []AggregationIntervalVo {
+	values := make([]AggregationIntervalVo, 0, 2)
 	for _, interval := range SummaryAggregationIntervals() {
 		values = append(values, interval.value)
 	}
@@ -126,7 +124,7 @@ func newAggregationIntervalDomain(selectableInterval selectableAggregationInterv
 	return AggregationIntervalDomain(selectableInterval)
 }
 
-func (aggregationIntervalDomain AggregationIntervalDomain) Value() vo.AggregationIntervalVo {
+func (aggregationIntervalDomain AggregationIntervalDomain) Value() AggregationIntervalVo {
 	return aggregationIntervalDomain.value
 }
 
@@ -136,10 +134,10 @@ func (aggregationIntervalDomain AggregationIntervalDomain) Duration() time.Durat
 
 // SummaryInterval is the stored summary a coarse interval is merged from: hours for one and four hours, days for a day; finer intervals have none and keep merging minutes.
 func (aggregationIntervalDomain AggregationIntervalDomain) SummaryInterval() (AggregationIntervalDomain, bool) {
-	summarizedValue := map[vo.AggregationIntervalVo]vo.AggregationIntervalVo{
-		vo.AggregationIntervalOneHour:   vo.AggregationIntervalOneHour,
-		vo.AggregationIntervalFourHours: vo.AggregationIntervalOneHour,
-		vo.AggregationIntervalOneDay:    vo.AggregationIntervalOneDay,
+	summarizedValue := map[AggregationIntervalVo]AggregationIntervalVo{
+		AggregationIntervalOneHour:   AggregationIntervalOneHour,
+		AggregationIntervalFourHours: AggregationIntervalOneHour,
+		AggregationIntervalOneDay:    AggregationIntervalOneDay,
 	}[aggregationIntervalDomain.value]
 
 	for _, selectableInterval := range selectableAggregationIntervals {

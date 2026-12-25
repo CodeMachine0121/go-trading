@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // maximumSplitSuspension outlasts any halt a split needs; across a longer gap an ordinary market could have moved that far.
@@ -14,10 +15,10 @@ const maximumSplitSuspension = 15 * 24 * time.Hour
 // PriceAdjustmentDomain restates prices from before a stock split on the scale of the newest one, so a split is never read as a crash.
 // Nothing records the splits: where a market limits how far a price moves in a day, an overnight jump beyond it can only be one. Dividends are left in.
 type PriceAdjustmentDomain struct {
-	market MarketDomain
+	market market.MarketDomain
 }
 
-func NewPriceAdjustmentDomain(market MarketDomain) PriceAdjustmentDomain {
+func NewPriceAdjustmentDomain(market market.MarketDomain) PriceAdjustmentDomain {
 	return PriceAdjustmentDomain{market: market}
 }
 

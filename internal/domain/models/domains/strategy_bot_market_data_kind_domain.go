@@ -4,29 +4,31 @@ import (
 	"fmt"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // StrategyBotMarketDataKindDomain is the kind of market data a strategy bot reads every round, refusing in the bot's own words.
 type StrategyBotMarketDataKindDomain struct {
-	marketDataKind MarketDataKindDomain
+	marketDataKind market.MarketDataKindDomain
 }
 
-func NewStrategyBotMarketDataKindDomain(marketDataKind MarketDataKindDomain) StrategyBotMarketDataKindDomain {
+func NewStrategyBotMarketDataKindDomain(marketDataKind market.MarketDataKindDomain) StrategyBotMarketDataKindDomain {
 	return StrategyBotMarketDataKindDomain{marketDataKind: marketDataKind}
 }
 
 // Retaining keeps the kind when a rewrite omits or restates it and refuses a switch.
-func (kindDomain StrategyBotMarketDataKindDomain) Retaining(requested string) (MarketDataKindDomain, error) {
+func (kindDomain StrategyBotMarketDataKindDomain) Retaining(requested string) (market.MarketDataKindDomain, error) {
 	retained, refusal := kindDomain.marketDataKind.Retaining(requested, "這台機器人", "一台")
 	if refusal != nil {
-		return MarketDataKindDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, refusal)
+		return market.MarketDataKindDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, refusal)
 	}
 
 	return retained, nil
 }
 
 // RequireFollowing refuses a trading strategy whose kind differs from the bot's, which would otherwise silently feed the wrong market shape every round.
-func (kindDomain StrategyBotMarketDataKindDomain) RequireFollowing(tradingStrategyKind MarketDataKindDomain) error {
+func (kindDomain StrategyBotMarketDataKindDomain) RequireFollowing(tradingStrategyKind market.MarketDataKindDomain) error {
 	if tradingStrategyKind.Value() == kindDomain.marketDataKind.Value() {
 		return nil
 	}

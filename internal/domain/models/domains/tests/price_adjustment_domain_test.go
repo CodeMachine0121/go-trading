@@ -9,15 +9,15 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
-func priceLimitedMarket() domains.MarketDomain {
+func priceLimitedMarket() market.MarketDomain {
 	rules := taiwanStockRules()
 	rules.DailyPriceLimitRate = decimal.RequireFromString("0.1")
 
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketTaiwanStock: rules}).
-		MarketOf(string(vo.MarketTaiwanStock))
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketTaiwanStock: rules}).
+		MarketOf(string(market.MarketTaiwanStock))
 }
 
 // pricedBar is a stored candle flat at one price, with 100 units traded, 40 of them bought by takers for 4000.
@@ -96,7 +96,7 @@ func TestSplitsAreRestored(t *testing.T) {
 func TestPricesThatNeverSplitAreLeftAlone(t *testing.T) {
 	testCases := []struct {
 		name   string
-		market domains.MarketDomain
+		market market.MarketDomain
 		bars   []pricedBar
 	}{
 		{"nothing read", priceLimitedMarket(), nil},

@@ -11,11 +11,10 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // newSummaryJobUnderTest signals every round, which always starts by reading the spot watchlist.
@@ -44,7 +43,7 @@ func newSummaryJobUnderTest(
 			mocks.NewMockIKCandleContractRepository(mockController),
 			mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
 			tradingSymbolRepository, contractTradingSymbolRepository, clockProxy,
-			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), nil, nil)),
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), nil, nil)),
 		jobLeadershipApplication, testInterval)
 	t.Cleanup(summaryJob.Stop)
 

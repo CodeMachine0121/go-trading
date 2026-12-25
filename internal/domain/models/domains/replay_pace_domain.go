@@ -5,19 +5,20 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ReplayPaceDomain is the finest interval among a trading strategy's sources; coarser sources
 // speak through it only with bars already finished, so a replay never reads the future.
 type ReplayPaceDomain struct {
-	interval         AggregationIntervalDomain
-	coarsestInterval AggregationIntervalDomain
+	interval         market.AggregationIntervalDomain
+	coarsestInterval market.AggregationIntervalDomain
 	warmupBarCount   int
 }
 
 // NewReplayPaceDomain expects at least one source; each lookback is counted in its own source's interval.
 func NewReplayPaceDomain(
-	sourceIntervals []AggregationIntervalDomain, sourceLookbackCounts []int,
+	sourceIntervals []market.AggregationIntervalDomain, sourceLookbackCounts []int,
 ) ReplayPaceDomain {
 	interval := sourceIntervals[0]
 	coarsestInterval := sourceIntervals[0]
@@ -44,11 +45,11 @@ func NewReplayPaceDomain(
 	}
 }
 
-func (replayPaceDomain ReplayPaceDomain) Interval() AggregationIntervalDomain {
+func (replayPaceDomain ReplayPaceDomain) Interval() market.AggregationIntervalDomain {
 	return replayPaceDomain.interval
 }
 
-func (replayPaceDomain ReplayPaceDomain) CoarsestInterval() AggregationIntervalDomain {
+func (replayPaceDomain ReplayPaceDomain) CoarsestInterval() market.AggregationIntervalDomain {
 	return replayPaceDomain.coarsestInterval
 }
 
@@ -63,7 +64,7 @@ func (replayPaceDomain ReplayPaceDomain) MixesIntervals() bool {
 // SignalsAtPace gives each pace bar the signal of the last source bar closed by the pace bar's
 // close, holding while none has closed yet.
 func (replayPaceDomain ReplayPaceDomain) SignalsAtPace(
-	sourceInterval AggregationIntervalDomain,
+	sourceInterval market.AggregationIntervalDomain,
 	sourceBarOpenTimes []time.Time,
 	sourceSignals []SignalDomain,
 	paceBarOpenTimes []time.Time,

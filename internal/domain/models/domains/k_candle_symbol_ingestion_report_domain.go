@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // maxNamedSkippedKCandles is generous on purpose; it only stops a broken source from producing an unreadable report.
@@ -16,7 +16,7 @@ const maxPresumedClosedDaysInARow = 15
 // KCandleSymbolIngestionReportDomain accumulates one symbol's fetch outcome under shared spot/contract rules; it is mutated in place, hence the pointer.
 type KCandleSymbolIngestionReportDomain struct {
 	symbol                   string
-	market                   vo.MarketVo
+	market                   market.MarketVo
 	wasAsked                 bool
 	storedCount              int
 	skippedCount             int
@@ -30,7 +30,7 @@ type KCandleSymbolIngestionReportDomain struct {
 
 // NewKCandleSymbolIngestionReportDomain starts the skipped list empty rather than nil so every exit path answers with a list.
 func NewKCandleSymbolIngestionReportDomain(
-	symbol string, market vo.MarketVo,
+	symbol string, market market.MarketVo,
 ) *KCandleSymbolIngestionReportDomain {
 	return &KCandleSymbolIngestionReportDomain{
 		symbol:          symbol,

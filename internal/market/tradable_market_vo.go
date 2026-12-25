@@ -1,4 +1,4 @@
-package vo
+package market
 
 // TradableMarketVo is spot or contract: the trading a Binance trading key was allowed, and the market a chart drawing board belongs to.
 type TradableMarketVo string

@@ -9,7 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type KCandleContractService struct {
@@ -18,7 +18,7 @@ type KCandleContractService struct {
 	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
 	clockProxy                      domaininterface.IClockProxy
 	// roundTheClockMarket sizes merged series with the same bucket arithmetic as spot, since contracts never close.
-	roundTheClockMarket domains.MarketDomain
+	roundTheClockMarket market.MarketDomain
 	queryMaxResults     int
 }
 
@@ -27,7 +27,7 @@ func NewKCandleContractService(
 	kCandleContractSummaryDayRepository domaininterface.IKCandleContractSummaryDayRepository,
 	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
 	clockProxy domaininterface.IClockProxy,
-	marketCatalogDomain domains.MarketCatalogDomain,
+	marketCatalogDomain market.MarketCatalogDomain,
 	queryMaxResults int,
 	summaryFlight *KCandleSummaryFlight[entities.KCandleContractSummaryDay],
 ) *KCandleContractService {
@@ -37,7 +37,7 @@ func NewKCandleContractService(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, summaryFlight),
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
 		clockProxy:                      clockProxy,
-		roundTheClockMarket:             marketCatalogDomain.MarketOf(string(vo.MarketCrypto)),
+		roundTheClockMarket:             marketCatalogDomain.MarketOf(string(market.MarketCrypto)),
 		queryMaxResults:                 queryMaxResults,
 	}
 }
@@ -123,7 +123,7 @@ func (kCandleContractService *KCandleContractService) GetKCandleContractsInRange
 func (kCandleContractService *KCandleContractService) GetKCandleContract(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) (dto.KCandleContractDto, error) {
-	tradingSymbol, symbolError := domains.NewTradingSymbolDomain(symbol)
+	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
 	if symbolError != nil {
 		return dto.KCandleContractDto{}, fmt.Errorf(
 			"%w: %w", domains.ErrKCandleContractValidation, symbolError)
@@ -142,7 +142,7 @@ func (kCandleContractService *KCandleContractService) GetKCandleContract(
 func (kCandleContractService *KCandleContractService) GetLatestKCandleContract(
 	executionContext context.Context, symbol string,
 ) (dto.KCandleContractDto, bool, error) {
-	tradingSymbol, symbolError := domains.NewTradingSymbolDomain(symbol)
+	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
 	if symbolError != nil {
 		return dto.KCandleContractDto{}, false, fmt.Errorf(
 			"%w: %w", domains.ErrKCandleContractValidation, symbolError)
@@ -184,7 +184,7 @@ func (kCandleContractService *KCandleContractService) UpdateKCandleContract(
 func (kCandleContractService *KCandleContractService) DeleteKCandleContract(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) error {
-	tradingSymbol, symbolError := domains.NewTradingSymbolDomain(symbol)
+	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
 	if symbolError != nil {
 		return fmt.Errorf("%w: %w", domains.ErrKCandleContractValidation, symbolError)
 	}

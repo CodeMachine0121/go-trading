@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ContractTradingSymbolService is the application layer's only entry point for perpetual contracts; it is independent of the spot list, as the same code names a different instrument per venue.
@@ -115,7 +116,7 @@ func (contractTradingSymbolService *ContractTradingSymbolService) RegisterHeldCo
 func (contractTradingSymbolService *ContractTradingSymbolService) AddToWatchlist(
 	executionContext context.Context, symbol string,
 ) error {
-	contractSymbol, symbolError := domains.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
 		return fmt.Errorf("%w: %w", domains.ErrWatchlistEntryValidation, symbolError)
 	}
@@ -195,7 +196,7 @@ func (contractTradingSymbolService *ContractTradingSymbolService) RefreshTrading
 func (contractTradingSymbolService *ContractTradingSymbolService) RemoveFromWatchlist(
 	executionContext context.Context, symbol string,
 ) error {
-	contractSymbol, symbolError := domains.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
 		return fmt.Errorf("%w: %w", domains.ErrWatchlistEntryValidation, symbolError)
 	}

@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const backfillLookback = 24 * time.Hour
@@ -85,7 +86,7 @@ func TestScheduledWindowCoversTheNewestClosedCandlesBackwards(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			window := ingestionDomain(t, at(9, 7, 0), testCase.roundCandleCount).
-				ScheduledWindow("BTCUSDT", vo.MarketCrypto)
+				ScheduledWindow("BTCUSDT", market.MarketCrypto)
 
 			assert.Equal(t, "BTCUSDT", window.Symbol)
 			assert.Equal(t, testCase.expectedStartTime, window.StartTime)
@@ -134,7 +135,7 @@ func TestBackfillWindowStartsAfterTheStoredCandleOrAtTheEdgeTheLookbackReaches(t
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			window := ingestionDomain(t, at(9, 7, 0), 5).
-				BackfillWindow("BTCUSDT", vo.MarketCrypto, testCase.latestStoredOpenTime)
+				BackfillWindow("BTCUSDT", market.MarketCrypto, testCase.latestStoredOpenTime)
 
 			assert.Equal(t, "BTCUSDT", window.Symbol)
 			assert.Equal(t, testCase.expectedStartTime, window.StartTime)
@@ -171,7 +172,7 @@ func TestBackfillReachesBackToABucketEdgeWhateverTimeItIsAsked(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			window := ingestionDomain(t, testCase.currentTime, 5).
-				BackfillWindow("BTCUSDT", vo.MarketCrypto, time.Time{})
+				BackfillWindow("BTCUSDT", market.MarketCrypto, time.Time{})
 
 			assert.Equal(t,
 				time.Date(2026, 8, 29, 0, 0, 0, 0, time.UTC), window.StartTime)
@@ -206,7 +207,7 @@ func TestBackfillNeverReachesBackMoreThanOneBucketBeyondTheLookback(t *testing.T
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			window := ingestionDomain(t, testCase.currentTime, 5).
-				BackfillWindow("BTCUSDT", vo.MarketCrypto, time.Time{})
+				BackfillWindow("BTCUSDT", market.MarketCrypto, time.Time{})
 
 			unalignedStart := testCase.currentTime.Add(-backfillLookback)
 
@@ -221,7 +222,7 @@ func TestBackfillNeverReachesBackMoreThanOneBucketBeyondTheLookback(t *testing.T
 func TestBackfillLeavesAStartTakenFromStoredDataAlone(t *testing.T) {
 	// A start already on a minute edge abutting stored candles must not be aligned back over them.
 	window := ingestionDomain(t, time.Date(2026, 8, 30, 14, 3, 0, 0, time.UTC), 5).
-		BackfillWindow("BTCUSDT", vo.MarketCrypto,
+		BackfillWindow("BTCUSDT", market.MarketCrypto,
 			time.Date(2026, 8, 30, 12, 30, 0, 0, time.UTC))
 
 	assert.Equal(t, time.Date(2026, 8, 30, 12, 31, 0, 0, time.UTC), window.StartTime,
@@ -231,7 +232,7 @@ func TestBackfillLeavesAStartTakenFromStoredDataAlone(t *testing.T) {
 func TestABackfillStartedAtAnEdgeProducesAWholeOldestBucket(t *testing.T) {
 	// Joins the window start and the series merge: the oldest daily bucket's open must really be the day's open.
 	window := ingestionDomain(t, time.Date(2026, 8, 30, 14, 3, 0, 0, time.UTC), 5).
-		BackfillWindow("BTCUSDT", vo.MarketCrypto, time.Time{})
+		BackfillWindow("BTCUSDT", market.MarketCrypto, time.Time{})
 	require.Equal(t, time.Date(2026, 8, 29, 0, 0, 0, 0, time.UTC), window.StartTime)
 
 	// The source returns newest first; the day opens at the window's own start.
@@ -251,7 +252,7 @@ func TestABackfillStartedAtAnEdgeProducesAWholeOldestBucket(t *testing.T) {
 		},
 	}
 
-	dailyInterval, intervalError := domains.NewAggregationIntervalDomain("1d")
+	dailyInterval, intervalError := market.NewAggregationIntervalDomain("1d")
 	require.NoError(t, intervalError)
 	buckets := domains.NewKCandleSeriesDomain("BTCUSDT", dailyInterval, storedKCandles).Buckets()
 
@@ -265,7 +266,7 @@ func TestABackfillStartedAtAnEdgeProducesAWholeOldestBucket(t *testing.T) {
 func TestABucketIsWholeEvenWhenTheMarketOnlyTradedPartOfTheDay(t *testing.T) {
 	// A partly traded day (fresh listing, short session) still forms a whole-day bucket; alignment only controls where fetching starts.
 	window := ingestionDomain(t, time.Date(2026, 8, 30, 14, 3, 0, 0, time.UTC), 5).
-		BackfillWindow("BTCUSDT", vo.MarketCrypto, time.Time{})
+		BackfillWindow("BTCUSDT", market.MarketCrypto, time.Time{})
 	dayStart := window.StartTime
 	firstTradeOfTheDay := dayStart.Add(3 * time.Hour)
 	storedKCandles := []entities.KCandle{
@@ -283,7 +284,7 @@ func TestABucketIsWholeEvenWhenTheMarketOnlyTradedPartOfTheDay(t *testing.T) {
 		},
 	}
 
-	dailyInterval, intervalError := domains.NewAggregationIntervalDomain("1d")
+	dailyInterval, intervalError := market.NewAggregationIntervalDomain("1d")
 	require.NoError(t, intervalError)
 	buckets := domains.NewKCandleSeriesDomain("BTCUSDT", dailyInterval, storedKCandles).Buckets()
 
@@ -301,7 +302,7 @@ func TestALookbackShorterThanOneBucketIsRaisedToIt(t *testing.T) {
 		time.Date(2026, 8, 30, 0, 30, 0, 0, time.UTC), 5, oneHourLookback)
 	require.NoError(t, buildError)
 
-	window := ingestionDomain.BackfillWindow("BTCUSDT", vo.MarketCrypto, time.Time{})
+	window := ingestionDomain.BackfillWindow("BTCUSDT", market.MarketCrypto, time.Time{})
 
 	assert.Equal(t, time.Date(2026, 8, 29, 0, 0, 0, 0, time.UTC), window.StartTime,
 		"回補上限被提高到一整格，所以起點是前一天的零點，而不是今天的")
@@ -317,7 +318,7 @@ func TestTheReachIsNeverMoreThanTwiceTheLookback(t *testing.T) {
 			currentTime, 5, declaredLookback)
 		require.NoError(t, buildError)
 
-		window := ingestionDomain.BackfillWindow("BTCUSDT", vo.MarketCrypto, time.Time{})
+		window := ingestionDomain.BackfillWindow("BTCUSDT", market.MarketCrypto, time.Time{})
 		reach := currentTime.Sub(window.StartTime)
 		effectiveLookback := max(declaredLookback, 24*time.Hour)
 
@@ -392,7 +393,7 @@ func TestKCandleFetchWindowVoReportsWhetherItCoversAnything(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			window := vo.NewKCandleFetchWindowVo("BTCUSDT", vo.MarketCrypto, testCase.startTime, testCase.endTime)
+			window := market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, testCase.startTime, testCase.endTime)
 
 			assert.Equal(t, testCase.expectedEmpty, window.IsEmpty())
 		})
@@ -442,9 +443,9 @@ func TestTheOldestBucketOfACoarseIntervalStartsWhereABackfillDid(t *testing.T) {
 		time.Date(2026, 9, 8, 14, 3, 0, 0, time.UTC), 5, 24*time.Hour)
 	require.NoError(t, ingestionError)
 	edge := ingestionDomain.
-		BackfillWindow("BTCUSDT", vo.MarketCrypto, time.Time{}).StartTime
+		BackfillWindow("BTCUSDT", market.MarketCrypto, time.Time{}).StartTime
 
-	fourHourInterval, buildError := domains.NewAggregationIntervalDomain("4h")
+	fourHourInterval, buildError := market.NewAggregationIntervalDomain("4h")
 	require.NoError(t, buildError)
 
 	buckets := domains.NewKCandleSeriesDomain("BTCUSDT", fourHourInterval,

@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // dcaBar is one Taiwan stock candle; a zero open is the close and a blank signal holds.
@@ -59,7 +60,7 @@ func dcaRequest(t *testing.T, from string, to string) dto.BacktestRequestDto {
 }
 
 func replayDca(
-	t *testing.T, requestDto dto.BacktestRequestDto, market domains.MarketDomain, bars []dcaBar,
+	t *testing.T, requestDto dto.BacktestRequestDto, market market.MarketDomain, bars []dcaBar,
 ) dto.BacktestResultDto {
 	t.Helper()
 
@@ -400,7 +401,7 @@ func TestDcaForcedPurchaseIsDecidedOnTheDaysLastCandle(t *testing.T) {
 func TestDcaWeeksAreFinishedOnTheirLastWeekday(t *testing.T) {
 	testCases := []struct {
 		name     string
-		market   domains.MarketDomain
+		market   market.MarketDomain
 		to       string
 		expected int
 	}{

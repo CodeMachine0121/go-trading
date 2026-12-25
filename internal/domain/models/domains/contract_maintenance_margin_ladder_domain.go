@@ -10,6 +10,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ContractMaintenanceMarginLadderDomain is a validated whole ladder (at least one tier, ordered, no overlaps), since a gap or overlap would silently place positions on no tier or two.
@@ -21,7 +22,7 @@ type ContractMaintenanceMarginLadderDomain struct {
 func NewContractMaintenanceMarginLadderDomain(
 	ladder vo.ContractMaintenanceMarginLadderVo,
 ) (ContractMaintenanceMarginLadderDomain, error) {
-	contractSymbol, symbolError := NewTradingSymbolDomain(ladder.Symbol)
+	contractSymbol, symbolError := market.NewTradingSymbolDomain(ladder.Symbol)
 	if symbolError != nil {
 		return ContractMaintenanceMarginLadderDomain{}, fmt.Errorf(
 			"%w: %w", ErrContractMaintenanceMarginTierValidation, symbolError)

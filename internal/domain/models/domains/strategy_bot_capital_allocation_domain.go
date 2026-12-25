@@ -8,6 +8,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // strategyBotAllocationDecimalPlaces keeps shares readable and makes the equal split's rounding predictable.
@@ -32,7 +33,7 @@ func NewStrategyBotCapitalAllocationDomain(
 	percentages := map[string]decimal.Decimal{}
 	refusal := error(nil)
 	for _, allocation := range given {
-		tradingSymbol, symbolError := NewTradingSymbolDomain(strings.TrimSpace(allocation.Symbol))
+		tradingSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(allocation.Symbol))
 		_, alreadyGiven := percentages[tradingSymbol.Value()]
 		switch {
 		case symbolError != nil:

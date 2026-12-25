@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func declaring(directions ...string) *[]string {
@@ -30,7 +31,7 @@ func TestStrategyBotTradingDirectionSettlesWhatAContractBotFaces(t *testing.T) {
 		{name: "letter case and blanks are forgiven", declared: declaring(" Short "), expectedMode: "shortOnly"},
 	}
 
-	contractKind, kindError := domains.NewMarketDataKindDomain("contractKCandle")
+	contractKind, kindError := market.NewMarketDataKindDomain("contractKCandle")
 	require.NoError(t, kindError)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -59,7 +60,7 @@ func TestStrategyBotTradingDirectionRefusals(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			kind, kindError := domains.NewMarketDataKindDomain(testCase.marketDataKind)
+			kind, kindError := market.NewMarketDataKindDomain(testCase.marketDataKind)
 			require.NoError(t, kindError)
 
 			_, settleError := domains.NewStrategyBotTradingDirectionDomain(kind, testCase.declared, "")
@@ -71,7 +72,7 @@ func TestStrategyBotTradingDirectionRefusals(t *testing.T) {
 }
 
 func TestStrategyBotTradingDirectionOfASpotBotIsNone(t *testing.T) {
-	spotKind, kindError := domains.NewMarketDataKindDomain("kCandle")
+	spotKind, kindError := market.NewMarketDataKindDomain("kCandle")
 	require.NoError(t, kindError)
 
 	for _, declared := range []*[]string{nil, declaring()} {
@@ -96,7 +97,7 @@ func TestStrategyBotTradingDirectionTellsAChange(t *testing.T) {
 		{name: "long against a bot not yet upgraded", declared: declaring("long"), storedMode: "", expectChange: true},
 	}
 
-	contractKind, kindError := domains.NewMarketDataKindDomain("contractKCandle")
+	contractKind, kindError := market.NewMarketDataKindDomain("contractKCandle")
 	require.NoError(t, kindError)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -301,7 +302,7 @@ func TestStrategyBotTradingDirectionKeepsTheRetainedOneWhenNothingIsSaid(t *test
 		{name: "an unreadable retained mode reads as both", declared: nil, retainedMode: "sideways", expectedMode: "longShort"},
 	}
 
-	contractKind, kindError := domains.NewMarketDataKindDomain("contractKCandle")
+	contractKind, kindError := market.NewMarketDataKindDomain("contractKCandle")
 	require.NoError(t, kindError)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

@@ -1,4 +1,4 @@
-package domains_test
+package market
 
 import (
 	"strings"
@@ -7,9 +7,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 func mustParseTime(t *testing.T, value string) time.Time {
@@ -25,24 +22,24 @@ func TestNewAggregationIntervalDomainReadsWhatWasDeclared(t *testing.T) {
 	testCases := []struct {
 		name          string
 		declared      string
-		expectedValue vo.AggregationIntervalVo
+		expectedValue AggregationIntervalVo
 	}{
-		{name: "one minute", declared: "1m", expectedValue: vo.AggregationIntervalOneMinute},
-		{name: "five minutes", declared: "5m", expectedValue: vo.AggregationIntervalFiveMinutes},
-		{name: "fifteen minutes", declared: "15m", expectedValue: vo.AggregationIntervalFifteenMinutes},
-		{name: "one hour", declared: "1h", expectedValue: vo.AggregationIntervalOneHour},
-		{name: "four hours", declared: "4h", expectedValue: vo.AggregationIntervalFourHours},
-		{name: "one day", declared: "1d", expectedValue: vo.AggregationIntervalOneDay},
-		{name: "surrounding blanks and letter case", declared: "  1H ", expectedValue: vo.AggregationIntervalOneHour},
+		{name: "one minute", declared: "1m", expectedValue: AggregationIntervalOneMinute},
+		{name: "five minutes", declared: "5m", expectedValue: AggregationIntervalFiveMinutes},
+		{name: "fifteen minutes", declared: "15m", expectedValue: AggregationIntervalFifteenMinutes},
+		{name: "one hour", declared: "1h", expectedValue: AggregationIntervalOneHour},
+		{name: "four hours", declared: "4h", expectedValue: AggregationIntervalFourHours},
+		{name: "one day", declared: "1d", expectedValue: AggregationIntervalOneDay},
+		{name: "surrounding blanks and letter case", declared: "  1H ", expectedValue: AggregationIntervalOneHour},
 		{
 			name: "declaring nothing means one minute", declared: "",
-			expectedValue: vo.AggregationIntervalOneMinute,
+			expectedValue: AggregationIntervalOneMinute,
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			intervalDomain, validationError := domains.NewAggregationIntervalDomain(testCase.declared)
+			intervalDomain, validationError := NewAggregationIntervalDomain(testCase.declared)
 
 			require.NoError(t, validationError)
 			assert.Equal(t, testCase.expectedValue, intervalDomain.Value())
@@ -62,7 +59,7 @@ func TestNewAggregationIntervalDomainRefusesAnythingElse(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, validationError := domains.NewAggregationIntervalDomain(testCase.declared)
+			_, validationError := NewAggregationIntervalDomain(testCase.declared)
 
 			// The wrapping sentinel is asserted by the callers that wrap this error.
 			require.Error(t, validationError)
@@ -114,7 +111,7 @@ func TestAggregationIntervalDomainBucketStartCutsFromMidnight(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			intervalDomain, validationError := domains.NewAggregationIntervalDomain(testCase.declared)
+			intervalDomain, validationError := NewAggregationIntervalDomain(testCase.declared)
 			require.NoError(t, validationError)
 
 			bucketStart := intervalDomain.BucketStart(mustParseTime(t, testCase.moment))
@@ -128,7 +125,7 @@ func TestAggregationIntervalDomainBucketStartCutsFromMidnight(t *testing.T) {
 func everyDeclarableInterval(t *testing.T) []string {
 	t.Helper()
 
-	_, refusal := domains.NewAggregationIntervalDomain("彙總刻度不可能是這個")
+	_, refusal := NewAggregationIntervalDomain("彙總刻度不可能是這個")
 	require.Error(t, refusal)
 
 	_, listed, found := strings.Cut(refusal.Error(), "彙總刻度只能是 ")
@@ -142,12 +139,12 @@ func everyDeclarableInterval(t *testing.T) []string {
 func TestTheCoarsestIntervalIsADayAndItsEdgesServeEveryOtherInterval(t *testing.T) {
 	// One day-aligned edge serves every interval only because each declarable length divides a day.
 	t.Run("it is a day", func(t *testing.T) {
-		assert.Equal(t, vo.AggregationIntervalOneDay,
-			domains.NewCoarsestAggregationIntervalDomain().Value())
+		assert.Equal(t, AggregationIntervalOneDay,
+			NewCoarsestAggregationIntervalDomain().Value())
 	})
 
 	t.Run("its edge is also an edge for each of the six on offer", func(t *testing.T) {
-		coarsestEdge := domains.NewCoarsestAggregationIntervalDomain().BucketStart(
+		coarsestEdge := NewCoarsestAggregationIntervalDomain().BucketStart(
 			time.Date(2026, 9, 7, 14, 3, 0, 0, time.UTC))
 		require.Equal(t, time.Date(2026, 9, 7, 0, 0, 0, 0, time.UTC), coarsestEdge)
 
@@ -155,7 +152,7 @@ func TestTheCoarsestIntervalIsADayAndItsEdgesServeEveryOtherInterval(t *testing.
 		require.Len(t, declarableSpellings, 6, "六種——多一種就要回來讀這條不變量")
 
 		for _, declared := range declarableSpellings {
-			intervalDomain, buildError := domains.NewAggregationIntervalDomain(declared)
+			intervalDomain, buildError := NewAggregationIntervalDomain(declared)
 			require.NoError(t, buildError)
 
 			assert.Equal(t, coarsestEdge, intervalDomain.BucketStart(coarsestEdge),
@@ -196,7 +193,7 @@ func TestAggregationIntervalDomainBucketCountIncludesBothEnds(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			intervalDomain, validationError := domains.NewAggregationIntervalDomain(testCase.declared)
+			intervalDomain, validationError := NewAggregationIntervalDomain(testCase.declared)
 			require.NoError(t, validationError)
 
 			bucketCount := intervalDomain.BucketCount(
@@ -223,7 +220,7 @@ func TestAggregationIntervalDomainSourceCandleCountBoundsWhatABucketCanHold(t *t
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			intervalDomain, validationError := domains.NewAggregationIntervalDomain(testCase.declared)
+			intervalDomain, validationError := NewAggregationIntervalDomain(testCase.declared)
 			require.NoError(t, validationError)
 
 			assert.Equal(t,
@@ -237,7 +234,7 @@ func TestAggregationIntervalDomainSourceCandleCountBoundsWhatABucketCanHold(t *t
 func TestTradingSlotCountCountsTheBucketsThatHoldTrading(t *testing.T) {
 	testCases := []struct {
 		name              string
-		market            domains.MarketDomain
+		market            MarketDomain
 		startTime         string
 		endTime           string
 		declared          string
@@ -343,7 +340,7 @@ func TestTradingSlotCountCountsTheBucketsThatHoldTrading(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			interval, buildError := domains.NewAggregationIntervalDomain(testCase.declared)
+			interval, buildError := NewAggregationIntervalDomain(testCase.declared)
 			require.NoError(t, buildError)
 
 			assert.Equal(t, testCase.expectedSlotCount, interval.TradingSlotCount(
@@ -367,80 +364,80 @@ func mustParseIntervalTime(t *testing.T, value string) time.Time {
 func TestFittingAggregationIntervalIsTheFinestThatFits(t *testing.T) {
 	testCases := []struct {
 		name                   string
-		market                 domains.MarketDomain
+		market                 MarketDomain
 		startTime              string
 		endTime                string
 		displayableCandleCount int
-		expectedInterval       vo.AggregationIntervalVo
+		expectedInterval       AggregationIntervalVo
 	}{
 		{
 			name:      "台股一個交易日：270 格擺得進 400 格",
 			market:    taiwanStockMarket(),
 			startTime: "2026-09-01T00:00:00Z", endTime: "2026-09-01T23:59:00Z",
 			displayableCandleCount: 400,
-			expectedInterval:       vo.AggregationIntervalOneMinute,
+			expectedInterval:       AggregationIntervalOneMinute,
 		},
 		{
 			name:      "全天候市場的同一段二十四小時：1440 格擺不下，退到五分鐘",
 			market:    cryptoMarket(),
 			startTime: "2026-09-01T00:00:00Z", endTime: "2026-09-02T00:00:00Z",
 			displayableCandleCount: 400,
-			expectedInterval:       vo.AggregationIntervalFiveMinutes,
+			expectedInterval:       AggregationIntervalFiveMinutes,
 		},
 		{
 			name:      "邊界：剛好 400 格",
 			market:    cryptoMarket(),
 			startTime: "2026-09-01T00:00:00Z", endTime: "2026-09-01T06:40:00Z",
 			displayableCandleCount: 400,
-			expectedInterval:       vo.AggregationIntervalOneMinute,
+			expectedInterval:       AggregationIntervalOneMinute,
 		},
 		{
 			name:      "邊界：多一格就擺不下",
 			market:    cryptoMarket(),
 			startTime: "2026-09-01T00:00:00Z", endTime: "2026-09-01T06:41:00Z",
 			displayableCandleCount: 400,
-			expectedInterval:       vo.AggregationIntervalFiveMinutes,
+			expectedInterval:       AggregationIntervalFiveMinutes,
 		},
 		{
 			name:      "台股五個交易日：一分鐘 1350 格擺不下、五分鐘 270 格擺得下",
 			market:    taiwanStockMarket(),
 			startTime: "2026-08-31T00:00:00Z", endTime: "2026-09-07T00:00:00Z",
 			displayableCandleCount: 400,
-			expectedInterval:       vo.AggregationIntervalFiveMinutes,
+			expectedInterval:       AggregationIntervalFiveMinutes,
 		},
 		{
 			name:      "長到連一天一根都擺不下：取最粗的那一種",
 			market:    cryptoMarket(),
 			startTime: "2020-01-01T00:00:00Z", endTime: "2026-01-01T00:00:00Z",
 			displayableCandleCount: 400,
-			expectedInterval:       vo.AggregationIntervalOneDay,
+			expectedInterval:       AggregationIntervalOneDay,
 		},
 		{
 			name:      "邊界：只擺得下一根",
 			market:    cryptoMarket(),
 			startTime: "2026-09-01T00:00:00Z", endTime: "2026-09-02T00:00:00Z",
 			displayableCandleCount: 1,
-			expectedInterval:       vo.AggregationIntervalOneDay,
+			expectedInterval:       AggregationIntervalOneDay,
 		},
 		{
 			name:      "邊界：一段短到不滿一格，最細的那一種就擺得下",
 			market:    cryptoMarket(),
 			startTime: "2026-09-01T00:00:00Z", endTime: "2026-09-01T00:00:30Z",
 			displayableCandleCount: 400,
-			expectedInterval:       vo.AggregationIntervalOneMinute,
+			expectedInterval:       AggregationIntervalOneMinute,
 		},
 		{
 			name:      "完全沒有交易的一段：最細的那一種——沒有任何一根會超過任何上限",
 			market:    taiwanStockMarket(),
 			startTime: "2026-09-05T00:00:00Z", endTime: "2026-09-05T23:59:00Z",
 			displayableCandleCount: 400,
-			expectedInterval:       vo.AggregationIntervalOneMinute,
+			expectedInterval:       AggregationIntervalOneMinute,
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			fittingInterval := domains.NewFittingAggregationIntervalDomain(
+			fittingInterval := NewFittingAggregationIntervalDomain(
 				testCase.market,
 				mustParseIntervalTime(t, testCase.startTime),
 				mustParseIntervalTime(t, testCase.endTime),

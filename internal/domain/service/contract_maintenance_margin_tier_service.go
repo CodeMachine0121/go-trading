@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ContractMaintenanceMarginTierService keeps every contract's maintenance margin ladder current; without an account the refresh returns ErrContractAccountCredentialsMissing, which is not a failure.
@@ -91,7 +92,7 @@ func (tierService *ContractMaintenanceMarginTierService) RefreshLadders(
 func (tierService *ContractMaintenanceMarginTierService) FindTiers(
 	executionContext context.Context, symbol string,
 ) ([]dto.ContractMaintenanceMarginTierDto, error) {
-	contractSymbol, symbolError := domains.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
 		return nil, fmt.Errorf("%w: %w", domains.ErrContractMaintenanceMarginTierValidation, symbolError)
 	}

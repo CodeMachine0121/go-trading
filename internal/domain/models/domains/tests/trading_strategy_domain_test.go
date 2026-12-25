@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // sourceNamed declares one parameter and names a signal-producing script.
@@ -17,7 +18,7 @@ func sourceNamed(label string, strategyScriptID uint) dto.TradingStrategySignalS
 	return dto.TradingStrategySignalSourceWriteDto{
 		Label:               label,
 		StrategyScriptID:    strategyScriptID,
-		AggregationInterval: string(vo.AggregationIntervalOneHour),
+		AggregationInterval: string(market.AggregationIntervalOneHour),
 		DeclaredParameters:  []dto.StrategyScriptParameterWriteDto{{Name: "回看根數", Kind: "lookbackCount"}},
 		DeclaredResultType:  string(vo.IndicatorResultTypeSignal),
 	}
@@ -258,17 +259,17 @@ func TestNewTradingStrategyDomainRefusesASourceThatDoesNotSpeakInSignals(t *test
 func TestNewTradingStrategyDomainKeepsEachSourcesOwnInterval(t *testing.T) {
 	testCases := []struct {
 		name              string
-		intervals         []vo.AggregationIntervalVo
+		intervals         []market.AggregationIntervalVo
 		expectedIntervals []string
 	}{
 		{
 			name:              "a day, four hours and fifteen minutes",
-			intervals:         []vo.AggregationIntervalVo{vo.AggregationIntervalOneDay, vo.AggregationIntervalFourHours, vo.AggregationIntervalFifteenMinutes},
+			intervals:         []market.AggregationIntervalVo{market.AggregationIntervalOneDay, market.AggregationIntervalFourHours, market.AggregationIntervalFifteenMinutes},
 			expectedIntervals: []string{"1d", "4h", "15m"},
 		},
 		{
 			name:              "two sources on one hour",
-			intervals:         []vo.AggregationIntervalVo{vo.AggregationIntervalOneHour, vo.AggregationIntervalOneHour},
+			intervals:         []market.AggregationIntervalVo{market.AggregationIntervalOneHour, market.AggregationIntervalOneHour},
 			expectedIntervals: []string{"1h", "1h"},
 		},
 	}
@@ -311,14 +312,14 @@ func TestNewTradingStrategyDomainRefusesAnIntervalOutsideTheSix(t *testing.T) {
 func TestNewTradingStrategyDomainAcceptsASingleSourceWhateverItReads(t *testing.T) {
 	writeDto := aTradingStrategyWriteDto()
 	writeDto.SignalSources = []dto.TradingStrategySignalSourceWriteDto{sourceNamed("A", 1)}
-	writeDto.SignalSources[0].AggregationInterval = string(vo.AggregationIntervalFiveMinutes)
+	writeDto.SignalSources[0].AggregationInterval = string(market.AggregationIntervalFiveMinutes)
 	writeDto.BuyCondition = comparing("A", vo.SignalBuy)
 
 	tradingStrategy, buildError := domains.NewTradingStrategyDomain(writeDto)
 
 	require.NoError(t, buildError)
 	assert.Equal(t,
-		string(vo.AggregationIntervalFiveMinutes),
+		string(market.AggregationIntervalFiveMinutes),
 		tradingStrategy.ToEntity().SignalSources[0].AggregationInterval)
 }
 

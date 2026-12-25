@@ -1,4 +1,4 @@
-package domains_test
+package market
 
 import (
 	"testing"
@@ -6,18 +6,15 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // taipeiLocation is a fixed offset so tests don't depend on the machine's timezone database.
 var taipeiLocation = time.FixedZone("Asia/Taipei", 8*60*60)
 
 // taiwanStockRules: 09:00–13:30 Taipei, Monday–Friday, rostered, five symbols per channel.
-func taiwanStockRules() vo.MarketRulesVo {
-	return vo.MarketRulesVo{
-		TradingSession: vo.TradingSessionVo{
+func taiwanStockRules() MarketRulesVo {
+	return MarketRulesVo{
+		TradingSession: TradingSessionVo{
 			Location:   taipeiLocation,
 			DailyStart: 9 * time.Hour,
 			DailyEnd:   13*time.Hour + 30*time.Minute,
@@ -31,26 +28,26 @@ func taiwanStockRules() vo.MarketRulesVo {
 	}
 }
 
-func marketCatalog() domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketCrypto:      {},
-		vo.MarketTaiwanStock: taiwanStockRules(),
+func marketCatalog() MarketCatalogDomain {
+	return NewMarketCatalogDomain(map[MarketVo]MarketRulesVo{
+		MarketCrypto:      {},
+		MarketTaiwanStock: taiwanStockRules(),
 	})
 }
 
-func taiwanStockMarket() domains.MarketDomain {
-	return marketCatalog().MarketOf(string(vo.MarketTaiwanStock))
+func taiwanStockMarket() MarketDomain {
+	return marketCatalog().MarketOf(string(MarketTaiwanStock))
 }
 
-func cryptoMarket() domains.MarketDomain {
-	return marketCatalog().MarketOf(string(vo.MarketCrypto))
+func cryptoMarket() MarketDomain {
+	return marketCatalog().MarketOf(string(MarketCrypto))
 }
 
 // windowBetween takes Taipei-time moments so tables read in the requirements' clock.
-func windowBetween(t *testing.T, market vo.MarketVo, startTime string, endTime string) vo.KCandleFetchWindowVo {
+func windowBetween(t *testing.T, market MarketVo, startTime string, endTime string) KCandleFetchWindowVo {
 	t.Helper()
 
-	return vo.NewKCandleFetchWindowVo(
+	return NewKCandleFetchWindowVo(
 		"2330", market, mustParseTime(t, startTime), mustParseTime(t, endTime))
 }
 
@@ -58,13 +55,13 @@ func TestMarketOfReadsWhatWasStored(t *testing.T) {
 	testCases := []struct {
 		name           string
 		storedMarket   string
-		expectedMarket vo.MarketVo
+		expectedMarket MarketVo
 	}{
-		{name: "taiwan stock", storedMarket: "taiwanStock", expectedMarket: vo.MarketTaiwanStock},
-		{name: "crypto", storedMarket: "crypto", expectedMarket: vo.MarketCrypto},
+		{name: "taiwan stock", storedMarket: "taiwanStock", expectedMarket: MarketTaiwanStock},
+		{name: "crypto", storedMarket: "crypto", expectedMarket: MarketCrypto},
 		// Rows predating the market column read as crypto, the only market at the time.
-		{name: "a row that names no market", storedMarket: "", expectedMarket: vo.MarketCrypto},
-		{name: "a market nobody offers", storedMarket: "nasdaq", expectedMarket: vo.MarketCrypto},
+		{name: "a row that names no market", storedMarket: "", expectedMarket: MarketCrypto},
+		{name: "a market nobody offers", storedMarket: "nasdaq", expectedMarket: MarketCrypto},
 	}
 
 	for _, testCase := range testCases {
@@ -206,7 +203,7 @@ func TestClampToTradingSessionKeepsOnlyWhatCouldHoldCandles(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			clampedWindow := taiwanStockMarket().ClampToTradingSession(
-				windowBetween(t, vo.MarketTaiwanStock, testCase.windowStart, testCase.windowEnd))
+				windowBetween(t, MarketTaiwanStock, testCase.windowStart, testCase.windowEnd))
 
 			if testCase.expectedIsEmpty {
 				assert.True(t, clampedWindow.IsEmpty())
@@ -217,7 +214,7 @@ func TestClampToTradingSessionKeepsOnlyWhatCouldHoldCandles(t *testing.T) {
 			assert.False(t, clampedWindow.IsEmpty())
 			assert.Equal(t, mustParseTime(t, testCase.expectedStartTime).UTC(), clampedWindow.StartTime)
 			assert.Equal(t, mustParseTime(t, testCase.expectedEndTime).UTC(), clampedWindow.EndTime)
-			assert.Equal(t, vo.MarketTaiwanStock, clampedWindow.Market)
+			assert.Equal(t, MarketTaiwanStock, clampedWindow.Market)
 			assert.Equal(t, "2330", clampedWindow.Symbol)
 		})
 	}
@@ -226,7 +223,7 @@ func TestClampToTradingSessionKeepsOnlyWhatCouldHoldCandles(t *testing.T) {
 func TestClampToTradingSessionLeavesARoundTheClockMarketAlone(t *testing.T) {
 	// A never-closing market has nothing to narrow.
 	window := windowBetween(
-		t, vo.MarketCrypto, "2026-09-11T14:00:00+08:00", "2026-09-13T23:00:00+08:00")
+		t, MarketCrypto, "2026-09-11T14:00:00+08:00", "2026-09-13T23:00:00+08:00")
 
 	clampedWindow := cryptoMarket().ClampToTradingSession(window)
 
@@ -237,7 +234,7 @@ func TestClampToTradingSessionLeavesARoundTheClockMarketAlone(t *testing.T) {
 func TestClampToTradingSessionLeavesAnAlreadyEmptyWindowEmpty(t *testing.T) {
 	// An empty window must stay empty after narrowing.
 	emptyWindow := windowBetween(
-		t, vo.MarketTaiwanStock, "2026-09-08T10:05:00+08:00", "2026-09-08T10:00:00+08:00")
+		t, MarketTaiwanStock, "2026-09-08T10:05:00+08:00", "2026-09-08T10:00:00+08:00")
 
 	assert.True(t, taiwanStockMarket().ClampToTradingSession(emptyWindow).IsEmpty())
 }
@@ -246,41 +243,41 @@ func TestClampToTradingSessionLeavesAnAlreadyEmptyWindowEmpty(t *testing.T) {
 func TestSimultaneousFollowCeilingIsTheTwoPlanNumbersMultiplied(t *testing.T) {
 	testCases := []struct {
 		name            string
-		rules           vo.MarketRulesVo
+		rules           MarketRulesVo
 		expectedCeiling int
 	}{
 		{
 			name:            "一條通道乘上每條五檔是五檔",
-			rules:           vo.MarketRulesVo{SimultaneousChannelCeiling: 1, SymbolsPerLiveChannel: 5},
+			rules:           MarketRulesVo{SimultaneousChannelCeiling: 1, SymbolsPerLiveChannel: 5},
 			expectedCeiling: 5,
 		},
 		{
 			name:            "兩條通道各跟三檔是六檔",
-			rules:           vo.MarketRulesVo{SimultaneousChannelCeiling: 2, SymbolsPerLiveChannel: 3},
+			rules:           MarketRulesVo{SimultaneousChannelCeiling: 2, SymbolsPerLiveChannel: 3},
 			expectedCeiling: 6,
 		},
 		{
 			name:            "一條通道只跟一檔是一檔",
-			rules:           vo.MarketRulesVo{SimultaneousChannelCeiling: 1, SymbolsPerLiveChannel: 1},
+			rules:           MarketRulesVo{SimultaneousChannelCeiling: 1, SymbolsPerLiveChannel: 1},
 			expectedCeiling: 1,
 		},
 		{
 			name:            "沒說一條跟幾檔就是一檔",
-			rules:           vo.MarketRulesVo{SimultaneousChannelCeiling: 3},
+			rules:           MarketRulesVo{SimultaneousChannelCeiling: 3},
 			expectedCeiling: 3,
 		},
 		{
 			name:            "不限通道數就不設上限",
-			rules:           vo.MarketRulesVo{},
+			rules:           MarketRulesVo{},
 			expectedCeiling: 0,
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			marketDomain := domains.NewMarketCatalogDomain(
-				map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: testCase.rules}).
-				MarketOf(string(vo.MarketCrypto))
+			marketDomain := NewMarketCatalogDomain(
+				map[MarketVo]MarketRulesVo{MarketCrypto: testCase.rules}).
+				MarketOf(string(MarketCrypto))
 
 			assert.Equal(t, testCase.expectedCeiling, marketDomain.SimultaneousFollowCeiling())
 		})
@@ -318,13 +315,13 @@ func TestTradingDateOfARoundTheClockMarketIsItsUniversalDay(t *testing.T) {
 
 func TestACatalogAlwaysRecognisesTheMarketItFallsBackTo(t *testing.T) {
 	// The catalog always restores the crypto fallback so an unnamed stored market resolves to real rules.
-	catalogWithoutCrypto := domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketTaiwanStock: taiwanStockRules(),
+	catalogWithoutCrypto := NewMarketCatalogDomain(map[MarketVo]MarketRulesVo{
+		MarketTaiwanStock: taiwanStockRules(),
 	})
 
 	fallbackMarket := catalogWithoutCrypto.MarketOf("")
 
-	assert.Equal(t, vo.MarketCrypto, fallbackMarket.Value())
+	assert.Equal(t, MarketCrypto, fallbackMarket.Value())
 	assert.True(t, fallbackMarket.IsOpen(mustParseTime(t, "2026-09-13T21:00:00+08:00")))
 	assert.True(t, catalogWithoutCrypto.IsRecognised("crypto"))
 }
@@ -333,9 +330,9 @@ func TestASessionKeepsItsClockReadingOnADayThatLosesAnHour(t *testing.T) {
 	// A DST zone still opens at 09:00 local on the spring-forward day (London, 2026-03-29, 23 hours long), not midnight plus nine hours.
 	london, loadError := time.LoadLocation("Europe/London")
 	require.NoError(t, loadError)
-	marketDomain := domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketTaiwanStock: {
-			TradingSession: vo.TradingSessionVo{
+	marketDomain := NewMarketCatalogDomain(map[MarketVo]MarketRulesVo{
+		MarketTaiwanStock: {
+			TradingSession: TradingSessionVo{
 				Location:   london,
 				DailyStart: 9 * time.Hour,
 				DailyEnd:   17 * time.Hour,
@@ -345,10 +342,10 @@ func TestASessionKeepsItsClockReadingOnADayThatLosesAnHour(t *testing.T) {
 				},
 			},
 		},
-	}).MarketOf(string(vo.MarketTaiwanStock))
+	}).MarketOf(string(MarketTaiwanStock))
 
-	clamped := marketDomain.ClampToTradingSession(vo.NewKCandleFetchWindowVo(
-		"2330", vo.MarketTaiwanStock,
+	clamped := marketDomain.ClampToTradingSession(NewKCandleFetchWindowVo(
+		"2330", MarketTaiwanStock,
 		time.Date(2026, 3, 29, 0, 0, 0, 0, london).UTC(),
 		time.Date(2026, 3, 30, 0, 0, 0, 0, london).UTC(),
 	))
@@ -502,7 +499,7 @@ func TestTradingBucketCountIsTheWholeStretchForAMarketThatNeverCloses(t *testing
 func TestHoldsTradingAnswersTheQuestionItself(t *testing.T) {
 	testCases := []struct {
 		name                 string
-		market               domains.MarketDomain
+		market               MarketDomain
 		startTime            string
 		endTime              string
 		expectedHoldsTrading bool
@@ -575,25 +572,25 @@ func TestCountingACenturyIsStillAnswered(t *testing.T) {
 func TestAMarketSaysWhetherItIsFollowedFromARoster(t *testing.T) {
 	testCases := []struct {
 		name               string
-		rules              vo.MarketRulesVo
+		rules              MarketRulesVo
 		followsFixedRoster bool
 		hasFollowCeiling   bool
 	}{
 		{
 			name:               "rostered and capped",
-			rules:              vo.MarketRulesVo{FollowsFixedRoster: true, SimultaneousChannelCeiling: 1},
+			rules:              MarketRulesVo{FollowsFixedRoster: true, SimultaneousChannelCeiling: 1},
 			followsFixedRoster: true,
 			hasFollowCeiling:   true,
 		},
 		{
 			name:               "rostered with no cap at all",
-			rules:              vo.MarketRulesVo{FollowsFixedRoster: true},
+			rules:              MarketRulesVo{FollowsFixedRoster: true},
 			followsFixedRoster: true,
 			hasFollowCeiling:   false,
 		},
 		{
 			name:               "followed by whoever looks",
-			rules:              vo.MarketRulesVo{},
+			rules:              MarketRulesVo{},
 			followsFixedRoster: false,
 			hasFollowCeiling:   false,
 		},
@@ -601,9 +598,9 @@ func TestAMarketSaysWhetherItIsFollowedFromARoster(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			marketDomain := domains.NewMarketCatalogDomain(
-				map[vo.MarketVo]vo.MarketRulesVo{vo.MarketTaiwanStock: testCase.rules}).
-				MarketOf(string(vo.MarketTaiwanStock))
+			marketDomain := NewMarketCatalogDomain(
+				map[MarketVo]MarketRulesVo{MarketTaiwanStock: testCase.rules}).
+				MarketOf(string(MarketTaiwanStock))
 
 			assert.Equal(t, testCase.followsFixedRoster, marketDomain.FollowsFixedRoster())
 			assert.Equal(t, testCase.hasFollowCeiling, marketDomain.HasFollowCeiling())

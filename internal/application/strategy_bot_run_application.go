@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // strategyBotObservationWindowLength is one minute because that is the shortest window
@@ -253,7 +254,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) playWatchedSymbolRou
 	// A contract bot reads its newest candle up front: it is both the staleness check (contracts
 	// trade round the clock) and the last-price reference; spot markets close, so spot reads it later.
 	reference := dto.StrategyBotRoundDto{}
-	if botDto.MarketDataKind == string(vo.MarketDataKindContractKCandle) {
+	if botDto.MarketDataKind == string(market.MarketDataKindContractKCandle) {
 		latestContractCandle, hasLatestContractCandle, contractCandleError := strategyBotRunApplication.
 			kCandleContractService.GetLatestKCandleContract(executionContext, symbol)
 		if contractCandleError == nil && hasLatestContractCandle {
@@ -383,7 +384,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) readSignals(
 
 	// A contract bot's sources are contract scripts (enforced on save), so they are fed contract bars.
 	calculateSignal := strategyBotRunApplication.indicatorCalculationService.CalculateIndicator
-	if botDto.MarketDataKind == string(vo.MarketDataKindContractKCandle) {
+	if botDto.MarketDataKind == string(market.MarketDataKindContractKCandle) {
 		calculateSignal = strategyBotRunApplication.contractIndicatorCalculationService.CalculateContractIndicator
 	}
 
@@ -464,7 +465,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) composeRoundMessage(
 		SourceSignals:        sourceSignals,
 	}
 
-	if botDto.MarketDataKind != string(vo.MarketDataKindContractKCandle) {
+	if botDto.MarketDataKind != string(market.MarketDataKindContractKCandle) {
 		latestCandle, hasLatestCandle, candleError := strategyBotRunApplication.kCandleService.GetLatestKCandle(
 			executionContext, symbol)
 		if candleError == nil && hasLatestCandle {

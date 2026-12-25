@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type liveComparisonUnderTest struct {
@@ -87,7 +88,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 func (fixture liveComparisonUnderTest) theScriptIsOwned() {
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractReplayScriptID).Return(entities.StrategyScript{
 		ID: contractReplayScriptID, OwnerID: backtestViewerID, Script: "the script",
-		MarketDataKind: string(vo.MarketDataKindContractKCandle),
+		MarketDataKind: string(market.MarketDataKindContractKCandle),
 	}, nil).AnyTimes()
 }
 

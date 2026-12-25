@@ -13,6 +13,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // expectTheContractBotCanBeSaved answers the contract trading strategy and the followed BTCUSDT a contract bot save reads.
@@ -20,7 +21,7 @@ func (fixture strategyBotRouterUnderTest) expectTheContractBotCanBeSaved() {
 	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
 		Return(entities.TradingStrategy{
 			ID: 9, OwnerID: signedInViewerID, Name: "合約黃金交叉",
-			MarketDataKind: string(vo.MarketDataKindContractKCandle),
+			MarketDataKind: string(market.MarketDataKindContractKCandle),
 		}, nil).AnyTimes()
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).AnyTimes()

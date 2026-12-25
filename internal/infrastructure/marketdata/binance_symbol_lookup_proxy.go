@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -38,7 +39,7 @@ func NewBinanceSymbolLookupProxy(
 
 // LookUpSymbol never sets a display name, and ignores the market argument because this proxy serves only one market.
 func (binanceSymbolLookupProxy *BinanceSymbolLookupProxy) LookUpSymbol(
-	executionContext context.Context, market vo.MarketVo, symbol string,
+	executionContext context.Context, market market.MarketVo, symbol string,
 ) (vo.SymbolListingVo, error) {
 	if waitError := binanceSymbolLookupProxy.pacer.WaitForTurn(executionContext); waitError != nil {
 		return vo.SymbolListingVo{}, waitError

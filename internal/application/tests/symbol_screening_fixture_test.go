@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const (
@@ -108,7 +109,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 func anOwnedContractSignalScript() entities.StrategyScript {
 	return entities.StrategyScript{
 		ID: screeningScriptID, OwnerID: screeningAdministratorID, Name: "V3", Script: "the script",
-		ResultType: "signal", MarketDataKind: string(vo.MarketDataKindContractKCandle),
+		ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
 	}
 }
 

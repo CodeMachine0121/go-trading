@@ -8,17 +8,18 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleContractSeriesDomain merges contract K candles one per interval bucket; an index or premium-index line missing from any candle is absent for the whole bucket rather than silently merged over a gap.
 type KCandleContractSeriesDomain struct {
 	symbol   string
-	interval AggregationIntervalDomain
+	interval market.AggregationIntervalDomain
 	kCandles []entities.KCandleContract
 }
 
 func NewKCandleContractSeriesDomain(
-	symbol string, interval AggregationIntervalDomain, kCandles []entities.KCandleContract,
+	symbol string, interval market.AggregationIntervalDomain, kCandles []entities.KCandleContract,
 ) KCandleContractSeriesDomain {
 	return KCandleContractSeriesDomain{symbol: symbol, interval: interval, kCandles: kCandles}
 }

@@ -11,7 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func seriesMinute(minute int) time.Time {
@@ -40,10 +40,10 @@ func minuteOfContract(minute int, level int64) entities.KCandleContract {
 	}
 }
 
-func fiveMinutes(t *testing.T) domains.AggregationIntervalDomain {
+func fiveMinutes(t *testing.T) market.AggregationIntervalDomain {
 	t.Helper()
 
-	interval, intervalError := domains.NewAggregationIntervalDomain("5m")
+	interval, intervalError := market.NewAggregationIntervalDomain("5m")
 	require.NoError(t, intervalError)
 
 	return interval
@@ -147,8 +147,8 @@ func TestKCandleContractSeriesDomainOfNothingIsAnEmptySeries(t *testing.T) {
 }
 
 func TestKCandleSeriesQueryDomainCutsContractCandlesIntoTheBucketsItChose(t *testing.T) {
-	roundTheClock := domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}).
-		MarketOf(string(vo.MarketCrypto))
+	roundTheClock := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}).
+		MarketOf(string(market.MarketCrypto))
 	displayable := 100
 	seriesQuery, queryError := domains.NewKCandleSeriesQueryDomain(dto.KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: time.Date(2026, 9, 23, 0, 0, 0, 0, time.UTC),

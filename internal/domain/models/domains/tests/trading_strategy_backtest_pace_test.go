@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func aPacedReplayRequest(
@@ -26,16 +27,16 @@ func aPacedReplayRequest(
 		SellCondition:                 dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: string(vo.SignalSell)},
 		InitialCapital:                decimal.NewFromInt(10000),
 		PositionSizingMode:            string(vo.PositionSizingModeAllIn),
-		TradingStrategyMarketDataKind: string(vo.MarketDataKindKCandle),
+		TradingStrategyMarketDataKind: string(market.MarketDataKindKCandle),
 	}
 }
 
-func aSourceLookingBack(label string, interval vo.AggregationIntervalVo, lookbackCount int) dto.ResolvedSignalSourceDto {
+func aSourceLookingBack(label string, interval market.AggregationIntervalVo, lookbackCount int) dto.ResolvedSignalSourceDto {
 	source := dto.ResolvedSignalSourceDto{
 		Label:               label,
 		AggregationInterval: string(interval),
 		Script:              "//",
-		MarketDataKind:      string(vo.MarketDataKindKCandle),
+		MarketDataKind:      string(market.MarketDataKindKCandle),
 	}
 	if lookbackCount > 0 {
 		source.Parameters = []dto.StrategyScriptParameterWriteDto{
@@ -50,8 +51,8 @@ func TestTradingStrategyBacktestReadsEnoughForTheCoarsestSourceOnItsFirstPaceBar
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
 	backtestDomain, buildError := domains.NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
-		aSourceLookingBack("A", vo.AggregationIntervalFifteenMinutes, 100),
-		aSourceLookingBack("B", vo.AggregationIntervalOneDay, 80),
+		aSourceLookingBack("A", market.AggregationIntervalFifteenMinutes, 100),
+		aSourceLookingBack("B", market.AggregationIntervalOneDay, 80),
 	), 50000, replayStart.Add(48*time.Hour))
 
 	require.NoError(t, buildError)
@@ -62,8 +63,8 @@ func TestTradingStrategyBacktestStartsTheReadOnAWholeCoarsestBar(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
 	backtestDomain, buildError := domains.NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
-		aSourceLookingBack("A", vo.AggregationIntervalFifteenMinutes, 10),
-		aSourceLookingBack("B", vo.AggregationIntervalOneDay, 0),
+		aSourceLookingBack("A", market.AggregationIntervalFifteenMinutes, 10),
+		aSourceLookingBack("B", market.AggregationIntervalOneDay, 0),
 	), 50000, replayStart.Add(48*time.Hour))
 
 	require.NoError(t, buildError)
@@ -74,8 +75,8 @@ func TestTradingStrategyBacktestOnOneIntervalReadsAsBefore(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
 	backtestDomain, buildError := domains.NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
-		aSourceLookingBack("A", vo.AggregationIntervalFifteenMinutes, 100),
-		aSourceLookingBack("B", vo.AggregationIntervalFifteenMinutes, 40),
+		aSourceLookingBack("A", market.AggregationIntervalFifteenMinutes, 100),
+		aSourceLookingBack("B", market.AggregationIntervalFifteenMinutes, 40),
 	), 50000, replayStart.Add(48*time.Hour))
 
 	require.NoError(t, buildError)
@@ -86,8 +87,8 @@ func TestTradingStrategyBacktestRefusesACoarseLookbackBeyondOneReplay(t *testing
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 
 	_, buildError := domains.NewTradingStrategyBacktestDomain(aPacedReplayRequest(replayStart,
-		aSourceLookingBack("A", vo.AggregationIntervalFifteenMinutes, 10),
-		aSourceLookingBack("B", vo.AggregationIntervalOneDay, 600),
+		aSourceLookingBack("A", market.AggregationIntervalFifteenMinutes, 10),
+		aSourceLookingBack("B", market.AggregationIntervalOneDay, 600),
 	), 50000, replayStart.Add(48*time.Hour))
 
 	require.ErrorIs(t, buildError, domains.ErrBacktestValidation)
@@ -100,8 +101,8 @@ func TestTradingStrategyBacktestRefusesACoarseLookbackBeyondOneReplay(t *testing
 func TestTradingStrategyBacktestHandsACoarserSourceOnlyItsFinishedBars(t *testing.T) {
 	replayStart := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 	requestDto := aPacedReplayRequest(replayStart,
-		aSourceLookingBack("A", vo.AggregationIntervalOneHour, 1),
-		aSourceLookingBack("B", vo.AggregationIntervalFourHours, 0),
+		aSourceLookingBack("A", market.AggregationIntervalOneHour, 1),
+		aSourceLookingBack("B", market.AggregationIntervalFourHours, 0),
 	)
 	requestDto.EndTime = replayStart.Add(7 * time.Hour)
 	backtestDomain, buildError := domains.NewTradingStrategyBacktestDomain(requestDto, 50000, replayStart.Add(48*time.Hour))

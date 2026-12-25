@@ -3,8 +3,7 @@ package persistence_test
 import (
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -34,7 +33,7 @@ func TestGetKCandleSeriesAgainstStorage(t *testing.T) {
 		// 未登錄的交易標的視為永不收盤的市場，所以每一分鐘都算數。
 		return service.NewKCandleService(
 			kCandleRepository, persistence.NewKCandleSummaryDayRepository(database), persistence.NewTradingSymbolRepository(database), clockProxy,
-			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			1000, nil)
 	}
 

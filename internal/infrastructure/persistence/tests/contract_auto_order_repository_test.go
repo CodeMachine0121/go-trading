@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var autoOrderQueuedAt = time.Date(2026, 10, 4, 6, 30, 0, 0, time.UTC)
@@ -231,12 +232,12 @@ func TestARewriteOfTheBotLeavesItsOwnPositionAlone(t *testing.T) {
 func TestDisablingAutoOrderByOwnerStaysWithinTheKindsGiven(t *testing.T) {
 	database := newTradingKeyTestDatabase(t)
 	repository := persistence.NewStrategyBotRepository(database)
-	contractBot := aSwitchedOnBot(t, database, botRowOwnerID, "合約", string(vo.MarketDataKindContractKCandle))
-	spotBot := aSwitchedOnBot(t, database, botRowOwnerID, "現貨", string(vo.MarketDataKindKCandle))
-	strangersBot := aSwitchedOnBot(t, database, otherBotOwnerID, "別人的", string(vo.MarketDataKindContractKCandle))
+	contractBot := aSwitchedOnBot(t, database, botRowOwnerID, "合約", string(market.MarketDataKindContractKCandle))
+	spotBot := aSwitchedOnBot(t, database, botRowOwnerID, "現貨", string(market.MarketDataKindKCandle))
+	strangersBot := aSwitchedOnBot(t, database, otherBotOwnerID, "別人的", string(market.MarketDataKindContractKCandle))
 
 	require.NoError(t, repository.DisableAutoOrderByOwner(t.Context(), botRowOwnerID,
-		[]string{string(vo.MarketDataKindContractKCandle)}))
+		[]string{string(market.MarketDataKindContractKCandle)}))
 
 	assert.False(t, autoOrderOf(t, database, contractBot))
 	assert.True(t, autoOrderOf(t, database, spotBot))
@@ -246,9 +247,9 @@ func TestDisablingAutoOrderByOwnerStaysWithinTheKindsGiven(t *testing.T) {
 func TestDisablingAutoOrderByOwnerWithNoKindsSwitchesOffAllOfTheirs(t *testing.T) {
 	database := newTradingKeyTestDatabase(t)
 	repository := persistence.NewStrategyBotRepository(database)
-	contractBot := aSwitchedOnBot(t, database, botRowOwnerID, "合約", string(vo.MarketDataKindContractKCandle))
-	spotBot := aSwitchedOnBot(t, database, botRowOwnerID, "現貨", string(vo.MarketDataKindKCandle))
-	strangersBot := aSwitchedOnBot(t, database, otherBotOwnerID, "別人的", string(vo.MarketDataKindKCandle))
+	contractBot := aSwitchedOnBot(t, database, botRowOwnerID, "合約", string(market.MarketDataKindContractKCandle))
+	spotBot := aSwitchedOnBot(t, database, botRowOwnerID, "現貨", string(market.MarketDataKindKCandle))
+	strangersBot := aSwitchedOnBot(t, database, otherBotOwnerID, "別人的", string(market.MarketDataKindKCandle))
 
 	require.NoError(t, repository.DisableAutoOrderByOwner(t.Context(), botRowOwnerID, nil))
 

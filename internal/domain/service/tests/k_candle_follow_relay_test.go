@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // relayTestBed is a Taiwan roster whose source and snapshot store are both in the test's hands.
@@ -125,7 +126,7 @@ func newRelayTestBedWith(
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
 	watched := make([]entities.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
-		watched = append(watched, entities.TradingSymbol{Symbol: symbol, Market: string(vo.MarketTaiwanStock), IsWatched: true})
+		watched = append(watched, entities.TradingSymbol{Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true})
 	}
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watched, nil).AnyTimes()
 	for _, watchedSymbol := range watched {
@@ -245,7 +246,7 @@ func TestTakingDutySwapsARelayedRosterForTheSource(t *testing.T) {
 
 	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
 
-	assert.Equal(t, vo.NewLiveFollowChannelVo(vo.MarketTaiwanStock, []string{"2330"}).Key, nextOf(t, testBed.sourceAsked))
+	assert.Equal(t, vo.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"}).Key, nextOf(t, testBed.sourceAsked))
 	assert.Equal(t, 1, testBed.service.FollowedSymbolCount())
 }
 

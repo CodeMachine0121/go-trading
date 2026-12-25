@@ -9,18 +9,19 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // AssistantChartDrawingAnchorDomain is one anchor the assistant asked for: an open time on the interval's grid and exactly one of a price and a snap to that candle.
 type AssistantChartDrawingAnchorDomain struct {
 	openTime time.Time
-	interval AggregationIntervalDomain
+	interval market.AggregationIntervalDomain
 	price    decimal.NullDecimal
 	snapTo   vo.ChartDrawingAnchorSnapVo
 }
 
 func NewAssistantChartDrawingAnchorDomain(
-	anchorDto dto.AssistantChartDrawingAnchorWriteDto, interval AggregationIntervalDomain,
+	anchorDto dto.AssistantChartDrawingAnchorWriteDto, interval market.AggregationIntervalDomain,
 ) (AssistantChartDrawingAnchorDomain, error) {
 	openTime := anchorDto.OpenTime.UTC()
 	if openTime.IsZero() || interval.BucketStart(openTime) != openTime {

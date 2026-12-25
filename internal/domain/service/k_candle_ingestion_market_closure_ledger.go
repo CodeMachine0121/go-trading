@@ -4,23 +4,23 @@ import (
 	"sync"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // kCandleIngestionMarketClosureLedger remembers which markets were judged shut for which of their own trading days (not wall-clock dates), and holds nothing else.
 type kCandleIngestionMarketClosureLedger struct {
 	mutex        sync.Mutex
-	closedOnDate map[vo.MarketVo]time.Time
+	closedOnDate map[market.MarketVo]time.Time
 }
 
 func newKCandleIngestionMarketClosureLedger() *kCandleIngestionMarketClosureLedger {
 	return &kCandleIngestionMarketClosureLedger{
-		closedOnDate: make(map[vo.MarketVo]time.Time),
+		closedOnDate: make(map[market.MarketVo]time.Time),
 	}
 }
 
 func (marketClosureLedger *kCandleIngestionMarketClosureLedger) presumeClosed(
-	market vo.MarketVo, tradingDate time.Time,
+	market market.MarketVo, tradingDate time.Time,
 ) {
 	marketClosureLedger.mutex.Lock()
 	defer marketClosureLedger.mutex.Unlock()
@@ -30,7 +30,7 @@ func (marketClosureLedger *kCandleIngestionMarketClosureLedger) presumeClosed(
 
 // reconsider forgets the closure decision, since it is only an inference (a late source looks like a holiday) and a manual request should re-ask the source.
 func (marketClosureLedger *kCandleIngestionMarketClosureLedger) reconsider(
-	market vo.MarketVo,
+	market market.MarketVo,
 ) {
 	marketClosureLedger.mutex.Lock()
 	defer marketClosureLedger.mutex.Unlock()
@@ -40,7 +40,7 @@ func (marketClosureLedger *kCandleIngestionMarketClosureLedger) reconsider(
 
 // isPresumedClosed reports whether the market was judged shut for this trading day; any other day is judged afresh.
 func (marketClosureLedger *kCandleIngestionMarketClosureLedger) isPresumedClosed(
-	market vo.MarketVo, tradingDate time.Time,
+	market market.MarketVo, tradingDate time.Time,
 ) bool {
 	marketClosureLedger.mutex.Lock()
 	defer marketClosureLedger.mutex.Unlock()

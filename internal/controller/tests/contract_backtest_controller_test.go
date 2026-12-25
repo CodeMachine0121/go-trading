@@ -20,8 +20,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const (
@@ -73,12 +73,12 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractRouterScriptID).
 		Return(entities.StrategyScript{
 			ID: contractRouterScriptID, OwnerID: signedInViewerID, Script: "the script",
-			MarketDataKind: string(vo.MarketDataKindContractKCandle),
+			MarketDataKind: string(market.MarketDataKindContractKCandle),
 		}, nil).AnyTimes()
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractRouterKCandleScriptID).
 		Return(entities.StrategyScript{
 			ID: contractRouterKCandleScriptID, OwnerID: signedInViewerID, Script: "the script",
-			MarketDataKind: string(vo.MarketDataKindKCandle),
+			MarketDataKind: string(market.MarketDataKindKCandle),
 		}, nil).AnyTimes()
 	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).

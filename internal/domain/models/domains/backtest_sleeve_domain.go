@@ -8,12 +8,13 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // BacktestSleeveDomain is one symbol's finished share of a portfolio.
 type BacktestSleeveDomain struct {
 	resultDto dto.BacktestResultDto
-	market    MarketDomain
+	market    market.MarketDomain
 	// buyAndHoldPoints grow from a capital of one, so a share of the portfolio is a plain multiplication.
 	buyAndHoldPoints []dto.EquityPointDto
 	dailyCloses      []vo.DailyCloseVo

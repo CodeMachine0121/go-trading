@@ -10,11 +10,11 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // taiwanSessionMoment is a Monday 10:00 in Taipei, inside the trading session.
@@ -62,16 +62,16 @@ func newRosterJobUnderTestEvery(
 			rosterReads <- "roster"
 
 			return []entities.TradingSymbol{
-				{Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true},
+				{Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true},
 			}, nil
 		}).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(taiwanSessionMoment).AnyTimes()
 	followService := service.NewKCandleFollowService(
 		liveMarketDataProxy, mocks.NewMockIKCandleRepository(mockController), tradingSymbolRepository, clockProxy,
-		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-			vo.MarketTaiwanStock: {
-				TradingSession: vo.TradingSessionVo{
+		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+			market.MarketTaiwanStock: {
+				TradingSession: market.TradingSessionVo{
 					Location:   time.FixedZone("Asia/Taipei", 8*60*60),
 					DailyStart: 9 * time.Hour,
 					DailyEnd:   13*time.Hour + 30*time.Minute,

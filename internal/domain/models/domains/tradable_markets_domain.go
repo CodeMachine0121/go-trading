@@ -1,6 +1,8 @@
 package domains
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/market"
+)
 
 // TradableMarketsDomain is which kinds of trading a stored trading key may do, and therefore which kinds of bot may switch auto order on.
 type TradableMarketsDomain struct {
@@ -19,10 +21,10 @@ func NewTradableMarketsDomain(spotTradingEnabled bool, contractTradingEnabled bo
 func NewTradableMarketsDomainOf(tradableMarkets []string) TradableMarketsDomain {
 	tradableMarketsDomain := TradableMarketsDomain{}
 	for _, tradableMarket := range tradableMarkets {
-		switch vo.TradableMarketVo(tradableMarket) {
-		case vo.TradableMarketSpot:
+		switch market.TradableMarketVo(tradableMarket) {
+		case market.TradableMarketSpot:
 			tradableMarketsDomain.spotTradingEnabled = true
-		case vo.TradableMarketContract:
+		case market.TradableMarketContract:
 			tradableMarketsDomain.contractTradingEnabled = true
 		}
 	}
@@ -34,11 +36,11 @@ func (tradableMarketsDomain TradableMarketsDomain) IsEmpty() bool {
 	return !tradableMarketsDomain.spotTradingEnabled && !tradableMarketsDomain.contractTradingEnabled
 }
 
-func (tradableMarketsDomain TradableMarketsDomain) Covers(tradableMarket vo.TradableMarketVo) bool {
+func (tradableMarketsDomain TradableMarketsDomain) Covers(tradableMarket market.TradableMarketVo) bool {
 	switch tradableMarket {
-	case vo.TradableMarketSpot:
+	case market.TradableMarketSpot:
 		return tradableMarketsDomain.spotTradingEnabled
-	case vo.TradableMarketContract:
+	case market.TradableMarketContract:
 		return tradableMarketsDomain.contractTradingEnabled
 	default:
 		return false
@@ -47,7 +49,7 @@ func (tradableMarketsDomain TradableMarketsDomain) Covers(tradableMarket vo.Trad
 
 // RequireCovering refuses a bot kind these markets cannot trade; blank kinds are spot, as every bot stored before kinds existed is a spot bot.
 func (tradableMarketsDomain TradableMarketsDomain) RequireCovering(botMarketDataKind string) error {
-	if vo.MarketDataKindVo(botMarketDataKind) == vo.MarketDataKindContractKCandle {
+	if market.MarketDataKindVo(botMarketDataKind) == market.MarketDataKindContractKCandle {
 		if !tradableMarketsDomain.contractTradingEnabled {
 			return ErrBinanceTradingKeyWithoutContractTrading
 		}
@@ -66,10 +68,10 @@ func (tradableMarketsDomain TradableMarketsDomain) RequireCovering(botMarketData
 func (tradableMarketsDomain TradableMarketsDomain) UncoveredBotMarketDataKinds() []string {
 	uncoveredKinds := make([]string, 0, 3)
 	if !tradableMarketsDomain.spotTradingEnabled {
-		uncoveredKinds = append(uncoveredKinds, string(vo.MarketDataKindKCandle), "")
+		uncoveredKinds = append(uncoveredKinds, string(market.MarketDataKindKCandle), "")
 	}
 	if !tradableMarketsDomain.contractTradingEnabled {
-		uncoveredKinds = append(uncoveredKinds, string(vo.MarketDataKindContractKCandle))
+		uncoveredKinds = append(uncoveredKinds, string(market.MarketDataKindContractKCandle))
 	}
 
 	return uncoveredKinds

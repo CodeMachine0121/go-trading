@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ContractBacktestService is the application layer's only entry point for contract replays on an isolated account; it only sequences the domain steps.
@@ -318,7 +319,7 @@ func (contractBacktestService *ContractBacktestService) RunContractTradingStrate
 func (contractBacktestService *ContractBacktestService) readTradingRules(
 	executionContext context.Context, declaredSymbol string,
 ) (domains.ContractTradingRulesDomain, error) {
-	contractSymbol, symbolError := domains.NewTradingSymbolDomain(declaredSymbol)
+	contractSymbol, symbolError := market.NewTradingSymbolDomain(declaredSymbol)
 	if symbolError != nil {
 		return domains.ContractTradingRulesDomain{}, fmt.Errorf(
 			"%w: %w", domains.ErrBacktestValidation, symbolError)

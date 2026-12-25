@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func TestStrategyBotRepositoryKeepsAContractBotsKindAndLeverage(t *testing.T) {
@@ -16,22 +16,22 @@ func TestStrategyBotRepositoryKeepsAContractBotsKindAndLeverage(t *testing.T) {
 	repository := persistence.NewStrategyBotRepository(database)
 
 	contractBot := aBotRow("合約突破")
-	contractBot.MarketDataKind = string(vo.MarketDataKindContractKCandle)
+	contractBot.MarketDataKind = string(market.MarketDataKindContractKCandle)
 	contractBot.PositionPlanLeverage = decimal.NewFromInt(5)
 
 	savedBot, saveError := repository.Save(t.Context(), contractBot)
 	require.NoError(t, saveError)
-	assert.Equal(t, string(vo.MarketDataKindContractKCandle), savedBot.MarketDataKind)
+	assert.Equal(t, string(market.MarketDataKindContractKCandle), savedBot.MarketDataKind)
 	assert.Equal(t, "5", savedBot.PositionPlanLeverage.String())
 
 	// A rewrite may change the leverage but never the market data kind.
 	rewrite := savedBot
-	rewrite.MarketDataKind = string(vo.MarketDataKindKCandle)
+	rewrite.MarketDataKind = string(market.MarketDataKindKCandle)
 	rewrite.PositionPlanLeverage = decimal.NewFromInt(3)
 
 	rewrittenBot, rewriteError := repository.Save(t.Context(), rewrite)
 	require.NoError(t, rewriteError)
-	assert.Equal(t, string(vo.MarketDataKindContractKCandle), rewrittenBot.MarketDataKind)
+	assert.Equal(t, string(market.MarketDataKindContractKCandle), rewrittenBot.MarketDataKind)
 	assert.Equal(t, "3", rewrittenBot.PositionPlanLeverage.String())
 }
 
@@ -43,6 +43,6 @@ func TestStrategyBotRepositoryStoresABotThatSaidNothingAsASpotBot(t *testing.T) 
 	savedBot, saveError := repository.Save(t.Context(), aBotRow("早盤突破"))
 
 	require.NoError(t, saveError)
-	assert.Equal(t, string(vo.MarketDataKindKCandle), savedBot.ToDto().MarketDataKind)
+	assert.Equal(t, string(market.MarketDataKindKCandle), savedBot.ToDto().MarketDataKind)
 	assert.True(t, savedBot.PositionPlanLeverage.IsZero())
 }

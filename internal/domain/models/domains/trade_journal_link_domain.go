@@ -5,6 +5,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // TradeJournalLinkDomain decides whether a round's message invites the person to record the trade, and which journal the link opens.
@@ -41,5 +42,5 @@ func (linkDomain TradeJournalLinkDomain) UrlFor(frontendBaseUrl string, identifi
 }
 
 func (linkDomain TradeJournalLinkDomain) isContract() bool {
-	return linkDomain.round.MarketDataKind == string(vo.MarketDataKindContractKCandle)
+	return linkDomain.round.MarketDataKind == string(market.MarketDataKindContractKCandle)
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // Later cuts move the wrapping of these refusals from the domain to its callers. What a caller of the API receives must
@@ -72,7 +73,7 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 				fixture := newStrategyBotRouterUnderTest(t)
 				fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
 					Return(entities.TradingStrategy{
-						ID: 9, OwnerID: signedInViewerID, MarketDataKind: string(vo.MarketDataKindContractKCandle),
+						ID: 9, OwnerID: signedInViewerID, MarketDataKind: string(market.MarketDataKindContractKCandle),
 					}, nil).AnyTimes()
 
 				return fixture.send(http.MethodPost, "/strategy-bots",

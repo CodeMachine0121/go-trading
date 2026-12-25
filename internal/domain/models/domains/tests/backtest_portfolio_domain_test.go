@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func weightsOf(written ...string) []decimal.Decimal {
@@ -50,7 +51,7 @@ func accumulatingPortfolioRequest(t *testing.T, to string, symbols []string, wei
 
 // replayPortfolio takes one list of candles per symbol, in the portfolio's order.
 func replayPortfolio(
-	t *testing.T, request dto.BacktestRunRequestDto, market domains.MarketDomain, barsBySymbol ...[]dcaBar,
+	t *testing.T, request dto.BacktestRunRequestDto, market market.MarketDomain, barsBySymbol ...[]dcaBar,
 ) dto.BacktestResultDto {
 	t.Helper()
 
@@ -249,7 +250,7 @@ func TestAPortfolioStaysInOneMarket(t *testing.T) {
 	require.NoError(t, portfolioError)
 
 	require.NoError(t, portfolio.RequireOneMarket(
-		[]domains.MarketDomain{taiwanStockMarket(), taiwanStockMarket(), taiwanStockMarket()}))
+		[]market.MarketDomain{taiwanStockMarket(), taiwanStockMarket(), taiwanStockMarket()}))
 	assertRefusal(t, portfolio.RequireOneMarket(
-		[]domains.MarketDomain{taiwanStockMarket(), taiwanStockMarket(), cryptoMarket()}), "portfolio.symbols", "0050 和 BTCUSDT")
+		[]market.MarketDomain{taiwanStockMarket(), taiwanStockMarket(), cryptoMarket()}), "portfolio.symbols", "0050 和 BTCUSDT")
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type IndicatorCalculationService struct {
@@ -15,7 +16,7 @@ type IndicatorCalculationService struct {
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository
 	indicatorScriptProxy    domaininterface.IIndicatorScriptProxy
 	clockProxy              domaininterface.IClockProxy
-	marketCatalogDomain     domains.MarketCatalogDomain
+	marketCatalogDomain     market.MarketCatalogDomain
 	maxCandleCount          int
 }
 
@@ -25,7 +26,7 @@ func NewIndicatorCalculationService(
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
 	indicatorScriptProxy domaininterface.IIndicatorScriptProxy,
 	clockProxy domaininterface.IClockProxy,
-	marketCatalogDomain domains.MarketCatalogDomain,
+	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,
 	summaryFlight *KCandleSummaryFlight[entities.KCandleSummaryDay],
 ) *IndicatorCalculationService {

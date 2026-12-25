@@ -7,19 +7,20 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // BacktestPortfolioService replays one request over several symbols, one after another, and reports them as one.
 type BacktestPortfolioService struct {
 	backtestService         *BacktestService
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository
-	marketCatalogDomain     domains.MarketCatalogDomain
+	marketCatalogDomain     market.MarketCatalogDomain
 }
 
 func NewBacktestPortfolioService(
 	backtestService *BacktestService,
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
-	marketCatalogDomain domains.MarketCatalogDomain,
+	marketCatalogDomain market.MarketCatalogDomain,
 ) *BacktestPortfolioService {
 	return &BacktestPortfolioService{
 		backtestService:         backtestService,
@@ -37,7 +38,7 @@ func (portfolioService *BacktestPortfolioService) ValidatePortfolioBacktest(
 		return portfolioError
 	}
 
-	markets := make([]domains.MarketDomain, 0, len(portfolio.Symbols()))
+	markets := make([]market.MarketDomain, 0, len(portfolio.Symbols()))
 	for symbolIndex, symbol := range portfolio.Symbols() {
 		sleeveRequest := portfolio.SleeveRequest(symbolIndex)
 		if sleeveRequest.SpotScript != nil {

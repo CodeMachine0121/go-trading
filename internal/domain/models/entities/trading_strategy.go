@@ -7,6 +7,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // TradingStrategy is a set of rules (signal sources and buy/sell conditions); it holds no symbol or schedule so several bots can share it.
@@ -33,7 +34,7 @@ func (tradingStrategy TradingStrategy) TableName() string {
 func (tradingStrategy TradingStrategy) ToDto() dto.TradingStrategyDto {
 	marketDataKind := tradingStrategy.MarketDataKind
 	if marketDataKind == "" {
-		marketDataKind = string(vo.MarketDataKindKCandle)
+		marketDataKind = string(market.MarketDataKindKCandle)
 	}
 
 	return dto.TradingStrategyDto{

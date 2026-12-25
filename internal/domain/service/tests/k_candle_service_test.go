@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
@@ -73,7 +73,7 @@ func newServiceUnderTest(t *testing.T) serviceUnderTest {
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
 	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+		Return(entities.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 
 	return serviceUnderTest{
 		kCandleService: service.NewKCandleService(
@@ -491,7 +491,7 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 	dayEnd := dayStart.Add(24 * time.Hour)
 	displayableCandleCount := 400
 
-	buildService := func(t *testing.T, market vo.MarketVo) (*service.KCandleService, *mocks.MockIKCandleRepository) {
+	buildService := func(t *testing.T, market market.MarketVo) (*service.KCandleService, *mocks.MockIKCandleRepository) {
 		t.Helper()
 
 		controller := gomock.NewController(t)
@@ -508,7 +508,7 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 	}
 
 	t.Run("會收盤的市場：一整天只有一個交易時段那麼多根，挑得到一分鐘", func(t *testing.T) {
-		kCandleService, kCandleRepository := buildService(t, vo.MarketTaiwanStock)
+		kCandleService, kCandleRepository := buildService(t, market.MarketTaiwanStock)
 		// 一整天涵蓋一個交易時段共 271 格，加上多留的一格；一分鐘刻度下一格就是一根。
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), 272).
 			Return([]entities.KCandle{}, nil)
@@ -523,7 +523,7 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 	})
 
 	t.Run("全天候市場：同一段一分鐘要 1440 根，退到五分鐘", func(t *testing.T) {
-		kCandleService, kCandleRepository := buildService(t, vo.MarketCrypto)
+		kCandleService, kCandleRepository := buildService(t, market.MarketCrypto)
 		// 288 根加上多留的一格，五分鐘刻度下一格是五根。
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), (288+1)*5).
 			Return([]entities.KCandle{}, nil)

@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const maxCandleCount = 1000
@@ -79,12 +80,12 @@ func calculationRequest(
 
 // slotSpan measures unknown intervals in minutes, which is never read because the interval is refused first.
 func slotSpan(declaredInterval string, slotCount int) time.Duration {
-	interval, intervalError := domains.NewAggregationIntervalDomain(declaredInterval)
+	interval, intervalError := market.NewAggregationIntervalDomain(declaredInterval)
 	if intervalError != nil {
 		return time.Duration(slotCount) * time.Minute
 	}
 
-	return time.Duration(slotCount*interval.SourceCandleCount(1)) * domains.KCandleInterval
+	return time.Duration(slotCount*interval.SourceCandleCount(1)) * market.KCandleInterval
 }
 
 func calculationFor(
@@ -233,15 +234,15 @@ func TestNewIndicatorCalculationDomainReadsTheDeclaredInterval(t *testing.T) {
 	testCases := []struct {
 		name             string
 		declaredInterval string
-		expectedInterval vo.AggregationIntervalVo
+		expectedInterval market.AggregationIntervalVo
 	}{
 		{
 			name:             "the declared one is kept for the rest of the calculation",
-			declaredInterval: "1h", expectedInterval: vo.AggregationIntervalOneHour,
+			declaredInterval: "1h", expectedInterval: market.AggregationIntervalOneHour,
 		},
 		{
 			name:             "declaring nothing means the coarseness a stored candle already has",
-			declaredInterval: "", expectedInterval: vo.AggregationIntervalOneMinute,
+			declaredInterval: "", expectedInterval: market.AggregationIntervalOneMinute,
 		},
 	}
 

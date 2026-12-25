@@ -10,11 +10,11 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // The migrate command syncs the schema and registers the built-in default markets.
@@ -65,7 +65,7 @@ func main() {
 				persistence.NewKCandleRepository(database),
 				marketdata.NewMarketRoutedSymbolLookupProxy(nil),
 				clock.NewSystemClockProxy(),
-				domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
+				market.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			),
 			// No ingestion: registering defaults never touches the watchlist, and nil fails loudly if it does.
 			nil,

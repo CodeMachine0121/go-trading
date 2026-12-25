@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // BinanceTradingKey is one person's Binance trading key; both strings are stored sealed and the API key tail kept separately so reads never unseal anything.
@@ -50,10 +50,10 @@ func (binanceTradingKey BinanceTradingKey) ToStatusDto() dto.BinanceTradingKeySt
 func (binanceTradingKey BinanceTradingKey) tradableMarkets() []string {
 	tradableMarkets := make([]string, 0, 2)
 	if binanceTradingKey.SpotTradingEnabled {
-		tradableMarkets = append(tradableMarkets, string(vo.TradableMarketSpot))
+		tradableMarkets = append(tradableMarkets, string(market.TradableMarketSpot))
 	}
 	if binanceTradingKey.ContractTradingEnabled {
-		tradableMarkets = append(tradableMarkets, string(vo.TradableMarketContract))
+		tradableMarkets = append(tradableMarkets, string(market.TradableMarketContract))
 	}
 
 	return tradableMarkets

@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func TestContractTradingSymbolRepositoryHoldsTheSameNameAsTheSpotList(t *testing.T) {
@@ -19,7 +20,7 @@ func TestContractTradingSymbolRepositoryHoldsTheSameNameAsTheSpotList(t *testing
 	spotRepository := persistence.NewTradingSymbolRepository(database)
 	contractRepository := persistence.NewContractTradingSymbolRepository(database)
 	require.NoError(t, spotRepository.Save(t.Context(), entities.TradingSymbol{
-		Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+		Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 	}))
 
 	saveError := contractRepository.Save(t.Context(), entities.ContractTradingSymbol{

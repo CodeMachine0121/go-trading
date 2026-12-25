@@ -16,6 +16,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type DatabaseConfig struct {
@@ -378,7 +379,7 @@ type ApplicationConfig struct {
 	LiveFollow            LiveFollowConfig
 	TaiwanStock           TaiwanStockConfig
 	// MarketRules maps each market to its behaviour so nothing branches on market identity.
-	MarketRules            map[vo.MarketVo]vo.MarketRulesVo
+	MarketRules            map[market.MarketVo]market.MarketRulesVo
 	Assistant              AssistantConfig
 	Authentication         AuthenticationConfig
 	AccountActivation      AccountActivationConfig
@@ -748,11 +749,11 @@ func loadAsWritten() ApplicationConfig {
 
 // marketRules writes a never-closing, uncapped market as the zero value so it needs no special
 // case.
-func marketRules(taiwanStockConfig TaiwanStockConfig) map[vo.MarketVo]vo.MarketRulesVo {
-	return map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketCrypto: {},
-		vo.MarketTaiwanStock: {
-			TradingSession: vo.TradingSessionVo{
+func marketRules(taiwanStockConfig TaiwanStockConfig) map[market.MarketVo]market.MarketRulesVo {
+	return map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {},
+		market.MarketTaiwanStock: {
+			TradingSession: market.TradingSessionVo{
 				Location:   taiwanStockConfig.TimeZone,
 				DailyStart: taiwanStockConfig.SessionStart,
 				DailyEnd:   taiwanStockConfig.SessionEnd,

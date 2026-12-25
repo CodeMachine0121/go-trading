@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -55,7 +56,7 @@ func NewBinanceContractMarketDataProxy(
 
 // FetchKCandles returns candles oldest first with mark, index and premium readings where available; an empty window is not an error, but any failed request fails the whole call.
 func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchKCandles(
-	executionContext context.Context, window vo.KCandleFetchWindowVo,
+	executionContext context.Context, window market.KCandleFetchWindowVo,
 ) ([]vo.ContractMarketKCandleVo, error) {
 	minuteWindow := vo.AggregatedKCandleFetchWindowVo{
 		Symbol: window.Symbol, Interval: kCandleInterval, Step: intervalStep,

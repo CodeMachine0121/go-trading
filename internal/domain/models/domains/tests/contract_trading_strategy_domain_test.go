@@ -12,18 +12,19 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func contractSourceNamed(label string, strategyScriptID uint) dto.TradingStrategySignalSourceWriteDto {
 	source := sourceNamed(label, strategyScriptID)
-	source.DeclaredMarketDataKind = string(vo.MarketDataKindContractKCandle)
+	source.DeclaredMarketDataKind = string(market.MarketDataKindContractKCandle)
 
 	return source
 }
 
 func aContractTradingStrategyWriteDto() dto.TradingStrategyWriteDto {
 	writeDto := aTradingStrategyWriteDto()
-	writeDto.MarketDataKind = string(vo.MarketDataKindContractKCandle)
+	writeDto.MarketDataKind = string(market.MarketDataKindContractKCandle)
 	writeDto.SignalSources = []dto.TradingStrategySignalSourceWriteDto{
 		contractSourceNamed("A", 1), contractSourceNamed("B", 2),
 	}
@@ -122,23 +123,23 @@ func TestTradingStrategyRefusesATradingMode(t *testing.T) {
 }
 
 func TestMarketDataKindForTradingStrategiesAndBots(t *testing.T) {
-	kCandleKind, err := domains.NewMarketDataKindDomain("kCandle")
+	kCandleKind, err := market.NewMarketDataKindDomain("kCandle")
 	require.NoError(t, err)
-	contractKind, err := domains.NewMarketDataKindDomain("contractKCandle")
+	contractKind, err := market.NewMarketDataKindDomain("contractKCandle")
 	require.NoError(t, err)
 
 	t.Run("a rewrite saying nothing keeps the stored kind", func(t *testing.T) {
 		retained, retainError := domains.NewTradingStrategyMarketDataKindDomain(contractKind).Retaining("")
 
 		require.NoError(t, retainError)
-		assert.Equal(t, vo.MarketDataKindContractKCandle, retained.Value())
+		assert.Equal(t, market.MarketDataKindContractKCandle, retained.Value())
 	})
 
 	t.Run("a rewrite restating the kind changes nothing", func(t *testing.T) {
 		retained, retainError := domains.NewTradingStrategyMarketDataKindDomain(kCandleKind).Retaining("kCandle")
 
 		require.NoError(t, retainError)
-		assert.Equal(t, vo.MarketDataKindKCandle, retained.Value())
+		assert.Equal(t, market.MarketDataKindKCandle, retained.Value())
 	})
 
 	t.Run("a rewrite naming the other kind is refused", func(t *testing.T) {
@@ -168,9 +169,9 @@ func TestMarketDataKindForTradingStrategiesAndBots(t *testing.T) {
 	})
 
 	t.Run("a script is replayable only over the kind it eats", func(t *testing.T) {
-		assert.NoError(t, domains.NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(vo.MarketDataKindContractKCandle))
+		assert.NoError(t, domains.NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(market.MarketDataKindContractKCandle))
 
-		mismatch := domains.NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(vo.MarketDataKindKCandle)
+		mismatch := domains.NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(market.MarketDataKindKCandle)
 		require.ErrorIs(t, mismatch, domains.ErrStrategyScriptMarketDataKindMismatch)
 		assert.Contains(t, mismatch.Error(), "吃的是合約行情")
 	})
@@ -412,7 +413,7 @@ func TestUnrecognisedKindsAndBrokenSourcesAreRefused(t *testing.T) {
 	})
 
 	t.Run("a rewrite naming an unknown kind", func(t *testing.T) {
-		kCandleKind, err := domains.NewMarketDataKindDomain("")
+		kCandleKind, err := market.NewMarketDataKindDomain("")
 		require.NoError(t, err)
 
 		_, retainError := domains.NewTradingStrategyMarketDataKindDomain(kCandleKind).Retaining("option")

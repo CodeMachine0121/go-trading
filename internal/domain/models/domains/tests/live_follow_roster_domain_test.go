@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // rosterAt parses a Taipei moment; rosters only hold places during the Taiwan session.
@@ -22,7 +23,7 @@ func rosterAt(t *testing.T, moment string) time.Time {
 	return parsedTime
 }
 
-func watchedIn(market vo.MarketVo, symbols ...string) []entities.TradingSymbol {
+func watchedIn(market market.MarketVo, symbols ...string) []entities.TradingSymbol {
 	watchedSymbols := make([]entities.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, entities.TradingSymbol{
@@ -43,16 +44,16 @@ func channelsOf(t *testing.T, watchedSymbols []entities.TradingSymbol) []vo.Live
 
 // The plan allows one channel carrying five, so four holders share one channel.
 func TestALimitedMarketPutsItsWholeRosterOnOneChannel(t *testing.T) {
-	channels := channelsOf(t, watchedIn(vo.MarketTaiwanStock, "2330", "2454", "2603", "2609"))
+	channels := channelsOf(t, watchedIn(market.MarketTaiwanStock, "2330", "2454", "2603", "2609"))
 
 	require.Len(t, channels, 1)
-	assert.Equal(t, vo.MarketTaiwanStock, channels[0].Market)
+	assert.Equal(t, market.MarketTaiwanStock, channels[0].Market)
 	assert.Equal(t, []string{"2330", "2454", "2603", "2609"}, channels[0].Symbols)
 }
 
 // A single symbol goes down the same channel path so nothing branches on count.
 func TestASingleHolderStillTravelsOnAChannel(t *testing.T) {
-	channels := channelsOf(t, watchedIn(vo.MarketTaiwanStock, "2330"))
+	channels := channelsOf(t, watchedIn(market.MarketTaiwanStock, "2330"))
 
 	require.Len(t, channels, 1)
 	assert.Equal(t, []string{"2330"}, channels[0].Symbols)
@@ -60,7 +61,7 @@ func TestASingleHolderStillTravelsOnAChannel(t *testing.T) {
 
 func TestAnEmptyRosterAsksForNoChannels(t *testing.T) {
 	rosterDomain := domains.NewLiveFollowRosterDomain(
-		watchedIn(vo.MarketTaiwanStock, "2330"), marketCatalog(),
+		watchedIn(market.MarketTaiwanStock, "2330"), marketCatalog(),
 		rosterAt(t, "2026-09-08T20:00:00+08:00"))
 
 	assert.Empty(t, rosterDomain.Channels())
@@ -68,12 +69,12 @@ func TestAnEmptyRosterAsksForNoChannels(t *testing.T) {
 
 // On-demand markets hold no roster places; their channels open per chart, one symbol each.
 func TestAMarketFollowedByWhoeverLooksIsNotRosteredIntoChannels(t *testing.T) {
-	assert.Empty(t, channelsOf(t, watchedIn(vo.MarketCrypto, "BTCUSDT", "ETHUSDT")))
+	assert.Empty(t, channelsOf(t, watchedIn(market.MarketCrypto, "BTCUSDT", "ETHUSDT")))
 }
 
 func TestMoreHoldersThanOneChannelCarriesAreCutIntoSeveral(t *testing.T) {
-	marketCatalogDomain := domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketCrypto: {
+	marketCatalogDomain := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {
 			FollowsFixedRoster:         true,
 			SimultaneousChannelCeiling: 2,
 			SymbolsPerLiveChannel:      3,
@@ -81,7 +82,7 @@ func TestMoreHoldersThanOneChannelCarriesAreCutIntoSeveral(t *testing.T) {
 	})
 
 	channels := domains.NewLiveFollowRosterDomain(
-		watchedIn(vo.MarketCrypto, "AAA", "BBB", "CCC", "DDD", "EEE", "FFF"),
+		watchedIn(market.MarketCrypto, "AAA", "BBB", "CCC", "DDD", "EEE", "FFF"),
 		marketCatalogDomain, rosterAt(t, "2026-09-08T10:00:00+08:00")).
 		Channels()
 
@@ -91,9 +92,9 @@ func TestMoreHoldersThanOneChannelCarriesAreCutIntoSeveral(t *testing.T) {
 }
 
 // rosteredUncappedCatalog is a rostered market with no concurrent-follow limit, as for a polled rather than subscribed venue.
-func rosteredUncappedCatalog(symbolsPerChannel int) domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketTaiwanStock: {
+func rosteredUncappedCatalog(symbolsPerChannel int) market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketTaiwanStock: {
 			TradingSession:        taiwanStockRules().TradingSession,
 			FollowsFixedRoster:    true,
 			SymbolsPerLiveChannel: symbolsPerChannel,
@@ -103,7 +104,7 @@ func rosteredUncappedCatalog(symbolsPerChannel int) domains.MarketCatalogDomain 
 
 // An uncapped rostered market follows every watched symbol rather than reading as an empty roster.
 func TestAnUncappedRosteredMarketHoldsEveryWatchedSymbol(t *testing.T) {
-	watchedSymbols := watchedIn(vo.MarketTaiwanStock,
+	watchedSymbols := watchedIn(market.MarketTaiwanStock,
 		"1101", "1301", "2317", "2330", "2454", "2603", "2609", "2881")
 
 	rosterDomain := domains.NewLiveFollowRosterDomain(
@@ -129,7 +130,7 @@ func TestAnUncappedRosteredMarketHandlesOneAndNone(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			channels := domains.NewLiveFollowRosterDomain(
-				watchedIn(vo.MarketTaiwanStock, testCase.watchedSymbol...),
+				watchedIn(market.MarketTaiwanStock, testCase.watchedSymbol...),
 				rosteredUncappedCatalog(50), rosterAt(t, "2026-09-08T10:00:00+08:00")).
 				Channels()
 
@@ -141,7 +142,7 @@ func TestAnUncappedRosteredMarketHandlesOneAndNone(t *testing.T) {
 // Symbols beyond one polling round are split across channels without dropping any.
 func TestAnUncappedRosterIsCutIntoChannelsWithoutDroppingAnySymbol(t *testing.T) {
 	channels := domains.NewLiveFollowRosterDomain(
-		watchedIn(vo.MarketTaiwanStock,
+		watchedIn(market.MarketTaiwanStock,
 			"1101", "1301", "2317", "2330", "2454", "2603", "2609", "2881", "3711"),
 		rosteredUncappedCatalog(4), rosterAt(t, "2026-09-08T10:00:00+08:00")).
 		Channels()
@@ -161,7 +162,7 @@ func TestAnUncappedRosterIsCutIntoChannelsWithoutDroppingAnySymbol(t *testing.T)
 
 func TestAnUncappedRosteredMarketHoldsNothingOutOfHours(t *testing.T) {
 	channels := domains.NewLiveFollowRosterDomain(
-		watchedIn(vo.MarketTaiwanStock, "2330", "2454"),
+		watchedIn(market.MarketTaiwanStock, "2330", "2454"),
 		rosteredUncappedCatalog(50), rosterAt(t, "2026-09-08T20:00:00+08:00")).
 		Channels()
 
@@ -172,34 +173,34 @@ func TestAnUncappedRosteredMarketHoldsNothingOutOfHours(t *testing.T) {
 func TestHasLiveUpdatesAsksWhetherTheMarketIsRosteredNotWhetherItIsCapped(t *testing.T) {
 	uncappedCatalog := rosteredUncappedCatalog(50)
 	rosterDomain := domains.NewLiveFollowRosterDomain(
-		watchedIn(vo.MarketTaiwanStock, "2330"), uncappedCatalog,
+		watchedIn(market.MarketTaiwanStock, "2330"), uncappedCatalog,
 		rosterAt(t, "2026-09-08T10:00:00+08:00"))
 
 	testCases := []struct {
 		name           string
 		symbol         string
-		market         vo.MarketVo
-		catalog        domains.MarketCatalogDomain
+		market         market.MarketVo
+		catalog        market.MarketCatalogDomain
 		hasLiveUpdates bool
 	}{
 		{
 			name:           "watched stock of an uncapped rostered market",
 			symbol:         "2330",
-			market:         vo.MarketTaiwanStock,
+			market:         market.MarketTaiwanStock,
 			catalog:        uncappedCatalog,
 			hasLiveUpdates: true,
 		},
 		{
 			name:           "unwatched stock of an uncapped rostered market",
 			symbol:         "2454",
-			market:         vo.MarketTaiwanStock,
+			market:         market.MarketTaiwanStock,
 			catalog:        uncappedCatalog,
 			hasLiveUpdates: false,
 		},
 		{
 			name:           "anything at all of a market followed by whoever looks",
 			symbol:         "BTCUSDT",
-			market:         vo.MarketCrypto,
+			market:         market.MarketCrypto,
 			catalog:        marketCatalog(),
 			hasLiveUpdates: true,
 		},

@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // portfolioCloses is what each symbol has stored, one candle an hour.
@@ -25,7 +26,7 @@ var portfolioCloses = map[string][]int64{
 	"0050": {100, 100, 100}, "2330": {100, 110, 120}, "2454": {100, 115, 130},
 }
 
-type portfolioMarkets map[string]vo.MarketVo
+type portfolioMarkets map[string]market.MarketVo
 
 func portfolioSymbolRepository(t *testing.T, markets portfolioMarkets, findError error) domaininterface.ITradingSymbolRepository {
 	t.Helper()
@@ -39,9 +40,9 @@ func portfolioSymbolRepository(t *testing.T, markets portfolioMarkets, findError
 	return repository
 }
 
-func portfolioMarketCatalog() domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketCrypto: {}, vo.MarketTaiwanStock: {TradingDaysPerYear: 252}})
+func portfolioMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {}, market.MarketTaiwanStock: {TradingDaysPerYear: 252}})
 }
 
 func newPortfolioService(
@@ -221,7 +222,7 @@ func TestOneAllowanceBoundsTheWholePortfolio(t *testing.T) {
 }
 
 func TestValidatePortfolioBacktest(t *testing.T) {
-	taiwanStocks := portfolioMarkets{"0050": vo.MarketTaiwanStock, "2330": vo.MarketTaiwanStock}
+	taiwanStocks := portfolioMarkets{"0050": market.MarketTaiwanStock, "2330": market.MarketTaiwanStock}
 	storageFailure := errors.New("database is down")
 	unknownFillTiming, strategyWithoutCapital := scriptPortfolioRun("0050", "2330"), strategyPortfolioRun("0050", "2330")
 	unknownFillTiming.SpotScript.FillTiming = "whenever"

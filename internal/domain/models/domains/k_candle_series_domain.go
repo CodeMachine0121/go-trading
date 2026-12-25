@@ -6,17 +6,18 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleSeriesDomain groups K candles into interval buckets, earliest first; empty buckets are omitted rather than invented, since no trade is not a flat trade.
 type KCandleSeriesDomain struct {
 	symbol   string
-	interval AggregationIntervalDomain
+	interval market.AggregationIntervalDomain
 	kCandles []entities.KCandle
 }
 
 func NewKCandleSeriesDomain(
-	symbol string, interval AggregationIntervalDomain, kCandles []entities.KCandle,
+	symbol string, interval market.AggregationIntervalDomain, kCandles []entities.KCandle,
 ) KCandleSeriesDomain {
 	return KCandleSeriesDomain{symbol: symbol, interval: interval, kCandles: kCandles}
 }

@@ -11,7 +11,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type KCandleContractSummaryDayRepository struct {
@@ -25,7 +25,7 @@ func NewKCandleContractSummaryDayRepository(database *gorm.DB) *KCandleContractS
 func (kCandleContractSummaryDayRepository *KCandleContractSummaryDayRepository) FindDaysInRange(
 	executionContext context.Context,
 	symbol string,
-	interval vo.AggregationIntervalVo,
+	interval market.AggregationIntervalVo,
 	startTime time.Time,
 	endTime time.Time,
 ) ([]entities.KCandleContractSummaryDay, error) {

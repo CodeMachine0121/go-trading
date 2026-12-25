@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type KCandleService struct {
@@ -16,7 +17,7 @@ type KCandleService struct {
 	summarizedSeriesReader  KCandleSummarizedSeriesReader
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository
 	clockProxy              domaininterface.IClockProxy
-	marketCatalogDomain     domains.MarketCatalogDomain
+	marketCatalogDomain     market.MarketCatalogDomain
 	queryMaxResults         int
 }
 
@@ -25,7 +26,7 @@ func NewKCandleService(
 	kCandleSummaryDayRepository domaininterface.IKCandleSummaryDayRepository,
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
 	clockProxy domaininterface.IClockProxy,
-	marketCatalogDomain domains.MarketCatalogDomain,
+	marketCatalogDomain market.MarketCatalogDomain,
 	queryMaxResults int,
 	summaryFlight *KCandleSummaryFlight[entities.KCandleSummaryDay],
 ) *KCandleService {
@@ -125,7 +126,7 @@ func (kCandleService *KCandleService) GetKCandle(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) (dto.KCandleDto, error) {
 	// No domain model validates the symbol on this path, so it is checked here to report a bad request instead of a server error.
-	tradingSymbol, symbolError := domains.NewTradingSymbolDomain(symbol)
+	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
 	if symbolError != nil {
 		return dto.KCandleDto{}, fmt.Errorf("%w: %w", domains.ErrKCandleValidation, symbolError)
 	}
@@ -143,7 +144,7 @@ func (kCandleService *KCandleService) GetKCandle(
 func (kCandleService *KCandleService) GetLatestKCandle(
 	executionContext context.Context, symbol string,
 ) (dto.KCandleDto, bool, error) {
-	tradingSymbol, symbolError := domains.NewTradingSymbolDomain(symbol)
+	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
 	if symbolError != nil {
 		return dto.KCandleDto{}, false, fmt.Errorf(
 			"%w: %w", domains.ErrKCandleValidation, symbolError)
@@ -182,7 +183,7 @@ func (kCandleService *KCandleService) UpdateKCandle(
 func (kCandleService *KCandleService) DeleteKCandle(
 	executionContext context.Context, symbol string, openTime time.Time,
 ) error {
-	tradingSymbol, symbolError := domains.NewTradingSymbolDomain(symbol)
+	tradingSymbol, symbolError := market.NewTradingSymbolDomain(symbol)
 	if symbolError != nil {
 		return fmt.Errorf("%w: %w", domains.ErrKCandleValidation, symbolError)
 	}

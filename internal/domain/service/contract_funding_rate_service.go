@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ContractFundingRateService keeps every watched contract's funding settlements complete via one catch-up path (after the last held settlement, or from the first) used by every trigger.
@@ -69,7 +70,7 @@ func (contractFundingRateService *ContractFundingRateService) RunRound(
 func (contractFundingRateService *ContractFundingRateService) RunRoundFor(
 	executionContext context.Context, symbol string,
 ) (dto.ContractSeriesSymbolReportDto, error) {
-	contractSymbol, symbolError := domains.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
 		return dto.ContractSeriesSymbolReportDto{}, fmt.Errorf(
 			"%w: %w", domains.ErrTradingSymbolNamed, symbolError)

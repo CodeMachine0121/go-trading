@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // aDueContractBot is a running contract bot, due now, following the rules the fixture
@@ -22,7 +23,7 @@ import (
 func aDueContractBot(lastSentSignal string) entities.StrategyBot {
 	bot := aDueBot(lastSentSignal)
 	bot.Name = "合約突破"
-	bot.MarketDataKind = string(vo.MarketDataKindContractKCandle)
+	bot.MarketDataKind = string(market.MarketDataKindContractKCandle)
 	bot.PositionPlanLeverage = decimal.NewFromInt(1)
 
 	return bot
@@ -31,7 +32,7 @@ func aDueContractBot(lastSentSignal string) entities.StrategyBot {
 // makeTheRulesContract turns the fixture's rules into a contract trading strategy, keeping its
 // two sources and both conditions; what buy and sell mean is the bot's trading direction.
 func (underTest strategyBotRunUnderTest) makeTheRulesContract() {
-	underTest.tradingStrategy.MarketDataKind = string(vo.MarketDataKindContractKCandle)
+	underTest.tradingStrategy.MarketDataKind = string(market.MarketDataKindContractKCandle)
 }
 
 // expectContractSources makes both scripts resolvable as contract scripts signalling over contract
@@ -48,7 +49,7 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
 			return entities.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
-				ResultType: "signal", MarketDataKind: string(vo.MarketDataKindContractKCandle),
+				ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
 			}, nil
 		}).AnyTimes()
 
@@ -73,7 +74,7 @@ func (underTest strategyBotRunUnderTest) expectContractScriptsResolvable() {
 		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
 			return entities.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
-				ResultType: "signal", MarketDataKind: string(vo.MarketDataKindContractKCandle),
+				ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
 			}, nil
 		}).AnyTimes()
 }
@@ -376,7 +377,7 @@ func TestStrategyBotRunApplicationReadsTheContractMarketOncePerSource(t *testing
 		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
 			return entities.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id), ResultType: "signal",
-				MarketDataKind: string(vo.MarketDataKindContractKCandle),
+				MarketDataKind: string(market.MarketDataKindContractKCandle),
 			}, nil
 		}).Times(2)
 	holdingContractCandles(underTest.kCandleContractRepository, underTest.kCandleContractSummaryDayRepository, "BTCUSDT",
@@ -410,7 +411,7 @@ func (underTest strategyBotRunUnderTest) expectOrderFlowSources(
 		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
 			return entities.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
-				ResultType: "signal", MarketDataKind: string(vo.MarketDataKindContractKCandle),
+				ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
 				Parameters: append([]entities.StrategyScriptParameter{
 					{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: 10},
 				}, extraParameters...),

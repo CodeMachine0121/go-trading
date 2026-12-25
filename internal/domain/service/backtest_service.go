@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // BacktestService is the application layer's only entry point for replaying strategy scripts over past market data; it only sequences the domain steps.
@@ -16,7 +17,7 @@ type BacktestService struct {
 	clockProxy           domaininterface.IClockProxy
 	// tradingSymbolRepository and marketCatalogDomain only tell a replay which market's year to annualise by.
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository
-	marketCatalogDomain     domains.MarketCatalogDomain
+	marketCatalogDomain     market.MarketCatalogDomain
 	maxCandleCount          int
 	defaultWarmupBarCount   int
 }
@@ -26,7 +27,7 @@ func NewBacktestService(
 	indicatorScriptProxy domaininterface.IIndicatorScriptProxy,
 	clockProxy domaininterface.IClockProxy,
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
-	marketCatalogDomain domains.MarketCatalogDomain,
+	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,
 	defaultWarmupBarCount int,
 ) *BacktestService {
@@ -252,11 +253,11 @@ func (backtestService *BacktestService) replayTradingStrategy(
 // marketOf reads an unregistered symbol as the round-the-clock fallback market, as every other spot path does.
 func (backtestService *BacktestService) marketOf(
 	executionContext context.Context, symbol string,
-) (domains.MarketDomain, error) {
+) (market.MarketDomain, error) {
 	registeredSymbol, _, findSymbolError := backtestService.tradingSymbolRepository.
 		FindBySymbol(executionContext, symbol)
 	if findSymbolError != nil {
-		return domains.MarketDomain{}, findSymbolError
+		return market.MarketDomain{}, findSymbolError
 	}
 
 	return backtestService.marketCatalogDomain.MarketOf(registeredSymbol.Market), nil

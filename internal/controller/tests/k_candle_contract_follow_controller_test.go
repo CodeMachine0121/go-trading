@@ -18,10 +18,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // contractFollowRouterUnderTest mounts the contract live route: BTCUSDT is watched, DOGEUSDT is known but unwatched, anything else is unknown.
@@ -75,7 +75,7 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 	spotFollowService := service.NewKCandleFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController), mocks.NewMockIKCandleRepository(mockController),
 		mocks.NewMockITradingSymbolRepository(mockController), clockProxy,
-		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}), time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second)
+		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second)
 	t.Cleanup(spotFollowService.Stop)
 
 	followController := controller.NewKCandleFollowController(

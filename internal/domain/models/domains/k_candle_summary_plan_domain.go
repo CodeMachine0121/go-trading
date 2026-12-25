@@ -3,7 +3,7 @@ package domains
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // Stretch ends stop one microsecond short, the storage's precision, so a boundary minute is never read twice.
@@ -13,7 +13,7 @@ const KCandleSummaryDayLength = 24 * time.Hour
 // KCandleSummaryPlanDomain splits a coarse series request into finished days' summaries and live-merged minutes at both ends, so a request holds about a day of minutes at most.
 type KCandleSummaryPlanDomain struct {
 	rangeQuery      KCandleQueryDomain
-	summaryInterval AggregationIntervalDomain
+	summaryInterval market.AggregationIntervalDomain
 	usesSummaries   bool
 	summarizedStart time.Time
 	summarizedEnd   time.Time
@@ -57,7 +57,7 @@ func (planDomain KCandleSummaryPlanDomain) Symbol() string {
 	return planDomain.rangeQuery.symbol
 }
 
-func (planDomain KCandleSummaryPlanDomain) SummaryInterval() vo.AggregationIntervalVo {
+func (planDomain KCandleSummaryPlanDomain) SummaryInterval() market.AggregationIntervalVo {
 	return planDomain.summaryInterval.Value()
 }
 
@@ -143,7 +143,7 @@ func (planDomain KCandleSummaryPlanDomain) StretchFromDay(day time.Time) KCandle
 
 // IncludesSummary tells a freshly merged day's summaries that belong to this request from the rest of that day.
 func (planDomain KCandleSummaryPlanDomain) IncludesSummary(
-	interval vo.AggregationIntervalVo, openTime time.Time,
+	interval market.AggregationIntervalVo, openTime time.Time,
 ) bool {
 	return interval == planDomain.summaryInterval.Value() &&
 		!openTime.Before(planDomain.summarizedStart) && openTime.Before(planDomain.summarizedEnd)

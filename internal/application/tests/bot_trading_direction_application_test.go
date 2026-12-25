@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func facing(directions ...string) *[]string {
@@ -31,8 +32,8 @@ func aStoredContractBotFacing(mode vo.ContractTradingModeVo) entities.StrategyBo
 // expectsTheRewrite answers the stored bot and hands back whatever is saved.
 func (underTest strategyBotApplicationUnderTest) expectsTheRewrite(stored entities.StrategyBot) *entities.StrategyBot {
 	saved := &entities.StrategyBot{}
-	underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindVo(stored.MarketDataKind))
-	if stored.MarketDataKind == string(vo.MarketDataKindContractKCandle) {
+	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindVo(stored.MarketDataKind))
+	if stored.MarketDataKind == string(market.MarketDataKindContractKCandle) {
 		underTest.expectTheContract(true, aLadderAllowing(125))
 	}
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stored, nil).AnyTimes()
@@ -90,7 +91,7 @@ func TestStrategyBotApplicationCreatesABotWithItsDirectionAndNotifications(t *te
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newStrategyBotApplicationUnderTest(t)
 			if testCase.contract {
-				underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindContractKCandle)
+				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 				underTest.expectTheContract(true, aLadderAllowing(125))
 			} else {
 				underTest.expectTheNamedTradingStrategyIsThisPersons()
@@ -135,7 +136,7 @@ func TestStrategyBotApplicationRefusesADirectionItCannotSettle(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newStrategyBotApplicationUnderTest(t)
 			if testCase.contract {
-				underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindContractKCandle)
+				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 			} else {
 				underTest.expectTheNamedTradingStrategyIsThisPersons()
 			}

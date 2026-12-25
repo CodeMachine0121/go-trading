@@ -20,8 +20,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type screeningRouterUnderTest struct {
@@ -94,7 +94,7 @@ func (underTest screeningRouterUnderTest) send(method string, target string, bod
 func (underTest screeningRouterUnderTest) theProfileAndScriptAreMine() {
 	underTest.strategyScriptRepo.EXPECT().FindOne(gomock.Any(), uint(108)).Return(entities.StrategyScript{
 		ID: 108, OwnerID: signedInViewerID, Script: "the script", ResultType: "signal",
-		MarketDataKind: string(vo.MarketDataKindContractKCandle),
+		MarketDataKind: string(market.MarketDataKindContractKCandle),
 	}, nil).AnyTimes()
 	underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), signedInViewerID, uint(4)).
 		Return(entities.SymbolScreeningProfile{

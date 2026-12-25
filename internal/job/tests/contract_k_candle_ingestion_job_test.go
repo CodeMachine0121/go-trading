@@ -13,11 +13,11 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var errJob = errors.New("contract market source unreachable")
@@ -61,7 +61,7 @@ func newContractJobUnderTestWith(
 		}).AnyTimes()
 	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, window vo.KCandleFetchWindowVo,
+			_ context.Context, window market.KCandleFetchWindowVo,
 		) ([]vo.ContractMarketKCandleVo, error) {
 			if window.StartTime.Equal(scheduledWindowStart) {
 				stages <- "scheduled round"
@@ -84,7 +84,7 @@ func newContractJobUnderTestWith(
 				candleRepository,
 				mocks.NewMockIKCandleContractHistorySyncRunRepository(mockController),
 				symbolRepository, marketDataProxy, clockProxy,
-				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
+				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, nil, 2, "replica-under-test")),
 		jobLeadershipApplication, testInterval)
 	t.Cleanup(ingestionJob.Stop)
@@ -169,7 +169,7 @@ func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 	rounds := make(chan struct{}, 64)
 	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ vo.KCandleFetchWindowVo,
+			_ context.Context, _ market.KCandleFetchWindowVo,
 		) ([]vo.ContractMarketKCandleVo, error) {
 			rounds <- struct{}{}
 
@@ -182,7 +182,7 @@ func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 				candleRepository,
 				mocks.NewMockIKCandleContractHistorySyncRunRepository(mockController),
 				symbolRepository, marketDataProxy, clockProxy,
-				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
+				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, nil, 2, "replica-under-test")),
 		onDuty(t), testInterval)
 	t.Cleanup(ingestionJob.Stop)
@@ -223,7 +223,7 @@ func contractJobReaching(
 		}).AnyTimes()
 	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ vo.KCandleFetchWindowVo,
+			_ context.Context, _ market.KCandleFetchWindowVo,
 		) ([]vo.ContractMarketKCandleVo, error) {
 			return venueAnswer()
 		}).AnyTimes()
@@ -234,7 +234,7 @@ func contractJobReaching(
 				candleRepository,
 				mocks.NewMockIKCandleContractHistorySyncRunRepository(mockController),
 				symbolRepository, marketDataProxy, clockProxy,
-				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
+				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, nil, 2, "replica-under-test")),
 		onDuty(t), testInterval)
 	t.Cleanup(ingestionJob.Stop)

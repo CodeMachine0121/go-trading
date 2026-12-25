@@ -11,8 +11,8 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var (
@@ -29,7 +29,7 @@ func spotMinuteAt(openTime time.Time, closePrice string) entities.KCandle {
 	}
 }
 
-func spotSummaryAt(interval vo.AggregationIntervalVo, openTime time.Time) entities.KCandleSummary {
+func spotSummaryAt(interval market.AggregationIntervalVo, openTime time.Time) entities.KCandleSummary {
 	return entities.KCandleSummary{
 		Symbol: "BTCUSDT", Interval: string(interval), OpenTime: openTime,
 		Open: decimal.RequireFromString("100"), High: decimal.RequireFromString("110"),
@@ -42,8 +42,8 @@ func summarizedSpotDay(day time.Time, revision int64) entities.KCandleSummaryDay
 	return entities.KCandleSummaryDay{
 		Symbol: "BTCUSDT", Day: day, Revision: revision,
 		Summaries: []entities.KCandleSummary{
-			spotSummaryAt(vo.AggregationIntervalOneHour, day.Add(14*time.Hour)),
-			spotSummaryAt(vo.AggregationIntervalOneDay, day),
+			spotSummaryAt(market.AggregationIntervalOneHour, day.Add(14*time.Hour)),
+			spotSummaryAt(market.AggregationIntervalOneDay, day),
 		},
 	}
 }
@@ -51,7 +51,7 @@ func summarizedSpotDay(day time.Time, revision int64) entities.KCandleSummaryDay
 // storedSpotDay reads the day back the way a series request would, at the daily interval.
 func storedSpotDay(t *testing.T, database *gorm.DB, day time.Time) entities.KCandleSummaryDay {
 	summaryDays, findError := persistence.NewKCandleSummaryDayRepository(database).FindDaysInRange(
-		t.Context(), "BTCUSDT", vo.AggregationIntervalOneDay, day, day.Add(24*time.Hour))
+		t.Context(), "BTCUSDT", market.AggregationIntervalOneDay, day, day.Add(24*time.Hour))
 	require.NoError(t, findError)
 	require.Len(t, summaryDays, 1)
 
@@ -69,7 +69,7 @@ func TestFreshDaySummarizedOnceIsReadBackWithItsSummaries(t *testing.T) {
 	storedDay := storedSpotDay(t, database, firstOfMarch)
 	assert.True(t, storedDay.Summarized)
 	require.Len(t, storedDay.Summaries, 1)
-	assert.Equal(t, string(vo.AggregationIntervalOneDay), storedDay.Summaries[0].Interval)
+	assert.Equal(t, string(market.AggregationIntervalOneDay), storedDay.Summaries[0].Interval)
 	assert.True(t, storedDay.Summaries[0].Volume.Equal(decimal.RequireFromString("60")))
 }
 
@@ -80,7 +80,7 @@ func TestHourlyReadReturnsOnlyHoursInsideTheRange(t *testing.T) {
 	require.NoError(t, saveError)
 
 	summaryDays, findError := summaryDayRepository.FindDaysInRange(t.Context(), "BTCUSDT",
-		vo.AggregationIntervalOneHour, firstOfMarch.Add(15*time.Hour), firstOfMarch.Add(24*time.Hour))
+		market.AggregationIntervalOneHour, firstOfMarch.Add(15*time.Hour), firstOfMarch.Add(24*time.Hour))
 	require.NoError(t, findError)
 
 	require.Len(t, summaryDays, 1)
@@ -219,7 +219,7 @@ func TestContractIndexFilledInLaterInvalidatesTheDay(t *testing.T) {
 	require.NoError(t, fillError)
 
 	summaryDays, findError := contractSummaryDayRepository.FindDaysInRange(t.Context(), "BTCUSDT",
-		vo.AggregationIntervalOneDay, firstOfMarch, secondOfMarch)
+		market.AggregationIntervalOneDay, firstOfMarch, secondOfMarch)
 	require.NoError(t, findError)
 	require.Len(t, summaryDays, 1)
 	assert.False(t, summaryDays[0].Summarized)
@@ -229,7 +229,7 @@ func TestContractDaySummarizedIsReadBackWithItsSummaries(t *testing.T) {
 	database := newTestDatabase(t)
 	contractSummaryDayRepository := persistence.NewKCandleContractSummaryDayRepository(database)
 	summary := entities.KCandleContractSummary{
-		Symbol: "BTCUSDT", Interval: string(vo.AggregationIntervalOneDay), OpenTime: firstOfMarch,
+		Symbol: "BTCUSDT", Interval: string(market.AggregationIntervalOneDay), OpenTime: firstOfMarch,
 		Close: decimal.RequireFromString("105"), TradeCount: 42,
 	}
 
@@ -240,7 +240,7 @@ func TestContractDaySummarizedIsReadBackWithItsSummaries(t *testing.T) {
 
 	assert.True(t, isStored)
 	summaryDays, findError := contractSummaryDayRepository.FindDaysInRange(t.Context(), "BTCUSDT",
-		vo.AggregationIntervalOneDay, firstOfMarch, secondOfMarch)
+		market.AggregationIntervalOneDay, firstOfMarch, secondOfMarch)
 	require.NoError(t, findError)
 	require.Len(t, summaryDays, 1)
 	require.Len(t, summaryDays[0].Summaries, 1)
@@ -303,7 +303,7 @@ func TestSummaryAndMinuteWritesReportAStorageThatCannotBeReached(t *testing.T) {
 		},
 		"find summary days": func() error {
 			_, readError := summaryDayRepository.FindDaysInRange(unreachable, "BTCUSDT",
-				vo.AggregationIntervalOneDay, firstOfMarch, secondOfMarch)
+				market.AggregationIntervalOneDay, firstOfMarch, secondOfMarch)
 			return readError
 		},
 		"summarize a day": func() error {
@@ -312,7 +312,7 @@ func TestSummaryAndMinuteWritesReportAStorageThatCannotBeReached(t *testing.T) {
 		},
 		"find contract summary days": func() error {
 			_, readError := contractSummaryDayRepository.FindDaysInRange(unreachable, "BTCUSDT",
-				vo.AggregationIntervalOneDay, firstOfMarch, secondOfMarch)
+				market.AggregationIntervalOneDay, firstOfMarch, secondOfMarch)
 			return readError
 		},
 		"summarize a contract day": func() error {
@@ -346,7 +346,7 @@ func TestDaySummarizedWithTwoCandlesForOneHourIsNotStored(t *testing.T) {
 	assert.Error(t, spotError)
 	assert.Error(t, contractError)
 	summaryDays, findError := persistence.NewKCandleSummaryDayRepository(database).FindDaysInRange(
-		t.Context(), "BTCUSDT", vo.AggregationIntervalOneDay, firstOfMarch, secondOfMarch)
+		t.Context(), "BTCUSDT", market.AggregationIntervalOneDay, firstOfMarch, secondOfMarch)
 	require.NoError(t, findError)
 	assert.Empty(t, summaryDays, "the claim rolls back with the failed summaries")
 }
@@ -416,7 +416,7 @@ func TestContractMergeReadBeforeAMinuteChangedIsNotStored(t *testing.T) {
 
 	assert.False(t, isStored, "two writes moved the revision past the one the merge read")
 	summaryDays, findError := contractSummaryDayRepository.FindDaysInRange(t.Context(), "BTCUSDT",
-		vo.AggregationIntervalOneDay, firstOfMarch, secondOfMarch)
+		market.AggregationIntervalOneDay, firstOfMarch, secondOfMarch)
 	require.NoError(t, findError)
 	require.Len(t, summaryDays, 1)
 	assert.False(t, summaryDays[0].Summarized)

@@ -17,11 +17,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func aContractRoundSuggestingAShort() dto.StrategyBotRoundDto {
 	return dto.StrategyBotRoundDto{
-		Symbol: "ETHUSDT", MarketDataKind: string(vo.MarketDataKindContractKCandle), HasPositionPlan: true,
+		Symbol: "ETHUSDT", MarketDataKind: string(market.MarketDataKindContractKCandle), HasPositionPlan: true,
 		PositionPlan: dto.PositionPlanDto{Affordable: true, Direction: "short", ForContract: true},
 	}
 }
@@ -42,7 +43,7 @@ func TestTradeJournalLinkServiceOfferJournalLink(t *testing.T) {
 	t.Run("a spot round with neither a buy nor an exit mints nothing", func(t *testing.T) {
 		opaqueIdentifierProxy := mocks.NewMockIOpaqueIdentifierProxy(gomock.NewController(t))
 		spotRound := aContractRoundSuggestingAShort()
-		spotRound.MarketDataKind = string(vo.MarketDataKindKCandle)
+		spotRound.MarketDataKind = string(market.MarketDataKindKCandle)
 
 		round := service.NewTradeJournalLinkService(
 			opaqueIdentifierProxy, nil, nil, "https://app.example.com").
@@ -55,7 +56,7 @@ func TestTradeJournalLinkServiceOfferJournalLink(t *testing.T) {
 		opaqueIdentifierProxy := mocks.NewMockIOpaqueIdentifierProxy(gomock.NewController(t))
 		opaqueIdentifierProxy.EXPECT().Mint().Return(vo.OpaqueIdentifierVo{Value: "s9"}, nil)
 		spotExit := dto.StrategyBotRoundDto{
-			Symbol: "2330", MarketDataKind: string(vo.MarketDataKindKCandle), Verdict: string(vo.SignalSell),
+			Symbol: "2330", MarketDataKind: string(market.MarketDataKindKCandle), Verdict: string(vo.SignalSell),
 		}
 
 		round := service.NewTradeJournalLinkService(
@@ -88,7 +89,7 @@ func TestTradeJournalLinkServiceFindOwnedRound(t *testing.T) {
 	spotBot := entities.StrategyBot{
 		ID: 3, OwnerID: ownerID, Name: "台積電波段",
 		WatchedSymbols: []entities.StrategyBotWatchedSymbol{{StrategyBotID: 3, Symbol: "2330"}, {StrategyBotID: 3, Symbol: "2317"}},
-		MarketDataKind: string(vo.MarketDataKindKCandle), TradingStrategyID: 11,
+		MarketDataKind: string(market.MarketDataKindKCandle), TradingStrategyID: 11,
 	}
 
 	newLinkService := func(t *testing.T, found bool, bot entities.StrategyBot, botError error) *service.TradeJournalLinkService {
@@ -110,7 +111,7 @@ func TestTradeJournalLinkServiceFindOwnedRound(t *testing.T) {
 		assert.Equal(t, "2330", linkRound.Symbol)
 		assert.Equal(t, 412, linkRound.RunNumber)
 		assert.Equal(t, uint(11), linkRound.TradingStrategyID)
-		assert.Equal(t, string(vo.MarketDataKindKCandle), linkRound.MarketDataKind)
+		assert.Equal(t, string(market.MarketDataKindKCandle), linkRound.MarketDataKind)
 		assert.True(t, linkRound.ReferencePrice.Decimal.Equal(decimal.NewFromInt(1050)))
 	})
 

@@ -9,6 +9,7 @@ import (
 
 	. "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func identifierOf(id uint) *uint {
@@ -77,7 +78,7 @@ func TestTradingStrategyToDtoHandsOutAnEmptyListRatherThanNothing(t *testing.T) 
 func TestTradingStrategySignalSourceToDtoCarriesNoScriptAndNoStaleName(t *testing.T) {
 	signalSource := TradingStrategySignalSource{
 		Label: "均線黃金交叉", StrategyScriptID: 9,
-		AggregationInterval: string(vo.AggregationIntervalOneHour),
+		AggregationInterval: string(market.AggregationIntervalOneHour),
 		ParameterValues: []TradingStrategySignalSourceParameterValue{
 			{Name: "回看根數", Value: 20},
 		},
@@ -87,7 +88,7 @@ func TestTradingStrategySignalSourceToDtoCarriesNoScriptAndNoStaleName(t *testin
 
 	assert.Equal(t, "均線黃金交叉", sourceDto.Label)
 	assert.Equal(t, uint(9), sourceDto.StrategyScriptID)
-	assert.Equal(t, string(vo.AggregationIntervalOneHour), sourceDto.AggregationInterval)
+	assert.Equal(t, string(market.AggregationIntervalOneHour), sourceDto.AggregationInterval)
 	require.Len(t, sourceDto.ParameterValues, 1)
 	assert.Equal(t, "回看根數", sourceDto.ParameterValues[0].Name)
 	assert.Equal(t, 20.0, sourceDto.ParameterValues[0].Value)

@@ -6,19 +6,20 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleSeriesQueryDomain is a range query plus a coarseness, given either as an interval or a displayable count but never both, with the bucket count capped per query.
 // Buckets are counted by walking market sessions rather than dividing a duration, which would undercount for markets that close.
 type KCandleSeriesQueryDomain struct {
 	rangeQuery  KCandleQueryDomain
-	interval    AggregationIntervalDomain
+	interval    market.AggregationIntervalDomain
 	bucketCount int
 }
 
 // NewKCandleSeriesQueryDomain validates and settles the interval; the over-large refusal names both narrowing the range and coarsening the interval.
 func NewKCandleSeriesQueryDomain(
-	seriesQueryDto dto.KCandleSeriesQueryDto, marketDomain MarketDomain, maxBucketCount int,
+	seriesQueryDto dto.KCandleSeriesQueryDto, marketDomain market.MarketDomain, maxBucketCount int,
 ) (KCandleSeriesQueryDomain, error) {
 	rangeQuery, rangeValidationError := NewKCandleQueryDomain(seriesQueryDto.ToQueryDto())
 	if rangeValidationError != nil {
@@ -50,20 +51,20 @@ func NewKCandleSeriesQueryDomain(
 // A chosen interval is capped by the per-query ceiling so the system never picks one its own ceiling would refuse.
 func intervalFor(
 	seriesQueryDto dto.KCandleSeriesQueryDto,
-	marketDomain MarketDomain,
+	marketDomain market.MarketDomain,
 	startTime time.Time,
 	endTime time.Time,
 	maxBucketCount int,
-) (AggregationIntervalDomain, error) {
+) (market.AggregationIntervalDomain, error) {
 	if seriesQueryDto.DisplayableCandleCount != nil && seriesQueryDto.Interval != "" {
-		return AggregationIntervalDomain{}, fmt.Errorf(
+		return market.AggregationIntervalDomain{}, fmt.Errorf(
 			"%w: 彙總刻度與可顯示根數只能挑一種說法", ErrKCandleValidation)
 	}
 
 	if seriesQueryDto.Interval != "" {
-		interval, intervalValidationError := NewAggregationIntervalDomain(seriesQueryDto.Interval)
+		interval, intervalValidationError := market.NewAggregationIntervalDomain(seriesQueryDto.Interval)
 		if intervalValidationError != nil {
-			return AggregationIntervalDomain{}, fmt.Errorf(
+			return market.AggregationIntervalDomain{}, fmt.Errorf(
 				"%w: %w", ErrKCandleValidation, intervalValidationError)
 		}
 
@@ -73,17 +74,17 @@ func intervalFor(
 	if seriesQueryDto.DisplayableCandleCount != nil {
 		displayableCandleCount := *seriesQueryDto.DisplayableCandleCount
 		if displayableCandleCount <= 0 {
-			return AggregationIntervalDomain{}, fmt.Errorf(
+			return market.AggregationIntervalDomain{}, fmt.Errorf(
 				"%w: 可顯示根數必須大於零", ErrKCandleValidation)
 		}
 
-		return NewFittingAggregationIntervalDomain(
+		return market.NewFittingAggregationIntervalDomain(
 			marketDomain, startTime, endTime,
 			min(displayableCandleCount, maxBucketCount)), nil
 	}
 
 	// Kept separate from the displayable-count branch on purpose: if the ceiling changes, this branch should follow it and that one should not.
-	return NewFittingAggregationIntervalDomain(
+	return market.NewFittingAggregationIntervalDomain(
 		marketDomain, startTime, endTime, maxBucketCount), nil
 }
 
@@ -91,7 +92,7 @@ func (kCandleSeriesQueryDomain KCandleSeriesQueryDomain) RangeQuery() KCandleQue
 	return kCandleSeriesQueryDomain.rangeQuery
 }
 
-func (kCandleSeriesQueryDomain KCandleSeriesQueryDomain) Interval() AggregationIntervalDomain {
+func (kCandleSeriesQueryDomain KCandleSeriesQueryDomain) Interval() market.AggregationIntervalDomain {
 	return kCandleSeriesQueryDomain.interval
 }
 

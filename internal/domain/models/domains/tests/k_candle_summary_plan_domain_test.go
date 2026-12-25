@@ -9,7 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var summaryPlanNow = time.Date(2026, 10, 18, 10, 20, 0, 0, time.UTC)
@@ -19,8 +19,8 @@ func summaryPlanAt(t *testing.T, interval string, startTime time.Time, endTime t
 
 	seriesQueryDomain, validationError := domains.NewKCandleSeriesQueryDomain(
 		dto.KCandleSeriesQueryDto{Symbol: "BTCUSDT", StartTime: startTime, EndTime: endTime, Interval: interval},
-		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}).
-			MarketOf(string(vo.MarketCrypto)),
+		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}).
+			MarketOf(string(market.MarketCrypto)),
 		1000,
 	)
 	require.NoError(t, validationError)
@@ -43,24 +43,24 @@ func TestSummaryPlanTakesWholeFinishedBucketsFromSummaries(t *testing.T) {
 		interval                string
 		startTime               string
 		endTime                 string
-		expectedSummaryInterval vo.AggregationIntervalVo
+		expectedSummaryInterval market.AggregationIntervalVo
 		expectedSummarizedStart string
 		expectedSummarizedEnd   string
 	}{
 		{"nine hundred days of daily candles", "1d", "2024-04-25T16:17:48.450Z", "2026-10-12T16:17:48.450Z",
-			vo.AggregationIntervalOneDay, "2024-04-26T00:00:00Z", "2026-10-12T00:00:00Z"},
+			market.AggregationIntervalOneDay, "2024-04-26T00:00:00Z", "2026-10-12T00:00:00Z"},
 		{"four hours come from hourly summaries", "4h", "2026-10-10T00:00:00Z", "2026-10-11T23:59:00Z",
-			vo.AggregationIntervalOneHour, "2026-10-10T00:00:00Z", "2026-10-11T20:00:00Z"},
+			market.AggregationIntervalOneHour, "2026-10-10T00:00:00Z", "2026-10-11T20:00:00Z"},
 		{"daily candles up to now stop before today", "1d", "2026-10-10T00:00:00Z", "2026-10-18T10:20:00Z",
-			vo.AggregationIntervalOneDay, "2026-10-10T00:00:00Z", "2026-10-18T00:00:00Z"},
+			market.AggregationIntervalOneDay, "2026-10-10T00:00:00Z", "2026-10-18T00:00:00Z"},
 		{"hourly candles up to now stop before today", "1h", "2026-10-17T00:00:00Z", "2026-10-18T10:20:00Z",
-			vo.AggregationIntervalOneHour, "2026-10-17T00:00:00Z", "2026-10-18T00:00:00Z"},
+			market.AggregationIntervalOneHour, "2026-10-17T00:00:00Z", "2026-10-18T00:00:00Z"},
 		{"a range ending on a day's last instant summarizes that day", "1d", "2026-10-10T00:00:00Z", "2026-10-15T23:59:59.999999Z",
-			vo.AggregationIntervalOneDay, "2026-10-10T00:00:00Z", "2026-10-16T00:00:00Z"},
+			market.AggregationIntervalOneDay, "2026-10-10T00:00:00Z", "2026-10-16T00:00:00Z"},
 		{"a range ending one instant earlier still merges that day from minutes", "1d", "2026-10-10T00:00:00Z", "2026-10-15T23:59:59.999998Z",
-			vo.AggregationIntervalOneDay, "2026-10-10T00:00:00Z", "2026-10-15T00:00:00Z"},
+			market.AggregationIntervalOneDay, "2026-10-10T00:00:00Z", "2026-10-15T00:00:00Z"},
 		{"a range ending on a four hour bucket's last instant summarizes it", "4h", "2026-10-10T00:00:00Z", "2026-10-10T07:59:59.999999Z",
-			vo.AggregationIntervalOneHour, "2026-10-10T00:00:00Z", "2026-10-10T08:00:00Z"},
+			market.AggregationIntervalOneHour, "2026-10-10T00:00:00Z", "2026-10-10T08:00:00Z"},
 	}
 
 	for _, testCase := range testCases {
@@ -141,14 +141,14 @@ func TestSummaryPlanIncludesOnlySummariesOfItsIntervalInsideItsStretch(t *testin
 
 	testCases := []struct {
 		name     string
-		interval vo.AggregationIntervalVo
+		interval market.AggregationIntervalVo
 		openTime string
 		expected bool
 	}{
-		{"an hour inside", vo.AggregationIntervalOneHour, "2026-10-10T04:00:00Z", true},
-		{"a day of the same stretch", vo.AggregationIntervalOneDay, "2026-10-11T00:00:00Z", false},
-		{"an hour before the stretch", vo.AggregationIntervalOneHour, "2026-10-10T03:00:00Z", false},
-		{"the hour at the stretch end", vo.AggregationIntervalOneHour, "2026-10-11T20:00:00Z", false},
+		{"an hour inside", market.AggregationIntervalOneHour, "2026-10-10T04:00:00Z", true},
+		{"a day of the same stretch", market.AggregationIntervalOneDay, "2026-10-11T00:00:00Z", false},
+		{"an hour before the stretch", market.AggregationIntervalOneHour, "2026-10-10T03:00:00Z", false},
+		{"the hour at the stretch end", market.AggregationIntervalOneHour, "2026-10-11T20:00:00Z", false},
 	}
 
 	for _, testCase := range testCases {
@@ -215,8 +215,8 @@ func TestSummaryPlanProbesFromAMissingDayToTheSummarizedEnd(t *testing.T) {
 }
 
 func TestStoredSummaryLengthsAreHoursAndDays(t *testing.T) {
-	assert.Equal(t, []vo.AggregationIntervalVo{vo.AggregationIntervalOneHour, vo.AggregationIntervalOneDay},
-		domains.KCandleSummaryIntervalValues())
+	assert.Equal(t, []market.AggregationIntervalVo{market.AggregationIntervalOneHour, market.AggregationIntervalOneDay},
+		market.KCandleSummaryIntervalValues())
 }
 
 func TestSummaryPlanLeavesOutTheDaysBeforeTheFirstMinute(t *testing.T) {

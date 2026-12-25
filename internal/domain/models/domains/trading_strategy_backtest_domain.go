@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // TradingStrategyBacktestDomain delegates the replay to BacktestDomain and signal
@@ -20,11 +21,11 @@ type TradingStrategyBacktestDomain struct {
 func NewTradingStrategyBacktestDomain(
 	requestDto dto.TradingStrategyBacktestRequestDto, maxCandleCount int, now time.Time,
 ) (TradingStrategyBacktestDomain, error) {
-	tradingStrategyKind, kindError := NewMarketDataKindDomain(requestDto.TradingStrategyMarketDataKind)
+	tradingStrategyKind, kindError := market.NewMarketDataKindDomain(requestDto.TradingStrategyMarketDataKind)
 	if kindError != nil {
 		return TradingStrategyBacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
 	}
-	if tradingStrategyKind.Value() != vo.MarketDataKindKCandle {
+	if tradingStrategyKind.Value() != market.MarketDataKindKCandle {
 		return TradingStrategyBacktestDomain{}, fmt.Errorf(
 			"%w: 這份交易策略吃的是%s，不能拿來做現貨重演——請改用合約重演",
 			ErrBacktestValidation, tradingStrategyKind.Label())
@@ -119,7 +120,7 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceParamet
 
 // ReadyToReplay combines each candle's source signals into one opinion, noting the candles where both conditions held.
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ReadyToReplay(
-	inputKCandles []vo.KCandleVo, signalsBySource [][]SignalDomain, market MarketDomain,
+	inputKCandles []vo.KCandleVo, signalsBySource [][]SignalDomain, market market.MarketDomain,
 ) BacktestReplayDomain {
 	verdicts, conflictedFlags := tradingStrategyBacktestDomain.sources.Combine(
 		len(inputKCandles), signalsBySource)

@@ -11,10 +11,10 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const (
@@ -68,9 +68,9 @@ func newIngestionApplicationUnderTest(t *testing.T) ingestionApplicationUnderTes
 	}
 }
 
-func ingestionMarketCatalog() domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketCrypto: {},
+func ingestionMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {},
 	})
 }
 
@@ -80,7 +80,7 @@ func watchingCrypto(
 	watchedSymbols := make([]entities.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, entities.TradingSymbol{
-			Symbol: symbol, Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 		})
 	}
 
@@ -112,7 +112,7 @@ func TestKCandleIngestionApplicationRunsTheBackfill(t *testing.T) {
 	underTest := newIngestionApplicationUnderTest(t)
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
 		Return([]entities.KCandle{{Symbol: "BTCUSDT", OpenTime: ingestionAt(8, 30)}}, nil)
-	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), vo.NewKCandleFetchWindowVo("BTCUSDT", vo.MarketCrypto, ingestionAt(8, 31), ingestionAt(9, 6))).
+	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, ingestionAt(8, 31), ingestionAt(9, 6))).
 		Return([]vo.MarketKCandleVo{
 			reportedKCandleAt(ingestionAt(8, 35)),
 			reportedKCandleAt(ingestionAt(8, 40)),

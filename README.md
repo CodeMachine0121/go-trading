@@ -1340,7 +1340,7 @@ TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbn
 架構、命名、測試、風格規範全部寫在 [`.claude/rules/`](.claude/rules/)，
 入口是 [`CLAUDE.md`](CLAUDE.md)（情境 → 該讀哪一份規則）。
 
-程式碼正要從分層搬到 Package-by-Feature，**目前還沒搬**；上面的「專案結構」是現況，規則寫的是目標。
+程式碼正在從分層搬到 Package-by-Feature，**一次搬一個 feature**；已搬的清單在架構規則的「遷移狀態」，規則寫的是目標。
 
 動工前至少讀這三份：
 

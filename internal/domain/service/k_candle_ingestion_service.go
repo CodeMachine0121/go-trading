@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // KCandleIngestionService keeps stored K candles current via a startup backfill and a periodic round, both funnelled through one path.
@@ -23,7 +24,7 @@ type KCandleIngestionService struct {
 	tradingSymbolRepository         domaininterface.ITradingSymbolRepository
 	marketDataProxy                 domaininterface.IMarketDataProxy
 	clockProxy                      domaininterface.IClockProxy
-	marketCatalogDomain             domains.MarketCatalogDomain
+	marketCatalogDomain             market.MarketCatalogDomain
 	roundCandleCount                int
 	backfillLookback                time.Duration
 	marketClosureLedger             *kCandleIngestionMarketClosureLedger
@@ -40,7 +41,7 @@ func NewKCandleIngestionService(
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
 	marketDataProxy domaininterface.IMarketDataProxy,
 	clockProxy domaininterface.IClockProxy,
-	marketCatalogDomain domains.MarketCatalogDomain,
+	marketCatalogDomain market.MarketCatalogDomain,
 	roundCandleCount int,
 	backfillLookback time.Duration,
 	historySyncMaxConcurrentSyncs int,
@@ -71,7 +72,7 @@ func (kCandleIngestionService *KCandleIngestionService) RunScheduledRound(
 	}
 
 	report := kCandleIngestionService.ingestSymbols(executionContext, watchedSymbols, ingestionDomain,
-		func(watchedSymbol entities.TradingSymbol, market vo.MarketVo) (vo.KCandleFetchWindowVo, error) {
+		func(watchedSymbol entities.TradingSymbol, market market.MarketVo) (market.KCandleFetchWindowVo, error) {
 			return ingestionDomain.ScheduledWindow(watchedSymbol.Symbol, market), nil
 		})
 	kCandleIngestionService.presumeClosedMarkets(
@@ -213,7 +214,7 @@ func (kCandleIngestionService *KCandleIngestionService) syncSymbolHistory(
 	executionContext context.Context,
 	registeredSymbol entities.TradingSymbol,
 	ingestionDomain domains.KCandleIngestionDomain,
-	chunks []vo.KCandleFetchWindowVo,
+	chunks []market.KCandleFetchWindowVo,
 	recordProgress func(completedChunks int, symbolReport dto.KCandleSymbolIngestionReportDto),
 ) error {
 	marketDomain := kCandleIngestionService.marketCatalogDomain.MarketOf(registeredSymbol.Market)
@@ -293,7 +294,7 @@ func (kCandleIngestionService *KCandleIngestionService) syncSymbolHistory(
 func (kCandleIngestionService *KCandleIngestionService) reachSymbolOnDemand(
 	executionContext context.Context, symbol string,
 ) (entities.TradingSymbol, domains.KCandleIngestionDomain, error) {
-	tradingSymbolDomain, symbolError := domains.NewTradingSymbolDomain(strings.TrimSpace(symbol))
+	tradingSymbolDomain, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
 		return entities.TradingSymbol{}, domains.KCandleIngestionDomain{}, fmt.Errorf("%w: %w",
 			domains.ErrTradingSymbolNamed, symbolError)
@@ -325,14 +326,14 @@ func (kCandleIngestionService *KCandleIngestionService) reachSymbolOnDemand(
 // backfillWindowOf asks from the symbol's latest stored candle, bounded by the lookback.
 func (kCandleIngestionService *KCandleIngestionService) backfillWindowOf(
 	executionContext context.Context, ingestionDomain domains.KCandleIngestionDomain,
-) func(entities.TradingSymbol, vo.MarketVo) (vo.KCandleFetchWindowVo, error) {
+) func(entities.TradingSymbol, market.MarketVo) (market.KCandleFetchWindowVo, error) {
 	return func(
-		watchedSymbol entities.TradingSymbol, symbolMarket vo.MarketVo,
-	) (vo.KCandleFetchWindowVo, error) {
+		watchedSymbol entities.TradingSymbol, symbolMarket market.MarketVo,
+	) (market.KCandleFetchWindowVo, error) {
 		latestStored, findError := kCandleIngestionService.kCandleRepository.FindLatest(
 			executionContext, watchedSymbol.Symbol, 1)
 		if findError != nil {
-			return vo.KCandleFetchWindowVo{}, findError
+			return market.KCandleFetchWindowVo{}, findError
 		}
 
 		if len(latestStored) == 0 {
@@ -378,7 +379,7 @@ func (kCandleIngestionService *KCandleIngestionService) ingestSymbols(
 	executionContext context.Context,
 	watchedSymbols []entities.TradingSymbol,
 	ingestionDomain domains.KCandleIngestionDomain,
-	windowOf func(watchedSymbol entities.TradingSymbol, market vo.MarketVo) (vo.KCandleFetchWindowVo, error),
+	windowOf func(watchedSymbol entities.TradingSymbol, market market.MarketVo) (market.KCandleFetchWindowVo, error),
 ) dto.KCandleIngestionReportDto {
 	symbolReports := make([]dto.KCandleSymbolIngestionReportDto, len(watchedSymbols))
 
@@ -399,7 +400,7 @@ func (kCandleIngestionService *KCandleIngestionService) ingestSymbol(
 	executionContext context.Context,
 	watchedSymbol entities.TradingSymbol,
 	ingestionDomain domains.KCandleIngestionDomain,
-	windowOf func(watchedSymbol entities.TradingSymbol, market vo.MarketVo) (vo.KCandleFetchWindowVo, error),
+	windowOf func(watchedSymbol entities.TradingSymbol, market market.MarketVo) (market.KCandleFetchWindowVo, error),
 ) dto.KCandleSymbolIngestionReportDto {
 	marketDomain := kCandleIngestionService.marketCatalogDomain.MarketOf(watchedSymbol.Market)
 	symbolReport := domains.NewKCandleSymbolIngestionReportDomain(
@@ -485,14 +486,14 @@ func (kCandleIngestionService *KCandleIngestionService) presumeClosedMarkets(
 	currentTime time.Time,
 	roundCoverage time.Duration,
 ) {
-	askedMarkets := make(map[vo.MarketVo]bool)
-	marketsThatProduced := make(map[vo.MarketVo]bool)
+	askedMarkets := make(map[market.MarketVo]bool)
+	marketsThatProduced := make(map[market.MarketVo]bool)
 	for _, symbolReport := range symbolReports {
 		if !symbolReport.WasAsked {
 			continue
 		}
 
-		market := vo.MarketVo(symbolReport.Market)
+		market := market.MarketVo(symbolReport.Market)
 		askedMarkets[market] = true
 		if symbolReport.StoredCount > 0 || len(symbolReport.SkippedKCandles) > 0 {
 			marketsThatProduced[market] = true

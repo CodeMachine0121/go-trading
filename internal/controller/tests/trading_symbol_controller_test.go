@@ -16,10 +16,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type tradingSymbolRouterUnderTest struct {
@@ -129,9 +129,9 @@ func tradingSymbolClockProxy(controller *gomock.Controller) *mocks.MockIClockPro
 	return clockProxy
 }
 
-func tradingSymbolMarketCatalog() domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketCrypto: {},
+func tradingSymbolMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {},
 	})
 }
 
@@ -161,9 +161,9 @@ func TestChangingTheWatchlistRefusesAVisitor(t *testing.T) {
 func TestAnActivatedUserRemovesASymbolFromTheWatchlist(t *testing.T) {
 	fixture := newTradingSymbolRouterUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").
-		Return(entities.TradingSymbol{Symbol: "ETHUSDT", Market: string(vo.MarketCrypto), IsWatched: true}, true, nil)
+		Return(entities.TradingSymbol{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: true}, true, nil)
 	fixture.tradingSymbolRepository.EXPECT().
-		Save(gomock.Any(), entities.TradingSymbol{Symbol: "ETHUSDT", Market: string(vo.MarketCrypto), IsWatched: false}).
+		Save(gomock.Any(), entities.TradingSymbol{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: false}).
 		Return(nil)
 	request := httptest.NewRequest(http.MethodDelete, "/watchlist/ETHUSDT", nil)
 	request.Header.Set("Authorization", signedInProof)
@@ -176,10 +176,10 @@ func TestAnActivatedUserRemovesASymbolFromTheWatchlist(t *testing.T) {
 
 func TestAnActivatedUserAddsASymbolToTheWatchlist(t *testing.T) {
 	fixture := newTradingSymbolRouterUnderTest(t)
-	fixture.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), vo.MarketCrypto, "ETHUSDT").
+	fixture.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), market.MarketCrypto, "ETHUSDT").
 		Return(vo.SymbolListingVo{IsListed: true}, nil)
 	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").
-		Return(entities.TradingSymbol{Symbol: "ETHUSDT", Market: string(vo.MarketCrypto), IsWatched: true}, true, nil).
+		Return(entities.TradingSymbol{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: true}, true, nil).
 		AnyTimes()
 	fixture.tradingSymbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, savedSymbol entities.TradingSymbol) error {

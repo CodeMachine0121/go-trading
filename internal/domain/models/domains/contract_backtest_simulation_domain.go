@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ContractBacktestSimulationDomain replays a contract account bar by bar as pure arithmetic, kept separate from the spot simulation because it follows venue rules.
@@ -17,7 +18,7 @@ type ContractBacktestSimulationDomain struct {
 	tradingMode    ContractTradingModeDomain
 	fillTiming     BacktestFillTimingDomain
 	tradingRules   ContractTradingRulesDomain
-	interval       AggregationIntervalDomain
+	interval       market.AggregationIntervalDomain
 	buckets        []dto.KCandleContractDto
 	// signals holds exactly one opinion per bar.
 	signals     []SignalDomain
@@ -30,7 +31,7 @@ func NewContractBacktestSimulationDomain(
 	tradingMode ContractTradingModeDomain,
 	fillTiming BacktestFillTimingDomain,
 	tradingRules ContractTradingRulesDomain,
-	interval AggregationIntervalDomain,
+	interval market.AggregationIntervalDomain,
 	buckets []dto.KCandleContractDto,
 	signals []SignalDomain,
 	settlements []entities.ContractFundingRateSettlement,
@@ -116,7 +117,7 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() dto.ContractBac
 	summaryDto.FinalEquity = equityCurve.FinalEquity()
 	summaryDto.TotalReturnRate = equityCurve.TotalReturnRate()
 	summaryDto.MaximumDrawdown = equityCurve.MaximumDrawdown()
-	summaryDto.BacktestRiskAdjustedReturnDto = equityCurve.RiskAdjustedReturnDto(RoundTheClockTradingDaysPerYear)
+	summaryDto.BacktestRiskAdjustedReturnDto = equityCurve.RiskAdjustedReturnDto(market.RoundTheClockTradingDaysPerYear)
 	summaryDto.BacktestBuyAndHoldBenchmarkDto = buyAndHold.ToDto(equityCurve.FinalEquity())
 	summaryDto.MaintenanceMarginBasis = simulationDomain.tradingRules.MaintenanceMarginBasisDto()
 

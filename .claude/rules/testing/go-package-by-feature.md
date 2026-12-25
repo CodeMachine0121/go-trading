@@ -3,7 +3,7 @@
 > 先讀 [../testing.md](../testing.md) 的共用原則。本檔只寫這個架構特有的部分。
 > 架構本身見 [../architecture/go-package-by-feature.md](../architecture/go-package-by-feature.md)。
 
-> **程式碼還沒搬。** 未搬的資料夾裡，測試仍放該層的 `tests/`、用外部 `<pkg>_test` package，mock 仍在
+> **程式碼正在搬。** 未搬的資料夾裡，測試仍放該層的 `tests/`、用外部 `<pkg>_test` package，mock 仍在
 > `internal/domain/interface/mocks/`。本檔的檔案擺放只適用於已搬的 feature；其餘規則兩邊都適用。
 > 怎麼分辨見架構檔的「遷移狀態」。
 

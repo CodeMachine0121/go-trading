@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // liveKCandleSnapshotRetention keeps snapshots long enough for a relay that reconnected after a short outage, and no longer.
@@ -27,7 +28,7 @@ var ErrKCandleFollowStopped = errors.New("k candle follow stopped")
 type KCandleFollowService struct {
 	tradingSymbolRepository _interface.ITradingSymbolRepository
 	clockProxy              _interface.IClockProxy
-	marketCatalogDomain     domains.MarketCatalogDomain
+	marketCatalogDomain     market.MarketCatalogDomain
 	updateIntervalCeiling   time.Duration
 	feed                    *kCandleFollowFeed
 	// relayFeed follows a roster from what the replica on duty saw, for a replica off duty.
@@ -47,7 +48,7 @@ func NewKCandleFollowService(
 	kCandleRepository _interface.IKCandleRepository,
 	tradingSymbolRepository _interface.ITradingSymbolRepository,
 	clockProxy _interface.IClockProxy,
-	marketCatalogDomain domains.MarketCatalogDomain,
+	marketCatalogDomain market.MarketCatalogDomain,
 	updateIntervalCeiling time.Duration,
 	quietTimeout time.Duration,
 	maximumRetryDelay time.Duration,
@@ -303,7 +304,7 @@ func (kCandleFollowService *KCandleFollowService) openChannel(
 
 // noLivePlaceUpdates sends a viewer with no live place one market-closed or unavailable status, then keeps the channel open until they leave, since a closed channel means "feed ended".
 func (kCandleFollowService *KCandleFollowService) noLivePlaceUpdates(
-	executionContext context.Context, symbol string, marketDomain domains.MarketDomain,
+	executionContext context.Context, symbol string, marketDomain market.MarketDomain,
 ) <-chan dto.KCandleFollowUpdateDto {
 	status := dto.KCandleFollowStatusMarketClosed
 	if marketDomain.IsOpen(kCandleFollowService.clockProxy.Now()) {

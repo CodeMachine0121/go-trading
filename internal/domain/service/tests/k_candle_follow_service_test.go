@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // followSettleTime gives watch and leave, which hand work to goroutines, time to take effect.
@@ -64,11 +65,11 @@ type followTestBed struct {
 }
 
 // followMarketCatalog holds the viewer-driven round-the-clock market and a closing Taiwan session with a limited number of live places.
-func followMarketCatalog() domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketCrypto: {},
-		vo.MarketTaiwanStock: {
-			TradingSession: vo.TradingSessionVo{
+func followMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {},
+		market.MarketTaiwanStock: {
+			TradingSession: market.TradingSessionVo{
 				Location:   time.FixedZone("Asia/Taipei", 8*60*60),
 				DailyStart: 9 * time.Hour,
 				DailyEnd:   13*time.Hour + 30*time.Minute,
@@ -124,7 +125,7 @@ func newFollowTestBedWith(
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, symbol string) (entities.TradingSymbol, bool, error) {
 			return entities.TradingSymbol{
-				Symbol: symbol, Market: string(vo.MarketCrypto), IsWatched: true,
+				Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 			}, true, nil
 		}).AnyTimes()
 
@@ -736,11 +737,11 @@ func newTaiwanFollowTestBed(t *testing.T, currentTime time.Time) *taiwanFollowTe
 }
 
 // uncappedFollowMarketCatalog is the Taiwan session followed from a roster without a cap, the only catalogue where "rostered" and "capped" differ, so a follow asking the wrong question fails.
-func uncappedFollowMarketCatalog() domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketCrypto: {},
-		vo.MarketTaiwanStock: {
-			TradingSession: vo.TradingSessionVo{
+func uncappedFollowMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {},
+		market.MarketTaiwanStock: {
+			TradingSession: market.TradingSessionVo{
 				Location:   time.FixedZone("Asia/Taipei", 8*60*60),
 				DailyStart: 9 * time.Hour,
 				DailyEnd:   13*time.Hour + 30*time.Minute,
@@ -763,7 +764,7 @@ func newUncappedTaiwanFollowTestBed(
 }
 
 func newTaiwanFollowTestBedWithCatalog(
-	t *testing.T, currentTime time.Time, marketCatalogDomain domains.MarketCatalogDomain,
+	t *testing.T, currentTime time.Time, marketCatalogDomain market.MarketCatalogDomain,
 ) *taiwanFollowTestBed {
 	t.Helper()
 
@@ -807,7 +808,7 @@ func (testBed *taiwanFollowTestBed) watching(symbols ...string) {
 	watchedSymbols := make([]entities.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, entities.TradingSymbol{
-			Symbol: symbol, Market: string(vo.MarketTaiwanStock), IsWatched: true,
+			Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 		})
 	}
 
@@ -816,7 +817,7 @@ func (testBed *taiwanFollowTestBed) watching(symbols ...string) {
 	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, symbol string) (entities.TradingSymbol, bool, error) {
 			return entities.TradingSymbol{
-				Symbol: symbol, Market: string(vo.MarketTaiwanStock), IsWatched: true,
+				Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 			}, true, nil
 		}).AnyTimes()
 }
@@ -902,13 +903,13 @@ func TestASymbolPushedOutOfItsPlaceIsToldItsUpdatesAreGone(t *testing.T) {
 	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, symbol string) (entities.TradingSymbol, bool, error) {
 			return entities.TradingSymbol{
-				Symbol: symbol, Market: string(vo.MarketTaiwanStock), IsWatched: true,
+				Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 			}, true, nil
 		}).AnyTimes()
 	gomock.InOrder(
 		testBed.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
 			[]entities.TradingSymbol{
-				{Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true},
+				{Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true},
 			}, nil),
 		testBed.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
 			[]entities.TradingSymbol{}, nil),
@@ -958,11 +959,11 @@ func TestALeavingViewerNeverClosesAReplacementFollowsStream(t *testing.T) {
 	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, symbol string) (entities.TradingSymbol, bool, error) {
 			return entities.TradingSymbol{
-				Symbol: symbol, Market: string(vo.MarketTaiwanStock), IsWatched: true,
+				Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 			}, true, nil
 		}).AnyTimes()
 	watched := []entities.TradingSymbol{
-		{Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true},
+		{Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true},
 	}
 	gomock.InOrder(
 		testBed.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watched, nil),
@@ -1004,7 +1005,7 @@ func TestARoundTheClockMarketIsStillOnlyFollowedWhileSomebodyWatches(t *testing.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
 		[]entities.TradingSymbol{
-			{Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true},
+			{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 		}, nil).AnyTimes()
 
 	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
@@ -1148,7 +1149,7 @@ func taiwanWatchlist(symbols ...string) []entities.TradingSymbol {
 	watchedSymbols := make([]entities.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, entities.TradingSymbol{
-			Symbol: symbol, Market: string(vo.MarketTaiwanStock), IsWatched: true,
+			Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 		})
 	}
 
@@ -1253,7 +1254,7 @@ func TestHandingOutPlacesLeavesAViewerDrivenFollowAlone(t *testing.T) {
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).AnyTimes()
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
 		taiwanWatchlist("2330"), nil).AnyTimes()
@@ -1375,7 +1376,7 @@ func (testBed *sharedChannelTestBed) watching(symbols ...string) {
 	watchedSymbols := make([]entities.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, entities.TradingSymbol{
-			Symbol: symbol, Market: string(vo.MarketTaiwanStock), IsWatched: true,
+			Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 		})
 	}
 
@@ -1384,7 +1385,7 @@ func (testBed *sharedChannelTestBed) watching(symbols ...string) {
 	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, symbol string) (entities.TradingSymbol, bool, error) {
 			return entities.TradingSymbol{
-				Symbol: symbol, Market: string(vo.MarketTaiwanStock), IsWatched: true,
+				Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 			}, true, nil
 		}).AnyTimes()
 }

@@ -1,4 +1,4 @@
-package vo
+package market
 
 // MarketDataKindVo is which kind of market a strategy script is fed; see MarketDataKindDomain.
 type MarketDataKindVo string

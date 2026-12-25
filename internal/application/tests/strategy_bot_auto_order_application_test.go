@@ -13,11 +13,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var autoOrderKeyConfiguredAt = time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC)
 
-func storedBotOfKind(runState vo.StrategyBotRunStateVo, marketDataKind vo.MarketDataKindVo) entities.StrategyBot {
+func storedBotOfKind(runState vo.StrategyBotRunStateVo, marketDataKind market.MarketDataKindVo) entities.StrategyBot {
 	bot := storedBot(runState)
 	bot.MarketDataKind = string(marketDataKind)
 
@@ -45,7 +46,7 @@ func TestStrategyBotApplicationEnableAutoOrder(t *testing.T) {
 				underTest := newStrategyBotApplicationUnderTest(t)
 				underTest.theOwnerHasATradingKeyFor(true, false)
 				underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-					Return(storedBotOfKind(runState, vo.MarketDataKindKCandle), nil)
+					Return(storedBotOfKind(runState, market.MarketDataKindKCandle), nil)
 				underTest.strategyBotRepository.EXPECT().
 					EnableAutoOrder(gomock.Any(), strategyBotID, strategyBotOwnerID, autoOrderKeyConfiguredAt).
 					Return(nil)
@@ -64,7 +65,7 @@ func TestStrategyBotApplicationEnableAutoOrder(t *testing.T) {
 		underTest := newStrategyBotApplicationUnderTest(t)
 		underTest.theOwnerHasATradingKeyFor(false, true)
 		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-			Return(storedBotOfKind(vo.StrategyBotStopped, vo.MarketDataKindContractKCandle), nil)
+			Return(storedBotOfKind(vo.StrategyBotStopped, market.MarketDataKindContractKCandle), nil)
 		underTest.strategyBotRepository.EXPECT().
 			EnableAutoOrder(gomock.Any(), strategyBotID, strategyBotOwnerID, autoOrderKeyConfiguredAt).
 			Return(nil)
@@ -94,7 +95,7 @@ func TestStrategyBotApplicationEnableAutoOrder(t *testing.T) {
 		underTest := newStrategyBotApplicationUnderTest(t)
 		underTest.theOwnerHasATradingKeyFor(true, false)
 		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-			Return(storedBotOfKind(vo.StrategyBotStopped, vo.MarketDataKindContractKCandle), nil)
+			Return(storedBotOfKind(vo.StrategyBotStopped, market.MarketDataKindContractKCandle), nil)
 
 		_, err := underTest.strategyBotApplication.EnableAutoOrder(
 			context.Background(), strategyBotOwnerID, strategyBotID)

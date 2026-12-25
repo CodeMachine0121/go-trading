@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type KCandleQueryDomain struct {
@@ -15,7 +16,7 @@ type KCandleQueryDomain struct {
 
 // NewKCandleQueryDomain deliberately does not require start and end to sit on a K candle boundary.
 func NewKCandleQueryDomain(queryDto dto.KCandleQueryDto) (KCandleQueryDomain, error) {
-	tradingSymbol, symbolError := NewTradingSymbolDomain(queryDto.Symbol)
+	tradingSymbol, symbolError := market.NewTradingSymbolDomain(queryDto.Symbol)
 	if symbolError != nil {
 		return KCandleQueryDomain{}, fmt.Errorf("%w: %w", ErrKCandleValidation, symbolError)
 	}
@@ -50,5 +51,5 @@ func (kCandleQueryDomain KCandleQueryDomain) EndTime() time.Time {
 
 // MinuteCapacity bounds a read of the stretch's stored minutes, both ends included.
 func (kCandleQueryDomain KCandleQueryDomain) MinuteCapacity() int {
-	return int(kCandleQueryDomain.endTime.Sub(kCandleQueryDomain.startTime)/KCandleInterval) + 1
+	return int(kCandleQueryDomain.endTime.Sub(kCandleQueryDomain.startTime)/market.KCandleInterval) + 1
 }

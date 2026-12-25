@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // strategyBotContractSymbolSuffix keeps a contract message from being mistaken for the same-named spot market.
@@ -25,7 +26,7 @@ type StrategyBotMarketDomain struct {
 func NewStrategyBotMarketDomain(
 	marketDataKind string, contractTradingMode string,
 ) StrategyBotMarketDomain {
-	if marketDataKind != string(vo.MarketDataKindContractKCandle) {
+	if marketDataKind != string(market.MarketDataKindContractKCandle) {
 		return StrategyBotMarketDomain{}
 	}
 

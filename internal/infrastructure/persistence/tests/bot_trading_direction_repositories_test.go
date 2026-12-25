@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // asTheShapeBeforeBotsChoseTheirDirection gives trading strategies back the mode column they held, holding each mode given.
@@ -27,7 +28,7 @@ func asTheShapeBeforeBotsChoseTheirDirection(t *testing.T, database *gorm.DB, mo
 }
 
 // aBotFollowing stores a stopped bot of this kind following that trading strategy, holding no direction yet; written directly, as the rows were before the upgrade, so nothing reads the old shape first.
-func aBotFollowing(t *testing.T, database *gorm.DB, name string, marketDataKind vo.MarketDataKindVo, tradingStrategyID uint) uint {
+func aBotFollowing(t *testing.T, database *gorm.DB, name string, marketDataKind market.MarketDataKindVo, tradingStrategyID uint) uint {
 	bot := aBotRow(name)
 	bot.MarketDataKind = string(marketDataKind)
 	bot.TradingStrategyID = tradingStrategyID
@@ -47,10 +48,10 @@ func TestSchemaMigratorMovesEachTradingStrategysModeOntoTheBotsFollowingIt(t *te
 		require.NoError(t, database.Create(&tradingStrategy).Error)
 	}
 	asTheShapeBeforeBotsChoseTheirDirection(t, database, map[uint]string{21: "longOnly", 22: "shortOnly", 23: ""})
-	longBotID := aBotFollowing(t, database, "多", vo.MarketDataKindContractKCandle, 21)
-	shortBotID := aBotFollowing(t, database, "空", vo.MarketDataKindContractKCandle, 22)
-	blankBotID := aBotFollowing(t, database, "沒填", vo.MarketDataKindContractKCandle, 23)
-	spotBotID := aBotFollowing(t, database, "現貨", vo.MarketDataKindKCandle, botRowTradingStrategyID)
+	longBotID := aBotFollowing(t, database, "多", market.MarketDataKindContractKCandle, 21)
+	shortBotID := aBotFollowing(t, database, "空", market.MarketDataKindContractKCandle, 22)
+	blankBotID := aBotFollowing(t, database, "沒填", market.MarketDataKindContractKCandle, 23)
+	spotBotID := aBotFollowing(t, database, "現貨", market.MarketDataKindKCandle, botRowTradingStrategyID)
 
 	_, migrateError := persistence.NewSchemaMigrator(database).Migrate()
 	require.NoError(t, migrateError)
@@ -89,7 +90,7 @@ func TestSchemaMigratorLeavesADirectionABotAlreadyHolds(t *testing.T) {
 		ID: 21, OwnerID: botRowOwnerID, Name: "只做多", MarketDataKind: "contractKCandle",
 	}).Error)
 	asTheShapeBeforeBotsChoseTheirDirection(t, database, map[uint]string{21: "longOnly"})
-	botID := aBotFollowing(t, database, "空", vo.MarketDataKindContractKCandle, 21)
+	botID := aBotFollowing(t, database, "空", market.MarketDataKindContractKCandle, 21)
 	require.NoError(t, database.Model(&entities.StrategyBot{}).
 		Where(clause.Eq{Column: "id", Value: botID}).UpdateColumn("contract_trading_mode", "shortOnly").Error)
 
@@ -108,7 +109,7 @@ func TestStrategyBotRepositoryStoresTheDirectionAndNotificationsItIsGiven(t *tes
 	database := newStrategyBotTestDatabase(t)
 	repository := persistence.NewStrategyBotRepository(database)
 	bot := aBotRow("合約")
-	bot.MarketDataKind = string(vo.MarketDataKindContractKCandle)
+	bot.MarketDataKind = string(market.MarketDataKindContractKCandle)
 	bot.ContractTradingMode = string(vo.ContractTradingModeShortOnly)
 	bot.MutesBuyNotification = true
 	bot.SendsHoldNotification = true
@@ -158,7 +159,7 @@ func TestSchemaMigratorReadsAnUnreadableModeAsFacingBoth(t *testing.T) {
 		ID: 21, OwnerID: botRowOwnerID, Name: "壞掉的", MarketDataKind: "contractKCandle",
 	}).Error)
 	asTheShapeBeforeBotsChoseTheirDirection(t, database, map[uint]string{21: "sideways"})
-	botID := aBotFollowing(t, database, "壞", vo.MarketDataKindContractKCandle, 21)
+	botID := aBotFollowing(t, database, "壞", market.MarketDataKindContractKCandle, 21)
 
 	_, migrateError := persistence.NewSchemaMigrator(database).Migrate()
 	require.NoError(t, migrateError)

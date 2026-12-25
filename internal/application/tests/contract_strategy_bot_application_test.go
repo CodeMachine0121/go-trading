@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // aContractBotWrite is a contract bot as it arrives to be saved: it watches BTCUSDT on
@@ -21,7 +22,7 @@ import (
 func aContractBotWrite() dto.StrategyBotWriteDto {
 	writeDto := aBotWrite()
 	writeDto.Name = "合約突破"
-	writeDto.MarketDataKind = string(vo.MarketDataKindContractKCandle)
+	writeDto.MarketDataKind = string(market.MarketDataKindContractKCandle)
 
 	return writeDto
 }
@@ -29,7 +30,7 @@ func aContractBotWrite() dto.StrategyBotWriteDto {
 // expectTheNamedTradingStrategyIsOfKind makes the rules the bot names this person's,
 // written for this kind of market.
 func (underTest strategyBotApplicationUnderTest) expectTheNamedTradingStrategyIsOfKind(
-	marketDataKind vo.MarketDataKindVo,
+	marketDataKind market.MarketDataKindVo,
 ) {
 	underTest.tradingStrategyRepository.EXPECT().
 		FindOne(gomock.Any(), botsTradingStrategyID).
@@ -61,7 +62,7 @@ func aLadderAllowing(maximumLeverage int) []entities.ContractMaintenanceMarginTi
 func storedContractBot(runState vo.StrategyBotRunStateVo) entities.StrategyBot {
 	bot := storedBot(runState)
 	bot.Name = "合約突破"
-	bot.MarketDataKind = string(vo.MarketDataKindContractKCandle)
+	bot.MarketDataKind = string(market.MarketDataKindContractKCandle)
 	bot.PositionPlanLeverage = decimal.NewFromInt(5)
 
 	return bot
@@ -69,11 +70,11 @@ func storedContractBot(runState vo.StrategyBotRunStateVo) entities.StrategyBot {
 
 func TestStrategyBotApplicationCreatesAContractBot(t *testing.T) {
 	underTest := newStrategyBotApplicationUnderTest(t)
-	underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindContractKCandle)
+	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 	underTest.expectTheContract(true, aLadderAllowing(125))
 	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
-			assert.Equal(t, string(vo.MarketDataKindContractKCandle), bot.MarketDataKind)
+			assert.Equal(t, string(market.MarketDataKindContractKCandle), bot.MarketDataKind)
 			assert.Equal(t, "5", bot.PositionPlanLeverage.String())
 
 			return storedContractBot(vo.StrategyBotStopped), nil
@@ -86,7 +87,7 @@ func TestStrategyBotApplicationCreatesAContractBot(t *testing.T) {
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.NoError(t, createError)
-	assert.Equal(t, string(vo.MarketDataKindContractKCandle), botDto.MarketDataKind)
+	assert.Equal(t, string(market.MarketDataKindContractKCandle), botDto.MarketDataKind)
 	assert.Equal(t, "5", botDto.PositionPlan.Leverage.String())
 }
 
@@ -100,14 +101,14 @@ func TestStrategyBotApplicationRefusesAContractBotItCannotSave(t *testing.T) {
 		{
 			name: "one following a K candle trading strategy",
 			arrange: func(underTest strategyBotApplicationUnderTest) {
-				underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindKCandle)
+				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindKCandle)
 			},
 			expectedRefusal: "這台機器人吃的是合約行情，那份交易策略吃的是 K 線",
 		},
 		{
 			name: "one watching a contract nobody follows",
 			arrange: func(underTest strategyBotApplicationUnderTest) {
-				underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindContractKCandle)
+				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 				underTest.expectTheContract(false, nil)
 			},
 			expectedRefusal: "BTCUSDT 不在合約追蹤名單上",
@@ -115,7 +116,7 @@ func TestStrategyBotApplicationRefusesAContractBotItCannotSave(t *testing.T) {
 		{
 			name: "one asking for more leverage than the contract allows",
 			arrange: func(underTest strategyBotApplicationUnderTest) {
-				underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindContractKCandle)
+				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 				underTest.expectTheContract(true, aLadderAllowing(125))
 			},
 			leverage:        150,
@@ -144,7 +145,7 @@ func TestStrategyBotApplicationRefusesAContractBotItCannotSave(t *testing.T) {
 // A contract with no ladder yet names no ceiling, and saving does not invent one.
 func TestStrategyBotApplicationSavesAContractBotWhoseContractHasNoLadderYet(t *testing.T) {
 	underTest := newStrategyBotApplicationUnderTest(t)
-	underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindContractKCandle)
+	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 	underTest.expectTheContract(true, nil)
 	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(storedContractBot(vo.StrategyBotStopped), nil)
@@ -162,10 +163,10 @@ func TestStrategyBotApplicationSavesAContractBotWhoseContractHasNoLadderYet(t *t
 // have no expectations, so reaching either would fail this test.
 func TestStrategyBotApplicationDoesNotAskTheContractSideAboutASpotBot(t *testing.T) {
 	underTest := newStrategyBotApplicationUnderTest(t)
-	underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindKCandle)
+	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindKCandle)
 	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
-			assert.Equal(t, string(vo.MarketDataKindKCandle), bot.MarketDataKind)
+			assert.Equal(t, string(market.MarketDataKindKCandle), bot.MarketDataKind)
 			assert.True(t, bot.PositionPlanLeverage.IsZero())
 
 			return storedBot(vo.StrategyBotStopped), nil
@@ -175,13 +176,13 @@ func TestStrategyBotApplicationDoesNotAskTheContractSideAboutASpotBot(t *testing
 		context.Background(), strategyBotOwnerID, aBotWrite())
 
 	require.NoError(t, createError)
-	assert.Equal(t, string(vo.MarketDataKindKCandle), botDto.MarketDataKind)
+	assert.Equal(t, string(market.MarketDataKindKCandle), botDto.MarketDataKind)
 }
 
 func TestStrategyBotApplicationKeepsABotsKindOnARewrite(t *testing.T) {
 	t.Run("a spot bot cannot become a contract bot", func(t *testing.T) {
 		underTest := newStrategyBotApplicationUnderTest(t)
-		underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindContractKCandle)
+		underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 			Return(storedBot(vo.StrategyBotStopped), nil).AnyTimes()
 		underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
@@ -198,14 +199,14 @@ func TestStrategyBotApplicationKeepsABotsKindOnARewrite(t *testing.T) {
 
 	t.Run("a contract bot renamed without naming its kind stays a contract bot", func(t *testing.T) {
 		underTest := newStrategyBotApplicationUnderTest(t)
-		underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindContractKCandle)
+		underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 		underTest.expectTheContract(true, aLadderAllowing(125))
 		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 			Return(storedContractBot(vo.StrategyBotStopped), nil).AnyTimes()
 		underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
 				assert.Equal(t, "新名字", bot.Name)
-				assert.Equal(t, string(vo.MarketDataKindContractKCandle), bot.MarketDataKind)
+				assert.Equal(t, string(market.MarketDataKindContractKCandle), bot.MarketDataKind)
 
 				return storedContractBot(vo.StrategyBotStopped), nil
 			})
@@ -342,7 +343,7 @@ func TestStrategyBotApplicationReportsAContractSideItCouldNotRead(t *testing.T) 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newStrategyBotApplicationUnderTest(t)
-			underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindContractKCandle)
+			underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 			testCase.arrange(underTest)
 			underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
@@ -357,7 +358,7 @@ func TestStrategyBotApplicationReportsAContractSideItCouldNotRead(t *testing.T) 
 // A stored kind nobody recognises is not quietly rewritten into one.
 func TestStrategyBotApplicationRefusesToRewriteABotOfAnUnreadableKind(t *testing.T) {
 	underTest := newStrategyBotApplicationUnderTest(t)
-	underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindKCandle)
+	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindKCandle)
 	unreadable := storedBot(vo.StrategyBotStopped)
 	unreadable.MarketDataKind = "option"
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(unreadable, nil).AnyTimes()
@@ -383,14 +384,14 @@ func TestStrategyBotApplicationChecksARewrittenContractBotLikeANewOne(t *testing
 		{
 			name: "now following a K candle trading strategy",
 			arrange: func(underTest strategyBotApplicationUnderTest) {
-				underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindKCandle)
+				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindKCandle)
 			},
 			expectedRefusal: "這台機器人吃的是合約行情，那份交易策略吃的是 K 線",
 		},
 		{
 			name: "its contract since taken off the watchlist",
 			arrange: func(underTest strategyBotApplicationUnderTest) {
-				underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindContractKCandle)
+				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 				underTest.expectTheContract(false, aLadderAllowing(125))
 			},
 			leverage:        5,
@@ -399,7 +400,7 @@ func TestStrategyBotApplicationChecksARewrittenContractBotLikeANewOne(t *testing
 		{
 			name: "a ladder that has since tightened below its leverage",
 			arrange: func(underTest strategyBotApplicationUnderTest) {
-				underTest.expectTheNamedTradingStrategyIsOfKind(vo.MarketDataKindContractKCandle)
+				underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 				underTest.expectTheContract(true, aLadderAllowing(20))
 			},
 			leverage:        50,

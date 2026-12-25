@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ErrIndicatorCalculationValidation marks a request the caller got wrong.
@@ -77,12 +77,12 @@ func (tooThin *candleCoverageTooThinError) Unwrap() []error {
 var ErrObservationWindowHoldsNoTrading = errors.New("observation window holds no trading")
 
 // ObservationWindowHoldsNoTrading matches both ErrIndicatorCalculationValidation and ErrObservationWindowHoldsNoTrading.
-func ObservationWindowHoldsNoTrading(market vo.MarketVo) error {
+func ObservationWindowHoldsNoTrading(market market.MarketVo) error {
 	return &observationWindowHoldsNoTradingError{market: market}
 }
 
 type observationWindowHoldsNoTradingError struct {
-	market vo.MarketVo
+	market market.MarketVo
 }
 
 func (holdsNoTrading *observationWindowHoldsNoTradingError) Error() string {

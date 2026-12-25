@@ -23,11 +23,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var followingOpenTime = time.Date(2026, 9, 3, 9, 5, 0, 0, time.UTC)
@@ -116,13 +116,13 @@ func newFollowRouterUnderTest(
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, symbol string) (entities.TradingSymbol, bool, error) {
 			return entities.TradingSymbol{
-				Symbol: symbol, Market: string(vo.MarketCrypto), IsWatched: true,
+				Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 			}, true, nil
 		}).AnyTimes()
 
 	kCandleFollowService := service.NewKCandleFollowService(
 		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, clockProxy,
-		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
+		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second,
 	)
 	t.Cleanup(kCandleFollowService.Stop)
@@ -384,7 +384,7 @@ func TestWatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 		mocks.NewMockILiveMarketDataProxy(mockController),
 		mocks.NewMockIKCandleRepository(mockController),
 		tradingSymbolRepository, clockProxy,
-		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
+		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second,
 	)
 	t.Cleanup(kCandleFollowService.Stop)

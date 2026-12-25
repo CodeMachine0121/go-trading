@@ -7,15 +7,16 @@ import (
 
 	_interface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // MarketRoutedLiveMarketDataProxy routes each live feed to the source serving its market.
 type MarketRoutedLiveMarketDataProxy struct {
-	liveMarketDataProxies map[vo.MarketVo]_interface.ILiveMarketDataProxy
+	liveMarketDataProxies map[market.MarketVo]_interface.ILiveMarketDataProxy
 }
 
 func NewMarketRoutedLiveMarketDataProxy(
-	liveMarketDataProxies map[vo.MarketVo]_interface.ILiveMarketDataProxy,
+	liveMarketDataProxies map[market.MarketVo]_interface.ILiveMarketDataProxy,
 ) *MarketRoutedLiveMarketDataProxy {
 	return &MarketRoutedLiveMarketDataProxy{liveMarketDataProxies: maps.Clone(liveMarketDataProxies)}
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // strategyBotSignalSourceMaxCount bounds round cost, since every source is a full script run
@@ -64,7 +65,7 @@ func NewTradingStrategySignalSourcesDomain(
 				"%w: 信號來源 %q 必須指名一支策略腳本", ErrTradingStrategyValidation, label)
 		}
 
-		aggregationInterval, intervalError := NewAggregationIntervalDomain(source.AggregationInterval)
+		aggregationInterval, intervalError := market.NewAggregationIntervalDomain(source.AggregationInterval)
 		if intervalError != nil {
 			return TradingStrategySignalSourcesDomain{}, fmt.Errorf(
 				"%w: 信號來源 %q 的彙總刻度不對：%w", ErrTradingStrategyValidation, label, intervalError)
@@ -125,10 +126,10 @@ func NewTradingStrategySignalSourcesDomain(
 // RequireMarketDataKind refuses, by name, a source whose script reads a different kind of
 // market than the trading strategy.
 func (tradingStrategySignalSourcesDomain TradingStrategySignalSourcesDomain) RequireMarketDataKind(
-	marketDataKind MarketDataKindDomain,
+	marketDataKind market.MarketDataKindDomain,
 ) error {
 	for _, source := range tradingStrategySignalSourcesDomain.sources {
-		sourceKind, kindError := NewMarketDataKindDomain(source.DeclaredMarketDataKind)
+		sourceKind, kindError := market.NewMarketDataKindDomain(source.DeclaredMarketDataKind)
 		if kindError != nil {
 			return fmt.Errorf("%w: %w", ErrTradingStrategyValidation, kindError)
 		}

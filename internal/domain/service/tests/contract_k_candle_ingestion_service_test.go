@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const contractHistoryCeilingDays = 3650
@@ -142,7 +143,7 @@ func newContractHistorySyncUnderTestCounting(
 		service: service.NewContractKCandleIngestionService(
 			kCandleContractRepository, syncRunRepository, symbolRepository,
 			marketDataProxy, clockProxy,
-			domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			roundCandleCount, lookback,
 			service.NewContractPositionStatisticService(
 				statisticRepository, symbolRepository,
@@ -308,7 +309,7 @@ func TestContractRoundLeavesOneContractsFailureToItself(t *testing.T) {
 	underTest.watching("BTCUSDT", "ETHUSDT")
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, window vo.KCandleFetchWindowVo,
+			_ context.Context, window market.KCandleFetchWindowVo,
 		) ([]vo.ContractMarketKCandleVo, error) {
 			if window.Symbol == "BTCUSDT" {
 				return nil, errSourceUnreachable
@@ -338,10 +339,10 @@ func TestContractBackfillResumesAfterTheNewestStoredCandle(t *testing.T) {
 	underTest.kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).Return(
 		[]entities.KCandleContract{{Symbol: "BTCUSDT", OpenTime: ingestionAt(9, 0, 0)}}, nil)
 
-	askedWindow := vo.KCandleFetchWindowVo{}
+	askedWindow := market.KCandleFetchWindowVo{}
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, window vo.KCandleFetchWindowVo,
+			_ context.Context, window market.KCandleFetchWindowVo,
 		) ([]vo.ContractMarketKCandleVo, error) {
 			askedWindow = window
 
@@ -438,7 +439,7 @@ func TestContractHistorySyncAnswersBeforeItHasFetchedAnything(t *testing.T) {
 	letGo := make(chan struct{})
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ vo.KCandleFetchWindowVo,
+			_ context.Context, _ market.KCandleFetchWindowVo,
 		) ([]vo.ContractMarketKCandleVo, error) {
 			<-letGo
 
@@ -635,7 +636,7 @@ func TestContractRoundRefusesRulesItCannotSettle(t *testing.T) {
 		symbolRepository,
 		mocks.NewMockIContractMarketDataProxy(mockController),
 		clockProxy,
-		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
+		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		0, lookback, nil, 2, "replica-under-test")
 
 	_, roundError := brokenService.RunScheduledRound(t.Context())
@@ -828,10 +829,10 @@ func TestContractHistorySyncAsksForTheWholeStretchTheCallerNamedOneDayAtATime(t 
 	underTest.kCandleContractRepository.EXPECT().
 		SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(1, nil).AnyTimes()
 
-	askedWindows := make([]vo.KCandleFetchWindowVo, 0)
+	askedWindows := make([]market.KCandleFetchWindowVo, 0)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, window vo.KCandleFetchWindowVo,
+			_ context.Context, window market.KCandleFetchWindowVo,
 		) ([]vo.ContractMarketKCandleVo, error) {
 			askedWindows = append(askedWindows, window)
 
@@ -919,7 +920,7 @@ func TestContractRoundDoesNotReachBackToAnOldCandleBeforeItsRecentMinutes(t *tes
 	underTest.watching("BTCUSDT")
 	oldCandleOpenTime := ingestionAt(8, 0, 0)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, window vo.KCandleFetchWindowVo) ([]vo.ContractMarketKCandleVo, error) {
+		func(_ context.Context, window market.KCandleFetchWindowVo) ([]vo.ContractMarketKCandleVo, error) {
 			assert.True(t, window.StartTime.After(oldCandleOpenTime),
 				"每分鐘那一輪只重抓最近幾分鐘，不該問到更早的舊 K 線")
 
@@ -999,7 +1000,7 @@ func TestContractHistorySyncStartsNothingWhenTheRunningSyncsCannotBeCounted(t *t
 	ingestionService := service.NewContractKCandleIngestionService(
 		mocks.NewMockIKCandleContractRepository(mockController), syncRunRepository, symbolRepository,
 		mocks.NewMockIContractMarketDataProxy(mockController), clockProxy,
-		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
+		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		roundCandleCount, lookback, nil, 2, "replica-under-test")
 
 	_, startError := ingestionService.StartHistorySyncFor(

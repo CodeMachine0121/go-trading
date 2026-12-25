@@ -7,6 +7,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // StrategyBotWatchedSymbol is one symbol a bot applies its trading strategy to, with everything the bot remembers about that symbol alone.
@@ -57,7 +58,7 @@ func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) ToDto(marketDataKind st
 		Conflicting:          strategyBotWatchedSymbol.Conflicting,
 		HaltReason:           strategyBotWatchedSymbol.HaltReason,
 	}
-	if marketDataKind == string(vo.MarketDataKindContractKCandle) {
+	if marketDataKind == string(market.MarketDataKindContractKCandle) {
 		watchedSymbolDto.AutoOrderPosition = &dto.AutoOrderPositionDto{
 			Direction: strategyBotWatchedSymbol.AutoOrderPositionDirection,
 			Quantity:  strategyBotWatchedSymbol.AutoOrderPositionQuantity,

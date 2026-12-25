@@ -14,17 +14,17 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // taipei is a fixed zone so tests do not depend on the machine's time zone database.
 var taipei = time.FixedZone("Asia/Taipei", 8*60*60)
 
-func taipeiMarket() domains.MarketDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketTaiwanStock: {
-			TradingSession: vo.TradingSessionVo{
+func taipeiMarket() market.MarketDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketTaiwanStock: {
+			TradingSession: market.TradingSessionVo{
 				Location:   taipei,
 				DailyStart: 9 * time.Hour,
 				DailyEnd:   13*time.Hour + 30*time.Minute,
@@ -33,7 +33,7 @@ func taipeiMarket() domains.MarketDomain {
 				},
 			},
 		},
-	}).MarketOf(string(vo.MarketTaiwanStock))
+	}).MarketOf(string(market.MarketTaiwanStock))
 }
 
 func taipeiAt(t *testing.T, moment string) time.Time {
@@ -132,11 +132,11 @@ func (source *fugleSourceUnderTest) proxyAt(
 		"a-key", taipeiMarket(), clockProxy, requestTimeout, unpaced())
 }
 
-func fugleWindow(t *testing.T, startTime string, endTime string) vo.KCandleFetchWindowVo {
+func fugleWindow(t *testing.T, startTime string, endTime string) market.KCandleFetchWindowVo {
 	t.Helper()
 
-	return vo.NewKCandleFetchWindowVo(
-		"2330", vo.MarketTaiwanStock, taipeiAt(t, startTime), taipeiAt(t, endTime))
+	return market.NewKCandleFetchWindowVo(
+		"2330", market.MarketTaiwanStock, taipeiAt(t, startTime), taipeiAt(t, endTime))
 }
 
 func TestFugleReadsAPushedCandleIntoTheShapeTheDomainKnows(t *testing.T) {
@@ -402,7 +402,7 @@ func TestFugleAnswersWhetherASymbolExists(t *testing.T) {
 
 			listing, lookupError := marketdata.NewFugleSymbolLookupProxy(
 				server.URL+"/ticker", "a-key", requestTimeout, unpaced()).
-				LookUpSymbol(t.Context(), vo.MarketTaiwanStock, "2330")
+				LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
 			if testCase.expectedError {
 				require.Error(t, lookupError)
@@ -427,7 +427,7 @@ func TestFugleCarriesTheCompanyNameOutOfTheSameAnswer(t *testing.T) {
 
 	listing, lookupError := marketdata.NewFugleSymbolLookupProxy(
 		server.URL+"/ticker", "a-key", requestTimeout, unpaced()).
-		LookUpSymbol(t.Context(), vo.MarketTaiwanStock, "2330")
+		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
 	require.NoError(t, lookupError)
 	assert.True(t, listing.IsListed)
@@ -444,7 +444,7 @@ func TestFugleStillWatchesASymbolWhoseNameItCouldNotRead(t *testing.T) {
 
 	listing, lookupError := marketdata.NewFugleSymbolLookupProxy(
 		server.URL+"/ticker", "a-key", requestTimeout, unpaced()).
-		LookUpSymbol(t.Context(), vo.MarketTaiwanStock, "2330")
+		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
 	require.NoError(t, lookupError)
 	assert.True(t, listing.IsListed)
@@ -454,7 +454,7 @@ func TestFugleStillWatchesASymbolWhoseNameItCouldNotRead(t *testing.T) {
 func TestFugleReportsALookupItCannotReach(t *testing.T) {
 	_, lookupError := marketdata.NewFugleSymbolLookupProxy(
 		"http://127.0.0.1:1/ticker", "a-key", 50*time.Millisecond, unpaced()).
-		LookUpSymbol(t.Context(), vo.MarketTaiwanStock, "2330")
+		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
 	require.Error(t, lookupError)
 }
@@ -491,7 +491,7 @@ func TestFugleReportsASourceItCannotReach(t *testing.T) {
 
 func TestFugleReportsALookupAddressItCannotEvenAskAt(t *testing.T) {
 	_, lookupError := marketdata.NewFugleSymbolLookupProxy("http://\x7f/ticker", "a-key", requestTimeout, unpaced()).
-		LookUpSymbol(t.Context(), vo.MarketTaiwanStock, "2330")
+		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
 	require.Error(t, lookupError)
 }

@@ -1,4 +1,4 @@
-package vo
+package market
 
 // MarketVo is which market a symbol belongs to, decided explicitly rather than guessed from the symbol's spelling; see MarketDomain.
 type MarketVo string

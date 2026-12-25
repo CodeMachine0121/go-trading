@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var (
@@ -113,7 +114,7 @@ func TestBacktestTradesFromTheStretchStartOnceWarmedUp(t *testing.T) {
 	require.Len(t, inputKCandles, 1500+warmupStretchBarCount)
 
 	result := backtestDomain.ReplayOver(inputKCandles,
-		signalsAt(len(inputKCandles), map[int]vo.SignalVo{1500: vo.SignalBuy, 1501: vo.SignalSell}), nil, domains.MarketDomain{})
+		signalsAt(len(inputKCandles), map[int]vo.SignalVo{1500: vo.SignalBuy, 1501: vo.SignalSell}), nil, market.MarketDomain{})
 
 	require.Len(t, result.ClosedTrades, 1)
 	assert.Equal(t, warmupStretchStart, result.ClosedTrades[0].EntryTime.Truncate(24*time.Hour))
@@ -130,7 +131,7 @@ func TestBacktestRunsWithWhateverHistoryThereIsBeforeTheStretch(t *testing.T) {
 
 	require.NoError(t, selectionError)
 	require.Len(t, inputKCandles, 300+warmupStretchBarCount)
-	result := backtestDomain.ReplayOver(inputKCandles, signalsAt(len(inputKCandles), nil), nil, domains.MarketDomain{})
+	result := backtestDomain.ReplayOver(inputKCandles, signalsAt(len(inputKCandles), nil), nil, market.MarketDomain{})
 	assert.Equal(t, warmupStretchStart, result.StartTime)
 	assert.Len(t, result.EquityCurve, warmupStretchBarCount)
 }
@@ -143,7 +144,7 @@ func TestBacktestNeverTradesTheWarmUp(t *testing.T) {
 	require.NoError(t, selectionError)
 
 	result := backtestDomain.ReplayOver(inputKCandles,
-		signalsAt(len(inputKCandles), map[int]vo.SignalVo{100: vo.SignalBuy, 200: vo.SignalSell, 250: vo.SignalBuy}), nil, domains.MarketDomain{})
+		signalsAt(len(inputKCandles), map[int]vo.SignalVo{100: vo.SignalBuy, 200: vo.SignalSell, 250: vo.SignalBuy}), nil, market.MarketDomain{})
 
 	assert.Empty(t, result.ClosedTrades)
 	assert.Equal(t, 0, result.Summary.PositionOpenCount)
@@ -222,7 +223,7 @@ func TestBacktestSplitForValidationStartsEachPartAfterTheWarmUp(t *testing.T) {
 			require.NoError(t, selectionError)
 
 			result := backtestDomain.ReplayOver(inputKCandles,
-				signalsAt(len(inputKCandles), map[int]vo.SignalVo{100: vo.SignalBuy, 200: vo.SignalSell}), nil, domains.MarketDomain{})
+				signalsAt(len(inputKCandles), map[int]vo.SignalVo{100: vo.SignalBuy, 200: vo.SignalSell}), nil, market.MarketDomain{})
 
 			require.NotNil(t, result.InSample)
 			require.NotNil(t, result.Validation)

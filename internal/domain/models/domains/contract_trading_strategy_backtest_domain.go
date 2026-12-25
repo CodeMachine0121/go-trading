@@ -6,7 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ContractTradingStrategyBacktestDomain combines TradingStrategyReplaySourcesDomain for signals with ContractBacktestDomain for the account, requiring contract-bar sources and the strategy's own trading mode.
@@ -21,11 +21,11 @@ func NewContractTradingStrategyBacktestDomain(
 	maxCandleCount int,
 	now time.Time,
 ) (ContractTradingStrategyBacktestDomain, error) {
-	tradingStrategyKind, kindError := NewMarketDataKindDomain(requestDto.TradingStrategyMarketDataKind)
+	tradingStrategyKind, kindError := market.NewMarketDataKindDomain(requestDto.TradingStrategyMarketDataKind)
 	if kindError != nil {
 		return ContractTradingStrategyBacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
 	}
-	if tradingStrategyKind.Value() != vo.MarketDataKindContractKCandle {
+	if tradingStrategyKind.Value() != market.MarketDataKindContractKCandle {
 		return ContractTradingStrategyBacktestDomain{}, fmt.Errorf(
 			"%w: 這份交易策略吃的是%s，不能拿來做合約重演——請改用現貨重演",
 			ErrBacktestValidation, tradingStrategyKind.Label())

@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // indicatorBody covers the two minutes ending at indicatorRouterNow, i.e. two one-minute slots.
@@ -70,7 +71,7 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
 	// Every symbol here trades around the clock unless a case says otherwise.
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+		Return(entities.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(mockController)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(indicatorRouterNow).AnyTimes()
@@ -80,8 +81,8 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 			indicatorRouterStrategyScriptStore(mockController, declaredResultType),
 			service.NewIndicatorCalculationService(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy,
-				domains.NewMarketCatalogDomain(
-					map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}}),
+				market.NewMarketCatalogDomain(
+					map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				queryMaxResults, nil),
 			// Nothing here calculates over contract bars; that route has its own tests.
 			nil))
@@ -141,7 +142,7 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 			kCandleAt(time.Date(2025, 3, 1, 14, 0, 0, 0, time.UTC), "100"),
 		}
 		fixture.kCandleSummaryDayRepository.EXPECT().
-			FindDaysInRange(gomock.Any(), "BTCUSDT", vo.AggregationIntervalOneHour,
+			FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneHour,
 				time.Date(2025, 3, 1, 12, 0, 0, 0, time.UTC), time.Date(2025, 3, 1, 14, 0, 0, 0, time.UTC)).
 			Return(nil, nil)
 		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -415,7 +416,7 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 	mockController := gomock.NewController(t)
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
-		Return(entities.TradingSymbol{Symbol: "2330", Market: string(vo.MarketTaiwanStock)}, true, nil)
+		Return(entities.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 14, 0, 0, 0, 0, time.UTC)).AnyTimes()
 
@@ -425,9 +426,9 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 			service.NewIndicatorCalculationService(
 				mocks.NewMockIKCandleRepository(mockController), mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
 				mocks.NewMockIIndicatorScriptProxy(mockController), clockProxy,
-				domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-					vo.MarketTaiwanStock: {
-						TradingSession: vo.TradingSessionVo{
+				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+					market.MarketTaiwanStock: {
+						TradingSession: market.TradingSessionVo{
 							Location:   time.FixedZone("Asia/Taipei", 8*60*60),
 							DailyStart: 9 * time.Hour,
 							DailyEnd:   13*time.Hour + 30*time.Minute,

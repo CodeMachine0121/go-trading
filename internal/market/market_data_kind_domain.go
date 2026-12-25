@@ -1,28 +1,26 @@
-package domains
+package market
 
 import (
 	"fmt"
 	"strings"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // declarableMarketDataKinds is in the order offered back when a declaration is not recognised.
-var declarableMarketDataKinds = []vo.MarketDataKindVo{
-	vo.MarketDataKindKCandle,
-	vo.MarketDataKindContractKCandle,
+var declarableMarketDataKinds = []MarketDataKindVo{
+	MarketDataKindKCandle,
+	MarketDataKindContractKCandle,
 }
 
 // MarketDataKindDomain is the market shape a strategy script's entry point takes, fixed at creation because a script switched to the other kind no longer fits its own entry point; its zero value is unusable.
 type MarketDataKindDomain struct {
-	value vo.MarketDataKindVo
+	value MarketDataKindVo
 }
 
 // NewMarketDataKindDomain defaults a blank declaration to spot K candles for backward compatibility and matches case-insensitively; the refusal carries no sentinel because the caller decides its category.
 func NewMarketDataKindDomain(declared string) (MarketDataKindDomain, error) {
 	normalizedDeclaration := strings.TrimSpace(declared)
 	if normalizedDeclaration == "" {
-		return MarketDataKindDomain{value: vo.MarketDataKindKCandle}, nil
+		return MarketDataKindDomain{value: MarketDataKindKCandle}, nil
 	}
 
 	for _, declarableMarketDataKind := range declarableMarketDataKinds {
@@ -42,10 +40,10 @@ func NewMarketDataKindDomain(declared string) (MarketDataKindDomain, error) {
 
 // NewSpotMarketDataKindDomain is the spot K candle, for callers that read nothing else.
 func NewSpotMarketDataKindDomain() MarketDataKindDomain {
-	return MarketDataKindDomain{value: vo.MarketDataKindKCandle}
+	return MarketDataKindDomain{value: MarketDataKindKCandle}
 }
 
-func (marketDataKindDomain MarketDataKindDomain) Value() vo.MarketDataKindVo {
+func (marketDataKindDomain MarketDataKindDomain) Value() MarketDataKindVo {
 	return marketDataKindDomain.value
 }
 
@@ -73,12 +71,12 @@ func (marketDataKindDomain MarketDataKindDomain) Retaining(
 
 // IsContract reports whether this is the perpetual contract bar rather than the spot K candle.
 func (marketDataKindDomain MarketDataKindDomain) IsContract() bool {
-	return marketDataKindDomain.value == vo.MarketDataKindContractKCandle
+	return marketDataKindDomain.value == MarketDataKindContractKCandle
 }
 
 // Label is the kind's user-facing wording, shared by every refusal.
 func (marketDataKindDomain MarketDataKindDomain) Label() string {
-	if marketDataKindDomain.value == vo.MarketDataKindContractKCandle {
+	if marketDataKindDomain.value == MarketDataKindContractKCandle {
 		return "合約行情"
 	}
 

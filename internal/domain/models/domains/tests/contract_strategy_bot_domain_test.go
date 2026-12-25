@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func aContractBotWrite() dto.StrategyBotWriteDto {
@@ -20,7 +21,7 @@ func aContractBotWrite() dto.StrategyBotWriteDto {
 		OwnerID:                1,
 		Name:                   "合約突破",
 		Symbols:                []string{"BTCUSDT"},
-		MarketDataKind:         string(vo.MarketDataKindContractKCandle),
+		MarketDataKind:         string(market.MarketDataKindContractKCandle),
 		TradingStrategyID:      9,
 		TriggerIntervalMinutes: 5,
 	}
@@ -35,7 +36,7 @@ func TestStrategyBotDomainReadsWhichKindOfMarketABotEats(t *testing.T) {
 
 		require.NoError(t, buildError)
 		assert.False(t, bot.WatchesContracts())
-		assert.Equal(t, string(vo.MarketDataKindKCandle), bot.ToEntity().MarketDataKind)
+		assert.Equal(t, string(market.MarketDataKindKCandle), bot.ToEntity().MarketDataKind)
 	})
 
 	t.Run("a contract bot is stored as one", func(t *testing.T) {
@@ -43,7 +44,7 @@ func TestStrategyBotDomainReadsWhichKindOfMarketABotEats(t *testing.T) {
 
 		require.NoError(t, buildError)
 		assert.True(t, bot.WatchesContracts())
-		assert.Equal(t, string(vo.MarketDataKindContractKCandle), bot.ToEntity().MarketDataKind)
+		assert.Equal(t, string(market.MarketDataKindContractKCandle), bot.ToEntity().MarketDataKind)
 	})
 
 	t.Run("a kind nobody recognises is refused, naming the two there are", func(t *testing.T) {
@@ -111,34 +112,34 @@ func TestStrategyBotDomainFollowsOnlyRulesOfItsOwnKind(t *testing.T) {
 	spotBot, spotBuildError := domains.NewStrategyBotDomain(spotWrite)
 	require.NoError(t, spotBuildError)
 
-	assert.NoError(t, contractBot.RequireFollowing(string(vo.MarketDataKindContractKCandle)))
-	assert.NoError(t, spotBot.RequireFollowing(string(vo.MarketDataKindKCandle)))
+	assert.NoError(t, contractBot.RequireFollowing(string(market.MarketDataKindContractKCandle)))
+	assert.NoError(t, spotBot.RequireFollowing(string(market.MarketDataKindKCandle)))
 
-	spotFollowingContract := spotBot.RequireFollowing(string(vo.MarketDataKindContractKCandle))
+	spotFollowingContract := spotBot.RequireFollowing(string(market.MarketDataKindContractKCandle))
 	require.ErrorIs(t, spotFollowingContract, domains.ErrStrategyBotValidation)
 	assert.ErrorContains(t, spotFollowingContract, "這台機器人吃的是 K 線，那份交易策略吃的是合約行情")
 
-	contractFollowingSpot := contractBot.RequireFollowing(string(vo.MarketDataKindKCandle))
+	contractFollowingSpot := contractBot.RequireFollowing(string(market.MarketDataKindKCandle))
 	require.ErrorIs(t, contractFollowingSpot, domains.ErrStrategyBotValidation)
 	assert.ErrorContains(t, contractFollowingSpot, "這台機器人吃的是合約行情，那份交易策略吃的是 K 線")
 }
 
 func TestMarketDataKindDomainKeepsABotsKindOnARewrite(t *testing.T) {
-	spotKind, _ := domains.NewMarketDataKindDomain("kCandle")
-	contractKind, _ := domains.NewMarketDataKindDomain("contractKCandle")
+	spotKind, _ := market.NewMarketDataKindDomain("kCandle")
+	contractKind, _ := market.NewMarketDataKindDomain("contractKCandle")
 
 	t.Run("saying nothing keeps it", func(t *testing.T) {
 		retained, retainError := domains.NewStrategyBotMarketDataKindDomain(contractKind).Retaining("")
 
 		require.NoError(t, retainError)
-		assert.Equal(t, vo.MarketDataKindContractKCandle, retained.Value())
+		assert.Equal(t, market.MarketDataKindContractKCandle, retained.Value())
 	})
 
 	t.Run("restating it changes nothing", func(t *testing.T) {
 		retained, retainError := domains.NewStrategyBotMarketDataKindDomain(spotKind).Retaining("kCandle")
 
 		require.NoError(t, retainError)
-		assert.Equal(t, vo.MarketDataKindKCandle, retained.Value())
+		assert.Equal(t, market.MarketDataKindKCandle, retained.Value())
 	})
 
 	t.Run("naming the other kind is refused", func(t *testing.T) {

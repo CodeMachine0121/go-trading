@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ContractFundingRateSettlementDomain is a validated settlement; any funding rate sign is accepted (positive means longs pay shorts).
@@ -22,7 +23,7 @@ type ContractFundingRateSettlementDomain struct {
 func NewContractFundingRateSettlementDomain(
 	settlementVo vo.ContractFundingRateSettlementVo, currentTime time.Time,
 ) (ContractFundingRateSettlementDomain, error) {
-	contractSymbol, symbolError := NewTradingSymbolDomain(settlementVo.Symbol)
+	contractSymbol, symbolError := market.NewTradingSymbolDomain(settlementVo.Symbol)
 	if symbolError != nil {
 		return ContractFundingRateSettlementDomain{}, fmt.Errorf(
 			"%w: %w", ErrContractFundingRateSettlementValidation, symbolError)

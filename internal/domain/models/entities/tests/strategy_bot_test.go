@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	. "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func TestStrategyBotToDtoCarriesWhatTheListIsReadFor(t *testing.T) {
@@ -81,12 +82,12 @@ func TestStrategyBotToDtoShowsEachWatchedSymbolInTheBotsOrder(t *testing.T) {
 	}{
 		{
 			name:                      "a contract bot shows what auto orders opened on the symbol",
-			marketDataKind:            string(vo.MarketDataKindContractKCandle),
+			marketDataKind:            string(market.MarketDataKindContractKCandle),
 			expectedAutoOrderPosition: &dto.AutoOrderPositionDto{Direction: "long", Quantity: decimal.RequireFromString("0.01")},
 		},
 		{
 			name:                      "a spot bot opens nothing, so shows no position",
-			marketDataKind:            string(vo.MarketDataKindKCandle),
+			marketDataKind:            string(market.MarketDataKindKCandle),
 			expectedAutoOrderPosition: nil,
 		},
 	}

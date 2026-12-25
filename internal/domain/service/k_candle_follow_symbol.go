@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // viewerBufferSize is how far a viewer may fall behind before updates are dropped, so a slow viewer cannot stall the others; only forming candles are lost, as closed ones are already stored.
@@ -16,7 +17,7 @@ const viewerBufferSize = 8
 // kCandleFollowSymbol is one followed market and its viewers, with its own lock so publishing to one market never blocks opening another; latestUpdate lets late arrivals see the current candle at once.
 type kCandleFollowSymbol struct {
 	symbol string
-	market vo.MarketVo
+	market market.MarketVo
 	// isOnARoster marks a follow kept for a roster place rather than a viewer, so it outlives its last viewer.
 	isOnARoster bool
 	// throttle is per symbol, not per channel, so a busy neighbour on the same line cannot slow this chart.
@@ -32,7 +33,7 @@ type kCandleFollowSymbol struct {
 
 func newKCandleFollowSymbol(
 	symbol string,
-	market vo.MarketVo,
+	market market.MarketVo,
 	isOnARoster bool,
 	throttle *domains.ViewerUpdateThrottleDomain,
 ) *kCandleFollowSymbol {

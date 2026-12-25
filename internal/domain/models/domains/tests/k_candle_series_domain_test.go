@@ -9,6 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func buildSeriesKCandle(t *testing.T, openTime string, closePrice string) entities.KCandle {
@@ -31,7 +32,7 @@ func buildSeriesKCandle(t *testing.T, openTime string, closePrice string) entiti
 func buildSeriesDomain(t *testing.T, declaredInterval string, kCandles []entities.KCandle) domains.KCandleSeriesDomain {
 	t.Helper()
 
-	intervalDomain, validationError := domains.NewAggregationIntervalDomain(declaredInterval)
+	intervalDomain, validationError := market.NewAggregationIntervalDomain(declaredInterval)
 	require.NoError(t, validationError)
 
 	return domains.NewKCandleSeriesDomain("BTCUSDT", intervalDomain, kCandles)

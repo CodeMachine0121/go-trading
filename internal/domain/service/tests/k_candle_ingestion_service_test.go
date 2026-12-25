@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const (
@@ -113,11 +114,11 @@ func newIngestionUnderTest(t *testing.T, currentTime time.Time) ingestionUnderTe
 }
 
 // ingestionMarketCatalog holds the round-the-clock market and a Taiwan session closing at 13:30.
-func ingestionMarketCatalog() domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-		vo.MarketCrypto: {},
-		vo.MarketTaiwanStock: {
-			TradingSession: vo.TradingSessionVo{
+func ingestionMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {},
+		market.MarketTaiwanStock: {
+			TradingSession: market.TradingSessionVo{
 				Location:   time.FixedZone("Asia/Taipei", 8*60*60),
 				DailyStart: 9 * time.Hour,
 				DailyEnd:   13*time.Hour + 30*time.Minute,
@@ -134,10 +135,10 @@ func ingestionMarketCatalog() domains.MarketCatalogDomain {
 
 // watching sets the watchlist the run reads; symbols default to the round-the-clock market.
 func (underTest ingestionUnderTest) watching(symbols ...string) {
-	underTest.watchingInMarket(vo.MarketCrypto, symbols...)
+	underTest.watchingInMarket(market.MarketCrypto, symbols...)
 }
 
-func (underTest ingestionUnderTest) watchingInMarket(market vo.MarketVo, symbols ...string) {
+func (underTest ingestionUnderTest) watchingInMarket(market market.MarketVo, symbols ...string) {
 	watchedSymbols := make([]entities.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols, entities.TradingSymbol{
@@ -274,7 +275,7 @@ func TestScheduledRoundStoresTheNewestClosedCandles(t *testing.T) {
 
 func TestScheduledRoundAsksForTheNewestClosedCandlesBackwards(t *testing.T) {
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 20))
-	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), vo.NewKCandleFetchWindowVo("BTCUSDT", vo.MarketCrypto, ingestionAt(9, 2, 0), ingestionAt(9, 6, 0))).
+	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, ingestionAt(9, 2, 0), ingestionAt(9, 6, 0))).
 		Return([]vo.MarketKCandleVo{}, nil)
 
 	underTest.watching("BTCUSDT")
@@ -286,7 +287,7 @@ func TestScheduledRoundAsksForTheNewestClosedCandlesBackwards(t *testing.T) {
 func TestScheduledRoundCoversEveryWatchedSymbol(t *testing.T) {
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 0))
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, window vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		DoAndReturn(func(_ context.Context, window market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			return []vo.MarketKCandleVo{reportedFor(window.Symbol, ingestionAt(9, 0, 0))}, nil
 		}).Times(2)
 	saved := underTest.acceptEverySave()
@@ -313,10 +314,10 @@ func TestScheduledRoundOnAnEmptyWatchlistDoesNothing(t *testing.T) {
 func TestOneSymbolFailingLeavesTheOthersAlone(t *testing.T) {
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 0))
 	underTest.marketDataProxy.EXPECT().
-		FetchKCandles(gomock.Any(), gomock.Cond(func(window vo.KCandleFetchWindowVo) bool { return window.Symbol == "BTCUSDT" })).
+		FetchKCandles(gomock.Any(), gomock.Cond(func(window market.KCandleFetchWindowVo) bool { return window.Symbol == "BTCUSDT" })).
 		Return(nil, errSourceUnreachable)
 	underTest.marketDataProxy.EXPECT().
-		FetchKCandles(gomock.Any(), gomock.Cond(func(window vo.KCandleFetchWindowVo) bool { return window.Symbol == "ETHUSDT" })).
+		FetchKCandles(gomock.Any(), gomock.Cond(func(window market.KCandleFetchWindowVo) bool { return window.Symbol == "ETHUSDT" })).
 		Return([]vo.MarketKCandleVo{reportedFor("ETHUSDT", ingestionAt(9, 0, 0))}, nil)
 	saved := underTest.acceptEverySave()
 
@@ -473,7 +474,7 @@ func TestBackfillAsksOnlyForTheGap(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 0))
 			underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).Return(testCase.stored, nil)
-			underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), vo.NewKCandleFetchWindowVo("BTCUSDT", vo.MarketCrypto, testCase.expectedStartTime, ingestionAt(9, 6, 0))).
+			underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, testCase.expectedStartTime, ingestionAt(9, 6, 0))).
 				Return([]vo.MarketKCandleVo{}, nil)
 
 			underTest.watching("BTCUSDT")
@@ -515,7 +516,7 @@ func TestBackfillKeepsSymbolsIndependent(t *testing.T) {
 			arrangeFirst: func(underTest ingestionUnderTest) {
 				underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).Return([]entities.KCandle{}, nil)
 				underTest.marketDataProxy.EXPECT().
-					FetchKCandles(gomock.Any(), gomock.Cond(func(window vo.KCandleFetchWindowVo) bool { return window.Symbol == "BTCUSDT" })).
+					FetchKCandles(gomock.Any(), gomock.Cond(func(window market.KCandleFetchWindowVo) bool { return window.Symbol == "BTCUSDT" })).
 					Return(nil, errSourceUnreachable)
 			},
 		},
@@ -527,7 +528,7 @@ func TestBackfillKeepsSymbolsIndependent(t *testing.T) {
 			testCase.arrangeFirst(underTest)
 			underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "ETHUSDT", 1).Return([]entities.KCandle{}, nil)
 			underTest.marketDataProxy.EXPECT().
-				FetchKCandles(gomock.Any(), gomock.Cond(func(window vo.KCandleFetchWindowVo) bool { return window.Symbol == "ETHUSDT" })).
+				FetchKCandles(gomock.Any(), gomock.Cond(func(window market.KCandleFetchWindowVo) bool { return window.Symbol == "ETHUSDT" })).
 				Return([]vo.MarketKCandleVo{reportedFor("ETHUSDT", ingestionAt(9, 0, 0))}, nil)
 			saved := underTest.acceptEverySave()
 
@@ -594,10 +595,10 @@ func TestTheNextRoundRefillsWhatAFailedRoundMissed(t *testing.T) {
 		clockProxy.EXPECT().Now().Return(ingestionAt(9, 8, 20)),
 	)
 	marketDataProxy.EXPECT().
-		FetchKCandles(gomock.Any(), vo.NewKCandleFetchWindowVo("BTCUSDT", vo.MarketCrypto, ingestionAt(9, 2, 0), ingestionAt(9, 6, 0))).
+		FetchKCandles(gomock.Any(), market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, ingestionAt(9, 2, 0), ingestionAt(9, 6, 0))).
 		Return(nil, errSourceUnreachable)
 	marketDataProxy.EXPECT().
-		FetchKCandles(gomock.Any(), vo.NewKCandleFetchWindowVo("BTCUSDT", vo.MarketCrypto, ingestionAt(9, 3, 0), ingestionAt(9, 7, 0))).
+		FetchKCandles(gomock.Any(), market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, ingestionAt(9, 3, 0), ingestionAt(9, 7, 0))).
 		Return([]vo.MarketKCandleVo{
 			validReportedKCandle(ingestionAt(9, 3, 0)),
 			validReportedKCandle(ingestionAt(9, 4, 0)),
@@ -635,7 +636,7 @@ func TestEveryWatchedSymbolIsUnderwayAtOnce(t *testing.T) {
 
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 0))
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, window vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		DoAndReturn(func(_ context.Context, window market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			arrived <- window.Symbol
 			select {
 			case <-release:
@@ -694,7 +695,7 @@ func TestTheContextARoundIsGivenIsTheOneItsSourceIsCalledUnder(t *testing.T) {
 
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			executionContext context.Context, _ vo.KCandleFetchWindowVo,
+			executionContext context.Context, _ market.KCandleFetchWindowVo,
 		) ([]vo.MarketKCandleVo, error) {
 			assert.ErrorIs(t, executionContext.Err(), context.Canceled)
 			return []vo.MarketKCandleVo{}, nil
@@ -744,7 +745,7 @@ func TestARoundSkipsAMarketThatCouldHoldNothing(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, testCase.currentTime))
-			underTest.watchingInMarket(vo.MarketTaiwanStock, "2330")
+			underTest.watchingInMarket(market.MarketTaiwanStock, "2330")
 			if testCase.expectedAsking {
 				underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 					Return([]vo.MarketKCandleVo{}, nil)
@@ -764,11 +765,11 @@ func TestAClosedMarketDoesNotStopAnotherOneBeingFetched(t *testing.T) {
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-08T21:00:00+08:00"))
 	underTest.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
 		[]entities.TradingSymbol{
-			{Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true},
-			{Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true},
+			{Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true},
+			{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 		}, nil).AnyTimes()
 	underTest.marketDataProxy.EXPECT().
-		FetchKCandles(gomock.Any(), gomock.Cond(func(window vo.KCandleFetchWindowVo) bool {
+		FetchKCandles(gomock.Any(), gomock.Cond(func(window market.KCandleFetchWindowVo) bool {
 			return window.Symbol == "BTCUSDT"
 		})).Return([]vo.MarketKCandleVo{}, nil)
 
@@ -782,7 +783,7 @@ func TestAClosedMarketDoesNotStopAnotherOneBeingFetched(t *testing.T) {
 func TestAMarketThatAnswersWithNothingIsPresumedShutForItsOwnDay(t *testing.T) {
 	// A holiday looks like this: the source answers fine with no candles for the whole market, so no calendar needs maintaining.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-08T10:07:00+08:00"))
-	underTest.watchingInMarket(vo.MarketTaiwanStock, "2330")
+	underTest.watchingInMarket(market.MarketTaiwanStock, "2330")
 	// Asked exactly once; later rounds must not reach the source again.
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		Return([]vo.MarketKCandleVo{}, nil).Times(1)
@@ -796,7 +797,7 @@ func TestAMarketThatAnswersWithNothingIsPresumedShutForItsOwnDay(t *testing.T) {
 
 func TestAMarketPresumedShutIsAskedAgainTheFollowingDay(t *testing.T) {
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-08T10:07:00+08:00"))
-	underTest.watchingInMarket(vo.MarketTaiwanStock, "2330")
+	underTest.watchingInMarket(market.MarketTaiwanStock, "2330")
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		Return([]vo.MarketKCandleVo{}, nil).Times(1)
 	_, firstError := underTest.service.RunScheduledRound(t.Context())
@@ -815,7 +816,7 @@ func TestAMarketPresumedShutIsAskedAgainTheFollowingDay(t *testing.T) {
 func TestASourceThatWillNotAnswerIsNeverReadAsAHoliday(t *testing.T) {
 	// Only an empty answer counts as a holiday; an unreachable source must be reported, not quietly left unfetched.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-08T10:07:00+08:00"))
-	underTest.watchingInMarket(vo.MarketTaiwanStock, "2330")
+	underTest.watchingInMarket(market.MarketTaiwanStock, "2330")
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		Return(nil, errSourceUnreachable).Times(2)
 
@@ -831,14 +832,14 @@ func TestASourceThatWillNotAnswerIsNeverReadAsAHoliday(t *testing.T) {
 func TestOneQuietSymbolDoesNotShutTheWholeMarket(t *testing.T) {
 	// One untraded stock is not a holiday; every symbol of the market must come back empty.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-08T10:07:00+08:00"))
-	underTest.watchingInMarket(vo.MarketTaiwanStock, "2330", "2454")
+	underTest.watchingInMarket(market.MarketTaiwanStock, "2330", "2454")
 	underTest.acceptEverySave()
 	underTest.marketDataProxy.EXPECT().
-		FetchKCandles(gomock.Any(), gomock.Cond(func(window vo.KCandleFetchWindowVo) bool {
+		FetchKCandles(gomock.Any(), gomock.Cond(func(window market.KCandleFetchWindowVo) bool {
 			return window.Symbol == "2330"
 		})).Return([]vo.MarketKCandleVo{}, nil).Times(2)
 	underTest.marketDataProxy.EXPECT().
-		FetchKCandles(gomock.Any(), gomock.Cond(func(window vo.KCandleFetchWindowVo) bool {
+		FetchKCandles(gomock.Any(), gomock.Cond(func(window market.KCandleFetchWindowVo) bool {
 			return window.Symbol == "2454"
 		})).Return([]vo.MarketKCandleVo{
 		reportedFor("2454", taipeiIngestionAt(t, "2026-09-08T10:00:00+08:00")),
@@ -858,12 +859,12 @@ func TestARoundReadsTheWatchlistAfresh(t *testing.T) {
 	gomock.InOrder(
 		underTest.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
 			[]entities.TradingSymbol{
-				{Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true},
+				{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 			}, nil),
 		underTest.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
 			[]entities.TradingSymbol{
-				{Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true},
-				{Symbol: "ETHUSDT", Market: string(vo.MarketCrypto), IsWatched: true},
+				{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
+				{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 			}, nil),
 	)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
@@ -892,11 +893,11 @@ func TestARunReportsAFailureReadingTheWatchlist(t *testing.T) {
 func TestBackfillOnlyReachesBackIntoTradingSessions(t *testing.T) {
 	// Starting on a Saturday, only Friday's session within reach is asked for.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-12T09:00:00+08:00"))
-	underTest.watchingInMarket(vo.MarketTaiwanStock, "2330")
+	underTest.watchingInMarket(market.MarketTaiwanStock, "2330")
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "2330", 1).
 		Return([]entities.KCandle{}, nil)
-	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), vo.NewKCandleFetchWindowVo(
-		"2330", vo.MarketTaiwanStock,
+	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), market.NewKCandleFetchWindowVo(
+		"2330", market.MarketTaiwanStock,
 		taipeiIngestionAt(t, "2026-09-11T09:00:00+08:00"),
 		taipeiIngestionAt(t, "2026-09-11T13:29:00+08:00"),
 	)).Return([]vo.MarketKCandleVo{}, nil)
@@ -909,7 +910,7 @@ func TestBackfillOnlyReachesBackIntoTradingSessions(t *testing.T) {
 func TestBackfillAsksForNothingWhenNothingInReachCouldTrade(t *testing.T) {
 	// Sunday morning with a weekend-only lookback: the market was shut, so there is no gap to ask for or report.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-13T09:00:00+08:00"))
-	underTest.watchingInMarket(vo.MarketTaiwanStock, "2330")
+	underTest.watchingInMarket(market.MarketTaiwanStock, "2330")
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "2330", 1).
 		Return([]entities.KCandle{}, nil)
 
@@ -927,12 +928,12 @@ func TestCatchingOneSymbolUpAsksForItsOwnGapAfterTheCloseHasPassed(t *testing.T)
 	underTest.acceptEverySave()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(
 		entities.TradingSymbol{
-			Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true,
+			Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "2330", 1).
 		Return([]entities.KCandle{}, nil)
-	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), vo.NewKCandleFetchWindowVo(
-		"2330", vo.MarketTaiwanStock,
+	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), market.NewKCandleFetchWindowVo(
+		"2330", market.MarketTaiwanStock,
 		taipeiIngestionAt(t, "2026-09-10T09:00:00+08:00"),
 		taipeiIngestionAt(t, "2026-09-11T13:29:00+08:00"),
 	)).Return([]vo.MarketKCandleVo{}, nil)
@@ -948,7 +949,7 @@ func TestCatchingOneSymbolUpReachesASymbolNobodyIsWatching(t *testing.T) {
 	underTest.acceptEverySave()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(
 		entities.TradingSymbol{
-			Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: false,
+			Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: false,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "2330", 1).
 		Return([]entities.KCandle{}, nil)
@@ -986,7 +987,7 @@ func TestCatchingOneSymbolUpNeverDecidesItsWholeMarketIsShut(t *testing.T) {
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-11T10:00:00+08:00"))
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(
 		entities.TradingSymbol{
-			Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true,
+			Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "2330", 1).
 		Return([]entities.KCandle{}, nil)
@@ -997,7 +998,7 @@ func TestCatchingOneSymbolUpNeverDecidesItsWholeMarketIsShut(t *testing.T) {
 	require.NoError(t, catchUpError)
 
 	// The following scheduled round still asks the source, which it would not for a market presumed shut.
-	underTest.watchingInMarket(vo.MarketTaiwanStock, "2454")
+	underTest.watchingInMarket(market.MarketTaiwanStock, "2454")
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		Return([]vo.MarketKCandleVo{}, nil)
 
@@ -1010,20 +1011,20 @@ func TestCatchingOneSymbolUpNeverDecidesItsWholeMarketIsShut(t *testing.T) {
 func TestCatchingOneSymbolUpAsksEvenWhenItsMarketWasDecidedShut(t *testing.T) {
 	// A presumed closure is an inference (a late source looks like a holiday), so a manual request must clear it rather than report nothing collected.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-08T12:00:00+08:00"))
-	underTest.watchingInMarket(vo.MarketTaiwanStock, "2330")
+	underTest.watchingInMarket(market.MarketTaiwanStock, "2330")
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		Return([]vo.MarketKCandleVo{}, nil)
 	_, roundError := underTest.service.RunScheduledRound(t.Context())
 	require.NoError(t, roundError)
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(
 		entities.TradingSymbol{
-			Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true,
+			Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "2330", 1).
 		Return([]entities.KCandle{}, nil)
 	askedAgain := make(chan struct{}, 1)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		DoAndReturn(func(_ context.Context, _ market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			askedAgain <- struct{}{}
 
 			return []vo.MarketKCandleVo{}, nil
@@ -1038,7 +1039,7 @@ func TestCatchingOneSymbolUpAsksEvenWhenItsMarketWasDecidedShut(t *testing.T) {
 func TestAMarketIsNotDecidedShutBeforeItsSilenceMeansAnything(t *testing.T) {
 	// Three minutes after the bell a late source empties every symbol, so silence only latches a holiday once the session has run as long as the round covers.
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-08T09:03:00+08:00"))
-	underTest.watchingInMarket(vo.MarketTaiwanStock, "2330")
+	underTest.watchingInMarket(market.MarketTaiwanStock, "2330")
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		Return([]vo.MarketKCandleVo{}, nil)
 	_, roundError := underTest.service.RunScheduledRound(t.Context())
@@ -1048,7 +1049,7 @@ func TestAMarketIsNotDecidedShutBeforeItsSilenceMeansAnything(t *testing.T) {
 	underTest.clock.moveTo(taipeiIngestionAt(t, "2026-09-08T09:12:00+08:00"))
 	askedAgain := make(chan struct{}, 1)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		DoAndReturn(func(_ context.Context, _ market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			askedAgain <- struct{}{}
 
 			return []vo.MarketKCandleVo{}, nil
@@ -1068,11 +1069,11 @@ func TestARoundInFlightWorksFromTheListItStartedWith(t *testing.T) {
 	underTest.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).DoAndReturn(
 		func(context.Context) ([]entities.TradingSymbol, error) {
 			return []entities.TradingSymbol{
-				{Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true},
+				{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 			}, nil
 		}).Times(1)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		DoAndReturn(func(context.Context, market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			// The watchlist changes mid-round; no second read is expected, so looking again fails the test.
 			close(changedMidRound)
 
@@ -1175,7 +1176,7 @@ func TestSyncingHistoryAsksForTheWholeStretchTheCallerNamed(t *testing.T) {
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 
 	askedWindows := underTest.recordEveryWindowAskedAbout(
@@ -1210,10 +1211,10 @@ func TestSyncingHistoryAsksForTheWholeStretchTheCallerNamed(t *testing.T) {
 // recordEveryWindowAskedAbout answers every chunk with the same candles and records the windows in order.
 func (underTest ingestionUnderTest) recordEveryWindowAskedAbout(
 	answer []vo.MarketKCandleVo,
-) *[]vo.KCandleFetchWindowVo {
-	askedWindows := &[]vo.KCandleFetchWindowVo{}
+) *[]market.KCandleFetchWindowVo {
+	askedWindows := &[]market.KCandleFetchWindowVo{}
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, window vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		DoAndReturn(func(_ context.Context, window market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			*askedWindows = append(*askedWindows, window)
 
 			return answer, nil
@@ -1229,12 +1230,12 @@ func TestSyncingHistoryAnswersBeforeItHasFetchedAnything(t *testing.T) {
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 
 	letGo := make(chan struct{})
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		DoAndReturn(func(_ context.Context, _ market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			<-letGo
 
 			return []vo.MarketKCandleVo{}, nil
@@ -1262,7 +1263,7 @@ func TestSyncingHistoryMovesItsProgressAlongAsItGoes(t *testing.T) {
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.recordEveryWindowAskedAbout([]vo.MarketKCandleVo{})
 
@@ -1284,7 +1285,7 @@ func TestSyncingHistoryAsksAboutTheWholeStretchEvenWhereItAlreadyHasData(t *test
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 
@@ -1305,7 +1306,7 @@ func TestSyncingHistorySkipsAStretchItAlreadyHoldsEveryCandleOf(t *testing.T) {
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 
 	// Only the first day back is complete; one candle short is not, which the next case pins.
@@ -1342,7 +1343,7 @@ func TestSyncingHistoryStillAsksAboutAStretchItIsOneCandleShortOf(t *testing.T) 
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 
 	wholeDay := time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC)
@@ -1381,7 +1382,7 @@ func TestSyncingHistorySkipsACompleteStretchOnAMarketThatCloses(t *testing.T) {
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(
 		entities.TradingSymbol{
-			Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true,
+			Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true,
 		}, true, nil)
 
 	// Every session asked about is answered as held in full.
@@ -1409,7 +1410,7 @@ func TestSyncingHistoryKeepsWhatItAlreadyStoredWhenTheSourceGivesUpPartWay(t *te
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().
 		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -1425,7 +1426,7 @@ func TestSyncingHistoryKeepsWhatItAlreadyStoredWhenTheSourceGivesUpPartWay(t *te
 
 	askedTimes := 0
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		DoAndReturn(func(_ context.Context, _ market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			askedTimes++
 			if askedTimes > 1 {
 				return nil, errSourceUnreachable
@@ -1453,7 +1454,7 @@ func TestSyncingHistoryCountsEverySkippedKCandle(t *testing.T) {
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().
 		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -1484,7 +1485,7 @@ func TestAnAbortedHistorySyncReportsTheChunkItReachedRatherThanTheWholeStretch(t
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().
 		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -1494,7 +1495,7 @@ func TestAnAbortedHistorySyncReportsTheChunkItReachedRatherThanTheWholeStretch(t
 
 	askedTimes := 0
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		DoAndReturn(func(_ context.Context, _ market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			askedTimes++
 			if askedTimes > 1 {
 				return nil, errSourceUnreachable
@@ -1522,12 +1523,12 @@ func TestAHistorySyncSaysWhenItFinished(t *testing.T) {
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 
 	// An hour passes between acceptance and finish.
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		DoAndReturn(func(_ context.Context, _ market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			underTest.clock.moveTo(ingestionAt(10, 7, 30))
 
 			return []vo.MarketKCandleVo{}, nil
@@ -1550,7 +1551,7 @@ func TestAHistorySyncTriesAgainWhenTheClosingWriteWillNotLand(t *testing.T) {
 	underTest.historySyncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(0, nil).AnyTimes()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().
 		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -1594,7 +1595,7 @@ func TestSyncingHistoryEndsAsFailedWhenStorageBreaks(t *testing.T) {
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().
 		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -1632,7 +1633,7 @@ func TestSyncingHistoryRefusesToStartWhenTheRunCannotBeRecorded(t *testing.T) {
 	underTest.historySyncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(0, nil).AnyTimes()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.historySyncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(entities.KCandleHistorySyncRun{}, errors.New("storage unavailable"))
@@ -1650,7 +1651,7 @@ func TestSyncingHistoryLeavesAlreadyStoredKCandlesAlone(t *testing.T) {
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().
 		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -1688,7 +1689,7 @@ func TestSyncingHistoryLeavesAlreadyStoredKCandlesAlone(t *testing.T) {
 func TestTheOtherIngestionPathsStillOverwriteWhatTheyCollected(t *testing.T) {
 	// The next round refetches a just-closed candle once the source settles it; refusing to overwrite would freeze the roughest version.
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 30))
-	underTest.watchingInMarket(vo.MarketCrypto, "BTCUSDT")
+	underTest.watchingInMarket(market.MarketCrypto, "BTCUSDT")
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		Return([]vo.MarketKCandleVo{validReportedKCandle(ingestionAt(9, 5, 0))}, nil)
 	underTest.kCandleRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Times(0)
@@ -1757,7 +1758,7 @@ func TestSyncingHistoryReachesASymbolNobodyIsWatching(t *testing.T) {
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: false,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: false,
 		}, true, nil)
 	underTest.recordEveryWindowAskedAbout([]vo.MarketKCandleVo{})
 
@@ -1774,7 +1775,7 @@ func TestSyncingHistoryReportsASourceThatWouldNotAnswer(t *testing.T) {
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().
 		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -1799,11 +1800,11 @@ func TestSyncingHistoryDropsAStandingDecisionThatTheMarketIsShut(t *testing.T) {
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
 		[]entities.TradingSymbol{{
-			Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true,
+			Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true,
 		}}, nil).AnyTimes()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(
 		entities.TradingSymbol{
-			Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true,
+			Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true,
 		}, true, nil).AnyTimes()
 
 	// A scheduled round hearing nothing from every watched symbol latches the market shut.
@@ -1815,7 +1816,7 @@ func TestSyncingHistoryDropsAStandingDecisionThatTheMarketIsShut(t *testing.T) {
 	// The next scheduled round obeys that and skips the source; the history sync right after must not.
 	askedAgain := make(chan struct{}, 1)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+		DoAndReturn(func(_ context.Context, _ market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			select {
 			case askedAgain <- struct{}{}:
 			default:
@@ -1838,7 +1839,7 @@ func TestSyncingHistoryOverAClosedMarketIsNotAFailure(t *testing.T) {
 	runs := underTest.recordsEveryHistorySyncRun()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(
 		entities.TradingSymbol{
-			Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true,
+			Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true,
 		}, true, nil)
 	// The window is all weekend, so the source is never reached.
 	underTest.kCandleRepository.EXPECT().
@@ -2093,7 +2094,7 @@ func TestSyncingHistoryLetsOnlyOneOfTwoSimultaneousStartsTakeTheLastPlace(t *tes
 func (underTest ingestionUnderTest) registersCryptoForHistory(symbol string) {
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), symbol).Return(
 		entities.TradingSymbol{
-			Symbol: symbol, Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).AnyTimes()
 }
 
@@ -2111,7 +2112,7 @@ func (underTest ingestionUnderTest) sourceAnswersDayByDay(answers ...error) *sou
 	source := &sourceAnswersDayByDay{answers: answers}
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, window vo.KCandleFetchWindowVo,
+			_ context.Context, window market.KCandleFetchWindowVo,
 		) ([]vo.MarketKCandleVo, error) {
 			source.mutex.Lock()
 			defer source.mutex.Unlock()
@@ -2138,7 +2139,7 @@ func (source *sourceAnswersDayByDay) asked() int {
 func (underTest ingestionUnderTest) syncingBTCUSDT() {
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		entities.TradingSymbol{
-			Symbol: "BTCUSDT", Market: string(vo.MarketCrypto), IsWatched: true,
+			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).AnyTimes()
 }
 
@@ -2423,7 +2424,7 @@ func TestSyncingHistorySkipsAWeekdayHolidayBetweenTradingDays(t *testing.T) {
 	saved := underTest.syncingFromEmptyStorage()
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(
 		entities.TradingSymbol{
-			Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true,
+			Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true,
 		}, true, nil)
 
 	taipeiZone := time.FixedZone("Asia/Taipei", 8*60*60)
@@ -2431,7 +2432,7 @@ func TestSyncingHistorySkipsAWeekdayHolidayBetweenTradingDays(t *testing.T) {
 	askedDays := make([]string, 0)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, window vo.KCandleFetchWindowVo,
+			_ context.Context, window market.KCandleFetchWindowVo,
 		) ([]vo.MarketKCandleVo, error) {
 			askedDay := window.StartTime.In(taipeiZone).Format(time.DateOnly)
 			askedMutex.Lock()

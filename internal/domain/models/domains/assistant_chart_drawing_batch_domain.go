@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 type assistantChartDrawingRequest struct {
@@ -30,7 +31,7 @@ func NewAssistantChartDrawingBatchDomain(
 		return AssistantChartDrawingBatchDomain{}, placeError
 	}
 
-	interval, intervalError := NewAggregationIntervalDomain(batchDto.Interval)
+	interval, intervalError := market.NewAggregationIntervalDomain(batchDto.Interval)
 	if intervalError != nil || batchDto.Interval == "" {
 		return AssistantChartDrawingBatchDomain{}, fmt.Errorf(
 			"%w: 要說出是看哪一種彙總刻度畫的；彙總刻度只能是 1m、5m、15m、1h、4h、1d 其中之一", ErrChartDrawingValidation)

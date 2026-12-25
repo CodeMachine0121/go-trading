@@ -8,21 +8,22 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // WatchlistEntryDomain checks only what needs no round trip to the market; whether the
 // market knows the code is checked afterwards.
 type WatchlistEntryDomain struct {
 	symbol string
-	market vo.MarketVo
+	market market.MarketVo
 }
 
 // NewWatchlistEntryDomain refuses unknown markets on new requests, even though stored rows
 // naming none are tolerated.
 func NewWatchlistEntryDomain(
-	entryDto dto.WatchlistEntryDto, marketCatalogDomain MarketCatalogDomain,
+	entryDto dto.WatchlistEntryDto, marketCatalogDomain market.MarketCatalogDomain,
 ) (WatchlistEntryDomain, error) {
-	tradingSymbolDomain, symbolError := NewTradingSymbolDomain(strings.TrimSpace(entryDto.Symbol))
+	tradingSymbolDomain, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(entryDto.Symbol))
 	if symbolError != nil {
 		return WatchlistEntryDomain{}, fmt.Errorf("%w: %w", ErrWatchlistEntryValidation, symbolError)
 	}
@@ -45,7 +46,7 @@ func (watchlistEntryDomain WatchlistEntryDomain) Symbol() string {
 	return watchlistEntryDomain.symbol
 }
 
-func (watchlistEntryDomain WatchlistEntryDomain) Market() vo.MarketVo {
+func (watchlistEntryDomain WatchlistEntryDomain) Market() market.MarketVo {
 	return watchlistEntryDomain.market
 }
 

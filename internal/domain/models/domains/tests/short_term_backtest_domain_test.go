@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // shortTermBar is an hourly spot bar, flat at its close unless open, high or low are given.
@@ -65,7 +66,7 @@ func replaySpotBars(
 	require.NoError(t, err)
 	candles, signals := shortTermCandles(bars)
 
-	return backtestDomain.ReplayOver(candles, signals, nil, domains.MarketDomain{})
+	return backtestDomain.ReplayOver(candles, signals, nil, market.MarketDomain{})
 }
 
 func nextOpenRequest() dto.BacktestRequestDto {
@@ -361,7 +362,7 @@ func TestSpotReplayValidationSplit(t *testing.T) {
 		require.NoError(t, err)
 		candles, signals := shortTermCandles(sixBars)
 
-		resultDto := backtestDomain.ReplayOver(candles, signals, []bool{true, false, false, true, true, false}, domains.MarketDomain{})
+		resultDto := backtestDomain.ReplayOver(candles, signals, []bool{true, false, false, true, true, false}, market.MarketDomain{})
 
 		assert.Equal(t, 3, resultDto.Summary.ConflictedCandleCount)
 		assert.Equal(t, 1, resultDto.InSample.Summary.ConflictedCandleCount)
@@ -457,7 +458,7 @@ func TestValidationSplitEdges(t *testing.T) {
 		require.NoError(t, err)
 		candles, signals := shortTermCandles([]shortTermBar{{close: 100}, {close: 100}})
 
-		resultDto := backtestDomain.ReplayOver(candles, signals, nil, domains.MarketDomain{})
+		resultDto := backtestDomain.ReplayOver(candles, signals, nil, market.MarketDomain{})
 
 		assert.Nil(t, resultDto.Validation)
 		assert.Equal(t, 2, resultDto.UsedCandleCount)

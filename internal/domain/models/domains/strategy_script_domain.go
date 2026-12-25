@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // strategyScriptNameMaxLength is counted in runes after trimming.
@@ -23,7 +24,7 @@ type StrategyScriptDomain struct {
 	script      string
 	resultType  IndicatorResultTypeDomain
 	// marketDataKind arrives already reconciled on rewrite (see StrategyScriptMarketDataKindDomain.Retaining).
-	marketDataKind MarketDataKindDomain
+	marketDataKind market.MarketDataKindDomain
 	usage          StrategyScriptUsageDomain
 	parameters     StrategyScriptParametersDomain
 }
@@ -74,7 +75,7 @@ func NewStrategyScriptDomain(writeDto dto.StrategyScriptWriteDto) (StrategyScrip
 		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, resultTypeError)
 	}
 
-	marketDataKind, marketDataKindError := NewMarketDataKindDomain(writeDto.MarketDataKind)
+	marketDataKind, marketDataKindError := market.NewMarketDataKindDomain(writeDto.MarketDataKind)
 	if marketDataKindError != nil {
 		return StrategyScriptDomain{}, fmt.Errorf("%w: %w", ErrStrategyScriptValidation, marketDataKindError)
 	}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // spotTradeReturnBuckets are the return distribution's bars; the first and last are open-ended.
@@ -24,7 +25,7 @@ var spotTradeReturnBuckets = []struct {
 }
 
 // spotTradeStatisticsMarkets fixes the groups and their order, so a market with nothing closed still shows as such.
-var spotTradeStatisticsMarkets = []vo.MarketVo{vo.MarketTaiwanStock, vo.MarketCrypto}
+var spotTradeStatisticsMarkets = []market.MarketVo{market.MarketTaiwanStock, market.MarketCrypto}
 
 // SpotTradeStatisticsDomain sums up closed spot trades that already carry their outcomes, one group per market.
 type SpotTradeStatisticsDomain struct {

@@ -9,7 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func skippedAt(minute int) dto.SkippedKCandleDto {
@@ -21,7 +21,7 @@ func skippedAt(minute int) dto.SkippedKCandleDto {
 
 func TestIngestionReportStartsWithAListRatherThanNothing(t *testing.T) {
 	// Every exit path, including shut markets and unresponsive sources, answers with a list.
-	reportDomain := domains.NewKCandleSymbolIngestionReportDomain("BTCUSDT", vo.MarketCrypto)
+	reportDomain := domains.NewKCandleSymbolIngestionReportDomain("BTCUSDT", market.MarketCrypto)
 
 	report := reportDomain.ToDto()
 
@@ -37,7 +37,7 @@ func TestIngestionReportStartsWithAListRatherThanNothing(t *testing.T) {
 }
 
 func TestIngestionReportCollectsWhatOneFetchDid(t *testing.T) {
-	reportDomain := domains.NewKCandleSymbolIngestionReportDomain("BTCUSDT", vo.MarketCrypto)
+	reportDomain := domains.NewKCandleSymbolIngestionReportDomain("BTCUSDT", market.MarketCrypto)
 
 	reportDomain.NoteAsked()
 	reportDomain.NoteStored(3)
@@ -55,7 +55,7 @@ func TestIngestionReportCollectsWhatOneFetchDid(t *testing.T) {
 
 func TestIngestionReportStopsNamingSkippedCandlesButKeepsCounting(t *testing.T) {
 	// The count bounds how bad it is so a source returning years of rubbish can't make the report unopenable.
-	reportDomain := domains.NewKCandleSymbolIngestionReportDomain("BTCUSDT", vo.MarketCrypto)
+	reportDomain := domains.NewKCandleSymbolIngestionReportDomain("BTCUSDT", market.MarketCrypto)
 
 	for minute := range 250 {
 		reportDomain.NoteSkipped(skippedAt(minute))
@@ -68,7 +68,7 @@ func TestIngestionReportStopsNamingSkippedCandlesButKeepsCounting(t *testing.T) 
 }
 
 func TestIngestionReportNamesExactlyTheLimitWithoutClaimingItWasTruncated(t *testing.T) {
-	reportDomain := domains.NewKCandleSymbolIngestionReportDomain("BTCUSDT", vo.MarketCrypto)
+	reportDomain := domains.NewKCandleSymbolIngestionReportDomain("BTCUSDT", market.MarketCrypto)
 
 	for minute := range 200 {
 		reportDomain.NoteSkipped(skippedAt(minute))
@@ -81,7 +81,7 @@ func TestIngestionReportNamesExactlyTheLimitWithoutClaimingItWasTruncated(t *tes
 }
 
 func TestIngestionReportCarriesWhatTheSourceRefusedWith(t *testing.T) {
-	reportDomain := domains.NewKCandleSymbolIngestionReportDomain("2330", vo.MarketTaiwanStock)
+	reportDomain := domains.NewKCandleSymbolIngestionReportDomain("2330", market.MarketTaiwanStock)
 
 	reportDomain.NoteFetchFailure("market source unreachable")
 

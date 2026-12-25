@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // It deliberately cannot reach K candles, and consults the marketplace only for the third access gate: is the script published.
@@ -138,7 +139,7 @@ func (strategyScriptService *StrategyScriptService) preparedRewrite(
 	writeDto.Usage = existingStrategyScript.Usage
 
 	// The market data kind is judged against the stored one: omitting it keeps it, changing it is refused.
-	existingMarketDataKind, existingKindError := domains.NewMarketDataKindDomain(
+	existingMarketDataKind, existingKindError := market.NewMarketDataKindDomain(
 		existingStrategyScript.MarketDataKind)
 	if existingKindError != nil {
 		return entities.StrategyScript{}, domains.StrategyScriptDomain{}, existingKindError

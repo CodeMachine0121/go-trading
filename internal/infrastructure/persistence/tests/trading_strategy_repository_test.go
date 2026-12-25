@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const tradingStrategyRowOwnerID = uint(1)
@@ -146,14 +147,14 @@ func TestTradingStrategyRepositorySaveNeverRewritesTheKind(t *testing.T) {
 	repository := persistence.NewTradingStrategyRepository(database)
 
 	contractRules := aTradingStrategyRow("合約黃金交叉")
-	contractRules.MarketDataKind = string(vo.MarketDataKindContractKCandle)
+	contractRules.MarketDataKind = string(market.MarketDataKindContractKCandle)
 	saved, saveError := repository.Save(t.Context(), contractRules)
 	require.NoError(t, saveError)
 	assert.Equal(t, "contractKCandle", saved.MarketDataKind)
 
 	rewritten := aTradingStrategyRow("合約黃金交叉")
 	rewritten.ID = saved.ID
-	rewritten.MarketDataKind = string(vo.MarketDataKindKCandle)
+	rewritten.MarketDataKind = string(market.MarketDataKindKCandle)
 
 	rewrittenRow, rewriteError := repository.Save(t.Context(), rewritten)
 	require.NoError(t, rewriteError)
@@ -310,7 +311,7 @@ func TestTradingStrategyRepositoryReadsSummariesOfTheOwnersStrategiesOnly(t *tes
 			database := newTradingStrategyTestDatabase(t)
 			repository := persistence.NewTradingStrategyRepository(database)
 			own := aTradingStrategyRow("均線突破")
-			own.MarketDataKind = string(vo.MarketDataKindContractKCandle)
+			own.MarketDataKind = string(market.MarketDataKindContractKCandle)
 			saved, saveError := repository.Save(t.Context(), own)
 			require.NoError(t, saveError)
 			stranger := aDeliveryOwner(t, database, "stranger@example.com")
@@ -326,7 +327,7 @@ func TestTradingStrategyRepositoryReadsSummariesOfTheOwnersStrategiesOnly(t *tes
 			names := []string{}
 			for _, summary := range summaries {
 				names = append(names, summary.Name)
-				assert.Equal(t, string(vo.MarketDataKindContractKCandle), summary.MarketDataKind)
+				assert.Equal(t, string(market.MarketDataKindContractKCandle), summary.MarketDataKind)
 				assert.Equal(t, tradingStrategyRowOwnerID, summary.OwnerID)
 				assert.Empty(t, summary.SignalSources)
 				assert.Empty(t, summary.ConditionNodes)

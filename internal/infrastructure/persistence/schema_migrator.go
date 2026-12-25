@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // SchemaMigrator syncs the schema from the entities; the loose element type is required by GORM's AutoMigrate.
@@ -1001,7 +1002,7 @@ func (schemaMigrator *SchemaMigrator) moveTradingModesOntoBots() error {
 		bots := []entities.StrategyBot{}
 		if readError := transaction.
 			Select("id", "trading_strategy_id").
-			Where(clause.Eq{Column: "market_data_kind", Value: string(vo.MarketDataKindContractKCandle)}).
+			Where(clause.Eq{Column: "market_data_kind", Value: string(market.MarketDataKindContractKCandle)}).
 			Where(clause.Eq{Column: "contract_trading_mode", Value: ""}).
 			Find(&bots).Error; readError != nil {
 			return fmt.Errorf("read contract bots without a trading direction: %w", readError)

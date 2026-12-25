@@ -20,6 +20,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const liveCheckDuration = 130 * time.Second
@@ -49,7 +50,7 @@ func TestAgainstTheRealVenue(t *testing.T) {
 		apiKey, 5*time.Second, 55, 30*time.Second, 10*time.Second,
 		marketdata.NewRequestPacer(55),
 	).FollowKCandles(executionContext,
-		vo.NewLiveFollowChannelVo(vo.MarketTaiwanStock, liveCheckSymbols))
+		vo.NewLiveFollowChannelVo(market.MarketTaiwanStock, liveCheckSymbols))
 	require.NoError(t, followError)
 
 	finished := map[string]map[time.Time]vo.LiveKCandleVo{}

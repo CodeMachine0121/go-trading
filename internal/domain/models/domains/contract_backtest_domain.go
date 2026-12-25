@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // smallestBacktestLeverage borrows nothing.
@@ -135,7 +136,7 @@ func (contractBacktestDomain ContractBacktestDomain) SelectInput(
 
 // FinishedAlignmentAt merges the read contract K candles into another interval, keeping only finished buckets.
 func (contractBacktestDomain ContractBacktestDomain) FinishedAlignmentAt(
-	interval AggregationIntervalDomain, kCandleContracts []entities.KCandleContract,
+	interval market.AggregationIntervalDomain, kCandleContracts []entities.KCandleContract,
 ) (ContractKCandleAlignmentDomain, bool) {
 	mergedBuckets := NewKCandleContractSeriesDomain(
 		contractBacktestDomain.backtest.symbol, interval, kCandleContracts).ToDto().KCandles

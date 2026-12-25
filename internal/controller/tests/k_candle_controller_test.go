@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
@@ -58,7 +58,7 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
 	// 這份測試的每一檔都全天候交易，所以每一分鐘都算數。
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+		Return(entities.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).
 		Return(nil).AnyTimes()
 
@@ -517,8 +517,8 @@ func TestKCandleRouterRefusesAnUnstorableSymbolOnEveryWayIn(t *testing.T) {
 }
 
 // cryptoOnlyCatalog trades around the clock, keeping market-hours effects out of these tests.
-func cryptoOnlyCatalog() domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}})
+func cryptoOnlyCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 }
 
 // 呼叫端說「我最多擺得下幾根」時，由系統挑刻度並在回覆裡說出挑了哪一種。

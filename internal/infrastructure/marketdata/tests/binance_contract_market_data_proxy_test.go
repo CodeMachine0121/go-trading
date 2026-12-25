@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // tradedKLineJson has the trade count unquoted among quoted figures, as the venue sends it.
@@ -115,8 +115,8 @@ func (venue contractVenue) proxyFor(pacer marketdata.RequestPacer) *marketdata.B
 		requestTimeout, pacer)
 }
 
-func contractWindow(startTime time.Time, endTime time.Time) vo.KCandleFetchWindowVo {
-	return vo.NewKCandleFetchWindowVo("BTCUSDT", vo.MarketCrypto, startTime, endTime)
+func contractWindow(startTime time.Time, endTime time.Time) market.KCandleFetchWindowVo {
+	return market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, startTime, endTime)
 }
 
 func TestContractProxyMergesTheTwoAnswersIntoOneCandle(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
@@ -64,7 +64,7 @@ func newApplicationUnderTest(t *testing.T) applicationUnderTest {
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
 	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+		Return(entities.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).
 		Return(nil).AnyTimes()
 
@@ -218,6 +218,6 @@ func TestKCandleApplicationGetUpdateDelete(t *testing.T) {
 
 // cryptoOnlyCatalog trades round the clock so market hours never affect these numbers; closing
 // venues are covered by the market-hours tests.
-func cryptoOnlyCatalog() domains.MarketCatalogDomain {
-	return domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}})
+func cryptoOnlyCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 }

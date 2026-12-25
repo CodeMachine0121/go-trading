@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 var ErrStrategyScriptParameterValidation = errors.New("strategy script parameter validation failed")
@@ -127,7 +128,7 @@ func (strategyScriptParametersDomain StrategyScriptParametersDomain) OrderFlowPr
 
 // RequireMarketDataKind refuses order flow on K candle scripts: spot bars have no footprint to give, and ignoring the declaration would let the author believe it did something.
 func (strategyScriptParametersDomain StrategyScriptParametersDomain) RequireMarketDataKind(
-	marketDataKind MarketDataKindDomain,
+	marketDataKind market.MarketDataKindDomain,
 ) error {
 	if _, declaresOrderFlow := strategyScriptParametersDomain.OrderFlowPriceStep(); declaresOrderFlow &&
 		!marketDataKind.IsContract() {

@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 const (
@@ -63,9 +64,9 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
-			marketDataKind := string(vo.MarketDataKindContractKCandle)
+			marketDataKind := string(market.MarketDataKindContractKCandle)
 			if id == contractReplayKCandleScriptID {
-				marketDataKind = string(vo.MarketDataKindKCandle)
+				marketDataKind = string(market.MarketDataKindKCandle)
 			}
 			usage := ""
 			if id == contractReplayChartScriptID {

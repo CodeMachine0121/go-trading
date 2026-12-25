@@ -8,11 +8,12 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func aLifecycleMessage(haltReason vo.StrategyBotHaltReasonVo) domains.StrategyBotLifecycleMessageDomain {
 	return domains.NewStrategyBotLifecycleMessageDomain(
-		"早盤突破", string(vo.MarketDataKindKCandle), []string{"BTCUSDT"}, haltReason)
+		"早盤突破", string(market.MarketDataKindKCandle), []string{"BTCUSDT"}, haltReason)
 }
 
 func TestStrategyBotLifecycleMessageSaysWhichBotAndWhichSymbol(t *testing.T) {
@@ -72,12 +73,12 @@ func TestStrategyBotLifecycleMessageDoesNotRepeatTheConditionBackAtItsOwner(t *t
 func TestStrategyBotLifecycleMessageNamesEverySymbolTheBotWatches(t *testing.T) {
 	testCases := []struct {
 		name           string
-		marketDataKind vo.MarketDataKindVo
+		marketDataKind market.MarketDataKindVo
 		expectedWords  []string
 	}{
-		{name: "a spot bot lists its symbols", marketDataKind: vo.MarketDataKindKCandle,
+		{name: "a spot bot lists its symbols", marketDataKind: market.MarketDataKindKCandle,
 			expectedWords: []string{"BTCUSDT、ETHUSDT", "這 2 檔"}},
-		{name: "a contract bot marks them perpetual once", marketDataKind: vo.MarketDataKindContractKCandle,
+		{name: "a contract bot marks them perpetual once", marketDataKind: market.MarketDataKindContractKCandle,
 			expectedWords: []string{"BTCUSDT、ETHUSDT 永續合約", "這 2 檔"}},
 	}
 
@@ -96,7 +97,7 @@ func TestStrategyBotLifecycleMessageNamesEverySymbolTheBotWatches(t *testing.T) 
 
 func TestStrategyBotLifecycleMessageTellsOfOneSymbolHaltingWhileTheRestCarryOn(t *testing.T) {
 	notice := domains.NewStrategyBotLifecycleMessageDomain(
-		"早盤突破", string(vo.MarketDataKindContractKCandle), []string{"ETHUSDT"}, vo.StrategyBotHaltScriptFailed).
+		"早盤突破", string(market.MarketDataKindContractKCandle), []string{"ETHUSDT"}, vo.StrategyBotHaltScriptFailed).
 		WatchedSymbolHaltedText()
 
 	assert.True(t, strings.HasPrefix(notice, "【標的停擺】"))

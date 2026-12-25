@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // The strategy scripts the contract calculation may run, one per kind under test.
@@ -41,7 +42,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 	controller := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(indicatorNow).AnyTimes()
-	marketCatalog := domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}})
+	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
 	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
 	for _, strategyScript := range []entities.StrategyScript{
@@ -62,7 +63,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Market: string(vo.MarketCrypto)}, true, nil).AnyTimes()
+		Return(entities.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 
 	kCandleContractRepository := mocks.NewMockIKCandleContractRepository(controller)

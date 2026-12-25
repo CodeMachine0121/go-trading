@@ -11,6 +11,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -19,7 +20,7 @@ var kCandleInterval = strconv.Itoa(domains.KCandleIntervalMinutes) + "m"
 
 const pageLimit = 1000
 
-const intervalStep = domains.KCandleInterval
+const intervalStep = market.KCandleInterval
 
 // BinanceMarketDataProxy fetches spot K candles, hiding the address, interval spelling, positional wire format and paging.
 type BinanceMarketDataProxy struct {
@@ -40,7 +41,7 @@ func NewBinanceMarketDataProxy(
 
 // FetchKCandles pages until the source stops returning candles inside the window, so out-of-window data cannot loop forever; an empty window is not an error.
 func (binanceMarketDataProxy *BinanceMarketDataProxy) FetchKCandles(
-	executionContext context.Context, window vo.KCandleFetchWindowVo,
+	executionContext context.Context, window market.KCandleFetchWindowVo,
 ) ([]vo.MarketKCandleVo, error) {
 	marketKCandles := make([]vo.MarketKCandleVo, 0)
 
