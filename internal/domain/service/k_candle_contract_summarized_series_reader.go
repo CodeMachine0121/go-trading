@@ -147,7 +147,11 @@ func (reader kCandleContractSummarizedSeriesReader) readLatestBuckets(
 		}
 		sourceCandles = append(sourceCandles, stretchCandles...)
 
-		reachDomain = reachDomain.CountingKCandleContracts(stretchCandles)
+		openTimes := make([]time.Time, 0, len(stretchCandles))
+		for _, stretchCandle := range stretchCandles {
+			openTimes = append(openTimes, stretchCandle.OpenTime)
+		}
+		reachDomain = reachDomain.CountingOpenTimes(openTimes)
 		if reachDomain.IsCovered() {
 			return sourceCandles, nil
 		}

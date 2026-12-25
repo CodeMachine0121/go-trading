@@ -61,22 +61,11 @@ func (reachDomain IndicatorSourceReachDomain) CountingKCandles(kCandles []entiti
 		openTimes = append(openTimes, kCandle.OpenTime)
 	}
 
-	return reachDomain.counting(openTimes)
+	return reachDomain.CountingOpenTimes(openTimes)
 }
 
-// CountingKCandleContracts adds the buckets the current stretch's contract candles fill.
-func (reachDomain IndicatorSourceReachDomain) CountingKCandleContracts(
-	kCandleContracts []entities.KCandleContract,
-) IndicatorSourceReachDomain {
-	openTimes := make([]time.Time, 0, len(kCandleContracts))
-	for _, kCandleContract := range kCandleContracts {
-		openTimes = append(openTimes, kCandleContract.OpenTime)
-	}
-
-	return reachDomain.counting(openTimes)
-}
-
-func (reachDomain IndicatorSourceReachDomain) counting(openTimes []time.Time) IndicatorSourceReachDomain {
+// CountingOpenTimes adds the buckets the current stretch's candles fill, given when each of them opened.
+func (reachDomain IndicatorSourceReachDomain) CountingOpenTimes(openTimes []time.Time) IndicatorSourceReachDomain {
 	bucketStarts := make(map[time.Time]bool, len(openTimes))
 	for _, openTime := range openTimes {
 		bucketStarts[reachDomain.interval.BucketStart(openTime)] = true

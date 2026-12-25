@@ -29,6 +29,15 @@ func contractCandlesAt(openTimes ...string) []entities.KCandleContract {
 	return kCandleContracts
 }
 
+func momentsAt(moments ...string) []time.Time {
+	openTimes := make([]time.Time, 0, len(moments))
+	for _, moment := range moments {
+		openTimes = append(openTimes, momentAt(moment))
+	}
+
+	return openTimes
+}
+
 func TestSourceReachReadsSummariesOnlyForIntervalsThatHaveThem(t *testing.T) {
 	testCases := []struct {
 		declaredInterval string
@@ -101,14 +110,14 @@ func TestSourceReachIsCoveredOnceEnoughBucketsHoldCandles(t *testing.T) {
 	}
 }
 
-func TestSourceReachCountsContractCandlesTheSameWay(t *testing.T) {
+func TestSourceReachCountsOpenTimesTheSameWay(t *testing.T) {
 	reachDomain := calculationFor(t, "1h", 3).SourceReach().
-		CountingKCandleContracts(contractCandlesAt("2026-09-03T07:59:00Z", "2026-09-03T07:00:00Z", "2026-09-03T05:30:00Z"))
+		CountingOpenTimes(momentsAt("2026-09-03T07:59:00Z", "2026-09-03T07:00:00Z", "2026-09-03T05:30:00Z"))
 
 	assert.False(t, reachDomain.IsCovered())
 
 	reachDomain = reachDomain.ReachingBackTo(momentAt("2026-09-03T02:17:00Z")).
-		CountingKCandleContracts(contractCandlesAt("2026-09-03T02:17:00Z"))
+		CountingOpenTimes(momentsAt("2026-09-03T02:17:00Z"))
 
 	assert.True(t, reachDomain.IsCovered())
 }
