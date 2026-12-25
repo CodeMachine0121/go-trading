@@ -518,7 +518,7 @@ changed the type of its `markets` field.
 
 | Commit | Prints | Why |
 |---|---|---|
-| `11b3513` rename | 6 changed | Seven locals and parameters named `market` would hide the package. `cmd/server` and `cmd/migrate` build to the same SHA-256 before and after (section 3.4) |
+| `11b3513` rename | 7 changed | Seven locals and parameters named `market` would hide the package. `cmd/server` and `cmd/migrate` build to the same SHA-256 before and after (section 3.4) |
 | `e52cca3` move | 7 of 10,528 names | Six are test helpers added a second time (below), one is `agreedExceptions`, whose two `MarketDomain` entries got the new path |
 | market, gather | **0 differ** | |
 | `e61bfef` move | 2 changed | The two tests of the plain-decimal guard spell the type in their source text and in a failure message |
