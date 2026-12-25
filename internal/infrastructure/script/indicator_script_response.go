@@ -3,11 +3,19 @@ package script
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
+
+// scriptTypes are the types of ours a script can name, so the interpreter can name them in what it says about a script.
+var scriptTypes = []reflect.Type{
+	reflect.TypeFor[vo.KCandleVo](), reflect.TypeFor[vo.ContractKCandleVo](), reflect.TypeFor[vo.PriceLineVo](),
+	reflect.TypeFor[vo.OrderFlowFootprintVo](), reflect.TypeFor[vo.OrderFlowPriceLevelVo](), reflect.TypeFor[vo.SignalVo](),
+}
 
 // indicatorScriptResponse is one message from the compartment: a replay sends one element message per bar as it goes, then a closing message that holds single-run values, nothing, or a failure.
 type indicatorScriptResponse struct {
@@ -51,5 +59,7 @@ func newFailedIndicatorScriptResponse(runError error) indicatorScriptResponse {
 		runError = fmt.Errorf("%w: %w", domains.ErrIndicatorScriptFailed, runError)
 	}
 
-	return indicatorScriptResponse{FailureMessage: runError.Error(), HasFailure: true}
+	return indicatorScriptResponse{
+		FailureMessage: wiretypename.KeepInScript(runError.Error(), scriptTypes...), HasFailure: true,
+	}
 }
