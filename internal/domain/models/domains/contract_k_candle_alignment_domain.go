@@ -193,6 +193,18 @@ func (alignmentDomain ContractKCandleAlignmentDomain) isRecentEnoughStatistic(
 	return !statisticTime.Before(earliestRecentEnough)
 }
 
+// DeclaredOrderFlowReach is OrderFlowReach at the price step the script declares, or the zero reach when it declares none.
+func (alignmentDomain ContractKCandleAlignmentDomain) DeclaredOrderFlowReach(
+	parameters StrategyScriptParametersDomain,
+) (OrderFlowReachDomain, error) {
+	priceStep, declaresOrderFlow := parameters.OrderFlowPriceStep()
+	if !declaresOrderFlow {
+		return OrderFlowReachDomain{}, nil
+	}
+
+	return alignmentDomain.OrderFlowReach(priceStep)
+}
+
 // OrderFlowReach is the order flow these bars need at a price step: from the first bar's open to the last bar's close, refused past 31 UTC calendar days.
 func (alignmentDomain ContractKCandleAlignmentDomain) OrderFlowReach(
 	priceStep OrderFlowPriceStepDomain,

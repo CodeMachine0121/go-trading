@@ -35,22 +35,15 @@ func NewContractOrderFlowService(
 	}
 }
 
-// AttachFootprints returns the bars unchanged when no order flow price step is declared; otherwise every bar carries its footprint. A positive preparation allowance bounds the gathering: running out is ErrContractOrderFlowNotReady, and what was gathered is kept for next time.
+// AttachFootprints returns the bars unchanged when the reach needs no order flow; otherwise every bar carries its footprint. A positive preparation allowance bounds the gathering: running out is ErrContractOrderFlowNotReady, and what was gathered is kept for next time.
 func (contractOrderFlowService *ContractOrderFlowService) AttachFootprints(
 	executionContext context.Context,
-	alignment domains.ContractKCandleAlignmentDomain,
+	reach domains.OrderFlowReachDomain,
 	bars []vo.ContractKCandleVo,
-	parameters domains.StrategyScriptParametersDomain,
 	preparationAllowance time.Duration,
 ) ([]vo.ContractKCandleVo, error) {
-	priceStep, declaresOrderFlow := parameters.OrderFlowPriceStep()
-	if !declaresOrderFlow {
+	if reach.NeedsNothing() {
 		return bars, nil
-	}
-
-	reach, reachError := alignment.OrderFlowReach(priceStep)
-	if reachError != nil {
-		return nil, reachError
 	}
 
 	gatheringContext := executionContext

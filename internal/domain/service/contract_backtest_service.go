@@ -210,8 +210,13 @@ func (contractBacktestService *ContractBacktestService) replayContractScript(
 	settlements []entities.ContractFundingRateSettlement,
 	progress domaininterface.IReplayProgressSink,
 ) (dto.ContractBacktestResultDto, error) {
+	orderFlowReach, reachError := alignment.DeclaredOrderFlowReach(contractBacktestDomain.Parameters())
+	if reachError != nil {
+		return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, reachError)
+	}
+
 	contractKCandles, attachError := contractBacktestService.contractOrderFlowService.AttachFootprints(
-		replayContext, alignment, alignedBars, contractBacktestDomain.Parameters(), 0)
+		replayContext, orderFlowReach, alignedBars, 0)
 	if attachError != nil {
 		return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, attachError)
 	}
@@ -276,8 +281,12 @@ func (contractBacktestService *ContractBacktestService) RunContractTradingStrate
 		}
 
 		// Each source gets footprints at its own price step; sources sharing a step share remembered days.
+		orderFlowReach, reachError := sourceAlignment.DeclaredOrderFlowReach(strategyBacktestDomain.SourceParameters(sourceIndex))
+		if reachError != nil {
+			return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, reachError)
+		}
 		sourceBars, attachError := contractBacktestService.contractOrderFlowService.AttachFootprints(
-			replayContext, sourceAlignment, sourceKCandles, strategyBacktestDomain.SourceParameters(sourceIndex), 0)
+			replayContext, orderFlowReach, sourceKCandles, 0)
 		if attachError != nil {
 			return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, attachError)
 		}

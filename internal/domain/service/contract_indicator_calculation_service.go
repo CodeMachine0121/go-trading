@@ -117,9 +117,14 @@ func (contractIndicatorCalculationService *ContractIndicatorCalculationService) 
 		settlements = append(settlements, leadInSettlement)
 	}
 
+	orderFlowReach, reachError := alignmentDomain.DeclaredOrderFlowReach(calculationDomain.Parameters())
+	if reachError != nil {
+		return dto.IndicatorCalculationResultDto{}, reachError
+	}
+
 	contractKCandleVos, attachError := contractIndicatorCalculationService.contractOrderFlowService.AttachFootprints(
-		executionContext, alignmentDomain, alignmentDomain.Aligning(settlements, statistics),
-		calculationDomain.Parameters(), requestDto.OrderFlowPreparationAllowance)
+		executionContext, orderFlowReach, alignmentDomain.Aligning(settlements, statistics),
+		requestDto.OrderFlowPreparationAllowance)
 	if attachError != nil {
 		return dto.IndicatorCalculationResultDto{}, attachError
 	}

@@ -43,6 +43,11 @@ func NewOrderFlowReachDomain(
 	return reachDomain, nil
 }
 
+// NeedsNothing is true for the zero reach, the one of a run whose script declares no order flow.
+func (reachDomain OrderFlowReachDomain) NeedsNothing() bool {
+	return reachDomain.end.IsZero()
+}
+
 // Days are the UTC day starts the bars touch, oldest first.
 func (reachDomain OrderFlowReachDomain) Days() []time.Time {
 	firstDay := reachDomain.start.Truncate(orderFlowDayLength)
