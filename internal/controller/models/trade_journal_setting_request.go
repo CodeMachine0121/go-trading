@@ -1,21 +1,20 @@
 package models
 
 import (
-	"github.com/shopspring/decimal"
-
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // TradeJournalSettingRequest rates are percentages; null clears a rate.
 type TradeJournalSettingRequest struct {
-	MakerFeeRate decimal.NullDecimal `json:"makerFeeRate"`
-	TakerFeeRate decimal.NullDecimal `json:"takerFeeRate"`
+	MakerFeeRate vo.OptionalSubmittedDecimalVo `json:"makerFeeRate"`
+	TakerFeeRate vo.OptionalSubmittedDecimalVo `json:"takerFeeRate"`
 }
 
 func (settingRequest TradeJournalSettingRequest) ToWriteDto() dto.TradeJournalSettingWriteDto {
 	return dto.TradeJournalSettingWriteDto{
-		MakerFeeRate: settingRequest.MakerFeeRate,
-		TakerFeeRate: settingRequest.TakerFeeRate,
+		MakerFeeRate: settingRequest.MakerFeeRate.ToNullDecimal(),
+		TakerFeeRate: settingRequest.TakerFeeRate.ToNullDecimal(),
 	}
 }
 

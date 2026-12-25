@@ -133,10 +133,3 @@ func (strategyScriptApplication *StrategyScriptApplication) DeleteStrategyScript
 ) error {
 	return strategyScriptApplication.strategyScriptService.DeleteStrategyScript(executionContext, viewerID, id)
 }
-
-// ResolveRunnableStrategyScript returns the algorithm behind an identifier for whoever may run it; it is exported for cross-service orchestration and its result never reaches a controller.
-func (strategyScriptApplication *StrategyScriptApplication) ResolveRunnableStrategyScript(
-	executionContext context.Context, viewerID uint, id uint,
-) (dto.RunnableStrategyScriptDto, error) {
-	return strategyScriptApplication.strategyScriptService.ResolveRunnableStrategyScript(executionContext, viewerID, id)
-}

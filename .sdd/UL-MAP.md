@@ -529,6 +529,7 @@
 | 投資組合回測 | `BacktestPortfolioService` | 投資組合回測 | 一次重演最多 10 個同市場標的，各依**投資組合權重**分到固定一份錢，互不借用、不再平衡。**一次就是一筆回測輪次** | Archeology |
 | 投資組合權重 | `BacktestPortfolioDto.Weights` | 權重 | 一個標的分到整體資金的比例。每個大於 0，合計 1.0（容許誤差 ±0.001） | Archeology |
 | 相關性矩陣 | `BacktestPortfolioResultDomain` | 相關性矩陣 | 組合內兩兩標的還原後每日收盤報酬率的相關係數，只看雙方都有交易的日子 | Archeology |
+| 送入的數字 | `SubmittedDecimalVo` | — | 系統外的人或程式寫來的價格、數量、費率、百分比。**有效數字最多 40 位，10 的次方介於 -30 到 30**，超過就在計算之前拒絕：`1e100000000` 只有幾個字，比一次大小卻要幾十秒而且停不下來。金額存成 38 位、小數 18 位，所以存得下的都在範圍內 | Confirmed |
 
 ## 2. Actions & Processes
 *Records business operations, function logic, and their corresponding business actions.*

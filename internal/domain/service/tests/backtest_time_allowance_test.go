@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -134,40 +135,43 @@ func TestContractReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 }
 
 func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
-	// Each source takes 15ms on its own — within 20ms alone, beyond it together.
-	takesFifteenMilliseconds := func(boundaries contractBacktestServiceMocks) {
-		boundaries.contractIndicatorScriptProxy.EXPECT().
-			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(
-				executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-				contractKCandles []vo.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
-				_ domaininterface.IReplayProgressSink,
-			) ([]map[string]vo.IndicatorValueVo, error) {
-				select {
-				case <-executionContext.Done():
-					return nil, errors.New("stopped because the request ended")
-				case <-time.After(15 * time.Millisecond):
-				}
+	// Fake time moves only while a source is waiting, so real work can never spend the allowance first.
+	synctest.Test(t, func(t *testing.T) {
+		// Each source takes 15ms on its own — within 20ms alone, beyond it together.
+		takesFifteenMilliseconds := func(boundaries contractBacktestServiceMocks) {
+			boundaries.contractIndicatorScriptProxy.EXPECT().
+				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+				DoAndReturn(func(
+					executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
+					contractKCandles []vo.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+					_ domaininterface.IReplayProgressSink,
+				) ([]map[string]vo.IndicatorValueVo, error) {
+					select {
+					case <-executionContext.Done():
+						return nil, errors.New("stopped because the request ended")
+					case <-time.After(15 * time.Millisecond):
+					}
 
-				perBar := make([]map[string]vo.IndicatorValueVo, 0, len(contractKCandles))
-				for range contractKCandles {
-					perBar = append(perBar, map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: vo.SignalHold}})
-				}
+					perBar := make([]map[string]vo.IndicatorValueVo, 0, len(contractKCandles))
+					for range contractKCandles {
+						perBar = append(perBar, map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: vo.SignalHold}})
+					}
 
-				return perBar, nil
-			}).Times(2)
-	}
-	requestDto := contractTradingStrategyBacktestServiceRequest()
-	requestDto.SignalSources = append(requestDto.SignalSources, dto.ResolvedSignalSourceDto{
-		Label: "B", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle",
+					return perBar, nil
+				}).Times(2)
+		}
+		requestDto := contractTradingStrategyBacktestServiceRequest()
+		requestDto.SignalSources = append(requestDto.SignalSources, dto.ResolvedSignalSourceDto{
+			Label: "B", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle",
+		})
+
+		requestDto.TimeAllowance = replayTimeAllowanceUnderTest
+		contractBacktestService := newContractBacktestServiceUnderTest(t, takesFifteenMilliseconds)
+
+		_, err := contractBacktestService.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
+
+		require.ErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
 	})
-
-	requestDto.TimeAllowance = replayTimeAllowanceUnderTest
-	contractBacktestService := newContractBacktestServiceUnderTest(t, takesFifteenMilliseconds)
-
-	_, err := contractBacktestService.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
-
-	require.ErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
 }
 
 func TestContractSplitReplayRunsTheScriptOnceOverTheWholeHistory(t *testing.T) {

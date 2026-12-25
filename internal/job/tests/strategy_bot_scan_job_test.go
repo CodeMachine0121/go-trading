@@ -3,6 +3,7 @@ package job_test
 import (
 	"context"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -29,6 +30,20 @@ func newStrategyBotScanJobUnderTest(
 ) *job.StrategyBotScanJob {
 	t.Helper()
 
+	return newStrategyBotScanJobScanning(t, func() error {
+		select {
+		case scans <- struct{}{}:
+		default:
+		}
+
+		return findDueError
+	})
+}
+
+// newStrategyBotScanJobScanning calls scan each time a scan reaches storage; what it returns is how the scan ended.
+func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.StrategyBotScanJob {
+	t.Helper()
+
 	mockController := gomock.NewController(t)
 
 	clockProxy := mocks.NewMockIClockProxy(mockController)
@@ -42,12 +57,7 @@ func newStrategyBotScanJobUnderTest(
 		DoAndReturn(func(
 			_ context.Context, _ time.Time, _ int, _ string, _ time.Time,
 		) ([]entities.StrategyBot, error) {
-			select {
-			case scans <- struct{}{}:
-			default:
-			}
-
-			return []entities.StrategyBot{}, findDueError
+			return []entities.StrategyBot{}, scan()
 		}).AnyTimes()
 
 	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
@@ -187,4 +197,43 @@ func TestStrategyBotScanJobScansWhenThereAreBotsToRun(t *testing.T) {
 	requireScanWithin(t, scans, "the first scan")
 	requireScanWithin(t, scans, "the second scan")
 	requireScanWithin(t, scans, "the third scan")
+}
+
+// Whether a waiting turn or the stop is seen first is chance, so each case is played many times.
+func TestStrategyBotScanJobDropsTheTurnThatCameDueBeforeTheStop(t *testing.T) {
+	testCases := []struct {
+		name string
+		stop func(scanJob *job.StrategyBotScanJob, endExecution context.CancelFunc)
+	}{
+		{name: "stopped", stop: func(scanJob *job.StrategyBotScanJob, _ context.CancelFunc) { scanJob.Stop() }},
+		{name: "its context ended", stop: func(_ *job.StrategyBotScanJob, endExecution context.CancelFunc) { endExecution() }},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			for range 30 {
+				synctest.Test(t, func(t *testing.T) {
+					scanCount := 0
+					finishScan := make(chan struct{})
+					scanJob := newStrategyBotScanJobScanning(t, func() error {
+						scanCount++
+						<-finishScan
+
+						return nil
+					})
+					executionContext, endExecution := context.WithCancel(t.Context())
+					defer endExecution()
+
+					scanJob.Start(executionContext)
+					// The next turn comes due while the first scan is still running.
+					time.Sleep(2 * scanInterval)
+					testCase.stop(scanJob, endExecution)
+					close(finishScan)
+					<-scanJob.Finished()
+
+					assert.Equal(t, 1, scanCount)
+				})
+			}
+		})
+	}
 }

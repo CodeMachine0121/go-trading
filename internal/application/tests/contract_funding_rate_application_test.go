@@ -37,11 +37,6 @@ func TestContractFundingRateApplicationCatchesContractsUpThroughToStorage(t *tes
 
 			return report.SymbolReports[0].StoredCount, nil
 		}},
-		{name: "剛加入名單的那一檔", act: func(fundingRateApplication *application.ContractFundingRateApplication) (int, error) {
-			symbolReport, catchUpError := fundingRateApplication.CatchUpSymbol(t.Context(), "BTCUSDT")
-
-			return symbolReport.StoredCount, catchUpError
-		}},
 	}
 
 	for _, testCase := range testCases {

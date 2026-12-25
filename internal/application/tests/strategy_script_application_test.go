@@ -24,7 +24,9 @@ import (
 const strategyScriptOwnerID = uint(1)
 
 type strategyScriptApplicationUnderTest struct {
-	strategyScriptApplication         *application.StrategyScriptApplication
+	strategyScriptApplication *application.StrategyScriptApplication
+	// strategyScriptService is the one behind the application, for the resolving that other applications ask it for.
+	strategyScriptService             *service.StrategyScriptService
 	strategyScriptRepository          *mocks.MockIStrategyScriptRepository
 	publishedStrategyScriptRepository *mocks.MockIPublishedStrategyScriptRepository
 	tradingStrategyRepository         *mocks.MockITradingStrategyRepository
@@ -46,6 +48,7 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 	screeningProfileRepository := mocks.NewMockISymbolScreeningProfileRepository(controller)
 	botsUsingScript := &[]entities.StrategyBot{}
 	botLookupError := new(error)
+	strategyScriptService := service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
 	strategyBotRepository.EXPECT().FindAllByStrategyScript(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, uint) ([]entities.StrategyBot, error) {
 			return *botsUsingScript, *botLookupError
@@ -53,7 +56,7 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 
 	return strategyScriptApplicationUnderTest{
 		strategyScriptApplication: application.NewStrategyScriptApplication(
-			service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+			strategyScriptService,
 			service.NewStrategyBotService(
 				strategyBotRepository,
 				mocks.NewMockIStrategyBotRunRecordRepository(controller),
@@ -64,6 +67,7 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 			service.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewSymbolScreeningProfileService(
 				screeningProfileRepository, mocks.NewMockISymbolScreeningRunRepository(controller), nil)),
+		strategyScriptService:             strategyScriptService,
 		strategyScriptRepository:          strategyScriptRepository,
 		tradingStrategyRepository:         tradingStrategyRepository,
 		screeningProfileRepository:        screeningProfileRepository,

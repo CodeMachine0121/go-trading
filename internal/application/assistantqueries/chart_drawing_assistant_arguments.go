@@ -3,9 +3,8 @@ package assistantqueries
 import (
 	"time"
 
-	"github.com/shopspring/decimal"
-
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 type chartDrawingPlaceAssistantArguments struct {
@@ -19,9 +18,9 @@ func (placeArguments chartDrawingPlaceAssistantArguments) ToPlaceDto(ownerID uin
 }
 
 type chartDrawingAnchorAssistantArgument struct {
-	OpenTime time.Time           `json:"openTime"`
-	Price    decimal.NullDecimal `json:"price"`
-	SnapTo   string              `json:"snapTo"`
+	OpenTime time.Time                     `json:"openTime"`
+	Price    vo.OptionalSubmittedDecimalVo `json:"price"`
+	SnapTo   string                        `json:"snapTo"`
 }
 
 type chartDrawingAssistantArgument struct {
@@ -47,7 +46,7 @@ func (createArguments chartDrawingCreateAssistantArguments) ToBatchDto(
 		anchorDtos := make([]dto.AssistantChartDrawingAnchorWriteDto, 0, len(drawingArgument.Anchors))
 		for _, anchorArgument := range drawingArgument.Anchors {
 			anchorDtos = append(anchorDtos, dto.AssistantChartDrawingAnchorWriteDto{
-				OpenTime: anchorArgument.OpenTime, Price: anchorArgument.Price, SnapTo: anchorArgument.SnapTo,
+				OpenTime: anchorArgument.OpenTime, Price: anchorArgument.Price.ToNullDecimal(), SnapTo: anchorArgument.SnapTo,
 			})
 		}
 

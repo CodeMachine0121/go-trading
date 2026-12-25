@@ -182,7 +182,7 @@ NewContractPositionTermsDomain(positionTerms, leverage, tradingRules)
 兩個 `ToBacktestRequestDto` 是**唯一會被遺忘而且不會編譯失敗**的地方——漏掉那一行，該入口會安靜地讀成「不計」。
 它們各自要有一條測試釘住（交易策略重演一字不差、合約重演不變）。
 
-站內助手：參數多 `SlippagePercentage string`（經 `decimalOrZero`），`ArgumentSchema` 多
+站內助手：參數多 `SlippagePercentage string`（不給就是零；讀不出數字就拒絕），`ArgumentSchema` 多
 `"slippagePercentage":{"type":"string","description":"每次成交往不利方向偏幾個百分點（買貴、賣便宜），以字串給（例如 \"0.05\"）。不給就不計；0 到 100"}`，
 `Description` 在交易成本那句後多一句：滑點不給就當每一次都成交在那個價位本身，短線策略會偏樂觀。
 

@@ -35,8 +35,10 @@ func NewInterruptedWorkSweepJob(
 				return
 			}
 			if interrupted != (dto.InterruptedWorkDto{}) {
-				log.Printf("swept work of vanished replicas: %d answer(s), %d history sync(s), %d contract history sync(s)",
-					interrupted.Answers, interrupted.HistorySyncs, interrupted.ContractHistorySyncs)
+				log.Printf("swept work of vanished replicas: %d answer(s), %d history sync(s), "+
+					"%d contract history sync(s), %d backtest run(s), %d symbol screening run(s)", interrupted.Answers,
+					interrupted.HistorySyncs, interrupted.ContractHistorySyncs, interrupted.BacktestRuns,
+					interrupted.SymbolScreeningRuns)
 			}
 		})}
 }

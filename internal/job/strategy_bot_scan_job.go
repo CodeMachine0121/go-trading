@@ -59,6 +59,15 @@ func (strategyBotScanJob *StrategyBotScanJob) run(executionContext context.Conte
 		case <-strategyBotScanJob.done:
 			return
 		case <-ticker.C:
+			// Re-check stop because select picks randomly when a tick is already pending.
+			select {
+			case <-executionContext.Done():
+				return
+			case <-strategyBotScanJob.done:
+				return
+			default:
+			}
+
 			strategyBotScanJob.scanOnce(executionContext)
 		}
 	}

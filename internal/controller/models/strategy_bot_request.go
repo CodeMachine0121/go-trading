@@ -1,9 +1,8 @@
 package models
 
 import (
-	"github.com/shopspring/decimal"
-
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // StrategyBotRequest serves create and full rewrite; the ID and owner never come from the body, and rules are referenced by trading strategy rather than embedded.
@@ -18,7 +17,7 @@ type StrategyBotRequest struct {
 	// May be omitted entirely, in which case the bot sends its plain message.
 	PositionPlan PositionPlanRequest `json:"positionPlan"`
 	// AutoOrderEntrySlippageTolerancePercentage is in percent, 0 to 5; omitted means 0.1 on create and unchanged on rewrite.
-	AutoOrderEntrySlippageTolerancePercentage decimal.NullDecimal `json:"autoOrderEntrySlippageTolerancePercentage"`
+	AutoOrderEntrySlippageTolerancePercentage vo.OptionalSubmittedDecimalVo `json:"autoOrderEntrySlippageTolerancePercentage"`
 	// TradingDirections are long and/or short, contract bots only; omitted means both on create and unchanged on rewrite, an empty list is refused.
 	TradingDirections *[]string `json:"tradingDirections"`
 	// Notifications switch each conclusion's round message; each left out keeps its default on create and its stored setting on rewrite.
@@ -34,13 +33,13 @@ type StrategyBotNotificationsRequest struct {
 
 type PositionPlanRequest struct {
 	// Capital is the bot's total, shared among its watched symbols; on a contract bot it is margin, and the notional is margin × leverage.
-	Capital     decimal.Decimal `json:"capital"`
-	SizingMode  string          `json:"sizingMode"`
-	SizingValue decimal.Decimal `json:"sizingValue"`
+	Capital     vo.SubmittedDecimalVo `json:"capital"`
+	SizingMode  string                `json:"sizingMode"`
+	SizingValue vo.SubmittedDecimalVo `json:"sizingValue"`
 	// Leverage applies to contract bots; on a spot bot it is read only so borrowing can be refused.
-	Leverage             decimal.Decimal `json:"leverage"`
-	StopLossPercentage   decimal.Decimal `json:"stopLossPercentage"`
-	TakeProfitPercentage decimal.Decimal `json:"takeProfitPercentage"`
+	Leverage             vo.SubmittedDecimalVo `json:"leverage"`
+	StopLossPercentage   vo.SubmittedDecimalVo `json:"stopLossPercentage"`
+	TakeProfitPercentage vo.SubmittedDecimalVo `json:"takeProfitPercentage"`
 	// CapitalAllocations is optional: given, it names every watched symbol once; left out or empty, the capital is split equally (or, on rewrite with unchanged symbols, kept as stored).
 	CapitalAllocations []CapitalAllocationRequest `json:"capitalAllocations"`
 }
@@ -48,24 +47,24 @@ type PositionPlanRequest struct {
 type CapitalAllocationRequest struct {
 	Symbol string `json:"symbol"`
 	// AllocationPercentage is this symbol's share of the capital in percent: above 0, at most 100, two decimal places at most.
-	AllocationPercentage decimal.Decimal `json:"allocationPercentage"`
+	AllocationPercentage vo.SubmittedDecimalVo `json:"allocationPercentage"`
 }
 
 func (capitalAllocationRequest CapitalAllocationRequest) ToDto() dto.StrategyBotCapitalAllocationDto {
 	return dto.StrategyBotCapitalAllocationDto{
 		Symbol:               capitalAllocationRequest.Symbol,
-		AllocationPercentage: capitalAllocationRequest.AllocationPercentage,
+		AllocationPercentage: capitalAllocationRequest.AllocationPercentage.ToDecimal(),
 	}
 }
 
 // ToSettingsDto passes the stored figures on untouched for the domain to interpret; declared leverage is carried separately because its handling depends on bot kind.
 func (positionPlanRequest PositionPlanRequest) ToSettingsDto() dto.PositionPlanSettingsDto {
 	return dto.PositionPlanSettingsDto{
-		Capital:              positionPlanRequest.Capital,
+		Capital:              positionPlanRequest.Capital.ToDecimal(),
 		SizingMode:           positionPlanRequest.SizingMode,
-		SizingValue:          positionPlanRequest.SizingValue,
-		StopLossPercentage:   positionPlanRequest.StopLossPercentage,
-		TakeProfitPercentage: positionPlanRequest.TakeProfitPercentage,
+		SizingValue:          positionPlanRequest.SizingValue.ToDecimal(),
+		StopLossPercentage:   positionPlanRequest.StopLossPercentage.ToDecimal(),
+		TakeProfitPercentage: positionPlanRequest.TakeProfitPercentage.ToDecimal(),
 	}
 }
 
@@ -85,8 +84,8 @@ func (strategyBotRequest StrategyBotRequest) ToWriteDto(id uint) dto.StrategyBot
 		TriggerIntervalMinutes: strategyBotRequest.TriggerIntervalMinutes,
 		PositionPlan:           strategyBotRequest.PositionPlan.ToSettingsDto(),
 		CapitalAllocations:     capitalAllocations,
-		DeclaredLeverage:       strategyBotRequest.PositionPlan.Leverage,
-		AutoOrderEntrySlippageTolerancePercentage: strategyBotRequest.AutoOrderEntrySlippageTolerancePercentage,
+		DeclaredLeverage:       strategyBotRequest.PositionPlan.Leverage.ToDecimal(),
+		AutoOrderEntrySlippageTolerancePercentage: strategyBotRequest.AutoOrderEntrySlippageTolerancePercentage.ToNullDecimal(),
 		TradingDirections:                         strategyBotRequest.TradingDirections,
 		Notifications: dto.StrategyBotNotificationsWriteDto{
 			Buy:  strategyBotRequest.Notifications.Buy,

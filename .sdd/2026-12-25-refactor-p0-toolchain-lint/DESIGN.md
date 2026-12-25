@@ -168,7 +168,7 @@ Copy Cajex's folder with two changes:
 |---|---|
 | New single-use function | The tool, exit 1 (tried) |
 | Entry no longer needed | The tool, exit 1 (tried) |
-| New finding hidden by adding an entry | CI on pull requests: the number of `reason: baseline}` lines must not exceed the base branch's |
+| New finding hidden by adding an entry | CI on pull requests: the number of baseline entries (`go run ./tools/singleuse -count-baseline`) must not exceed the base branch's |
 
 The count step fetches `$GITHUB_BASE_REF`. If the file is missing on the pull request it fails; if it is missing only on
 the base (this pull request) it prints a notice and passes. To break on purpose: add one entry together with the

@@ -123,7 +123,7 @@ func (strategyBotController *StrategyBotController) DeleteStrategyBot(ginContext
 	ginContext.Status(http.StatusNoContent)
 }
 
-// StartStrategyBot handles POST /strategy-bots/:id/run.
+// StartStrategyBot handles POST /strategy-bots/:id/power.
 // Start and stop create and delete one subresource, so repeating either is harmless.
 func (strategyBotController *StrategyBotController) StartStrategyBot(ginContext *gin.Context) {
 	id, idIsReadable := strategyBotController.readID(ginContext)
@@ -141,7 +141,7 @@ func (strategyBotController *StrategyBotController) StartStrategyBot(ginContext 
 	ginContext.JSON(http.StatusOK, strategyBotDto)
 }
 
-// StopStrategyBot handles DELETE /strategy-bots/:id/run.
+// StopStrategyBot handles DELETE /strategy-bots/:id/power.
 func (strategyBotController *StrategyBotController) StopStrategyBot(ginContext *gin.Context) {
 	id, idIsReadable := strategyBotController.readID(ginContext)
 	if !idIsReadable {

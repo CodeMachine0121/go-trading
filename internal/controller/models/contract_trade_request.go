@@ -3,9 +3,8 @@ package models
 import (
 	"time"
 
-	"github.com/shopspring/decimal"
-
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // ContractTradeRecordRequest names no owner, since the owner comes from the token.
@@ -13,7 +12,7 @@ type ContractTradeRecordRequest struct {
 	Symbol    string `json:"symbol"`
 	Direction string `json:"direction"`
 	// Leverage left out means one.
-	Leverage          decimal.Decimal          `json:"leverage"`
+	Leverage          vo.SubmittedDecimalVo    `json:"leverage"`
 	FirstEntryFill    ContractTradeFillRequest `json:"firstEntryFill"`
 	Plan              ContractTradePlanRequest `json:"plan"`
 	TradingStrategyID *uint                    `json:"tradingStrategyId"`
@@ -28,7 +27,7 @@ func (recordRequest ContractTradeRecordRequest) ToWriteDto() dto.ContractTradeRe
 	return dto.ContractTradeRecordWriteDto{
 		Symbol:                recordRequest.Symbol,
 		Direction:             recordRequest.Direction,
-		Leverage:              recordRequest.Leverage,
+		Leverage:              recordRequest.Leverage.ToDecimal(),
 		FirstEntryFill:        recordRequest.FirstEntryFill.ToWriteDto(),
 		Plan:                  recordRequest.Plan.ToWriteDto(),
 		TradingStrategyID:     recordRequest.TradingStrategyID,
@@ -55,36 +54,36 @@ func (batchRequest ContractTradeFillBatchRequest) ToWriteDtos() []dto.ContractTr
 type ContractTradeFillRequest struct {
 	Kind string `json:"kind"`
 	// FilledAt left out means now.
-	FilledAt  *time.Time      `json:"filledAt"`
-	Price     decimal.Decimal `json:"price"`
-	Quantity  decimal.Decimal `json:"quantity"`
-	Liquidity string          `json:"liquidity"`
+	FilledAt  *time.Time            `json:"filledAt"`
+	Price     vo.SubmittedDecimalVo `json:"price"`
+	Quantity  vo.SubmittedDecimalVo `json:"quantity"`
+	Liquidity string                `json:"liquidity"`
 	// Fee left out or null is worked out from the person's fee rate.
-	Fee decimal.NullDecimal `json:"fee"`
+	Fee vo.OptionalSubmittedDecimalVo `json:"fee"`
 }
 
 func (fillRequest ContractTradeFillRequest) ToWriteDto() dto.ContractTradeFillWriteDto {
 	return dto.ContractTradeFillWriteDto{
 		Kind:      fillRequest.Kind,
 		FilledAt:  fillRequest.FilledAt,
-		Price:     fillRequest.Price,
-		Quantity:  fillRequest.Quantity,
+		Price:     fillRequest.Price.ToDecimal(),
+		Quantity:  fillRequest.Quantity.ToDecimal(),
 		Liquidity: fillRequest.Liquidity,
-		Fee:       fillRequest.Fee,
+		Fee:       fillRequest.Fee.ToNullDecimal(),
 	}
 }
 
 type ContractTradePlanRequest struct {
-	PlannedStopLossPrice   decimal.NullDecimal `json:"plannedStopLossPrice"`
-	PlannedTakeProfitPrice decimal.NullDecimal `json:"plannedTakeProfitPrice"`
-	EntryReason            string              `json:"entryReason"`
-	Confidence             *int                `json:"confidence"`
+	PlannedStopLossPrice   vo.OptionalSubmittedDecimalVo `json:"plannedStopLossPrice"`
+	PlannedTakeProfitPrice vo.OptionalSubmittedDecimalVo `json:"plannedTakeProfitPrice"`
+	EntryReason            string                        `json:"entryReason"`
+	Confidence             *int                          `json:"confidence"`
 }
 
 func (planRequest ContractTradePlanRequest) ToWriteDto() dto.ContractTradePlanWriteDto {
 	return dto.ContractTradePlanWriteDto{
-		PlannedStopLossPrice:   planRequest.PlannedStopLossPrice,
-		PlannedTakeProfitPrice: planRequest.PlannedTakeProfitPrice,
+		PlannedStopLossPrice:   planRequest.PlannedStopLossPrice.ToNullDecimal(),
+		PlannedTakeProfitPrice: planRequest.PlannedTakeProfitPrice.ToNullDecimal(),
 		EntryReason:            planRequest.EntryReason,
 		Confidence:             planRequest.Confidence,
 	}

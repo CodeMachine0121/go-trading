@@ -3,6 +3,7 @@ package assistantqueries
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -34,22 +35,48 @@ type tradingStrategyBacktestAssistantArguments struct {
 	SlippagePercentage   string `json:"slippagePercentage"`
 }
 
-// ToRequestDto parses each amount as an exact decimal; an unparsable amount becomes zero because
-// the replay itself already refuses zero capital in words the assistant can act on.
-func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() dto.TradingStrategyBacktestRequestDto {
-	return dto.TradingStrategyBacktestRequestDto{
-		Symbol:               arguments.Symbol,
-		StartTime:            arguments.StartTime,
-		EndTime:              arguments.EndTime,
-		InitialCapital:       decimalOrZero(arguments.InitialCapital),
-		PositionSizingMode:   arguments.PositionSizingMode,
-		PositionSizingValue:  decimalOrZero(arguments.PositionSizingValue),
-		StopLossPercentage:   decimalOrZero(arguments.StopLossPercentage),
-		TakeProfitPercentage: decimalOrZero(arguments.TakeProfitPercentage),
-		EntryCostPercentage:  decimalOrZero(arguments.EntryCostPercentage),
-		ExitCostPercentage:   decimalOrZero(arguments.ExitCostPercentage),
-		SlippagePercentage:   decimalOrZero(arguments.SlippagePercentage),
+// ToRequestDto reads each amount as an exact decimal and refuses one it cannot read, since a zero in its place would
+// replay without that stop, cost or slippage and never say so. It also refuses one too big to calculate with. An amount
+// left out stays zero.
+func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() (dto.TradingStrategyBacktestRequestDto, error) {
+	requestDto := dto.TradingStrategyBacktestRequestDto{
+		Symbol:             arguments.Symbol,
+		StartTime:          arguments.StartTime,
+		EndTime:            arguments.EndTime,
+		PositionSizingMode: arguments.PositionSizingMode,
 	}
+
+	for _, amount := range []struct {
+		argumentName string
+		given        string
+		target       *decimal.Decimal
+	}{
+		{"initialCapital", arguments.InitialCapital, &requestDto.InitialCapital},
+		{"positionSizingValue", arguments.PositionSizingValue, &requestDto.PositionSizingValue},
+		{"stopLossPercentage", arguments.StopLossPercentage, &requestDto.StopLossPercentage},
+		{"takeProfitPercentage", arguments.TakeProfitPercentage, &requestDto.TakeProfitPercentage},
+		{"entryCostPercentage", arguments.EntryCostPercentage, &requestDto.EntryCostPercentage},
+		{"exitCostPercentage", arguments.ExitCostPercentage, &requestDto.ExitCostPercentage},
+		{"slippagePercentage", arguments.SlippagePercentage, &requestDto.SlippagePercentage},
+	} {
+		if amount.given == "" {
+			continue
+		}
+
+		submittedAmount, readError := vo.NewSubmittedDecimalVo(amount.given)
+		if errors.Is(readError, vo.ErrSubmittedDecimalOutOfRange) {
+			return dto.TradingStrategyBacktestRequestDto{}, fmt.Errorf(
+				"%w: %s %w", domains.ErrAssistantQueryArgument, amount.argumentName, readError)
+		}
+		if readError != nil {
+			return dto.TradingStrategyBacktestRequestDto{}, fmt.Errorf(
+				"%w: %s 必須是數字（例如 0.05），收到的是「%s」",
+				domains.ErrAssistantQueryArgument, amount.argumentName, amount.given)
+		}
+		*amount.target = submittedAmount.ToDecimal()
+	}
+
+	return requestDto, nil
 }
 
 // mostRecentClosedTrades keeps the last closedTradeLimit round trips, since recent behaviour
@@ -62,15 +89,6 @@ func mostRecentClosedTrades(closedTrades []dto.ClosedTradeDto) ([]dto.ClosedTrad
 	return closedTrades[len(closedTrades)-closedTradeLimit:], fmt.Sprintf(
 		"這次重演共有 %d 筆交易，上面只列出最近的 %d 筆。成績單裡的數字是全部 %d 筆算出來的。",
 		len(closedTrades), closedTradeLimit, len(closedTrades))
-}
-
-func decimalOrZero(amount string) decimal.Decimal {
-	parsedAmount, parseError := decimal.NewFromString(amount)
-	if parseError != nil {
-		return decimal.Zero
-	}
-
-	return parsedAmount
 }
 
 // closedTradeLimit caps round trips per replay because each result is replayed to the assistant
@@ -162,10 +180,14 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument, unmarshalError)
 	}
 
+	requestDto, amountError := backtestArguments.ToRequestDto()
+	if amountError != nil {
+		return "", amountError
+	}
+
 	resultDto, replayError := tradingStrategyBacktestAssistantQuery.tradingStrategyBacktestApplication.
 		RunTradingStrategyBacktest(
-			executionContext, origin.ViewerID, backtestArguments.TradingStrategyID,
-			backtestArguments.ToRequestDto())
+			executionContext, origin.ViewerID, backtestArguments.TradingStrategyID, requestDto)
 	if replayError != nil {
 		return "", replayError
 	}

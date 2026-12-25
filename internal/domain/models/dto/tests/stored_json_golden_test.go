@@ -93,11 +93,11 @@ func TestStoredSamplesFillEveryField(t *testing.T) {
 
 // isStoredStruct leaves out library types such as decimals and times, which decide their own spelling.
 func isStoredStruct(candidate reflect.Type) bool {
-	return candidate.Kind() == reflect.Struct && strings.HasSuffix(candidate.PkgPath(), "/internal/domain/models/dto")
+	return candidate.Kind() == reflect.Struct && strings.Contains(candidate.PkgPath(), "/internal/")
 }
 
 func declareFields(declaredType reflect.Type, declared map[string]bool, visited map[reflect.Type]bool) {
-	if declaredType.Kind() == reflect.Pointer || declaredType.Kind() == reflect.Slice {
+	if declaredType.Kind() == reflect.Pointer || declaredType.Kind() == reflect.Slice || declaredType.Kind() == reflect.Map {
 		declareFields(declaredType.Elem(), declared, visited)
 
 		return
@@ -119,6 +119,10 @@ func markFilledFields(value reflect.Value, filled map[string]bool) {
 	case value.Kind() == reflect.Slice:
 		for index := range value.Len() {
 			markFilledFields(value.Index(index), filled)
+		}
+	case value.Kind() == reflect.Map:
+		for _, element := range value.Seq2() {
+			markFilledFields(element, filled)
 		}
 	case isStoredStruct(value.Type()):
 		for index := range value.NumField() {

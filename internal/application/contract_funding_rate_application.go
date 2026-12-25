@@ -23,12 +23,6 @@ func (contractFundingRateApplication *ContractFundingRateApplication) RunRound(
 	return contractFundingRateApplication.contractFundingRateService.RunRound(executionContext)
 }
 
-func (contractFundingRateApplication *ContractFundingRateApplication) CatchUpSymbol(
-	executionContext context.Context, symbol string,
-) (dto.ContractSeriesSymbolReportDto, error) {
-	return contractFundingRateApplication.contractFundingRateService.RunRoundFor(executionContext, symbol)
-}
-
 // GetSettlementsInRange returns settlements earliest first.
 func (contractFundingRateApplication *ContractFundingRateApplication) GetSettlementsInRange(
 	executionContext context.Context, queryDto dto.KCandleQueryDto,

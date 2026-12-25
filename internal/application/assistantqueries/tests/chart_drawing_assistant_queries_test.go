@@ -130,6 +130,16 @@ func TestChartDrawingCreateAssistantQuery(t *testing.T) {
 		assert.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
 	})
 
+	t.Run("a price too big to calculate with is refused before the board or the market is read", func(t *testing.T) {
+		fixture := newChartDrawingAssistantQueriesUnderTest(t)
+
+		_, runError := fixture.createQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT","interval":"1h",
+			"drawings":[{"kind":"horizontalLine","anchors":[{"openTime":"2026-10-19T08:00:00Z","price":"1e100000000"}]}]}`)
+
+		require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+		assert.ErrorContains(t, runError, "數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間")
+	})
+
 	t.Run("the description names the batch, board and anchor limits", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 

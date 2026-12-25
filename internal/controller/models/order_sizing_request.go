@@ -1,9 +1,8 @@
 package models
 
 import (
-	"github.com/shopspring/decimal"
-
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // OrderSizingRequest is how much one buy signal spends while accumulating.
@@ -11,7 +10,7 @@ type OrderSizingRequest struct {
 	// Mode is fixedAmount or halfRemainingBudget.
 	Mode string `json:"mode"`
 	// Value is read only for fixedAmount.
-	Value decimal.Decimal `json:"value"`
+	Value vo.SubmittedDecimalVo `json:"value"`
 }
 
 // ToDto is nil for a submit that carries no order sizing.
@@ -20,5 +19,5 @@ func (request *OrderSizingRequest) ToDto() *dto.OrderSizingDto {
 		return nil
 	}
 
-	return &dto.OrderSizingDto{Mode: request.Mode, Value: request.Value}
+	return &dto.OrderSizingDto{Mode: request.Mode, Value: request.Value.ToDecimal()}
 }

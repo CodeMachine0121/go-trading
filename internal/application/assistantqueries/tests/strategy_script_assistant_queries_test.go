@@ -13,6 +13,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -375,4 +376,69 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 		assert.Contains(t, outcome, `"name":"別人的","resultType":"floatList","usage":"chart","parameterNames":["lookback"],"mine":false`)
 		assert.NotContains(t, outcome, "func Calculate")
 	})
+}
+
+// A rewrite is refused over a key its reader does not know, so a parameter key the schema offers must be one that is kept.
+func TestStrategyScriptWritingAssistantQueriesKeepEveryParameterKeyTheyOffer(t *testing.T) {
+	const scriptArguments = `"name":"三十根均線","script":"func Calculate() {}","resultType":"floatList","parameters":[`
+	testCases := []struct {
+		name      string
+		queryOf   func(strategyScriptAssistantQueriesUnderTest) domaininterface.IAssistantQuery
+		arguments string
+	}{
+		{name: "create", arguments: `{` + scriptArguments,
+			queryOf: func(fixture strategyScriptAssistantQueriesUnderTest) domaininterface.IAssistantQuery {
+				return fixture.createAssistantQuery
+			}},
+		{name: "update", arguments: `{"strategyScriptId":1,` + scriptArguments,
+			queryOf: func(fixture strategyScriptAssistantQueriesUnderTest) domaininterface.IAssistantQuery {
+				return fixture.updateAssistantQuery
+			}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newStrategyScriptAssistantQueriesUnderTest(t)
+			assistantQuery := testCase.queryOf(fixture)
+			*fixture.revision.createdInConversation = true
+			storedAsGiven := func(_ context.Context, strategyScript entities.StrategyScript) (entities.StrategyScript, error) {
+				return strategyScript, nil
+			}
+			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(1)).
+				Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).AnyTimes()
+			fixture.strategyScriptRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(storedAsGiven).AnyTimes()
+			fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).DoAndReturn(storedAsGiven).AnyTimes()
+			schema := struct {
+				Properties struct {
+					Parameters struct {
+						Items struct {
+							Properties map[string]json.RawMessage `json:"properties"`
+						} `json:"items"`
+					} `json:"parameters"`
+				} `json:"properties"`
+			}{}
+			require.NoError(t, json.Unmarshal([]byte(assistantQuery.ArgumentSchema()), &schema))
+			offeredKeys := keysOf(schema.Properties.Parameters.Items.Properties)
+			parameter := map[string]json.RawMessage{}
+			for _, offeredKey := range offeredKeys {
+				parameter[offeredKey] = json.RawMessage(`"看過去幾根"`)
+			}
+			parameter["name"] = json.RawMessage(`"lookback"`)
+			parameter["kind"] = json.RawMessage(`"lookbackCount"`)
+			parameter["defaultValue"] = json.RawMessage(`30`)
+			parameterArgument, encodeError := json.Marshal(parameter)
+			require.NoError(t, encodeError)
+
+			outcome, runError := assistantQuery.Run(
+				t.Context(), assistantOrigin, testCase.arguments+string(parameterArgument)+`]}`)
+
+			require.NoError(t, runError)
+			stored := struct {
+				Parameters []map[string]json.RawMessage `json:"parameters"`
+			}{}
+			require.NoError(t, json.Unmarshal([]byte(outcome), &stored))
+			require.Len(t, stored.Parameters, 1)
+			assert.ElementsMatch(t, offeredKeys, keysOf(stored.Parameters[0]))
+		})
+	}
 }
