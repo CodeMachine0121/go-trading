@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -134,4 +135,34 @@ func TestEveryRouteReachesItsOwnHandler(t *testing.T) {
 	}
 
 	assertGolden(t, "route_handlers.golden.txt", lines)
+}
+
+// A label alone does not prove that the guard refuses, so every route that needs a sign-in is asked without one. Each
+// request comes from an address of its own, or the rate limit would answer in place of the guard.
+func TestEveryGuardedRouteRefusesAMissingSignIn(t *testing.T) {
+	routes, _ := walkMountedRoutes(t)
+	engine := newMountedEngine(t)
+
+	refusedRouteCount := 0
+	for _, route := range routes {
+		guards := route.guards(t, route.handlerNames[:len(route.handlerNames)-1])
+		if !slices.ContainsFunc(guards, func(guard string) bool {
+			return guard == "sign-in" || guard == "web-sign-in" || guard == "administrator"
+		}) {
+			continue
+		}
+
+		refusedRouteCount++
+		clientAddress := fmt.Sprintf("10.0.%d.%d:40000", refusedRouteCount/200, refusedRouteCount%200+1)
+		t.Run(route.method+" "+route.path, func(t *testing.T) {
+			request := httptest.NewRequest(route.method, routeParameter.ReplaceAllString(route.path, "1"), nil)
+			request.RemoteAddr = clientAddress
+			recorder := httptest.NewRecorder()
+			engine.ServeHTTP(recorder, request)
+
+			assert.Equal(t, http.StatusUnauthorized, recorder.Code)
+		})
+	}
+
+	assert.Equal(t, 128, refusedRouteCount)
 }
