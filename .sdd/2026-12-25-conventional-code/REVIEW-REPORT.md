@@ -492,3 +492,66 @@ None noted in this diff.
 ### Next
 
 Wave 1b **PASS** (0 Important, 0 Nit, CI green on `1909ac1`). Ready to proceed to Wave 2.
+
+---
+
+## Wave 2 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `0bae8c8..42daa37`, 8 commits. The commit of this section comes after them and changes documents only.
+
+| Commit | Message |
+|---|---|
+| `0bae8c8` | `test(server): refuse an import that goes up` |
+| `a62ce84` | `test(k-candle): check a backfill's edge beside the other backfill tests` |
+| `11b3513` | `refactor(market): free the name of the package to come` |
+| `e52cca3` | `refactor(market): move it to its feature folder` |
+| `51a3bb1` | `test(server): require that the import check found a feature` |
+| `d22927d` | `refactor(market): gather it into role files` |
+| `e61bfef` | `refactor(submitted-decimal): move the checked numbers to a utility` |
+| `42daa37` | `refactor(submitted-decimal): gather it into one file` |
+
+`market` has no route and never asks for the time, so steps c and d of section 4.2 do not exist here. It has no `Deps` either: `foundation` only
+changed the type of its `markets` field.
+
+### declarationdiff
+
+| Commit | Prints | Why |
+|---|---|---|
+| `11b3513` rename | 6 changed | Seven locals and parameters named `market` would hide the package. `cmd/server` and `cmd/migrate` build to the same SHA-256 before and after (section 3.4) |
+| `e52cca3` move | 7 of 10,528 names | Six are test helpers added a second time (below), one is `agreedExceptions`, whose two `MarketDomain` entries got the new path |
+| market, gather | **0 differ** | |
+| `e61bfef` move | 2 changed | The two tests of the plain-decimal guard spell the type in their source text and in a failure message |
+| submitted decimal, gather | **0 differ** | |
+
+`declarationdiff` does not see which package a name is taken from. So the hunks of `e52cca3` were also compared with `market.`, `vo.` and `domains.`
+taken out, mocks left out: apart from import blocks and `exceptions.go`, every one is equal on both sides.
+
+### Checks
+
+- Before each commit that touches production code, and on `42daa37`: build, vet (also with the tags), lint, `singleuse`, all tests with `-race`,
+  storage (485 passed, 0 skipped) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- Tests in `cmd` and `internal`: 3,179 → 3,182. None is gone; three are new.
+- `singleuse` baseline: 142 → 142.
+- Goldens, `testdata/`, `postman/`, `go.mod`, `.github/` and `test/`: no change. No expected value edited.
+- `.github/workflows/ci.yml` names no moved path. The table of Sensitive paths in `.sdd/REVIEW.md` names none either; only its opening note changed.
+
+### For the reviewer
+
+1. **Import check** (`cmd/server/import_levels_test.go`): it fails on an import that goes up or sideways, on an old layer, on a folder without a
+   level and on finding no feature. A test in the package of the code is held to the same levels; one in `<feature>_test` is not, because section
+   4.2 lets those use higher features.
+2. **Copied test helpers:** tests of `position`, `backtest`, `kcandle` and others use five functions and one variable of the market tests. A test of
+   `market` cannot take them from `internal/testsupport`, which would import `market` again. So `domains/tests/markets_test.go` holds a copy for the tests
+   that have not moved.
+3. **One case changed its place:** "the oldest bucket of a coarse interval starts where a backfill did" builds a backfill and a series, which are above
+   `market`. It is a test of its own beside the backfill tests, with the same steps and expected values.
+4. `market.MarketVo` and the like repeat the package name. Names wait for wave 28.
+
+### Pattern for the next moves
+
+1. List `old new` paths and let a tool report first: which local names hide the new package, and which unexported names would cross the border.
+2. Free the names in a commit of its own that builds the same binary.
+3. Move one file to one file, rewrite the uses, run `make mock`; then gather. Run `declarationdiff` on each commit by itself.
+
+The two tools stand outside this repository, in `works/2026-12-25-conventional-refactor/featuremove` (`main.go` moves, `join.py` gathers).
