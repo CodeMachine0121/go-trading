@@ -9,3 +9,12 @@ const (
 	// MarketDataKindContractKCandle is a contract K candle with its funding rate and position statistics aligned.
 	MarketDataKindContractKCandle MarketDataKindVo = "contractKCandle"
 )
+
+// TradableMarketVo is spot or contract: the trading a Binance trading key was allowed, and the market a chart drawing board belongs to.
+type TradableMarketVo string
+
+const (
+	TradableMarketSpot TradableMarketVo = "spot"
+	// TradableMarketContract is USDT-margined perpetual contracts; Binance grants every futures kind with one permission.
+	TradableMarketContract TradableMarketVo = "contract"
+)
