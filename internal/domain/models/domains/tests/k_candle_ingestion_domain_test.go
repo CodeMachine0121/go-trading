@@ -435,3 +435,34 @@ func openTimesOf(marketKCandles []vo.MarketKCandleVo) []time.Time {
 
 	return openTimes
 }
+
+func TestTheOldestBucketOfACoarseIntervalStartsWhereABackfillDid(t *testing.T) {
+	// The edge must come from a real backfill; taken from BucketStart it would pass even with the alignment removed.
+	ingestionDomain, ingestionError := domains.NewKCandleIngestionDomain(
+		time.Date(2026, 9, 8, 14, 3, 0, 0, time.UTC), 5, 24*time.Hour)
+	require.NoError(t, ingestionError)
+	edge := ingestionDomain.
+		BackfillWindow("BTCUSDT", vo.MarketCrypto, time.Time{}).StartTime
+
+	fourHourInterval, buildError := domains.NewAggregationIntervalDomain("4h")
+	require.NoError(t, buildError)
+
+	buckets := domains.NewKCandleSeriesDomain("BTCUSDT", fourHourInterval,
+		[]entities.KCandle{
+			{
+				Symbol: "BTCUSDT", OpenTime: edge.Add(time.Minute),
+				Open: decimal.NewFromInt(110), High: decimal.NewFromInt(110),
+				Low: decimal.NewFromInt(110), Close: decimal.NewFromInt(110),
+				Volume: decimal.NewFromInt(1),
+			},
+			{
+				Symbol: "BTCUSDT", OpenTime: edge,
+				Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
+				Low: decimal.NewFromInt(100), Close: decimal.NewFromInt(100),
+				Volume: decimal.NewFromInt(1),
+			},
+		}).Buckets()
+
+	require.Len(t, buckets, 1)
+	assert.Equal(t, edge, buckets[0].OpenTime())
+}
