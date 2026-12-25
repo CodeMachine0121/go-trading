@@ -402,3 +402,33 @@ None noted in this diff (non-existent `tools/testshards` in `.claude/rules/archi
 ### Next
 
 Wave 1b **FAIL** (`BLOCKED` — 1 open `Important` finding, 0 Nit, CI green on `cb06128`). Fix **Important #1** in the author's session (restore `TRUSTED_PROXY_CIDRS` validation before `os.Executable()`), commit and push, then run Wave 1b independent review round 2 on the follow-up commit(s) (`cb06128..<new HEAD>`).
+
+## Wave 1b — fix round 1
+
+- **Date:** 2026-12-26
+- **Fixes:** Important #1 of the independent review above. Ready for review round 2 on `b3b7c4c..7c8bae1`.
+
+| Commit | What |
+|---|---|
+| `c00aa5a` | `test(server)`: `TestAServiceThatCannotFindItsOwnBinaryRefusesToStart` (`test/acceptance/refused_start_test.go`) |
+| `7c8bae1` | `fix(server)`: `registerRoutes` builds the access token proxy beside the clock, installs CORS and the request guards, and only then calls `newProxies`, which now receives the access token proxy |
+
+**How both failures happen at once.** On Linux a program whose whole path is longer than 4096 bytes cannot read
+`/proc/self/exe` (`file name too long`), so `os.Executable()` really fails. The test puts the built server in such a
+folder and starts it by a shorter relative path; no seam was added to the production code. Two cases, both exit 1:
+
+| `TRUSTED_PROXY_CIDRS` | Reason printed | `origin/main` | `c00aa5a` | `7c8bae1` |
+|---|---|---|---|---|
+| `10.42.0.0/16` | `failed to locate the server binary for script compartments: …` | pass | pass | pass |
+| `not-a-range` | `invalid TRUSTED_PROXY_CIDRS: invalid IP address: not-a-range` | pass | **fail** (named the missing binary) | pass |
+
+The first case proves that the binary really cannot be found, so the second cannot pass by accident. The test skips on
+macOS, which does not lose the path this way; CI runs it on Linux and fails on a skip.
+
+**Unchanged:** route and guard goldens, every expected value, one shared `CachingAccessTokenProxy`, and the middleware
+order (CORS → body limit → rate limit → routes).
+
+**Checks.** On each of the two commits: `go build`, `go vet` (also with the `acceptance` and `livecheck` tags),
+`golangci-lint run` (0 issues), `go run ./tools/singleuse` (`exceptions.go` untouched) and `go test ./... -race`. As
+intended, `c00aa5a` is red only in the second case above, which needs the `acceptance` tag. The whole acceptance suite
+ran in a Linux container on `7c8bae1`: 21 top-level tests passed, 0 skipped. The storage tests were left to CI.
