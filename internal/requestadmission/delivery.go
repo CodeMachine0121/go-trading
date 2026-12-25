@@ -5,9 +5,58 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
+
+// Deps is what the request admission feature needs of the rest of the program.
+type Deps struct {
+	AccessTokens IAccessTokenReader
+	Now          func() time.Time
+
+	// TrustedProxyRanges are the proxies whose ClientAddressHeaders are believed.
+	TrustedProxyRanges   []string
+	ClientAddressHeaders []string
+	// IntrospectionPath is the route the general allowance leaves to the introspection allowance.
+	IntrospectionPath string
+
+	BodyLimitBytes              int64
+	RequestBudget               RequestBudgetVo
+	CredentialRequestBudget     RequestBudgetVo
+	ConnectorTokenRequestBudget RequestBudgetVo
+	IntrospectionRequestBudget  RequestBudgetVo
+	LiveStreamCapacity          LiveStreamCapacityVo
+}
+
+// Register installs the limits every route has and returns the ones a route asks for by itself. It must run before any
+// route is registered, because gin copies global middleware into each route at registration time. It refuses a range of
+// trusted proxies it cannot read.
+func Register(engine *gin.Engine, deps Deps) (*RequestRateLimitMiddleware, *LiveStreamLimitMiddleware, error) {
+	// Always set, because gin otherwise believes forwarding headers from anyone.
+	if trustError := engine.SetTrustedProxies(deps.TrustedProxyRanges); trustError != nil {
+		return nil, nil, fmt.Errorf("invalid TRUSTED_PROXY_CIDRS: %w", trustError)
+	}
+	engine.RemoteIPHeaders = deps.ClientAddressHeaders
+
+	requestAdmissionApplication := NewRequestAdmissionApplication(NewRequestAdmissionService(
+		deps.AccessTokens,
+		deps.Now,
+		deps.RequestBudget,
+		deps.CredentialRequestBudget,
+		deps.ConnectorTokenRequestBudget,
+		deps.IntrospectionRequestBudget,
+		deps.LiveStreamCapacity,
+	))
+
+	requestRateLimitMiddleware := NewRequestRateLimitMiddleware(requestAdmissionApplication, deps.IntrospectionPath)
+	engine.Use(
+		NewRequestBodyLimitMiddleware(deps.BodyLimitBytes).Handle,
+		requestRateLimitMiddleware.Handle,
+	)
+
+	return requestRateLimitMiddleware, NewLiveStreamLimitMiddleware(requestAdmissionApplication), nil
+}
 
 // RequestRateLimitMiddleware refuses a requester who has spent their allowance with 429 and Retry-After.
 type RequestRateLimitMiddleware struct {
