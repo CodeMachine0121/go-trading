@@ -35,3 +35,18 @@ None.
 3. **`.claude/rules/architecture/go-package-by-feature.md:210`** — `background-jobs.md:15` specifies placing job interval/switch parsing and validation in a Domain Model (`BackgroundJobSettingsDomain`), whereas this repository keeps all environment-variable parsing and defaults in `internal/config/application_config.go` (shared by `cmd/server` and `cmd/migrate`). Scenario: an engineer adding a new job setting reads `background-jobs.md:15` and is unsure whether to add a `BackgroundJobSettingsDomain` or follow `internal/config/`. Mentioning `internal/config/` in row `:210` removes that ambiguity.
 4. **`.claude/rules/architecture/go-package-by-feature.md:214-215`** — The Cajex-example mapping lists five items on the left (`cmd/cajex/daemon.go`, `git`, `PTY`, `Daemon`, `Worktree`) and four counterparts on the right (`cmd/server/dependencies.go`, 行情來源與交易所, 算式隔間, `server`), leaving `Worktree` unpaired.
 5. **`.claude/rules/testing/go-package-by-feature.md:53`** — `go test ./internal/infrastructure/script/tests/` omits `-count=1` (present in `CLAUDE.md:155` and `.github/workflows/ci.yml:88`). Scenario: re-running the command locally from this file can return a cached pass instead of re-executing the memory-cap test.
+
+
+## Fix round 1
+
+Docs only. Not yet re-reviewed; the verdict above covers `139945f`.
+
+| Item | Fixed in | What changed |
+|---|---|---|
+| Nit 1 | `f1a62f9` | The differences table has a row for the cross-feature entity and domain model exception. It outlives 「遷移狀態」 until the follow-up removes the remaining pairs |
+| Nit 2 | `f1a62f9` | `.sdd/REVIEW.md` names domain models too |
+| Nit 3 | `22603d0` | The job settings row points to `internal/config/`, not a `BackgroundJobSettingsDomain` |
+| Nit 4 | `22603d0` | Each Cajex example has its own counterpart; `Worktree` has none |
+| Nit 5 | `c610979` | The memory-cap test command has `-count=1` |
+| Added: lint | `5c55fdf` | `.sdd/REVIEW.md` and `CLAUDE.md` keep `gofmt` for today and name `golangci-lint run` (goimports included) once `.golangci.yml` exists (package 0A) |
+| Added: stored names | `5228391` | Lasting rule from package 0B: explicit `column:`, index, foreign key and stored `json:` names; the three tag join structs are not renamed without a join entity. Embedded structs in stored DTOs stay untagged, because a tag would nest their keys |
