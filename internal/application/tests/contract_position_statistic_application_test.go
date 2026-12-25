@@ -41,11 +41,6 @@ func TestContractPositionStatisticApplicationRecordsContractsThroughToStorage(t 
 
 			return report.SymbolReports[0].StoredCount, nil
 		}},
-		{name: "剛加入名單的那一檔", act: func(statisticApplication *application.ContractPositionStatisticApplication) (int, error) {
-			symbolReport, catchUpError := statisticApplication.CatchUpSymbol(t.Context(), "BTCUSDT")
-
-			return symbolReport.StoredCount, catchUpError
-		}},
 	}
 
 	for _, testCase := range testCases {

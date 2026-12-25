@@ -36,7 +36,7 @@ func TestStrategyScriptApplicationRefusesEverySortOfSomebodyElsesStrategyScriptT
 
 	_, readError := fixture.strategyScriptApplication.GetStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 	deleteError := fixture.strategyScriptApplication.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 7)
-	_, resolveError := fixture.strategyScriptApplication.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
+	_, resolveError := fixture.strategyScriptService.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 	_, missingError := fixture.strategyScriptApplication.GetStrategyScript(t.Context(), strategyScriptOwnerID, 8)
 
 	require.ErrorIs(t, readError, domains.ErrStrategyScriptNotFound)
@@ -72,7 +72,7 @@ func TestStrategyScriptApplicationResolvesAPublishedStrategyScriptForAnybody(t *
 	fixture.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(entities.PublishedStrategyScript{StrategyScriptID: 7}, nil)
 
-	runnableStrategyScriptDto, err := fixture.strategyScriptApplication.ResolveRunnableStrategyScript(
+	runnableStrategyScriptDto, err := fixture.strategyScriptService.ResolveRunnableStrategyScript(
 		t.Context(), strategyScriptOwnerID, 7)
 
 	require.NoError(t, err)
@@ -86,7 +86,7 @@ func TestStrategyScriptApplicationWillNotResolveAnUnpublishedStrangersStrategySc
 	fixture.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished)
 
-	_, err := fixture.strategyScriptApplication.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
+	_, err := fixture.strategyScriptService.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 
 	require.ErrorIs(t, err, domains.ErrStrategyScriptNotFound)
 }
@@ -199,7 +199,7 @@ func TestStrategyScriptApplicationReportsAFailureToAskWhetherSomethingIsPublishe
 	fixture.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(entities.PublishedStrategyScript{}, storageFailure)
 
-	_, err := fixture.strategyScriptApplication.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
+	_, err := fixture.strategyScriptService.ResolveRunnableStrategyScript(t.Context(), strategyScriptOwnerID, 7)
 
 	require.ErrorIs(t, err, storageFailure)
 	require.NotErrorIs(t, err, domains.ErrStrategyScriptNotFound)
@@ -217,7 +217,7 @@ func TestResolvingAStrategyScriptToRunItWritesNothingBack(t *testing.T) {
 	fixture.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(entities.PublishedStrategyScript{StrategyScriptID: 7}, nil)
 
-	runnableStrategyScriptDto, err := fixture.strategyScriptApplication.ResolveRunnableStrategyScript(
+	runnableStrategyScriptDto, err := fixture.strategyScriptService.ResolveRunnableStrategyScript(
 		t.Context(), strategyScriptOwnerID, 7)
 
 	require.NoError(t, err)
@@ -250,7 +250,7 @@ func TestStrategyScriptApplicationDoesNotAskTheMarketplaceAboutTheCallersOwnStra
 	fixture.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), gomock.Any()).Times(0)
 
-	_, runError := fixture.strategyScriptApplication.ResolveRunnableStrategyScript(
+	_, runError := fixture.strategyScriptService.ResolveRunnableStrategyScript(
 		t.Context(), strategyScriptOwnerID, 7)
 
 	require.NoError(t, runError)
@@ -265,7 +265,7 @@ func TestStrategyScriptApplicationStillAsksTheMarketplaceAboutSomebodyElsesStrat
 		FindOne(gomock.Any(), uint(7)).
 		Return(entities.PublishedStrategyScript{StrategyScriptID: 7}, nil)
 
-	_, runError := fixture.strategyScriptApplication.ResolveRunnableStrategyScript(
+	_, runError := fixture.strategyScriptService.ResolveRunnableStrategyScript(
 		t.Context(), strategyScriptOwnerID, 7)
 
 	require.NoError(t, runError)

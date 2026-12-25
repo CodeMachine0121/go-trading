@@ -25,12 +25,6 @@ func (positionStatisticApplication *ContractPositionStatisticApplication) RunRou
 	return positionStatisticApplication.contractPositionStatisticService.RunRound(executionContext)
 }
 
-func (positionStatisticApplication *ContractPositionStatisticApplication) CatchUpSymbol(
-	executionContext context.Context, symbol string,
-) (dto.ContractSeriesSymbolReportDto, error) {
-	return positionStatisticApplication.contractPositionStatisticService.RunRoundFor(executionContext, symbol)
-}
-
 // GetStatisticsInRange returns statistics earliest first.
 func (positionStatisticApplication *ContractPositionStatisticApplication) GetStatisticsInRange(
 	executionContext context.Context, queryDto dto.KCandleQueryDto,
