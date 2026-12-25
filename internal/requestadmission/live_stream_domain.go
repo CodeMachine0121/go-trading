@@ -1,23 +1,21 @@
-package domains
+package requestadmission
 
 import (
 	"sync"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // LiveStreamOccupancyDomain counts open live streams per requester and in total.
 type LiveStreamOccupancyDomain struct {
 	mutex               sync.Mutex
-	capacity            vo.LiveStreamCapacityVo
+	capacity            LiveStreamCapacityVo
 	occupiedByRequester map[string]int
 	occupiedTotal       int
 }
 
 // NewLiveStreamOccupancyDomain raises a zero or negative capacity to one.
-func NewLiveStreamOccupancyDomain(capacity vo.LiveStreamCapacityVo) *LiveStreamOccupancyDomain {
+func NewLiveStreamOccupancyDomain(capacity LiveStreamCapacityVo) *LiveStreamOccupancyDomain {
 	return &LiveStreamOccupancyDomain{
-		capacity: vo.LiveStreamCapacityVo{
+		capacity: LiveStreamCapacityVo{
 			PerRequester: max(1, capacity.PerRequester),
 			Total:        max(1, capacity.Total),
 		},

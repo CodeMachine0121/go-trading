@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
+	"github.com/CodeMachine0121/go-trading/internal/requestadmission"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -59,9 +60,9 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*user.UserHandler](),
 	reflect.TypeFor[*user.AuthenticationMiddleware](),
 	reflect.TypeFor[*middlewares.CorsMiddleware](),
-	reflect.TypeFor[*middlewares.LiveStreamLimitMiddleware](),
-	reflect.TypeFor[*middlewares.RequestBodyLimitMiddleware](),
-	reflect.TypeFor[*middlewares.RequestRateLimitMiddleware](),
+	reflect.TypeFor[*requestadmission.LiveStreamLimitMiddleware](),
+	reflect.TypeFor[*requestadmission.RequestBodyLimitMiddleware](),
+	reflect.TypeFor[*requestadmission.RequestRateLimitMiddleware](),
 }
 
 // reachableObjects holds, by type, the addresses of every object some value leads to, private fields included.
@@ -185,7 +186,7 @@ func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 		{name: "assistant answer", object: reflect.TypeFor[*service.AssistantConversationService](), expectedCount: 1},
 		{name: "user identity memory", object: reflect.TypeFor[*user.UserIdentityMemory](), expectedCount: 1, isOnlyForRoutes: true},
 		{name: "verified access tokens", object: reflect.TypeFor[*security.CachingAccessTokenProxy](), expectedCount: 1, isOnlyForRoutes: true},
-		{name: "request allowances", object: reflect.TypeFor[*service.RequestAdmissionService](), expectedCount: 1, isOnlyForRoutes: true},
+		{name: "request allowances", object: reflect.TypeFor[*requestadmission.RequestAdmissionService](), expectedCount: 1, isOnlyForRoutes: true},
 	}
 
 	for _, testCase := range testCases {

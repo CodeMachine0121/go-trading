@@ -18,16 +18,16 @@ import (
 // guardLabels names every middleware by what it guards. Moving or renaming a middleware changes only this table;
 // the recorded guards of the routes stay as they are.
 var guardLabels = map[string]string{
-	"middlewares.(*CorsMiddleware).Handle":                                  "cors",
-	"middlewares.(*RequestBodyLimitMiddleware).Handle":                      "body-limit",
-	"middlewares.(*RequestRateLimitMiddleware).Handle":                      "request-rate",
-	"middlewares.(*RequestRateLimitMiddleware).HandleCredentialRequest":     "credential-rate",
-	"middlewares.(*RequestRateLimitMiddleware).HandleConnectorTokenRequest": "token-rate",
-	"middlewares.(*RequestRateLimitMiddleware).HandleIntrospectionRequest":  "introspection-rate",
-	"middlewares.(*LiveStreamLimitMiddleware).Handle":                       "live-stream",
-	"user.(*AuthenticationMiddleware).Handle":                               "sign-in",
-	"user.(*AuthenticationMiddleware).HandleWebSignIn":                      "web-sign-in",
-	"user.(*AuthenticationMiddleware).HandleAdministrator":                  "administrator",
+	"middlewares.(*CorsMiddleware).Handle":                                       "cors",
+	"requestadmission.(*RequestBodyLimitMiddleware).Handle":                      "body-limit",
+	"requestadmission.(*RequestRateLimitMiddleware).Handle":                      "request-rate",
+	"requestadmission.(*RequestRateLimitMiddleware).HandleCredentialRequest":     "credential-rate",
+	"requestadmission.(*RequestRateLimitMiddleware).HandleConnectorTokenRequest": "token-rate",
+	"requestadmission.(*RequestRateLimitMiddleware).HandleIntrospectionRequest":  "introspection-rate",
+	"requestadmission.(*LiveStreamLimitMiddleware).Handle":                       "live-stream",
+	"user.(*AuthenticationMiddleware).Handle":                                    "sign-in",
+	"user.(*AuthenticationMiddleware).HandleWebSignIn":                           "web-sign-in",
+	"user.(*AuthenticationMiddleware).HandleAdministrator":                       "administrator",
 }
 
 const unknownPath = "/a-path-nobody-mounted"

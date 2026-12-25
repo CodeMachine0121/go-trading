@@ -1,4 +1,4 @@
-package application_test
+package requestadmission
 
 import (
 	"errors"
@@ -8,57 +8,50 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
-
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
 var admissionMoment = time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC)
 
 // Each person's token names them; the expired one fails verification like a forged one would.
 var (
-	xiaomingRequester = dto.RequesterDto{AccessToken: "xiaoming-token", ClientAddress: "10.42.0.20"}
-	xiaohuaRequester  = dto.RequesterDto{AccessToken: "xiaohua-token", ClientAddress: "10.42.0.20"}
-	expiredRequester  = dto.RequesterDto{AccessToken: "expired-token", ClientAddress: "203.0.113.5"}
-	anonymousAtA      = dto.RequesterDto{ClientAddress: "203.0.113.5"}
-	xiaomingAtA       = dto.RequesterDto{AccessToken: "xiaoming-token", ClientAddress: "203.0.113.5"}
+	xiaomingRequester = RequesterDto{AccessToken: "xiaoming-token", ClientAddress: "10.42.0.20"}
+	xiaohuaRequester  = RequesterDto{AccessToken: "xiaohua-token", ClientAddress: "10.42.0.20"}
+	expiredRequester  = RequesterDto{AccessToken: "expired-token", ClientAddress: "203.0.113.5"}
+	anonymousAtA      = RequesterDto{ClientAddress: "203.0.113.5"}
+	xiaomingAtA       = RequesterDto{AccessToken: "xiaoming-token", ClientAddress: "203.0.113.5"}
 )
 
 // errTokenDoesNotHold is any refusal of the reader; admission only looks at whether there is one.
 var errTokenDoesNotHold = errors.New("the token does not hold")
 
-func newRequestAdmissionApplication(t *testing.T) *application.RequestAdmissionApplication {
+func newRequestAdmissionApplication(t *testing.T) *RequestAdmissionApplication {
 	mockController := gomock.NewController(t)
-	accessTokenReader := mocks.NewMockIAccessTokenReader(mockController)
+	accessTokenReader := NewMockAccessTokenReader(mockController)
 	accessTokenReader.EXPECT().UserIdentifiedBy("xiaoming-token").Return(uint(1), nil).AnyTimes()
 	accessTokenReader.EXPECT().UserIdentifiedBy("xiaohua-token").Return(uint(2), nil).AnyTimes()
 	accessTokenReader.EXPECT().UserIdentifiedBy("expired-token").
 		Return(uint(0), errTokenDoesNotHold).AnyTimes()
 	now := func() time.Time { return admissionMoment }
 
-	return application.NewRequestAdmissionApplication(service.NewRequestAdmissionService(
+	return NewRequestAdmissionApplication(NewRequestAdmissionService(
 		accessTokenReader,
 		now,
-		vo.RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
-		vo.RequestBudgetVo{RequestsPerMinute: 10, Burst: 10},
-		vo.RequestBudgetVo{RequestsPerMinute: 60, Burst: 20},
-		vo.RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
-		vo.LiveStreamCapacityVo{PerRequester: 20, Total: 1000},
+		RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
+		RequestBudgetVo{RequestsPerMinute: 10, Burst: 10},
+		RequestBudgetVo{RequestsPerMinute: 60, Burst: 20},
+		RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
+		LiveStreamCapacityVo{PerRequester: 20, Total: 1000},
 	))
 }
 
 func TestRequestAdmissionCountsEachRequestAgainstTheRightRequester(t *testing.T) {
 	testCases := []struct {
 		name                string
-		spendGeneral        []dto.RequesterDto
-		spendCredential     []dto.RequesterDto
-		spendConnectorToken []dto.RequesterDto
-		spendIntrospection  []dto.RequesterDto
-		admit               func(*application.RequestAdmissionApplication) error
+		spendGeneral        []RequesterDto
+		spendCredential     []RequesterDto
+		spendConnectorToken []RequesterDto
+		spendIntrospection  []RequesterDto
+		admit               func(*RequestAdmissionApplication) error
 		expectedRetryAfter  time.Duration
 	}{
 		{
@@ -139,7 +132,7 @@ func TestRequestAdmissionCountsEachRequestAgainstTheRightRequester(t *testing.T)
 				assert.NoError(t, admissionError)
 				return
 			}
-			var rateExceeded domains.RequestRateExceededError
+			var rateExceeded RequestRateExceededError
 			require.True(t, errors.As(admissionError, &rateExceeded))
 			assert.Equal(t, testCase.expectedRetryAfter, rateExceeded.RetryAfter)
 		})
@@ -152,14 +145,14 @@ func TestRequestAdmissionHoldsALiveStreamPlaceUntilItCloses(t *testing.T) {
 		closeOne      bool
 		expectedError error
 	}{
-		{name: "the twenty-first stream is refused", expectedError: domains.ErrLiveStreamCapacityReached},
+		{name: "the twenty-first stream is refused", expectedError: ErrLiveStreamCapacityReached},
 		{name: "closing one makes room for another", closeOne: true},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			requestAdmissionApplication := newRequestAdmissionApplication(t)
-			openedSlots := make([]dto.LiveStreamSlotDto, 0, 20)
+			openedSlots := make([]LiveStreamSlotDto, 0, 20)
 			for range 20 {
 				liveStreamSlot, openError := requestAdmissionApplication.OpenLiveStream(xiaomingRequester)
 				require.NoError(t, openError)
@@ -176,32 +169,32 @@ func TestRequestAdmissionHoldsALiveStreamPlaceUntilItCloses(t *testing.T) {
 	}
 }
 
-func admitRequest(requester dto.RequesterDto) func(*application.RequestAdmissionApplication) error {
-	return func(requestAdmissionApplication *application.RequestAdmissionApplication) error {
+func admitRequest(requester RequesterDto) func(*RequestAdmissionApplication) error {
+	return func(requestAdmissionApplication *RequestAdmissionApplication) error {
 		return requestAdmissionApplication.AdmitRequest(requester)
 	}
 }
 
-func admitCredentialRequest(requester dto.RequesterDto) func(*application.RequestAdmissionApplication) error {
-	return func(requestAdmissionApplication *application.RequestAdmissionApplication) error {
+func admitCredentialRequest(requester RequesterDto) func(*RequestAdmissionApplication) error {
+	return func(requestAdmissionApplication *RequestAdmissionApplication) error {
 		return requestAdmissionApplication.AdmitCredentialRequest(requester)
 	}
 }
 
-func admitConnectorTokenRequest(requester dto.RequesterDto) func(*application.RequestAdmissionApplication) error {
-	return func(requestAdmissionApplication *application.RequestAdmissionApplication) error {
+func admitConnectorTokenRequest(requester RequesterDto) func(*RequestAdmissionApplication) error {
+	return func(requestAdmissionApplication *RequestAdmissionApplication) error {
 		return requestAdmissionApplication.AdmitConnectorTokenRequest(requester)
 	}
 }
 
-func admitIntrospectionRequest(requester dto.RequesterDto) func(*application.RequestAdmissionApplication) error {
-	return func(requestAdmissionApplication *application.RequestAdmissionApplication) error {
+func admitIntrospectionRequest(requester RequesterDto) func(*RequestAdmissionApplication) error {
+	return func(requestAdmissionApplication *RequestAdmissionApplication) error {
 		return requestAdmissionApplication.AdmitIntrospectionRequest(requester)
 	}
 }
 
-func repeatedRequester(requester dto.RequesterDto, count int) []dto.RequesterDto {
-	requesters := make([]dto.RequesterDto, 0, count)
+func repeatedRequester(requester RequesterDto, count int) []RequesterDto {
+	requesters := make([]RequesterDto, 0, count)
 	for range count {
 		requesters = append(requesters, requester)
 	}

@@ -1,4 +1,4 @@
-package domains_test
+package requestadmission
 
 import (
 	"errors"
@@ -9,14 +9,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 var (
-	generalBudget    = vo.RequestBudgetVo{RequestsPerMinute: 600, Burst: 120}
-	credentialBudget = vo.RequestBudgetVo{RequestsPerMinute: 10, Burst: 10}
+	generalBudget    = RequestBudgetVo{RequestsPerMinute: 600, Burst: 120}
+	credentialBudget = RequestBudgetVo{RequestsPerMinute: 10, Burst: 10}
 	firstRequestAt   = time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC)
 )
 
@@ -28,7 +25,7 @@ type admission struct {
 func TestRequestAllowanceLedgerAdmitsUntilTheAllowanceIsSpent(t *testing.T) {
 	testCases := []struct {
 		name               string
-		budget             vo.RequestBudgetVo
+		budget             RequestBudgetVo
 		earlier            []admission
 		then               admission
 		expectedRetryAfter time.Duration
@@ -72,7 +69,7 @@ func TestRequestAllowanceLedgerAdmitsUntilTheAllowanceIsSpent(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			ledger := domains.NewRequestAllowanceLedgerDomain(testCase.budget)
+			ledger := NewRequestAllowanceLedgerDomain(testCase.budget)
 			for _, earlier := range testCase.earlier {
 				_ = ledger.Admit(earlier.requesterKey, firstRequestAt.Add(earlier.after))
 			}
@@ -83,9 +80,9 @@ func TestRequestAllowanceLedgerAdmitsUntilTheAllowanceIsSpent(t *testing.T) {
 				assert.NoError(t, admitError)
 				return
 			}
-			var rateExceeded domains.RequestRateExceededError
+			var rateExceeded RequestRateExceededError
 			require.True(t, errors.As(admitError, &rateExceeded))
-			assert.ErrorIs(t, admitError, domains.ErrRequestRateExceeded)
+			assert.ErrorIs(t, admitError, ErrRequestRateExceeded)
 			assert.Equal(t, testCase.expectedRetryAfter, rateExceeded.RetryAfter)
 			assert.Equal(t, testCase.expectedMessage, admitError.Error())
 		})
@@ -94,7 +91,7 @@ func TestRequestAllowanceLedgerAdmitsUntilTheAllowanceIsSpent(t *testing.T) {
 
 func TestRequestAllowanceLedgerForgetsOnlyRequestersWhoseAllowanceHasRefilled(t *testing.T) {
 	t.Run("ten thousand refilled sources are evicted progressively with bounded per-request work", func(t *testing.T) {
-		ledger := domains.NewRequestAllowanceLedgerDomain(generalBudget)
+		ledger := NewRequestAllowanceLedgerDomain(generalBudget)
 		for _, earlier := range distinct(10000, 0) {
 			require.NoError(t, ledger.Admit(earlier.requesterKey, firstRequestAt.Add(earlier.after)))
 		}
@@ -114,7 +111,7 @@ func TestRequestAllowanceLedgerForgetsOnlyRequestersWhoseAllowanceHasRefilled(t 
 	})
 
 	t.Run("a source still refilling is remembered and keeps what it spent across sweeps", func(t *testing.T) {
-		ledger := domains.NewRequestAllowanceLedgerDomain(credentialBudget)
+		ledger := NewRequestAllowanceLedgerDomain(credentialBudget)
 		require.NoError(t, ledger.Admit("address:X", firstRequestAt))
 		for range 10 {
 			require.NoError(t, ledger.Admit("address:A", firstRequestAt.Add(30*time.Second)))
@@ -137,7 +134,7 @@ func TestRequestAllowanceLedgerForgetsOnlyRequestersWhoseAllowanceHasRefilled(t 
 }
 
 func TestRequestAllowanceLedgerIsSafeUnderConcurrentLoad(t *testing.T) {
-	ledger := domains.NewRequestAllowanceLedgerDomain(generalBudget)
+	ledger := NewRequestAllowanceLedgerDomain(generalBudget)
 	var waitGroup sync.WaitGroup
 
 	for worker := range 32 {

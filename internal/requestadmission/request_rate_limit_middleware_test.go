@@ -1,4 +1,4 @@
-package middlewares_test
+package requestadmission
 
 import (
 	"encoding/json"
@@ -14,32 +14,26 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
-
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
 // newShippedRequestAdmissionApplication uses the shipped defaults with a frozen clock, so nothing refills mid-test.
-func newShippedRequestAdmissionApplication(t *testing.T) *application.RequestAdmissionApplication {
+func newShippedRequestAdmissionApplication(t *testing.T) *RequestAdmissionApplication {
 	mockController := gomock.NewController(t)
-	accessTokenReader := mocks.NewMockIAccessTokenReader(mockController)
+	accessTokenReader := NewMockAccessTokenReader(mockController)
 	accessTokenReader.EXPECT().UserIdentifiedBy("user-1-token").Return(uint(1), nil).AnyTimes()
 	accessTokenReader.EXPECT().UserIdentifiedBy("user-2-token").Return(uint(2), nil).AnyTimes()
 	accessTokenReader.EXPECT().UserIdentifiedBy(gomock.Any()).
 		Return(uint(0), errors.New("the token does not hold")).AnyTimes()
 	now := func() time.Time { return time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC) }
 
-	return application.NewRequestAdmissionApplication(service.NewRequestAdmissionService(
+	return NewRequestAdmissionApplication(NewRequestAdmissionService(
 		accessTokenReader,
 		now,
-		vo.RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
-		vo.RequestBudgetVo{RequestsPerMinute: 10, Burst: 10},
-		vo.RequestBudgetVo{RequestsPerMinute: 60, Burst: 20},
-		vo.RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
-		vo.LiveStreamCapacityVo{PerRequester: 20, Total: 1000},
+		RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
+		RequestBudgetVo{RequestsPerMinute: 10, Burst: 10},
+		RequestBudgetVo{RequestsPerMinute: 60, Burst: 20},
+		RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
+		LiveStreamCapacityVo{PerRequester: 20, Total: 1000},
 	))
 }
 
@@ -51,7 +45,7 @@ type throttledRouteUnderTest struct {
 
 func newThrottledRouteUnderTest(t *testing.T) throttledRouteUnderTest {
 	gin.SetMode(gin.TestMode)
-	requestRateLimitMiddleware := middlewares.NewRequestRateLimitMiddleware(
+	requestRateLimitMiddleware := NewRequestRateLimitMiddleware(
 		newShippedRequestAdmissionApplication(t), "/oauth/introspection")
 
 	handlerRunCount := 0

@@ -1,4 +1,4 @@
-package middlewares
+package requestadmission
 
 import (
 	"errors"
@@ -6,20 +6,16 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
-
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 // RequestRateLimitMiddleware refuses a requester who has spent their allowance with 429 and Retry-After.
 type RequestRateLimitMiddleware struct {
-	requestAdmissionApplication *application.RequestAdmissionApplication
+	requestAdmissionApplication *RequestAdmissionApplication
 	introspectionPath           string
 }
 
 func NewRequestRateLimitMiddleware(
-	requestAdmissionApplication *application.RequestAdmissionApplication,
+	requestAdmissionApplication *RequestAdmissionApplication,
 	introspectionPath string,
 ) *RequestRateLimitMiddleware {
 	return &RequestRateLimitMiddleware{
@@ -67,7 +63,7 @@ func (requestRateLimitMiddleware *RequestRateLimitMiddleware) HandleIntrospectio
 func (requestRateLimitMiddleware *RequestRateLimitMiddleware) admitOrRefuse(
 	ginContext *gin.Context, admissionError error,
 ) {
-	var rateExceeded domains.RequestRateExceededError
+	var rateExceeded RequestRateExceededError
 	if errors.As(admissionError, &rateExceeded) {
 		ginContext.Header("Retry-After", strconv.Itoa(rateExceeded.RetryAfterSeconds()))
 		ginContext.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"message": rateExceeded.Error()})
@@ -78,9 +74,9 @@ func (requestRateLimitMiddleware *RequestRateLimitMiddleware) admitOrRefuse(
 }
 
 // requesterOf reads the address through the engine's trusted-proxy settings, never the raw forwarding headers.
-func requesterOf(ginContext *gin.Context) dto.RequesterDto {
-	return dto.RequesterDto{
-		AccessToken:   domains.NewRequesterAuthorizationDomain(ginContext.GetHeader("Authorization")).AccessToken(),
+func requesterOf(ginContext *gin.Context) RequesterDto {
+	return RequesterDto{
+		AccessToken:   NewRequesterAuthorizationDomain(ginContext.GetHeader("Authorization")).AccessToken(),
 		ClientAddress: ginContext.ClientIP(),
 	}
 }

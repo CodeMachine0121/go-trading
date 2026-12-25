@@ -1,16 +1,13 @@
-package domains_test
+package requestadmission
 
 import (
 	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
-var liveStreamCapacity = vo.LiveStreamCapacityVo{PerRequester: 20, Total: 1000}
+var liveStreamCapacity = LiveStreamCapacityVo{PerRequester: 20, Total: 1000}
 
 func TestLiveStreamOccupancyRefusesPastEitherCap(t *testing.T) {
 	testCases := []struct {
@@ -29,7 +26,7 @@ func TestLiveStreamOccupancyRefusesPastEitherCap(t *testing.T) {
 			name:          "the twenty-first stream of one requester is refused",
 			openedBefore:  map[string]int{"user:7": 20},
 			requesterKey:  "user:7",
-			expectedError: domains.ErrLiveStreamCapacityReached,
+			expectedError: ErrLiveStreamCapacityReached,
 		},
 		{
 			name:          "closing one frees its place at once",
@@ -47,20 +44,20 @@ func TestLiveStreamOccupancyRefusesPastEitherCap(t *testing.T) {
 			name:          "the service-wide cap applies to a requester holding nothing",
 			openedBefore:  spreadOver(50, 20),
 			requesterKey:  "user:9999",
-			expectedError: domains.ErrLiveStreamCapacityReached,
+			expectedError: ErrLiveStreamCapacityReached,
 		},
 		{
 			name:          "a release by someone holding nothing frees nobody else's place",
 			openedBefore:  spreadOver(50, 20),
 			vacatedBefore: map[string]int{"user:9999": 1},
 			requesterKey:  "user:9998",
-			expectedError: domains.ErrLiveStreamCapacityReached,
+			expectedError: ErrLiveStreamCapacityReached,
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			occupancy := domains.NewLiveStreamOccupancyDomain(liveStreamCapacity)
+			occupancy := NewLiveStreamOccupancyDomain(liveStreamCapacity)
 			for requesterKey, count := range testCase.openedBefore {
 				for range count {
 					_ = occupancy.Occupy(requesterKey)

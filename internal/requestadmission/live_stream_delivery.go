@@ -1,20 +1,18 @@
-package middlewares
+package requestadmission
 
 import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-
-	"github.com/CodeMachine0121/go-trading/internal/application"
 )
 
 // LiveStreamLimitMiddleware holds a live stream place for as long as the stream's handler runs.
 type LiveStreamLimitMiddleware struct {
-	requestAdmissionApplication *application.RequestAdmissionApplication
+	requestAdmissionApplication *RequestAdmissionApplication
 }
 
 func NewLiveStreamLimitMiddleware(
-	requestAdmissionApplication *application.RequestAdmissionApplication,
+	requestAdmissionApplication *RequestAdmissionApplication,
 ) *LiveStreamLimitMiddleware {
 	return &LiveStreamLimitMiddleware{requestAdmissionApplication: requestAdmissionApplication}
 }

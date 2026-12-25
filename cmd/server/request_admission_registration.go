@@ -5,12 +5,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/requestadmission"
 )
 
 const connectorIntrospectionRoutePath = "/oauth/introspection"
@@ -19,7 +16,7 @@ const connectorIntrospectionRoutePath = "/oauth/introspection"
 type requestAdmissionDeps struct {
 	settings     config.RequestLimitConfig
 	clock        domaininterface.IClockProxy
-	accessTokens domaininterface.IAccessTokenReader
+	accessTokens requestadmission.IAccessTokenReader
 }
 
 // requestGuards are the per-route limits; register has already installed the global ones.
@@ -41,37 +38,37 @@ func (deps requestAdmissionDeps) register(engine *gin.Engine) (requestGuards, er
 	}
 	engine.RemoteIPHeaders = requestLimit.ClientIpHeaders
 
-	requestAdmissionApplication := application.NewRequestAdmissionApplication(
-		service.NewRequestAdmissionService(
+	requestAdmissionApplication := requestadmission.NewRequestAdmissionApplication(
+		requestadmission.NewRequestAdmissionService(
 			deps.accessTokens,
 			deps.clock.Now,
-			vo.RequestBudgetVo{
+			requestadmission.RequestBudgetVo{
 				RequestsPerMinute: requestLimit.RequestsPerMinute,
 				Burst:             requestLimit.RequestBurst,
 			},
-			vo.RequestBudgetVo{
+			requestadmission.RequestBudgetVo{
 				RequestsPerMinute: requestLimit.CredentialRequestsPerMinute,
 				Burst:             requestLimit.CredentialRequestBurst,
 			},
-			vo.RequestBudgetVo{
+			requestadmission.RequestBudgetVo{
 				RequestsPerMinute: requestLimit.OAuthTokenRequestsPerMinute,
 				Burst:             requestLimit.OAuthTokenRequestBurst,
 			},
-			vo.RequestBudgetVo{
+			requestadmission.RequestBudgetVo{
 				RequestsPerMinute: requestLimit.IntrospectionRequestsPerMinute,
 				Burst:             requestLimit.IntrospectionRequestBurst,
 			},
-			vo.LiveStreamCapacityVo{
+			requestadmission.LiveStreamCapacityVo{
 				PerRequester: requestLimit.LiveStreamsPerClient,
 				Total:        requestLimit.LiveStreamsTotal,
 			},
 		),
 	)
 
-	requestRateLimitMiddleware := middlewares.NewRequestRateLimitMiddleware(
+	requestRateLimitMiddleware := requestadmission.NewRequestRateLimitMiddleware(
 		requestAdmissionApplication, connectorIntrospectionRoutePath)
 	engine.Use(
-		middlewares.NewRequestBodyLimitMiddleware(requestLimit.BodyLimitBytes).Handle,
+		requestadmission.NewRequestBodyLimitMiddleware(requestLimit.BodyLimitBytes).Handle,
 		requestRateLimitMiddleware.Handle,
 	)
 
@@ -79,6 +76,6 @@ func (deps requestAdmissionDeps) register(engine *gin.Engine) (requestGuards, er
 		credentialRequest:     requestRateLimitMiddleware.HandleCredentialRequest,
 		connectorTokenRequest: requestRateLimitMiddleware.HandleConnectorTokenRequest,
 		introspectionRequest:  requestRateLimitMiddleware.HandleIntrospectionRequest,
-		liveStream:            middlewares.NewLiveStreamLimitMiddleware(requestAdmissionApplication).Handle,
+		liveStream:            requestadmission.NewLiveStreamLimitMiddleware(requestAdmissionApplication).Handle,
 	}, nil
 }

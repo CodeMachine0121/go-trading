@@ -1,4 +1,4 @@
-package middlewares_test
+package requestadmission
 
 import (
 	"encoding/json"
@@ -10,8 +10,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 )
 
 // streamRouteUnderTest holds streams on one route until released, and probes the shared cap on another that returns at once.
@@ -26,7 +24,7 @@ type streamRouteUnderTest struct {
 
 func newStreamRouteUnderTest(t *testing.T) streamRouteUnderTest {
 	gin.SetMode(gin.TestMode)
-	liveStreamLimit := middlewares.NewLiveStreamLimitMiddleware(newShippedRequestAdmissionApplication(t)).Handle
+	liveStreamLimit := NewLiveStreamLimitMiddleware(newShippedRequestAdmissionApplication(t)).Handle
 	streamsOpen := &sync.WaitGroup{}
 	releaseAll := make(chan struct{})
 	engine := gin.New()

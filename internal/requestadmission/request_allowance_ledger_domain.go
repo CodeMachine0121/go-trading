@@ -1,4 +1,4 @@
-package domains
+package requestadmission
 
 import (
 	"sync"
@@ -6,8 +6,6 @@ import (
 	"time"
 
 	"golang.org/x/time/rate"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 const (
@@ -42,7 +40,7 @@ type RequestAllowanceLedgerDomain struct {
 }
 
 // NewRequestAllowanceLedgerDomain raises a zero or negative budget to one per minute, saving up one.
-func NewRequestAllowanceLedgerDomain(budget vo.RequestBudgetVo) *RequestAllowanceLedgerDomain {
+func NewRequestAllowanceLedgerDomain(budget RequestBudgetVo) *RequestAllowanceLedgerDomain {
 	requestsPerMinute := max(1, budget.RequestsPerMinute)
 	burst := max(1, budget.Burst)
 

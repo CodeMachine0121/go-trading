@@ -1,4 +1,4 @@
-package middlewares_test
+package requestadmission
 
 import (
 	"encoding/json"
@@ -11,8 +11,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 )
 
 const bodyLimitBytes = 1024 << 10
@@ -41,7 +39,7 @@ func TestRequestBodyLimitAcceptsUpToTheLimitAndRefusesBeyond(t *testing.T) {
 			gin.SetMode(gin.TestMode)
 			readBytes := 0
 			engine := gin.New()
-			engine.Use(middlewares.NewRequestBodyLimitMiddleware(bodyLimitBytes).Handle)
+			engine.Use(NewRequestBodyLimitMiddleware(bodyLimitBytes).Handle)
 			engine.POST("/strategy-scripts", func(ginContext *gin.Context) {
 				body, readError := io.ReadAll(ginContext.Request.Body)
 				readBytes = len(body)

@@ -1,4 +1,4 @@
-package vo
+package requestadmission
 
 // RequestBudgetVo is a refilling allowance: RequestsPerMinute trickle back in, and at most Burst can be saved up.
 type RequestBudgetVo struct {

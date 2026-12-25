@@ -1,44 +1,39 @@
-package application
-
-import (
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-)
+package requestadmission
 
 type RequestAdmissionApplication struct {
-	requestAdmissionService *service.RequestAdmissionService
+	requestAdmissionService *RequestAdmissionService
 }
 
-func NewRequestAdmissionApplication(requestAdmissionService *service.RequestAdmissionService) *RequestAdmissionApplication {
+func NewRequestAdmissionApplication(requestAdmissionService *RequestAdmissionService) *RequestAdmissionApplication {
 	return &RequestAdmissionApplication{requestAdmissionService: requestAdmissionService}
 }
 
-func (requestAdmissionApplication *RequestAdmissionApplication) AdmitRequest(requesterDto dto.RequesterDto) error {
+func (requestAdmissionApplication *RequestAdmissionApplication) AdmitRequest(requesterDto RequesterDto) error {
 	return requestAdmissionApplication.requestAdmissionService.AdmitRequest(requesterDto)
 }
 
-func (requestAdmissionApplication *RequestAdmissionApplication) AdmitCredentialRequest(requesterDto dto.RequesterDto) error {
+func (requestAdmissionApplication *RequestAdmissionApplication) AdmitCredentialRequest(requesterDto RequesterDto) error {
 	return requestAdmissionApplication.requestAdmissionService.AdmitCredentialRequest(requesterDto)
 }
 
 func (requestAdmissionApplication *RequestAdmissionApplication) AdmitConnectorTokenRequest(
-	requesterDto dto.RequesterDto,
+	requesterDto RequesterDto,
 ) error {
 	return requestAdmissionApplication.requestAdmissionService.AdmitConnectorTokenRequest(requesterDto)
 }
 
 func (requestAdmissionApplication *RequestAdmissionApplication) AdmitIntrospectionRequest(
-	requesterDto dto.RequesterDto,
+	requesterDto RequesterDto,
 ) error {
 	return requestAdmissionApplication.requestAdmissionService.AdmitIntrospectionRequest(requesterDto)
 }
 
 func (requestAdmissionApplication *RequestAdmissionApplication) OpenLiveStream(
-	requesterDto dto.RequesterDto,
-) (dto.LiveStreamSlotDto, error) {
+	requesterDto RequesterDto,
+) (LiveStreamSlotDto, error) {
 	return requestAdmissionApplication.requestAdmissionService.OpenLiveStream(requesterDto)
 }
 
-func (requestAdmissionApplication *RequestAdmissionApplication) CloseLiveStream(liveStreamSlotDto dto.LiveStreamSlotDto) {
+func (requestAdmissionApplication *RequestAdmissionApplication) CloseLiveStream(liveStreamSlotDto LiveStreamSlotDto) {
 	requestAdmissionApplication.requestAdmissionService.CloseLiveStream(liveStreamSlotDto)
 }
