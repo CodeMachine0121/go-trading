@@ -15,8 +15,8 @@ type ChartDrawingPlaceDomain struct {
 }
 
 func NewChartDrawingPlaceDomain(placeDto dto.ChartDrawingBoardPlaceDto) (ChartDrawingPlaceDomain, error) {
-	market := vo.TradableMarketVo(placeDto.Market)
-	if market != vo.TradableMarketSpot && market != vo.TradableMarketContract {
+	tradableMarket := vo.TradableMarketVo(placeDto.Market)
+	if tradableMarket != vo.TradableMarketSpot && tradableMarket != vo.TradableMarketContract {
 		return ChartDrawingPlaceDomain{}, fmt.Errorf(
 			"%w: 市場只能是現貨（spot）或合約（contract），收到的是「%s」", ErrChartDrawingValidation, placeDto.Market)
 	}
@@ -26,7 +26,7 @@ func NewChartDrawingPlaceDomain(placeDto dto.ChartDrawingBoardPlaceDto) (ChartDr
 		return ChartDrawingPlaceDomain{}, fmt.Errorf("%w: %w", ErrChartDrawingValidation, symbolError)
 	}
 
-	return ChartDrawingPlaceDomain{ownerID: placeDto.OwnerID, market: market, symbol: tradingSymbol.Value()}, nil
+	return ChartDrawingPlaceDomain{ownerID: placeDto.OwnerID, market: tradableMarket, symbol: tradingSymbol.Value()}, nil
 }
 
 func (chartDrawingPlaceDomain ChartDrawingPlaceDomain) OwnerID() uint {

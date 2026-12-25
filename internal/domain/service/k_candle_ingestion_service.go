@@ -327,7 +327,7 @@ func (kCandleIngestionService *KCandleIngestionService) backfillWindowOf(
 	executionContext context.Context, ingestionDomain domains.KCandleIngestionDomain,
 ) func(entities.TradingSymbol, vo.MarketVo) (vo.KCandleFetchWindowVo, error) {
 	return func(
-		watchedSymbol entities.TradingSymbol, market vo.MarketVo,
+		watchedSymbol entities.TradingSymbol, symbolMarket vo.MarketVo,
 	) (vo.KCandleFetchWindowVo, error) {
 		latestStored, findError := kCandleIngestionService.kCandleRepository.FindLatest(
 			executionContext, watchedSymbol.Symbol, 1)
@@ -336,11 +336,11 @@ func (kCandleIngestionService *KCandleIngestionService) backfillWindowOf(
 		}
 
 		if len(latestStored) == 0 {
-			return ingestionDomain.BackfillWindow(watchedSymbol.Symbol, market, time.Time{}), nil
+			return ingestionDomain.BackfillWindow(watchedSymbol.Symbol, symbolMarket, time.Time{}), nil
 		}
 
 		return ingestionDomain.BackfillWindow(
-			watchedSymbol.Symbol, market, latestStored[0].OpenTime), nil
+			watchedSymbol.Symbol, symbolMarket, latestStored[0].OpenTime), nil
 	}
 }
 

@@ -57,20 +57,20 @@ func (kCandleIngestionDomain KCandleIngestionDomain) LatestClosedOpenTime() time
 
 // ScheduledWindow covers the newest closed candle and a few before it to absorb source corrections and refill failed rounds; market hours are narrowed afterwards by the market.
 func (kCandleIngestionDomain KCandleIngestionDomain) ScheduledWindow(
-	symbol string, market vo.MarketVo,
+	symbol string, symbolMarket vo.MarketVo,
 ) vo.KCandleFetchWindowVo {
 	endTime := kCandleIngestionDomain.LatestClosedOpenTime()
 	candlesBefore := time.Duration(kCandleIngestionDomain.roundCandleCount-1) *
 		kCandleIngestionDomain.interval()
 
-	return vo.NewKCandleFetchWindowVo(symbol, market, endTime.Add(-candlesBefore), endTime)
+	return vo.NewKCandleFetchWindowVo(symbol, symbolMarket, endTime.Add(-candlesBefore), endTime)
 }
 
 // BackfillWindow covers the gap since the latest stored candle (zero means never stored), or the whole lookback, and may come back empty.
 // A lookback-derived start is rounded down to a coarsest-bucket edge so no bucket starts partway through; a stored-data start is left as is to avoid refetching.
 func (kCandleIngestionDomain KCandleIngestionDomain) BackfillWindow(
 	symbol string,
-	market vo.MarketVo,
+	symbolMarket vo.MarketVo,
 	latestStoredOpenTime time.Time,
 ) vo.KCandleFetchWindowVo {
 	startTime := NewCoarsestAggregationIntervalDomain().BucketStart(
@@ -84,25 +84,25 @@ func (kCandleIngestionDomain KCandleIngestionDomain) BackfillWindow(
 	}
 
 	return vo.NewKCandleFetchWindowVo(
-		symbol, market, startTime, kCandleIngestionDomain.LatestClosedOpenTime())
+		symbol, symbolMarket, startTime, kCandleIngestionDomain.LatestClosedOpenTime())
 }
 
 // HistoryWindow ignores stored data so holes in the middle of history get refetched, which a backfill never does; its start is bucket-aligned like BackfillWindow's.
 func (kCandleIngestionDomain KCandleIngestionDomain) HistoryWindow(
-	symbol string, market vo.MarketVo, lookback time.Duration,
+	symbol string, symbolMarket vo.MarketVo, lookback time.Duration,
 ) vo.KCandleFetchWindowVo {
 	startTime := NewCoarsestAggregationIntervalDomain().BucketStart(
 		kCandleIngestionDomain.currentTime.Add(-lookback))
 
 	return vo.NewKCandleFetchWindowVo(
-		symbol, market, startTime, kCandleIngestionDomain.LatestClosedOpenTime())
+		symbol, symbolMarket, startTime, kCandleIngestionDomain.LatestClosedOpenTime())
 }
 
 // HistoryChunks splits HistoryWindow into contiguous one-day chunks, oldest first, bounding memory per chunk and leaving any interruption as a recent-end gap the backfill closes.
 func (kCandleIngestionDomain KCandleIngestionDomain) HistoryChunks(
-	symbol string, market vo.MarketVo, lookback time.Duration,
+	symbol string, symbolMarket vo.MarketVo, lookback time.Duration,
 ) []vo.KCandleFetchWindowVo {
-	wholeWindow := kCandleIngestionDomain.HistoryWindow(symbol, market, lookback)
+	wholeWindow := kCandleIngestionDomain.HistoryWindow(symbol, symbolMarket, lookback)
 	if wholeWindow.IsEmpty() {
 		return []vo.KCandleFetchWindowVo{}
 	}
@@ -118,7 +118,7 @@ func (kCandleIngestionDomain KCandleIngestionDomain) HistoryChunks(
 		}
 
 		chunks = append(chunks,
-			vo.NewKCandleFetchWindowVo(symbol, market, chunkStart, chunkEnd))
+			vo.NewKCandleFetchWindowVo(symbol, symbolMarket, chunkStart, chunkEnd))
 
 		chunkStart = chunkEnd.Add(kCandleIngestionDomain.interval())
 	}

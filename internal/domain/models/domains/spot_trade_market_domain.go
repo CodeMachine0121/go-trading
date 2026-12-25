@@ -17,8 +17,8 @@ type SpotTradeMarketDomain struct {
 }
 
 // NewSpotTradeMarketDomain reads an absent or unknown market as crypto, as the symbol registry does.
-func NewSpotTradeMarketDomain(market string) SpotTradeMarketDomain {
-	if vo.MarketVo(market) == vo.MarketTaiwanStock {
+func NewSpotTradeMarketDomain(storedMarket string) SpotTradeMarketDomain {
+	if vo.MarketVo(storedMarket) == vo.MarketTaiwanStock {
 		return SpotTradeMarketDomain{market: vo.MarketTaiwanStock}
 	}
 
