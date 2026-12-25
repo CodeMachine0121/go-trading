@@ -634,3 +634,91 @@ None noted in this diff.
 ### Next
 
 Wave 2 **PASS** (0 Important, 2 Nit, CI green on `220b14e`). Ready to proceed to Wave 3 (`user`, `requestadmission`), incorporating the Wave 3–15 tooling/pattern notes above.
+
+---
+
+## Wave 3 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `7f1fdbc..29cc087`, 18 commits, the first included. The commit of this section comes after them and changes documents only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `7f1fdbc` | `test(server): list what a test outside its package may import` | 9, all in `import_levels_test.go` |
+| `c50b155` | `test: share the markets of the tests in one place` | 96: the six helpers got exported names, their users follow |
+| `6b01a93` | `refactor(user): take the time from a function` | 24: the service, the identity memory and those who build them |
+| `4f3f018` | `test(connector-authorization): check the shared identity beside its own service` | 2: one subtest became a test of its own |
+| `a033bd8` | `refactor(user): free the name of the package to come` | 3: the methods of `UserRepository`. **Same binary**, below |
+| `53c9c87` | `test(user): give the helpers of its tests names of their own` | 14, tests only |
+| `28ea50a` | `refactor(user): convert the requests that hold the same fields as their DTO` | 3: the linter asks for a conversion once both are in one package |
+| `222ba46` | `refactor(user): move it to its feature folder` | 6 of 10,545: four copied test helpers, `guardLabels`, `agreedExceptions` |
+| `1d1fb38` | `refactor(user): gather it into role files` | **0 differ** |
+| `7b1f728` | `refactor(user): read the bearer token of a request in one place` | 4: the second reading is gone |
+| `0705f81` | `refactor(user): call its controller a handler` | 9 with `-rename`: the receiver `userController` is `userHandler` |
+| `1cfd63e` | `refactor(user): register its own routes` | 3: `Deps`, `Register`, the caller |
+| `803ff6f` | `refactor(request-admission): take the time from a function` | 9: the service and those who build it |
+| `4182b58` | `test(request-admission): give the helpers of its tests names of their own` | 6, tests only |
+| `69ba983` | `refactor(request-admission): move it to its feature folder` | 1 of 10,547: `guardLabels` |
+| `f429fea` | `refactor(request-admission): gather it into role files` | **0 differ** |
+| `236c6f4` | `refactor(request-admission): register its own limits` | 3: `Deps`, `Register`, the caller |
+| `29cc087` | `test(connector-authorization): generate its mock again` | not run: only the import block of one mock changed |
+
+The two move commits were read with `-rename MockIXxx=MockXxx`. Their hunks were also compared with the qualifiers taken out,
+mocks, `guardLabels`, `agreedExceptions` and the copied helpers left out: apart from import blocks nothing differs.
+
+**Same binary**, `a033bd8^` and `a033bd8`, `-trimpath -buildvcs=false -ldflags="-s -w -buildid="`: `cmd/server`
+`6c4b71da18b5deb001654948efbed137c344972d562d946af35f1b70090f275d`, `cmd/migrate`
+`346d2920fd6aeee4a97955537ffd01f019fd8476f1a49562db6647b431ec6150`, both equal before and after. A changed test file is not in a
+binary, so the renames in tests are commits of their own; the compiler, the linter and `featuremove`, which reports a local
+that hides the package, looked at those.
+
+### Behaviour
+
+- **One golden changed, as the lead decided:** six lines of `route_handlers.golden.txt`, only the owner's name, in `0705f81`:
+  `POST /sessions`, `POST /sessions/renewal`, `POST /sessions/revocation`, `POST /users`, `GET /users/me` and
+  `POST /users/me/password` go from `UserController.…` to `UserHandler.…`.
+- `route_guards.golden.txt`, every other golden, `testdata/`, `postman/`, `go.mod`, `.github/` and `test/`: no change. No other
+  expected value edited.
+- `guardLabels` has the new package names for nine middleware methods; the labels are the same.
+- The order CORS → body limit → rate limit → routes, the refusal `invalid TRUSTED_PROXY_CIDRS`, and the shared identity
+  memory and middleware are as before.
+- `UserController.readAccessToken` and `BearerAuthorizationDomain` read three million random headers the same way before the
+  first one went.
+
+### Checks
+
+- Each of the 17 commits `7f1fdbc..236c6f4` was checked out by itself in a clone: build, vet (also with the tags), lint, `singleuse`, all
+  tests with `-race`, storage (485 passed, 0 skipped) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in
+  CI). All pass on all 17.
+- **One check is red on ten commits:** from `222ba46` to `236c6f4` the generated `mock_i_connector_authorization_code_repository.go` is stale. The
+  move wrote its new import by hand and the generator orders and names it differently; nothing else in the file differs. CI found it on
+  `236c6f4`, and `29cc087` generates it again. The commits had been pushed, so they were not rewritten.
+- CI on `29cc087` is green: lint, unit, storage and vulnerabilities (run `51844358927`).
+- Tests in `cmd` and `internal`: 3,182 → 3,184. None is gone; two are new.
+- `singleuse` baseline: 142 → 141.
+
+### For the reviewer
+
+1. **Order of the steps.** It was d, a, b, c, for the reason now in section 4.2 of the design.
+2. **`Register` returns what the others share**, at most three values: the service, the identity memory and the
+   middleware for `user`; the two middlewares and an error for `requestadmission`. `cmd/server/<feature>_registration.go` stays: it turns
+   the settings into `Deps` and hands the guards on.
+3. **Not in `FEATURE-MAP.csv`:** `bearer_authorization_domain.go` went to `user/authentication_domain.go`,
+   `requester_authorization_domain.go` to `requestadmission/domain.go`. They read the header the same way, but both features are on level 0 and may not
+   import each other, so each keeps its own.
+4. **Stub, not expectation:** the tests of request admission let the token reader fail with an error of their own instead
+   of `user.ErrAuthenticationRequired`. The service only looks at whether there is an error.
+5. **Copied helpers:** `doorOpenFor`, `signedInViewerID`, `signedInProof` and `testActivationPolicy` stand in `user/delivery_test.go` and in
+   `controller/tests`, whose other tests still need them. Wave 4 can take them to `internal/testsupport`.
+6. **Import check:** a file in `<feature>_test` may use only what `externalTestImports` lists for it. The list is empty: this wave needed none.
+7. `internal/domain/service/tests` has a `marketCatalog` with other rules than the shared one, so it was left alone.
+
+### Tools (outside this repository)
+
+`featuremove` has an `-external` mode for `<feature>_test` files. `gather` replaces `join.py`: it parses the files, joins the mock directives of
+`repository.go` into one, and stops on a name that exists twice, on build constraints that differ and on a comment inside an import block.
+
+After a move, run what CI runs for the mocks: delete every generated file, `go generate ./...`, and commit what changed. Generating only the moved
+package again misses the mocks that stay behind and import it.
+
+---

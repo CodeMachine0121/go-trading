@@ -204,6 +204,14 @@ Four steps per feature, each a commit, or a few for a large feature:
 | c | `refactor(<feature>): register its own routes` | `XxxController` → `XxxHandler`; the registrar of wave 1 becomes `Register(router, Deps)` | route goldens; `declarationdiff -rename` |
 | d | `refactor(<feature>): take the time from a function` | `IClockProxy` → `now`; small interfaces for what it uses of other features | tests; assertions untouched |
 
+**A feature that asks for the time or has mocks takes the steps in the order d, a, b, c.** A feature folder may not import
+`domain/interface`, where `IClockProxy` is, and a test inside the package cannot use `domain/interface/mocks`, which
+imports the feature again. So the clock goes before the move.
+
+**Names in `route_handlers.golden.txt`** change in the commit that renames the handler, and only there: the owner column of
+the types renamed in that commit, never a path, a method, the order or a guard. The commit message lists the lines.
+`route_guards.golden.txt` stays byte-identical.
+
 Step b is separate because git cannot follow several files that become one. `Service` and `Application` keep their names
 until the shape waves. Files over about 600 lines are split by duty in the shape waves, not here.
 
