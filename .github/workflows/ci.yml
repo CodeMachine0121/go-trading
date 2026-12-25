@@ -70,6 +70,34 @@ jobs:
       - name: go vet
         run: go vet ./...
 
+      - name: no private function is used in one place only
+        run: go run ./tools/singleuse
+
+      # The check above accepts whatever its list names, so a new finding could be
+      # hidden by adding it there. Counted rather than compared by name, because
+      # moving code renames entries without adding any.
+      - name: the singleuse baseline did not grow
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          file=tools/singleuse/exceptions.go
+          if [ ! -f "$file" ]; then
+            echo "::error::$file is gone — nothing keeps the baseline from growing"
+            exit 1
+          fi
+          git fetch --quiet --depth=1 origin "$GITHUB_BASE_REF"
+          if ! git cat-file -e "FETCH_HEAD:$file" 2>/dev/null; then
+            echo "::notice::$GITHUB_BASE_REF has no baseline yet, so there is nothing to compare with"
+            exit 0
+          fi
+          before=$(git show "FETCH_HEAD:$file" | grep -c 'reason: baseline}' || true)
+          now=$(grep -c 'reason: baseline}' "$file" || true)
+          echo "baseline entries: $before on $GITHUB_BASE_REF, $now here"
+          if [ "$now" -gt "$before" ]; then
+            echo "::error::the singleuse baseline grew from $before to $now — inline the new function, or put it where its data is"
+            exit 1
+          fi
+
       - name: mocks match the interfaces they are generated from
         run: |
           set -euo pipefail
