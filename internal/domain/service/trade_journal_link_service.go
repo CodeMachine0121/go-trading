@@ -80,7 +80,23 @@ func (linkService *TradeJournalLinkService) ownedRound(
 		return dto.JournalLinkRoundDto{}, botError
 	}
 
-	return runRecord.ToJournalLinkRoundDto(strategyBot), nil
+	return dto.JournalLinkRoundDto{
+		StrategyBotID:            strategyBot.ID,
+		StrategyBotName:          strategyBot.Name,
+		Symbol:                   runRecord.Symbol,
+		MarketDataKind:           strategyBot.MarketDataKind,
+		TradingStrategyID:        strategyBot.TradingStrategyID,
+		RunNumber:                runRecord.RunNumber,
+		RanAt:                    runRecord.RanAt.UTC(),
+		Result:                   runRecord.Result,
+		ReferencePrice:           runRecord.ReferencePrice,
+		SuggestedStake:           runRecord.SuggestedStake,
+		SuggestedQuantity:        runRecord.SuggestedQuantity,
+		SuggestedDirection:       runRecord.SuggestedDirection,
+		SuggestedLeverage:        runRecord.SuggestedLeverage,
+		SuggestedStopLossPrice:   runRecord.SuggestedStopLossPrice,
+		SuggestedTakeProfitPrice: runRecord.SuggestedTakeProfitPrice,
+	}, nil
 }
 
 // FindOwnedRoundIfRemembered is nil for a blank identifier or a round that can no longer be read, so a trade can still be recorded without its source.
