@@ -85,14 +85,17 @@ func registerRoutes(
 		contractMarketData: contractMarketData,
 	}.register(engine)
 
-	requiresSignIn, requiresWebSignIn := guards.requiresSignIn, guards.requiresWebSignIn
+	drawings := chartDrawingDeps{
+		foundation: base, signInGuards: guards, candles: candles, contractCandles: contractCandles,
+	}.register(engine)
+	summaries := kCandleSummaryDeps{
+		foundation: base, candles: candles, contractCandles: contractCandles,
+	}.register()
+	follows := liveFollowDeps{
+		foundation: base, signInGuards: guards, liveStream: requestGuards.liveStream,
+	}.register(engine)
 
-	kCandleSummaryApplication := application.NewKCandleSummaryApplication(service.NewKCandleSummaryService(
-		stored.kCandle, stored.kCandleSummaryDay,
-		stored.kCandleContract, stored.kCandleContractSummaryDay,
-		stored.tradingSymbol, stored.contractTradingSymbol,
-		systemClock, domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
-		candles.summaryFlight, contractCandles.summaryFlight))
+	requiresSignIn, requiresWebSignIn := guards.requiresSignIn, guards.requiresWebSignIn
 
 	// Every script run resolves its identifier here first, which lets a person run a published
 	// algorithm without ever being handed its source.
@@ -294,41 +297,6 @@ func registerRoutes(
 	engine.GET("/backtest-runs/:id", requiresSignIn, backtestRunController.GetRun)
 	engine.POST("/backtest-runs/:id/cancel", requiresSignIn, backtestRunController.CancelRun)
 
-	// Live follow only shortens the wait for viewers; the scheduled round still stores every closed candle.
-	kCandleFollowService := service.NewKCandleFollowService(
-		outside.liveMarketData,
-		stored.kCandle,
-		stored.tradingSymbol,
-		systemClock,
-		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
-		applicationConfig.LiveFollow.UpdateIntervalCeiling,
-		applicationConfig.LiveFollow.QuietTimeout,
-		applicationConfig.LiveFollow.MaximumRetryDelay,
-		// Off duty, a roster is followed from what the replica on duty saw.
-		stored.liveKCandleSnapshot,
-		applicationConfig.LiveFollow.RelayInterval,
-	)
-
-	kCandleFollowApplication := application.NewKCandleFollowApplication(kCandleFollowService)
-
-	// Reuses the spot stream proxy at the contract address; nothing is stored because a contract candle
-	// needs four readings that only the ingestion round collects.
-	kCandleContractFollowApplication := application.NewKCandleContractFollowApplication(
-		service.NewKCandleContractFollowService(
-			outside.contractLiveMarketData,
-			stored.contractTradingSymbol,
-			systemClock,
-			applicationConfig.LiveFollow.UpdateIntervalCeiling,
-			applicationConfig.LiveFollow.QuietTimeout,
-			applicationConfig.LiveFollow.MaximumRetryDelay,
-		))
-
-	kCandleFollowController := controller.NewKCandleFollowController(
-		kCandleFollowApplication, kCandleContractFollowApplication)
-	engine.GET("/k-candles/live", requiresSignIn, requestGuards.liveStream, kCandleFollowController.WatchKCandles)
-	engine.GET("/contract-k-candles/live", requiresSignIn, requestGuards.liveStream,
-		kCandleFollowController.WatchKCandleContracts)
-
 	tradingStrategyApplication := application.NewTradingStrategyApplication(
 		tradingStrategyService,
 		strategyScriptService,
@@ -446,21 +414,6 @@ func registerRoutes(
 	engine.PUT("/users/me/trade-tags/:id", requiresSignIn, tradeJournalSettingController.RenameTag)
 	engine.DELETE("/users/me/trade-tags/:id", requiresSignIn, tradeJournalSettingController.DeleteTag)
 
-	chartDrawingApplication := application.NewChartDrawingApplication(service.NewChartDrawingService(
-		stored.chartDrawingBoard,
-		candles.service,
-		contractCandles.service,
-		applicationConfig.ChartDrawingLimits,
-	))
-	chartDrawingController := controller.NewChartDrawingController(chartDrawingApplication)
-	engine.GET("/users/me/chart-drawings/:market/:symbol", requiresSignIn, chartDrawingController.GetBoard)
-	// Saving the whole board can erase hand drawings, so only the person in the browser may; connectors reach only the assistant's own drawings.
-	engine.PUT("/users/me/chart-drawings/:market/:symbol", requiresWebSignIn, chartDrawingController.ReplaceBoard)
-	engine.POST("/users/me/chart-drawings/:market/:symbol/assistant-drawings", requiresSignIn,
-		chartDrawingController.AddAssistantDrawings)
-	engine.DELETE("/users/me/chart-drawings/:market/:symbol/assistant-drawings", requiresSignIn,
-		chartDrawingController.RemoveAssistantDrawings)
-
 	// Rewrites of what a person already has wait for their confirmation; each applier carries out one kind.
 	assistantRevisionApplication := application.NewAssistantRevisionApplication(
 		service.NewAssistantRevisionService(
@@ -485,7 +438,7 @@ func registerRoutes(
 			tradingStrategyApplication,
 			tradingStrategyBacktestApplication,
 			assistantRevisionApplication,
-			chartDrawingApplication,
+			drawings.application,
 			applicationConfig.Assistant.CandleLimit,
 			applicationConfig.ChartDrawingLimits,
 		),
@@ -610,10 +563,10 @@ func registerRoutes(
 	engine.POST("/strategy-bots/:id/auto-order", requiresWebSignIn, strategyBotController.EnableAutoOrder)
 	engine.DELETE("/strategy-bots/:id/auto-order", requiresWebSignIn, strategyBotController.DisableAutoOrder)
 
-	return liveFollowApplications{spot: kCandleFollowApplication, contract: kCandleContractFollowApplication},
+	return follows,
 		candles.ingestion,
 		contractCandles.ingestion,
-		kCandleSummaryApplication,
+		summaries.application,
 		strategyBotJobApplications{
 			run: strategyBotRunApplication, pendingMessageDispatch: pendingMessageDispatchApplication,
 			contractAutoOrderExecution: contractAutoOrderExecutionApplication,
@@ -638,16 +591,6 @@ func registerRoutes(
 type backgroundRunApplications struct {
 	backtest        *application.BacktestRunApplication
 	symbolScreening *application.SymbolScreeningApplication
-}
-
-type liveFollowApplications struct {
-	spot     *application.KCandleFollowApplication
-	contract *application.KCandleContractFollowApplication
-}
-
-func (liveFollowApplications liveFollowApplications) Stop() {
-	liveFollowApplications.spot.Stop()
-	liveFollowApplications.contract.Stop()
 }
 
 // strategyBotJobApplications groups the bot use cases that run as background jobs.
