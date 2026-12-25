@@ -117,7 +117,7 @@ curl localhost:8080/health
 
 ## 環境變數
 
-讀取於 `cmd/server/config.go`，**全部都有預設值**，`.env` 可整份省略。
+讀取於 `internal/config/application_config.go`，**全部都有預設值**，`.env` 可整份省略。
 
 | 變數 | 預設值 | 用途 |
 | :--- | :--- | :--- |
@@ -1333,10 +1333,13 @@ TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbn
 架構、命名、測試、風格規範全部寫在 [`.claude/rules/`](.claude/rules/)，
 入口是 [`CLAUDE.md`](CLAUDE.md)（情境 → 該讀哪一份規則）。
 
-動工前至少讀這兩份：
+程式碼正要從分層搬到 Package-by-Feature，**目前還沒搬**；上面的「專案結構」是現況，規則寫的是目標。
 
-- [architecture.md](.claude/rules/architecture.md) — 東西該放哪一層
+動工前至少讀這三份：
+
+- [architecture/go-package-by-feature.md](.claude/rules/architecture/go-package-by-feature.md) — 東西該放哪裡，以及還沒搬的資料夾照哪些規則
 - [naming.md](.claude/rules/naming.md) — 東西該叫什麼名字
+- [code-style.md](.claude/rules/code-style.md) — 程式碼、註解與給人看的文字怎麼寫
 
 commit 前請自行跑過：
 
