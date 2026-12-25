@@ -9,8 +9,5 @@ type SignInRequest struct {
 }
 
 func (signInRequest SignInRequest) ToSignInDto() dto.SignInDto {
-	return dto.SignInDto{
-		Email:    signInRequest.Email,
-		Password: signInRequest.Password,
-	}
+	return dto.SignInDto(signInRequest)
 }

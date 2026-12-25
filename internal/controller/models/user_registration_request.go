@@ -10,8 +10,5 @@ type UserRegistrationRequest struct {
 
 // ToRegistrationDto passes both fields on untouched; trimming and password rules belong to the domain.
 func (userRegistrationRequest UserRegistrationRequest) ToRegistrationDto() dto.UserRegistrationDto {
-	return dto.UserRegistrationDto{
-		Email:    userRegistrationRequest.Email,
-		Password: userRegistrationRequest.Password,
-	}
+	return dto.UserRegistrationDto(userRegistrationRequest)
 }

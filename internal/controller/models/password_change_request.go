@@ -9,8 +9,5 @@ type PasswordChangeRequest struct {
 }
 
 func (passwordChangeRequest PasswordChangeRequest) ToPasswordChangeDto() dto.PasswordChangeDto {
-	return dto.PasswordChangeDto{
-		CurrentPassword: passwordChangeRequest.CurrentPassword,
-		NewPassword:     passwordChangeRequest.NewPassword,
-	}
+	return dto.PasswordChangeDto(passwordChangeRequest)
 }
