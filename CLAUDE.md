@@ -147,7 +147,7 @@ English Conventional Commits per `/commit`: small, one thing each, every one gre
 
 ```bash
 go build ./... && go vet ./...     # always
-gofmt -l ./cmd ./internal          # must print nothing (CI)
+gofmt -l ./cmd ./internal          # must print nothing (CI); until .golangci.yml exists, then golangci-lint run
 make mock                          # after an interface changed; commit the result (CI fails on stale mocks)
 make test                          # go test ./... -race; storage tests SKIP without TEST_POSTGRES_DSN
 TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbname=go_trading_test sslmode=disable" \
@@ -161,7 +161,7 @@ all of these on Linux and fails when a storage or memory-cap test skips.
 These arrive with the refactor; run each one as soon as its files are in the repository:
 
 ```bash
-golangci-lint run                                      # once .golangci.yml exists; replaces the gofmt step
+golangci-lint run                                      # once .golangci.yml exists; replaces the gofmt step, goimports included
 go run ./tools/singleuse                               # once tools/singleuse exists; its exception list may only shrink
 go test -tags acceptance ./test/acceptance/            # once test/acceptance exists
 ```

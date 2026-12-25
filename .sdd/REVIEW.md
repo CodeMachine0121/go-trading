@@ -33,7 +33,7 @@ A hit on any of these is always `Important`, even if the code otherwise works.
 
 Never raised, at any grade. Usually what linters and formatters already enforce.
 
-- Formatting issues covered by `gofmt -l ./cmd ./internal` (enforced by CI).
+- Formatting issues covered by `gofmt -l ./cmd ./internal` (enforced by CI). Once `.golangci.yml` exists, `golangci-lint run` replaces it and also covers `goimports`.
 - Diagnostics already enforced by `go vet ./...` (enforced by CI).
 - Missing comments or docstrings on self-explanatory code.
 - Naming taste or import ordering that does not violate `.claude/rules/naming.md` or `.sdd/UL-MAP.md`.
