@@ -271,6 +271,23 @@ jobs:
           fi
           echo "storage tests that ran: $ran"
 
+      # The built server and migration, spoken to over HTTP. Everybody they would call outside is played by the tests.
+      - name: the acceptance tests ran rather than skipped
+        run: |
+          set -euo pipefail
+          go test -tags acceptance ./test/acceptance/ -count=1 -v -timeout 10m | tee acceptance.log
+          if grep -aq '^--- SKIP' acceptance.log; then
+            echo "::error::acceptance tests skipped — TEST_POSTGRES_DSN never reached them"
+            grep -a '^--- SKIP' acceptance.log
+            exit 1
+          fi
+          ran=$(grep -ac '^--- PASS' acceptance.log || true)
+          if [ "$ran" -eq 0 ]; then
+            echo "::error::no acceptance test reported a pass — nothing proved they ran"
+            exit 1
+          fi
+          echo "acceptance tests that ran: $ran"
+
       # Only main saves, so every pull request starts from main's latest build cache
       # and the repository's 10 GB cache allowance, shared with the image build's
       # layer cache, is not spent on a fresh copy per pull-request push.
