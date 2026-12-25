@@ -338,3 +338,67 @@ commit. The `singleuse` baseline went from 146 to 142.
    anything of its own.
 4. If the server cannot find its own binary **and** the proxy ranges are unreadable, it now names the binary first. Both still end the start.
 5. The rules tree names `tools/testshards`, which does not exist. Left as it is.
+
+---
+
+## Wave 1b — independent review
+
+- **Verdict:** **FAIL** (`BLOCKED` — 1 open `Important` finding)
+- **Range reviewed:** `ed69094..cb06128` (18 commits: 2 wave-1a nit fixes `ab86b93`, `0bd30cc`; 15 wave-1b commits `5059dd9..1d5af19`; 1 docs commit `cb06128`; 55 files changed, +2,745 / -1,412)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51821465758`, head `cb06128`):**
+  - `CI/lint`: PASS (1m36s; `singleuse` baseline 146 on `main` → 142 here, mocks in sync, script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS (3m7s)
+  - `CI/storage`: PASS (3m42s; 485 top-level storage tests ran with 0 skips; 20 top-level acceptance tests ran with 0 skips, including `TestAServiceWithAnUnreadableProxyRangeRefusesToStart`)
+  - `CI/vulnerabilities`: PASS (38s)
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit against `DESIGN.md` Wave 1b + `/review` (integration/bug + security passes) against `.sdd/REVIEW.md`. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse`, `go test -count=1 -race ./cmd/server/...`, `internal/domain/models/domains/tests/...`, `internal/domain/service/tests/...`, `internal/application/tests/...`, and `internal/controller/tests/...`, plus an automated 1-to-1 AST/text comparison of all 141 route registrations, configuration field reads, and constructor calls between `ed69094:cmd/server/dependencies.go` and `cb06128:cmd/server/*.go`. Storage and acceptance execution relied on PR #138 CI (`51821465758`) and static inspection because PostgreSQL is not running locally. Security scan (`sec_scan.py --base ed69094`) ran built-in secret checks with KEV data fresh `2026-12-25` (0 candidates, 0 KEV hits, 0 outside-diff candidates); no external SARIF scanners were installed locally.
+
+### Lead decisions recorded and applied
+
+1. **`foundation` embedded in `<feature>Deps` accepted temporarily:** Every `<feature>Deps` embedding `foundation` (`deps.stored.*`, `deps.outside.*`) is accepted for Wave 1b; each feature's move (Waves 2–15) must replace it with explicit fields and transition to `Register(router, Deps)`.
+2. **Trading symbol list routes stay with `watchlist` for now:** `trading_symbol_registration.go` adds no routes; `/trading-symbols` and `/contract-trading-symbols` stay registered in `watchlist_registration.go` until `tradingsymbol`'s move (Wave 5) splits the shared controller.
+3. **Startup refusal order change (`os.Executable()` vs `TRUSTED_PROXY_CIDRS`) marked `Important` (must restore):** Restoring the old check order (`TRUSTED_PROXY_CIDRS` before `os.Executable()`) is cheap (~10 lines across `cmd/server/dependencies.go` and `cmd/server/proxies.go`, zero new helpers or architectural trade-offs), so the behaviour change is graded `Important` below.
+4. **Non-existent `tools/testshards` in `.claude/rules/architecture/go-package-by-feature.md`:** Left as-is in Wave 1b; fixed in Wave 35.
+
+### Contract audit (`DESIGN.md` Wave 1b + Wave 1a nit fixes)
+
+| Clause | Commit(s) | Requirement | Shadow Audit (Test / Code) | Jev Audit (Status / Route / Test / Code) & Notes |
+|---|---|---|---|---|
+| W1b-1 | `5059dd9` | Pin shared singletons between routes and jobs (both summary flights, order flow memory, venue pacers, contract symbol lookup, user identity memory, ingestion & follow use cases, etc.) | `asserts-oracle` / `produces-oracle` (conforms) | `unclear` / `escalate` / `asserts-oracle 0.88` / `unclear 0.51`. `TestRoutesAndBackgroundJobsShareWhatMustExistOnce` (`cmd/server/shared_objects_test.go:129-201`) walks all 25 singleton types across `gin.Engine` and `mountedProgram` and asserts exact pointer equality and counts (6 `*rate.Limiter` pacers, 1 each for the rest). Passed locally with `-race`. |
+| W1b-2 | `ca2ba16`, `fe1853a` | Convert both `log.Fatal` helpers to returned errors printed by `main`, keeping error text, exit code, and failure order; acceptance test pins refused start | `asserts-oracle` / `diverges` (violation — order swap) | `conforms` / `escalate` / `asserts-oracle 0.44` / `produces-oracle 0.21`. Individual error texts (`invalid TRUSTED_PROXY_CIDRS: ...`, `failed to locate the server binary for script compartments: ...`) and exit code `1` match, and `TestInvalidTrustedProxiesStopStartup` + `TestAServiceWithAnUnreadableProxyRangeRefusesToStart` (`test/acceptance/refused_start_test.go`) cover the same (and strictly stronger) facts as the old child-process test. However, `e84f8ff` + `a32acbc` swapped the check order (`os.Executable()` now runs before `SetTrustedProxies`); see **Important #1**. |
+| W1b-3 | `e84f8ff` | Build repositories and proxies once (`newRepositories`, `newProxies`, shared stateless clock) preserving config reads, error paths, and shutdown hooks | `asserts-oracle` / `produces-oracle` (conforms) | — (verified statically + via `shared_objects_test.go`). All 43 repositories, 6 venue pacers, 3 script workloads sharing one `IndicatorScriptCompartmentSlots`, and all proxies verified 1-to-1 against `ed69094:cmd/server/dependencies.go`; all deduplicated proxies/services verified stateless. |
+| W1b-4 | `a32acbc..54c7b84` | One `<feature>_registration.go` per feature (`<feature>Deps` in, small struct out), called bottom-up in `registerRoutes`; all 141 routes keep path, method, middleware order, and handler; CORS → limits → routes preserved | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `escalate` / `asserts-oracle 0.73` / `produces-oracle 0.37`. All 25 feature registrars (+ 2 vocabulary-only features `market`, `position`) present; `registerRoutes` is one statement per feature in level order (with `replica` last until Wave 15); all 141 routes, guards, and handlers verified byte-identical to `ed69094`. |
+| W1b-5 | `4344bf7` | `backgroundJobsFor` takes one assembled `registeredFeatures` struct, preserving all 1/17/18 jobs and `serve.go` shutdown order | `asserts-oracle` / `produces-oracle` (conforms) | `mis-asserted` / `escalate` / `shallow 0.45` / `produces-oracle 0.87`. Rechecked: `dependencies_test.go` passes zero `registeredFeatures{}` to test job counts per switch, while `shared_objects_test.go` + `mounted_program_test.go` pass the real `registeredFeatures` and verify pointer sharing across every job; `background_jobs.go` and `main.go` match `ed69094` line-for-line. |
+| W1b-6 | `1d5af19` | Architecture rules updated with section 1.2 feature levels, `utilities/` tree, and Wave 1b registration state | `no-test` / `produces-oracle` (docs) | Verified `.claude/rules/architecture/go-package-by-feature.md` levels match `DESIGN.md` §1.2 (`chartdrawing` and `watchlist` on level 5), `utilities/{wiretypename,nullabledecimal}` listed, migration status and `README.md` updated. |
+| W1b-7a | `ab86b93` | Wave 1a Nit 1 fix: `HaltForRefusedMessage` refuses unmapped `PendingMessageAbandonReasonVo` and leaves bot running | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `accept` / `asserts-oracle 0.92` / `produces-oracle 0.97`. Adds `ErrStrategyBotHaltReasonUnknown`, checks map membership in `StrategyBotRunStateDomain.HaltForRefusedMessage`, returns error without calling `UpdateRunState`, backed by `TestHaltForRefusedMessageLeavesTheBotRunningForAReasonThatHaltsNothing` (3 cases). |
+| W1b-7b | `0bd30cc` | Wave 1a Nit 2 fix: Telegram delivery tests use `MockIBotTokenSealProxy` | `asserts-oracle` / `produces-oracle` (conforms) | Updated `telegram_delivery_application_test.go`, `telegram_delivery_controller_test.go`, and `pending_message_dispatch_application_test.go` to `MockIBotTokenSealProxy`; all expectations and assertions untouched. |
+| W1b-8 | `ed69094..cb06128` | Goldens, pins, `testdata/`, `postman/`, `go.mod`/`go.sum` untouched; no expected value edited; test count non-decreasing; `singleuse` ≤ 146; commit hygiene | `asserts-oracle` / `produces-oracle` (conforms) | 0 golden/`testdata`/`postman`/`go.mod`/`go.sum`/mock files modified; 0 expected values edited; top-level tests grew 3,203 → 3,206 (+2 in `cmd`+`internal`, +1 in `test/acceptance`, 0 removed); `singleuse` baseline shrank 146 → 142; all 18 commits authored/committed by `CodeMachine0121 <CodeMachine0121@gmail.com>` with 0 `Co-Authored-By`. |
+
+### Independent verification of key invariants
+
+1. **Routes, guards, and handlers (all 141):** Automated extraction of all `engine.(GET|POST|PUT|DELETE)` calls across `ed69094:cmd/server/dependencies.go` vs `cb06128:cmd/server/*.go` confirmed 141 before / 141 after with zero lost, doubled, or altered routes (the only textual diff is `POST /users/me/password` naming `authenticationMiddleware.Handle` directly inside `user_registration.go:81` instead of its `requiresSignIn` alias — identical handler). `route_guards.golden.txt`, `route_handlers.golden.txt`, and `wire_type_names.golden.txt` are untouched and pass locally with `-race`.
+2. **Configuration & constructor parity:** Every `applicationConfig.*` field read in `ed69094:cmd/server/dependencies.go` is still read with identical wiring. All deduplicated objects (`SystemClockProxy`, `MarketCatalogDomain`, `TradeJournalLinkService`, `RandomRefreshTokenProxy`, `RandomOpaqueIdentifierProxy`, `BinanceTradingKeyVerificationProxy`, `BinanceContractMarketDataProxy`, `BinanceContractFundingRateProxy`, `BinanceContractMaintenanceMarginTierProxy`, and all 43 GORM repositories) were inspected and confirmed immutable/stateless with thread-safe `http.Client` instances.
+3. **Registrars & rules compliance:** Zero controllers under `internal/controller/` construct use cases, services, repositories, or DB connections. All 25 feature registrars follow `<feature>Deps.register(...)` with no upward/same-level dependencies outside `upward_services.go` (and `replica_registration.go` registered last until Wave 15). `tools/singleuse/exceptions.go` shrank by 4 (`146 → 142`).
+4. **Security middleware (Pass B):** `sec_scan.py --base ed69094` reported 0 candidates and 0 KEV hits. No `.sdd/REVIEW.md` Sensitive paths were modified. Manual audit confirmed global middleware order (`CorsMiddleware` → `RequestBodyLimitMiddleware` → `RequestRateLimitMiddleware`) and `SetTrustedProxies`/`RemoteIPHeaders` run before every route; all 128 sign-in-guarded routes, browser-only (`requiresWebSignIn`) routes (connector approval, Binance trading keys, board replace, auto-order enable/disable), admin-only (`requiresAdministrator`) routes (all 9 symbol-screening routes), and per-route rate/live-stream limiters remain attached in the exact same order; all three script compartment workloads (`Interactive`, `BackgroundBatch`, `StrategyBot`) remain isolated over one shared `IndicatorScriptCompartmentSlots`; `main.go:22-24` still checks `IndicatorScriptWorkerCommand` first.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+1. **`cmd/server/dependencies.go:38-49` and `cmd/server/proxies.go:80-86`** — Startup checks the server binary path (`os.Executable()`) before trusted proxy ranges (`TRUSTED_PROXY_CIDRS`), changing failure behaviour when both fail. (`.sdd/REVIEW.md` Fail condition: *A refactor that changes behaviour*.)
+   - *Scenario:* Given a startup state where both `os.Executable()` fails (for example, an unlinked/inaccessible executable path on Linux `/proc/self/exe`) **and** `TRUSTED_PROXY_CIDRS` is unreadable (e.g. `"not-a-range"`), the pre-Wave-1b server failed in `guardRequests` printing `invalid TRUSTED_PROXY_CIDRS: invalid IP address: not-a-range` (exit 1), whereas the Wave 1b server calls `newProxies` first (`dependencies.go:38`) and fails at `proxies.go:83` printing `failed to locate the server binary for script compartments: ...` (exit 1).
+   - *Why `Important` (cheap to restore):* `requestAdmissionDeps.register(engine)` depends only on `applicationConfig.RequestLimit`, `systemClock`, and `accessTokenProxy` — none of which needs `os.Executable()` or any other proxy. Constructing `accessTokenProxy` beside `systemClock` in `registerRoutes`, running `CorsMiddleware` and `requestAdmissionDeps.register(engine)` before `newProxies(applicationConfig, systemClock, accessTokenProxy)`, and passing `accessTokenProxy` into `newProxies` restores the exact original check order in ~10 lines across `cmd/server/dependencies.go` and `cmd/server/proxies.go`, adds no new helpers or `singleuse` entries, keeps `shared_objects_test.go` passing (still one `*security.CachingAccessTokenProxy`), and avoids allocating ~20 external proxies when `TRUSTED_PROXY_CIDRS` is invalid.
+
+#### Nit
+
+None.
+
+#### Pre-existing
+
+None noted in this diff (non-existent `tools/testshards` in `.claude/rules/architecture/go-package-by-feature.md` is tracked under Lead Decision 4 for Wave 35).
+
+### Next
+
+Wave 1b **FAIL** (`BLOCKED` — 1 open `Important` finding, 0 Nit, CI green on `cb06128`). Fix **Important #1** in the author's session (restore `TRUSTED_PROXY_CIDRS` validation before `os.Executable()`), commit and push, then run Wave 1b independent review round 2 on the follow-up commit(s) (`cb06128..<new HEAD>`).
