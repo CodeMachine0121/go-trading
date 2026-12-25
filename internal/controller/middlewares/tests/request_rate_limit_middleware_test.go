@@ -2,6 +2,7 @@ package middlewares_test
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -19,17 +20,16 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// newRequestAdmissionApplication uses the shipped defaults with a frozen clock, so nothing refills mid-test.
-func newRequestAdmissionApplication(t *testing.T) *application.RequestAdmissionApplication {
+// newShippedRequestAdmissionApplication uses the shipped defaults with a frozen clock, so nothing refills mid-test.
+func newShippedRequestAdmissionApplication(t *testing.T) *application.RequestAdmissionApplication {
 	mockController := gomock.NewController(t)
 	accessTokenReader := mocks.NewMockIAccessTokenReader(mockController)
 	accessTokenReader.EXPECT().UserIdentifiedBy("user-1-token").Return(uint(1), nil).AnyTimes()
 	accessTokenReader.EXPECT().UserIdentifiedBy("user-2-token").Return(uint(2), nil).AnyTimes()
 	accessTokenReader.EXPECT().UserIdentifiedBy(gomock.Any()).
-		Return(uint(0), user.ErrAuthenticationRequired).AnyTimes()
+		Return(uint(0), errors.New("the token does not hold")).AnyTimes()
 	now := func() time.Time { return time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC) }
 
 	return application.NewRequestAdmissionApplication(service.NewRequestAdmissionService(
@@ -52,7 +52,7 @@ type throttledRouteUnderTest struct {
 func newThrottledRouteUnderTest(t *testing.T) throttledRouteUnderTest {
 	gin.SetMode(gin.TestMode)
 	requestRateLimitMiddleware := middlewares.NewRequestRateLimitMiddleware(
-		newRequestAdmissionApplication(t), "/oauth/introspection")
+		newShippedRequestAdmissionApplication(t), "/oauth/introspection")
 
 	handlerRunCount := 0
 	boundToken := ""

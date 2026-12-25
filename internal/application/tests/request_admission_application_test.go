@@ -15,7 +15,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 var admissionMoment = time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC)
@@ -29,13 +28,16 @@ var (
 	xiaomingAtA       = dto.RequesterDto{AccessToken: "xiaoming-token", ClientAddress: "203.0.113.5"}
 )
 
+// errTokenDoesNotHold is any refusal of the reader; admission only looks at whether there is one.
+var errTokenDoesNotHold = errors.New("the token does not hold")
+
 func newRequestAdmissionApplication(t *testing.T) *application.RequestAdmissionApplication {
 	mockController := gomock.NewController(t)
 	accessTokenReader := mocks.NewMockIAccessTokenReader(mockController)
 	accessTokenReader.EXPECT().UserIdentifiedBy("xiaoming-token").Return(uint(1), nil).AnyTimes()
 	accessTokenReader.EXPECT().UserIdentifiedBy("xiaohua-token").Return(uint(2), nil).AnyTimes()
 	accessTokenReader.EXPECT().UserIdentifiedBy("expired-token").
-		Return(uint(0), user.ErrAuthenticationRequired).AnyTimes()
+		Return(uint(0), errTokenDoesNotHold).AnyTimes()
 	now := func() time.Time { return admissionMoment }
 
 	return application.NewRequestAdmissionApplication(service.NewRequestAdmissionService(
