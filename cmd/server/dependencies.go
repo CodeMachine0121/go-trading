@@ -118,125 +118,14 @@ func registerRoutes(
 		scripts: scripts, strategies: strategies,
 	}.register(engine)
 
+	screenings := symbolScreeningDeps{
+		foundation: base, signInGuards: guards, above: above, backtests: backtests,
+	}.register(engine)
+	tradeJournalDeps{
+		foundation: base, signInGuards: guards, above: above, strategies: strategies, backtests: backtests,
+	}.register(engine)
+
 	requiresSignIn := guards.requiresSignIn
-
-	symbolScreeningMarketDataService := service.NewSymbolScreeningMarketDataService(
-		stored.symbolScreeningKCandle,
-		stored.symbolScreeningFundingRateSettlement,
-		outside.contractMarketData,
-		outside.contractSymbolLookup,
-		outside.contractFundingRate,
-		outside.contractMaintenanceMarginTier,
-		systemClock,
-	)
-	symbolScreeningRunService := service.NewSymbolScreeningRunService(
-		stored.symbolScreeningRun,
-		stored.symbolScreeningCandidate,
-		stored.transaction,
-		systemClock,
-		symbolScreeningMarketDataService,
-		backtests.contractService,
-		applicationConfig.Replica.Name,
-		applicationConfig.SymbolScreening.MaximumCandidatesPerRun,
-		applicationConfig.SymbolScreening.TimeAllowance,
-		applicationConfig.BacktestDefaultWarmupBarCount,
-	)
-	symbolScreeningApplication := application.NewSymbolScreeningApplication(
-		above.symbolScreeningProfile,
-		symbolScreeningRunService,
-		symbolScreeningMarketDataService,
-		applicationConfig.SymbolScreening.RunRetention,
-		applicationConfig.SymbolScreening.MarketDataRetention,
-	)
-	requiresAdministrator := guards.requiresAdministrator
-	symbolScreeningController := controller.NewSymbolScreeningController(symbolScreeningApplication)
-	engine.GET("/symbol-screening-profiles", requiresAdministrator, symbolScreeningController.ListProfiles)
-	engine.POST("/symbol-screening-profiles", requiresAdministrator, symbolScreeningController.CreateProfile)
-	engine.GET("/symbol-screening-profiles/:id", requiresAdministrator, symbolScreeningController.GetProfile)
-	engine.PUT("/symbol-screening-profiles/:id", requiresAdministrator, symbolScreeningController.UpdateProfile)
-	engine.DELETE("/symbol-screening-profiles/:id", requiresAdministrator, symbolScreeningController.DeleteProfile)
-	engine.POST("/symbol-screening-runs", requiresAdministrator, symbolScreeningController.SubmitRun)
-	engine.GET("/symbol-screening-runs", requiresAdministrator, symbolScreeningController.ListRuns)
-	engine.GET("/symbol-screening-runs/:id", requiresAdministrator, symbolScreeningController.GetRun)
-	engine.POST("/symbol-screening-runs/:id/cancel", requiresAdministrator, symbolScreeningController.CancelRun)
-
-	contractTradeJournalService := service.NewContractTradeJournalService(
-		stored.contractTradeRecord,
-		stored.tradeTag,
-		stored.tradeJournalSetting,
-		stored.tradingStrategy,
-		stored.contractTradingSymbol,
-		stored.contractMaintenanceMarginTier,
-		stored.contractFundingRateSettlement,
-		stored.kCandleContract,
-		systemClock,
-	)
-	contractTradeRecordController := controller.NewContractTradeRecordController(
-		application.NewContractTradeJournalApplication(contractTradeJournalService, above.tradeJournalLink),
-		application.NewContractTradeLiveComparisonApplication(
-			contractTradeJournalService, strategies.service, backtests.signalSource, backtests.contractService,
-			applicationConfig.BacktestTimeAllowance),
-	)
-	engine.POST("/contract-trade-records", requiresSignIn, contractTradeRecordController.RecordTrade)
-	engine.GET("/contract-trade-records", requiresSignIn, contractTradeRecordController.ListTrades)
-	engine.GET("/contract-trade-records/statistics", requiresSignIn, contractTradeRecordController.GetStatistics)
-	engine.GET("/contract-trade-records/journal-links/:identifier", requiresSignIn,
-		contractTradeRecordController.PrepareJournalLink)
-	engine.GET("/contract-trade-records/:id", requiresSignIn, contractTradeRecordController.GetTrade)
-	engine.DELETE("/contract-trade-records/:id", requiresSignIn, contractTradeRecordController.DeleteTrade)
-	engine.POST("/contract-trade-records/:id/fills", requiresSignIn, contractTradeRecordController.AddFill)
-	engine.POST("/contract-trade-records/:id/fills/batch", requiresSignIn, contractTradeRecordController.AddFills)
-	engine.PUT("/contract-trade-records/:id/fills/:fillId", requiresSignIn, contractTradeRecordController.AmendFill)
-	engine.DELETE("/contract-trade-records/:id/fills/:fillId", requiresSignIn, contractTradeRecordController.RemoveFill)
-	engine.PUT("/contract-trade-records/:id/plan", requiresSignIn, contractTradeRecordController.AmendPlan)
-	engine.POST("/contract-trade-records/:id/notes", requiresSignIn, contractTradeRecordController.AddNote)
-	engine.PUT("/contract-trade-records/:id/review", requiresSignIn, contractTradeRecordController.WriteReview)
-	engine.PUT("/contract-trade-records/:id/setup-tags", requiresSignIn, contractTradeRecordController.AssignSetupTags)
-	engine.GET("/trading-strategies/:id/contract-trade-comparison", requiresSignIn,
-		contractTradeRecordController.CompareWithBacktest)
-
-	spotTradeJournalService := service.NewSpotTradeJournalService(
-		stored.spotTradeRecord,
-		stored.tradeTag,
-		stored.tradingStrategy,
-		stored.tradingSymbol,
-		stored.kCandle,
-		systemClock,
-	)
-	spotTradeRecordController := controller.NewSpotTradeRecordController(
-		application.NewSpotTradeJournalApplication(spotTradeJournalService, above.tradeJournalLink),
-		application.NewSpotTradeLiveComparisonApplication(
-			spotTradeJournalService, strategies.service, backtests.signalSource, backtests.service,
-			applicationConfig.BacktestTimeAllowance),
-	)
-	engine.POST("/spot-trade-records", requiresSignIn, spotTradeRecordController.RecordTrade)
-	engine.GET("/spot-trade-records", requiresSignIn, spotTradeRecordController.ListTrades)
-	engine.GET("/spot-trade-records/statistics", requiresSignIn, spotTradeRecordController.GetStatistics)
-	engine.GET("/spot-trade-records/journal-links/:identifier", requiresSignIn,
-		spotTradeRecordController.PrepareJournalLink)
-	engine.GET("/spot-trade-records/:id", requiresSignIn, spotTradeRecordController.GetTrade)
-	engine.DELETE("/spot-trade-records/:id", requiresSignIn, spotTradeRecordController.DeleteTrade)
-	engine.POST("/spot-trade-records/:id/fills", requiresSignIn, spotTradeRecordController.AddFill)
-	engine.POST("/spot-trade-records/:id/fills/batch", requiresSignIn, spotTradeRecordController.AddFills)
-	engine.PUT("/spot-trade-records/:id/fills/:fillId", requiresSignIn, spotTradeRecordController.AmendFill)
-	engine.DELETE("/spot-trade-records/:id/fills/:fillId", requiresSignIn, spotTradeRecordController.RemoveFill)
-	engine.PUT("/spot-trade-records/:id/plan", requiresSignIn, spotTradeRecordController.AmendPlan)
-	engine.POST("/spot-trade-records/:id/notes", requiresSignIn, spotTradeRecordController.AddNote)
-	engine.PUT("/spot-trade-records/:id/review", requiresSignIn, spotTradeRecordController.WriteReview)
-	engine.PUT("/spot-trade-records/:id/setup-tags", requiresSignIn, spotTradeRecordController.AssignSetupTags)
-	engine.GET("/trading-strategies/:id/spot-trade-comparison", requiresSignIn,
-		spotTradeRecordController.CompareWithBacktest)
-
-	tradeJournalSettingController := controller.NewTradeJournalSettingController(
-		application.NewTradeJournalSettingApplication(service.NewTradeJournalSettingService(
-			stored.tradeJournalSetting, stored.tradeTag, stored.contractTradeRecord, stored.spotTradeRecord,
-			systemClock)))
-	engine.GET("/users/me/trade-journal-settings", requiresSignIn, tradeJournalSettingController.GetSetting)
-	engine.PUT("/users/me/trade-journal-settings", requiresSignIn, tradeJournalSettingController.SaveFeeRates)
-	engine.GET("/users/me/trade-tags", requiresSignIn, tradeJournalSettingController.ListTags)
-	engine.POST("/users/me/trade-tags", requiresSignIn, tradeJournalSettingController.CreateTag)
-	engine.PUT("/users/me/trade-tags/:id", requiresSignIn, tradeJournalSettingController.RenameTag)
-	engine.DELETE("/users/me/trade-tags/:id", requiresSignIn, tradeJournalSettingController.DeleteTag)
 
 	// Rewrites of what a person already has wait for their confirmation; each applier carries out one kind.
 	assistantRevisionApplication := application.NewAssistantRevisionApplication(
@@ -302,14 +191,14 @@ func registerRoutes(
 				stored.replicaHeartbeat, systemClock,
 				applicationConfig.Replica.Name, applicationConfig.Replica.HeartbeatInterval),
 			assistantConversationService, candles.ingestionService, contractCandles.ingestionService,
-			backtests.runService, symbolScreeningRunService),
+			backtests.runService, screenings.runService),
 		contractSeriesApplications{
 			fundingRate:       contractMarketData.fundingRate,
 			positionStatistic: contractMarketData.positionStatistic,
 			tradingSymbol:     watchlists.contractApplication,
 			maintenanceMargin: contractMarketData.maintenanceMarginTier,
 		},
-		backgroundRunApplications{backtest: backtests.runs, symbolScreening: symbolScreeningApplication},
+		backgroundRunApplications{backtest: backtests.runs, symbolScreening: screenings.application},
 		nil
 }
 
