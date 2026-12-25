@@ -84,7 +84,8 @@ func (portfolioService *BacktestPortfolioService) RunPortfolioBacktest(
 	for symbolIndex, symbol := range symbols {
 		sleeveRequest := portfolio.SleeveRequest(symbolIndex)
 		sleeveProgress := newSweepProgressSink(progress, symbolIndex, len(symbols))
-		sleeve, sleeveError := domains.BacktestSleeveDomain{}, error(nil)
+		var sleeve domains.BacktestSleeveDomain
+		var sleeveError error
 		if sleeveRequest.SpotScript != nil {
 			sleeve, sleeveError = portfolioService.backtestService.RunBacktestSleeve(
 				portfolioContext, *sleeveRequest.SpotScript, sleeveProgress)

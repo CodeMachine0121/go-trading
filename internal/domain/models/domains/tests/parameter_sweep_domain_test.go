@@ -391,7 +391,7 @@ func TestParameterSweepOfATradingStrategyVariesOnlyTheNamedSignalSource(t *testi
 
 			for _, value := range []float64{10, 20} {
 				cellRequest := sweepDomain.CellRequest([]decimal.Decimal{decimal.NewFromFloat(value)})
-				sources := []dto.ResolvedSignalSourceDto{}
+				var sources []dto.ResolvedSignalSourceDto
 				if kind == vo.BacktestRunSpotTradingStrategy {
 					sources = cellRequest.SpotTradingStrategy.SignalSources
 				} else {
