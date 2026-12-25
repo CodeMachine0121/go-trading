@@ -7,16 +7,11 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 )
 
@@ -125,58 +120,14 @@ func registerRoutes(
 		foundation: base, signInGuards: guards, above: above, strategies: strategies, backtests: backtests,
 	}.register(engine)
 
-	requiresSignIn := guards.requiresSignIn
-
-	// Rewrites of what a person already has wait for their confirmation; each applier carries out one kind.
-	assistantRevisionApplication := application.NewAssistantRevisionApplication(
-		service.NewAssistantRevisionService(
-			stored.assistantPendingRevision,
-			stored.assistantCreatedSubject,
-			[]domaininterface.IAssistantRevisionApplier{
-				assistantqueries.NewStrategyScriptRevisionApplier(scripts.application),
-				assistantqueries.NewTradingStrategyRevisionApplier(strategies.application),
-			},
-			systemClock,
-		),
-	)
-
-	assistantConversationService := service.NewAssistantConversationService(
-		stored.conversation,
-		outside.assistant,
-		assistantQueriesFor(
-			watchlists.application,
-			candles.application,
-			indicators.application,
-			scripts.application,
-			strategies.application,
-			backtests.tradingStrategyBacktest,
-			assistantRevisionApplication,
-			drawings.application,
-			applicationConfig.Assistant.CandleLimit,
-			applicationConfig.ChartDrawingLimits,
-		),
-		systemClock,
-		applicationConfig.Assistant.RecentMessageLimit,
-		applicationConfig.Assistant.QueryLimit,
-		applicationConfig.Assistant.DailyUsageAllowance,
-		applicationConfig.Assistant.AnswerLengthLimit, applicationConfig.Replica.Name,
-	)
-	assistantConversationApplication := application.NewAssistantConversationApplication(assistantConversationService)
-
-	assistantConversationController := controller.NewAssistantConversationController(
-		assistantConversationApplication)
-
-	// Behind sign-in because the assistant acts as the caller, so every script it saves has an owner.
-	engine.POST("/chat", requiresSignIn, assistantConversationController.Ask)
-	engine.GET("/chat/conversations", requiresSignIn, assistantConversationController.ListConversations)
-	engine.GET("/chat/conversations/:id", requiresSignIn, assistantConversationController.GetConversation)
-
-	assistantPendingRevisionController := controller.NewAssistantPendingRevisionController(
-		assistantRevisionApplication)
-	engine.POST("/chat/pending-revisions/:id/confirm", requiresSignIn,
-		assistantPendingRevisionController.ConfirmPendingRevision)
-	engine.POST("/chat/pending-revisions/:id/reject", requiresSignIn,
-		assistantPendingRevisionController.RejectPendingRevision)
+	assistants := assistantDeps{
+		foundation: base, signInGuards: guards, watchlists: watchlists, candles: candles, drawings: drawings,
+		scripts: scripts, indicators: indicators, strategies: strategies, backtests: backtests,
+	}.register(engine)
+	replicas := replicaDeps{
+		foundation: base, candles: candles, contractCandles: contractCandles, backtests: backtests,
+		assistants: assistants, screenings: screenings,
+	}.register()
 
 	return follows,
 		candles.ingestion,
@@ -186,12 +137,7 @@ func registerRoutes(
 			run: bots.run, pendingMessageDispatch: pendingMessages.dispatch,
 			contractAutoOrderExecution: autoOrders.contractExecution,
 		},
-		application.NewInterruptedWorkApplication(
-			service.NewReplicaPresenceService(
-				stored.replicaHeartbeat, systemClock,
-				applicationConfig.Replica.Name, applicationConfig.Replica.HeartbeatInterval),
-			assistantConversationService, candles.ingestionService, contractCandles.ingestionService,
-			backtests.runService, screenings.runService),
+		replicas.interruptedWork,
 		contractSeriesApplications{
 			fundingRate:       contractMarketData.fundingRate,
 			positionStatistic: contractMarketData.positionStatistic,
@@ -222,52 +168,6 @@ type contractSeriesApplications struct {
 	positionStatistic *application.ContractPositionStatisticApplication
 	tradingSymbol     *application.ContractTradingSymbolApplication
 	maintenanceMargin *application.ContractMaintenanceMarginTierApplication
-}
-
-// assistantQueriesFor is the complete list of what the assistant may do; deleting scripts and strategies and bot
-// control are absent by design (removing chart drawings reaches only the assistant's own), and each query calls the same use case a person does.
-func assistantQueriesFor(
-	tradingSymbolApplication *application.TradingSymbolApplication,
-	kCandleApplication *application.KCandleApplication,
-	indicatorCalculationApplication *application.IndicatorCalculationApplication,
-	strategyScriptApplication *application.StrategyScriptApplication,
-	tradingStrategyApplication *application.TradingStrategyApplication,
-	tradingStrategyBacktestApplication *application.TradingStrategyBacktestApplication,
-	assistantRevisionApplication *application.AssistantRevisionApplication,
-	chartDrawingApplication *application.ChartDrawingApplication,
-	candleLimit int,
-	chartDrawingLimits vo.ChartDrawingLimitsVo,
-) []domaininterface.IAssistantQuery {
-	return []domaininterface.IAssistantQuery{
-		assistantqueries.NewTradingSymbolListAssistantQuery(tradingSymbolApplication),
-		assistantqueries.NewKCandleSeriesAssistantQuery(kCandleApplication, candleLimit),
-		assistantqueries.NewKCandleRangeAssistantQuery(kCandleApplication, candleLimit),
-		assistantqueries.NewIndicatorCalculationAssistantQuery(indicatorCalculationApplication),
-		assistantqueries.NewStrategyScriptListAssistantQuery(strategyScriptApplication),
-		assistantqueries.NewStrategyScriptGetAssistantQuery(strategyScriptApplication),
-		assistantqueries.NewStrategyScriptCreateAssistantQuery(strategyScriptApplication, assistantRevisionApplication),
-		assistantqueries.NewStrategyScriptUpdateAssistantQuery(assistantRevisionApplication),
-		assistantqueries.NewTradingStrategyListAssistantQuery(tradingStrategyApplication),
-		assistantqueries.NewTradingStrategyGetAssistantQuery(tradingStrategyApplication),
-		assistantqueries.NewTradingStrategyCreateAssistantQuery(tradingStrategyApplication, assistantRevisionApplication),
-		assistantqueries.NewTradingStrategyUpdateAssistantQuery(assistantRevisionApplication),
-		assistantqueries.NewTradingStrategyBacktestAssistantQuery(tradingStrategyBacktestApplication),
-		assistantqueries.NewChartDrawingCreateAssistantQuery(chartDrawingApplication, chartDrawingLimits),
-		assistantqueries.NewChartDrawingListAssistantQuery(chartDrawingApplication),
-		assistantqueries.NewChartDrawingRemoveAssistantQuery(chartDrawingApplication),
-	}
-}
-
-// jobLeadershipApplicationFor decides which replica runs the once-per-system jobs.
-func jobLeadershipApplicationFor(
-	database *gorm.DB, applicationConfig config.ApplicationConfig,
-) *application.JobLeadershipApplication {
-	return application.NewJobLeadershipApplication(service.NewJobLeadershipService(
-		persistence.NewJobLeadershipLeaseRepository(database),
-		clock.NewSystemClockProxy(),
-		domains.NewJobLeadershipTermDomain(
-			applicationConfig.JobLeadership.LeaseDuration, applicationConfig.JobLeadership.SafetyMargin),
-		applicationConfig.Replica.Name))
 }
 
 func backgroundJobsFor(
