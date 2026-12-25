@@ -3,6 +3,7 @@ package assistantqueries
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -34,8 +35,9 @@ type tradingStrategyBacktestAssistantArguments struct {
 	SlippagePercentage   string `json:"slippagePercentage"`
 }
 
-// ToRequestDto parses each amount as an exact decimal and refuses one it cannot read, since a zero in its place would
-// replay without that stop, cost or slippage and never say so. An amount left out stays zero.
+// ToRequestDto reads each amount as an exact decimal and refuses one it cannot read, since a zero in its place would
+// replay without that stop, cost or slippage and never say so. It also refuses one too big to calculate with. An amount
+// left out stays zero.
 func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() (dto.TradingStrategyBacktestRequestDto, error) {
 	requestDto := dto.TradingStrategyBacktestRequestDto{
 		Symbol:             arguments.Symbol,
@@ -61,13 +63,17 @@ func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() (dto.T
 			continue
 		}
 
-		parsedAmount, parseError := decimal.NewFromString(amount.given)
-		if parseError != nil {
+		submittedAmount, readError := vo.NewSubmittedDecimalVo(amount.given)
+		if errors.Is(readError, vo.ErrSubmittedDecimalOutOfRange) {
+			return dto.TradingStrategyBacktestRequestDto{}, fmt.Errorf(
+				"%w: %s %w", domains.ErrAssistantQueryArgument, amount.argumentName, readError)
+		}
+		if readError != nil {
 			return dto.TradingStrategyBacktestRequestDto{}, fmt.Errorf(
 				"%w: %s 必須是數字（例如 0.05），收到的是「%s」",
 				domains.ErrAssistantQueryArgument, amount.argumentName, amount.given)
 		}
-		*amount.target = parsedAmount
+		*amount.target = submittedAmount.ToDecimal()
 	}
 
 	return requestDto, nil

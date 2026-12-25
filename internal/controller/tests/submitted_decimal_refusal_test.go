@@ -163,9 +163,9 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 	}
 }
 
-// A plain decimal reads any number at all, so a new request field that used one would quietly bring the problem back.
-func TestNoRequestReadsAnAmountAsAPlainDecimal(t *testing.T) {
-	for _, folder := range []string{"../models"} {
+// A plain decimal reads any number at all, so a new field that used one would quietly bring the problem back.
+func TestNoRequestOrAssistantArgumentReadsAnAmountAsAPlainDecimal(t *testing.T) {
+	for _, folder := range []string{"../models", "../../application/assistantqueries"} {
 		sourcePaths, globError := filepath.Glob(filepath.Join(folder, "*.go"))
 		require.NoError(t, globError)
 		require.NotEmpty(t, sourcePaths, "found no source in %s", folder)

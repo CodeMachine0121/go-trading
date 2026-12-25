@@ -649,3 +649,30 @@ func TestTradingStrategyBacktestAssistantQueryRefusesAnAmountItCannotRead(t *tes
 		})
 	}
 }
+
+// One comparison with a number such as 1e100000000 takes many seconds and nothing can interrupt it.
+// Nothing is stubbed: the refusal comes before anything is read or calculated.
+func TestTradingStrategyBacktestAssistantQueryRefusesAnAmountTooBigToCalculateWith(t *testing.T) {
+	for _, argumentName := range []string{
+		"initialCapital", "positionSizingValue", "stopLossPercentage", "takeProfitPercentage",
+		"entryCostPercentage", "exitCostPercentage", "slippagePercentage",
+	} {
+		for _, oversized := range []string{"1e100000000", "1e-100000000", strings.Repeat("9", 41)} {
+			t.Run(argumentName+" "+oversized, func(t *testing.T) {
+				fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
+				arguments := map[string]json.RawMessage{}
+				require.NoError(t, json.Unmarshal([]byte(aReplayArgument), &arguments))
+				arguments[argumentName] = json.RawMessage(`"` + oversized + `"`)
+				encodedArguments, encodeError := json.Marshal(arguments)
+				require.NoError(t, encodeError)
+
+				outcome, runError := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, string(encodedArguments))
+
+				require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+				assert.Equal(t, "assistant query argument rejected: "+argumentName+
+					" 數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間", runError.Error())
+				assert.Empty(t, outcome)
+			})
+		}
+	}
+}
