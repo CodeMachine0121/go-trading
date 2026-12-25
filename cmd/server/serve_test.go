@@ -137,7 +137,7 @@ func TestServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody(t *testing.T)
 						return
 					case <-time.After(time.Second):
 						_, _ = writer.Write([]byte("data: {}\n\n"))
-						http.NewResponseController(writer).Flush()
+						_ = http.NewResponseController(writer).Flush()
 					}
 				}
 				outcomes <- "streamed past the read timeout"

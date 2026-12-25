@@ -1057,8 +1057,9 @@ func TestStrategyBotRunApplicationSuggestsAPositionAndRemembersIt(t *testing.T) 
 	underTest.strategyBotRepository.EXPECT().
 		UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	underTest.strategyBotRunApplication.RunDueRounds(t.Context())
+	_, runError := underTest.strategyBotRunApplication.RunDueRounds(t.Context())
 
+	require.NoError(t, runError)
 	require.Len(t, *underTest.appendedRunRecords, 1)
 	recorded := (*underTest.appendedRunRecords)[0]
 	require.True(t, recorded.HasPositionPlan)

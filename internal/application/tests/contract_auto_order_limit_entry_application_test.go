@@ -417,7 +417,7 @@ func TestAWorkingEntryOrderWhoseKeyIsGoneIsHandedToTheOwner(t *testing.T) {
 
 func TestAnEntryOrderWhoseQueueCannotBeReadWaits(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
-	underTest.failures.laterOrders = storageWentAway
+	underTest.failures.laterOrders = errStorageWentAway
 	underTest.queues(aPlacedEntryOrder("0"))
 	underTest.entryStands(workingEntry("0"))
 

@@ -20,7 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/job"
 )
 
-var assertAJobError = errors.New("contract market source unreachable")
+var errJob = errors.New("contract market source unreachable")
 
 type contractJobUnderTest struct {
 	job             *job.ContractKCandleIngestionJob
@@ -173,7 +173,7 @@ func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 		) ([]vo.ContractMarketKCandleVo, error) {
 			rounds <- struct{}{}
 
-			return nil, assertAJobError
+			return nil, errJob
 		}).AnyTimes()
 
 	ingestionJob := job.NewContractKCandleIngestionJob(
@@ -249,7 +249,7 @@ func TestTheContractJobSurvivesARoundItCouldNotEvenStart(t *testing.T) {
 		func() ([]entities.ContractTradingSymbol, error) {
 			readAttempts <- struct{}{}
 
-			return nil, assertAJobError
+			return nil, errJob
 		},
 		func() ([]vo.ContractMarketKCandleVo, error) {
 			return []vo.ContractMarketKCandleVo{}, nil
@@ -332,7 +332,7 @@ func TestTheContractJobBackfillsAgainOnEveryReturnToDuty(t *testing.T) {
 func TestTheContractJobTriesABackfillThatCouldNotRunAgainNextRound(t *testing.T) {
 	recorded := captureRecords(t)
 	ingestionJob := contractJobReaching(t,
-		func() ([]entities.ContractTradingSymbol, error) { return nil, assertAJobError },
+		func() ([]entities.ContractTradingSymbol, error) { return nil, errJob },
 		func() ([]vo.ContractMarketKCandleVo, error) { return nil, nil })
 
 	ingestionJob.Start(t.Context())

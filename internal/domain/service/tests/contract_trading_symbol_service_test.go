@@ -92,7 +92,7 @@ func TestContractTradingSymbolServiceRefusesAContractTheVenueDoesNotList(t *test
 func TestContractTradingSymbolServiceAddsNothingWhenTheVenueCannotBeReached(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
-		Return(vo.ContractSymbolListingVo{}, sourceUnreachable)
+		Return(vo.ContractSymbolListingVo{}, errSourceUnreachable)
 	underTest.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 	addError := underTest.service.AddToWatchlist(t.Context(), "BTCUSDT")
@@ -140,15 +140,15 @@ func TestContractTradingSymbolServiceTreatsRemovingWhatIsNotFollowedAsDone(t *te
 
 func TestContractTradingSymbolServicePassesStorageFailuresOn(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, sourceUnreachable)
+	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errSourceUnreachable)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.ContractTradingSymbol{}, false, sourceUnreachable)
+		Return(entities.ContractTradingSymbol{}, false, errSourceUnreachable)
 
 	_, listError := underTest.service.ListContractTradingSymbols(t.Context())
 	removeError := underTest.service.RemoveFromWatchlist(t.Context(), "BTCUSDT")
 
-	assert.ErrorIs(t, listError, sourceUnreachable)
-	assert.ErrorIs(t, removeError, sourceUnreachable)
+	assert.ErrorIs(t, listError, errSourceUnreachable)
+	assert.ErrorIs(t, removeError, errSourceUnreachable)
 }
 
 func TestContractTradingSymbolServiceBackfillsHeldSymbolsIdempotently(t *testing.T) {
@@ -186,17 +186,17 @@ func TestContractTradingSymbolServiceBackfillsHeldSymbolsIdempotently(t *testing
 	t.Run("propagates storage failures", func(t *testing.T) {
 		underTest := newContractSymbolUnderTest(t)
 		underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return([]entities.ContractTradingSymbol{}, nil)
-		underTest.candleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return(nil, sourceUnreachable)
+		underTest.candleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return(nil, errSourceUnreachable)
 
 		_, err := underTest.service.RegisterHeldContractTradingSymbols(t.Context())
 
-		assert.ErrorIs(t, err, sourceUnreachable)
+		assert.ErrorIs(t, err, errSourceUnreachable)
 	})
 }
 
 var specificationConfirmedAt = time.Date(2026, 9, 23, 0, 0, 0, 0, time.UTC)
 
-var assertAnError = errors.New("storage unreachable")
+var errStorageUnreachable = errors.New("storage unreachable")
 
 func intervalOf(hours int) *int {
 	return &hours
@@ -317,16 +317,16 @@ func TestContractTradingSymbolServiceRefreshChangesNothingWhenItCannotFinish(t *
 				Return(nil, errors.New("venue unreachable"))
 		}, expectedError: domains.ErrMarketDataSourceUnavailable},
 		{name: "讀不到認得哪些合約", arrange: func(underTest contractSymbolUnderTest) {
-			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, assertAnError)
-		}, expectedError: assertAnError},
+			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errStorageUnreachable)
+		}, expectedError: errStorageUnreachable},
 		{name: "存不進去", arrange: func(underTest contractSymbolUnderTest) {
 			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).
 				Return([]entities.ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil)
 			underTest.lookupProxy.EXPECT().FetchTradingSpecifications(gomock.Any()).
 				Return([]vo.ContractTradingSpecificationVo{reportedSpecificationOf("BTCUSDT", "0.1", nil)}, nil)
 			underTest.symbolRepository.EXPECT().SaveTradingSpecifications(gomock.Any(), gomock.Any()).
-				Return(assertAnError)
-		}, expectedError: assertAnError},
+				Return(errStorageUnreachable)
+		}, expectedError: errStorageUnreachable},
 	}
 
 	for _, testCase := range testCases {

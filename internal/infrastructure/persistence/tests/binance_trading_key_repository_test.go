@@ -221,8 +221,8 @@ func TestStrategyBotRepositoryEnableAutoOrderWaitsOutAReplacementInFlight(t *tes
 	}()
 
 	select {
-	case <-enableFinished:
-		t.Fatal("switching on did not wait for the replacement holding the key")
+	case enableError := <-enableFinished:
+		t.Fatalf("switching on did not wait for the replacement holding the key: %v", enableError)
 	case <-time.After(300 * time.Millisecond):
 	}
 

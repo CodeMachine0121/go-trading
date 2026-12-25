@@ -292,8 +292,8 @@ func TestStrategyBotRepositoryHoldsTheWatchedSymbolsWhileARoundIsBooked(t *testi
 			}()
 
 			select {
-			case <-forgotten:
-				t.Error("forgetting went ahead while the round held the symbol")
+			case forgetError := <-forgotten:
+				t.Errorf("forgetting went ahead while the round held the symbol: %v", forgetError)
 			case <-time.After(300 * time.Millisecond):
 			}
 

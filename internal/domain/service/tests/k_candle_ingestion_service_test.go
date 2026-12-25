@@ -26,7 +26,7 @@ const (
 	lookback         = 24 * time.Hour
 )
 
-var sourceUnreachable = errors.New("market source unreachable")
+var errSourceUnreachable = errors.New("market source unreachable")
 
 func ingestionAt(hour int, minute int, second int) time.Time {
 	return time.Date(2026, 8, 30, hour, minute, second, 0, time.UTC)
@@ -314,7 +314,7 @@ func TestOneSymbolFailingLeavesTheOthersAlone(t *testing.T) {
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 0))
 	underTest.marketDataProxy.EXPECT().
 		FetchKCandles(gomock.Any(), gomock.Cond(func(window vo.KCandleFetchWindowVo) bool { return window.Symbol == "BTCUSDT" })).
-		Return(nil, sourceUnreachable)
+		Return(nil, errSourceUnreachable)
 	underTest.marketDataProxy.EXPECT().
 		FetchKCandles(gomock.Any(), gomock.Cond(func(window vo.KCandleFetchWindowVo) bool { return window.Symbol == "ETHUSDT" })).
 		Return([]vo.MarketKCandleVo{reportedFor("ETHUSDT", ingestionAt(9, 0, 0))}, nil)
@@ -334,7 +334,7 @@ func TestOneSymbolFailingLeavesTheOthersAlone(t *testing.T) {
 func TestEverySymbolFailingStillReportsRatherThanErroring(t *testing.T) {
 	underTest := newIngestionUnderTest(t, ingestionAt(9, 7, 0))
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		Return(nil, sourceUnreachable).Times(2)
+		Return(nil, errSourceUnreachable).Times(2)
 
 	underTest.watching("BTCUSDT", "ETHUSDT")
 	report, runError := underTest.service.RunScheduledRound(t.Context())
@@ -516,7 +516,7 @@ func TestBackfillKeepsSymbolsIndependent(t *testing.T) {
 				underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).Return([]entities.KCandle{}, nil)
 				underTest.marketDataProxy.EXPECT().
 					FetchKCandles(gomock.Any(), gomock.Cond(func(window vo.KCandleFetchWindowVo) bool { return window.Symbol == "BTCUSDT" })).
-					Return(nil, sourceUnreachable)
+					Return(nil, errSourceUnreachable)
 			},
 		},
 	}
@@ -595,7 +595,7 @@ func TestTheNextRoundRefillsWhatAFailedRoundMissed(t *testing.T) {
 	)
 	marketDataProxy.EXPECT().
 		FetchKCandles(gomock.Any(), vo.NewKCandleFetchWindowVo("BTCUSDT", vo.MarketCrypto, ingestionAt(9, 2, 0), ingestionAt(9, 6, 0))).
-		Return(nil, sourceUnreachable)
+		Return(nil, errSourceUnreachable)
 	marketDataProxy.EXPECT().
 		FetchKCandles(gomock.Any(), vo.NewKCandleFetchWindowVo("BTCUSDT", vo.MarketCrypto, ingestionAt(9, 3, 0), ingestionAt(9, 7, 0))).
 		Return([]vo.MarketKCandleVo{
@@ -817,7 +817,7 @@ func TestASourceThatWillNotAnswerIsNeverReadAsAHoliday(t *testing.T) {
 	underTest := newIngestionUnderTest(t, taipeiIngestionAt(t, "2026-09-08T10:07:00+08:00"))
 	underTest.watchingInMarket(vo.MarketTaiwanStock, "2330")
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		Return(nil, sourceUnreachable).Times(2)
+		Return(nil, errSourceUnreachable).Times(2)
 
 	firstReport, firstError := underTest.service.RunScheduledRound(t.Context())
 	secondReport, secondError := underTest.service.RunScheduledRound(t.Context())
@@ -1428,7 +1428,7 @@ func TestSyncingHistoryKeepsWhatItAlreadyStoredWhenTheSourceGivesUpPartWay(t *te
 		DoAndReturn(func(_ context.Context, _ vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			askedTimes++
 			if askedTimes > 1 {
-				return nil, sourceUnreachable
+				return nil, errSourceUnreachable
 			}
 
 			return []vo.MarketKCandleVo{validReportedKCandle(ingestionAt(9, 5, 0))}, nil
@@ -1497,7 +1497,7 @@ func TestAnAbortedHistorySyncReportsTheChunkItReachedRatherThanTheWholeStretch(t
 		DoAndReturn(func(_ context.Context, _ vo.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
 			askedTimes++
 			if askedTimes > 1 {
-				return nil, sourceUnreachable
+				return nil, errSourceUnreachable
 			}
 
 			return []vo.MarketKCandleVo{validReportedKCandle(ingestionAt(9, 5, 0))}, nil
@@ -1780,7 +1780,7 @@ func TestSyncingHistoryReportsASourceThatWouldNotAnswer(t *testing.T) {
 		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(0, nil).AnyTimes()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		Return(nil, sourceUnreachable)
+		Return(nil, errSourceUnreachable)
 
 	_, startError := underTest.service.StartHistorySyncFor(
 		t.Context(), historySyncOf("BTCUSDT", 2), historyCeilingDays)
@@ -2097,8 +2097,8 @@ func (underTest ingestionUnderTest) registersCryptoForHistory(symbol string) {
 		}, true, nil).AnyTimes()
 }
 
-// notHeld is how a source says it holds nothing for a day; it is wrapped, as every real source wraps it.
-var notHeld = fmt.Errorf("%w: market source answered 404 for BTCUSDT", domains.ErrMarketDataNotHeld)
+// errNotHeld is how a source says it holds nothing for a day; it is wrapped, as every real source wraps it.
+var errNotHeld = fmt.Errorf("%w: market source answered 404 for BTCUSDT", domains.ErrMarketDataNotHeld)
 
 // sourceAnswersDayByDay answers each asked chunk in turn and counts the asking; a nil error with no candles given is one valid candle.
 type sourceAnswersDayByDay struct {
@@ -2152,31 +2152,31 @@ func TestSyncingHistoryCarriesOnPastADayTheSourceHoldsNothingFor(t *testing.T) {
 	}{
 		{
 			name:                   "a day in the middle",
-			answers:                []error{nil, nil, notHeld, nil, nil},
+			answers:                []error{nil, nil, errNotHeld, nil, nil},
 			expectedStoredCount:    4,
 			expectedPresumedClosed: 1,
 		},
 		{
 			name:                   "the first day",
-			answers:                []error{notHeld, nil, nil, nil, nil},
+			answers:                []error{errNotHeld, nil, nil, nil, nil},
 			expectedStoredCount:    4,
 			expectedPresumedClosed: 1,
 		},
 		{
 			name:                   "the last day",
-			answers:                []error{nil, nil, nil, nil, notHeld},
+			answers:                []error{nil, nil, nil, nil, errNotHeld},
 			expectedStoredCount:    4,
 			expectedPresumedClosed: 1,
 		},
 		{
 			name:                   "several days",
-			answers:                []error{nil, notHeld, notHeld, nil, notHeld},
+			answers:                []error{nil, errNotHeld, errNotHeld, nil, errNotHeld},
 			expectedStoredCount:    2,
 			expectedPresumedClosed: 3,
 		},
 		{
 			name:                   "every day",
-			answers:                []error{notHeld, notHeld, notHeld, notHeld, notHeld},
+			answers:                []error{errNotHeld, errNotHeld, errNotHeld, errNotHeld, errNotHeld},
 			expectedStoredCount:    0,
 			expectedPresumedClosed: 5,
 		},
@@ -2219,7 +2219,7 @@ func TestSyncingHistorySaysHowManyDaysItPresumedClosedWhileStillGoing(t *testing
 	underTest.syncingBTCUSDT()
 	underTest.syncingFromEmptyStorage()
 	runs := underTest.recordsEveryHistorySyncRun()
-	underTest.sourceAnswersDayByDay(notHeld, nil, notHeld)
+	underTest.sourceAnswersDayByDay(errNotHeld, nil, errNotHeld)
 
 	_, startError := underTest.service.StartHistorySyncFor(
 		t.Context(), historySyncOf("BTCUSDT", 2), historyCeilingDays)
@@ -2246,7 +2246,7 @@ func TestSyncingHistoryStillGivesUpOnASourceThatRefuses(t *testing.T) {
 	}{
 		{name: "too many requests", refusal: errors.New("market source answered 429 for BTCUSDT")},
 		{name: "the source broke", refusal: errors.New("market source answered 500 for BTCUSDT")},
-		{name: "the source is unreachable", refusal: sourceUnreachable},
+		{name: "the source is unreachable", refusal: errSourceUnreachable},
 	}
 
 	for _, testCase := range testCases {
@@ -2277,7 +2277,7 @@ func TestSyncingHistoryKeepsTheClosedDaysItFoundBeforeASourceRefused(t *testing.
 	saved := underTest.syncingFromEmptyStorage()
 	runs := underTest.recordsEveryHistorySyncRun()
 	tooManyRequests := errors.New("market source answered 429 for BTCUSDT")
-	source := underTest.sourceAnswersDayByDay(nil, notHeld, nil, nil, tooManyRequests, nil)
+	source := underTest.sourceAnswersDayByDay(nil, errNotHeld, nil, nil, tooManyRequests, nil)
 
 	_, startError := underTest.service.StartHistorySyncFor(
 		t.Context(), historySyncOf("BTCUSDT", 5), historyCeilingDays)
@@ -2308,7 +2308,7 @@ func TestSyncingHistoryCountsClosedDaysApartFromSkippedKCandles(t *testing.T) {
 	}
 	gomock.InOrder(
 		underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-			Return(nil, notHeld),
+			Return(nil, errNotHeld),
 		underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 			Return(answeredDay, nil),
 		underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
@@ -2332,8 +2332,8 @@ func TestSyncingHistoryAsksAgainAboutADayItPresumedClosedLastTime(t *testing.T) 
 	underTest.syncingBTCUSDT()
 	underTest.syncingFromEmptyStorage()
 	source := underTest.sourceAnswersDayByDay(
-		nil, notHeld, nil,
-		nil, notHeld, nil,
+		nil, errNotHeld, nil,
+		nil, errNotHeld, nil,
 	)
 
 	runs := underTest.recordsEveryHistorySyncRun()
@@ -2376,7 +2376,7 @@ func TestSyncingHistoryDoesNotCountADayItAlreadyHoldsAsClosed(t *testing.T) {
 
 			return 0, nil
 		}).AnyTimes()
-	source := underTest.sourceAnswersDayByDay(notHeld, notHeld)
+	source := underTest.sourceAnswersDayByDay(errNotHeld, errNotHeld)
 
 	_, startError := underTest.service.StartHistorySyncFor(
 		t.Context(), historySyncOf("BTCUSDT", 2), historyCeilingDays)
@@ -2403,7 +2403,7 @@ func TestSyncingHistoryEndsAsFailedWhenStorageBreaksAfterAClosedDay(t *testing.T
 
 			return len(kCandles), nil
 		}).AnyTimes()
-	underTest.sourceAnswersDayByDay(nil, notHeld, nil, nil)
+	underTest.sourceAnswersDayByDay(nil, errNotHeld, nil, nil)
 
 	_, startError := underTest.service.StartHistorySyncFor(
 		t.Context(), historySyncOf("BTCUSDT", 3), historyCeilingDays)
@@ -2483,7 +2483,7 @@ func TestSyncingHistoryGivesUpOnASourceThatHoldsNothingForLongerThanAnyClosure(t
 	underTest.syncingBTCUSDT()
 	saved := underTest.syncingFromEmptyStorage()
 	runs := underTest.recordsEveryHistorySyncRun()
-	answers := append([]error{nil}, repeated(notHeld, 15)...)
+	answers := append([]error{nil}, repeated(errNotHeld, 15)...)
 	answers = append(answers, repeated(nil, 4)...)
 	source := underTest.sourceAnswersDayByDay(answers...)
 
@@ -2498,7 +2498,7 @@ func TestSyncingHistoryGivesUpOnASourceThatHoldsNothingForLongerThanAnyClosure(t
 	assert.Equal(t, 15, endedRun.PresumedClosedDayCount)
 	assert.Contains(t, endedRun.FetchFailureReason,
 		"the source held nothing for 15 trading days in a row")
-	assert.Contains(t, endedRun.FetchFailureReason, notHeld.Error(), "說出最後一次來源怎麼回答")
+	assert.Contains(t, endedRun.FetchFailureReason, errNotHeld.Error(), "說出最後一次來源怎麼回答")
 	assert.Equal(t, 15, endedRun.CompletedChunks, "停在第 16 段，不能說後面幾段也走完了")
 }
 
@@ -2508,8 +2508,8 @@ func TestSyncingHistoryKeepsGoingThroughClosuresShorterThanTheLimit(t *testing.T
 	underTest.syncingBTCUSDT()
 	saved := underTest.syncingFromEmptyStorage()
 	runs := underTest.recordsEveryHistorySyncRun()
-	answers := append(repeated(notHeld, 14), nil)
-	answers = append(answers, repeated(notHeld, 14)...)
+	answers := append(repeated(errNotHeld, 14), nil)
+	answers = append(answers, repeated(errNotHeld, 14)...)
 	answers = append(answers, nil)
 	source := underTest.sourceAnswersDayByDay(answers...)
 
@@ -2542,7 +2542,7 @@ func TestSyncingHistoryCountsADayItAlreadyHoldsAsBreakingARunOfClosedDays(t *tes
 
 			return 0, nil
 		}).AnyTimes()
-	source := underTest.sourceAnswersDayByDay(repeated(notHeld, 16)...)
+	source := underTest.sourceAnswersDayByDay(repeated(errNotHeld, 16)...)
 
 	_, startError := underTest.service.StartHistorySyncFor(
 		t.Context(), historySyncOf("BTCUSDT", 31), historyCeilingDays)

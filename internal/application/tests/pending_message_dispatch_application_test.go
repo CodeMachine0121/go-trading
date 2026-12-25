@@ -386,12 +386,12 @@ func TestPendingMessageDispatchDropsWhatSettledAWeekAgoOnEveryLook(t *testing.T)
 	assert.Equal(t, []time.Time{sevenDaysBefore}, *underTest.trimmedBefore)
 }
 
-var dispatchStorageFailure = errors.New("the database went away")
+var errDispatchStorage = errors.New("the database went away")
 
 func TestPendingMessageDispatchReportsATrimItCannotDo(t *testing.T) {
 	controller := gomock.NewController(t)
 	pendingMessageRepository := mocks.NewMockIPendingMessageRepository(controller)
-	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).Return(dispatchStorageFailure)
+	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).Return(errDispatchStorage)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(dispatchNow).AnyTimes()
 	dispatchApplication := application.NewPendingMessageDispatchApplication(service.NewPendingMessageService(
@@ -400,14 +400,14 @@ func TestPendingMessageDispatchReportsATrimItCannotDo(t *testing.T) {
 
 	_, dispatchError := dispatchApplication.DispatchPendingMessages(t.Context())
 
-	assert.ErrorIs(t, dispatchError, dispatchStorageFailure)
+	assert.ErrorIs(t, dispatchError, errDispatchStorage)
 }
 
 func TestPendingMessageDispatchLeavesAMessageItCouldNotTake(t *testing.T) {
 	underTest := newPendingMessageDispatchUnderTest(t)
 	underTest.queueHolds(aDueRoundMessage())
 	underTest.pendingMessageRepository.EXPECT().Claim(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(false, dispatchStorageFailure)
+		Return(false, errDispatchStorage)
 	// No Deliver expectation: a message not taken is never sent.
 
 	deliveredCount, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
@@ -423,7 +423,7 @@ func TestPendingMessageDispatchKeepsAnExpiredMessageWhileItsBotCannotForget(t *t
 	underTest.queueHolds(expired)
 	underTest.claimSucceeds()
 	underTest.strategyBotRepository.EXPECT().ForgetSentSignal(gomock.Any(), queuedBotID, queuedRoundSymbol, queuedRoundDueAt).
-		Return(dispatchStorageFailure)
+		Return(errDispatchStorage)
 	// No Abandon expectation: the message stays taken, so it is given up only once its bot has forgotten.
 
 	_, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
@@ -446,7 +446,7 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 				underTest.claimSucceeds()
 				underTest.pendingMessageRepository.EXPECT().
 					Abandon(gomock.Any(), queuedMessageID, dispatchReplica, vo.PendingMessageAbandonedExpired, dispatchNow).
-					Return(dispatchStorageFailure)
+					Return(errDispatchStorage)
 			},
 		},
 		{
@@ -460,7 +460,7 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 					Return(aBotThatIs(vo.StrategyBotStopped), nil)
 				underTest.pendingMessageRepository.EXPECT().
 					Abandon(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(dispatchStorageFailure)
+					Return(errDispatchStorage)
 			},
 		},
 		{
@@ -472,7 +472,7 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 				underTest.telegramAnswers(vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureUnreachable})
 				underTest.pendingMessageRepository.EXPECT().
 					Reschedule(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(dispatchStorageFailure)
+					Return(errDispatchStorage)
 			},
 		},
 	}

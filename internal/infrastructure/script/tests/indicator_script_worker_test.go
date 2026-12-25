@@ -324,11 +324,11 @@ func TestWorkerIsStoppedByTheProcessorTimeLimitWithoutAnyHelpFromItsParent(t *te
 	ended := make(chan error, 1)
 	go func() { ended <- compartment.Wait() }()
 	select {
-	case <-ended:
+	case waitError := <-ended:
+		assert.Error(t, waitError)
 	case <-time.After(30 * time.Second):
 		_ = compartment.Process.Kill()
-		<-ended
-		t.Fatal("the compartment outlived its processor time limit")
+		t.Fatalf("the compartment outlived its processor time limit: %v", <-ended)
 	}
 
 	assert.False(t, compartment.ProcessState.Success())

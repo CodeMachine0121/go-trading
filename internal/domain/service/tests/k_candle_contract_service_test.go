@@ -225,13 +225,13 @@ func TestKCandleContractServiceRefusesAnUpdateThatBreaksARule(t *testing.T) {
 func TestKCandleContractServicePassesStorageFailuresOn(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
 	underTest.repository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(entities.KCandleContract{}, sourceUnreachable)
+		Return(entities.KCandleContract{}, errSourceUnreachable)
 	underTest.repository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, sourceUnreachable)
+		Return(nil, errSourceUnreachable)
 	underTest.repository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(entities.KCandleContract{}, sourceUnreachable)
+		Return(entities.KCandleContract{}, errSourceUnreachable)
 	underTest.repository.EXPECT().Update(gomock.Any(), gomock.Any()).
-		Return(entities.KCandleContract{}, sourceUnreachable)
+		Return(entities.KCandleContract{}, errSourceUnreachable)
 
 	_, saveError := underTest.service.SaveKCandleContract(t.Context(), contractWriteDto())
 	_, rangeError := underTest.service.GetKCandleContractsInRange(t.Context(), dto.KCandleQueryDto{
@@ -241,7 +241,7 @@ func TestKCandleContractServicePassesStorageFailuresOn(t *testing.T) {
 	_, updateError := underTest.service.UpdateKCandleContract(t.Context(), contractWriteDto())
 
 	for _, storageError := range []error{saveError, rangeError, readError, updateError} {
-		assert.ErrorIs(t, storageError, sourceUnreachable)
+		assert.ErrorIs(t, storageError, errSourceUnreachable)
 	}
 }
 

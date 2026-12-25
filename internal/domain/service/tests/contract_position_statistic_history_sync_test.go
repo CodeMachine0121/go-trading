@@ -18,11 +18,11 @@ import (
 )
 
 var (
-	statisticSyncAt   = time.Date(2026, 9, 25, 10, 0, 0, 0, time.UTC)
-	statisticDayOne   = time.Date(2026, 9, 24, 0, 0, 0, 0, time.UTC)
-	statisticDayTwo   = time.Date(2026, 9, 25, 0, 0, 0, 0, time.UTC)
-	archiveUnreadable = errors.New("position statistic archive answered 500")
-	statisticsBroken  = errors.New("statistics storage went away")
+	statisticSyncAt      = time.Date(2026, 9, 25, 10, 0, 0, 0, time.UTC)
+	statisticDayOne      = time.Date(2026, 9, 24, 0, 0, 0, 0, time.UTC)
+	statisticDayTwo      = time.Date(2026, 9, 25, 0, 0, 0, 0, time.UTC)
+	errArchiveUnreadable = errors.New("position statistic archive answered 500")
+	errStatisticsBroken  = errors.New("statistics storage went away")
 )
 
 func archivedAt(statisticTime time.Time) vo.ContractPositionStatisticArchiveVo {
@@ -290,7 +290,7 @@ func TestContractHistorySyncStopsTheStatisticsWhenTheArchiveRefusesWithoutFailin
 	}
 	underTest.archiveAnswers(days[0], nil, false, nil)
 	underTest.archiveAnswers(days[1], nil, false, nil)
-	underTest.archiveAnswers(days[2], nil, false, archiveUnreadable)
+	underTest.archiveAnswers(days[2], nil, false, errArchiveUnreadable)
 	underTest.archiveAnswers(days[3], nil, false, nil).Times(0)
 	underTest.archiveAnswers(days[4], nil, false, nil).Times(0)
 
@@ -301,7 +301,7 @@ func TestContractHistorySyncStopsTheStatisticsWhenTheArchiveRefusesWithoutFailin
 	assert.Empty(t, endedRun.FailureReason)
 	assert.Equal(t, 5, endedRun.PositionStatisticTotalDays)
 	assert.Equal(t, 2, endedRun.PositionStatisticCompletedDays)
-	assert.Contains(t, endedRun.PositionStatisticFetchFailureReason, archiveUnreadable.Error())
+	assert.Contains(t, endedRun.PositionStatisticFetchFailureReason, errArchiveUnreadable.Error())
 	assert.Empty(t, endedRun.FetchFailureReason)
 }
 
@@ -312,7 +312,7 @@ func TestContractHistorySyncStillFillsTheStatisticsInWhenTheCandleSourceRefuses(
 	underTest.kCandleContractRepository.EXPECT().
 		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		Return(nil, sourceUnreachable).AnyTimes()
+		Return(nil, errSourceUnreachable).AnyTimes()
 	underTest.holdingStatistics(statisticDayOne, 0)
 	underTest.holdingStatistics(statisticDayTwo, 0)
 	underTest.archiveAnswers(statisticDayOne, nil, false, nil).Times(1)
@@ -322,7 +322,7 @@ func TestContractHistorySyncStillFillsTheStatisticsInWhenTheCandleSourceRefuses(
 
 	endedRun := runWrites.awaitEnding(t)
 	assert.Equal(t, string(vo.KCandleHistorySyncSucceeded), endedRun.Status)
-	assert.Contains(t, endedRun.FetchFailureReason, sourceUnreachable.Error())
+	assert.Contains(t, endedRun.FetchFailureReason, errSourceUnreachable.Error())
 	assert.Equal(t, 2, endedRun.PositionStatisticCompletedDays)
 	assert.Empty(t, endedRun.PositionStatisticFetchFailureReason)
 }
@@ -334,18 +334,18 @@ func TestContractHistorySyncKeepsTheTwoSourcesRefusalsApart(t *testing.T) {
 	underTest.kCandleContractRepository.EXPECT().
 		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		Return(nil, sourceUnreachable).AnyTimes()
+		Return(nil, errSourceUnreachable).AnyTimes()
 	underTest.holdingStatistics(statisticDayOne, 0)
-	underTest.archiveAnswers(statisticDayOne, nil, false, archiveUnreadable)
+	underTest.archiveAnswers(statisticDayOne, nil, false, errArchiveUnreadable)
 
 	underTest.startSyncing(t, 1)
 
 	endedRun := runWrites.awaitEnding(t)
 	assert.Equal(t, string(vo.KCandleHistorySyncSucceeded), endedRun.Status)
-	assert.Contains(t, endedRun.FetchFailureReason, sourceUnreachable.Error())
-	assert.NotContains(t, endedRun.FetchFailureReason, archiveUnreadable.Error())
-	assert.Contains(t, endedRun.PositionStatisticFetchFailureReason, archiveUnreadable.Error())
-	assert.NotContains(t, endedRun.PositionStatisticFetchFailureReason, sourceUnreachable.Error())
+	assert.Contains(t, endedRun.FetchFailureReason, errSourceUnreachable.Error())
+	assert.NotContains(t, endedRun.FetchFailureReason, errArchiveUnreadable.Error())
+	assert.Contains(t, endedRun.PositionStatisticFetchFailureReason, errArchiveUnreadable.Error())
+	assert.NotContains(t, endedRun.PositionStatisticFetchFailureReason, errSourceUnreachable.Error())
 }
 
 func TestContractHistorySyncFailsTheRunWhenStatisticStorageBreaks(t *testing.T) {
@@ -357,11 +357,11 @@ func TestContractHistorySyncFailsTheRunWhenStatisticStorageBreaks(t *testing.T) 
 			underTest.holdingStatistics(statisticDayOne, 0)
 			underTest.archiveAnswers(statisticDayOne, archivedWholeDay(statisticDayOne), true, nil)
 			underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).
-				Return(0, statisticsBroken)
+				Return(0, errStatisticsBroken)
 		}},
 		{name: "讀不到自己存了幾筆", arrange: func(underTest contractIngestionUnderTest) {
 			underTest.statisticRepository.EXPECT().
-				CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(0, statisticsBroken)
+				CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(0, errStatisticsBroken)
 		}},
 	}
 
@@ -377,7 +377,7 @@ func TestContractHistorySyncFailsTheRunWhenStatisticStorageBreaks(t *testing.T) 
 
 			endedRun := runWrites.awaitEnding(t)
 			assert.Equal(t, string(vo.KCandleHistorySyncFailed), endedRun.Status)
-			assert.Contains(t, endedRun.FailureReason, statisticsBroken.Error())
+			assert.Contains(t, endedRun.FailureReason, errStatisticsBroken.Error())
 		})
 	}
 }
@@ -387,7 +387,7 @@ func TestContractHistorySyncDoesNotReachTheStatisticsWhenTheCandlesBrokeTheSyste
 	underTest.registered("BTCUSDT")
 	runWrites := underTest.keepsEveryContractSyncRunWrite()
 	underTest.kCandleContractRepository.EXPECT().
-		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(0, statisticsBroken)
+		CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(0, errStatisticsBroken)
 	underTest.archiveProxy.EXPECT().
 		FetchDailyPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 
@@ -490,11 +490,11 @@ func TestContractHistorySyncRunReadsBackWithBothGroupsApart(t *testing.T) {
 func TestContractHistorySyncRunCannotBeReadWhenStorageBreaks(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.syncRunRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-		Return(entities.KCandleContractHistorySyncRun{}, false, statisticsBroken)
+		Return(entities.KCandleContractHistorySyncRun{}, false, errStatisticsBroken)
 
 	_, readError := underTest.service.GetHistorySyncRun(t.Context(), 7)
 
-	assert.ErrorIs(t, readError, statisticsBroken)
+	assert.ErrorIs(t, readError, errStatisticsBroken)
 }
 
 func TestContractHistorySyncStoresNothingWhenEveryDayIsAlreadyWhole(t *testing.T) {
