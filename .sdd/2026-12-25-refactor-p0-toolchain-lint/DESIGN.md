@@ -213,3 +213,36 @@ it rebases. Tell 0C that `.sdd/REVIEW.md` still names the `gofmt` command.
 - [ ] Each guard was seen red once for the cases above; the results are in the pull request.
 - [ ] No changes to route, JSON, env, schema or user-facing text; no edited expected value in `git diff main -- '*_test.go'`.
 - [ ] Every commit has the right author and committer, and no `Co-Authored-By`.
+
+## 9. As built (2026-12-25)
+
+**`nolint`:** one, `bodyclose` at `binance_live_stream_connection.go:104`, for the reason in section 4. No `errorlint`
+site needed one: all 29 production sites are reached by a test that holds the exact text.
+
+| Pin | Holds |
+|---|---|
+| `assistantqueries/tests/malformed_arguments_refusal_test.go` | 13 sites: sentinel, text, what the assistant reads. No status code exists here |
+| `domains/tests/wrapped_refusal_text_test.go` | 5 sites: sentinel, text, no field named |
+| `controller/tests/shared_rule_refusal_status_test.go` | The same refusals over HTTP: 400 and the whole body |
+| `script/tests/indicator_script_failure_text_test.go` | 11 sites. The two limit failures run on Linux only, without the race detector and not as root |
+| `controller/tests/indicator_script_failure_status_test.go` | A compartment that cannot start: 422 and the whole body |
+
+Each pin passed on the old code first and was not edited afterwards.
+
+**Guards broken on purpose, besides those in section 2:**
+
+| Broken | Result |
+|---|---|
+| No generated mock in the repository | red |
+| Storage step without `TEST_POSTGRES_DSN` | red, "storage tests skipped" |
+| Either memory cap test renamed | red, names the test |
+| New single-use function | red |
+| Entry for a function that is gone | red |
+| New function together with its entry | the tool is green, the count step is red (146 to 147) |
+| `exceptions.go` deleted on the pull request | red |
+| `exceptions.go` missing on the base only | notice, green |
+| Unsorted imports | `golangci-lint` red |
+| The old `x/net` and `x/text` | `govulncheck` red, 7 vulnerabilities |
+
+**Known limit of `tools/singleuse`:** started from a folder reached through a symbolic link, it reports every entry as
+wrong, because `go list` answers with the linked path. It fails loudly and CI is not affected. Cajex's copy does the same.
