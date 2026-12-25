@@ -13,7 +13,7 @@ import (
 
 type KCandleService struct {
 	kCandleRepository       domaininterface.IKCandleRepository
-	summarizedSeriesReader  kCandleSummarizedSeriesReader
+	summarizedSeriesReader  KCandleSummarizedSeriesReader
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository
 	clockProxy              domaininterface.IClockProxy
 	marketCatalogDomain     domains.MarketCatalogDomain
@@ -31,7 +31,7 @@ func NewKCandleService(
 ) *KCandleService {
 	return &KCandleService{
 		kCandleRepository: kCandleRepository,
-		summarizedSeriesReader: newKCandleSummarizedSeriesReader(
+		summarizedSeriesReader: NewKCandleSummarizedSeriesReader(
 			kCandleRepository, kCandleSummaryDayRepository, summaryFlight),
 		tradingSymbolRepository: tradingSymbolRepository,
 		clockProxy:              clockProxy,

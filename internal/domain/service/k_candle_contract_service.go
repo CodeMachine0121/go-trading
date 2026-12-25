@@ -14,7 +14,7 @@ import (
 
 type KCandleContractService struct {
 	kCandleContractRepository       domaininterface.IKCandleContractRepository
-	summarizedSeriesReader          kCandleContractSummarizedSeriesReader
+	summarizedSeriesReader          KCandleContractSummarizedSeriesReader
 	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
 	clockProxy                      domaininterface.IClockProxy
 	// roundTheClockMarket sizes merged series with the same bucket arithmetic as spot, since contracts never close.
@@ -33,7 +33,7 @@ func NewKCandleContractService(
 ) *KCandleContractService {
 	return &KCandleContractService{
 		kCandleContractRepository: kCandleContractRepository,
-		summarizedSeriesReader: newKCandleContractSummarizedSeriesReader(
+		summarizedSeriesReader: NewKCandleContractSummarizedSeriesReader(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, summaryFlight),
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
 		clockProxy:                      clockProxy,

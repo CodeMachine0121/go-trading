@@ -18,8 +18,8 @@ const recentSummaryWindow = 48 * time.Hour
 
 // KCandleSummaryService fills watched symbols' recently finished days ahead of viewers; older gaps are filled when someone looks at them.
 type KCandleSummaryService struct {
-	summarizedSeriesReader          kCandleSummarizedSeriesReader
-	contractSummarizedSeriesReader  kCandleContractSummarizedSeriesReader
+	summarizedSeriesReader          KCandleSummarizedSeriesReader
+	contractSummarizedSeriesReader  KCandleContractSummarizedSeriesReader
 	tradingSymbolRepository         domaininterface.ITradingSymbolRepository
 	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
 	clockProxy                      domaininterface.IClockProxy
@@ -39,9 +39,9 @@ func NewKCandleSummaryService(
 	contractSummaryFlight *KCandleSummaryFlight[entities.KCandleContractSummaryDay],
 ) *KCandleSummaryService {
 	return &KCandleSummaryService{
-		summarizedSeriesReader: newKCandleSummarizedSeriesReader(
+		summarizedSeriesReader: NewKCandleSummarizedSeriesReader(
 			kCandleRepository, kCandleSummaryDayRepository, spotSummaryFlight),
-		contractSummarizedSeriesReader: newKCandleContractSummarizedSeriesReader(
+		contractSummarizedSeriesReader: NewKCandleContractSummarizedSeriesReader(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, contractSummaryFlight),
 		tradingSymbolRepository:         tradingSymbolRepository,
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
@@ -76,7 +76,7 @@ func (kCandleSummaryService *KCandleSummaryService) SummarizeRecentDays(executio
 		seriesQueryDomain, summarizeError := domains.NewKCandleSeriesQueryDomain(recentDays,
 			kCandleSummaryService.marketCatalogDomain.MarketOf(watchedSymbol.Market), recentDayCount)
 		if summarizeError == nil {
-			_, summarizeError = kCandleSummaryService.summarizedSeriesReader.summaries(executionContext,
+			_, summarizeError = kCandleSummaryService.summarizedSeriesReader.Summaries(executionContext,
 				domains.NewKCandleSummaryPlanDomain(seriesQueryDomain, todayStart))
 		}
 		if summarizeError != nil {
@@ -88,7 +88,7 @@ func (kCandleSummaryService *KCandleSummaryService) SummarizeRecentDays(executio
 		seriesQueryDomain, summarizeError := domains.NewKCandleSeriesQueryDomain(recentDays,
 			kCandleSummaryService.marketCatalogDomain.MarketOf(string(vo.MarketCrypto)), recentDayCount)
 		if summarizeError == nil {
-			_, summarizeError = kCandleSummaryService.contractSummarizedSeriesReader.summaries(executionContext,
+			_, summarizeError = kCandleSummaryService.contractSummarizedSeriesReader.Summaries(executionContext,
 				domains.NewKCandleSummaryPlanDomain(seriesQueryDomain, todayStart))
 		}
 		if summarizeError != nil {

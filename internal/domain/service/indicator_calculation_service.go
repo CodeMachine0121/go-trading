@@ -11,7 +11,7 @@ import (
 )
 
 type IndicatorCalculationService struct {
-	summarizedSeriesReader  kCandleSummarizedSeriesReader
+	summarizedSeriesReader  KCandleSummarizedSeriesReader
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository
 	indicatorScriptProxy    domaininterface.IIndicatorScriptProxy
 	clockProxy              domaininterface.IClockProxy
@@ -30,7 +30,7 @@ func NewIndicatorCalculationService(
 	summaryFlight *KCandleSummaryFlight[entities.KCandleSummaryDay],
 ) *IndicatorCalculationService {
 	return &IndicatorCalculationService{
-		summarizedSeriesReader: newKCandleSummarizedSeriesReader(
+		summarizedSeriesReader: NewKCandleSummarizedSeriesReader(
 			kCandleRepository, kCandleSummaryDayRepository, summaryFlight),
 		tradingSymbolRepository: tradingSymbolRepository,
 		indicatorScriptProxy:    indicatorScriptProxy,
@@ -69,7 +69,7 @@ func (indicatorCalculationService *IndicatorCalculationService) CalculateIndicat
 		return dto.IndicatorCalculationResultDto{}, kindError
 	}
 
-	sourceKCandles, findError := indicatorCalculationService.summarizedSeriesReader.readLatestBuckets(
+	sourceKCandles, findError := indicatorCalculationService.summarizedSeriesReader.ReadLatestBuckets(
 		executionContext, calculationDomain.SourceReach(), now)
 	if findError != nil {
 		return dto.IndicatorCalculationResultDto{}, findError

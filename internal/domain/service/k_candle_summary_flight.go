@@ -31,8 +31,8 @@ func NewKCandleSummaryFlight[T any]() *KCandleSummaryFlight[T] {
 	}
 }
 
-// do runs work once per in-flight (symbol, day) key; canceling one caller never interrupts siblings, and canceling the last waiter immediately cancels the underlying work and evicts the key.
-func (flight *KCandleSummaryFlight[T]) do(
+// Do runs work once per in-flight (symbol, day) key; canceling one caller never interrupts siblings, and canceling the last waiter immediately cancels the underlying work and evicts the key.
+func (flight *KCandleSummaryFlight[T]) Do(
 	executionContext context.Context,
 	symbol string,
 	day time.Time,

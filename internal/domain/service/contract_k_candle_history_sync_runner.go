@@ -70,7 +70,7 @@ func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) run() 
 
 	// The candle source refusing does not skip the statistics, which come from a different source.
 	statisticError := contractKCandleHistorySyncRunner.contractKCandleIngestionService.
-		positionStatisticService.syncHistory(
+		positionStatisticService.SyncHistory(
 		executionContext,
 		contractKCandleHistorySyncRunner.registeredSymbol.Symbol,
 		contractKCandleHistorySyncRunner.positionStatisticHistory,

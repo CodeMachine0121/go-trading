@@ -10,28 +10,29 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
-type kCandleContractSummarizedSeriesReader struct {
+// KCandleContractSummarizedSeriesReader gathers a contract series' source candles, merging missing days one at a time so at most a day of minutes is held.
+type KCandleContractSummarizedSeriesReader struct {
 	kCandleContractRepository domaininterface.IKCandleContractRepository
 	summaryDayRepository      domaininterface.IKCandleContractSummaryDayRepository
 	summaryFlight             *KCandleSummaryFlight[entities.KCandleContractSummaryDay]
 }
 
-func newKCandleContractSummarizedSeriesReader(
+func NewKCandleContractSummarizedSeriesReader(
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
 	summaryDayRepository domaininterface.IKCandleContractSummaryDayRepository,
 	summaryFlight *KCandleSummaryFlight[entities.KCandleContractSummaryDay],
-) kCandleContractSummarizedSeriesReader {
+) KCandleContractSummarizedSeriesReader {
 	if summaryFlight == nil {
 		summaryFlight = NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
 	}
-	return kCandleContractSummarizedSeriesReader{
+	return KCandleContractSummarizedSeriesReader{
 		kCandleContractRepository: kCandleContractRepository,
 		summaryDayRepository:      summaryDayRepository,
 		summaryFlight:             summaryFlight,
 	}
 }
 
-func (reader kCandleContractSummarizedSeriesReader) read(
+func (reader KCandleContractSummarizedSeriesReader) read(
 	executionContext context.Context, seriesQueryDomain domains.KCandleSeriesQueryDomain, now time.Time,
 ) ([]entities.KCandleContract, error) {
 	planDomain := domains.NewKCandleSummaryPlanDomain(seriesQueryDomain, now)
@@ -40,7 +41,7 @@ func (reader kCandleContractSummarizedSeriesReader) read(
 			executionContext, seriesQueryDomain.RangeQuery(), seriesQueryDomain.SourceCandleLimit())
 	}
 
-	summaries, summariesError := reader.summaries(executionContext, planDomain)
+	summaries, summariesError := reader.Summaries(executionContext, planDomain)
 	if summariesError != nil {
 		return nil, summariesError
 	}
@@ -61,7 +62,8 @@ func (reader kCandleContractSummarizedSeriesReader) read(
 	return sourceCandles, nil
 }
 
-func (reader kCandleContractSummarizedSeriesReader) summaries(
+// Summaries uses a day merged while it changed for this answer but leaves storing it to the next request, which will see the change.
+func (reader KCandleContractSummarizedSeriesReader) Summaries(
 	executionContext context.Context, planDomain domains.KCandleSummaryPlanDomain,
 ) ([]entities.KCandleContractSummary, error) {
 	summaryDays, findError := reader.summaryDayRepository.FindDaysInRange(executionContext,
@@ -99,7 +101,7 @@ func (reader kCandleContractSummarizedSeriesReader) summaries(
 	for _, day := range daysToSummarize {
 		dayQuery := planDomain.DayStretch(day)
 		revision := revisionByDay[day]
-		mergedDay, mergeError := reader.summaryFlight.do(
+		mergedDay, mergeError := reader.summaryFlight.Do(
 			executionContext, planDomain.Symbol(), day,
 			func(workContext context.Context) (entities.KCandleContractSummaryDay, error) {
 				minutes, minutesError := reader.kCandleContractRepository.FindInRange(
@@ -130,8 +132,8 @@ func (reader kCandleContractSummarizedSeriesReader) summaries(
 	return summaries, nil
 }
 
-// readLatestBuckets gathers the source candles of the latest finished buckets an indicator calculation needs, reading summaries stretch by stretch and jumping over stretches with no candles until enough buckets are found or history runs out.
-func (reader kCandleContractSummarizedSeriesReader) readLatestBuckets(
+// ReadLatestBuckets gathers the source candles of the latest finished buckets an indicator calculation needs, reading summaries stretch by stretch and jumping over stretches with no candles until enough buckets are found or history runs out.
+func (reader KCandleContractSummarizedSeriesReader) ReadLatestBuckets(
 	executionContext context.Context, reachDomain domains.IndicatorSourceReachDomain, now time.Time,
 ) ([]entities.KCandleContract, error) {
 	if !reachDomain.ReadsSummaries() {

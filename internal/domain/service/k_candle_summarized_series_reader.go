@@ -10,22 +10,22 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
-// kCandleSummarizedSeriesReader gathers a spot series' source candles, merging missing days one at a time so at most a day of minutes is held.
-type kCandleSummarizedSeriesReader struct {
+// KCandleSummarizedSeriesReader gathers a spot series' source candles, merging missing days one at a time so at most a day of minutes is held.
+type KCandleSummarizedSeriesReader struct {
 	kCandleRepository    domaininterface.IKCandleRepository
 	summaryDayRepository domaininterface.IKCandleSummaryDayRepository
 	summaryFlight        *KCandleSummaryFlight[entities.KCandleSummaryDay]
 }
 
-func newKCandleSummarizedSeriesReader(
+func NewKCandleSummarizedSeriesReader(
 	kCandleRepository domaininterface.IKCandleRepository,
 	summaryDayRepository domaininterface.IKCandleSummaryDayRepository,
 	summaryFlight *KCandleSummaryFlight[entities.KCandleSummaryDay],
-) kCandleSummarizedSeriesReader {
+) KCandleSummarizedSeriesReader {
 	if summaryFlight == nil {
 		summaryFlight = NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
 	}
-	return kCandleSummarizedSeriesReader{
+	return KCandleSummarizedSeriesReader{
 		kCandleRepository:    kCandleRepository,
 		summaryDayRepository: summaryDayRepository,
 		summaryFlight:        summaryFlight,
@@ -33,7 +33,7 @@ func newKCandleSummarizedSeriesReader(
 }
 
 // read returns candles in the shape of stored minutes for any interval, so the series merges summaries exactly as it merges minutes.
-func (reader kCandleSummarizedSeriesReader) read(
+func (reader KCandleSummarizedSeriesReader) read(
 	executionContext context.Context, seriesQueryDomain domains.KCandleSeriesQueryDomain, now time.Time,
 ) ([]entities.KCandle, error) {
 	planDomain := domains.NewKCandleSummaryPlanDomain(seriesQueryDomain, now)
@@ -42,7 +42,7 @@ func (reader kCandleSummarizedSeriesReader) read(
 			executionContext, seriesQueryDomain.RangeQuery(), seriesQueryDomain.SourceCandleLimit())
 	}
 
-	summaries, summariesError := reader.summaries(executionContext, planDomain)
+	summaries, summariesError := reader.Summaries(executionContext, planDomain)
 	if summariesError != nil {
 		return nil, summariesError
 	}
@@ -63,8 +63,8 @@ func (reader kCandleSummarizedSeriesReader) read(
 	return sourceCandles, nil
 }
 
-// summaries uses a day merged while it changed for this answer but leaves storing it to the next request, which will see the change.
-func (reader kCandleSummarizedSeriesReader) summaries(
+// Summaries uses a day merged while it changed for this answer but leaves storing it to the next request, which will see the change.
+func (reader KCandleSummarizedSeriesReader) Summaries(
 	executionContext context.Context, planDomain domains.KCandleSummaryPlanDomain,
 ) ([]entities.KCandleSummary, error) {
 	summaryDays, findError := reader.summaryDayRepository.FindDaysInRange(executionContext,
@@ -102,7 +102,7 @@ func (reader kCandleSummarizedSeriesReader) summaries(
 	for _, day := range daysToSummarize {
 		dayQuery := planDomain.DayStretch(day)
 		revision := revisionByDay[day]
-		mergedDay, mergeError := reader.summaryFlight.do(
+		mergedDay, mergeError := reader.summaryFlight.Do(
 			executionContext, planDomain.Symbol(), day,
 			func(workContext context.Context) (entities.KCandleSummaryDay, error) {
 				minutes, minutesError := reader.kCandleRepository.FindInRange(
@@ -133,8 +133,8 @@ func (reader kCandleSummarizedSeriesReader) summaries(
 	return summaries, nil
 }
 
-// readLatestBuckets gathers the source candles of the latest finished buckets an indicator calculation needs, reading summaries stretch by stretch and jumping over stretches with no candles until enough buckets are found or history runs out.
-func (reader kCandleSummarizedSeriesReader) readLatestBuckets(
+// ReadLatestBuckets gathers the source candles of the latest finished buckets an indicator calculation needs, reading summaries stretch by stretch and jumping over stretches with no candles until enough buckets are found or history runs out.
+func (reader KCandleSummarizedSeriesReader) ReadLatestBuckets(
 	executionContext context.Context, reachDomain domains.IndicatorSourceReachDomain, now time.Time,
 ) ([]entities.KCandle, error) {
 	if !reachDomain.ReadsSummaries() {

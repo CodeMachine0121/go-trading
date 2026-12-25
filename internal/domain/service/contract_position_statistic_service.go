@@ -121,8 +121,8 @@ func (contractPositionStatisticService *ContractPositionStatisticService) FindSt
 	return statisticDtos, nil
 }
 
-// syncHistory is the statistics half of a contract history sync: it walks the archive day by day, skipping complete days and missing files; an archive refusal is recorded rather than returned, and only internal failures are errors.
-func (contractPositionStatisticService *ContractPositionStatisticService) syncHistory(
+// SyncHistory is the statistics half of a contract history sync: it walks the archive day by day, skipping complete days and missing files; an archive refusal is recorded rather than returned, and only internal failures are errors.
+func (contractPositionStatisticService *ContractPositionStatisticService) SyncHistory(
 	executionContext context.Context,
 	symbol string,
 	historyDomain domains.ContractPositionStatisticHistoryDomain,

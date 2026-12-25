@@ -15,7 +15,7 @@ import (
 
 // ContractIndicatorCalculationService is the application layer's only entry point for running indicator scripts over contract bars; request rules are the spot calculation's, with a round-the-clock calendar.
 type ContractIndicatorCalculationService struct {
-	summarizedSeriesReader                  kCandleContractSummarizedSeriesReader
+	summarizedSeriesReader                  KCandleContractSummarizedSeriesReader
 	contractFundingRateSettlementRepository domaininterface.IContractFundingRateSettlementRepository
 	contractPositionStatisticRepository     domaininterface.IContractPositionStatisticRepository
 	contractIndicatorScriptProxy            domaininterface.IContractIndicatorScriptProxy
@@ -38,7 +38,7 @@ func NewContractIndicatorCalculationService(
 	summaryFlight *KCandleSummaryFlight[entities.KCandleContractSummaryDay],
 ) *ContractIndicatorCalculationService {
 	return &ContractIndicatorCalculationService{
-		summarizedSeriesReader: newKCandleContractSummarizedSeriesReader(
+		summarizedSeriesReader: NewKCandleContractSummarizedSeriesReader(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, summaryFlight),
 		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
 		contractPositionStatisticRepository:     contractPositionStatisticRepository,
@@ -66,7 +66,7 @@ func (contractIndicatorCalculationService *ContractIndicatorCalculationService) 
 	}
 
 	sourceKCandleContracts, findCandlesError := contractIndicatorCalculationService.summarizedSeriesReader.
-		readLatestBuckets(executionContext, calculationDomain.SourceReach(), now)
+		ReadLatestBuckets(executionContext, calculationDomain.SourceReach(), now)
 	if findCandlesError != nil {
 		return dto.IndicatorCalculationResultDto{}, findCandlesError
 	}
