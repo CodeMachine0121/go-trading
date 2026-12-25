@@ -13,8 +13,8 @@ type ConnectorClient struct {
 	ClientName            string                          `gorm:"column:client_name;size:512;not null"`
 	RedirectUris          []string                        `gorm:"column:redirect_uris;serializer:json;type:jsonb;not null"`
 	CreatedAt             time.Time                       `gorm:"column:created_at;type:timestamptz;not null"`
-	AuthorizationRequests []ConnectorAuthorizationRequest `gorm:"foreignKey:ConnectorClientIdentifier;references:ClientIdentifier;constraint:OnDelete:CASCADE"`
-	AuthorizationCodes    []ConnectorAuthorizationCode    `gorm:"foreignKey:ConnectorClientIdentifier;references:ClientIdentifier;constraint:OnDelete:CASCADE"`
+	AuthorizationRequests []ConnectorAuthorizationRequest `gorm:"foreignKey:ConnectorClientIdentifier;references:ClientIdentifier;constraint:fk_ConnectorClients_authorization_requests,OnDelete:CASCADE"`
+	AuthorizationCodes    []ConnectorAuthorizationCode    `gorm:"foreignKey:ConnectorClientIdentifier;references:ClientIdentifier;constraint:fk_ConnectorClients_authorization_codes,OnDelete:CASCADE"`
 }
 
 func (connectorClient ConnectorClient) TableName() string {

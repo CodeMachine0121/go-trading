@@ -24,10 +24,10 @@ type StrategyScript struct {
 	IsAdoptedFromMarketplace bool      `gorm:"column:is_adopted_from_marketplace;not null;default:false"`
 	CreatedAt                time.Time `gorm:"column:created_at;type:timestamptz;not null"`
 	UpdatedAt                time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
-	Owner                    User      `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`
+	Owner                    User      `gorm:"foreignKey:OwnerID;constraint:fk_Strategies_owner,OnDelete:CASCADE"`
 	// Publication cascades so deleting a script removes it from the marketplace.
-	Publication *PublishedStrategyScript  `gorm:"foreignKey:StrategyScriptID;constraint:OnDelete:CASCADE"`
-	Parameters  []StrategyScriptParameter `gorm:"foreignKey:StrategyScriptID;constraint:OnDelete:CASCADE"`
+	Publication *PublishedStrategyScript  `gorm:"foreignKey:StrategyScriptID;constraint:fk_Strategies_publication,OnDelete:CASCADE"`
+	Parameters  []StrategyScriptParameter `gorm:"foreignKey:StrategyScriptID;constraint:fk_Strategies_parameters,OnDelete:CASCADE"`
 }
 
 // TableName keeps the pre-rename "Strategies" table because AutoMigrate would create a new table rather than move the data.

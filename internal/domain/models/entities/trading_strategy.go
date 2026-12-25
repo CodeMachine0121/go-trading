@@ -20,9 +20,9 @@ type TradingStrategy struct {
 	CreatedAt      time.Time `gorm:"column:created_at;type:timestamptz;not null"`
 	UpdatedAt      time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
 
-	Owner          User                           `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`
-	SignalSources  []TradingStrategySignalSource  `gorm:"foreignKey:TradingStrategyID;constraint:OnDelete:CASCADE"`
-	ConditionNodes []TradingStrategyConditionNode `gorm:"foreignKey:TradingStrategyID;constraint:OnDelete:CASCADE"`
+	Owner          User                           `gorm:"foreignKey:OwnerID;constraint:fk_TradingStrategies_owner,OnDelete:CASCADE"`
+	SignalSources  []TradingStrategySignalSource  `gorm:"foreignKey:TradingStrategyID;constraint:fk_TradingStrategies_signal_sources,OnDelete:CASCADE"`
+	ConditionNodes []TradingStrategyConditionNode `gorm:"foreignKey:TradingStrategyID;constraint:fk_TradingStrategies_condition_nodes,OnDelete:CASCADE"`
 }
 
 func (tradingStrategy TradingStrategy) TableName() string {

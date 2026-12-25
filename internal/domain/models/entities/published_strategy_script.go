@@ -12,7 +12,7 @@ type PublishedStrategyScript struct {
 	StrategyScriptID uint `gorm:"column:strategy_id;not null;uniqueIndex:idx_published_strategies_strategy"`
 	// PublishedAt is when the script first reached the marketplace; republishing does not change it.
 	PublishedAt    time.Time      `gorm:"column:published_at;type:timestamptz;not null"`
-	StrategyScript StrategyScript `gorm:"foreignKey:StrategyScriptID;constraint:OnDelete:CASCADE"`
+	StrategyScript StrategyScript `gorm:"foreignKey:StrategyScriptID;constraint:fk_Strategies_publication,OnDelete:CASCADE"`
 }
 
 // ToDto is the public view of this publication; it carries no algorithm.

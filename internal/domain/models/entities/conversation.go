@@ -12,7 +12,7 @@ type Conversation struct {
 	CreatedAt    time.Time `gorm:"column:created_at;type:timestamptz;not null"`
 	// Turns have no repository of their own; they are only ever read, created and deleted
 	// with their conversation.
-	Turns []AssistantTurn `gorm:"foreignKey:ConversationID;constraint:OnDelete:CASCADE"`
+	Turns []AssistantTurn `gorm:"foreignKey:ConversationID;constraint:fk_Conversations_turns,OnDelete:CASCADE"`
 }
 
 func (conversation Conversation) TableName() string {

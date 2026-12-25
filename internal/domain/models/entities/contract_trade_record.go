@@ -48,9 +48,9 @@ type ContractTradeRecord struct {
 	IsDeleted bool       `gorm:"column:is_deleted;not null;default:false;index:idx_contract_trade_records_owner_live_opened,priority:2;index:idx_contract_trade_records_owner_live_closed,priority:2;index:idx_contract_trade_records_owner_live_strategy,priority:2"`
 	DeletedAt *time.Time `gorm:"column:deleted_at;type:timestamptz"`
 
-	Owner User                `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`
-	Fills []ContractTradeFill `gorm:"foreignKey:ContractTradeRecordID;constraint:OnDelete:CASCADE"`
-	Notes []ContractTradeNote `gorm:"foreignKey:ContractTradeRecordID;constraint:OnDelete:CASCADE"`
+	Owner User                `gorm:"foreignKey:OwnerID;constraint:fk_ContractTradeRecords_owner,OnDelete:CASCADE"`
+	Fills []ContractTradeFill `gorm:"foreignKey:ContractTradeRecordID;constraint:fk_ContractTradeRecords_fills,OnDelete:CASCADE"`
+	Notes []ContractTradeNote `gorm:"foreignKey:ContractTradeRecordID;constraint:fk_ContractTradeRecords_notes,OnDelete:CASCADE"`
 	Tags  []TradeTag          `gorm:"many2many:contract_trade_record_tags;constraint:OnDelete:CASCADE"`
 }
 

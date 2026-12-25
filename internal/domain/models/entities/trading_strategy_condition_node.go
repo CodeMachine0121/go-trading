@@ -15,8 +15,8 @@ type TradingStrategyConditionNode struct {
 	SourceLabel    string `gorm:"column:source_label;size:32;not null;default:''"`
 	ExpectedSignal string `gorm:"column:expected_signal;size:16;not null;default:''"`
 
-	Parent   *TradingStrategyConditionNode  `gorm:"foreignKey:ParentID;constraint:OnDelete:CASCADE"`
-	Children []TradingStrategyConditionNode `gorm:"foreignKey:ParentID;constraint:OnDelete:CASCADE"`
+	Parent   *TradingStrategyConditionNode  `gorm:"foreignKey:ParentID;constraint:fk_TradingStrategyConditionNodes_children,OnDelete:CASCADE"`
+	Children []TradingStrategyConditionNode `gorm:"foreignKey:ParentID;constraint:fk_TradingStrategyConditionNodes_children,OnDelete:CASCADE"`
 }
 
 func (tradingStrategyConditionNode TradingStrategyConditionNode) TableName() string {

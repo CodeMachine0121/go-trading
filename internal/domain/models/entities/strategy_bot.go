@@ -53,17 +53,17 @@ type StrategyBot struct {
 	UpdatedAt             time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
 
 	// WatchedSymbols are read in the order they were added.
-	WatchedSymbols []StrategyBotWatchedSymbol `gorm:"foreignKey:StrategyBotID;constraint:OnDelete:CASCADE"`
+	WatchedSymbols []StrategyBotWatchedSymbol `gorm:"foreignKey:StrategyBotID;constraint:fk_StrategyBots_watched_symbols,OnDelete:CASCADE"`
 
-	Owner User `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`
+	Owner User `gorm:"foreignKey:OwnerID;constraint:fk_StrategyBots_owner,OnDelete:CASCADE"`
 	// TradingStrategy has no constraint so it adds no foreign key; see TradingStrategyID.
 	TradingStrategy TradingStrategy `gorm:"foreignKey:TradingStrategyID;references:ID;constraint:-"`
 	// RunRecords is declared only so deleting a bot cascades to its history.
-	RunRecords []StrategyBotRunRecord `gorm:"foreignKey:StrategyBotID;constraint:OnDelete:CASCADE"`
+	RunRecords []StrategyBotRunRecord `gorm:"foreignKey:StrategyBotID;constraint:fk_StrategyBots_run_records,OnDelete:CASCADE"`
 	// PendingMessages is declared only so deleting a bot drops what it has not said yet.
-	PendingMessages []PendingMessage `gorm:"foreignKey:StrategyBotID;constraint:OnDelete:CASCADE"`
+	PendingMessages []PendingMessage `gorm:"foreignKey:StrategyBotID;constraint:fk_StrategyBots_pending_messages,OnDelete:CASCADE"`
 	// ContractAutoOrders is declared only so deleting a bot drops the orders it has not carried out.
-	ContractAutoOrders []ContractAutoOrder `gorm:"foreignKey:StrategyBotID;constraint:OnDelete:CASCADE"`
+	ContractAutoOrders []ContractAutoOrder `gorm:"foreignKey:StrategyBotID;constraint:fk_StrategyBots_contract_auto_orders,OnDelete:CASCADE"`
 }
 
 // WatchedSymbol finds one of the bot's watched symbols; false when the bot does not watch it.

@@ -25,9 +25,9 @@ type SymbolScreeningRun struct {
 	StartedAt                 *time.Time `gorm:"column:started_at;type:timestamptz"`
 	FinishedAt                *time.Time `gorm:"column:finished_at;type:timestamptz;index:idx_SymbolScreeningRuns_finished_at"`
 
-	Owner      User                       `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`
-	Profile    *SymbolScreeningProfile    `gorm:"foreignKey:ProfileID;constraint:OnDelete:SET NULL"`
-	Candidates []SymbolScreeningCandidate `gorm:"foreignKey:RunID;constraint:OnDelete:CASCADE"`
+	Owner      User                       `gorm:"foreignKey:OwnerID;constraint:fk_SymbolScreeningRuns_owner,OnDelete:CASCADE"`
+	Profile    *SymbolScreeningProfile    `gorm:"foreignKey:ProfileID;constraint:fk_SymbolScreeningRuns_profile,OnDelete:SET NULL"`
+	Candidates []SymbolScreeningCandidate `gorm:"foreignKey:RunID;constraint:fk_SymbolScreeningRuns_candidates,OnDelete:CASCADE"`
 }
 
 func (symbolScreeningRun SymbolScreeningRun) TableName() string {

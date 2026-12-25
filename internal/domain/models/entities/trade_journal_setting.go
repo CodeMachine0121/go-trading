@@ -18,7 +18,7 @@ type TradeJournalSetting struct {
 	CreatedAt                  time.Time  `gorm:"column:created_at;type:timestamptz;not null"`
 	UpdatedAt                  time.Time  `gorm:"column:updated_at;type:timestamptz;not null"`
 
-	User User `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE"`
+	User User `gorm:"foreignKey:UserID;constraint:fk_TradeJournalSettings_user,OnDelete:CASCADE"`
 }
 
 func (tradeJournalSetting TradeJournalSetting) TableName() string {

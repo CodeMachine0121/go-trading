@@ -11,7 +11,7 @@ type AssistantCreatedSubject struct {
 	SubjectID      uint      `gorm:"column:subject_id;not null;uniqueIndex:idx_assistant_created_subjects_subject"`
 	CreatedAt      time.Time `gorm:"column:created_at;type:timestamptz;not null"`
 
-	Conversation Conversation `gorm:"foreignKey:ConversationID;constraint:OnDelete:CASCADE"`
+	Conversation Conversation `gorm:"foreignKey:ConversationID;constraint:fk_AssistantCreatedSubjects_conversation,OnDelete:CASCADE"`
 }
 
 func (assistantCreatedSubject AssistantCreatedSubject) TableName() string {

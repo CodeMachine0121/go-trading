@@ -19,7 +19,7 @@ type ChartDrawingBoard struct {
 	Drawings      []dto.ChartDrawingDto `gorm:"column:drawings;serializer:json;type:jsonb;not null"`
 	UpdatedAt     time.Time             `gorm:"column:updated_at;type:timestamptz;not null"`
 
-	Owner User `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`
+	Owner User `gorm:"foreignKey:OwnerID;constraint:fk_ChartDrawingBoards_owner,OnDelete:CASCADE"`
 }
 
 func (chartDrawingBoard ChartDrawingBoard) TableName() string {

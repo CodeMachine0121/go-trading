@@ -25,9 +25,9 @@ type AssistantTurn struct {
 	StoppedAtQueryLimit bool `gorm:"column:stopped_at_query_limit;not null"`
 	// CreatedAt is indexed because the daily allowance sums usage over a time range.
 	CreatedAt time.Time              `gorm:"column:created_at;type:timestamptz;not null;index:idx_assistant_turns_created_at"`
-	Queries   []AssistantQueryRecord `gorm:"foreignKey:AssistantTurnID;constraint:OnDelete:CASCADE"`
+	Queries   []AssistantQueryRecord `gorm:"foreignKey:AssistantTurnID;constraint:fk_AssistantTurns_queries,OnDelete:CASCADE"`
 	// PendingRevisions are written as they are proposed and only ever read with the conversation.
-	PendingRevisions []AssistantPendingRevision `gorm:"foreignKey:AssistantTurnID;constraint:OnDelete:CASCADE"`
+	PendingRevisions []AssistantPendingRevision `gorm:"foreignKey:AssistantTurnID;constraint:fk_AssistantTurns_pending_revisions,OnDelete:CASCADE"`
 }
 
 func (assistantTurn AssistantTurn) TableName() string {

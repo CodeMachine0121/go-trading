@@ -11,7 +11,7 @@ type TradingStrategySignalSource struct {
 	StrategyScriptID    uint   `gorm:"column:strategy_id;not null;index:idx_trading_strategy_signal_sources_script"`
 	AggregationInterval string `gorm:"column:aggregation_interval;size:16;not null"`
 
-	ParameterValues []TradingStrategySignalSourceParameterValue `gorm:"foreignKey:TradingStrategySignalSourceID;constraint:OnDelete:CASCADE"`
+	ParameterValues []TradingStrategySignalSourceParameterValue `gorm:"foreignKey:TradingStrategySignalSourceID;constraint:fk_TradingStrategySignalSources_parameter_values,OnDelete:CASCADE"`
 }
 
 func (tradingStrategySignalSource TradingStrategySignalSource) TableName() string {

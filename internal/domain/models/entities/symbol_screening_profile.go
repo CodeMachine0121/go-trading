@@ -28,7 +28,7 @@ type SymbolScreeningProfile struct {
 	CreatedAt                      time.Time                             `gorm:"column:created_at;type:timestamptz;not null"`
 	UpdatedAt                      time.Time                             `gorm:"column:updated_at;type:timestamptz;not null"`
 
-	Owner User `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`
+	Owner User `gorm:"foreignKey:OwnerID;constraint:fk_SymbolScreeningProfiles_owner,OnDelete:CASCADE"`
 }
 
 func (symbolScreeningProfile SymbolScreeningProfile) TableName() string {

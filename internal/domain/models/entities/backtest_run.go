@@ -42,8 +42,8 @@ type BacktestRun struct {
 	StartedAt                    *time.Time `gorm:"column:started_at;type:timestamptz"`
 	FinishedAt                   *time.Time `gorm:"column:finished_at;type:timestamptz;index:idx_BacktestRuns_finished_at"`
 
-	Owner  User               `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`
-	Result *BacktestRunResult `gorm:"foreignKey:BacktestRunID;constraint:OnDelete:CASCADE"`
+	Owner  User               `gorm:"foreignKey:OwnerID;constraint:fk_Users_backtest_runs,OnDelete:CASCADE"`
+	Result *BacktestRunResult `gorm:"foreignKey:BacktestRunID;constraint:fk_BacktestRuns_result,OnDelete:CASCADE"`
 }
 
 func (backtestRun BacktestRun) TableName() string {
