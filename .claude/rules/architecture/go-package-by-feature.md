@@ -39,7 +39,7 @@
 - **舊的層可以 import 已搬的 feature；已搬的 feature 絕不 import 舊的層。** 所以由下往上搬，一個 feature 一個 PR。
 - 搬的 PR 只搬：程式碼、測試、mock、路由註冊與 `.sdd/REVIEW.md` 的路徑一起走。行為整理留到搬完之後。
 - **暫時的例外：feature 之間可以 import 彼此的 entity 與 domain model。** 共用規則只准 DTO、VO 與哨兵錯誤；現在有幾十對
-  feature 做不到，搬完再補讀取用的 model。新寫的程式碼不要再增加這種 import。
+  feature 做不到，搬完再補讀取用的 model。新寫的程式碼不要再增加這種 import。這條例外比本節活得久，所以差異表也有一列。
 - 全新的功能：它需要的東西都已搬完，就直接開 `internal/<feature>/`；還有依賴沒搬，就照未搬的規則放在舊的層。
 - 每搬完一個 feature，更新本節開頭的說明；全部搬完就刪掉本節。
 
@@ -201,6 +201,7 @@ UseCase → repository 介面拿到 entity → entity.ToDomain() → 執行業�
 | UseCase 的參數用 DTO | 三個以上的值才封裝；`(viewerID, id)` 這種一兩個值直接傳 |
 | 外部資源指外部 API | 算式隔間（子程序）、密碼與 token 運算、密文封存、隨機識別碼也算外部資源，一律走 `Proxy`：`IIndicatorScriptProxy`、`IPasswordProofProxy`、`IAccessTokenProxy`、`ISecretSealProxy` |
 | mock 時間 | 需要「現在」的地方注入 `now func() time.Time`。未搬的資料夾仍用 `IClockProxy`，各 feature 搬的時候才換 |
+| 消費端只 import 提供端的 DTO、VO 與哨兵錯誤 | **暫時的例外**：既有的跨 feature entity 與 domain model import 可以留著，新的不准加。刪掉「遷移狀態」一節之後仍然有效，直到後續工作把剩下的幾對清完，才刪掉這一列。「誰可以 import 誰」的層級不因此放寬 |
 | `RequireXxx` 只在 `authorization` | 登入與身分的守衛在 `user`（`RequireSignIn` 這類） |
 | 金額（共用規則未規定） | 價格、數量、金額、費用、停損**一律用 `shopspring/decimal`**，禁用浮點數；非金額的權重、比例、分數、指標值可用 `float64` |
 | 給人看的文字用英文 | API 的錯誤與說明文字、送出的訊息用**繁體中文**，照 `.sdd/UL-MAP.md` 的詞，會回給使用者的哨兵錯誤也是。程式碼、註解、測試名稱、commit 與日誌用英文 |
