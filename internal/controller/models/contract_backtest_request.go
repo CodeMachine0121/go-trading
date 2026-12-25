@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
 // ContractBacktestRequest is a spot replay request plus leverage, contract trading mode and slippage; it names a strategy script or carries one, never both.
@@ -17,25 +17,25 @@ type ContractBacktestRequest struct {
 	StartTime            time.Time                             `json:"startTime"`
 	EndTime              time.Time                             `json:"endTime"`
 	ParameterValues      []StrategyScriptParameterValueRequest `json:"parameterValues"`
-	InitialCapital       vo.SubmittedDecimalVo                 `json:"initialCapital"`
+	InitialCapital       submitteddecimal.SubmittedDecimalVo   `json:"initialCapital"`
 	PositionSizingMode   string                                `json:"positionSizingMode"`
-	PositionSizingValue  vo.SubmittedDecimalVo                 `json:"positionSizingValue"`
-	StopLossPercentage   vo.SubmittedDecimalVo                 `json:"stopLossPercentage"`
-	TakeProfitPercentage vo.SubmittedDecimalVo                 `json:"takeProfitPercentage"`
-	EntryCostPercentage  vo.SubmittedDecimalVo                 `json:"entryCostPercentage"`
-	ExitCostPercentage   vo.SubmittedDecimalVo                 `json:"exitCostPercentage"`
+	PositionSizingValue  submitteddecimal.SubmittedDecimalVo   `json:"positionSizingValue"`
+	StopLossPercentage   submitteddecimal.SubmittedDecimalVo   `json:"stopLossPercentage"`
+	TakeProfitPercentage submitteddecimal.SubmittedDecimalVo   `json:"takeProfitPercentage"`
+	EntryCostPercentage  submitteddecimal.SubmittedDecimalVo   `json:"entryCostPercentage"`
+	ExitCostPercentage   submitteddecimal.SubmittedDecimalVo   `json:"exitCostPercentage"`
 	// FillTiming is close (default, the signalling bar's close) or nextOpen (the next bar's open).
 	FillTiming string `json:"fillTiming"`
 	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the initial capital.
 	ValidationStartTime time.Time `json:"validationStartTime"`
 	// Leverage blank or zero is one.
-	Leverage vo.SubmittedDecimalVo `json:"leverage"`
+	Leverage submitteddecimal.SubmittedDecimalVo `json:"leverage"`
 	// TradingMode is longShort (the default), longOnly or shortOnly.
 	TradingMode string `json:"tradingMode"`
 	// SlippagePercentage blank is none.
-	SlippagePercentage vo.SubmittedDecimalVo `json:"slippagePercentage"`
+	SlippagePercentage submitteddecimal.SubmittedDecimalVo `json:"slippagePercentage"`
 	// MaintenanceMarginRate is carried only to be refused — see the request DTO.
-	MaintenanceMarginRate vo.SubmittedDecimalVo `json:"maintenanceMarginRate"`
+	MaintenanceMarginRate submitteddecimal.SubmittedDecimalVo `json:"maintenanceMarginRate"`
 	// ParameterSweep, when given, replays this request once per combination of its axes.
 	ParameterSweep *ParameterSweepRequest `json:"parameterSweep"`
 	// WalkForwardValidation, when given with a sweep, rolls that sweep through windows instead of running it once.

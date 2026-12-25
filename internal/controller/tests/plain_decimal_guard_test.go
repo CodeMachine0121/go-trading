@@ -42,7 +42,7 @@ func TestNoRequestOrAssistantArgumentReadsAnAmountAsAPlainDecimal(t *testing.T) 
 	for _, folder := range folders {
 		search := newPlainDecimalSearch(t, exports, sourceFilesIn(t, folder))
 		submittedTypeCount += len(search.submittedTypes())
-		assert.Empty(t, search.findings(), "read it as a vo.SubmittedDecimalVo")
+		assert.Empty(t, search.findings(), "read it as a submitteddecimal.SubmittedDecimalVo")
 	}
 
 	// Fewer means that the search lost sight of some, not that there is less to check.
@@ -87,8 +87,8 @@ func TestThePlainDecimalSearchSeesThroughEveryDisguise(t *testing.T) {
 		{"read from bytes by hand",
 			"type OrderRequest struct { Price []byte `json:\"price\"` }; func (r OrderRequest) Read() { _ = new(decimal.Decimal).UnmarshalJSON(r.Price) }",
 			[]string{"UnmarshalJSON"}},
-		{"a limited one", "type OrderRequest struct { Price vo.SubmittedDecimalVo `json:\"price\"`; " +
-			"Prices vo.SubmittedDecimalsVo `json:\"prices\"`; Other vo.OptionalSubmittedDecimalVo `json:\"other\"` }", []string{}},
+		{"a limited one", "type OrderRequest struct { Price submitteddecimal.SubmittedDecimalVo `json:\"price\"`; " +
+			"Prices submitteddecimal.SubmittedDecimalsVo `json:\"prices\"`; Other submitteddecimal.OptionalSubmittedDecimalVo `json:\"other\"` }", []string{}},
 		{"never read from outside", "type OrderRequest struct { Name string `json:\"name\"`; Price decimal.Decimal `json:\"-\"` }",
 			[]string{}},
 		{"no body at all", "type OrderRequest struct { Price decimal.Decimal `gorm:\"column:price\"` }", []string{}},
@@ -97,8 +97,8 @@ func TestThePlainDecimalSearchSeesThroughEveryDisguise(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			source := "package example\n\nimport (\n\t\"sync/atomic\"\n\n\t\"github.com/shopspring/decimal\"\n\n" +
-				"\t\"github.com/CodeMachine0121/go-trading/internal/domain/models/vo\"\n)\n\n" +
-				"var _, _, _ = atomic.Int32{}, decimal.Zero, vo.SubmittedDecimalVo{}\n\n" + tt.source + "\n"
+				"\t\"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal\"\n)\n\n" +
+				"var _, _, _ = atomic.Int32{}, decimal.Zero, submitteddecimal.SubmittedDecimalVo{}\n\n" + tt.source + "\n"
 
 			search := newPlainDecimalSearch(t, exports, map[string]string{"example.go": source})
 

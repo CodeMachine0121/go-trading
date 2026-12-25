@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -64,8 +65,8 @@ func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() (dto.T
 			continue
 		}
 
-		submittedAmount, readError := vo.NewSubmittedDecimalVo(amount.given)
-		if errors.Is(readError, vo.ErrSubmittedDecimalOutOfRange) {
+		submittedAmount, readError := submitteddecimal.NewSubmittedDecimalVo(amount.given)
+		if errors.Is(readError, submitteddecimal.ErrSubmittedDecimalOutOfRange) {
 			return dto.TradingStrategyBacktestRequestDto{}, fmt.Errorf(
 				"%w: %s %w", domains.ErrAssistantQueryArgument, amount.argumentName, readError)
 		}

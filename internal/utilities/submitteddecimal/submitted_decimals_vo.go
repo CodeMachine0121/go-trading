@@ -1,4 +1,4 @@
-package vo
+package submitteddecimal
 
 import "github.com/shopspring/decimal"
 

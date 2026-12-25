@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
 // BacktestRequest either names a strategy script or carries an unsaved one, never both; it declares no value kind since a replay reads signals.
@@ -19,24 +19,24 @@ type BacktestRequest struct {
 	EndTime             time.Time                        `json:"endTime"`
 	// Used for this replay only and never written back.
 	ParameterValues []StrategyScriptParameterValueRequest `json:"parameterValues"`
-	InitialCapital  vo.SubmittedDecimalVo                 `json:"initialCapital"`
+	InitialCapital  submitteddecimal.SubmittedDecimalVo   `json:"initialCapital"`
 	// Staking everything needs no PositionSizingValue.
-	PositionSizingMode  string                `json:"positionSizingMode"`
-	PositionSizingValue vo.SubmittedDecimalVo `json:"positionSizingValue"`
+	PositionSizingMode  string                              `json:"positionSizingMode"`
+	PositionSizingValue submitteddecimal.SubmittedDecimalVo `json:"positionSizingValue"`
 	// Anything other than spot is refused rather than silently treated as spot.
 	TradingMode string `json:"tradingMode"`
 	// Both empty means no simulated exits.
-	StopLossPercentage   vo.SubmittedDecimalVo `json:"stopLossPercentage"`
-	TakeProfitPercentage vo.SubmittedDecimalVo `json:"takeProfitPercentage"`
+	StopLossPercentage   submitteddecimal.SubmittedDecimalVo `json:"stopLossPercentage"`
+	TakeProfitPercentage submitteddecimal.SubmittedDecimalVo `json:"takeProfitPercentage"`
 	// Only carried to refuse borrowing: empty, zero and one mean fully paid, anything above one is refused.
-	Leverage vo.SubmittedDecimalVo `json:"leverage"`
+	Leverage submitteddecimal.SubmittedDecimalVo `json:"leverage"`
 	// Carried only to be refused, since nothing here borrows.
-	MaintenanceMarginRate vo.SubmittedDecimalVo `json:"maintenanceMarginRate"`
+	MaintenanceMarginRate submitteddecimal.SubmittedDecimalVo `json:"maintenanceMarginRate"`
 	// Percentages of traded notional; both empty means free trading, and an empty exit cost equals the entry cost.
-	EntryCostPercentage vo.SubmittedDecimalVo `json:"entryCostPercentage"`
-	ExitCostPercentage  vo.SubmittedDecimalVo `json:"exitCostPercentage"`
+	EntryCostPercentage submitteddecimal.SubmittedDecimalVo `json:"entryCostPercentage"`
+	ExitCostPercentage  submitteddecimal.SubmittedDecimalVo `json:"exitCostPercentage"`
 	// SlippagePercentage moves every fill against the trader by this many percent; empty means none.
-	SlippagePercentage vo.SubmittedDecimalVo `json:"slippagePercentage"`
+	SlippagePercentage submitteddecimal.SubmittedDecimalVo `json:"slippagePercentage"`
 	// FillTiming is close (default, the signalling bar's close) or nextOpen (the next bar's open).
 	FillTiming string `json:"fillTiming"`
 	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the initial capital.

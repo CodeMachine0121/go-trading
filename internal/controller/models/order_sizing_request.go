@@ -2,7 +2,7 @@ package models
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
 // OrderSizingRequest is how much one buy signal spends while accumulating.
@@ -10,7 +10,7 @@ type OrderSizingRequest struct {
 	// Mode is fixedAmount or halfRemainingBudget.
 	Mode string `json:"mode"`
 	// Value is read only for fixedAmount.
-	Value vo.SubmittedDecimalVo `json:"value"`
+	Value submitteddecimal.SubmittedDecimalVo `json:"value"`
 }
 
 // ToDto is nil for a submit that carries no order sizing.

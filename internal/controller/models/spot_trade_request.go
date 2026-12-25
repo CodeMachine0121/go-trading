@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
 // SpotTradeRecordRequest names no owner, since the owner comes from the token.
@@ -13,10 +13,10 @@ type SpotTradeRecordRequest struct {
 	FirstBuyFill SpotTradeFillRequest `json:"firstBuyFill"`
 	Plan         SpotTradePlanRequest `json:"plan"`
 	// Leverage and Direction are read only so a spot trade that names either can be refused.
-	Leverage          vo.OptionalSubmittedDecimalVo `json:"leverage"`
-	Direction         string                        `json:"direction"`
-	TradingStrategyID *uint                         `json:"tradingStrategyId"`
-	SetupTagIDs       []uint                        `json:"setupTagIds"`
+	Leverage          submitteddecimal.OptionalSubmittedDecimalVo `json:"leverage"`
+	Direction         string                                      `json:"direction"`
+	TradingStrategyID *uint                                       `json:"tradingStrategyId"`
+	SetupTagIDs       []uint                                      `json:"setupTagIds"`
 	// JournalLinkIdentifier is the round a bot message's link named, when the trade started there.
 	JournalLinkIdentifier string `json:"journalLinkIdentifier"`
 	// AdditionalFills left out means the trade starts with its first fill alone.
@@ -54,11 +54,11 @@ func (batchRequest SpotTradeFillBatchRequest) ToWriteDtos() []dto.SpotTradeFillW
 type SpotTradeFillRequest struct {
 	Kind string `json:"kind"`
 	// FilledAt left out means now.
-	FilledAt *time.Time            `json:"filledAt"`
-	Price    vo.SubmittedDecimalVo `json:"price"`
-	Quantity vo.SubmittedDecimalVo `json:"quantity"`
+	FilledAt *time.Time                          `json:"filledAt"`
+	Price    submitteddecimal.SubmittedDecimalVo `json:"price"`
+	Quantity submitteddecimal.SubmittedDecimalVo `json:"quantity"`
 	// Fee left out or null is zero.
-	Fee vo.OptionalSubmittedDecimalVo `json:"fee"`
+	Fee submitteddecimal.OptionalSubmittedDecimalVo `json:"fee"`
 }
 
 func (fillRequest SpotTradeFillRequest) ToWriteDto() dto.SpotTradeFillWriteDto {
@@ -72,10 +72,10 @@ func (fillRequest SpotTradeFillRequest) ToWriteDto() dto.SpotTradeFillWriteDto {
 }
 
 type SpotTradePlanRequest struct {
-	PlannedStopLossPrice   vo.OptionalSubmittedDecimalVo `json:"plannedStopLossPrice"`
-	PlannedTakeProfitPrice vo.OptionalSubmittedDecimalVo `json:"plannedTakeProfitPrice"`
-	EntryReason            string                        `json:"entryReason"`
-	Confidence             *int                          `json:"confidence"`
+	PlannedStopLossPrice   submitteddecimal.OptionalSubmittedDecimalVo `json:"plannedStopLossPrice"`
+	PlannedTakeProfitPrice submitteddecimal.OptionalSubmittedDecimalVo `json:"plannedTakeProfitPrice"`
+	EntryReason            string                                      `json:"entryReason"`
+	Confidence             *int                                        `json:"confidence"`
 }
 
 func (planRequest SpotTradePlanRequest) ToWriteDto() dto.SpotTradePlanWriteDto {

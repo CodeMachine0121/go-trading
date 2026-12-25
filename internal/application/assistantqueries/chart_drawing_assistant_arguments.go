@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
 type chartDrawingPlaceAssistantArguments struct {
@@ -18,9 +18,9 @@ func (placeArguments chartDrawingPlaceAssistantArguments) ToPlaceDto(ownerID uin
 }
 
 type chartDrawingAnchorAssistantArgument struct {
-	OpenTime time.Time                     `json:"openTime"`
-	Price    vo.OptionalSubmittedDecimalVo `json:"price"`
-	SnapTo   string                        `json:"snapTo"`
+	OpenTime time.Time                                   `json:"openTime"`
+	Price    submitteddecimal.OptionalSubmittedDecimalVo `json:"price"`
+	SnapTo   string                                      `json:"snapTo"`
 }
 
 type chartDrawingAssistantArgument struct {

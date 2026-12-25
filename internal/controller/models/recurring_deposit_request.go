@@ -2,12 +2,12 @@ package models
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
 // RecurringDepositRequest is the money an accumulating replay pays itself every period.
 type RecurringDepositRequest struct {
-	Amount vo.SubmittedDecimalVo `json:"amount"`
+	Amount submitteddecimal.SubmittedDecimalVo `json:"amount"`
 	// Interval is monthly (default) or weekly.
 	Interval string `json:"interval"`
 	// DepositDay is firstTradingDay, the default and only choice.

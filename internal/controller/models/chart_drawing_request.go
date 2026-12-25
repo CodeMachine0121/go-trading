@@ -4,12 +4,12 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
 type ChartDrawingAnchorRequest struct {
-	OpenTime time.Time             `json:"openTime"`
-	Price    vo.SubmittedDecimalVo `json:"price"`
+	OpenTime time.Time                           `json:"openTime"`
+	Price    submitteddecimal.SubmittedDecimalVo `json:"price"`
 }
 
 // ChartDrawingRequest ignores any source sent along: who drew a drawing is recorded by the system, never by the saved board.
@@ -58,9 +58,9 @@ func (boardRequest ChartDrawingBoardRequest) ToReplaceDto(placeDto dto.ChartDraw
 }
 
 type AssistantChartDrawingAnchorRequest struct {
-	OpenTime time.Time                     `json:"openTime"`
-	Price    vo.OptionalSubmittedDecimalVo `json:"price"`
-	SnapTo   string                        `json:"snapTo"`
+	OpenTime time.Time                                   `json:"openTime"`
+	Price    submitteddecimal.OptionalSubmittedDecimalVo `json:"price"`
+	SnapTo   string                                      `json:"snapTo"`
 }
 
 type AssistantChartDrawingRequest struct {

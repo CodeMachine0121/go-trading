@@ -4,21 +4,21 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
 // KCandleRequest's body symbol and open time must match the path on update.
 type KCandleRequest struct {
-	Symbol              string                        `json:"symbol"`
-	OpenTime            time.Time                     `json:"openTime"`
-	Open                vo.SubmittedDecimalVo         `json:"open"`
-	High                vo.SubmittedDecimalVo         `json:"high"`
-	Low                 vo.SubmittedDecimalVo         `json:"low"`
-	Close               vo.SubmittedDecimalVo         `json:"close"`
-	Volume              vo.SubmittedDecimalVo         `json:"volume"`
-	QuoteVolume         vo.OptionalSubmittedDecimalVo `json:"quoteVolume"`
-	TakerBuyBaseVolume  vo.OptionalSubmittedDecimalVo `json:"takerBuyBaseVolume"`
-	TakerBuyQuoteVolume vo.OptionalSubmittedDecimalVo `json:"takerBuyQuoteVolume"`
+	Symbol              string                                      `json:"symbol"`
+	OpenTime            time.Time                                   `json:"openTime"`
+	Open                submitteddecimal.SubmittedDecimalVo         `json:"open"`
+	High                submitteddecimal.SubmittedDecimalVo         `json:"high"`
+	Low                 submitteddecimal.SubmittedDecimalVo         `json:"low"`
+	Close               submitteddecimal.SubmittedDecimalVo         `json:"close"`
+	Volume              submitteddecimal.SubmittedDecimalVo         `json:"volume"`
+	QuoteVolume         submitteddecimal.OptionalSubmittedDecimalVo `json:"quoteVolume"`
+	TakerBuyBaseVolume  submitteddecimal.OptionalSubmittedDecimalVo `json:"takerBuyBaseVolume"`
+	TakerBuyQuoteVolume submitteddecimal.OptionalSubmittedDecimalVo `json:"takerBuyQuoteVolume"`
 }
 
 // ToWriteDto takes the candle identity from the arguments rather than the body.

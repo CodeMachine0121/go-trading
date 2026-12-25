@@ -1,4 +1,4 @@
-package vo_test
+package submitteddecimal
 
 import (
 	"encoding/json"
@@ -8,8 +8,6 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 func TestSubmittedDecimalKeepsEveryAmountAMarketCouldUse(t *testing.T) {
@@ -33,7 +31,7 @@ func TestSubmittedDecimalKeepsEveryAmountAMarketCouldUse(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			submittedDecimal, readError := vo.NewSubmittedDecimalVo(testCase.text)
+			submittedDecimal, readError := NewSubmittedDecimalVo(testCase.text)
 
 			require.NoError(t, readError)
 			assert.Equal(t, decimal.RequireFromString(testCase.text), submittedDecimal.ToDecimal())
@@ -63,9 +61,9 @@ func TestSubmittedDecimalRefusesANumberTooBigToCalculateWith(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, readError := vo.NewSubmittedDecimalVo(testCase.text)
+			_, readError := NewSubmittedDecimalVo(testCase.text)
 
-			require.ErrorIs(t, readError, vo.ErrSubmittedDecimalOutOfRange)
+			require.ErrorIs(t, readError, ErrSubmittedDecimalOutOfRange)
 			assert.Equal(t, "數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間", readError.Error())
 		})
 	}
@@ -85,10 +83,10 @@ func TestSubmittedDecimalSaysThatLongTextIsNoNumber(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, readError := vo.NewSubmittedDecimalVo(testCase.text)
+			_, readError := NewSubmittedDecimalVo(testCase.text)
 			require.EqualError(t, readError, "can't convert "+testCase.text+" to decimal")
 
-			decodeError := json.Unmarshal([]byte(`"`+testCase.text+`"`), &vo.SubmittedDecimalVo{})
+			decodeError := json.Unmarshal([]byte(`"`+testCase.text+`"`), &SubmittedDecimalVo{})
 			require.EqualError(t, decodeError,
 				"error decoding string '"+testCase.text+"': can't convert "+testCase.text+" to decimal")
 		})
@@ -116,11 +114,11 @@ func TestSubmittedDecimalSaysWhyLongTextIsNoNumber(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, readError := vo.NewSubmittedDecimalVo(testCase.text)
+			_, readError := NewSubmittedDecimalVo(testCase.text)
 			require.EqualError(t, readError, "can't convert "+testCase.text+" to decimal"+testCase.reason)
 
 			if testCase.short != "" {
-				_, shortError := vo.NewSubmittedDecimalVo(testCase.short)
+				_, shortError := NewSubmittedDecimalVo(testCase.short)
 				require.EqualError(t, shortError, "can't convert "+testCase.short+" to decimal"+testCase.reason)
 			}
 		})
@@ -136,10 +134,10 @@ func TestSubmittedDecimalReadsJSONAsAPlainDecimalDoes(t *testing.T) {
 		List     []decimal.Decimal   `json:"list"`
 	}
 	type submittedAmounts struct {
-		Amount   vo.SubmittedDecimalVo         `json:"amount"`
-		Optional vo.OptionalSubmittedDecimalVo `json:"optional"`
-		Pointer  vo.OptionalSubmittedDecimalVo `json:"pointer"`
-		List     vo.SubmittedDecimalsVo        `json:"list"`
+		Amount   SubmittedDecimalVo         `json:"amount"`
+		Optional OptionalSubmittedDecimalVo `json:"optional"`
+		Pointer  OptionalSubmittedDecimalVo `json:"pointer"`
+		List     SubmittedDecimalsVo        `json:"list"`
 	}
 
 	for _, body := range []string{

@@ -2,18 +2,18 @@ package models
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
 // ParameterSweepAxisRequest gives its values as from, to and step, or as a list.
 type ParameterSweepAxisRequest struct {
-	Field                       string                        `json:"field"`
-	StrategyScriptParameterName string                        `json:"strategyScriptParameterName"`
-	SignalSourceLabel           string                        `json:"signalSourceLabel"`
-	From                        vo.OptionalSubmittedDecimalVo `json:"from"`
-	To                          vo.OptionalSubmittedDecimalVo `json:"to"`
-	Step                        vo.OptionalSubmittedDecimalVo `json:"step"`
-	Values                      vo.SubmittedDecimalsVo        `json:"values"`
+	Field                       string                                      `json:"field"`
+	StrategyScriptParameterName string                                      `json:"strategyScriptParameterName"`
+	SignalSourceLabel           string                                      `json:"signalSourceLabel"`
+	From                        submitteddecimal.OptionalSubmittedDecimalVo `json:"from"`
+	To                          submitteddecimal.OptionalSubmittedDecimalVo `json:"to"`
+	Step                        submitteddecimal.OptionalSubmittedDecimalVo `json:"step"`
+	Values                      submitteddecimal.SubmittedDecimalsVo        `json:"values"`
 }
 
 func (request ParameterSweepAxisRequest) ToDto() dto.ParameterSweepAxisDto {

@@ -2,7 +2,7 @@ package models
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
 // StrategyBotRequest serves create and full rewrite; the ID and owner never come from the body, and rules are referenced by trading strategy rather than embedded.
@@ -17,7 +17,7 @@ type StrategyBotRequest struct {
 	// May be omitted entirely, in which case the bot sends its plain message.
 	PositionPlan PositionPlanRequest `json:"positionPlan"`
 	// AutoOrderEntrySlippageTolerancePercentage is in percent, 0 to 5; omitted means 0.1 on create and unchanged on rewrite.
-	AutoOrderEntrySlippageTolerancePercentage vo.OptionalSubmittedDecimalVo `json:"autoOrderEntrySlippageTolerancePercentage"`
+	AutoOrderEntrySlippageTolerancePercentage submitteddecimal.OptionalSubmittedDecimalVo `json:"autoOrderEntrySlippageTolerancePercentage"`
 	// TradingDirections are long and/or short, contract bots only; omitted means both on create and unchanged on rewrite, an empty list is refused.
 	TradingDirections *[]string `json:"tradingDirections"`
 	// Notifications switch each conclusion's round message; each left out keeps its default on create and its stored setting on rewrite.
@@ -33,13 +33,13 @@ type StrategyBotNotificationsRequest struct {
 
 type PositionPlanRequest struct {
 	// Capital is the bot's total, shared among its watched symbols; on a contract bot it is margin, and the notional is margin × leverage.
-	Capital     vo.SubmittedDecimalVo `json:"capital"`
-	SizingMode  string                `json:"sizingMode"`
-	SizingValue vo.SubmittedDecimalVo `json:"sizingValue"`
+	Capital     submitteddecimal.SubmittedDecimalVo `json:"capital"`
+	SizingMode  string                              `json:"sizingMode"`
+	SizingValue submitteddecimal.SubmittedDecimalVo `json:"sizingValue"`
 	// Leverage applies to contract bots; on a spot bot it is read only so borrowing can be refused.
-	Leverage             vo.SubmittedDecimalVo `json:"leverage"`
-	StopLossPercentage   vo.SubmittedDecimalVo `json:"stopLossPercentage"`
-	TakeProfitPercentage vo.SubmittedDecimalVo `json:"takeProfitPercentage"`
+	Leverage             submitteddecimal.SubmittedDecimalVo `json:"leverage"`
+	StopLossPercentage   submitteddecimal.SubmittedDecimalVo `json:"stopLossPercentage"`
+	TakeProfitPercentage submitteddecimal.SubmittedDecimalVo `json:"takeProfitPercentage"`
 	// CapitalAllocations is optional: given, it names every watched symbol once; left out or empty, the capital is split equally (or, on rewrite with unchanged symbols, kept as stored).
 	CapitalAllocations []CapitalAllocationRequest `json:"capitalAllocations"`
 }
@@ -47,7 +47,7 @@ type PositionPlanRequest struct {
 type CapitalAllocationRequest struct {
 	Symbol string `json:"symbol"`
 	// AllocationPercentage is this symbol's share of the capital in percent: above 0, at most 100, two decimal places at most.
-	AllocationPercentage vo.SubmittedDecimalVo `json:"allocationPercentage"`
+	AllocationPercentage submitteddecimal.SubmittedDecimalVo `json:"allocationPercentage"`
 }
 
 func (capitalAllocationRequest CapitalAllocationRequest) ToDto() dto.StrategyBotCapitalAllocationDto {

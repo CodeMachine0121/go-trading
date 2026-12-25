@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
 // ContractTradeRecordRequest names no owner, since the owner comes from the token.
@@ -12,11 +12,11 @@ type ContractTradeRecordRequest struct {
 	Symbol    string `json:"symbol"`
 	Direction string `json:"direction"`
 	// Leverage left out means one.
-	Leverage          vo.SubmittedDecimalVo    `json:"leverage"`
-	FirstEntryFill    ContractTradeFillRequest `json:"firstEntryFill"`
-	Plan              ContractTradePlanRequest `json:"plan"`
-	TradingStrategyID *uint                    `json:"tradingStrategyId"`
-	SetupTagIDs       []uint                   `json:"setupTagIds"`
+	Leverage          submitteddecimal.SubmittedDecimalVo `json:"leverage"`
+	FirstEntryFill    ContractTradeFillRequest            `json:"firstEntryFill"`
+	Plan              ContractTradePlanRequest            `json:"plan"`
+	TradingStrategyID *uint                               `json:"tradingStrategyId"`
+	SetupTagIDs       []uint                              `json:"setupTagIds"`
 	// JournalLinkIdentifier is the round a bot message's link named, when the trade started there.
 	JournalLinkIdentifier string `json:"journalLinkIdentifier"`
 	// AdditionalFills left out means the trade starts with its first fill alone.
@@ -54,12 +54,12 @@ func (batchRequest ContractTradeFillBatchRequest) ToWriteDtos() []dto.ContractTr
 type ContractTradeFillRequest struct {
 	Kind string `json:"kind"`
 	// FilledAt left out means now.
-	FilledAt  *time.Time            `json:"filledAt"`
-	Price     vo.SubmittedDecimalVo `json:"price"`
-	Quantity  vo.SubmittedDecimalVo `json:"quantity"`
-	Liquidity string                `json:"liquidity"`
+	FilledAt  *time.Time                          `json:"filledAt"`
+	Price     submitteddecimal.SubmittedDecimalVo `json:"price"`
+	Quantity  submitteddecimal.SubmittedDecimalVo `json:"quantity"`
+	Liquidity string                              `json:"liquidity"`
 	// Fee left out or null is worked out from the person's fee rate.
-	Fee vo.OptionalSubmittedDecimalVo `json:"fee"`
+	Fee submitteddecimal.OptionalSubmittedDecimalVo `json:"fee"`
 }
 
 func (fillRequest ContractTradeFillRequest) ToWriteDto() dto.ContractTradeFillWriteDto {
@@ -74,10 +74,10 @@ func (fillRequest ContractTradeFillRequest) ToWriteDto() dto.ContractTradeFillWr
 }
 
 type ContractTradePlanRequest struct {
-	PlannedStopLossPrice   vo.OptionalSubmittedDecimalVo `json:"plannedStopLossPrice"`
-	PlannedTakeProfitPrice vo.OptionalSubmittedDecimalVo `json:"plannedTakeProfitPrice"`
-	EntryReason            string                        `json:"entryReason"`
-	Confidence             *int                          `json:"confidence"`
+	PlannedStopLossPrice   submitteddecimal.OptionalSubmittedDecimalVo `json:"plannedStopLossPrice"`
+	PlannedTakeProfitPrice submitteddecimal.OptionalSubmittedDecimalVo `json:"plannedTakeProfitPrice"`
+	EntryReason            string                                      `json:"entryReason"`
+	Confidence             *int                                        `json:"confidence"`
 }
 
 func (planRequest ContractTradePlanRequest) ToWriteDto() dto.ContractTradePlanWriteDto {

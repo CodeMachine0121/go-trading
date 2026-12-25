@@ -2,13 +2,13 @@ package models
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
 // TradeJournalSettingRequest rates are percentages; null clears a rate.
 type TradeJournalSettingRequest struct {
-	MakerFeeRate vo.OptionalSubmittedDecimalVo `json:"makerFeeRate"`
-	TakerFeeRate vo.OptionalSubmittedDecimalVo `json:"takerFeeRate"`
+	MakerFeeRate submitteddecimal.OptionalSubmittedDecimalVo `json:"makerFeeRate"`
+	TakerFeeRate submitteddecimal.OptionalSubmittedDecimalVo `json:"takerFeeRate"`
 }
 
 func (settingRequest TradeJournalSettingRequest) ToWriteDto() dto.TradeJournalSettingWriteDto {
