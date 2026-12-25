@@ -10,7 +10,7 @@ import (
 type SymbolScreeningRun struct {
 	ID          uint                           `gorm:"column:id;primaryKey;index:idx_symbol_screening_runs_owner_id_id,priority:2,sort:desc;index:idx_symbol_screening_runs_status_id,priority:2"`
 	OwnerID     uint                           `gorm:"column:owner_id;not null;index:idx_symbol_screening_runs_owner_id_id,priority:1"`
-	ProfileID   *uint                          `gorm:"column:profile_id;index"`
+	ProfileID   *uint                          `gorm:"column:profile_id;index:idx_SymbolScreeningRuns_profile_id"`
 	ProfileName string                         `gorm:"column:profile_name;size:128;not null"`
 	Snapshot    dto.SymbolScreeningSnapshotDto `gorm:"column:snapshot;serializer:json;type:jsonb;not null"`
 	Status      string                         `gorm:"column:status;size:16;not null;index:idx_symbol_screening_runs_status_id,priority:1"`
@@ -23,7 +23,7 @@ type SymbolScreeningRun struct {
 	ContributionFailureReason string     `gorm:"column:contribution_failure_reason;type:text;not null;default:''"`
 	SubmittedAt               time.Time  `gorm:"column:submitted_at;type:timestamptz;not null"`
 	StartedAt                 *time.Time `gorm:"column:started_at;type:timestamptz"`
-	FinishedAt                *time.Time `gorm:"column:finished_at;type:timestamptz;index"`
+	FinishedAt                *time.Time `gorm:"column:finished_at;type:timestamptz;index:idx_SymbolScreeningRuns_finished_at"`
 
 	Owner      User                       `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`
 	Profile    *SymbolScreeningProfile    `gorm:"foreignKey:ProfileID;constraint:OnDelete:SET NULL"`

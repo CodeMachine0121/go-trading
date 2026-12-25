@@ -28,7 +28,7 @@ type SymbolScreeningKCandle struct {
 	MarkLow   decimal.Decimal `gorm:"column:mark_low;type:numeric(38,18);not null"`
 	MarkClose decimal.Decimal `gorm:"column:mark_close;type:numeric(38,18);not null"`
 
-	FetchedAt time.Time `gorm:"column:fetched_at;type:timestamptz;not null;index"`
+	FetchedAt time.Time `gorm:"column:fetched_at;type:timestamptz;not null;index:idx_SymbolScreeningKCandles_fetched_at"`
 }
 
 func (symbolScreeningKCandle SymbolScreeningKCandle) TableName() string {

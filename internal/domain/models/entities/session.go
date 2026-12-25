@@ -5,9 +5,9 @@ import "time"
 // Session is one sign-in on one device; it exists because access tokens are stateless and cannot be revoked on their own.
 type Session struct {
 	ID     uint `gorm:"column:id;primaryKey"`
-	UserID uint `gorm:"column:user_id;not null;index"`
+	UserID uint `gorm:"column:user_id;not null;index:idx_Sessions_user_id"`
 	// ChainID is shared by every session one sign-in has been renewed into, so ending the chain is one query.
-	ChainID string `gorm:"column:chain_id;size:64;not null;index"`
+	ChainID string `gorm:"column:chain_id;size:64;not null;index:idx_Sessions_chain_id"`
 	// RefreshTokenDigest is unsalted so the row can be looked up by it; see RandomRefreshTokenProxy for why that is safe.
 	RefreshTokenDigest string    `gorm:"column:refresh_token_digest;size:64;not null;uniqueIndex:idx_sessions_refresh_token_digest"`
 	ExpiresAt          time.Time `gorm:"column:expires_at;type:timestamptz;not null"`

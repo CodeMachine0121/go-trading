@@ -12,7 +12,7 @@ type SymbolScreeningFundingRateSettlement struct {
 	SettlementTime time.Time           `gorm:"column:settlement_time;type:timestamptz;not null;uniqueIndex:idx_symbol_screening_funding_rate_settlements_symbol_time,priority:2"`
 	FundingRate    decimal.Decimal     `gorm:"column:funding_rate;type:numeric(38,18);not null"`
 	MarkPrice      decimal.NullDecimal `gorm:"column:mark_price;type:numeric(38,18)"`
-	FetchedAt      time.Time           `gorm:"column:fetched_at;type:timestamptz;not null;index"`
+	FetchedAt      time.Time           `gorm:"column:fetched_at;type:timestamptz;not null;index:idx_SymbolScreeningFundingRateSettlements_fetched_at"`
 }
 
 func (symbolScreeningFundingRateSettlement SymbolScreeningFundingRateSettlement) TableName() string {

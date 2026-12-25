@@ -6,7 +6,7 @@ import "time"
 type ConnectorAuthorizationRequest struct {
 	ID                        uint       `gorm:"column:id;primaryKey"`
 	RequestIdentifier         string     `gorm:"column:request_identifier;size:64;not null;uniqueIndex:idx_connector_authorization_requests_request_identifier"`
-	ConnectorClientIdentifier string     `gorm:"column:connector_client_identifier;size:64;not null;index"`
+	ConnectorClientIdentifier string     `gorm:"column:connector_client_identifier;size:64;not null;index:idx_ConnectorAuthorizationRequests_connector_client_identifier"`
 	RedirectUri               string     `gorm:"column:redirect_uri;size:2048;not null"`
 	CodeChallenge             string     `gorm:"column:code_challenge;size:128;not null"`
 	State                     string     `gorm:"column:state;size:2048;not null;default:''"`

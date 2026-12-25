@@ -11,7 +11,7 @@ import (
 
 type SpotTradeFill struct {
 	ID                uint            `gorm:"column:id;primaryKey"`
-	SpotTradeRecordID uint            `gorm:"column:spot_trade_record_id;not null;index"`
+	SpotTradeRecordID uint            `gorm:"column:spot_trade_record_id;not null;index:idx_SpotTradeFills_spot_trade_record_id"`
 	Kind              string          `gorm:"column:kind;size:8;not null"`
 	FilledAt          time.Time       `gorm:"column:filled_at;type:timestamptz;not null"`
 	Price             decimal.Decimal `gorm:"column:price;type:numeric(38,18);not null"`

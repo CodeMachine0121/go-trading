@@ -28,7 +28,7 @@ type StrategyBotRunRecord struct {
 	// ReferencePrice, SuggestedQuantity and JournalLinkIdentifier let the journal link prefill a trade from this very round.
 	ReferencePrice        decimal.NullDecimal `gorm:"column:reference_price;type:numeric(38,18)"`
 	SuggestedQuantity     decimal.NullDecimal `gorm:"column:suggested_quantity;type:numeric(38,18)"`
-	JournalLinkIdentifier string              `gorm:"column:journal_link_identifier;size:64;not null;default:'';index"`
+	JournalLinkIdentifier string              `gorm:"column:journal_link_identifier;size:64;not null;default:'';index:idx_StrategyBotRunRecords_journal_link_identifier"`
 	// Result is buy, sell, hold or conflict — see StrategyBotRoundResultVo.
 	Result string `gorm:"column:result;size:16;not null"`
 }

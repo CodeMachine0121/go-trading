@@ -20,8 +20,8 @@ type BacktestRun struct {
 	EndTime           time.Time           `gorm:"column:end_time;type:timestamptz;not null"`
 	Leverage          decimal.NullDecimal `gorm:"column:leverage;type:numeric(38,18)"`
 	TradingMode       string              `gorm:"column:trading_mode;size:16;not null;default:''"`
-	StrategyScriptID  *uint               `gorm:"column:strategy_script_id;index"`
-	TradingStrategyID *uint               `gorm:"column:trading_strategy_id;index"`
+	StrategyScriptID  *uint               `gorm:"column:strategy_script_id;index:idx_BacktestRuns_strategy_script_id"`
+	TradingStrategyID *uint               `gorm:"column:trading_strategy_id;index:idx_BacktestRuns_trading_strategy_id"`
 	SubjectName       string              `gorm:"column:subject_name;type:text;not null;default:''"`
 	// Request is the resolved request, scripts included, so a later edit of the script cannot change what this run replays.
 	Request           dto.BacktestRunRequestDto `gorm:"column:request;serializer:json;type:jsonb;not null"`
@@ -40,7 +40,7 @@ type BacktestRun struct {
 	WalkForwardEfficiency        *float64   `gorm:"column:walk_forward_efficiency;type:double precision"`
 	SubmittedAt                  time.Time  `gorm:"column:submitted_at;type:timestamptz;not null"`
 	StartedAt                    *time.Time `gorm:"column:started_at;type:timestamptz"`
-	FinishedAt                   *time.Time `gorm:"column:finished_at;type:timestamptz;index"`
+	FinishedAt                   *time.Time `gorm:"column:finished_at;type:timestamptz;index:idx_BacktestRuns_finished_at"`
 
 	Owner  User               `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`
 	Result *BacktestRunResult `gorm:"foreignKey:BacktestRunID;constraint:OnDelete:CASCADE"`
