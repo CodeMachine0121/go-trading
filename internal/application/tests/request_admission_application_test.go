@@ -36,12 +36,11 @@ func newRequestAdmissionApplication(t *testing.T) *application.RequestAdmissionA
 	accessTokenReader.EXPECT().UserIdentifiedBy("xiaohua-token").Return(uint(2), nil).AnyTimes()
 	accessTokenReader.EXPECT().UserIdentifiedBy("expired-token").
 		Return(uint(0), user.ErrAuthenticationRequired).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(admissionMoment).AnyTimes()
+	now := func() time.Time { return admissionMoment }
 
 	return application.NewRequestAdmissionApplication(service.NewRequestAdmissionService(
 		accessTokenReader,
-		clockProxy,
+		now,
 		vo.RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
 		vo.RequestBudgetVo{RequestsPerMinute: 10, Burst: 10},
 		vo.RequestBudgetVo{RequestsPerMinute: 60, Burst: 20},

@@ -1,6 +1,8 @@
 package service
 
 import (
+	"time"
+
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -11,7 +13,7 @@ import (
 // because the service always runs as a single replica.
 type RequestAdmissionService struct {
 	accessTokenReader           domaininterface.IAccessTokenReader
-	clockProxy                  domaininterface.IClockProxy
+	now                         func() time.Time
 	requestAllowances           *domains.RequestAllowanceLedgerDomain
 	credentialRequestAllowances *domains.RequestAllowanceLedgerDomain
 	connectorTokenAllowances    *domains.RequestAllowanceLedgerDomain
@@ -21,7 +23,7 @@ type RequestAdmissionService struct {
 
 func NewRequestAdmissionService(
 	accessTokenReader domaininterface.IAccessTokenReader,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	requestBudget vo.RequestBudgetVo,
 	credentialRequestBudget vo.RequestBudgetVo,
 	connectorTokenRequestBudget vo.RequestBudgetVo,
@@ -30,7 +32,7 @@ func NewRequestAdmissionService(
 ) *RequestAdmissionService {
 	return &RequestAdmissionService{
 		accessTokenReader:           accessTokenReader,
-		clockProxy:                  clockProxy,
+		now:                         now,
 		requestAllowances:           domains.NewRequestAllowanceLedgerDomain(requestBudget),
 		credentialRequestAllowances: domains.NewRequestAllowanceLedgerDomain(credentialRequestBudget),
 		connectorTokenAllowances:    domains.NewRequestAllowanceLedgerDomain(connectorTokenRequestBudget),
@@ -41,13 +43,13 @@ func NewRequestAdmissionService(
 
 func (requestAdmissionService *RequestAdmissionService) AdmitRequest(requesterDto dto.RequesterDto) error {
 	return requestAdmissionService.requestAllowances.Admit(
-		requestAdmissionService.requesterOf(requesterDto).Key(), requestAdmissionService.clockProxy.Now())
+		requestAdmissionService.requesterOf(requesterDto).Key(), requestAdmissionService.now())
 }
 
 // AdmitCredentialRequest ignores the access token, otherwise registering accounts would buy fresh allowances.
 func (requestAdmissionService *RequestAdmissionService) AdmitCredentialRequest(requesterDto dto.RequesterDto) error {
 	return requestAdmissionService.credentialRequestAllowances.Admit(
-		domains.NewRequesterDomain(0, requesterDto.ClientAddress).Key(), requestAdmissionService.clockProxy.Now())
+		domains.NewRequesterDomain(0, requesterDto.ClientAddress).Key(), requestAdmissionService.now())
 }
 
 // AdmitConnectorTokenRequest keys OAuth token exchanges and renewals strictly by client address on a ledger separate from password endpoints.
@@ -55,7 +57,7 @@ func (requestAdmissionService *RequestAdmissionService) AdmitConnectorTokenReque
 	requesterDto dto.RequesterDto,
 ) error {
 	return requestAdmissionService.connectorTokenAllowances.Admit(
-		domains.NewRequesterDomain(0, requesterDto.ClientAddress).Key(), requestAdmissionService.clockProxy.Now())
+		domains.NewRequesterDomain(0, requesterDto.ClientAddress).Key(), requestAdmissionService.now())
 }
 
 // AdmitIntrospectionRequest keys verified tokens by their user ID on an isolated ledger, while invalid or missing tokens fall back to the caller address without touching valid users or general routes.
@@ -63,7 +65,7 @@ func (requestAdmissionService *RequestAdmissionService) AdmitIntrospectionReques
 	requesterDto dto.RequesterDto,
 ) error {
 	return requestAdmissionService.introspectionAllowances.Admit(
-		requestAdmissionService.requesterOf(requesterDto).Key(), requestAdmissionService.clockProxy.Now())
+		requestAdmissionService.requesterOf(requesterDto).Key(), requestAdmissionService.now())
 }
 
 func (requestAdmissionService *RequestAdmissionService) OpenLiveStream(

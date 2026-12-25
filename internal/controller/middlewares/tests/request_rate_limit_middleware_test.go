@@ -30,12 +30,11 @@ func newRequestAdmissionApplication(t *testing.T) *application.RequestAdmissionA
 	accessTokenReader.EXPECT().UserIdentifiedBy("user-2-token").Return(uint(2), nil).AnyTimes()
 	accessTokenReader.EXPECT().UserIdentifiedBy(gomock.Any()).
 		Return(uint(0), user.ErrAuthenticationRequired).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC) }
 
 	return application.NewRequestAdmissionApplication(service.NewRequestAdmissionService(
 		accessTokenReader,
-		clockProxy,
+		now,
 		vo.RequestBudgetVo{RequestsPerMinute: 600, Burst: 120},
 		vo.RequestBudgetVo{RequestsPerMinute: 10, Burst: 10},
 		vo.RequestBudgetVo{RequestsPerMinute: 60, Burst: 20},

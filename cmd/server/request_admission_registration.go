@@ -44,7 +44,7 @@ func (deps requestAdmissionDeps) register(engine *gin.Engine) (requestGuards, er
 	requestAdmissionApplication := application.NewRequestAdmissionApplication(
 		service.NewRequestAdmissionService(
 			deps.accessTokens,
-			deps.clock,
+			deps.clock.Now,
 			vo.RequestBudgetVo{
 				RequestsPerMinute: requestLimit.RequestsPerMinute,
 				Burst:             requestLimit.RequestBurst,
