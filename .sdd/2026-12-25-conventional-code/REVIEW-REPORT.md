@@ -271,3 +271,70 @@ None noted in this diff.
 ### Next
 
 Wave 1a **PASS** (0 Important, 2 Nit, CI green on `3c6d75c`). Ready to proceed to Wave 1b.
+
+---
+
+## Wave 1b — implementer
+
+Range `ab86b93..1d5af19`, 17 commits. Only `cmd/server` changes shape; everything stays on the old types.
+
+| Design row | Commit | Message |
+|---|---|---|
+| extra | `ab86b93` | `fix(strategy-bot): refuse to halt a bot for a reason that halts none` |
+| extra | `0bd30cc` | `test(telegram-delivery): stand in for its own seal proxy` |
+| 1 | `5059dd9` | `test(server): pin which objects routes and jobs share` |
+| extra | `ca2ba16` | `test(acceptance): pin how an unreadable setting ends the start` |
+| 2 | `fe1853a` | `refactor(server): return a refusal to start instead of ending the program` |
+| 3 | `e84f8ff` | `refactor(server): build repositories and proxies once` |
+| 4–12 | `a32acbc` | `refactor(server): register users and request admission in their own functions` |
+| 4–12 | `bcede70` | `refactor(server): register connector access, Telegram delivery and trading keys in their own functions` |
+| 4–12 | `fb78971` | `refactor(server): register market data in functions of its own` |
+| 4–12 | `30cbdb2` | `refactor(server): register charts, summaries and live follow in functions of their own` |
+| 4–12 | `7963cf5` | `refactor(server): register strategy scripts and indicators in functions of their own` |
+| 4–12 | `b984c1c` | `refactor(server): register trading strategies and backtests in functions of their own` |
+| 4–12 | `e4095be` | `refactor(server): register strategy bots, auto orders and queued messages in functions of their own` |
+| 4–12 | `ad22896` | `refactor(server): register symbol screening and the trade journal in functions of their own` |
+| 4–12 | `54c7b84` | `refactor(server): register the assistant and the replica's own work in functions of their own` |
+| 13 | `4344bf7` | `refactor(server): assemble the jobs from what the features return` |
+| 14 | `1d5af19` | `docs(rules): put the features on the levels they really have` |
+
+Extra commits:
+
+- `ab86b93` and `0bd30cc` answer the two nits of the wave 1a review. The first is a fix with a test that failed before it.
+- `ca2ba16` pins the printed text and the exit code of a refused start, green on the code before `fe1853a`.
+
+### Shape
+
+- `registerRoutes` is one statement per feature, in the order of the levels in section 1.2, and returns `(registeredFeatures, error)`.
+- One `<feature>_registration.go` per feature: `<feature>Deps` in, `register`, `<feature>Feature` out. `register` is a method because
+  `tools/singleuse` refuses a function that is called once.
+- `foundation` (settings, clock, markets, repositories, proxies) is embedded in every `Deps`. What a feature needs of
+  **another feature** is a field of its own.
+- `upward_services.go` builds the five services that a lower feature asks something of a higher one through.
+
+### Behaviour
+
+- Every method, path, guard and handler of the 141 route lines was compared as text, old root against new: equal, except that
+  `POST /users/me/password` names the sign-in guard `authenticationMiddleware.Handle` inside the feature that builds it.
+- Every setting the old root read is still read.
+- Route, guard and handler goldens, wave 0 pins, `testdata/`, `postman/`, `go.mod` and `go.sum`: unchanged. No expected value edited.
+- Tests: 3,203 → 3,206, none removed. `TestInvalidTrustedProxiesStopStartup` changed how it looks: it reads the returned error instead of
+  starting a child process, and `TestAServiceWithAnUnreadableProxyRangeRefusesToStart` holds the exit from outside.
+- The sharing test bites: a second contract flight, a second identity memory and, on the final code, a second order flow each made it fail.
+
+### Checks
+
+Build, vet (also with the tags), lint, `singleuse`, all tests with `-race`: green before each commit. The storage suite (485 tests, 0 skipped)
+and the acceptance suite ran before each commit from `bcede70` on; the acceptance suite also ran on `a32acbc`. `make mock` leaves nothing to
+commit. The `singleuse` baseline went from 146 to 142.
+
+### For the reviewer
+
+1. `foundation` lets a feature reach every repository and proxy, so its `Deps` does not yet list which ones it uses. They show as
+   `deps.stored.…` and `deps.outside.…`; the move of each feature turns them into fields.
+2. `trading_symbol_registration.go` adds no route. One controller answers both the lists of trading symbols and the watchlists, and it needs the
+   ingestion services, so it sits with `watchlist` (level 5). The move of `tradingsymbol` has to split it.
+3. Objects that existed twice and now exist once: the system clock, six proxies and the journal link service. None of them remembers
+   anything of its own.
+4. If the server cannot find its own binary **and** the proxy ranges are unreadable, it now names the binary first. Both still end the start.
+5. The rules tree names `tools/testshards`, which does not exist. Left as it is.
