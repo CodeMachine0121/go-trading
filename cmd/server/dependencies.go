@@ -85,6 +85,7 @@ func registerRoutes(
 		contractMarketData: contractMarketData,
 	}.register(engine)
 
+	orderFlow := contractOrderFlowDeps{foundation: base}.register()
 	drawings := chartDrawingDeps{
 		foundation: base, signInGuards: guards, candles: candles, contractCandles: contractCandles,
 	}.register(engine)
@@ -95,100 +96,14 @@ func registerRoutes(
 		foundation: base, signInGuards: guards, liveStream: requestGuards.liveStream,
 	}.register(engine)
 
+	above := newUpwardServices(base)
+	scripts := strategyScriptDeps{foundation: base, signInGuards: guards, above: above}.register(engine)
+	indicators := indicatorDeps{
+		foundation: base, signInGuards: guards, candles: candles, contractCandles: contractCandles, orderFlow: orderFlow,
+		scripts: scripts,
+	}.register(engine)
+
 	requiresSignIn, requiresWebSignIn := guards.requiresSignIn, guards.requiresWebSignIn
-
-	// Every script run resolves its identifier here first, which lets a person run a published
-	// algorithm without ever being handed its source.
-
-	strategyScriptService := service.NewStrategyScriptService(stored.strategyScript, stored.publishedStrategyScript)
-	// One service, two applications: managing bots is permission-checked per person, while runs are
-	// driven by the scheduler with no person to ask.
-	strategyBotService := service.NewStrategyBotService(
-		stored.strategyBot,
-		stored.strategyBotRunRecord,
-		stored.contractTradingSymbol,
-		stored.contractMaintenanceMarginTier,
-		stored.contractFundingRateSettlement,
-		stored.pendingMessage,
-		stored.contractAutoOrder,
-		stored.transaction,
-		systemClock,
-	)
-
-	tradingStrategyService := service.NewTradingStrategyService(
-		stored.tradingStrategy,
-	)
-	symbolScreeningProfileService := service.NewSymbolScreeningProfileService(
-		stored.symbolScreeningProfile, stored.symbolScreeningRun, strategyScriptService)
-
-	strategyScriptApplication := application.NewStrategyScriptApplication(
-		strategyScriptService, strategyBotService, tradingStrategyService, symbolScreeningProfileService)
-
-	strategyScriptController := controller.NewStrategyScriptController(strategyScriptApplication)
-
-	engine.POST("/strategy-scripts", requiresSignIn, strategyScriptController.CreateStrategyScript)
-	engine.GET("/strategy-scripts", requiresSignIn, strategyScriptController.ListAvailableStrategyScripts)
-	engine.GET("/strategy-scripts/:id", requiresSignIn, strategyScriptController.GetStrategyScript)
-	engine.PUT("/strategy-scripts/:id", requiresSignIn, strategyScriptController.UpdateStrategyScript)
-	engine.PUT("/strategy-scripts/:id/usage", requiresSignIn, strategyScriptController.SwitchStrategyScriptUsage)
-	engine.DELETE("/strategy-scripts/:id", requiresSignIn, strategyScriptController.DeleteStrategyScript)
-
-	strategyScriptMarketplaceController := controller.NewStrategyScriptMarketplaceController(
-		application.NewStrategyScriptMarketplaceApplication(
-			service.NewStrategyScriptMarketplaceService(
-				stored.strategyScript,
-				stored.publishedStrategyScript,
-				systemClock,
-			),
-		),
-	)
-
-	engine.POST("/strategy-scripts/:id/publication", requiresSignIn, strategyScriptMarketplaceController.PublishStrategyScript)
-	engine.DELETE("/strategy-scripts/:id/publication", requiresSignIn, strategyScriptMarketplaceController.WithdrawStrategyScript)
-	engine.GET("/marketplace/strategy-scripts", requiresSignIn, strategyScriptMarketplaceController.BrowseMarketplace)
-	engine.POST("/marketplace/strategy-scripts/:id/adoption", requiresSignIn, strategyScriptMarketplaceController.AdoptStrategyScript)
-
-	indicatorCalculationService := service.NewIndicatorCalculationService(
-		stored.kCandle,
-		stored.kCandleSummaryDay,
-		stored.tradingSymbol,
-		outside.interactiveScripts.spot,
-		systemClock,
-		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
-		applicationConfig.KCandleQueryMaxResults,
-		candles.summaryFlight,
-	)
-
-	// One memory for every contract calculation, replay and bot round, so a day gathered by one is there for the others.
-	contractOrderFlowService := service.NewContractOrderFlowService(
-		outside.contractTradeHistory,
-		systemClock,
-		service.NewContractOrderFlowMemory(applicationConfig.ContractOrderFlow.MemoryBytes),
-	)
-
-	contractIndicatorCalculationService := service.NewContractIndicatorCalculationService(
-		stored.kCandleContract,
-		stored.kCandleContractSummaryDay,
-		stored.contractFundingRateSettlement,
-		stored.contractPositionStatistic,
-		outside.interactiveScripts.contract,
-		contractOrderFlowService,
-		systemClock,
-		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
-		applicationConfig.KCandleQueryMaxResults,
-		contractCandles.summaryFlight,
-	)
-
-	indicatorCalculationApplication := application.NewIndicatorCalculationApplication(
-		strategyScriptService,
-		indicatorCalculationService,
-		contractIndicatorCalculationService,
-	)
-
-	indicatorCalculationController := controller.NewIndicatorCalculationController(indicatorCalculationApplication)
-	engine.POST("/indicator-calculations", requiresSignIn, indicatorCalculationController.CalculateIndicator)
-	engine.POST("/contract-indicator-calculations", requiresSignIn,
-		indicatorCalculationController.CalculateContractIndicator)
 
 	backtestService := service.NewBacktestService(
 		stored.kCandle,
@@ -207,7 +122,7 @@ func registerRoutes(
 		stored.contractTradingSymbol,
 		stored.contractMaintenanceMarginTier,
 		outside.backgroundBatchScripts.contract,
-		contractOrderFlowService,
+		orderFlow.service,
 		systemClock,
 		applicationConfig.BacktestMaxCandleCount,
 		applicationConfig.BacktestDefaultWarmupBarCount,
@@ -247,7 +162,7 @@ func registerRoutes(
 		backtestRunService, applicationConfig.BacktestRun.WorkerCount, applicationConfig.BacktestRun.Retention)
 
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
-		strategyScriptService, backtestService, contractBacktestService, backtestRunService,
+		scripts.service, backtestService, contractBacktestService, backtestRunService,
 		backtestParameterSweepService, backtestWalkForwardValidationService, backtestPortfolioService))
 	engine.POST("/backtests", requiresSignIn, backtestController.SubmitBacktest)
 	engine.POST("/contract-backtests", requiresSignIn, backtestController.SubmitContractBacktest)
@@ -274,7 +189,7 @@ func registerRoutes(
 		applicationConfig.BacktestDefaultWarmupBarCount,
 	)
 	symbolScreeningApplication := application.NewSymbolScreeningApplication(
-		symbolScreeningProfileService,
+		above.symbolScreeningProfile,
 		symbolScreeningRunService,
 		symbolScreeningMarketDataService,
 		applicationConfig.SymbolScreening.RunRetention,
@@ -298,9 +213,9 @@ func registerRoutes(
 	engine.POST("/backtest-runs/:id/cancel", requiresSignIn, backtestRunController.CancelRun)
 
 	tradingStrategyApplication := application.NewTradingStrategyApplication(
-		tradingStrategyService,
-		strategyScriptService,
-		strategyBotService,
+		above.tradingStrategy,
+		scripts.service,
+		above.strategyBot,
 	)
 
 	tradingStrategyController := controller.NewTradingStrategyController(tradingStrategyApplication)
@@ -310,9 +225,9 @@ func registerRoutes(
 	engine.GET("/trading-strategies/:id", requiresSignIn, tradingStrategyController.GetTradingStrategy)
 	engine.PUT("/trading-strategies/:id", requiresSignIn, tradingStrategyController.UpdateTradingStrategy)
 	engine.DELETE("/trading-strategies/:id", requiresSignIn, tradingStrategyController.DeleteTradingStrategy)
-	backtestSignalSourceService := service.NewBacktestSignalSourceService(strategyScriptService)
+	backtestSignalSourceService := service.NewBacktestSignalSourceService(scripts.service)
 	tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
-		tradingStrategyService,
+		above.tradingStrategy,
 		backtestSignalSourceService,
 		backtestService,
 		contractBacktestService,
@@ -341,16 +256,10 @@ func registerRoutes(
 		stored.kCandleContract,
 		systemClock,
 	)
-	tradeJournalLinkService := service.NewTradeJournalLinkService(
-		outside.opaqueIdentifier,
-		stored.strategyBotRunRecord,
-		stored.strategyBot,
-		applicationConfig.FrontendBaseUrl,
-	)
 	contractTradeRecordController := controller.NewContractTradeRecordController(
-		application.NewContractTradeJournalApplication(contractTradeJournalService, tradeJournalLinkService),
+		application.NewContractTradeJournalApplication(contractTradeJournalService, above.tradeJournalLink),
 		application.NewContractTradeLiveComparisonApplication(
-			contractTradeJournalService, tradingStrategyService, backtestSignalSourceService, contractBacktestService,
+			contractTradeJournalService, above.tradingStrategy, backtestSignalSourceService, contractBacktestService,
 			applicationConfig.BacktestTimeAllowance),
 	)
 	engine.POST("/contract-trade-records", requiresSignIn, contractTradeRecordController.RecordTrade)
@@ -380,9 +289,9 @@ func registerRoutes(
 		systemClock,
 	)
 	spotTradeRecordController := controller.NewSpotTradeRecordController(
-		application.NewSpotTradeJournalApplication(spotTradeJournalService, tradeJournalLinkService),
+		application.NewSpotTradeJournalApplication(spotTradeJournalService, above.tradeJournalLink),
 		application.NewSpotTradeLiveComparisonApplication(
-			spotTradeJournalService, tradingStrategyService, backtestSignalSourceService, backtestService,
+			spotTradeJournalService, above.tradingStrategy, backtestSignalSourceService, backtestService,
 			applicationConfig.BacktestTimeAllowance),
 	)
 	engine.POST("/spot-trade-records", requiresSignIn, spotTradeRecordController.RecordTrade)
@@ -420,7 +329,7 @@ func registerRoutes(
 			stored.assistantPendingRevision,
 			stored.assistantCreatedSubject,
 			[]domaininterface.IAssistantRevisionApplier{
-				assistantqueries.NewStrategyScriptRevisionApplier(strategyScriptApplication),
+				assistantqueries.NewStrategyScriptRevisionApplier(scripts.application),
 				assistantqueries.NewTradingStrategyRevisionApplier(tradingStrategyApplication),
 			},
 			systemClock,
@@ -433,8 +342,8 @@ func registerRoutes(
 		assistantQueriesFor(
 			watchlists.application,
 			candles.application,
-			indicatorCalculationApplication,
-			strategyScriptApplication,
+			indicators.application,
+			scripts.application,
 			tradingStrategyApplication,
 			tradingStrategyBacktestApplication,
 			assistantRevisionApplication,
@@ -466,9 +375,9 @@ func registerRoutes(
 		assistantPendingRevisionController.RejectPendingRevision)
 
 	strategyBotRunApplication := application.NewStrategyBotRunApplication(
-		strategyBotService,
-		tradingStrategyService,
-		strategyScriptService,
+		above.strategyBot,
+		above.tradingStrategy,
+		scripts.service,
 		service.NewIndicatorCalculationService(
 			stored.kCandle,
 			stored.kCandleSummaryDay,
@@ -485,7 +394,7 @@ func registerRoutes(
 			stored.contractFundingRateSettlement,
 			stored.contractPositionStatistic,
 			outside.strategyBotScripts.contract,
-			contractOrderFlowService,
+			orderFlow.service,
 			systemClock,
 			domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			applicationConfig.KCandleQueryMaxResults,
@@ -493,11 +402,7 @@ func registerRoutes(
 		),
 		candles.service,
 		contractCandles.service,
-		service.NewTradeJournalLinkService(
-			outside.opaqueIdentifier,
-			stored.strategyBotRunRecord,
-			stored.strategyBot,
-			applicationConfig.FrontendBaseUrl),
+		above.tradeJournalLink,
 		systemClock,
 		applicationConfig.Replica.Name,
 		applicationConfig.StrategyBot.MaxConcurrentRounds,
@@ -508,8 +413,8 @@ func registerRoutes(
 	// Every replica sends queued messages; the queue hands each one to a single replica at a time.
 	pendingMessageService := service.NewPendingMessageService(
 		stored.pendingMessage,
-		strategyBotService,
-		strategyBotService,
+		above.strategyBot,
+		above.strategyBot,
 		telegram.service,
 		systemClock,
 		applicationConfig.Replica.Name,
@@ -522,7 +427,7 @@ func registerRoutes(
 	contractAutoOrderExecutionApplication := application.NewContractAutoOrderExecutionApplication(
 		service.NewContractAutoOrderService(
 			stored.contractAutoOrder,
-			strategyBotService,
+			above.strategyBot,
 			stored.strategyBot,
 			stored.binanceTradingKey,
 			stored.contractTradingSymbol,
@@ -539,8 +444,8 @@ func registerRoutes(
 
 	strategyBotController := controller.NewStrategyBotController(
 		application.NewStrategyBotApplication(
-			strategyBotService,
-			tradingStrategyService,
+			above.strategyBot,
+			above.tradingStrategy,
 			telegram.service,
 			tradingKeys.service,
 			pendingMessageService,

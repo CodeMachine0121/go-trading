@@ -1,0 +1,54 @@
+package main
+
+import "github.com/CodeMachine0121/go-trading/internal/domain/service"
+
+// upwardServices are the services a lower feature asks something of a higher one through, such as whether a strategy bot
+// still uses a strategy script. They are built before any of the features they belong to.
+type upwardServices struct {
+	// strategyScript resolves the identifier of every script run, which lets a person run a published
+	// algorithm without ever being handed its source.
+	strategyScript *service.StrategyScriptService
+	// strategyBot serves two applications: managing bots is permission-checked per person, while runs are
+	// driven by the scheduler with no person to ask.
+	strategyBot            *service.StrategyBotService
+	tradingStrategy        *service.TradingStrategyService
+	symbolScreeningProfile *service.SymbolScreeningProfileService
+	tradeJournalLink       *service.TradeJournalLinkService
+}
+
+func newUpwardServices(base foundation) upwardServices {
+	strategyScriptService := service.NewStrategyScriptService(base.stored.strategyScript, base.stored.publishedStrategyScript)
+
+	strategyBotService := service.NewStrategyBotService(
+		base.stored.strategyBot,
+		base.stored.strategyBotRunRecord,
+		base.stored.contractTradingSymbol,
+		base.stored.contractMaintenanceMarginTier,
+		base.stored.contractFundingRateSettlement,
+		base.stored.pendingMessage,
+		base.stored.contractAutoOrder,
+		base.stored.transaction,
+		base.clock,
+	)
+
+	tradingStrategyService := service.NewTradingStrategyService(
+		base.stored.tradingStrategy,
+	)
+	symbolScreeningProfileService := service.NewSymbolScreeningProfileService(
+		base.stored.symbolScreeningProfile, base.stored.symbolScreeningRun, strategyScriptService)
+
+	tradeJournalLinkService := service.NewTradeJournalLinkService(
+		base.outside.opaqueIdentifier,
+		base.stored.strategyBotRunRecord,
+		base.stored.strategyBot,
+		base.settings.FrontendBaseUrl,
+	)
+
+	return upwardServices{
+		strategyScript:         strategyScriptService,
+		strategyBot:            strategyBotService,
+		tradingStrategy:        tradingStrategyService,
+		symbolScreeningProfile: symbolScreeningProfileService,
+		tradeJournalLink:       tradeJournalLinkService,
+	}
+}
