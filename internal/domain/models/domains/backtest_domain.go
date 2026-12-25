@@ -220,10 +220,10 @@ func (backtestDomain BacktestDomain) readStart() time.Time {
 	readStart := backtestDomain.startTime
 	if backtestDomain.warmupBarCount > 0 {
 		readStart = backtestDomain.interval.BucketStart(backtestDomain.startTime).Add(
-			-time.Duration(backtestDomain.warmupBarCount) * backtestDomain.interval.duration)
+			-time.Duration(backtestDomain.warmupBarCount) * backtestDomain.interval.Duration())
 	}
 
-	if backtestDomain.readAlignment.duration > 0 {
+	if backtestDomain.readAlignment.Duration() > 0 {
 		return backtestDomain.readAlignment.BucketStart(readStart)
 	}
 
@@ -232,7 +232,7 @@ func (backtestDomain BacktestDomain) readStart() time.Time {
 
 // isFinishedBy ignores the front edge because the read starts on a coarsest bucket edge.
 func (backtestDomain BacktestDomain) isFinishedBy(interval AggregationIntervalDomain, bucketOpenTime time.Time) bool {
-	return !bucketOpenTime.Add(interval.duration).After(backtestDomain.readCutoff)
+	return !bucketOpenTime.Add(interval.Duration()).After(backtestDomain.readCutoff)
 }
 
 // FinishedCandlesAt aggregates the read candles into another interval, keeping only finished buckets.
@@ -274,7 +274,7 @@ func (backtestDomain BacktestDomain) Interval() AggregationIntervalDomain {
 // RequireSpotParameters refuses an order flow declaration on a spot replay, whose bars carry no footprint; contract replays never ask.
 func (backtestDomain BacktestDomain) RequireSpotParameters() error {
 	if kindError := backtestDomain.parameters.RequireMarketDataKind(
-		MarketDataKindDomain{value: vo.MarketDataKindKCandle}); kindError != nil {
+		NewSpotMarketDataKindDomain()); kindError != nil {
 		return fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
 	}
 
@@ -287,16 +287,12 @@ func (backtestDomain BacktestDomain) Parameters() StrategyScriptParametersDomain
 
 // ResultType is always the signal kind, since a replay acts on an opinion per candle.
 func (backtestDomain BacktestDomain) ResultType() IndicatorResultTypeDomain {
-	return IndicatorResultTypeDomain{value: vo.IndicatorResultTypeSignal}
+	return NewSignalIndicatorResultTypeDomain()
 }
 
 // KCandleQuery reads from the warm-up up to and including the cut-off (one harmless extra candle); the replay itself excludes it.
 func (backtestDomain BacktestDomain) KCandleQuery() KCandleQueryDomain {
-	return KCandleQueryDomain{
-		symbol:    backtestDomain.symbol,
-		startTime: backtestDomain.readStart(),
-		endTime:   backtestDomain.readCutoff,
-	}
+	return NewKCandleStretchQueryDomain(backtestDomain.symbol, backtestDomain.readStart(), backtestDomain.readCutoff)
 }
 
 // requireOrderFlowReach refuses a replay whose whole stretch, warm-up included, spans more days of order flow than one run may hold, so it is refused when submitted rather than after it was queued; a script declaring no price step is never refused.
@@ -306,7 +302,7 @@ func (backtestDomain BacktestDomain) requireOrderFlowReach(parameters StrategySc
 		return nil
 	}
 
-	if _, reachError := NewOrderFlowReachDomain(backtestDomain.symbol, priceStep, backtestDomain.interval.duration,
+	if _, reachError := NewOrderFlowReachDomain(backtestDomain.symbol, priceStep, backtestDomain.interval.Duration(),
 		backtestDomain.readStart(), backtestDomain.readCutoff); reachError != nil {
 		return fmt.Errorf("%w: %w", ErrBacktestValidation, reachError)
 	}

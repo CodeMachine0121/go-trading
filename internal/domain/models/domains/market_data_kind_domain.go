@@ -40,6 +40,11 @@ func NewMarketDataKindDomain(declared string) (MarketDataKindDomain, error) {
 		"行情種類只能是 %s 其中之一", strings.Join(declarableSpellings, "、"))
 }
 
+// NewSpotMarketDataKindDomain is the spot K candle, for callers that read nothing else.
+func NewSpotMarketDataKindDomain() MarketDataKindDomain {
+	return MarketDataKindDomain{value: vo.MarketDataKindKCandle}
+}
+
 func (marketDataKindDomain MarketDataKindDomain) Value() vo.MarketDataKindVo {
 	return marketDataKindDomain.value
 }

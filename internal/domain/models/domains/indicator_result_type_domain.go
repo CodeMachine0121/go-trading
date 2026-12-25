@@ -43,6 +43,11 @@ func NewIndicatorResultTypeDomain(declared string) (IndicatorResultTypeDomain, e
 		"指標值種類只能是 %s 其中之一", strings.Join(declarableSpellings, "、"))
 }
 
+// NewSignalIndicatorResultTypeDomain is the kind whose whole result is one trading signal.
+func NewSignalIndicatorResultTypeDomain() IndicatorResultTypeDomain {
+	return IndicatorResultTypeDomain{value: vo.IndicatorResultTypeSignal}
+}
+
 func (indicatorResultTypeDomain IndicatorResultTypeDomain) Value() vo.IndicatorResultTypeVo {
 	return indicatorResultTypeDomain.value
 }

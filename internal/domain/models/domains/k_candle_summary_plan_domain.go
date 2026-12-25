@@ -28,16 +28,16 @@ func NewKCandleSummaryPlanDomain(
 
 	summarizedStart := interval.BucketStart(rangeQuery.startTime)
 	if summarizedStart.Before(rangeQuery.startTime) {
-		summarizedStart = summarizedStart.Add(interval.duration)
+		summarizedStart = summarizedStart.Add(interval.Duration())
 	}
 
 	// A range ending on a bucket's last instant covers that bucket whole, so it is summarized too.
 	summarizedEnd := interval.BucketStart(rangeQuery.endTime.Add(time.Microsecond))
-	if todayStart := bucketStartOf(now, KCandleSummaryDayLength); todayStart.Before(summarizedEnd) {
+	if todayStart := now.UTC().Truncate(KCandleSummaryDayLength); todayStart.Before(summarizedEnd) {
 		summarizedEnd = todayStart
 	}
 
-	summaryInterval, hasSummaries := interval.summaryInterval()
+	summaryInterval, hasSummaries := interval.SummaryInterval()
 
 	return KCandleSummaryPlanDomain{
 		rangeQuery:      rangeQuery,
@@ -58,7 +58,7 @@ func (planDomain KCandleSummaryPlanDomain) Symbol() string {
 }
 
 func (planDomain KCandleSummaryPlanDomain) SummaryInterval() vo.AggregationIntervalVo {
-	return planDomain.summaryInterval.value
+	return planDomain.summaryInterval.Value()
 }
 
 func (planDomain KCandleSummaryPlanDomain) SummarizedStart() time.Time {
@@ -99,7 +99,7 @@ func (planDomain KCandleSummaryPlanDomain) DaysToSummarize(summarizedDays []time
 	}
 
 	daysToSummarize := make([]time.Time, 0)
-	for day := bucketStartOf(planDomain.summarizedStart, KCandleSummaryDayLength); day.Before(planDomain.summarizedEnd); day = day.Add(KCandleSummaryDayLength) {
+	for day := planDomain.summarizedStart.UTC().Truncate(KCandleSummaryDayLength); day.Before(planDomain.summarizedEnd); day = day.Add(KCandleSummaryDayLength) {
 		if !isSummarized[day] {
 			daysToSummarize = append(daysToSummarize, day)
 		}
@@ -112,7 +112,7 @@ func (planDomain KCandleSummaryPlanDomain) DaysToSummarize(summarizedDays []time
 func (planDomain KCandleSummaryPlanDomain) DaysFromFirstMinute(
 	daysToSummarize []time.Time, firstMinuteOpenTime time.Time,
 ) []time.Time {
-	firstMinuteDay := bucketStartOf(firstMinuteOpenTime, KCandleSummaryDayLength)
+	firstMinuteDay := firstMinuteOpenTime.UTC().Truncate(KCandleSummaryDayLength)
 	daysWithMinutes := make([]time.Time, 0, len(daysToSummarize))
 	for _, day := range daysToSummarize {
 		if !day.Before(firstMinuteDay) {
@@ -145,6 +145,6 @@ func (planDomain KCandleSummaryPlanDomain) StretchFromDay(day time.Time) KCandle
 func (planDomain KCandleSummaryPlanDomain) IncludesSummary(
 	interval vo.AggregationIntervalVo, openTime time.Time,
 ) bool {
-	return interval == planDomain.summaryInterval.value &&
+	return interval == planDomain.summaryInterval.Value() &&
 		!openTime.Before(planDomain.summarizedStart) && openTime.Before(planDomain.summarizedEnd)
 }

@@ -25,7 +25,7 @@ func NewContractTradingStrategyBacktestDomain(
 	if kindError != nil {
 		return ContractTradingStrategyBacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
 	}
-	if tradingStrategyKind.value != vo.MarketDataKindContractKCandle {
+	if tradingStrategyKind.Value() != vo.MarketDataKindContractKCandle {
 		return ContractTradingStrategyBacktestDomain{}, fmt.Errorf(
 			"%w: 這份交易策略吃的是%s，不能拿來做合約重演——請改用現貨重演",
 			ErrBacktestValidation, tradingStrategyKind.Label())
@@ -100,9 +100,9 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SignalsAtPac
 ) []SignalDomain {
 	return strategyBacktestDomain.sources.Pace().SignalsAtPace(
 		strategyBacktestDomain.sources.SourceInterval(index),
-		sourceAlignment.openTimes(),
+		sourceAlignment.OpenTimes(),
 		sourceSignals,
-		paceAlignment.openTimes())
+		paceAlignment.OpenTimes())
 }
 
 // ReplayOver combines each bar's source signals into one verdict and replays the contract account over them, recording conflicted bars.
@@ -112,7 +112,7 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) ReplayOver(
 	settlements []entities.ContractFundingRateSettlement,
 ) dto.ContractBacktestResultDto {
 	verdicts, conflictedFlags := strategyBacktestDomain.sources.Combine(
-		len(alignment.buckets), signalsBySource)
+		len(alignment.Buckets()), signalsBySource)
 
 	return strategyBacktestDomain.contractBacktest.ReplayOver(alignment, verdicts, settlements, conflictedFlags)
 }

@@ -117,19 +117,11 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) SourceCandleLimit()
 		indicatorCalculationDomain.candleCount + spareBucketCount)
 }
 
-// SourceReach starts with the stretch of candleCount buckets just before the cutoff, which is all a market trading every minute needs.
+// SourceReach is where to look for the candles this calculation needs.
 func (indicatorCalculationDomain IndicatorCalculationDomain) SourceReach() IndicatorSourceReachDomain {
-	cutoff := indicatorCalculationDomain.ReadCutoff()
-
-	return IndicatorSourceReachDomain{
-		symbol:      indicatorCalculationDomain.symbol,
-		interval:    indicatorCalculationDomain.interval,
-		candleCount: indicatorCalculationDomain.candleCount,
-		cutoff:      cutoff,
-		stretchStart: cutoff.Add(
-			-time.Duration(indicatorCalculationDomain.candleCount) * indicatorCalculationDomain.interval.duration),
-		stretchEnd: cutoff,
-	}
+	return NewIndicatorSourceReachDomain(
+		indicatorCalculationDomain.symbol, indicatorCalculationDomain.interval,
+		indicatorCalculationDomain.candleCount, indicatorCalculationDomain.ReadCutoff())
 }
 
 // SelectInputCandles merges newest-first candles into finished buckets and returns up to candleCount of the latest, oldest first; a short history answers with fewer values.
@@ -172,7 +164,7 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) SelectContractInput
 		return ContractKCandleAlignmentDomain{}, coverageError
 	}
 
-	return newContractKCandleAlignmentDomain(
+	return NewContractKCandleAlignmentDomain(
 		indicatorCalculationDomain.interval, buckets[len(buckets)-usedCandleCount:]), nil
 }
 
@@ -223,7 +215,7 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) CandleCount() int {
 // RequireSpotParameters refuses an order flow declaration on a spot calculation, whose bars carry no footprint; the contract calculation never asks.
 func (indicatorCalculationDomain IndicatorCalculationDomain) RequireSpotParameters() error {
 	if kindError := indicatorCalculationDomain.parameters.RequireMarketDataKind(
-		MarketDataKindDomain{value: vo.MarketDataKindKCandle}); kindError != nil {
+		NewSpotMarketDataKindDomain()); kindError != nil {
 		return fmt.Errorf("%w: %w", ErrIndicatorCalculationValidation, kindError)
 	}
 

@@ -52,7 +52,7 @@ func NewTradingStrategyReplaySourcesDomain(
 		if kindError != nil {
 			return TradingStrategyReplaySourcesDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
 		}
-		if sourceKind.value != replayedMarketDataKind.value {
+		if sourceKind.Value() != replayedMarketDataKind.Value() {
 			return TradingStrategyReplaySourcesDomain{}, BacktestValidationFailure(
 				BacktestSignalSourcesField, fmt.Sprintf(
 					"信號來源 %q 指名的那支策略腳本吃的是%s，這一種重演走的是%s——"+
@@ -120,7 +120,7 @@ func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceInterval(ind
 
 // SourceIsAtPace tells whether a source reads the pace bars themselves, so its signals need no alignment.
 func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceIsAtPace(index int) bool {
-	return replaySourcesDomain.sources[index].interval.duration == replaySourcesDomain.pace.interval.duration
+	return replaySourcesDomain.sources[index].interval.Duration() == replaySourcesDomain.pace.interval.Duration()
 }
 
 func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceCount() int {

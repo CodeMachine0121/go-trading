@@ -96,15 +96,9 @@ func (outcomeDomain ContractTradeOutcomeDomain) Outcome() dto.ContractTradeOutco
 		// The replay's isolated-margin formula on what is still held, so the journal and the replay never disagree.
 		averageEntryPrice := ledger.AverageEntryPrice()
 		position := ledger.Position()
-		notional := averageEntryPrice.Mul(position)
-		openPosition := ContractBacktestPositionDomain{
-			direction:       outcomeDomain.direction,
-			entryPrice:      averageEntryPrice,
-			quantity:        position,
-			leverage:        outcomeDomain.record.Leverage,
-			margin:          notional.Div(outcomeDomain.record.Leverage),
-			maintenanceTier: outcomeDomain.tradingRules.TierFor(notional),
-		}
+		openPosition := NewHeldContractPositionDomain(
+			outcomeDomain.direction, averageEntryPrice, position, outcomeDomain.record.Leverage,
+			outcomeDomain.tradingRules.TierFor(averageEntryPrice.Mul(position)))
 		liquidationPrice := openPosition.LiquidationPrice()
 		liquidation = dto.ContractTradeLiquidationDto{Available: true, CannotBeLiquidated: true}
 		if liquidationPrice.IsPositive() {

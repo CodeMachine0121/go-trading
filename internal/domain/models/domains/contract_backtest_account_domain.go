@@ -128,7 +128,7 @@ func (accountDomain *ContractBacktestAccountDomain) EquityAt(price decimal.Decim
 
 // OpenPositionEntryTime is when the position still held at the end was opened; false when nothing is held.
 func (accountDomain *ContractBacktestAccountDomain) OpenPositionEntryTime() (time.Time, bool) {
-	return accountDomain.openPosition.entryTime, accountDomain.hasOpenPosition
+	return accountDomain.openPosition.EntryTime(), accountDomain.hasOpenPosition
 }
 
 // ClosedTradeDtos returns finished round trips earliest first.

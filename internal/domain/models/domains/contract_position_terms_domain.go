@@ -87,6 +87,10 @@ func (termsDomain ContractPositionTermsDomain) OpenFor(
 	}, vo.ContractOpeningOpened
 }
 
+func (termsDomain ContractPositionTermsDomain) Leverage() decimal.Decimal {
+	return termsDomain.leverage
+}
+
 func (termsDomain ContractPositionTermsDomain) TransactionCosts() BacktestTransactionCostsDomain {
 	return termsDomain.transactionCosts
 }

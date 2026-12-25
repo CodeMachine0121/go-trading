@@ -23,9 +23,23 @@ type IndicatorSourceReachDomain struct {
 	stretchFoundBucketCount int
 }
 
+// NewIndicatorSourceReachDomain starts with the stretch of candleCount buckets just before the cutoff, which is all a market trading every minute needs.
+func NewIndicatorSourceReachDomain(
+	symbol string, interval AggregationIntervalDomain, candleCount int, cutoff time.Time,
+) IndicatorSourceReachDomain {
+	return IndicatorSourceReachDomain{
+		symbol:       symbol,
+		interval:     interval,
+		candleCount:  candleCount,
+		cutoff:       cutoff,
+		stretchStart: cutoff.Add(-time.Duration(candleCount) * interval.Duration()),
+		stretchEnd:   cutoff,
+	}
+}
+
 // ReadsSummaries is false for intervals with no stored summaries; those keep reading the latest minutes by count.
 func (reachDomain IndicatorSourceReachDomain) ReadsSummaries() bool {
-	_, hasSummaries := reachDomain.interval.summaryInterval()
+	_, hasSummaries := reachDomain.interval.SummaryInterval()
 
 	return hasSummaries
 }
@@ -53,7 +67,7 @@ func (reachDomain IndicatorSourceReachDomain) SeriesQuery() KCandleSeriesQueryDo
 			endTime:   reachDomain.stretchEnd.Add(-time.Microsecond),
 		},
 		interval:    reachDomain.interval,
-		bucketCount: int(reachDomain.stretchEnd.Sub(reachDomain.stretchStart) / reachDomain.interval.duration),
+		bucketCount: int(reachDomain.stretchEnd.Sub(reachDomain.stretchStart) / reachDomain.interval.Duration()),
 	}
 }
 
@@ -93,7 +107,7 @@ func (reachDomain IndicatorSourceReachDomain) EarlierCutoff() time.Time {
 // The length only affects how much is read; extra buckets are dropped by the selection, and each step finds at least the earlier candle's bucket, so the reach always ends.
 func (reachDomain IndicatorSourceReachDomain) ReachingBackTo(earlierOpenTime time.Time) IndicatorSourceReachDomain {
 	remainingBucketCount := reachDomain.candleCount - reachDomain.foundBucketCount
-	stretchBucketCount := int(reachDomain.stretchEnd.Sub(reachDomain.stretchStart) / reachDomain.interval.duration)
+	stretchBucketCount := int(reachDomain.stretchEnd.Sub(reachDomain.stretchStart) / reachDomain.interval.Duration())
 	nextStretchBucketCount := remainingBucketCount
 	if reachDomain.stretchFoundBucketCount > 0 {
 		nextStretchBucketCount = max(remainingBucketCount,
@@ -101,9 +115,9 @@ func (reachDomain IndicatorSourceReachDomain) ReachingBackTo(earlierOpenTime tim
 				reachDomain.stretchFoundBucketCount)
 	}
 
-	reachDomain.stretchEnd = reachDomain.interval.BucketStart(earlierOpenTime).Add(reachDomain.interval.duration)
+	reachDomain.stretchEnd = reachDomain.interval.BucketStart(earlierOpenTime).Add(reachDomain.interval.Duration())
 	reachDomain.stretchStart = reachDomain.stretchEnd.Add(
-		-time.Duration(nextStretchBucketCount) * reachDomain.interval.duration)
+		-time.Duration(nextStretchBucketCount) * reachDomain.interval.Duration())
 
 	return reachDomain
 }

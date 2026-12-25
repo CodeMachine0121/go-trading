@@ -29,8 +29,27 @@ type ContractBacktestPositionDomain struct {
 	entryCost        decimal.Decimal
 }
 
+// NewHeldContractPositionDomain is a position known only by what is held, its margin being the notional over the leverage; it answers where that would be liquidated.
+func NewHeldContractPositionDomain(
+	direction vo.PositionDirectionVo, entryPrice decimal.Decimal, quantity decimal.Decimal, leverage decimal.Decimal,
+	maintenanceTier vo.ContractMaintenanceMarginTierVo,
+) ContractBacktestPositionDomain {
+	return ContractBacktestPositionDomain{
+		direction:       direction,
+		entryPrice:      entryPrice,
+		quantity:        quantity,
+		leverage:        leverage,
+		margin:          entryPrice.Mul(quantity).Div(leverage),
+		maintenanceTier: maintenanceTier,
+	}
+}
+
 func (positionDomain ContractBacktestPositionDomain) Direction() vo.PositionDirectionVo {
 	return positionDomain.direction
+}
+
+func (positionDomain ContractBacktestPositionDomain) EntryTime() time.Time {
+	return positionDomain.entryTime
 }
 
 func (positionDomain ContractBacktestPositionDomain) Quantity() decimal.Decimal {

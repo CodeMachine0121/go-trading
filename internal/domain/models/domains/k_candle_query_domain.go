@@ -31,6 +31,11 @@ func NewKCandleQueryDomain(queryDto dto.KCandleQueryDto) (KCandleQueryDomain, er
 	}, nil
 }
 
+// NewKCandleStretchQueryDomain asks for a stretch whose symbol and order are already settled, so it cannot be refused.
+func NewKCandleStretchQueryDomain(symbol string, startTime time.Time, endTime time.Time) KCandleQueryDomain {
+	return KCandleQueryDomain{symbol: symbol, startTime: startTime, endTime: endTime}
+}
+
 func (kCandleQueryDomain KCandleQueryDomain) Symbol() string {
 	return kCandleQueryDomain.symbol
 }

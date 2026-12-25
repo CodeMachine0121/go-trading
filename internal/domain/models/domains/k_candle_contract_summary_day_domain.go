@@ -22,11 +22,11 @@ func NewKCandleContractSummaryDayDomain(
 
 func (summaryDayDomain KCandleContractSummaryDayDomain) ToEntity() entities.KCandleContractSummaryDay {
 	summaries := make([]entities.KCandleContractSummary, 0, 25)
-	for _, interval := range summaryIntervals() {
+	for _, interval := range SummaryAggregationIntervals() {
 		for _, merged := range NewKCandleContractSeriesDomain(summaryDayDomain.symbol, interval, summaryDayDomain.kCandles).ToDto().KCandles {
 			summaries = append(summaries, entities.KCandleContractSummary{
 				Symbol:              summaryDayDomain.symbol,
-				Interval:            string(interval.value),
+				Interval:            string(interval.Value()),
 				OpenTime:            merged.OpenTime,
 				Open:                merged.Open,
 				High:                merged.High,

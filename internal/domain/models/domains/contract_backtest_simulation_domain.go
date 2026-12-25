@@ -63,7 +63,7 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() dto.ContractBac
 
 	for bucketIndex, bucket := range simulationDomain.buckets {
 		bucketStart := bucket.OpenTime.UTC()
-		bucketEnd := bucketStart.Add(simulationDomain.interval.duration)
+		bucketEnd := bucketStart.Add(simulationDomain.interval.Duration())
 
 		for nextSettlement < len(earliestFirstSettlements) &&
 			earliestFirstSettlements[nextSettlement].SettlementTime.Before(bucketStart) {
@@ -130,7 +130,7 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() dto.ContractBac
 		OpenPositionEntryTime: openPositionEntryTime,
 		TradingMode:           string(simulationDomain.tradingMode.Value()),
 		FillTiming:            string(simulationDomain.fillTiming.Value()),
-		Leverage:              simulationDomain.positionTerms.leverage,
+		Leverage:              simulationDomain.positionTerms.Leverage(),
 		StartTime:             equityPointDtos[0].OpenTime,
 		EndTime:               equityPointDtos[len(equityPointDtos)-1].OpenTime,
 		UsedCandleCount:       len(simulationDomain.buckets),

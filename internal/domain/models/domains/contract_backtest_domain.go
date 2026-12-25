@@ -130,7 +130,7 @@ func (contractBacktestDomain ContractBacktestDomain) SelectInput(
 		return ContractKCandleAlignmentDomain{}, splitError
 	}
 
-	return newContractKCandleAlignmentDomain(contractBacktestDomain.backtest.interval, finishedBuckets), nil
+	return NewContractKCandleAlignmentDomain(contractBacktestDomain.backtest.interval, finishedBuckets), nil
 }
 
 // FinishedAlignmentAt merges the read contract K candles into another interval, keeping only finished buckets.
@@ -151,7 +151,7 @@ func (contractBacktestDomain ContractBacktestDomain) FinishedAlignmentAt(
 		return ContractKCandleAlignmentDomain{}, false
 	}
 
-	return newContractKCandleAlignmentDomain(interval, finishedBuckets), true
+	return NewContractKCandleAlignmentDomain(interval, finishedBuckets), true
 }
 
 func (contractBacktestDomain ContractBacktestDomain) tradeStartIndex(buckets []dto.KCandleContractDto) int {
@@ -184,7 +184,7 @@ func (contractBacktestDomain ContractBacktestDomain) ReplayOver(
 	settlements []entities.ContractFundingRateSettlement,
 	conflictedFlags []bool,
 ) dto.ContractBacktestResultDto {
-	buckets := alignment.buckets
+	buckets := alignment.Buckets()
 	if conflictedFlags == nil {
 		conflictedFlags = make([]bool, len(buckets))
 	}

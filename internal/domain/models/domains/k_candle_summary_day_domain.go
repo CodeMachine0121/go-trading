@@ -23,12 +23,12 @@ func NewKCandleSummaryDayDomain(
 // ToEntity is marked summarized even with no minutes, so a day without trading is not merged again on every request.
 func (summaryDayDomain KCandleSummaryDayDomain) ToEntity() entities.KCandleSummaryDay {
 	summaries := make([]entities.KCandleSummary, 0, 25)
-	for _, interval := range summaryIntervals() {
+	for _, interval := range SummaryAggregationIntervals() {
 		for _, bucket := range NewKCandleSeriesDomain(summaryDayDomain.symbol, interval, summaryDayDomain.kCandles).Buckets() {
 			merged := bucket.ToDto()
 			summaries = append(summaries, entities.KCandleSummary{
 				Symbol:              summaryDayDomain.symbol,
-				Interval:            string(interval.value),
+				Interval:            string(interval.Value()),
 				OpenTime:            merged.OpenTime,
 				Open:                merged.Open,
 				High:                merged.High,

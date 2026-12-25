@@ -22,18 +22,18 @@ func NewReplayPaceDomain(
 	interval := sourceIntervals[0]
 	coarsestInterval := sourceIntervals[0]
 	for _, sourceInterval := range sourceIntervals {
-		if sourceInterval.duration < interval.duration {
+		if sourceInterval.Duration() < interval.Duration() {
 			interval = sourceInterval
 		}
-		if sourceInterval.duration > coarsestInterval.duration {
+		if sourceInterval.Duration() > coarsestInterval.Duration() {
 			coarsestInterval = sourceInterval
 		}
 	}
 
 	warmupBarCount := 0
 	for sourceIndex, sourceInterval := range sourceIntervals {
-		coveredDuration := time.Duration(sourceLookbackCounts[sourceIndex]) * sourceInterval.duration
-		paceBarCount := int((coveredDuration + interval.duration - 1) / interval.duration)
+		coveredDuration := time.Duration(sourceLookbackCounts[sourceIndex]) * sourceInterval.Duration()
+		paceBarCount := int((coveredDuration + interval.Duration() - 1) / interval.Duration())
 		warmupBarCount = max(warmupBarCount, paceBarCount)
 	}
 
@@ -57,7 +57,7 @@ func (replayPaceDomain ReplayPaceDomain) WarmupBarCount() int {
 }
 
 func (replayPaceDomain ReplayPaceDomain) MixesIntervals() bool {
-	return replayPaceDomain.coarsestInterval.duration != replayPaceDomain.interval.duration
+	return replayPaceDomain.coarsestInterval.Duration() != replayPaceDomain.interval.Duration()
 }
 
 // SignalsAtPace gives each pace bar the signal of the last source bar closed by the pace bar's
@@ -70,9 +70,9 @@ func (replayPaceDomain ReplayPaceDomain) SignalsAtPace(
 ) []SignalDomain {
 	signalsAtPace := make([]SignalDomain, 0, len(paceBarOpenTimes))
 	for _, paceBarOpenTime := range paceBarOpenTimes {
-		paceBarCloseTime := paceBarOpenTime.Add(replayPaceDomain.interval.duration)
+		paceBarCloseTime := paceBarOpenTime.Add(replayPaceDomain.interval.Duration())
 		closedSourceBarCount := sort.Search(len(sourceBarOpenTimes), func(sourceIndex int) bool {
-			return sourceBarOpenTimes[sourceIndex].Add(sourceInterval.duration).After(paceBarCloseTime)
+			return sourceBarOpenTimes[sourceIndex].Add(sourceInterval.Duration()).After(paceBarCloseTime)
 		})
 
 		if closedSourceBarCount == 0 {

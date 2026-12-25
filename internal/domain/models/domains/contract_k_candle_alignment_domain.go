@@ -17,14 +17,19 @@ type ContractKCandleAlignmentDomain struct {
 	buckets []dto.KCandleContractDto
 }
 
-// Only buckets with a contract K candle become bars, whatever settlements or statistics the stretch holds.
-func newContractKCandleAlignmentDomain(
+// NewContractKCandleAlignmentDomain takes buckets oldest first; only buckets with a contract K candle become bars, whatever settlements or statistics the stretch holds.
+func NewContractKCandleAlignmentDomain(
 	interval AggregationIntervalDomain, buckets []dto.KCandleContractDto,
 ) ContractKCandleAlignmentDomain {
 	return ContractKCandleAlignmentDomain{interval: interval, buckets: buckets}
 }
 
-func (alignmentDomain ContractKCandleAlignmentDomain) openTimes() []time.Time {
+// Buckets are the finished bars, oldest first and never empty.
+func (alignmentDomain ContractKCandleAlignmentDomain) Buckets() []dto.KCandleContractDto {
+	return alignmentDomain.buckets
+}
+
+func (alignmentDomain ContractKCandleAlignmentDomain) OpenTimes() []time.Time {
 	openTimes := make([]time.Time, 0, len(alignmentDomain.buckets))
 	for _, bucket := range alignmentDomain.buckets {
 		openTimes = append(openTimes, bucket.OpenTime.UTC())
@@ -77,7 +82,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
 	statisticsBeforeClose := 0
 	for _, bucket := range alignmentDomain.buckets {
 		bucketStart := bucket.OpenTime.UTC()
-		bucketEnd := bucketStart.Add(alignmentDomain.interval.duration)
+		bucketEnd := bucketStart.Add(alignmentDomain.interval.Duration())
 
 		for settlementsBeforeClose < len(earliestFirstSettlements) &&
 			earliestFirstSettlements[settlementsBeforeClose].SettlementTime.Before(bucketEnd) {
@@ -159,7 +164,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) StatisticTimesInUse(statis
 	statisticsBeforeClose := 0
 	for _, bucket := range alignmentDomain.buckets {
 		bucketStart := bucket.OpenTime.UTC()
-		bucketEnd := bucketStart.Add(alignmentDomain.interval.duration)
+		bucketEnd := bucketStart.Add(alignmentDomain.interval.Duration())
 
 		for statisticsBeforeClose < len(earliestFirstStatisticTimes) &&
 			earliestFirstStatisticTimes[statisticsBeforeClose].Before(bucketEnd) {
@@ -212,7 +217,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) OrderFlowReach(
 	query := alignmentDomain.queryReachingBack(0)
 
 	return NewOrderFlowReachDomain(
-		query.symbol, priceStep, alignmentDomain.interval.duration, query.StartTime(), query.EndTime())
+		query.Symbol(), priceStep, alignmentDomain.interval.Duration(), query.StartTime(), query.EndTime())
 }
 
 // queryReachingBack spans from reach before the first bar to the last bar's close.
@@ -220,11 +225,10 @@ func (alignmentDomain ContractKCandleAlignmentDomain) queryReachingBack(reach ti
 	firstBucket := alignmentDomain.buckets[0]
 	lastBucket := alignmentDomain.buckets[len(alignmentDomain.buckets)-1]
 
-	return KCandleQueryDomain{
-		symbol:    firstBucket.Symbol,
-		startTime: firstBucket.OpenTime.UTC().Add(-reach),
-		endTime:   lastBucket.OpenTime.UTC().Add(alignmentDomain.interval.duration),
-	}
+	return NewKCandleStretchQueryDomain(
+		firstBucket.Symbol,
+		firstBucket.OpenTime.UTC().Add(-reach),
+		lastBucket.OpenTime.UTC().Add(alignmentDomain.interval.Duration()))
 }
 
 // readLimitReachingBack is the maximum record count at one per spacing over that stretch, both ends included.

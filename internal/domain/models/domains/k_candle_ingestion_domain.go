@@ -112,7 +112,7 @@ func (kCandleIngestionDomain KCandleIngestionDomain) HistoryChunks(
 	chunks := make([]vo.KCandleFetchWindowVo, 0)
 	for chunkStart := wholeWindow.StartTime; !chunkStart.After(wholeWindow.EndTime); {
 		chunkEnd := coarsestInterval.BucketStart(chunkStart).
-			Add(coarsestInterval.duration).Add(-kCandleIngestionDomain.interval())
+			Add(coarsestInterval.Duration()).Add(-kCandleIngestionDomain.interval())
 		if chunkEnd.After(wholeWindow.EndTime) {
 			chunkEnd = wholeWindow.EndTime
 		}

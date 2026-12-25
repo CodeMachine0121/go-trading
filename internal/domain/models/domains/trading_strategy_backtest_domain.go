@@ -24,7 +24,7 @@ func NewTradingStrategyBacktestDomain(
 	if kindError != nil {
 		return TradingStrategyBacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, kindError)
 	}
-	if tradingStrategyKind.value != vo.MarketDataKindKCandle {
+	if tradingStrategyKind.Value() != vo.MarketDataKindKCandle {
 		return TradingStrategyBacktestDomain{}, fmt.Errorf(
 			"%w: 這份交易策略吃的是%s，不能拿來做現貨重演——請改用合約重演",
 			ErrBacktestValidation, tradingStrategyKind.Label())
