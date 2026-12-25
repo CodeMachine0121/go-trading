@@ -3,6 +3,7 @@ package vo
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -21,6 +22,9 @@ var ErrSubmittedDecimalOutOfRange = fmt.Errorf(
 	"數字位數超出可接受的範圍：有效數字最多 %d 位，10 的次方須介於 -%d 到 %d 之間",
 	submittedDecimalMaximumDigits, submittedDecimalMaximumExponent, submittedDecimalMaximumExponent)
 
+// submittedDecimalMantissa is what may stand in front of an exponent: digits and points after at most one sign.
+var submittedDecimalMantissa = regexp.MustCompile(`^[+-]?[0-9.]*$`)
+
 // SubmittedDecimalVo is a number somebody outside the system wrote. A few characters such as 1e100000000 name a number
 // whose first comparison takes many seconds, so every such text becomes a decimal here, where its size is checked before
 // anything calculates with it.
@@ -36,17 +40,24 @@ func NewSubmittedDecimalVo(text string) (SubmittedDecimalVo, error) {
 		mantissa, exponent = text[:exponentIndex], text[exponentIndex+1:]
 	}
 
+	_, exponentError := strconv.ParseInt(exponent, 10, 32)
+
 	significantDigits := strings.TrimLeft(strings.TrimLeft(mantissa, "+-"), "0.")
 	if len(significantDigits)-strings.Count(significantDigits, ".") > submittedDecimalMaximumDigits {
 		// Only digits can be too many. The words are those a shorter text gets from the decimal library, which is not
 		// asked here because it would read all of a text that has no limit.
-		if strings.TrimLeft(mantissa, "+-.0123456789") != "" {
-			return SubmittedDecimalVo{}, fmt.Errorf("can't convert %s to decimal", mantissa)
+		switch {
+		case errors.Is(exponentError, strconv.ErrSyntax):
+			return SubmittedDecimalVo{}, fmt.Errorf("can't convert %s to decimal: exponent is not numeric", text)
+		case strings.Count(mantissa, ".") > 1:
+			return SubmittedDecimalVo{}, fmt.Errorf("can't convert %s to decimal: too many .s", text)
+		case !submittedDecimalMantissa.MatchString(mantissa):
+			return SubmittedDecimalVo{}, fmt.Errorf("can't convert %s to decimal", text)
 		}
 
 		return SubmittedDecimalVo{}, ErrSubmittedDecimalOutOfRange
 	}
-	if _, exponentError := strconv.ParseInt(exponent, 10, 32); errors.Is(exponentError, strconv.ErrRange) {
+	if errors.Is(exponentError, strconv.ErrRange) {
 		return SubmittedDecimalVo{}, ErrSubmittedDecimalOutOfRange
 	}
 

@@ -56,6 +56,8 @@ func TestSubmittedDecimalRefusesANumberTooBigToCalculateWith(t *testing.T) {
 		{name: "forty-one digits", text: strings.Repeat("9", 41)},
 		{name: "forty-one digits around the point", text: strings.Repeat("9", 21) + "." + strings.Repeat("9", 20)},
 		{name: "forty-one digits behind a sign", text: "-" + strings.Repeat("9", 41)},
+		{name: "forty-one digits with an exponent", text: strings.Repeat("9", 41) + "e5"},
+		{name: "forty-one digits with an exponent beyond what a decimal can hold", text: strings.Repeat("9", 41) + "e99999999999"},
 		{name: "thirty-one decimal places", text: "0." + strings.Repeat("0", 30) + "1"},
 	}
 
@@ -89,6 +91,38 @@ func TestSubmittedDecimalSaysThatLongTextIsNoNumber(t *testing.T) {
 			decodeError := json.Unmarshal([]byte(`"`+testCase.text+`"`), &vo.SubmittedDecimalVo{})
 			require.EqualError(t, decodeError,
 				"error decoding string '"+testCase.text+"': can't convert "+testCase.text+" to decimal")
+		})
+	}
+}
+
+// The words are those a shorter text of the same kind gets, and they repeat all of what was sent.
+func TestSubmittedDecimalSaysWhyLongTextIsNoNumber(t *testing.T) {
+	testCases := []struct {
+		name   string
+		text   string
+		short  string
+		reason string
+	}{
+		{name: "letters that hold an e", text: strings.Repeat("a", 41) + "end", short: "aend", reason: ": exponent is not numeric"},
+		{name: "digits with letters as the exponent", text: strings.Repeat("9", 41) + "eabc", short: "9eabc",
+			reason: ": exponent is not numeric"},
+		{name: "digits with an empty exponent", text: strings.Repeat("9", 41) + "e", short: "9e", reason: ": exponent is not numeric"},
+		{name: "letters with an exponent", text: strings.Repeat("a", 41) + "e5"},
+		{name: "a repeated sign", text: "+++" + strings.Repeat("9", 41), short: "+++9"},
+		{name: "two different signs", text: "+-" + strings.Repeat("9", 41), short: "+-9"},
+		{name: "a sign behind the digits", text: strings.Repeat("9", 41) + "-", short: "9-"},
+		{name: "a second point", text: strings.Repeat("9", 41) + ".1.2", short: "9.1.2", reason: ": too many .s"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, readError := vo.NewSubmittedDecimalVo(testCase.text)
+			require.EqualError(t, readError, "can't convert "+testCase.text+" to decimal"+testCase.reason)
+
+			if testCase.short != "" {
+				_, shortError := vo.NewSubmittedDecimalVo(testCase.short)
+				require.EqualError(t, shortError, "can't convert "+testCase.short+" to decimal"+testCase.reason)
+			}
 		})
 	}
 }
