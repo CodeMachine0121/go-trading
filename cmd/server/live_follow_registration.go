@@ -15,7 +15,14 @@ type liveFollowDeps struct {
 	liveStream gin.HandlerFunc
 }
 
-func (deps liveFollowDeps) register(engine gin.IRouter) liveFollowApplications {
+// liveFollowFeature is what the live follow feature offers to the others: a job keeps the spot roster going, and the
+// shutdown stops both.
+type liveFollowFeature struct {
+	spot     *application.KCandleFollowApplication
+	contract *application.KCandleContractFollowApplication
+}
+
+func (deps liveFollowDeps) register(engine gin.IRouter) liveFollowFeature {
 	// Live follow only shortens the wait for viewers; the scheduled round still stores every closed candle.
 	kCandleFollowService := service.NewKCandleFollowService(
 		deps.outside.liveMarketData,
@@ -51,16 +58,11 @@ func (deps liveFollowDeps) register(engine gin.IRouter) liveFollowApplications {
 	engine.GET("/contract-k-candles/live", deps.requiresSignIn, deps.liveStream,
 		kCandleFollowController.WatchKCandleContracts)
 
-	return liveFollowApplications{spot: kCandleFollowApplication, contract: kCandleContractFollowApplication}
+	return liveFollowFeature{spot: kCandleFollowApplication, contract: kCandleContractFollowApplication}
 }
 
-// liveFollowApplications are the live follows the routes watch, a job keeps going and the shutdown stops.
-type liveFollowApplications struct {
-	spot     *application.KCandleFollowApplication
-	contract *application.KCandleContractFollowApplication
-}
-
-func (liveFollowApplications liveFollowApplications) Stop() {
-	liveFollowApplications.spot.Stop()
-	liveFollowApplications.contract.Stop()
+// Stop ends every live follow, each of which holds a request open.
+func (feature liveFollowFeature) Stop() {
+	feature.spot.Stop()
+	feature.contract.Stop()
 }

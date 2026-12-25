@@ -282,7 +282,7 @@ func TestInvalidTrustedProxiesStopStartup(t *testing.T) {
 	t.Setenv("TRUSTED_PROXY_CIDRS", "not-a-range")
 	gin.SetMode(gin.TestMode)
 
-	_, _, _, _, _, _, _, _, refusal := registerRoutes(gin.New(), nil, config.Load())
+	_, refusal := registerRoutes(gin.New(), nil, config.Load())
 
 	assert.EqualError(t, refusal, "invalid TRUSTED_PROXY_CIDRS: invalid IP address: not-a-range")
 }

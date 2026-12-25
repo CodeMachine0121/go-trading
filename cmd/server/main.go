@@ -43,19 +43,17 @@ func main() {
 	}
 
 	engine := gin.Default()
-	liveFollows, kCandleIngestionApplication, kCandleContractIngestionApplication, kCandleSummaryApplication,
-		strategyBotJobs, interruptedWorkApplication,
-		contractSeries, backgroundRuns, refusal := registerRoutes(engine, database, applicationConfig)
+	features, refusal := registerRoutes(engine, database, applicationConfig)
 	if refusal != nil {
 		log.Fatal(refusal)
 	}
 
 	// Said alive before sweeping, then whatever is still running without a live replica behind it is marked failed:
 	// a crash never reaches a shutdown hook, and other replicas' work in flight is left alone. A failure is logged, not fatal.
-	if beatError := interruptedWorkApplication.BeatHeartbeat(context.Background()); beatError != nil {
+	if beatError := features.replicas.interruptedWork.BeatHeartbeat(context.Background()); beatError != nil {
 		log.Printf("failed to record this replica's heartbeat at startup: %v", beatError)
 	}
-	interrupted, sweepError := interruptedWorkApplication.FailWorkLeftByLastRun(context.Background())
+	interrupted, sweepError := features.replicas.interruptedWork.FailWorkLeftByLastRun(context.Background())
 	if sweepError != nil {
 		log.Printf("failed to clear work interrupted by a vanished replica: %v", sweepError)
 	}
@@ -84,25 +82,15 @@ func main() {
 	}
 
 	server := newServer(applicationConfig, engine)
-	server.RegisterOnShutdown(backgroundRuns.backtest.StopWaiting)
-	server.RegisterOnShutdown(backgroundRuns.symbolScreening.StopWaiting)
+	server.RegisterOnShutdown(features.backtests.runs.StopWaiting)
+	server.RegisterOnShutdown(features.screenings.application.StopWaiting)
 
 	serveError := serve(
 		shutdownSignalled,
 		server,
 		job.NewBackgroundJobManager(
-			backgroundJobsFor(
-				applicationConfig,
-				jobLeadershipApplication,
-				interruptedWorkApplication,
-				liveFollows.spot,
-				kCandleIngestionApplication,
-				kCandleContractIngestionApplication,
-				kCandleSummaryApplication,
-				strategyBotJobs,
-				contractSeries,
-				backgroundRuns)),
-		liveFollows.Stop,
+			backgroundJobsFor(applicationConfig, jobLeadershipApplication, features)),
+		features.follows.Stop,
 		dutyHolder,
 	)
 	stopListeningForSignals()

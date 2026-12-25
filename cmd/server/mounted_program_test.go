@@ -14,28 +14,32 @@ import (
 // mountedProgram is what the composition root hands to the rest of the program besides the routes. The use cases stand
 // beside the jobs because some jobs only keep a function of theirs.
 type mountedProgram struct {
-	backgroundJobs []domaininterface.IBackgroundJob
-	liveFollows    liveFollowApplications
-	backgroundRuns backgroundRunApplications
-	strategyBots   strategyBotJobApplications
-	interrupted    *application.InterruptedWorkApplication
+	backgroundJobs  []domaininterface.IBackgroundJob
+	liveFollows     liveFollowFeature
+	backtestRuns    *application.BacktestRunApplication
+	screenings      *application.SymbolScreeningApplication
+	botRounds       *application.StrategyBotRunApplication
+	pendingMessages *application.PendingMessageDispatchApplication
+	autoOrders      *application.ContractAutoOrderExecutionApplication
+	interrupted     *application.InterruptedWorkApplication
 }
 
 // mountProgram puts every route on the engine the way main does, without a database, and assembles the background jobs.
 func mountProgram(t *testing.T, engine *gin.Engine) mountedProgram {
 	t.Helper()
 	applicationConfig := config.Load()
-	liveFollows, kCandleIngestion, contractKCandleIngestion, kCandleSummary, strategyBotJobs, interruptedWork,
-		contractSeries, backgroundRuns, refusal := registerRoutes(engine, nil, applicationConfig)
+	features, refusal := registerRoutes(engine, nil, applicationConfig)
 	require.NoError(t, refusal)
 
 	return mountedProgram{
-		backgroundJobs: backgroundJobsFor(applicationConfig, jobLeadershipApplicationFor(nil, applicationConfig),
-			interruptedWork, liveFollows.spot, kCandleIngestion, contractKCandleIngestion, kCandleSummary,
-			strategyBotJobs, contractSeries, backgroundRuns),
-		liveFollows:    liveFollows,
-		backgroundRuns: backgroundRuns,
-		strategyBots:   strategyBotJobs,
-		interrupted:    interruptedWork,
+		backgroundJobs: backgroundJobsFor(
+			applicationConfig, jobLeadershipApplicationFor(nil, applicationConfig), features),
+		liveFollows:     features.follows,
+		backtestRuns:    features.backtests.runs,
+		screenings:      features.screenings.application,
+		botRounds:       features.bots.run,
+		pendingMessages: features.pendingMessages.dispatch,
+		autoOrders:      features.autoOrders.contractExecution,
+		interrupted:     features.replicas.interruptedWork,
 	}
 }

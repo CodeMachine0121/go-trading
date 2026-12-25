@@ -6,35 +6,39 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
-	"github.com/CodeMachine0121/go-trading/internal/job"
 )
 
-// registerRoutes is the composition root; it returns the instances background jobs must share with
-// the routes, such as the ingestion that remembers which markets are closed today. An error means the program must not start.
+// registeredFeatures are the features the start, the background jobs and the shutdown go on using. They must be the
+// instances the routes use, such as the ingestion that remembers which markets are closed today.
+type registeredFeatures struct {
+	candles            kCandleFeature
+	contractMarketData contractMarketDataFeature
+	contractCandles    contractKCandleFeature
+	watchlists         watchlistFeature
+	summaries          kCandleSummaryFeature
+	follows            liveFollowFeature
+	pendingMessages    pendingMessageFeature
+	autoOrders         autoOrderFeature
+	backtests          backtestFeature
+	bots               strategyBotFeature
+	screenings         symbolScreeningFeature
+	replicas           replicaFeature
+}
+
+// registerRoutes is the composition root: it registers every feature once, each after the ones it is built on.
+// An error means the program must not start.
 func registerRoutes(
 	engine *gin.Engine, database *gorm.DB, applicationConfig config.ApplicationConfig,
-) (
-	liveFollows liveFollowApplications,
-	spotIngestion *application.KCandleIngestionApplication,
-	contractIngestion *application.KCandleContractIngestionApplication,
-	summary *application.KCandleSummaryApplication,
-	strategyBots strategyBotJobApplications,
-	interruptedWork *application.InterruptedWorkApplication,
-	contractSeries contractSeriesApplications,
-	backgroundRuns backgroundRunApplications,
-	refusal error,
-) {
+) (registeredFeatures, error) {
 	stored := newRepositories(database)
 	systemClock := clock.NewSystemClockProxy()
 	outside, refusal := newProxies(applicationConfig, systemClock)
 	if refusal != nil {
-		return
+		return registeredFeatures{}, refusal
 	}
 
 	engine.Use(middlewares.NewCorsMiddleware(applicationConfig.CorsAllowedOrigins).Handle)
@@ -44,7 +48,7 @@ func registerRoutes(
 		accessTokens: outside.accessToken,
 	}.register(engine)
 	if refusal != nil {
-		return
+		return registeredFeatures{}, refusal
 	}
 
 	engine.GET("/health", func(context *gin.Context) {
@@ -129,147 +133,18 @@ func registerRoutes(
 		assistants: assistants, screenings: screenings,
 	}.register()
 
-	return follows,
-		candles.ingestion,
-		contractCandles.ingestion,
-		summaries.application,
-		strategyBotJobApplications{
-			run: bots.run, pendingMessageDispatch: pendingMessages.dispatch,
-			contractAutoOrderExecution: autoOrders.contractExecution,
-		},
-		replicas.interruptedWork,
-		contractSeriesApplications{
-			fundingRate:       contractMarketData.fundingRate,
-			positionStatistic: contractMarketData.positionStatistic,
-			tradingSymbol:     watchlists.contractApplication,
-			maintenanceMargin: contractMarketData.maintenanceMarginTier,
-		},
-		backgroundRunApplications{backtest: backtests.runs, symbolScreening: screenings.application},
-		nil
-}
-
-// backgroundRunApplications are the queued runs the routes accept and background workers carry out.
-type backgroundRunApplications struct {
-	backtest        *application.BacktestRunApplication
-	symbolScreening *application.SymbolScreeningApplication
-}
-
-// strategyBotJobApplications groups the bot use cases that run as background jobs.
-type strategyBotJobApplications struct {
-	run                    *application.StrategyBotRunApplication
-	pendingMessageDispatch *application.PendingMessageDispatchApplication
-	// contractAutoOrderExecution carries out the auto orders contract rounds queue.
-	contractAutoOrderExecution *application.ContractAutoOrderExecutionApplication
-}
-
-// contractSeriesApplications groups the contract use cases that run their own background rounds.
-type contractSeriesApplications struct {
-	fundingRate       *application.ContractFundingRateApplication
-	positionStatistic *application.ContractPositionStatisticApplication
-	tradingSymbol     *application.ContractTradingSymbolApplication
-	maintenanceMargin *application.ContractMaintenanceMarginTierApplication
-}
-
-func backgroundJobsFor(
-	applicationConfig config.ApplicationConfig,
-	jobLeadershipApplication *application.JobLeadershipApplication,
-	interruptedWorkApplication *application.InterruptedWorkApplication,
-	kCandleFollowApplication *application.KCandleFollowApplication,
-	kCandleIngestionApplication *application.KCandleIngestionApplication,
-	kCandleContractIngestionApplication *application.KCandleContractIngestionApplication,
-	kCandleSummaryApplication *application.KCandleSummaryApplication,
-	strategyBotJobs strategyBotJobApplications,
-	contractSeries contractSeriesApplications,
-	backgroundRuns backgroundRunApplications,
-) []domaininterface.IBackgroundJob {
-	// The one job the switch does not turn off: a replica serving requests is alive whether or not it does background work.
-	replicaHeartbeatJob := job.NewReplicaHeartbeatJob(
-		interruptedWorkApplication, applicationConfig.Replica.HeartbeatInterval)
-	if !applicationConfig.BackgroundJobsEnabled {
-		return []domaininterface.IBackgroundJob{replicaHeartbeatJob}
-	}
-
-	kCandleIngestionJob := job.NewKCandleIngestionJob(
-		kCandleIngestionApplication, jobLeadershipApplication, job.KCandleIngestionInterval)
-
-	// Separate from the spot round so one unresponsive venue cannot hold up the other.
-	contractKCandleIngestionJob := job.NewContractKCandleIngestionJob(
-		kCandleContractIngestionApplication, jobLeadershipApplication, job.KCandleIngestionInterval)
-
-	// Its own job so a stalled ingestion round cannot delay a market that has just opened.
-	liveFollowRosterJob := job.NewLiveFollowRosterJob(
-		kCandleFollowApplication, jobLeadershipApplication, job.LiveFollowRosterInterval,
-		// Half the duty's safety margin, so a replica leaving duty lets go of the places, refresh included,
-		// before the next replica can take the duty and the places.
-		applicationConfig.JobLeadership.SafetyMargin/2)
-
-	// One scan over stored bot state rather than a goroutine per bot, so a restart loses at most one interval.
-	strategyBotScanJob := job.NewStrategyBotScanJob(
-		strategyBotJobs.run, applicationConfig.StrategyBot.ScanInterval)
-
-	// On every replica, beside the scans that queue the messages.
-	pendingMessageDispatchJob := job.NewPendingMessageDispatchJob(
-		strategyBotJobs.pendingMessageDispatch, applicationConfig.PendingMessage.DispatchInterval)
-
-	// On every replica too, beside the scans that queue the orders.
-	contractAutoOrderExecutionJob := job.NewContractAutoOrderExecutionJob(
-		strategyBotJobs.contractAutoOrderExecution, applicationConfig.AutoOrder.DispatchInterval)
-
-	// First, so the duty is being kept fresh before any job asks about it.
-	jobLeadershipLeaseJob := job.NewJobLeadershipLeaseJob(
-		jobLeadershipApplication, applicationConfig.JobLeadership.RenewInterval)
-
-	// On duty, so what a vanished replica left running is marked failed without waiting for a restart.
-	interruptedWorkSweepJob := job.NewInterruptedWorkSweepJob(
-		interruptedWorkApplication, jobLeadershipApplication, job.InterruptedWorkSweepInterval)
-
-	// On every replica: each takes queued replays up to its own worker count.
-	backtestRunWorkerJob := job.NewBacktestRunWorkerJob(
-		backgroundRuns.backtest, applicationConfig.BacktestRun.PollInterval)
-
-	// On duty, since clearing out ended runs needs doing once.
-	backtestRunRetentionJob := job.NewBacktestRunRetentionJob(
-		backgroundRuns.backtest, jobLeadershipApplication, job.BacktestRunRetentionInterval)
-
-	// On duty only: one replica screens, so the whole system runs one screening at a time.
-	symbolScreeningRunWorkerJob := job.NewSymbolScreeningRunWorkerJob(
-		backgroundRuns.symbolScreening, jobLeadershipApplication, applicationConfig.SymbolScreening.PollInterval)
-
-	symbolScreeningRetentionJob := job.NewSymbolScreeningRetentionJob(
-		backgroundRuns.symbolScreening, jobLeadershipApplication, job.SymbolScreeningRetentionInterval)
-
-	backgroundJobs := []domaininterface.IBackgroundJob{
-		replicaHeartbeatJob, jobLeadershipLeaseJob, interruptedWorkSweepJob,
-		kCandleIngestionJob, contractKCandleIngestionJob, liveFollowRosterJob, strategyBotScanJob,
-		pendingMessageDispatchJob, contractAutoOrderExecutionJob, backtestRunWorkerJob, backtestRunRetentionJob,
-		symbolScreeningRunWorkerJob, symbolScreeningRetentionJob,
-	}
-
-	if applicationConfig.KCandleSummaryInterval > 0 {
-		backgroundJobs = append(backgroundJobs, job.NewKCandleSummaryJob(
-			kCandleSummaryApplication, jobLeadershipApplication, applicationConfig.KCandleSummaryInterval))
-	}
-
-	// Each contract series is its own job so a slow one cannot hold up the others; each can be switched off alone.
-	contractIngestion := applicationConfig.ContractIngestion
-	if contractIngestion.FundingRateIngestionInterval > 0 {
-		backgroundJobs = append(backgroundJobs, job.NewContractFundingRateIngestionJob(
-			contractSeries.fundingRate, jobLeadershipApplication, contractIngestion.FundingRateIngestionInterval))
-	}
-	if contractIngestion.PositionStatisticIngestionInterval > 0 {
-		backgroundJobs = append(backgroundJobs, job.NewContractPositionStatisticIngestionJob(
-			contractSeries.positionStatistic, jobLeadershipApplication, contractIngestion.PositionStatisticIngestionInterval))
-	}
-	if contractIngestion.TradingSpecificationRefreshInterval > 0 {
-		backgroundJobs = append(backgroundJobs, job.NewContractTradingSpecificationRefreshJob(
-			contractSeries.tradingSymbol, jobLeadershipApplication, contractIngestion.TradingSpecificationRefreshInterval))
-	}
-
-	// Only with account credentials; without them the round could ask nothing.
-	if contractIngestion.MaintenanceMarginTierRefreshInterval > 0 && contractIngestion.HasAccountCredentials() {
-		backgroundJobs = append(backgroundJobs, job.NewContractMaintenanceMarginTierRefreshJob(
-			contractSeries.maintenanceMargin, jobLeadershipApplication, contractIngestion.MaintenanceMarginTierRefreshInterval))
-	}
-
-	return backgroundJobs
+	return registeredFeatures{
+		candles:            candles,
+		contractMarketData: contractMarketData,
+		contractCandles:    contractCandles,
+		watchlists:         watchlists,
+		summaries:          summaries,
+		follows:            follows,
+		pendingMessages:    pendingMessages,
+		autoOrders:         autoOrders,
+		backtests:          backtests,
+		bots:               bots,
+		screenings:         screenings,
+		replicas:           replicas,
+	}, nil
 }
