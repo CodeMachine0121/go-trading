@@ -20,6 +20,9 @@ type BinanceTradingKey struct {
 	CreatedAt              time.Time `gorm:"column:created_at;type:timestamptz;not null"`
 	// UpdatedAt is the configured time, and also the token that proves an auto-order switch was checked against this very key.
 	UpdatedAt time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
+
+	// Owner cascades so a trading key never outlives its owner; it is never filled.
+	Owner User `gorm:"foreignKey:UserID;constraint:fk_Users_binance_trading_key,OnDelete:CASCADE"`
 }
 
 func (binanceTradingKey BinanceTradingKey) TableName() string {

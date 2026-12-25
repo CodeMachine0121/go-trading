@@ -24,11 +24,6 @@ type User struct {
 	UpdatedAt   time.Time  `gorm:"column:updated_at;type:timestamptz;not null"`
 	// Sessions cascade so a deleted user has no sessions.
 	Sessions []Session `gorm:"foreignKey:UserID;constraint:fk_Users_sessions,OnDelete:CASCADE"`
-	// TelegramDelivery cascades so a bot key never outlives its owner.
-	TelegramDelivery            *TelegramDelivery            `gorm:"foreignKey:UserID;constraint:fk_Users_telegram_delivery,OnDelete:CASCADE"`
-	BinanceTradingKey           *BinanceTradingKey           `gorm:"foreignKey:UserID;constraint:fk_Users_binance_trading_key,OnDelete:CASCADE"`
-	ConnectorAuthorizationCodes []ConnectorAuthorizationCode `gorm:"foreignKey:UserID;constraint:fk_Users_connector_authorization_codes,OnDelete:CASCADE"`
-	BacktestRuns                []BacktestRun                `gorm:"foreignKey:OwnerID;constraint:fk_Users_backtest_runs,OnDelete:CASCADE"`
 }
 
 func (user User) TableName() string {

@@ -18,6 +18,9 @@ type TelegramDelivery struct {
 	ChatID       string    `gorm:"column:chat_id;size:64;not null"`
 	CreatedAt    time.Time `gorm:"column:created_at;type:timestamptz;not null"`
 	UpdatedAt    time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
+
+	// Owner cascades so a bot key never outlives its owner; it is never filled.
+	Owner User `gorm:"foreignKey:UserID;constraint:fk_Users_telegram_delivery,OnDelete:CASCADE"`
 }
 
 func (telegramDelivery TelegramDelivery) TableName() string {

@@ -14,6 +14,9 @@ type ConnectorAuthorizationCode struct {
 	ExpiresAt                 time.Time `gorm:"column:expires_at;type:timestamptz;not null"`
 	SessionChainID            string    `gorm:"column:session_chain_id;size:64;not null;default:''"`
 	CreatedAt                 time.Time `gorm:"column:created_at;type:timestamptz;not null"`
+
+	// Owner cascades so a code never outlives its user; it is never filled.
+	Owner User `gorm:"foreignKey:UserID;constraint:fk_Users_connector_authorization_codes,OnDelete:CASCADE"`
 }
 
 func (connectorAuthorizationCode ConnectorAuthorizationCode) TableName() string {
