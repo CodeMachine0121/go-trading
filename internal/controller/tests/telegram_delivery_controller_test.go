@@ -26,7 +26,7 @@ import (
 type telegramDeliveryRouterUnderTest struct {
 	engine                     *gin.Engine
 	telegramDeliveryRepository *mocks.MockITelegramDeliveryRepository
-	secretSealProxy            *mocks.MockISecretSealProxy
+	botTokenSealProxy          *mocks.MockIBotTokenSealProxy
 	messageDeliveryProxy       *mocks.MockIMessageDeliveryProxy
 }
 
@@ -34,13 +34,13 @@ func newTelegramDeliveryRouterUnderTest(t *testing.T) telegramDeliveryRouterUnde
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 	telegramDeliveryRepository := mocks.NewMockITelegramDeliveryRepository(mockController)
-	secretSealProxy := mocks.NewMockISecretSealProxy(mockController)
+	botTokenSealProxy := mocks.NewMockIBotTokenSealProxy(mockController)
 	messageDeliveryProxy := mocks.NewMockIMessageDeliveryProxy(mockController)
 
 	telegramDeliveryController := controller.NewTelegramDeliveryController(
 		application.NewTelegramDeliveryApplication(
 			service.NewTelegramDeliveryService(
-				telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy)))
+				telegramDeliveryRepository, botTokenSealProxy, messageDeliveryProxy)))
 
 	// The real auth middleware is mounted as in production, since whose setting it is comes from the proof, not the body.
 	requiresSignIn := doorOpenFor(t, signedInViewerID)
@@ -58,7 +58,7 @@ func newTelegramDeliveryRouterUnderTest(t *testing.T) telegramDeliveryRouterUnde
 	return telegramDeliveryRouterUnderTest{
 		engine:                     engine,
 		telegramDeliveryRepository: telegramDeliveryRepository,
-		secretSealProxy:            secretSealProxy,
+		botTokenSealProxy:          botTokenSealProxy,
 		messageDeliveryProxy:       messageDeliveryProxy,
 	}
 }
@@ -149,7 +149,7 @@ func TestTelegramDeliveryRouterGetDeliverySetting(t *testing.T) {
 func TestTelegramDeliveryRouterSaveDeliverySetting(t *testing.T) {
 	t.Run("a stored setting answers with what may be shown again", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
-		fixture.secretSealProxy.EXPECT().
+		fixture.botTokenSealProxy.EXPECT().
 			Seal("123456:AAHqwertyuiop1234").
 			Return("the-sealed-token", nil)
 		fixture.telegramDeliveryRepository.EXPECT().
@@ -177,7 +177,7 @@ func TestTelegramDeliveryRouterSaveDeliverySetting(t *testing.T) {
 	// The token was fine; saying otherwise would have them generating new ones.
 	t.Run("nothing to lock the token with is the system being unavailable", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
-		fixture.secretSealProxy.EXPECT().
+		fixture.botTokenSealProxy.EXPECT().
 			Seal(gomock.Any()).
 			Return("", domainerror.ErrSecretSealUnavailable)
 
@@ -198,7 +198,7 @@ func TestTelegramDeliveryRouterSaveDeliverySetting(t *testing.T) {
 
 	t.Run("storage failing is reported as the system's problem", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
-		fixture.secretSealProxy.EXPECT().Seal(gomock.Any()).Return("the-sealed-token", nil)
+		fixture.botTokenSealProxy.EXPECT().Seal(gomock.Any()).Return("the-sealed-token", nil)
 		fixture.telegramDeliveryRepository.EXPECT().
 			Upsert(gomock.Any(), gomock.Any()).
 			Return(entities.TelegramDelivery{}, errors.New("the database is not there"))
@@ -242,7 +242,7 @@ func TestTelegramDeliveryRouterSendTestMessage(t *testing.T) {
 		fixture.telegramDeliveryRepository.EXPECT().
 			FindOneByUser(gomock.Any(), signedInViewerID).
 			Return(aStoredDeliveryFor(signedInViewerID), nil)
-		fixture.secretSealProxy.EXPECT().
+		fixture.botTokenSealProxy.EXPECT().
 			Unseal("the-sealed-token").
 			Return("123456:AAHqwertyuiop1234", nil)
 	}
@@ -323,7 +323,7 @@ func TestTelegramDeliveryRouterSendTestMessage(t *testing.T) {
 		fixture.telegramDeliveryRepository.EXPECT().
 			FindOneByUser(gomock.Any(), signedInViewerID).
 			Return(aStoredDeliveryFor(signedInViewerID), nil)
-		fixture.secretSealProxy.EXPECT().
+		fixture.botTokenSealProxy.EXPECT().
 			Unseal(gomock.Any()).
 			Return("", domainerror.ErrSecretSealUnavailable)
 
