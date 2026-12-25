@@ -50,7 +50,8 @@ type SpotTradeRecord struct {
 	Owner User            `gorm:"foreignKey:OwnerID;constraint:fk_SpotTradeRecords_owner,OnDelete:CASCADE"`
 	Fills []SpotTradeFill `gorm:"foreignKey:SpotTradeRecordID;constraint:fk_SpotTradeRecords_fills,OnDelete:CASCADE"`
 	Notes []SpotTradeNote `gorm:"foreignKey:SpotTradeRecordID;constraint:fk_SpotTradeRecords_notes,OnDelete:CASCADE"`
-	Tags  []TradeTag      `gorm:"many2many:spot_trade_record_tags;constraint:OnDelete:CASCADE"`
+	// Tags' two join-table foreign keys are named after the Go types and no tag can pin them: before SpotTradeRecord or TradeTag is renamed, the join table needs an entity of its own.
+	Tags []TradeTag `gorm:"many2many:spot_trade_record_tags;joinForeignKey:spot_trade_record_id;joinReferences:trade_tag_id;constraint:OnDelete:CASCADE"`
 }
 
 func (spotTradeRecord SpotTradeRecord) TableName() string {
