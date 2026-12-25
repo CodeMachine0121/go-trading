@@ -8,6 +8,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
+// KCandleInterval is the single definition of a stored K candle's length; sources, ingestion, aggregation and session closes all derive from it.
+const KCandleInterval = time.Minute
+
 // selectableAggregationInterval keeps each interval and its length together so neither can be declared without the other.
 type selectableAggregationInterval struct {
 	value    vo.AggregationIntervalVo

@@ -10,9 +10,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
-// KCandleInterval is the single definition of a stored K candle's length; sources, ingestion, aggregation and session closes all derive from it.
-const KCandleInterval = time.Minute
-
 // KCandleIntervalMinutes is the interval in whole minutes, the unit every market source uses.
 const KCandleIntervalMinutes = int(KCandleInterval / time.Minute)
 
