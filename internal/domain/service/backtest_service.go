@@ -265,7 +265,7 @@ func (backtestService *BacktestService) marketOf(
 func signalsOf(perCandleIndicatorValues []map[string]vo.IndicatorValueVo) []domains.SignalDomain {
 	signals := make([]domains.SignalDomain, 0, len(perCandleIndicatorValues))
 	for _, indicatorValues := range perCandleIndicatorValues {
-		signals = append(signals, domains.NewSignalDomain(indicatorValues))
+		signals = append(signals, domains.NewSignalDomain(indicatorValues[vo.SignalIndicatorKey].Signal))
 	}
 
 	return signals

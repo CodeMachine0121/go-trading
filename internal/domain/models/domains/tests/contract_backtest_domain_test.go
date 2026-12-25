@@ -106,7 +106,7 @@ func replayContract(
 		if signal == "" {
 			signal = vo.SignalHold
 		}
-		signals = append(signals, domains.NewSignalDomainOf(signal))
+		signals = append(signals, domains.NewSignalDomain(signal))
 	}
 
 	return contractBacktestDomain.ReplayOver(alignment, signals, settlements, nil)

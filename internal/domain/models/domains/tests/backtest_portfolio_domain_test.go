@@ -73,7 +73,7 @@ func replayPortfolio(
 				Symbol: portfolio.Symbols()[symbolIndex], OpenTimeUnixSeconds: dcaMoment(t, bar.at).Unix(),
 				Open: bar.open, High: max(bar.open, bar.close), Low: min(bar.open, bar.close), Close: bar.close,
 			})
-			signals = append(signals, domains.NewSignalDomainOf(bar.signal))
+			signals = append(signals, domains.NewSignalDomain(bar.signal))
 		}
 		sleeves = append(sleeves, backtest.ReadyToReplay(candles, signals, nil, market).ToSleeve())
 	}

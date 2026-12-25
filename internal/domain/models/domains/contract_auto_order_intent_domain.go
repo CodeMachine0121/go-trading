@@ -25,7 +25,7 @@ func (intentDomain ContractAutoOrderIntentDomain) ToDto() (dto.ContractAutoOrder
 		return dto.ContractAutoOrderIntentDto{}, false
 	}
 
-	target := market.TargetFor(NewSignalDomainOf(vo.SignalVo(intentDomain.round.Verdict)))
+	target := market.TargetFor(NewSignalDomain(vo.SignalVo(intentDomain.round.Verdict)))
 	if target != vo.TargetPositionLong && target != vo.TargetPositionShort && target != vo.TargetPositionFlat {
 		return dto.ContractAutoOrderIntentDto{}, false
 	}

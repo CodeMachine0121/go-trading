@@ -119,7 +119,7 @@ func TestReplayPaceHearsACoarserSourceOnlyFromItsFinishedBars(t *testing.T) {
 	marchThird := time.Date(2026, 3, 3, 0, 0, 0, 0, time.UTC)
 	dailyOpenTimes := []time.Time{marchSecond, marchThird}
 	dailySignals := []domains.SignalDomain{
-		domains.NewSignalDomainOf(vo.SignalBuy), domains.NewSignalDomainOf(vo.SignalSell),
+		domains.NewSignalDomain(vo.SignalBuy), domains.NewSignalDomain(vo.SignalSell),
 	}
 
 	testCases := []struct {

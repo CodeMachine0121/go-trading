@@ -520,7 +520,7 @@ func (strategyBotService *StrategyBotService) PlanRoundPosition(
 
 	// The target holding depends on the account and, for contracts, the trading mode.
 	market := domains.NewStrategyBotMarketDomain(round.MarketDataKind, round.ContractTradingMode)
-	target := market.TargetFor(domains.NewSignalDomainOf(vo.SignalVo(round.Verdict)))
+	target := market.TargetFor(domains.NewSignalDomain(vo.SignalVo(round.Verdict)))
 
 	if !market.IsContract() || !positionPlan.NeedsVenue(target, round.HasReference) {
 		round.PositionPlan, round.HasPositionPlan = positionPlan.PlanFor(

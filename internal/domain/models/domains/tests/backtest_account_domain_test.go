@@ -25,7 +25,7 @@ func accountStakingEverything(t *testing.T, initialCapital int64) *domains.Backt
 }
 
 func signalOf(signal vo.SignalVo) domains.SignalDomain {
-	return domains.NewSignalDomain(signalResultOf(signal))
+	return domains.NewSignalDomain(signal)
 }
 
 func TestBacktestAccountDomainApply(t *testing.T) {

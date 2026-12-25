@@ -9,15 +9,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
-// signalResultOf packs a signal under the well-known key, as the runner does.
-func signalResultOf(signal vo.SignalVo) map[string]vo.IndicatorValueVo {
-	return map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: signal}}
-}
-
 func signalDomainsSaying(signals ...vo.SignalVo) []domains.SignalDomain {
 	signalDomains := make([]domains.SignalDomain, 0, len(signals))
 	for _, signal := range signals {
-		signalDomains = append(signalDomains, domains.NewSignalDomain(signalResultOf(signal)))
+		signalDomains = append(signalDomains, domains.NewSignalDomain(signal))
 	}
 
 	return signalDomains
@@ -26,7 +21,7 @@ func signalDomainsSaying(signals ...vo.SignalVo) []domains.SignalDomain {
 func TestNewSignalDomainCarriesTheSignalItWasGiven(t *testing.T) {
 	for _, signal := range []vo.SignalVo{vo.SignalBuy, vo.SignalSell, vo.SignalHold} {
 		t.Run(string(signal), func(t *testing.T) {
-			assert.Equal(t, signal, domains.NewSignalDomain(signalResultOf(signal)).Value())
+			assert.Equal(t, signal, domains.NewSignalDomain(signal).Value())
 		})
 	}
 }
@@ -46,7 +41,7 @@ func TestSignalDomainInWords(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(string(testCase.signal), func(t *testing.T) {
 			assert.Equal(t, testCase.expectedWord,
-				domains.NewSignalDomainOf(testCase.signal).InWords())
+				domains.NewSignalDomain(testCase.signal).InWords())
 		})
 	}
 }
@@ -67,7 +62,7 @@ func TestSignalDomainTargetPosition(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(string(testCase.signal), func(t *testing.T) {
 			assert.Equal(t, testCase.expectedTarget,
-				domains.NewSignalDomainOf(testCase.signal).TargetPosition())
+				domains.NewSignalDomain(testCase.signal).TargetPosition())
 		})
 	}
 }
@@ -87,7 +82,7 @@ func TestSignalDomainHeadlineVerb(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(string(testCase.signal), func(t *testing.T) {
 			assert.Equal(t, testCase.expectedVerb,
-				domains.NewSignalDomainOf(testCase.signal).HeadlineVerb())
+				domains.NewSignalDomain(testCase.signal).HeadlineVerb())
 		})
 	}
 }

@@ -76,7 +76,7 @@ func (replayPaceDomain ReplayPaceDomain) SignalsAtPace(
 		})
 
 		if closedSourceBarCount == 0 {
-			signalsAtPace = append(signalsAtPace, NewSignalDomainOf(vo.SignalHold))
+			signalsAtPace = append(signalsAtPace, NewSignalDomain(vo.SignalHold))
 
 			continue
 		}

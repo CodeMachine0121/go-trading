@@ -7,13 +7,8 @@ type SignalDomain struct {
 	value vo.SignalVo
 }
 
-// NewSignalDomain reads the signal from the script result's reserved signal key.
-func NewSignalDomain(indicatorValues map[string]vo.IndicatorValueVo) SignalDomain {
-	return SignalDomain{value: indicatorValues[vo.SignalIndicatorKey].Signal}
-}
-
-// NewSignalDomainOf wraps a signal that was already concluded, e.g. a combined strategy replay or a bot round.
-func NewSignalDomainOf(signal vo.SignalVo) SignalDomain {
+// NewSignalDomain wraps a signal that was already concluded, e.g. a combined strategy replay or a bot round.
+func NewSignalDomain(signal vo.SignalVo) SignalDomain {
 	return SignalDomain{value: signal}
 }
 

@@ -64,7 +64,7 @@ func signalsAt(length int, saying map[int]vo.SignalVo) []domains.SignalDomain {
 		if !isSaid {
 			signal = vo.SignalHold
 		}
-		signals = append(signals, domains.NewSignalDomainOf(signal))
+		signals = append(signals, domains.NewSignalDomain(signal))
 	}
 
 	return signals
@@ -188,7 +188,7 @@ func TestContractBacktestNeverTradesTheWarmUpAndReportsFromTheStretch(t *testing
 		if signal == "" {
 			signal = vo.SignalHold
 		}
-		signals = append(signals, domains.NewSignalDomainOf(signal))
+		signals = append(signals, domains.NewSignalDomain(signal))
 	}
 
 	result := contractBacktestDomain.ReplayOver(alignment, signals, nil, nil)
@@ -282,7 +282,7 @@ func TestContractBacktestSplitForValidationStartsEachPartAfterTheWarmUp(t *testi
 				if signal == "" {
 					signal = vo.SignalHold
 				}
-				signals = append(signals, domains.NewSignalDomainOf(signal))
+				signals = append(signals, domains.NewSignalDomain(signal))
 			}
 
 			result := contractBacktestDomain.ReplayOver(alignment, signals, nil, nil)

@@ -233,7 +233,7 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 		require.NoError(t, err)
 		sourceSignals := make([]domains.SignalDomain, 0, len(bars))
 		for _, bar := range bars {
-			sourceSignals = append(sourceSignals, domains.NewSignalDomainOf(bar.signal))
+			sourceSignals = append(sourceSignals, domains.NewSignalDomain(bar.signal))
 		}
 
 		strategyResult := strategyBacktest.ReplayOver(alignment, [][]domains.SignalDomain{sourceSignals}, nil)
@@ -269,7 +269,7 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 			require.NoError(t, err)
 
 			resultDto := strategyBacktest.ReplayOver(alignment, [][]domains.SignalDomain{{
-				domains.NewSignalDomainOf(vo.SignalSell), domains.NewSignalDomainOf(vo.SignalBuy),
+				domains.NewSignalDomain(vo.SignalSell), domains.NewSignalDomain(vo.SignalBuy),
 			}}, nil)
 
 			assert.Equal(t, testCase.wantMode, resultDto.TradingMode)
@@ -292,8 +292,8 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 		require.NoError(t, err)
 
 		resultDto := strategyBacktest.ReplayOver(alignment, [][]domains.SignalDomain{
-			{domains.NewSignalDomainOf(vo.SignalBuy), domains.NewSignalDomainOf(vo.SignalHold)},
-			{domains.NewSignalDomainOf(vo.SignalSell), domains.NewSignalDomainOf(vo.SignalHold)},
+			{domains.NewSignalDomain(vo.SignalBuy), domains.NewSignalDomain(vo.SignalHold)},
+			{domains.NewSignalDomain(vo.SignalSell), domains.NewSignalDomain(vo.SignalHold)},
 		}, nil)
 
 		assert.Equal(t, 1, resultDto.Summary.ConflictedCandleCount)

@@ -224,7 +224,7 @@ func TestStrategyBotMarketDomainNamesTheActOnAContractAccount(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(string(testCase.tradingMode)+" "+string(testCase.verdict), func(t *testing.T) {
 			market := domains.NewStrategyBotMarketDomain("contractKCandle", string(testCase.tradingMode))
-			signal := domains.NewSignalDomainOf(testCase.verdict)
+			signal := domains.NewSignalDomain(testCase.verdict)
 
 			assert.Equal(t, testCase.expectedVerb, market.HeadlineVerb(signal))
 			assert.Equal(t, testCase.expectedMark, market.HeadlineMark(signal))
@@ -236,9 +236,9 @@ func TestStrategyBotMarketDomainNamesTheActOnAContractAccount(t *testing.T) {
 func TestStrategyBotMarketDomainLeavesASpotAccountAsItWas(t *testing.T) {
 	market := domains.NewStrategyBotMarketDomain("kCandle", "")
 
-	assert.Equal(t, "出場", market.HeadlineVerb(domains.NewSignalDomainOf(vo.SignalSell)))
-	assert.Equal(t, "買入", market.HeadlineVerb(domains.NewSignalDomainOf(vo.SignalBuy)))
-	assert.Equal(t, vo.TargetPositionFlat, market.TargetFor(domains.NewSignalDomainOf(vo.SignalSell)))
+	assert.Equal(t, "出場", market.HeadlineVerb(domains.NewSignalDomain(vo.SignalSell)))
+	assert.Equal(t, "買入", market.HeadlineVerb(domains.NewSignalDomain(vo.SignalBuy)))
+	assert.Equal(t, vo.TargetPositionFlat, market.TargetFor(domains.NewSignalDomain(vo.SignalSell)))
 	assert.Equal(t, "BTCUSDT", market.SymbolLabel("BTCUSDT"))
 	assert.Equal(t, " K 線", market.ReferenceCandleWords())
 	assert.Empty(t, market.TradingModeInWords())
@@ -268,7 +268,7 @@ func TestStrategyBotMarketDomainLabelsAContract(t *testing.T) {
 
 func TestStrategyBotMarketDomainGuessesNothingForAModeItCannotRead(t *testing.T) {
 	market := domains.NewStrategyBotMarketDomain("contractKCandle", "spot")
-	signal := domains.NewSignalDomainOf(vo.SignalSell)
+	signal := domains.NewSignalDomain(vo.SignalSell)
 
 	assert.Equal(t, vo.TargetPositionUnchanged, market.TargetFor(signal))
 	assert.Equal(t, "賣出", market.HeadlineVerb(signal))

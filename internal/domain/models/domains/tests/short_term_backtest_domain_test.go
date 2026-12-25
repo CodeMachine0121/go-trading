@@ -50,7 +50,7 @@ func shortTermCandles(bars []shortTermBar) ([]vo.KCandleVo, []domains.SignalDoma
 			Low:                 low,
 			Close:               bar.close,
 		})
-		signals = append(signals, domains.NewSignalDomainOf(signal))
+		signals = append(signals, domains.NewSignalDomain(signal))
 	}
 
 	return candles, signals
@@ -497,7 +497,7 @@ func TestValidationSplitEdges(t *testing.T) {
 		require.NoError(t, err)
 
 		resultDto := splitDomain.ReplayOver(alignment,
-			[]domains.SignalDomain{domains.NewSignalDomainOf(vo.SignalHold), domains.NewSignalDomainOf(vo.SignalHold)}, nil, nil)
+			[]domains.SignalDomain{domains.NewSignalDomain(vo.SignalHold), domains.NewSignalDomain(vo.SignalHold)}, nil, nil)
 
 		assert.Nil(t, resultDto.Validation)
 		assert.Equal(t, 2, resultDto.UsedCandleCount)

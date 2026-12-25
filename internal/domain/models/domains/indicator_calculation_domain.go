@@ -201,7 +201,7 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) ToResultDto(
 	}
 
 	if indicatorCalculationDomain.resultType.IsSignal() {
-		resultDto.Signal = string(NewSignalDomain(indicatorValues).Value())
+		resultDto.Signal = string(indicatorValues[vo.SignalIndicatorKey].Signal)
 		return resultDto
 	}
 

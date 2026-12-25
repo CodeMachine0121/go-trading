@@ -163,7 +163,7 @@ func (replaySourcesDomain TradingStrategyReplaySourcesDomain) Combine(
 			signal = vo.SignalHold
 		}
 
-		verdicts = append(verdicts, NewSignalDomainOf(signal))
+		verdicts = append(verdicts, NewSignalDomain(signal))
 	}
 
 	return verdicts, conflictedFlags

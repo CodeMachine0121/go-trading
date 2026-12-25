@@ -29,7 +29,7 @@ func (strategyBotMessageDomain StrategyBotMessageDomain) Text() string {
 		return strategyBotMessageDomain.returnToHoldText()
 	}
 
-	verdict := NewSignalDomainOf(vo.SignalVo(strategyBotMessageDomain.round.Verdict))
+	verdict := NewSignalDomain(vo.SignalVo(strategyBotMessageDomain.round.Verdict))
 
 	market := strategyBotMessageDomain.market
 
@@ -78,7 +78,7 @@ func (strategyBotMessageDomain StrategyBotMessageDomain) Text() string {
 func (strategyBotMessageDomain StrategyBotMessageDomain) returnToHoldText() string {
 	lines := []string{
 		fmt.Sprintf("%s【回到持有】%s · %s",
-			strategyBotMessageDomain.market.HeadlineMark(NewSignalDomainOf(vo.SignalHold)),
+			strategyBotMessageDomain.market.HeadlineMark(NewSignalDomain(vo.SignalHold)),
 			strategyBotMessageDomain.round.BotName,
 			strategyBotMessageDomain.market.SymbolLabel(strategyBotMessageDomain.round.Symbol)),
 		"",
@@ -99,7 +99,7 @@ func (strategyBotMessageDomain StrategyBotMessageDomain) sourceLines() []string 
 		lines = append(lines, fmt.Sprintf("　・%s（%s）：%s",
 			sourceSignal.Label,
 			sourceSignal.AggregationInterval,
-			NewSignalDomainOf(vo.SignalVo(sourceSignal.Signal)).InWords()))
+			NewSignalDomain(vo.SignalVo(sourceSignal.Signal)).InWords()))
 	}
 
 	return lines

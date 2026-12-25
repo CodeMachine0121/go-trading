@@ -351,7 +351,7 @@ func TestContractReplaysAlwaysAnnualiseOverAFullYear(t *testing.T) {
 			if signal == "" {
 				signal = vo.SignalHold
 			}
-			sourceSignals = append(sourceSignals, domains.NewSignalDomainOf(signal))
+			sourceSignals = append(sourceSignals, domains.NewSignalDomain(signal))
 		}
 
 		resultDto := strategyBacktest.ReplayOver(alignment, [][]domains.SignalDomain{sourceSignals}, nil)

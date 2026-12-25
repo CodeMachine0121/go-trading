@@ -79,7 +79,7 @@ func replayDca(
 			Symbol: "2330", OpenTimeUnixSeconds: dcaMoment(t, bar.at).Unix(),
 			Open: bar.open, High: max(bar.open, bar.close), Low: min(bar.open, bar.close), Close: bar.close,
 		})
-		signals = append(signals, domains.NewSignalDomainOf(bar.signal))
+		signals = append(signals, domains.NewSignalDomain(bar.signal))
 	}
 
 	return backtestDomain.ReplayOver(candles, signals, nil, market)
