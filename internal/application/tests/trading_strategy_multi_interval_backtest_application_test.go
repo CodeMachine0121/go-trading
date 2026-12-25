@@ -6,14 +6,15 @@ import (
 	"testing"
 	"time"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
+
+	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // A paces at one hour and B reads four hours: B's first bar finishes with the fourth hour, so the

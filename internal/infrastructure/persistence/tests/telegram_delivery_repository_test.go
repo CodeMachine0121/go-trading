@@ -3,12 +3,13 @@ package persistence_test
 import (
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 )
 
 // aDeliveryOwner stores the user the delivery foreign key requires.

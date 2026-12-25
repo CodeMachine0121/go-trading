@@ -9,6 +9,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
+
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
@@ -16,9 +20,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 func listeningOnAnyFreePort() *http.Server {
@@ -136,7 +137,7 @@ func TestServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody(t *testing.T)
 						return
 					case <-time.After(time.Second):
 						_, _ = writer.Write([]byte("data: {}\n\n"))
-						http.NewResponseController(writer).Flush()
+						_ = http.NewResponseController(writer).Flush()
 					}
 				}
 				outcomes <- "streamed past the read timeout"

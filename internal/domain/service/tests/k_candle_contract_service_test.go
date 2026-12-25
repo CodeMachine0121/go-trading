@@ -5,16 +5,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/shopspring/decimal"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 const contractQueryMaxResults = 3
@@ -224,13 +225,13 @@ func TestKCandleContractServiceRefusesAnUpdateThatBreaksARule(t *testing.T) {
 func TestKCandleContractServicePassesStorageFailuresOn(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
 	underTest.repository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(entities.KCandleContract{}, sourceUnreachable)
+		Return(entities.KCandleContract{}, errSourceUnreachable)
 	underTest.repository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, sourceUnreachable)
+		Return(nil, errSourceUnreachable)
 	underTest.repository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(entities.KCandleContract{}, sourceUnreachable)
+		Return(entities.KCandleContract{}, errSourceUnreachable)
 	underTest.repository.EXPECT().Update(gomock.Any(), gomock.Any()).
-		Return(entities.KCandleContract{}, sourceUnreachable)
+		Return(entities.KCandleContract{}, errSourceUnreachable)
 
 	_, saveError := underTest.service.SaveKCandleContract(t.Context(), contractWriteDto())
 	_, rangeError := underTest.service.GetKCandleContractsInRange(t.Context(), dto.KCandleQueryDto{
@@ -240,7 +241,7 @@ func TestKCandleContractServicePassesStorageFailuresOn(t *testing.T) {
 	_, updateError := underTest.service.UpdateKCandleContract(t.Context(), contractWriteDto())
 
 	for _, storageError := range []error{saveError, rangeError, readError, updateError} {
-		assert.ErrorIs(t, storageError, sourceUnreachable)
+		assert.ErrorIs(t, storageError, errSourceUnreachable)
 	}
 }
 

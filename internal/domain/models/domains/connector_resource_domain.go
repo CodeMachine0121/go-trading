@@ -24,7 +24,7 @@ func NewConnectorResourceDomain(rawResource string) (ConnectorResourceDomain, er
 	loopback := slices.ContainsFunc(loopbackHostnames, func(loopbackHostname string) bool {
 		return strings.EqualFold(address.Hostname(), loopbackHostname)
 	})
-	if !strings.EqualFold(address.Scheme, "https") && !(loopback && strings.EqualFold(address.Scheme, "http")) {
+	if !strings.EqualFold(address.Scheme, "https") && (!loopback || !strings.EqualFold(address.Scheme, "http")) {
 		return ConnectorResourceDomain{}, ErrConnectorResourceInvalid
 	}
 

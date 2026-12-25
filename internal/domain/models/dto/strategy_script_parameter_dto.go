@@ -8,9 +8,5 @@ type StrategyScriptParameterDto struct {
 
 // ToWriteDto lets a parameter set be rebuilt from what it handed out.
 func (strategyScriptParameterDto StrategyScriptParameterDto) ToWriteDto() StrategyScriptParameterWriteDto {
-	return StrategyScriptParameterWriteDto{
-		Name:         strategyScriptParameterDto.Name,
-		Kind:         strategyScriptParameterDto.Kind,
-		DefaultValue: strategyScriptParameterDto.DefaultValue,
-	}
+	return StrategyScriptParameterWriteDto(strategyScriptParameterDto)
 }

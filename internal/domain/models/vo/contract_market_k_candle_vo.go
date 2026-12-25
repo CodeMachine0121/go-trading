@@ -3,8 +3,9 @@ package vo
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 // ContractMarketKCandleVo is one normalized, merged contract K candle; only mark/index/premium are optional because they come from separate answers, and their absence is preserved for the domain to judge.

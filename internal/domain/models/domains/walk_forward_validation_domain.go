@@ -7,9 +7,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 const (
@@ -69,7 +70,7 @@ func NewWalkForwardValidationDomain(
 			ErrWalkForwardValidationInvalid, validation.SelectionMetric, strings.Join(selectable, "、"))
 	}
 
-	startTime, endTime, validationStartTime := time.Time{}, time.Time{}, time.Time{}
+	var startTime, endTime, validationStartTime time.Time
 	switch {
 	case kind == vo.BacktestRunSpotScript && request.SpotScript != nil:
 		startTime, endTime = request.SpotScript.StartTime, request.SpotScript.EndTime

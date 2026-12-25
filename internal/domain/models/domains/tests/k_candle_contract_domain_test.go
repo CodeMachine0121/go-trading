@@ -4,10 +4,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 var contractCurrentTime = time.Date(2026, 9, 22, 10, 0, 0, 0, time.UTC)

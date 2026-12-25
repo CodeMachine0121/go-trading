@@ -6,15 +6,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
-var storageWentAway = errors.New("the database went away")
+var errStorageWentAway = errors.New("the database went away")
 
 func TestAnAutoOrderWaitingForItsRetryIsNotTakenEarly(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
@@ -292,11 +293,11 @@ func TestARejectedKeyThatCannotBeAskedAboutAgainWaits(t *testing.T) {
 
 func TestAnAutoOrderReportsAQueueThatCannotBeRead(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
-	underTest.failures.candidates = storageWentAway
+	underTest.failures.candidates = errStorageWentAway
 
 	_, executeError := underTest.executionApplication.ExecuteDueAutoOrders(t.Context())
 
-	require.ErrorIs(t, executeError, storageWentAway)
+	require.ErrorIs(t, executeError, errStorageWentAway)
 }
 
 func TestAnAutoOrderThatCannotReadWhatItDecidesOnWritesNothing(t *testing.T) {
@@ -304,8 +305,8 @@ func TestAnAutoOrderThatCannotReadWhatItDecidesOnWritesNothing(t *testing.T) {
 		name string
 		fail func(failures *autoOrderStorageFailures)
 	}{
-		{name: "讀機器人", fail: func(failures *autoOrderStorageFailures) { failures.findBot = storageWentAway }},
-		{name: "讀金鑰", fail: func(failures *autoOrderStorageFailures) { failures.findKey = storageWentAway }},
+		{name: "讀機器人", fail: func(failures *autoOrderStorageFailures) { failures.findBot = errStorageWentAway }},
+		{name: "讀金鑰", fail: func(failures *autoOrderStorageFailures) { failures.findKey = errStorageWentAway }},
 	}
 
 	for _, testCase := range testCases {
@@ -334,25 +335,25 @@ func TestAnAutoOrderTakenOverMidWayLeavesEverythingToItsNewHolder(t *testing.T) 
 	}{
 		{name: "結束時 claim 已被接手", fail: func(failures *autoOrderStorageFailures) { failures.claimLost = true },
 			setUp: func(autoOrderExecutionUnderTest) {}},
-		{name: "結束時寫不進去", fail: func(failures *autoOrderStorageFailures) { failures.saveError = storageWentAway },
+		{name: "結束時寫不進去", fail: func(failures *autoOrderStorageFailures) { failures.saveError = errStorageWentAway },
 			setUp: func(autoOrderExecutionUnderTest) {}},
-		{name: "排通知失敗", fail: func(failures *autoOrderStorageFailures) { failures.enqueue = storageWentAway },
+		{name: "排通知失敗", fail: func(failures *autoOrderStorageFailures) { failures.enqueue = errStorageWentAway },
 			setUp: func(autoOrderExecutionUnderTest) {}},
 		{name: "重試時 claim 已被接手", opensSomething: true, fail: func(failures *autoOrderStorageFailures) { failures.claimLost = true },
 			setUp: func(underTest autoOrderExecutionUnderTest) {
 				underTest.contractOrderProxy.EXPECT().FindOrder(gomock.Any(), theCredential, "BTCUSDT", openClientOrderID).
 					Return(vo.ContractOrderStateVo{}, vo.ContractOrderCallVo{Failure: vo.ContractOrderFailureUncertain})
 			}},
-		{name: "重試時寫不進去", opensSomething: true, fail: func(failures *autoOrderStorageFailures) { failures.saveError = storageWentAway },
+		{name: "重試時寫不進去", opensSomething: true, fail: func(failures *autoOrderStorageFailures) { failures.saveError = errStorageWentAway },
 			setUp: func(underTest autoOrderExecutionUnderTest) {
 				underTest.contractOrderProxy.EXPECT().FindOrder(gomock.Any(), theCredential, "BTCUSDT", openClientOrderID).
 					Return(vo.ContractOrderStateVo{}, vo.ContractOrderCallVo{Failure: vo.ContractOrderFailureUncertain})
 			}},
 		{name: "記步驟時 claim 已被接手", opensSomething: true, fail: func(failures *autoOrderStorageFailures) { failures.claimLost = true },
 			setUp: func(underTest autoOrderExecutionUnderTest) { underTest.openIsAlreadyFilled() }},
-		{name: "記步驟時寫不進去", opensSomething: true, fail: func(failures *autoOrderStorageFailures) { failures.saveError = storageWentAway },
+		{name: "記步驟時寫不進去", opensSomething: true, fail: func(failures *autoOrderStorageFailures) { failures.saveError = errStorageWentAway },
 			setUp: func(underTest autoOrderExecutionUnderTest) { underTest.openIsAlreadyFilled() }},
-		{name: "記持倉時寫不進去", opensSomething: true, fail: func(failures *autoOrderStorageFailures) { failures.position = storageWentAway },
+		{name: "記持倉時寫不進去", opensSomething: true, fail: func(failures *autoOrderStorageFailures) { failures.position = errStorageWentAway },
 			setUp: func(underTest autoOrderExecutionUnderTest) { underTest.openIsAlreadyFilled() }},
 	}
 
@@ -427,7 +428,7 @@ func TestAnAutoOrderWhoseSwitchesCannotBeTurnedOffIsNotSettled(t *testing.T) {
 	underTest.entryOrderAnswers(vo.ContractOrderCallVo{Failure: vo.ContractOrderFailureKeyRejected})
 	underTest.verificationProxy.EXPECT().VerifyTradingKey(gomock.Any(), theCredential).
 		Return(vo.TradingKeyVerificationVo{FailureReason: vo.TradingKeyVerificationFailureKeyRejected}, nil)
-	underTest.failures.switchOff = storageWentAway
+	underTest.failures.switchOff = errStorageWentAway
 
 	settledCount, executeError := underTest.executionApplication.ExecuteDueAutoOrders(t.Context())
 

@@ -6,10 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // writtenPoints reads a curve as date and money.
@@ -300,7 +301,7 @@ func TestAnAccumulatingPortfolio(t *testing.T) {
 	}
 	assert.InDelta(t, 0.5, *resultDto.MonthlyWinRate, 1e-12)
 
-	assert.Nil(t, resultDto.DcaReportDto.DcaBaselineComparison)
+	assert.Nil(t, resultDto.DcaBaselineComparison)
 	for _, symbolResult := range resultDto.SymbolResults {
 		require.NotNil(t, symbolResult.DcaBaselineComparison)
 		assertDecimalEqual(t, "100", symbolResult.DcaBaselineComparison.StrategyAverageEntryPrice.Decimal)

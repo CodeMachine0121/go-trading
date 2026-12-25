@@ -4,14 +4,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 )
 
 const otherBotOwnerID = uint(2)
@@ -220,8 +221,8 @@ func TestStrategyBotRepositoryEnableAutoOrderWaitsOutAReplacementInFlight(t *tes
 	}()
 
 	select {
-	case <-enableFinished:
-		t.Fatal("switching on did not wait for the replacement holding the key")
+	case enableError := <-enableFinished:
+		t.Fatalf("switching on did not wait for the replacement holding the key: %v", enableError)
 	case <-time.After(300 * time.Millisecond):
 	}
 

@@ -3,12 +3,13 @@ package job_test
 import (
 	"testing"
 
+	"go.uber.org/mock/gomock"
+
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"go.uber.org/mock/gomock"
 )
 
 // unregisteredTradingSymbols answers every spot replay's market lookup with "not registered", which reads as the round-the-clock market every replay had before markets mattered to it.

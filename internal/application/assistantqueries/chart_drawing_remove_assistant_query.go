@@ -42,7 +42,7 @@ func (chartDrawingRemoveAssistantQuery *ChartDrawingRemoveAssistantQuery) Run(
 ) (string, error) {
 	removeArguments := chartDrawingRemoveAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &removeArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %s", domains.ErrAssistantQueryArgument, unmarshalError)
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument, unmarshalError)
 	}
 
 	resultDto, removeError := chartDrawingRemoveAssistantQuery.chartDrawingApplication.RemoveAssistantDrawings(

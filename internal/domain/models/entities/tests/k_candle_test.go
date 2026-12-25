@@ -4,9 +4,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 func TestKCandleToDto(t *testing.T) {

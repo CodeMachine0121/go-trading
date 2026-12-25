@@ -1,9 +1,14 @@
 package application_test
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"testing"
 	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
@@ -11,9 +16,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/shopspring/decimal"
-	"github.com/stretchr/testify/assert"
-	"go.uber.org/mock/gomock"
 )
 
 const queryMaxResults = 1000

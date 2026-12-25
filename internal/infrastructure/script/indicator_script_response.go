@@ -48,7 +48,7 @@ func newFailedIndicatorScriptResponse(runError error) indicatorScriptResponse {
 		return indicatorScriptResponse{UndeclaredParameterName: parameterName, HasUndeclaredParameter: true}
 	}
 	if !errors.Is(runError, domains.ErrIndicatorScriptFailed) {
-		runError = fmt.Errorf("%w: %v", domains.ErrIndicatorScriptFailed, runError)
+		runError = fmt.Errorf("%w: %w", domains.ErrIndicatorScriptFailed, runError)
 	}
 
 	return indicatorScriptResponse{FailureMessage: runError.Error(), HasFailure: true}

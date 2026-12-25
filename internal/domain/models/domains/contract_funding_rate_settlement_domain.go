@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // ContractFundingRateSettlementDomain is a validated settlement; any funding rate sign is accepted (positive means longs pay shorts).

@@ -6,14 +6,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 )
 
 // aBotWatching saves a bot watching the given symbols, in that order.
@@ -291,8 +292,8 @@ func TestStrategyBotRepositoryHoldsTheWatchedSymbolsWhileARoundIsBooked(t *testi
 			}()
 
 			select {
-			case <-forgotten:
-				t.Error("forgetting went ahead while the round held the symbol")
+			case forgetError := <-forgotten:
+				t.Errorf("forgetting went ahead while the round held the symbol: %v", forgetError)
 			case <-time.After(300 * time.Millisecond):
 			}
 

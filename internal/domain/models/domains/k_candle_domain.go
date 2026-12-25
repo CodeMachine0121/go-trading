@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/shopspring/decimal"
 )
 
 // KCandleInterval is the single definition of a stored K candle's length; sources, ingestion, aggregation and session closes all derive from it.

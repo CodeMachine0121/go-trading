@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 type ContractPositionStatisticRepository struct {

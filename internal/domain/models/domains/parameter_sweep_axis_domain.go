@@ -5,9 +5,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // parameterSweepFields lists the sweepable fields in the order a refusal names them.
@@ -81,7 +82,7 @@ func NewParameterSweepAxisDomain(
 			return ParameterSweepAxisDomain{}, fmt.Errorf("%w: 掃策略腳本參數要寫出參數的名字", ErrParameterSweepInvalid)
 		}
 
-		declaredParameters := []dto.StrategyScriptParameterWriteDto{}
+		var declaredParameters []dto.StrategyScriptParameterWriteDto
 		switch kind {
 		case vo.BacktestRunSpotScript:
 			declaredParameters = request.SpotScript.Parameters
@@ -94,7 +95,7 @@ func NewParameterSweepAxisDomain(
 					ErrParameterSweepInvalid, axisDomain.strategyScriptParameterName)
 			}
 
-			signalSources := []dto.ResolvedSignalSourceDto{}
+			var signalSources []dto.ResolvedSignalSourceDto
 			if kind == vo.BacktestRunSpotTradingStrategy {
 				signalSources = request.SpotTradingStrategy.SignalSources
 			} else {

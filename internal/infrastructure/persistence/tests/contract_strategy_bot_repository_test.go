@@ -3,11 +3,12 @@ package persistence_test
 import (
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 )
 
 func TestStrategyBotRepositoryKeepsAContractBotsKindAndLeverage(t *testing.T) {

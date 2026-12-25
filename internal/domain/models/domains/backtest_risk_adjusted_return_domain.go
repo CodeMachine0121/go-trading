@@ -4,9 +4,10 @@ import (
 	"math"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // BacktestRiskAdjustedReturnDomain measures one equity curve against its own swings; it knows nothing of accounts or signals, so any curve (strategy or benchmark) gets the same arithmetic.

@@ -3,9 +3,10 @@ package domains
 import (
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // BacktestAccountDomain holds a replay's free cash, at most one open position (by shape, not by check) and the finished round trips.

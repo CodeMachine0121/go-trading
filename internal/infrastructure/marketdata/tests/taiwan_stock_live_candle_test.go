@@ -13,10 +13,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 )
 
 // fugleIntradaySourceUnderTest serves the next set of candles per round, repeating the last once exhausted like the real venue between minutes.
@@ -78,8 +79,8 @@ func newFugleIntradaySourceUnderTest(
 		if len(source.rounds) > 0 && roundIndex >= 0 {
 			candles = source.rounds[roundIndex]
 		}
-		_, _ = responseWriter.Write([]byte(fmt.Sprintf(
-			`{"symbol":"%s","data":[%s]}`, symbol, strings.Join(candles, ","))))
+		_, _ = fmt.Fprintf(responseWriter,
+			`{"symbol":"%s","data":[%s]}`, symbol, strings.Join(candles, ","))
 	}))
 	t.Cleanup(source.server.Close)
 

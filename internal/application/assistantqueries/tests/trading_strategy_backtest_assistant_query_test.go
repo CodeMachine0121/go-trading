@@ -8,6 +8,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
+
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
@@ -16,10 +21,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/shopspring/decimal"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 // replayNow sits well after every stretch starting at replayStart, so none reaches into an unfinished interval.
@@ -579,7 +580,9 @@ func TestTradingStrategyBacktestAssistantQueryOffersCostsAndExitsWithoutDemandin
 	// The schema is hand-assembled from strings, so check it is valid JSON here rather than failing far away when tools are described.
 	require.True(t, json.Valid([]byte(argumentSchema)), "argument schema is not valid JSON")
 
-	requiredArguments := argumentSchema[strings.Index(argumentSchema, `"required":`):]
+	requiredStart := strings.Index(argumentSchema, `"required":`)
+	require.GreaterOrEqual(t, requiredStart, 0, "argument schema names no required arguments")
+	requiredArguments := argumentSchema[requiredStart:]
 	for _, optionalArgument := range []string{
 		"entryCostPercentage", "exitCostPercentage",
 		"stopLossPercentage", "takeProfitPercentage",

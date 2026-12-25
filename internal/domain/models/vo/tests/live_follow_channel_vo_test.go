@@ -3,8 +3,9 @@ package vo_test
 import (
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 func TestAChannelIsTheSameChannelWhateverOrderItsSymbolsArriveIn(t *testing.T) {

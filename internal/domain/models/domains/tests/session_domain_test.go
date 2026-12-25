@@ -4,9 +4,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/stretchr/testify/assert"
 )
 
 var sessionNow = time.Date(2026, 9, 5, 8, 0, 0, 0, time.UTC)

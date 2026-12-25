@@ -3,9 +3,10 @@ package domains
 import (
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // DcaAccountDomain starts empty, takes deposits and only ever buys; the first-day baseline is another of these that spends each deposit at once, so both pay by the same rules.

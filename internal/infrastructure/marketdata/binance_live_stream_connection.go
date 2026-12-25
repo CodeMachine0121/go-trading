@@ -10,8 +10,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/coder/websocket"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 const (
@@ -100,7 +101,7 @@ func newBinanceLiveStreamConnection(
 func (connection *binanceLiveStreamConnection) dial(
 	dialContext context.Context,
 ) (*binanceLiveStreamSocket, error) {
-	webSocket, _, dialError := websocket.Dial(dialContext, connection.baseUrl, nil)
+	webSocket, _, dialError := websocket.Dial(dialContext, connection.baseUrl, nil) //nolint:bodyclose // the library documents that this response body never needs closing
 	if dialError != nil {
 		return nil, fmt.Errorf("follow k candles from %s: %w", connection.baseUrl, dialError)
 	}

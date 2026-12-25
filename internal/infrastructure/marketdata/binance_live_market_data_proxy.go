@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -139,7 +140,7 @@ func (binanceLiveMarketDataProxy *BinanceLiveMarketDataProxy) connectionWithRoom
 	if dialError != nil {
 		return nil, dialError
 	}
-	binanceLiveMarketDataProxy.connections = append(liveConnections, connection)
+	binanceLiveMarketDataProxy.connections = slices.Concat(liveConnections, []*binanceLiveStreamConnection{connection})
 
 	return connection, nil
 }

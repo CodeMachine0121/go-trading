@@ -9,10 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 )
 
 // These cases send the worker malformed input to pin that it always answers; the local wire types match the worker's by field name.
@@ -323,11 +324,11 @@ func TestWorkerIsStoppedByTheProcessorTimeLimitWithoutAnyHelpFromItsParent(t *te
 	ended := make(chan error, 1)
 	go func() { ended <- compartment.Wait() }()
 	select {
-	case <-ended:
+	case waitError := <-ended:
+		assert.Error(t, waitError)
 	case <-time.After(30 * time.Second):
 		_ = compartment.Process.Kill()
-		<-ended
-		t.Fatal("the compartment outlived its processor time limit")
+		t.Fatalf("the compartment outlived its processor time limit: %v", <-ended)
 	}
 
 	assert.False(t, compartment.ProcessState.Success())

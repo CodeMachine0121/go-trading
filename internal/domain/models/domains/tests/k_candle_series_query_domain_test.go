@@ -3,10 +3,11 @@ package domains_test
 import (
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 const seriesQueryMaxBucketCount = 1000
@@ -389,7 +390,7 @@ func TestNewKCandleSeriesQueryDomainChoosesACoarsenessWhenTheCallerSaysNothing(t
 
 			require.NoError(t, validationError)
 			assert.Equal(
-				t, testCase.expectedInterval, string(seriesQueryDomain.SeriesOf(nil).ToDto().Interval))
+				t, testCase.expectedInterval, seriesQueryDomain.SeriesOf(nil).ToDto().Interval)
 		})
 	}
 }

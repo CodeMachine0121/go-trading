@@ -12,10 +12,11 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // signedRequestWindow is the venue's default recvWindow, stated explicitly.

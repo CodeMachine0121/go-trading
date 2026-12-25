@@ -4,8 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 )
 
 func TestSystemClockProxyNow(t *testing.T) {

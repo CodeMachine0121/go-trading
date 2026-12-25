@@ -5,12 +5,13 @@ import (
 	"testing"
 	"time"
 
+	"go.uber.org/mock/gomock"
+
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
-	"go.uber.org/mock/gomock"
 )
 
 func TestPendingMessageDispatchJobLooksAtTheQueueOnStartAndThenEveryInterval(t *testing.T) {

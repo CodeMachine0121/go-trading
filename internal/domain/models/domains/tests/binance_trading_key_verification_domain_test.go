@@ -1,12 +1,14 @@
 package domains_test
 
 import (
+	"errors"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestBinanceTradingKeyVerificationDomainRefusesWithTheNamedReason(t *testing.T) {
@@ -56,7 +58,7 @@ func TestBinanceTradingKeyVerificationDomainRefusesWithTheNamedReason(t *testing
 			_, err := domains.NewBinanceTradingKeyVerificationDomain(testCase.verification).TradableMarkets()
 
 			require.ErrorIs(t, err, domains.ErrBinanceTradingKeyVerificationFailed)
-			verificationError, isVerificationError := err.(domains.BinanceTradingKeyVerificationError)
+			verificationError, isVerificationError := errors.AsType[domains.BinanceTradingKeyVerificationError](err)
 			require.True(t, isVerificationError)
 			assert.Equal(t, testCase.expectedReason, verificationError.Reason)
 			assert.Contains(t, err.Error(), testCase.expectedMessage)

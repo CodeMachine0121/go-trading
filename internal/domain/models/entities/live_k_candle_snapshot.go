@@ -3,8 +3,9 @@ package entities
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // LiveKCandleSnapshot is the latest the replica on duty saw of one rostered symbol's minute, one row per symbol and minute,

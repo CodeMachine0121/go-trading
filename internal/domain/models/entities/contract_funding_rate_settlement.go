@@ -3,8 +3,9 @@ package entities
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 // ContractFundingRateSettlement is its own table rather than a candle column because

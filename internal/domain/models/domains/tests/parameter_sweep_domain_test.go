@@ -3,12 +3,13 @@ package domains_test
 import (
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 func sweepDecimals(values ...string) []decimal.Decimal {
@@ -390,7 +391,7 @@ func TestParameterSweepOfATradingStrategyVariesOnlyTheNamedSignalSource(t *testi
 
 			for _, value := range []float64{10, 20} {
 				cellRequest := sweepDomain.CellRequest([]decimal.Decimal{decimal.NewFromFloat(value)})
-				sources := []dto.ResolvedSignalSourceDto{}
+				var sources []dto.ResolvedSignalSourceDto
 				if kind == vo.BacktestRunSpotTradingStrategy {
 					sources = cellRequest.SpotTradingStrategy.SignalSources
 				} else {

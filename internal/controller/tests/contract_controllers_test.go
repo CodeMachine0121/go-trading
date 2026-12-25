@@ -8,6 +8,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
+
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
@@ -15,16 +20,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/gin-gonic/gin"
-	"github.com/shopspring/decimal"
-	"github.com/stretchr/testify/assert"
-	"go.uber.org/mock/gomock"
 )
 
 const contractLookbackCeilingDays = 3650
 
-// assertAnError stands in for any downstream failure, which handlers must report as a bad gateway.
-var assertAnError = errors.New("storage unreachable")
+// errStorageUnreachable stands in for any downstream failure, which handlers must report as a bad gateway.
+var errStorageUnreachable = errors.New("storage unreachable")
 
 const validContractBody = `{"symbol":"BTCUSDT","openTime":"2026-08-29T09:00:00Z",
 "open":"100","high":"120","low":"90","close":"120",
@@ -210,7 +211,7 @@ func TestContractCandleWriteResponses(t *testing.T) {
 	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.candleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			Return(entities.KCandleContract{}, assertAnError)
+			Return(entities.KCandleContract{}, errStorageUnreachable)
 
 		recorder := fixture.call(http.MethodPost, "/contract-k-candles", validContractBody)
 
@@ -383,7 +384,7 @@ func TestContractWatchlistResponses(t *testing.T) {
 
 	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, assertAnError)
+		fixture.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errStorageUnreachable)
 
 		recorder := fixture.call(http.MethodGet, "/contract-trading-symbols", "")
 
@@ -412,7 +413,7 @@ func TestContractWatchlistResponses(t *testing.T) {
 		fixture.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "NOSUCHPAIR").
 			Return(vo.ContractSymbolListingVo{}, nil)
 		fixture.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "ETHUSDT").
-			Return(vo.ContractSymbolListingVo{}, assertAnError)
+			Return(vo.ContractSymbolListingVo{}, errStorageUnreachable)
 
 		unlistedRecorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"NOSUCHPAIR"}`)
 		unreachableRecorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"ETHUSDT"}`)
@@ -443,7 +444,7 @@ func TestContractWatchlistResponses(t *testing.T) {
 	t.Run("reports removal failing as a bad gateway", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-			entities.ContractTradingSymbol{}, false, assertAnError)
+			entities.ContractTradingSymbol{}, false, errStorageUnreachable)
 
 		recorder := fixture.call(http.MethodDelete, "/contract-watchlist/BTCUSDT", "")
 
@@ -471,7 +472,7 @@ func TestContractBackfillResponses(t *testing.T) {
 		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 			entities.ContractTradingSymbol{}, false, nil)
 		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").Return(
-			entities.ContractTradingSymbol{}, false, assertAnError)
+			entities.ContractTradingSymbol{}, false, errStorageUnreachable)
 
 		unregisteredRecorder := fixture.call(http.MethodPost,
 			"/contract-k-candles/backfill", `{"symbol":"BTCUSDT"}`)
@@ -554,7 +555,7 @@ func TestContractHistorySyncResponses(t *testing.T) {
 			entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
 		fixture.syncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(0, nil)
 		fixture.syncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(
-			entities.KCandleContractHistorySyncRun{}, assertAnError)
+			entities.KCandleContractHistorySyncRun{}, errStorageUnreachable)
 
 		recorder := fixture.call(http.MethodPost,
 			"/contract-k-candles/history", `{"symbol":"BTCUSDT","lookbackDays":1}`)
@@ -572,7 +573,7 @@ func TestContractHistorySyncResponses(t *testing.T) {
 		fixture.syncRunRepository.EXPECT().FindOne(gomock.Any(), uint(6)).Return(
 			entities.KCandleContractHistorySyncRun{}, false, nil)
 		fixture.syncRunRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(
-			entities.KCandleContractHistorySyncRun{}, false, assertAnError)
+			entities.KCandleContractHistorySyncRun{}, false, errStorageUnreachable)
 
 		foundRecorder := fixture.call(http.MethodGet, "/contract-k-candles/history/5", "")
 		missingRecorder := fixture.call(http.MethodGet, "/contract-k-candles/history/6", "")
@@ -591,7 +592,7 @@ func TestContractCandleFailureResponses(t *testing.T) {
 	t.Run("reports a range read failing as a bad gateway", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.candleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, assertAnError)
+			Return(nil, errStorageUnreachable)
 
 		recorder := fixture.call(http.MethodGet,
 			"/contract-k-candles?symbol=BTCUSDT&startTime=2026-08-29T09:00:00Z&endTime=2026-08-29T09:05:00Z", "")
@@ -611,7 +612,7 @@ func TestContractCandleFailureResponses(t *testing.T) {
 	t.Run("reports an update failing as a bad gateway", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.candleRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
-			Return(entities.KCandleContract{}, assertAnError)
+			Return(entities.KCandleContract{}, errStorageUnreachable)
 
 		recorder := fixture.call(http.MethodPut,
 			"/contract-k-candles/BTCUSDT/2026-08-29T09:00:00Z", validContractBody)
@@ -678,7 +679,7 @@ func TestContractCandleSeriesResponses(t *testing.T) {
 	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.candleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, assertAnError)
+			Return(nil, errStorageUnreachable)
 
 		recorder := fixture.call(http.MethodGet, "/contract-k-candles/series?symbol=BTCUSDT&interval=5m&"+aStretch, "")
 

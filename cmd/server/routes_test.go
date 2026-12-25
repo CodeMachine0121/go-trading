@@ -4,9 +4,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 // TestMountedRoutesAreExactlyTheOnesIntended pins the whole reachable surface so widening it is a

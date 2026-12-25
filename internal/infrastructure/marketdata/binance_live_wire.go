@@ -6,8 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // binanceLiveStreamMessage is every frame the live stream sends, decoded once: a kline event carries "e" and "k", a reply to a control request carries "id" and either "result" or a refusal.

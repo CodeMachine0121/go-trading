@@ -3,9 +3,10 @@ package entities
 import (
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // StrategyBotWatchedSymbol is one symbol a bot applies its trading strategy to, with everything the bot remembers about that symbol alone.

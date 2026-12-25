@@ -7,13 +7,14 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
+
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/job"
-	"github.com/gin-gonic/gin"
-	"github.com/joho/godotenv"
 )
 
 func main() {
@@ -66,7 +67,6 @@ func main() {
 	// shutdown path and cancels in-flight calls through context instead of killing the process.
 	shutdownSignalled, stopListeningForSignals := signal.NotifyContext(
 		context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stopListeningForSignals()
 
 	// Only a replica that runs background jobs may hold the duty, or it would hold it while doing nothing.
 	jobLeadershipApplication := jobLeadershipApplicationFor(database, applicationConfig)
@@ -84,7 +84,7 @@ func main() {
 	server.RegisterOnShutdown(backgroundRuns.backtest.StopWaiting)
 	server.RegisterOnShutdown(backgroundRuns.symbolScreening.StopWaiting)
 
-	if serveError := serve(
+	serveError := serve(
 		shutdownSignalled,
 		server,
 		job.NewBackgroundJobManager(
@@ -101,7 +101,9 @@ func main() {
 				backgroundRuns)),
 		liveFollows.Stop,
 		dutyHolder,
-	); serveError != nil {
+	)
+	stopListeningForSignals()
+	if serveError != nil {
 		log.Fatalf("failed to serve: %v", serveError)
 	}
 }

@@ -45,7 +45,7 @@ func (strategyScriptGetAssistantQuery *StrategyScriptGetAssistantQuery) Run(
 ) (string, error) {
 	getArguments := strategyScriptGetAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &getArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %s", domains.ErrAssistantQueryArgument, unmarshalError)
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument, unmarshalError)
 	}
 
 	strategyScriptDto, findError := strategyScriptGetAssistantQuery.strategyScriptApplication.GetStrategyScript(

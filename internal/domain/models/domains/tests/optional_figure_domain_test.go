@@ -3,9 +3,10 @@ package domains_test
 import (
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 func reportedFigure(value string) decimal.NullDecimal {

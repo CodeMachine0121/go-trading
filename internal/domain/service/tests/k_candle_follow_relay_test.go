@@ -7,15 +7,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/shopspring/decimal"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 // relayTestBed is a Taiwan roster whose source and snapshot store are both in the test's hands.
@@ -388,10 +389,7 @@ func TestAFormingMinuteNeverReplacesTheClosedMinuteBeforeIt(t *testing.T) {
 	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 1, 59, 0, 0, time.UTC), "1006", false)
 	testBed.sourceFeed <- taiwanLiveKCandleOf(time.Date(2026, 9, 8, 2, 0, 0, 0, time.UTC), "1008", false)
 	// The feed reports one sighting at a time, so once the last reaches the viewer the earlier ones are queued.
-	for {
-		if firstCandleUpdateFrom(t, updates).KCandle.Close.String() == "1008" {
-			break
-		}
+	for firstCandleUpdateFrom(t, updates).KCandle.Close.String() != "1008" {
 	}
 	openGate()
 
@@ -484,10 +482,7 @@ func TestSnapshotsAreWrittenInTheOrderTheyWereSeenSoARelayMissesNoClose(t *testi
 	onDuty.sourceFeed <- minuteOf("2317", 58, "1004", true)
 	onDuty.sourceFeed <- minuteOf("2330", 59, "1009", false)
 	// The feed reports one sighting at a time, so once the last reaches the viewer the earlier ones are queued.
-	for {
-		if firstCandleUpdateFrom(t, onDutyUpdates).KCandle.Close.String() == "1009" {
-			break
-		}
+	for firstCandleUpdateFrom(t, onDutyUpdates).KCandle.Close.String() != "1009" {
 	}
 	openGate()
 	written = append(written, nextOf(t, onDuty.savedSnapshots), nextOf(t, onDuty.savedSnapshots))

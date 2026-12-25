@@ -5,25 +5,26 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
+
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 const thisReplicaName = "go-trading-7d9f-abcde"
 
 var (
-	renewedAt           = time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)
-	renewedAtPlus24s    = time.Date(2026, 10, 2, 8, 0, 24, 0, time.UTC)
-	renewedAtPlus25s    = time.Date(2026, 10, 2, 8, 0, 25, 0, time.UTC)
-	renewedAtPlus26s    = time.Date(2026, 10, 2, 8, 0, 26, 0, time.UTC)
-	leaseStoredUntil    = time.Date(2026, 10, 2, 8, 0, 30, 0, time.UTC)
-	leaseStorageFailure = errors.New("storage unavailable")
+	renewedAt        = time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)
+	renewedAtPlus24s = time.Date(2026, 10, 2, 8, 0, 24, 0, time.UTC)
+	renewedAtPlus25s = time.Date(2026, 10, 2, 8, 0, 25, 0, time.UTC)
+	renewedAtPlus26s = time.Date(2026, 10, 2, 8, 0, 26, 0, time.UTC)
+	leaseStoredUntil = time.Date(2026, 10, 2, 8, 0, 30, 0, time.UTC)
+	errLeaseStorage  = errors.New("storage unavailable")
 )
 
 type jobLeadershipApplicationUnderTest struct {
@@ -107,7 +108,7 @@ func TestJobLeadershipApplicationRenewal(t *testing.T) {
 		},
 		{
 			name: "a leader whose renewal fails keeps the duty until its last renewal runs out", previouslyHeld: true,
-			acquireError: leaseStorageFailure, expectedLeader: true, expectedChange: dto.JobLeadershipChangeDto{},
+			acquireError: errLeaseStorage, expectedLeader: true, expectedChange: dto.JobLeadershipChangeDto{},
 		},
 	}
 
@@ -165,11 +166,11 @@ func TestJobLeadershipApplicationAFailedRenewalAfterTheCutoffReportsTheLoss(t *t
 	_, _ = underTest.jobLeadershipApplication.RenewLeadership(t.Context())
 	underTest.clock.now = renewedAtPlus26s
 	underTest.jobLeadershipLeaseRepository.EXPECT().
-		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAtPlus26s, gomock.Any()).Return(false, leaseStorageFailure)
+		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAtPlus26s, gomock.Any()).Return(false, errLeaseStorage)
 
 	change, renewError := underTest.jobLeadershipApplication.RenewLeadership(t.Context())
 
-	assert.ErrorIs(t, renewError, leaseStorageFailure)
+	assert.ErrorIs(t, renewError, errLeaseStorage)
 	assert.Equal(t, dto.JobLeadershipChangeDto{Lost: true}, change)
 	assert.False(t, underTest.jobLeadershipApplication.IsLeader())
 }
@@ -181,7 +182,7 @@ func TestJobLeadershipApplicationAFailedRenewalNeverExtendsTheDuty(t *testing.T)
 	_, _ = underTest.jobLeadershipApplication.RenewLeadership(t.Context())
 	underTest.clock.now = renewedAtPlus24s
 	underTest.jobLeadershipLeaseRepository.EXPECT().
-		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAtPlus24s, gomock.Any()).Return(false, leaseStorageFailure)
+		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAtPlus24s, gomock.Any()).Return(false, errLeaseStorage)
 	_, _ = underTest.jobLeadershipApplication.RenewLeadership(t.Context())
 
 	underTest.clock.now = renewedAtPlus26s
@@ -197,7 +198,7 @@ func TestJobLeadershipApplicationWinningTheDutyBackAfterItRanOutIsAGain(t *testi
 	_, _ = underTest.jobLeadershipApplication.RenewLeadership(t.Context())
 	underTest.clock.now = renewedAtPlus26s
 	underTest.jobLeadershipLeaseRepository.EXPECT().
-		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAtPlus26s, gomock.Any()).Return(false, leaseStorageFailure)
+		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), renewedAtPlus26s, gomock.Any()).Return(false, errLeaseStorage)
 	_, _ = underTest.jobLeadershipApplication.RenewLeadership(t.Context())
 	wonBackAt := renewedAtPlus26s.Add(10 * time.Second)
 	underTest.clock.now = wonBackAt

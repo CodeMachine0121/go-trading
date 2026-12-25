@@ -3,8 +3,9 @@ package domains
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 // BacktestBuyAndHoldDomain is the summary's benchmark: it stakes everything long at the first fill the replay offers, holds to the end, and values each bar at its close.

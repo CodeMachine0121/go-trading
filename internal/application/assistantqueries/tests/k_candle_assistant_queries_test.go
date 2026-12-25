@@ -3,8 +3,13 @@ package assistantqueries_test
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"testing"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
@@ -12,9 +17,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 // assistantCandleLimit is small so a test can cross it cheaply.

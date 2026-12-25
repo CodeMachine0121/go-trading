@@ -3,9 +3,10 @@ package security_test
 import (
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 )
 
 // digestLength is hex SHA-256, fixed regardless of input.

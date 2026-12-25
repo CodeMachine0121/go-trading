@@ -5,15 +5,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/shopspring/decimal"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 )
 
 var ladderConfirmedAt = time.Date(2026, 9, 23, 0, 0, 0, 0, time.UTC)
@@ -148,15 +149,15 @@ func TestMaintenanceMarginRefreshChangesNothingWhenItCannotFinish(t *testing.T) 
 		}, expectedError: domains.ErrMarketDataSourceUnavailable},
 		{name: "讀不到認得哪些合約", arrange: func(underTest marginTierServiceUnderTest) {
 			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(nil, nil)
-			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, assertAnError)
-		}, expectedError: assertAnError},
+			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errStorageUnreachable)
+		}, expectedError: errStorageUnreachable},
 		{name: "存不進去", arrange: func(underTest marginTierServiceUnderTest) {
 			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(
 				[]vo.ContractMaintenanceMarginLadderVo{{Symbol: "BTCUSDT", Tiers: []vo.ContractMaintenanceMarginTierVo{
 					ladderTier(1, "0", "50000", "0.004")}}}, nil)
 			underTest.registered("BTCUSDT")
-			underTest.tierRepository.EXPECT().ReplaceLadders(gomock.Any(), gomock.Any()).Return(assertAnError)
-		}, expectedError: assertAnError},
+			underTest.tierRepository.EXPECT().ReplaceLadders(gomock.Any(), gomock.Any()).Return(errStorageUnreachable)
+		}, expectedError: errStorageUnreachable},
 	}
 
 	for _, testCase := range testCases {
@@ -200,9 +201,9 @@ func TestMaintenanceMarginTiersRefuseAQueryWithoutAContract(t *testing.T) {
 
 func TestMaintenanceMarginTiersPassAStorageFailureOn(t *testing.T) {
 	underTest := newMarginTierServiceUnderTest(t)
-	underTest.tierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(nil, assertAnError)
+	underTest.tierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(nil, errStorageUnreachable)
 
 	_, findError := underTest.service.FindTiers(t.Context(), "BTCUSDT")
 
-	assert.ErrorIs(t, findError, assertAnError)
+	assert.ErrorIs(t, findError, errStorageUnreachable)
 }

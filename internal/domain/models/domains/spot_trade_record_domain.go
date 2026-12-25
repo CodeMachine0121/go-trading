@@ -6,10 +6,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // spotTradeLedgerWording names a spot trade's entries and exits as buys and sells.
@@ -301,7 +302,7 @@ func (recordDomain *SpotTradeRecordDomain) replaceTagsOfKind(kind vo.TradeTagKin
 	keptTags := slices.DeleteFunc(slices.Clone(recordDomain.record.Tags), func(tag entities.TradeTag) bool {
 		return tag.Kind == string(kind)
 	})
-	recordDomain.record.Tags = append(keptTags, tags...)
+	recordDomain.record.Tags = slices.Concat(keptTags, tags)
 
 	return nil
 }

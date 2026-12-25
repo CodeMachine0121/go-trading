@@ -3,8 +3,9 @@ package models
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 // TradingStrategyBacktestRequest takes the strategy from the path and carries no interval or script, since the strategy already defines both.

@@ -59,7 +59,7 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
 ) (string, error) {
 	rangeArguments := kCandleRangeAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &rangeArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %s", domains.ErrAssistantQueryArgument, unmarshalError)
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument, unmarshalError)
 	}
 
 	candleLimit, limitError := domains.NewAssistantCandleLimitDomain(

@@ -7,10 +7,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 )
 
 // streamRouteUnderTest holds streams on one route until released, and probes the shared cap on another that returns at once.

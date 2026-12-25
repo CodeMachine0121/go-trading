@@ -1,4 +1,4 @@
-.PHONY: start build test test-storage mock migrate
+.PHONY: start build test test-storage lint singleuse mock migrate
 
 start:
 	go run ./cmd/server
@@ -20,6 +20,15 @@ test:
 # reachable PostgreSQL; without it they skip. See the README.
 test-storage:
 	go test ./... -count=1 -race
+
+# The same version as CI, so nothing has to be installed. It checks formatting and
+# import order as well.
+lint:
+	go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
+
+# Fails on a private function used in one place only, unless tools/singleuse lists it.
+singleuse:
+	go run ./tools/singleuse
 
 # Regenerates every mock. Each interface file in internal/domain/interface/
 # carries its own directive:

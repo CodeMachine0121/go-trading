@@ -3,8 +3,9 @@ package middlewares
 import (
 	"net/http"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/gin-gonic/gin"
+
+	"github.com/CodeMachine0121/go-trading/internal/application"
 )
 
 // LiveStreamLimitMiddleware holds a live stream place for as long as the stream's handler runs.

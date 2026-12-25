@@ -5,10 +5,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // strategyBotNameMaxLength matches the strategy script name limit.
@@ -116,7 +117,7 @@ func NewStrategyBotDomain(writeDto dto.StrategyBotWriteDto) (StrategyBotDomain, 
 	positionPlan, positionPlanError := NewPositionPlanDomain(writeDto.PositionPlan)
 	if positionPlanError != nil {
 		return StrategyBotDomain{}, fmt.Errorf(
-			"%w: %s", ErrStrategyBotValidation, positionPlanError)
+			"%w: %w", ErrStrategyBotValidation, positionPlanError)
 	}
 
 	capitalAllocation, allocationError := NewStrategyBotCapitalAllocationDomain(

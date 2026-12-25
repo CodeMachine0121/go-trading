@@ -3,9 +3,10 @@ package entities
 import (
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // ContractTradeRecord is one trade the person placed by hand on the venue; its fills and notes live and die with it.

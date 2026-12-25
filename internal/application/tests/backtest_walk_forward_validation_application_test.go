@@ -1,14 +1,16 @@
 package application_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 var walkForwardStretchStart = time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -132,7 +134,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 				refusal.requestDto, refusal.sweep, refusal.walkForward, nil)
 
 			require.ErrorIs(t, err, refusal.expectedError)
-			if refusal.expectedError != domains.ErrWalkForwardValidationInvalid {
+			if !errors.Is(refusal.expectedError, domains.ErrWalkForwardValidationInvalid) {
 				assert.NotErrorIs(t, err, domains.ErrWalkForwardValidationInvalid)
 			}
 			for _, expectedReason := range refusal.expectedReasons {

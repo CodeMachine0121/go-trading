@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/shopspring/decimal"
 )
 
 // KCandleContractDomain only exists when every rule passed, so no contract candle lacks the mark price that distinguishes it from a spot one.

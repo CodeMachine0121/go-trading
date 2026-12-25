@@ -6,10 +6,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // maximumFillsPerSubmission bounds one submission, so a single request cannot carry an unbounded batch.
@@ -350,7 +351,7 @@ func (recordDomain *ContractTradeRecordDomain) replaceTagsOfKind(
 	keptTags := slices.DeleteFunc(slices.Clone(recordDomain.record.Tags), func(tag entities.TradeTag) bool {
 		return tag.Kind == string(kind)
 	})
-	recordDomain.record.Tags = append(keptTags, tags...)
+	recordDomain.record.Tags = slices.Concat(keptTags, tags)
 
 	return nil
 }

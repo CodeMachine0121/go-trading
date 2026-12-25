@@ -9,10 +9,11 @@ import (
 	"sync"
 	"time"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
 	"golang.org/x/sync/singleflight"
+
+	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // tradingStatus is the only status that yields candles; SETTLING and PENDING_TRADING contracts return nothing.

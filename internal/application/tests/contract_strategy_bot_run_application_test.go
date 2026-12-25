@@ -7,13 +7,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // aDueContractBot is a running contract bot, due now, following the rules the fixture
@@ -198,8 +199,9 @@ func TestStrategyBotRunApplicationSuggestsAContractPositionAndRemembersIt(t *tes
 	})
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
-	underTest.strategyBotRunApplication.RunDueRounds(t.Context())
+	_, runError := underTest.strategyBotRunApplication.RunDueRounds(t.Context())
 
+	require.NoError(t, runError)
 	require.Len(t, *underTest.appendedRunRecords, 1)
 	recorded := (*underTest.appendedRunRecords)[0]
 	require.True(t, recorded.HasPositionPlan)

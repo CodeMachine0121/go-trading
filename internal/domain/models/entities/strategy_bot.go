@@ -3,9 +3,10 @@ package entities
 import (
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // StrategyBot is one standing bot following a trading strategy on the symbols it watches; its run state is persisted so it survives restarts.

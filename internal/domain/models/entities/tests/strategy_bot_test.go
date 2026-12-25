@@ -4,11 +4,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/assert"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	. "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
-	"github.com/stretchr/testify/assert"
 )
 
 func TestStrategyBotToDtoCarriesWhatTheListIsReadFor(t *testing.T) {

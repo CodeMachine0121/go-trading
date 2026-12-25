@@ -5,9 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 )
 
 func TestBcryptPasswordProofProxyProveNeverHandsBackThePassword(t *testing.T) {

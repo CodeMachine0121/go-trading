@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // minimumBacktestKCandleCount is two because a single candle gives a decision no later price to be judged at.
@@ -96,7 +97,7 @@ func NewBacktestDomain(
 		}
 
 		return BacktestDomain{}, fmt.Errorf(
-			"%w: %s", ErrBacktestValidation, positionSizingError)
+			"%w: %w", ErrBacktestValidation, positionSizingError)
 	}
 
 	exitLevels, exitLevelsError := NewBacktestExitLevelsDomain(
