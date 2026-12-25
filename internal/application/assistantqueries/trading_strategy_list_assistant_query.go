@@ -26,10 +26,9 @@ func (tradingStrategyListAssistantQuery *TradingStrategyListAssistantQuery) Name
 }
 
 func (tradingStrategyListAssistantQuery *TradingStrategyListAssistantQuery) Description() string {
-	return "列出使用者自己的每一份交易策略：識別碼、名稱、交易模式、來源代號與各來源的彙總刻度。" +
+	return "列出使用者自己的每一份交易策略：識別碼、名稱、來源代號與各來源的彙總刻度。" +
 		"不含條件樹與參數值——要看完整內容請用 get_trading_strategy 指名一份。" +
-		"刻度帶在這裡，是為了讓你一眼看出哪一份的來源刻度不一致、因而重演不了；" +
-		"交易模式帶在這裡，是為了讓使用者說「我的帳戶不能放空」時，你一眼看出該去改哪幾份。"
+		"刻度帶在這裡，是為了讓你一眼看出哪一份的來源刻度不一致、因而重演不了。"
 }
 
 func (tradingStrategyListAssistantQuery *TradingStrategyListAssistantQuery) ArgumentSchema() string {

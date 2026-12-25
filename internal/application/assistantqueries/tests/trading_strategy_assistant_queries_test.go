@@ -395,3 +395,10 @@ func TestTradingStrategyWritingAssistantQueriesOfferNoTradingMode(t *testing.T) 
 		assert.NotContains(t, schema, "leveragedLong")
 	}
 }
+
+// A trading strategy holds no trading mode; the bot running it does, so the list must not promise one.
+func TestTradingStrategyListAssistantQueryPromisesNoTradingMode(t *testing.T) {
+	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
+
+	assert.NotContains(t, fixture.listAssistantQuery.Description(), "交易模式")
+}
