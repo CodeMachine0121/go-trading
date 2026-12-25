@@ -1,6 +1,7 @@
 package application_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -133,7 +134,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 				refusal.requestDto, refusal.sweep, refusal.walkForward, nil)
 
 			require.ErrorIs(t, err, refusal.expectedError)
-			if refusal.expectedError != domains.ErrWalkForwardValidationInvalid {
+			if !errors.Is(refusal.expectedError, domains.ErrWalkForwardValidationInvalid) {
 				assert.NotErrorIs(t, err, domains.ErrWalkForwardValidationInvalid)
 			}
 			for _, expectedReason := range refusal.expectedReasons {
