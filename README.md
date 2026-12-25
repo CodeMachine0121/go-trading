@@ -102,6 +102,7 @@ curl localhost:8080/health
 | `make test-storage` | 連同資料庫測試一起跑（需要一個可用的 PostgreSQL） |
 | `make mock` | 重新產生所有 mock（`go generate ./...`） |
 | `make lint` | 靜態檢查與格式（`golangci-lint`，與 CI 同版本） |
+| `make singleuse` | 找出只被一處使用的 private function（`tools/singleuse`） |
 | `go vet ./...` | 靜態檢查 |
 
 `mockgen` 已用 Go 1.24+ 的 `tool` 指示詞釘在 `go.mod`，**不需要另外全域安裝**。

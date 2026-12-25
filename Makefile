@@ -1,4 +1,4 @@
-.PHONY: start build test test-storage lint mock migrate
+.PHONY: start build test test-storage lint singleuse mock migrate
 
 start:
 	go run ./cmd/server
@@ -25,6 +25,10 @@ test-storage:
 # import order as well.
 lint:
 	go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
+
+# Fails on a private function used in one place only, unless tools/singleuse lists it.
+singleuse:
+	go run ./tools/singleuse
 
 # Regenerates every mock. Each interface file in internal/domain/interface/
 # carries its own directive:
