@@ -20,7 +20,7 @@ type UserService struct {
 	passwordProofProxy domaininterface.IPasswordProofProxy
 	accessTokenProxy   domaininterface.IAccessTokenProxy
 	refreshTokenProxy  domaininterface.IRefreshTokenProxy
-	clockProxy         domaininterface.IClockProxy
+	now                func() time.Time
 	sessionLifetimes   vo.SessionLifetimesVo
 	activationPolicy   vo.AccountActivationPolicyVo
 	lockoutPolicy      vo.SignInLockoutPolicyVo
@@ -33,7 +33,7 @@ func NewUserService(
 	passwordProofProxy domaininterface.IPasswordProofProxy,
 	accessTokenProxy domaininterface.IAccessTokenProxy,
 	refreshTokenProxy domaininterface.IRefreshTokenProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	sessionLifetimes vo.SessionLifetimesVo,
 	activationPolicy vo.AccountActivationPolicyVo,
 	lockoutPolicy vo.SignInLockoutPolicyVo,
@@ -45,7 +45,7 @@ func NewUserService(
 		passwordProofProxy: passwordProofProxy,
 		accessTokenProxy:   accessTokenProxy,
 		refreshTokenProxy:  refreshTokenProxy,
-		clockProxy:         clockProxy,
+		now:                now,
 		sessionLifetimes:   sessionLifetimes,
 		activationPolicy:   activationPolicy,
 		lockoutPolicy:      lockoutPolicy,
@@ -95,7 +95,7 @@ func (userService *UserService) SignIn(
 		return dto.SessionTokensDto{}, findError
 	}
 
-	now := userService.clockProxy.Now()
+	now := userService.now()
 	lockout := domains.NewSignInLockoutDomain(user, userService.lockoutPolicy, now)
 
 	// Checked before the bcrypt comparison so a locked account costs nothing and retries cannot extend the lock.
@@ -165,7 +165,7 @@ func (userService *UserService) countFailedSignIn(
 ) error {
 	for range signInFailureCountingAttempts {
 		lockout := domains.NewSignInLockoutDomain(user, userService.lockoutPolicy,
-			userService.clockProxy.Now())
+			userService.now())
 
 		// Already locked by a concurrent attempt; counting again would push the lock end further out.
 		if lockout.Refusal() != nil {
@@ -196,7 +196,7 @@ func (userService *UserService) countFailedSignIn(
 
 	// Retries exhausted: if the reloaded row is now locked, this attempt is accounted for.
 	if domains.NewSignInLockoutDomain(
-		user, userService.lockoutPolicy, userService.clockProxy.Now()).Refusal() != nil {
+		user, userService.lockoutPolicy, userService.now()).Refusal() != nil {
 		return nil
 	}
 
@@ -231,7 +231,7 @@ func (userService *UserService) RotateSession(
 	}
 
 	session := domains.NewSessionDomain(storedSession)
-	now := userService.clockProxy.Now()
+	now := userService.now()
 
 	if session.Revoked() {
 		return vo.SessionTokensVo{}, time.Time{}, userService.tornDownChain(executionContext, session.ChainID())

@@ -43,8 +43,6 @@ func newUserRouterUnderTest(t *testing.T) userRouterUnderTest {
 	passwordProofProxy := mocks.NewMockIPasswordProofProxy(mockController)
 	accessTokenProxy := mocks.NewMockIAccessTokenProxy(mockController)
 	refreshTokenProxy := mocks.NewMockIRefreshTokenProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(userSignInMoment).AnyTimes()
 	// Sign-in recording is allowed but not inspected; its content is asserted where the rule lives.
 	userRepository.EXPECT().
 		SaveSignInLockoutState(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -54,7 +52,7 @@ func newUserRouterUnderTest(t *testing.T) userRouterUnderTest {
 		application.NewUserApplication(
 			service.NewUserService(
 				userRepository, sessionRepository, passwordProofProxy, accessTokenProxy,
-				refreshTokenProxy, clockProxy, vo.SessionLifetimesVo{
+				refreshTokenProxy, func() time.Time { return userSignInMoment }, vo.SessionLifetimesVo{
 					AccessToken:  15 * time.Minute,
 					RefreshToken: 30 * 24 * time.Hour,
 				}, testActivationPolicy, vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil)))

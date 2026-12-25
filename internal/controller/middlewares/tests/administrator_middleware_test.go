@@ -30,7 +30,7 @@ func administratorDoorFor(t *testing.T, storedUser entities.User) *gin.Engine {
 
 	middleware := middlewares.NewAuthenticationMiddleware(application.NewUserApplication(service.NewUserService(
 		userRepository, mocks.NewMockISessionRepository(mockController), mocks.NewMockIPasswordProofProxy(mockController),
-		accessTokenProxy, mocks.NewMockIRefreshTokenProxy(mockController), mocks.NewMockIClockProxy(mockController),
+		accessTokenProxy, mocks.NewMockIRefreshTokenProxy(mockController), nil,
 		vo.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour}, gatekeeping,
 		vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil)))
 

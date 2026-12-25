@@ -37,8 +37,7 @@ func doorOpenFor(t *testing.T, viewerID uint) gin.HandlerFunc {
 	accessTokenProxy := mocks.NewMockIAccessTokenProxy(mockController)
 	accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(viewerID, nil).AnyTimes()
 
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 10, 8, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 9, 10, 8, 0, 0, 0, time.UTC) }
 
 	return middlewares.NewAuthenticationMiddleware(
 		application.NewUserApplication(
@@ -48,7 +47,7 @@ func doorOpenFor(t *testing.T, viewerID uint) gin.HandlerFunc {
 				mocks.NewMockIPasswordProofProxy(mockController),
 				accessTokenProxy,
 				mocks.NewMockIRefreshTokenProxy(mockController),
-				clockProxy,
+				now,
 				vo.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour},
 				testActivationPolicy,
 				vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour},

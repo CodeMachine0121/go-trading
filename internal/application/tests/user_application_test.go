@@ -77,7 +77,6 @@ type userApplicationUnderTest struct {
 	passwordProofProxy *mocks.MockIPasswordProofProxy
 	accessTokenProxy   *mocks.MockIAccessTokenProxy
 	refreshTokenProxy  *mocks.MockIRefreshTokenProxy
-	clockProxy         *mocks.MockIClockProxy
 }
 
 // newUserApplicationUnderTest uses the real domain service, mocking only stores, cryptographic
@@ -91,8 +90,6 @@ func newUserApplicationUnderTest(
 	passwordProofProxy := mocks.NewMockIPasswordProofProxy(mockController)
 	accessTokenProxy := mocks.NewMockIAccessTokenProxy(mockController)
 	refreshTokenProxy := mocks.NewMockIRefreshTokenProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(signInMoment).AnyTimes()
 
 	signInOutcome := &signInOutcomeRecorder{}
 	userRepository.EXPECT().
@@ -122,14 +119,13 @@ func newUserApplicationUnderTest(
 		userApplication: application.NewUserApplication(
 			service.NewUserService(
 				userRepository, sessionRepository, passwordProofProxy,
-				accessTokenProxy, refreshTokenProxy, clockProxy, lifetimes,
+				accessTokenProxy, refreshTokenProxy, func() time.Time { return signInMoment }, lifetimes,
 				activationPolicy, lockoutPolicy, nil)),
 		userRepository:     userRepository,
 		sessionRepository:  sessionRepository,
 		passwordProofProxy: passwordProofProxy,
 		accessTokenProxy:   accessTokenProxy,
 		refreshTokenProxy:  refreshTokenProxy,
-		clockProxy:         clockProxy,
 	}
 }
 

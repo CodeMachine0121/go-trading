@@ -72,7 +72,7 @@ func newConnectorAuthorizationApplicationUnderTest(t *testing.T) connectorAuthor
 
 	userService := service.NewUserService(
 		userRepository, sessionRepository, mocks.NewMockIPasswordProofProxy(mockController),
-		accessTokenProxy, refreshTokenProxy, clockProxy, sessionLifetimes, activationPolicy, lockoutPolicy, nil)
+		accessTokenProxy, refreshTokenProxy, clockProxy.Now, sessionLifetimes, activationPolicy, lockoutPolicy, nil)
 
 	return connectorAuthorizationApplicationUnderTest{
 		connectorAuthorizationApplication: application.NewConnectorAuthorizationApplication(

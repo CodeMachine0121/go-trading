@@ -7,7 +7,6 @@ import (
 	"sync"
 	"time"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
@@ -40,7 +39,7 @@ var errUserLookupPanicked = errors.New("user lookup panicked")
 // UserIdentityMemory keeps recently verified, activated users' non-sensitive identity fields in this process for a short TTL and coalesces concurrent misses per user ID.
 // Pending accounts (IsEnabled == false), missing accounts, and errors are never remembered so operator activation takes effect immediately.
 type UserIdentityMemory struct {
-	clockProxy domaininterface.IClockProxy
+	now        func() time.Time
 	ttl        time.Duration
 	maxEntries int
 	mutex      sync.Mutex
@@ -50,14 +49,14 @@ type UserIdentityMemory struct {
 
 // NewUserIdentityMemory constructs a bounded identity cache; ttl <= 0 disables caching and maxEntries <= 0 defaults to 10000.
 func NewUserIdentityMemory(
-	clockProxy domaininterface.IClockProxy, ttl time.Duration, maxEntries int,
+	now func() time.Time, ttl time.Duration, maxEntries int,
 ) *UserIdentityMemory {
 	if maxEntries <= 0 {
 		maxEntries = defaultUserIdentityCacheCapacity
 	}
 
 	return &UserIdentityMemory{
-		clockProxy: clockProxy,
+		now:        now,
 		ttl:        ttl,
 		maxEntries: maxEntries,
 		entries:    make(map[uint]rememberedUserIdentity),
@@ -78,7 +77,7 @@ func (memory *UserIdentityMemory) RecallOrFetch(
 		return entities.User{}, contextError
 	}
 
-	cachedUser, found, flight, isLeader := memory.recallOrStartFlight(userID, memory.clockProxy.Now())
+	cachedUser, found, flight, isLeader := memory.recallOrStartFlight(userID, memory.now())
 	if found {
 		return cachedUser, nil
 	}
@@ -178,7 +177,7 @@ func (memory *UserIdentityMemory) finishFlight(
 	defer memory.mutex.Unlock()
 
 	if fetchError == nil && identity.IsEnabled && !flight.stale {
-		now := memory.clockProxy.Now()
+		now := memory.now()
 		if _, exists := memory.entries[userID]; !exists && len(memory.entries) >= memory.maxEntries {
 			for key, entry := range memory.entries {
 				if !now.Before(entry.cachedUntil) {

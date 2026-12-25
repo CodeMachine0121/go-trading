@@ -36,7 +36,7 @@ type signInGuards struct {
 
 func (deps userDeps) register(engine gin.IRouter) userFeature {
 	userIdentityMemory := service.NewUserIdentityMemory(
-		deps.clock,
+		deps.clock.Now,
 		deps.settings.Authentication.UserCacheTtl,
 		userIdentityCacheCapacity,
 	)
@@ -51,7 +51,7 @@ func (deps userDeps) register(engine gin.IRouter) userFeature {
 		deps.outside.passwordProof,
 		deps.outside.accessToken,
 		deps.outside.refreshToken,
-		deps.clock,
+		deps.clock.Now,
 		sessionLifetimes,
 		vo.AccountActivationPolicyVo{
 			RequestMailbox: deps.settings.AccountActivation.RequestMailbox,

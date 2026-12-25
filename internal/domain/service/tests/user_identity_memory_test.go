@@ -23,12 +23,10 @@ func TestUserIdentityMemoryCachesActivatedUsersAndNeverCachesPendingOrMissing(t 
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 
 	t.Run("activated user hits cache until TTL expires", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		clockProxy := mocks.NewMockIClockProxy(mockController)
 		currentTime := baseTime
-		clockProxy.EXPECT().Now().DoAndReturn(func() time.Time { return currentTime }).AnyTimes()
+		now := func() time.Time { return currentTime }
 
-		memory := service.NewUserIdentityMemory(clockProxy, 30*time.Second, 100)
+		memory := service.NewUserIdentityMemory(now, 30*time.Second, 100)
 		fetchCount := 0
 		fetch := func(context.Context) (entities.User, error) {
 			fetchCount++
@@ -63,11 +61,9 @@ func TestUserIdentityMemoryCachesActivatedUsersAndNeverCachesPendingOrMissing(t 
 	})
 
 	t.Run("pending user IsEnabled=false is never cached so activation takes effect immediately", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		clockProxy := mocks.NewMockIClockProxy(mockController)
-		clockProxy.EXPECT().Now().Return(baseTime).AnyTimes()
+		now := func() time.Time { return baseTime }
 
-		memory := service.NewUserIdentityMemory(clockProxy, 30*time.Second, 100)
+		memory := service.NewUserIdentityMemory(now, 30*time.Second, 100)
 		activated := false
 		fetchCount := 0
 		fetch := func(context.Context) (entities.User, error) {
@@ -87,11 +83,9 @@ func TestUserIdentityMemoryCachesActivatedUsersAndNeverCachesPendingOrMissing(t 
 	})
 
 	t.Run("ErrUserNotFound is never cached", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		clockProxy := mocks.NewMockIClockProxy(mockController)
-		clockProxy.EXPECT().Now().Return(baseTime).AnyTimes()
+		now := func() time.Time { return baseTime }
 
-		memory := service.NewUserIdentityMemory(clockProxy, 30*time.Second, 100)
+		memory := service.NewUserIdentityMemory(now, 30*time.Second, 100)
 		fetchCount := 0
 		fetch := func(context.Context) (entities.User, error) {
 			fetchCount++
@@ -106,10 +100,7 @@ func TestUserIdentityMemoryCachesActivatedUsersAndNeverCachesPendingOrMissing(t 
 	})
 
 	t.Run("zero TTL disables caching", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		clockProxy := mocks.NewMockIClockProxy(mockController)
-
-		memory := service.NewUserIdentityMemory(clockProxy, 0, 100)
+		memory := service.NewUserIdentityMemory(nil, 0, 100)
 		fetchCount := 0
 		fetch := func(context.Context) (entities.User, error) {
 			fetchCount++
@@ -128,11 +119,9 @@ func TestUserIdentityMemoryCoalescesConcurrentMissesAndIsolatesCancellation(t *t
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
 
 	t.Run("N concurrent misses trigger exactly one DB fetch", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		clockProxy := mocks.NewMockIClockProxy(mockController)
-		clockProxy.EXPECT().Now().Return(baseTime).AnyTimes()
+		now := func() time.Time { return baseTime }
 
-		memory := service.NewUserIdentityMemory(clockProxy, 30*time.Second, 100)
+		memory := service.NewUserIdentityMemory(now, 30*time.Second, 100)
 		started := make(chan struct{})
 		release := make(chan struct{})
 		var fetchCount atomic.Int32
@@ -171,11 +160,9 @@ func TestUserIdentityMemoryCoalescesConcurrentMissesAndIsolatesCancellation(t *t
 	})
 
 	t.Run("canceling the leader caller does not fail sibling waiters", func(t *testing.T) {
-		mockController := gomock.NewController(t)
-		clockProxy := mocks.NewMockIClockProxy(mockController)
-		clockProxy.EXPECT().Now().Return(baseTime).AnyTimes()
+		now := func() time.Time { return baseTime }
 
-		memory := service.NewUserIdentityMemory(clockProxy, 30*time.Second, 100)
+		memory := service.NewUserIdentityMemory(now, 30*time.Second, 100)
 		leaderStarted := make(chan struct{})
 		releaseFetch := make(chan struct{})
 		var fetchCount atomic.Int32
@@ -220,10 +207,8 @@ func TestUserIdentityMemoryCoalescesConcurrentMissesAndIsolatesCancellation(t *t
 }
 
 func TestUserIdentityMemoryRePanicsInTheCallerWhenTheLookupPanics(t *testing.T) {
-	mockController := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)).AnyTimes()
-	memory := service.NewUserIdentityMemory(clockProxy, 30*time.Second, 100)
+	now := func() time.Time { return time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC) }
+	memory := service.NewUserIdentityMemory(now, 30*time.Second, 100)
 	fetchCount := 0
 	fetch := func(context.Context) (entities.User, error) {
 		fetchCount++
@@ -259,17 +244,16 @@ func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 		mockController := gomock.NewController(t)
 		userRepository := mocks.NewMockIUserRepository(mockController)
 		accessTokenProxy := mocks.NewMockIAccessTokenProxy(mockController)
-		clockProxy := mocks.NewMockIClockProxy(mockController)
-		clockProxy.EXPECT().Now().Return(baseTime).AnyTimes()
+		now := func() time.Time { return baseTime }
 
-		memory := service.NewUserIdentityMemory(clockProxy, 30*time.Second, 100)
+		memory := service.NewUserIdentityMemory(now, 30*time.Second, 100)
 		userService := service.NewUserService(
 			userRepository,
 			mocks.NewMockISessionRepository(mockController),
 			mocks.NewMockIPasswordProofProxy(mockController),
 			accessTokenProxy,
 			mocks.NewMockIRefreshTokenProxy(mockController),
-			clockProxy,
+			now,
 			sessionLifetimes,
 			activationPolicy,
 			lockoutPolicy,
@@ -294,17 +278,16 @@ func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 		userRepository := mocks.NewMockIUserRepository(mockController)
 		passwordProofProxy := mocks.NewMockIPasswordProofProxy(mockController)
 		accessTokenProxy := mocks.NewMockIAccessTokenProxy(mockController)
-		clockProxy := mocks.NewMockIClockProxy(mockController)
-		clockProxy.EXPECT().Now().Return(baseTime).AnyTimes()
+		now := func() time.Time { return baseTime }
 
-		memory := service.NewUserIdentityMemory(clockProxy, 30*time.Second, 100)
+		memory := service.NewUserIdentityMemory(now, 30*time.Second, 100)
 		userService := service.NewUserService(
 			userRepository,
 			mocks.NewMockISessionRepository(mockController),
 			passwordProofProxy,
 			accessTokenProxy,
 			mocks.NewMockIRefreshTokenProxy(mockController),
-			clockProxy,
+			now,
 			sessionLifetimes,
 			activationPolicy,
 			lockoutPolicy,
@@ -344,17 +327,16 @@ func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 		userRepository := mocks.NewMockIUserRepository(mockController)
 		passwordProofProxy := mocks.NewMockIPasswordProofProxy(mockController)
 		accessTokenProxy := mocks.NewMockIAccessTokenProxy(mockController)
-		clockProxy := mocks.NewMockIClockProxy(mockController)
-		clockProxy.EXPECT().Now().Return(baseTime).AnyTimes()
+		now := func() time.Time { return baseTime }
 
-		memory := service.NewUserIdentityMemory(clockProxy, 30*time.Second, 100)
+		memory := service.NewUserIdentityMemory(now, 30*time.Second, 100)
 		userService := service.NewUserService(
 			userRepository,
 			mocks.NewMockISessionRepository(mockController),
 			passwordProofProxy,
 			accessTokenProxy,
 			mocks.NewMockIRefreshTokenProxy(mockController),
-			clockProxy,
+			now,
 			sessionLifetimes,
 			activationPolicy,
 			lockoutPolicy,
@@ -404,17 +386,18 @@ func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 		mockController := gomock.NewController(t)
 		userRepository := mocks.NewMockIUserRepository(mockController)
 		accessTokenProxy := mocks.NewMockIAccessTokenProxy(mockController)
+		now := func() time.Time { return baseTime }
 		clockProxy := mocks.NewMockIClockProxy(mockController)
 		clockProxy.EXPECT().Now().Return(baseTime).AnyTimes()
 
-		sharedMemory := service.NewUserIdentityMemory(clockProxy, 30*time.Second, 100)
+		sharedMemory := service.NewUserIdentityMemory(now, 30*time.Second, 100)
 		userService := service.NewUserService(
 			userRepository,
 			mocks.NewMockISessionRepository(mockController),
 			mocks.NewMockIPasswordProofProxy(mockController),
 			accessTokenProxy,
 			mocks.NewMockIRefreshTokenProxy(mockController),
-			clockProxy,
+			now,
 			sessionLifetimes,
 			activationPolicy,
 			lockoutPolicy,
