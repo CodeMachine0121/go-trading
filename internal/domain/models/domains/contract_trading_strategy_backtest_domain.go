@@ -51,7 +51,7 @@ func NewContractTradingStrategyBacktestDomain(
 	contractBacktest.backtest = pacedBacktest
 
 	for sourceIndex := range sources.SourceCount() {
-		if reachError := contractBacktest.KCandleQuery().requireOrderFlowReach(
+		if reachError := contractBacktest.backtest.requireOrderFlowReach(
 			sources.SourceParameters(sourceIndex)); reachError != nil {
 			return ContractTradingStrategyBacktestDomain{}, reachError
 		}

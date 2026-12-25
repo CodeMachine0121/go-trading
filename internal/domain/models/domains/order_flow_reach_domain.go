@@ -28,6 +28,21 @@ type OrderFlowReachDomain struct {
 	end   time.Time
 }
 
+// NewOrderFlowReachDomain refuses a stretch spanning more UTC days than one run may hold; shared by the bars a run reads and the stretch a replay asks for before anything is read.
+func NewOrderFlowReachDomain(
+	symbol string, priceStep OrderFlowPriceStepDomain, interval time.Duration, start time.Time, end time.Time,
+) (OrderFlowReachDomain, error) {
+	reachDomain := OrderFlowReachDomain{symbol: symbol, priceStep: priceStep, interval: interval, start: start, end: end}
+	if dayCount := len(reachDomain.Days()); dayCount > orderFlowMaximumDays {
+		return OrderFlowReachDomain{}, fmt.Errorf(
+			"%w: 訂單流一次至多涵蓋 %d 天，這一次要 %d 天（從回看或暖機的第一格算起）；"+
+				"請縮短時間、改用較細的彙總刻度，或宣告較小的回看根數（沒宣告時重演會先讀預設的暖機）",
+			ErrContractOrderFlowRefused, orderFlowMaximumDays, dayCount)
+	}
+
+	return reachDomain, nil
+}
+
 // Days are the UTC day starts the bars touch, oldest first.
 func (reachDomain OrderFlowReachDomain) Days() []time.Time {
 	firstDay := reachDomain.start.Truncate(orderFlowDayLength)
@@ -39,18 +54,6 @@ func (reachDomain OrderFlowReachDomain) Days() []time.Time {
 	}
 
 	return days
-}
-
-// requireWithinDays refuses a stretch spanning more UTC days than one run may hold; shared by the bars a run reads and the stretch a replay asks for before anything is read.
-func (reachDomain OrderFlowReachDomain) requireWithinDays() error {
-	if dayCount := len(reachDomain.Days()); dayCount > orderFlowMaximumDays {
-		return fmt.Errorf(
-			"%w: 訂單流一次至多涵蓋 %d 天，這一次要 %d 天（從回看或暖機的第一格算起）；"+
-				"請縮短時間、改用較細的彙總刻度，或宣告較小的回看根數（沒宣告時重演會先讀預設的暖機）",
-			ErrContractOrderFlowRefused, orderFlowMaximumDays, dayCount)
-	}
-
-	return nil
 }
 
 // orderFlowLiveSettling is how long after the last bar closes its trades are trusted to be all there on the live venue; reading sooner could miss the last instant's trades and remember the minute as whole.

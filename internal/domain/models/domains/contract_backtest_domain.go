@@ -34,7 +34,7 @@ func NewContractBacktestDomain(
 		return ContractBacktestDomain{}, backtestError
 	}
 
-	if reachError := backtest.KCandleQuery().requireOrderFlowReach(backtest.Parameters()); reachError != nil {
+	if reachError := backtest.requireOrderFlowReach(backtest.Parameters()); reachError != nil {
 		return ContractBacktestDomain{}, reachError
 	}
 

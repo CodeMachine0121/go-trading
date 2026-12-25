@@ -296,6 +296,21 @@ func (backtestDomain BacktestDomain) KCandleQuery() KCandleQueryDomain {
 	}
 }
 
+// requireOrderFlowReach refuses a replay whose whole stretch, warm-up included, spans more days of order flow than one run may hold, so it is refused when submitted rather than after it was queued; a script declaring no price step is never refused.
+func (backtestDomain BacktestDomain) requireOrderFlowReach(parameters StrategyScriptParametersDomain) error {
+	priceStep, declaresOrderFlow := parameters.OrderFlowPriceStep()
+	if !declaresOrderFlow {
+		return nil
+	}
+
+	if _, reachError := NewOrderFlowReachDomain(backtestDomain.symbol, priceStep, backtestDomain.interval.duration,
+		backtestDomain.readStart(), backtestDomain.readCutoff); reachError != nil {
+		return fmt.Errorf("%w: %w", ErrBacktestValidation, reachError)
+	}
+
+	return nil
+}
+
 // SourceCandleLimit allows one spare bucket so the read is never cut short yet stays bounded.
 func (backtestDomain BacktestDomain) SourceCandleLimit() int {
 	return backtestDomain.interval.SourceCandleCount(
