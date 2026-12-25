@@ -1,0 +1,229 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/config"
+	"github.com/CodeMachine0121/go-trading/internal/controller/models"
+)
+
+// bodyReadingRoutes are the routes that read a body, each with the type it is read into.
+var bodyReadingRoutes = []struct {
+	route   string
+	request any
+}{
+	{"POST /backtests", models.BacktestRequest{}},
+	{"POST /chat", models.AssistantAskRequest{}},
+	{"POST /contract-backtests", models.ContractBacktestRequest{}},
+	{"POST /contract-indicator-calculations", models.IndicatorCalculationRequest{}},
+	{"POST /contract-k-candles", models.KCandleContractRequest{}},
+	{"PUT /contract-k-candles/:symbol/:openTime", models.KCandleContractRequest{}},
+	{"POST /contract-k-candles/backfill", models.KCandleBackfillRequest{}},
+	{"POST /contract-k-candles/history", models.KCandleHistorySyncRequest{}},
+	{"POST /contract-trade-records", models.ContractTradeRecordRequest{}},
+	{"POST /contract-trade-records/:id/fills", models.ContractTradeFillRequest{}},
+	{"PUT /contract-trade-records/:id/fills/:fillId", models.ContractTradeFillRequest{}},
+	{"POST /contract-trade-records/:id/fills/batch", models.ContractTradeFillBatchRequest{}},
+	{"POST /contract-trade-records/:id/notes", models.ContractTradeNoteRequest{}},
+	{"PUT /contract-trade-records/:id/plan", models.ContractTradePlanRequest{}},
+	{"PUT /contract-trade-records/:id/review", models.ContractTradeReviewRequest{}},
+	{"PUT /contract-trade-records/:id/setup-tags", models.ContractTradeSetupTagsRequest{}},
+	{"POST /contract-watchlist", models.ContractWatchlistEntryRequest{}},
+	{"POST /indicator-calculations", models.IndicatorCalculationRequest{}},
+	{"POST /k-candles", models.KCandleRequest{}},
+	{"PUT /k-candles/:symbol/:openTime", models.KCandleRequest{}},
+	{"POST /k-candles/backfill", models.KCandleBackfillRequest{}},
+	{"POST /k-candles/history", models.KCandleHistorySyncRequest{}},
+	{"POST /oauth/introspection", models.AccessTokenIntrospectionRequest{}},
+	{"POST /oauth/register", models.ConnectorClientRegistrationRequest{}},
+	{"POST /oauth/token", models.ConnectorTokenRequest{}},
+	{"POST /sessions", models.SignInRequest{}},
+	{"POST /sessions/renewal", models.SessionRenewalRequest{}},
+	{"POST /sessions/revocation", models.SessionRenewalRequest{}},
+	{"POST /spot-trade-records", models.SpotTradeRecordRequest{}},
+	{"POST /spot-trade-records/:id/fills", models.SpotTradeFillRequest{}},
+	{"PUT /spot-trade-records/:id/fills/:fillId", models.SpotTradeFillRequest{}},
+	{"POST /spot-trade-records/:id/fills/batch", models.SpotTradeFillBatchRequest{}},
+	{"POST /spot-trade-records/:id/notes", models.SpotTradeNoteRequest{}},
+	{"PUT /spot-trade-records/:id/plan", models.SpotTradePlanRequest{}},
+	{"PUT /spot-trade-records/:id/review", models.SpotTradeReviewRequest{}},
+	{"PUT /spot-trade-records/:id/setup-tags", models.SpotTradeSetupTagsRequest{}},
+	{"POST /strategy-bots", models.StrategyBotRequest{}},
+	{"PUT /strategy-bots/:id", models.StrategyBotRequest{}},
+	{"POST /strategy-scripts", models.StrategyScriptRequest{}},
+	{"PUT /strategy-scripts/:id", models.StrategyScriptRequest{}},
+	{"PUT /strategy-scripts/:id/usage", models.StrategyScriptUsageRequest{}},
+	{"POST /symbol-screening-profiles", models.SymbolScreeningProfileRequest{}},
+	{"PUT /symbol-screening-profiles/:id", models.SymbolScreeningProfileRequest{}},
+	{"POST /symbol-screening-runs", models.SymbolScreeningRunRequest{}},
+	{"POST /trading-strategies", models.TradingStrategyRequest{}},
+	{"PUT /trading-strategies/:id", models.TradingStrategyRequest{}},
+	{"POST /trading-strategies/:id/backtests", models.TradingStrategyBacktestRequest{}},
+	{"POST /trading-strategies/:id/contract-backtests", models.ContractTradingStrategyBacktestRequest{}},
+	{"POST /users", models.UserRegistrationRequest{}},
+	{"PUT /users/me/binance-trading-key", models.BinanceTradingKeyRequest{}},
+	{"PUT /users/me/chart-drawings/:market/:symbol", models.ChartDrawingBoardRequest{}},
+	{"POST /users/me/chart-drawings/:market/:symbol/assistant-drawings", models.AssistantChartDrawingBatchRequest{}},
+	{"POST /users/me/password", models.PasswordChangeRequest{}},
+	{"PUT /users/me/telegram-delivery", models.TelegramDeliveryRequest{}},
+	{"POST /users/me/telegram-delivery/test-message", models.TestMessageRequest{}},
+	{"PUT /users/me/trade-journal-settings", models.TradeJournalSettingRequest{}},
+	{"POST /users/me/trade-tags", models.TradeTagRequest{}},
+	{"PUT /users/me/trade-tags/:id", models.TradeTagRenameRequest{}},
+	{"POST /watchlist", models.WatchlistEntryRequest{}},
+}
+
+// malformedBodies walks a request type and notes every type of ours it holds.
+type malformedBodies struct {
+	bodies []string
+	seen   map[string]bool
+}
+
+// Add notes one body for each place a type of ours can be named in the refusal, and one that names the struct itself.
+// place puts a value where the type stands in the whole body.
+func (b *malformedBodies) Add(requestType reflect.Type, place func(value string) string, above []reflect.Type) {
+	b.seen[requestType.Name()] = true
+	hasNamedItself := false
+	for field := range requestType.Fields() {
+		if field.Anonymous {
+			b.Add(field.Type, place, append(above, requestType))
+			continue
+		}
+		key, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		if key == "" {
+			key = field.Name
+		}
+		inField := func(value string) string { return place(fmt.Sprintf("{%q:%s}", key, value)) }
+
+		fieldType, isList := field.Type, false
+		wordsItsOwnRefusal := func() bool {
+			return reflect.PointerTo(fieldType).Implements(reflect.TypeFor[json.Unmarshaler]())
+		}
+		if fieldType.Kind() == reflect.Pointer {
+			fieldType = fieldType.Elem()
+		}
+		if wordsItsOwnRefusal() {
+			continue
+		}
+		isNamedHere := strings.Contains(fieldType.PkgPath(), "/internal/")
+		if fieldType.Kind() == reflect.Slice {
+			fieldType, isList = fieldType.Elem(), true
+		}
+		if !isNamedHere && !strings.Contains(fieldType.PkgPath(), "/internal/") {
+			if !isList && !hasNamedItself {
+				hasNamedItself = true
+				b.bodies = append(b.bodies, inField("{}"))
+			}
+			continue
+		}
+		b.bodies = append(b.bodies, inField("1"))
+		if wordsItsOwnRefusal() {
+			continue
+		}
+		inElement := inField
+		if isList {
+			inElement = func(value string) string { return inField("[" + value + "]") }
+			b.bodies = append(b.bodies, inElement("1"))
+		}
+		if fieldType.Kind() == reflect.Struct && fieldType != requestType && !slices.Contains(above, fieldType) {
+			b.Add(fieldType, inElement, append(above, requestType))
+		}
+	}
+}
+
+// Go puts the package and the name of a type into the text a malformed body is refused with, and that text is an answer
+// of the API. The recorded answers are frozen: moving or renaming a type must not reach them. The handlers run on their
+// own here, because the sign-in in front of them needs a database; a body they could read would answer 500.
+func TestAMalformedBodyIsAnsweredWithTheSameTypeNames(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.Use(gin.CustomRecovery(func(context *gin.Context, _ any) {
+		context.AbortWithStatus(http.StatusInternalServerError)
+	}), func(context *gin.Context) {
+		context.Handler()(context)
+		context.Abort()
+	})
+	registerRoutes(engine, nil, config.Load())
+
+	lines := []string{}
+	seen := map[string]bool{}
+	for _, reading := range bodyReadingRoutes {
+		method, path, _ := strings.Cut(reading.route, " ")
+		target := strings.NewReplacer(":openTime", "2026-09-10T00:00:00Z", ":market", "spot").Replace(path)
+		target = routeParameter.ReplaceAllString(target, "1")
+
+		malformed := malformedBodies{bodies: []string{"[]"}, seen: seen}
+		malformed.Add(reflect.TypeOf(reading.request), func(value string) string { return value }, nil)
+		for _, body := range malformed.bodies {
+			request := httptest.NewRequest(method, target, strings.NewReader(body))
+			request.Header.Set("Content-Type", "application/json")
+			recorder := httptest.NewRecorder()
+			engine.ServeHTTP(recorder, request)
+
+			assert.Equal(t, http.StatusBadRequest, recorder.Code, "%s %s", reading.route, body)
+			lines = append(lines, fmt.Sprintf("%s | %s | %d %s", reading.route, body, recorder.Code, recorder.Body))
+		}
+	}
+
+	assertGolden(t, "wire_type_names.golden.txt", lines)
+
+	declared, bindCount := declaredRequests(t)
+	assert.Len(t, declared, 66)
+	for _, name := range declared {
+		assert.True(t, seen[name], "%s is not reached from any route above", name)
+	}
+	// Both indicator calculations read their body in one place.
+	assert.Equal(t, len(bodyReadingRoutes)-1, bindCount, "a handler that reads a body is missing above")
+}
+
+// declaredRequests reads the sources, because reflection cannot list the types of a program: every exported XxxRequest
+// that is read from outside, and how many places read a body.
+func declaredRequests(t *testing.T) (names []string, bindCount int) {
+	t.Helper()
+	require.NoError(t, filepath.WalkDir(filepath.Join("..", "..", "internal"), func(path string, _ fs.DirEntry, walkError error) error {
+		if walkError != nil || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return walkError
+		}
+		source, parseError := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+		if parseError != nil {
+			return parseError
+		}
+		ast.Inspect(source, func(node ast.Node) bool {
+			switch found := node.(type) {
+			case *ast.SelectorExpr:
+				if strings.HasPrefix(found.Sel.Name, "ShouldBind") {
+					bindCount++
+				}
+			case *ast.TypeSpec:
+				structure, isStruct := found.Type.(*ast.StructType)
+				isRequest := isStruct && found.Name.IsExported() && strings.HasSuffix(found.Name.Name, "Request")
+				if isRequest && slices.ContainsFunc(structure.Fields.List, func(field *ast.Field) bool {
+					return field.Tag != nil && (strings.Contains(field.Tag.Value, `json:"`) || strings.Contains(field.Tag.Value, `form:"`))
+				}) {
+					names = append(names, found.Name.Name)
+				}
+			}
+			return true
+		})
+
+		return nil
+	}))
+
+	return names, bindCount
+}
