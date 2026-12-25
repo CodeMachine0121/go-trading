@@ -98,11 +98,11 @@ curl localhost:8080/health
 | `make start` | 啟動 server（`go run ./cmd/server`） |
 | `make migrate` | 套用 schema 到資料庫（`go run ./cmd/migrate`） |
 | `make build` | 編譯到 `bin/server` 與 `bin/migrate` |
-| `make test` | 跑全部測試（`go test ./...`） |
+| `make test` | 跑全部測試（`go test ./... -race`） |
 | `make test-storage` | 連同資料庫測試一起跑（需要一個可用的 PostgreSQL） |
 | `make mock` | 重新產生所有 mock（`go generate ./...`） |
 | `make lint` | 靜態檢查與格式（`golangci-lint`，與 CI 同版本） |
-| `make singleuse` | 找出只被一處使用的 private function（`tools/singleuse`） |
+| `make singleuse` | 找出只被一處使用的 private function（`go run ./tools/singleuse`）；基準清單只能變短 |
 | `go vet ./...` | 靜態檢查 |
 
 `mockgen` 已用 Go 1.24+ 的 `tool` 指示詞釘在 `go.mod`，**不需要另外全域安裝**。
@@ -1346,7 +1346,9 @@ TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbn
 commit 前請自行跑過：
 
 ```bash
-go build ./... && go vet ./... && go test ./...
+go build ./... && go vet ./... && go test ./... -race
+golangci-lint run            # 沒安裝就用 make lint
+go run ./tools/singleuse
 ```
 
 commit 訊息一律 **English Conventional Commits**。
