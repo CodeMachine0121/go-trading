@@ -11,12 +11,18 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 )
 
 const connectorIntrospectionRoutePath = "/oauth/introspection"
 
-// requestGuards are the per-route limits; guardRequests has already installed the global ones.
+// requestAdmissionDeps is what the request admission feature needs of the rest of the program.
+type requestAdmissionDeps struct {
+	settings     config.RequestLimitConfig
+	clock        domaininterface.IClockProxy
+	accessTokens domaininterface.IAccessTokenReader
+}
+
+// requestGuards are the per-route limits; register has already installed the global ones.
 type requestGuards struct {
 	credentialRequest     gin.HandlerFunc
 	connectorTokenRequest gin.HandlerFunc
@@ -24,14 +30,10 @@ type requestGuards struct {
 	liveStream            gin.HandlerFunc
 }
 
-// guardRequests must run before any route is registered, because gin copies global middleware into each route
+// register must run before any route is registered, because gin copies global middleware into each route
 // at registration time. It refuses a range of trusted proxies it cannot read.
-func guardRequests(
-	engine *gin.Engine,
-	applicationConfig config.ApplicationConfig,
-	accessTokenReader domaininterface.IAccessTokenReader,
-) (requestGuards, error) {
-	requestLimit := applicationConfig.RequestLimit
+func (deps requestAdmissionDeps) register(engine *gin.Engine) (requestGuards, error) {
+	requestLimit := deps.settings
 
 	// Always set, because gin otherwise believes forwarding headers from anyone.
 	if trustError := engine.SetTrustedProxies(requestLimit.TrustedProxyCidrs); trustError != nil {
@@ -41,8 +43,8 @@ func guardRequests(
 
 	requestAdmissionApplication := application.NewRequestAdmissionApplication(
 		service.NewRequestAdmissionService(
-			accessTokenReader,
-			clock.NewSystemClockProxy(),
+			deps.accessTokens,
+			deps.clock,
 			vo.RequestBudgetVo{
 				RequestsPerMinute: requestLimit.RequestsPerMinute,
 				Burst:             requestLimit.RequestBurst,

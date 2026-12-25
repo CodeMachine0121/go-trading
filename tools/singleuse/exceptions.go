@@ -16,7 +16,6 @@ const baseline = "stood here on 2026-12-25"
 var agreedExceptions = []exceptionVo{
 	{function: "cmd/server.assistantQueriesFor", reason: baseline},
 	{function: "cmd/server.backgroundJobsFor", reason: baseline},
-	{function: "cmd/server.guardRequests", reason: baseline},
 	{function: "cmd/server.jobLeadershipApplicationFor", reason: baseline},
 	{function: "cmd/server.registerRoutes", reason: baseline},
 	{function: "cmd/server.releaseLeadership", reason: baseline},

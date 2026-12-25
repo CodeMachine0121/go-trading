@@ -16,6 +16,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 )
 
@@ -63,8 +64,11 @@ func TestClientAddressIsBelievedOnlyFromTrustedProxies(t *testing.T) {
 			t.Setenv("CLIENT_IP_HEADERS", testCase.clientIpHeaders)
 			engine := gin.New()
 			applicationConfig := config.Load()
-			_, refusal := guardRequests(engine, applicationConfig,
-				security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey))
+			_, refusal := requestAdmissionDeps{
+				settings:     applicationConfig.RequestLimit,
+				clock:        clock.NewSystemClockProxy(),
+				accessTokens: security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey),
+			}.register(engine)
 			require.NoError(t, refusal)
 			engine.GET("/client-address", func(ginContext *gin.Context) {
 				ginContext.String(http.StatusOK, ginContext.ClientIP())

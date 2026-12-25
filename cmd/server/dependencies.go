@@ -22,10 +22,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/job"
 )
 
-const (
-	userIdentityCacheCapacity = 10000
-)
-
 // registerRoutes is the composition root; it returns the instances background jobs must share with
 // the routes, such as the ingestion that remembers which markets are closed today. An error means the program must not start.
 func registerRoutes(
@@ -47,14 +43,13 @@ func registerRoutes(
 	if refusal != nil {
 		return
 	}
-	userIdentityMemory := service.NewUserIdentityMemory(
-		systemClock,
-		applicationConfig.Authentication.UserCacheTtl,
-		userIdentityCacheCapacity,
-	)
 
 	engine.Use(middlewares.NewCorsMiddleware(applicationConfig.CorsAllowedOrigins).Handle)
-	requestGuards, refusal := guardRequests(engine, applicationConfig, outside.accessToken)
+	requestGuards, refusal := requestAdmissionDeps{
+		settings:     applicationConfig.RequestLimit,
+		clock:        systemClock,
+		accessTokens: outside.accessToken,
+	}.register(engine)
 	if refusal != nil {
 		return
 	}
@@ -63,35 +58,17 @@ func registerRoutes(
 		context.JSON(http.StatusOK, gin.H{"status": "Healthy"})
 	})
 
-	// Built first because every owned resource sits behind sign-in.
-	sessionLifetimes := vo.SessionLifetimesVo{
-		AccessToken:  applicationConfig.Authentication.AccessTokenLifetime,
-		RefreshToken: applicationConfig.Authentication.RefreshTokenLifetime,
+	base := foundation{
+		settings: applicationConfig,
+		clock:    systemClock,
+		markets:  domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
+		stored:   stored,
+		outside:  outside,
 	}
-	userService := service.NewUserService(
-		stored.user,
-		stored.session,
-		outside.passwordProof,
-		outside.accessToken,
-		outside.refreshToken,
-		systemClock,
-		sessionLifetimes,
-		vo.AccountActivationPolicyVo{
-			RequestMailbox: applicationConfig.AccountActivation.RequestMailbox,
-			SubjectPrefix:  applicationConfig.AccountActivation.SubjectPrefix,
-		},
-		vo.SignInLockoutPolicyVo{
-			FailureThreshold: applicationConfig.SignInLockout.FailureThreshold,
-			LockoutDuration:  applicationConfig.SignInLockout.LockoutDuration,
-		},
-		userIdentityMemory,
-	)
-	userApplication := application.NewUserApplication(userService)
 
-	// Everything but health, sign-in and connector authorization needs an activated sign-in, reading market data included.
-	authenticationMiddleware := middlewares.NewAuthenticationMiddleware(userApplication)
-	requiresSignIn := authenticationMiddleware.Handle
-	requiresWebSignIn := authenticationMiddleware.HandleWebSignIn
+	// Built first because every owned resource sits behind sign-in.
+	users := userDeps{foundation: base, credentialRequest: requestGuards.credentialRequest}.register(engine)
+	requiresSignIn, requiresWebSignIn := users.requiresSignIn, users.requiresWebSignIn
 
 	// Shared across chart series, interactive/bot indicators, and the summary job so concurrent missing-day reads coalesce.
 	spotSummaryFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
@@ -465,7 +442,7 @@ func registerRoutes(
 		applicationConfig.SymbolScreening.RunRetention,
 		applicationConfig.SymbolScreening.MarketDataRetention,
 	)
-	requiresAdministrator := authenticationMiddleware.HandleAdministrator
+	requiresAdministrator := users.requiresAdministrator
 	symbolScreeningController := controller.NewSymbolScreeningController(symbolScreeningApplication)
 	engine.GET("/symbol-screening-profiles", requiresAdministrator, symbolScreeningController.ListProfiles)
 	engine.POST("/symbol-screening-profiles", requiresAdministrator, symbolScreeningController.CreateProfile)
@@ -482,19 +459,6 @@ func registerRoutes(
 	engine.GET("/backtest-runs/:id", requiresSignIn, backtestRunController.GetRun)
 	engine.POST("/backtest-runs/:id/cancel", requiresSignIn, backtestRunController.CancelRun)
 
-	userController := controller.NewUserController(userApplication)
-
-	engine.POST("/users", requestGuards.credentialRequest, userController.RegisterUser)
-	engine.POST("/sessions", requestGuards.credentialRequest, userController.SignIn)
-	// POSTs rather than DELETE because the refresh token must travel in a body.
-	engine.POST("/sessions/renewal", requestGuards.credentialRequest, userController.RenewSession)
-	engine.POST("/sessions/revocation", userController.RevokeSession)
-	// Not behind requiresSignIn: it reads the token itself and would give the same rejection anyway.
-	engine.GET("/users/me", userController.GetCurrentUser)
-	// Behind requiresSignIn so a bad token is not confused with a wrong current password.
-	engine.POST("/users/me/password", requestGuards.credentialRequest, requiresSignIn,
-		userController.ChangePassword)
-
 	connectorAuthorizationController := controller.NewConnectorAuthorizationController(
 		application.NewConnectorAuthorizationApplication(
 			service.NewConnectorAuthorizationService(
@@ -507,7 +471,7 @@ func registerRoutes(
 				outside.refreshToken,
 				outside.opaqueIdentifier,
 				systemClock,
-				sessionLifetimes,
+				users.sessionLifetimes,
 				vo.ConnectorAuthorizationPolicyVo{
 					PublicBaseUrl:       applicationConfig.ConnectorAuthorization.PublicBaseUrl,
 					FrontendBaseUrl:     applicationConfig.ConnectorAuthorization.FrontendBaseUrl,
@@ -515,8 +479,8 @@ func registerRoutes(
 					CodeLifetime:        5 * time.Minute,
 					TrustedRedirectUris: applicationConfig.ConnectorAuthorization.TrustedRedirectUris,
 				},
-				userIdentityMemory,
-				userService,
+				users.identityMemory,
+				users.service,
 			),
 		),
 	)
