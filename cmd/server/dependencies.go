@@ -13,7 +13,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
@@ -73,198 +72,27 @@ func registerRoutes(
 		foundation: base, signInGuards: guards, requestGuards: requestGuards, users: users,
 	}.register(engine)
 	telegram := telegramDeliveryDeps{foundation: base, signInGuards: guards}.register(engine)
+	symbols := tradingSymbolDeps{foundation: base}.register()
 	tradingKeys := binanceTradingKeyDeps{foundation: base, signInGuards: guards}.register(engine)
 
+	candles := kCandleDeps{foundation: base, signInGuards: guards}.register(engine)
+	contractMarketData := contractMarketDataDeps{foundation: base, signInGuards: guards}.register(engine)
+	contractCandles := contractKCandleDeps{
+		foundation: base, signInGuards: guards, contractMarketData: contractMarketData,
+	}.register(engine)
+	watchlists := watchlistDeps{
+		foundation: base, signInGuards: guards, symbols: symbols, candles: candles, contractCandles: contractCandles,
+		contractMarketData: contractMarketData,
+	}.register(engine)
+
 	requiresSignIn, requiresWebSignIn := guards.requiresSignIn, guards.requiresWebSignIn
-
-	// Shared across chart series, interactive/bot indicators, and the summary job so concurrent missing-day reads coalesce.
-	spotSummaryFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
-	contractSummaryFlight := service.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
-
-	kCandleService := service.NewKCandleService(
-		stored.kCandle,
-		stored.kCandleSummaryDay,
-		stored.tradingSymbol,
-		systemClock,
-		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
-		applicationConfig.KCandleQueryMaxResults,
-		spotSummaryFlight,
-	)
-
-	kCandleApplication := application.NewKCandleApplication(kCandleService)
-
-	kCandleController := controller.NewKCandleController(kCandleApplication)
-
-	engine.POST("/k-candles", requiresSignIn, kCandleController.CreateKCandle)
-	engine.GET("/k-candles", requiresSignIn, kCandleController.GetKCandlesInRange)
-	engine.GET("/k-candles/series", requiresSignIn, kCandleController.GetKCandleSeries)
-	engine.GET("/k-candles/:symbol/:openTime", requiresSignIn, kCandleController.GetKCandle)
-	engine.PUT("/k-candles/:symbol/:openTime", requiresSignIn, kCandleController.UpdateKCandle)
-	engine.DELETE("/k-candles/:symbol/:openTime", requiresSignIn, kCandleController.DeleteKCandle)
-
-	// 與背景工作共用同一份實例，否則「今天休市」會各記各的。
-	kCandleIngestionService := service.NewKCandleIngestionService(
-		stored.kCandle,
-		stored.kCandleHistorySyncRun,
-		stored.tradingSymbol,
-		outside.marketData,
-		systemClock,
-		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
-		applicationConfig.Ingestion.RoundCandleCount,
-		applicationConfig.Ingestion.BackfillLookback,
-		applicationConfig.Ingestion.HistorySyncMaxConcurrentSyncs, applicationConfig.Replica.Name,
-	)
-	kCandleIngestionApplication := application.NewKCandleIngestionApplication(kCandleIngestionService)
-
-	engine.POST("/k-candles/backfill", requiresSignIn,
-		controller.NewKCandleBackfillController(kCandleIngestionApplication).CatchUpSymbol)
-
-	// 歷史同步先回 202 與一筆輪次，因為長區間抓取要數千次請求，進度由下面的查詢路由取得。
-	kCandleHistorySyncController := controller.NewKCandleHistorySyncController(
-		kCandleIngestionApplication,
-		applicationConfig.Ingestion.HistorySyncMaxLookbackDays,
-	)
-	engine.POST("/k-candles/history", requiresSignIn, kCandleHistorySyncController.StartSymbolHistorySync)
-	engine.GET("/k-candles/history/:id", requiresSignIn, kCandleHistorySyncController.GetSymbolHistorySync)
-
-	tradingSymbolApplication := application.NewTradingSymbolApplication(
-		service.NewTradingSymbolService(
-			stored.tradingSymbol,
-			stored.kCandle,
-			outside.symbolLookup,
-			systemClock,
-			domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
-		),
-		kCandleIngestionService,
-	)
-
-	tradingSymbolController := controller.NewTradingSymbolController(tradingSymbolApplication)
-
-	engine.GET("/trading-symbols", requiresSignIn, tradingSymbolController.ListTradingSymbols)
-
-	engine.POST("/watchlist", requiresSignIn, tradingSymbolController.AddToWatchlist)
-	engine.DELETE("/watchlist/:symbol", requiresSignIn, tradingSymbolController.RemoveFromWatchlist)
-
-	// 永續合約從來源到儲存都不與現貨共用：同一代號在兩個場所是不同商品，共用一張表會互相覆蓋。
-	// Built before candle ingestion, which fills in position statistics after a history sync.
-	contractPositionStatisticService := service.NewContractPositionStatisticService(
-		stored.contractPositionStatistic,
-		stored.contractTradingSymbol,
-		outside.contractPositionStatistic,
-		outside.contractPositionStatisticArchive,
-		systemClock,
-		applicationConfig.KCandleQueryMaxResults,
-	)
-	contractKCandleIngestionService := service.NewContractKCandleIngestionService(
-		stored.kCandleContract,
-		stored.kCandleContractHistorySyncRun,
-		stored.contractTradingSymbol,
-		outside.contractMarketData,
-		systemClock,
-		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
-		applicationConfig.ContractIngestion.RoundCandleCount,
-		applicationConfig.ContractIngestion.BackfillLookback,
-		contractPositionStatisticService,
-		applicationConfig.ContractIngestion.HistorySyncMaxConcurrentSyncs, applicationConfig.Replica.Name,
-	)
-	kCandleContractIngestionApplication := application.NewKCandleContractIngestionApplication(
-		contractKCandleIngestionService)
-
-	contractFundingRateService := service.NewContractFundingRateService(
-		stored.contractFundingRateSettlement,
-		stored.contractTradingSymbol,
-		outside.contractFundingRate,
-		systemClock,
-		applicationConfig.KCandleQueryMaxResults,
-	)
-	// The tier ladder needs account credentials; without them the proxy reports so and callers go without.
-	contractMaintenanceMarginTierService := service.NewContractMaintenanceMarginTierService(
-		stored.contractMaintenanceMarginTier,
-		stored.contractTradingSymbol,
-		outside.contractMaintenanceMarginTier,
-		systemClock,
-	)
-
-	// Shared with the contract bots, which quote the newest candle as the reference price.
-	kCandleContractService := service.NewKCandleContractService(
-		stored.kCandleContract,
-		stored.kCandleContractSummaryDay,
-		stored.contractTradingSymbol,
-		systemClock,
-		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
-		applicationConfig.KCandleQueryMaxResults,
-		contractSummaryFlight,
-	)
 
 	kCandleSummaryApplication := application.NewKCandleSummaryApplication(service.NewKCandleSummaryService(
 		stored.kCandle, stored.kCandleSummaryDay,
 		stored.kCandleContract, stored.kCandleContractSummaryDay,
 		stored.tradingSymbol, stored.contractTradingSymbol,
 		systemClock, domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
-		spotSummaryFlight, contractSummaryFlight))
-
-	kCandleContractController := controller.NewKCandleContractController(
-		application.NewKCandleContractApplication(kCandleContractService))
-
-	engine.POST("/contract-k-candles", requiresSignIn, kCandleContractController.CreateKCandleContract)
-	engine.GET("/contract-k-candles", requiresSignIn, kCandleContractController.GetKCandleContractsInRange)
-	engine.GET("/contract-k-candles/series", requiresSignIn, kCandleContractController.GetKCandleContractSeries)
-	engine.POST("/contract-k-candles/backfill", requiresSignIn,
-		controller.NewKCandleContractBackfillController(
-			kCandleContractIngestionApplication).CatchUpSymbol)
-
-	kCandleContractHistorySyncController := controller.NewKCandleContractHistorySyncController(
-		kCandleContractIngestionApplication,
-		applicationConfig.ContractIngestion.HistorySyncMaxLookbackDays,
-	)
-	// 必須在 :symbol/:openTime 之前註冊，否則 history 會被萬用路由吃掉。
-	engine.POST("/contract-k-candles/history", requiresSignIn,
-		kCandleContractHistorySyncController.StartSymbolHistorySync)
-	engine.GET("/contract-k-candles/history/:id", requiresSignIn,
-		kCandleContractHistorySyncController.GetSymbolHistorySync)
-	engine.GET("/contract-k-candles/:symbol/:openTime", requiresSignIn,
-		kCandleContractController.GetKCandleContract)
-	engine.PUT("/contract-k-candles/:symbol/:openTime", requiresSignIn,
-		kCandleContractController.UpdateKCandleContract)
-	engine.DELETE("/contract-k-candles/:symbol/:openTime", requiresSignIn,
-		kCandleContractController.DeleteKCandleContract)
-
-	contractFundingRateApplication := application.NewContractFundingRateApplication(
-		contractFundingRateService)
-	contractPositionStatisticApplication := application.NewContractPositionStatisticApplication(
-		contractPositionStatisticService)
-	engine.GET("/contract-funding-rate-settlements", requiresSignIn,
-		controller.NewContractFundingRateSettlementController(
-			contractFundingRateApplication).GetSettlementsInRange)
-	contractMaintenanceMarginTierApplication := application.NewContractMaintenanceMarginTierApplication(
-		contractMaintenanceMarginTierService)
-	engine.GET("/contract-maintenance-margin-tiers", requiresSignIn,
-		controller.NewContractMaintenanceMarginTierController(
-			contractMaintenanceMarginTierApplication).GetTiers)
-	engine.GET("/contract-position-statistics", requiresSignIn,
-		controller.NewContractPositionStatisticController(
-			contractPositionStatisticApplication).GetStatisticsInRange)
-
-	contractTradingSymbolApplication := application.NewContractTradingSymbolApplication(
-		service.NewContractTradingSymbolService(
-			stored.contractTradingSymbol,
-			stored.kCandleContract,
-			outside.contractSymbolLookup,
-			systemClock,
-		),
-		contractKCandleIngestionService,
-		contractFundingRateService,
-		contractPositionStatisticService,
-		contractMaintenanceMarginTierService,
-	)
-	contractTradingSymbolController := controller.NewContractTradingSymbolController(
-		contractTradingSymbolApplication)
-
-	engine.GET("/contract-trading-symbols", requiresSignIn,
-		contractTradingSymbolController.ListContractTradingSymbols)
-	engine.POST("/contract-watchlist", requiresSignIn, contractTradingSymbolController.AddToWatchlist)
-	engine.DELETE("/contract-watchlist/:symbol", requiresSignIn,
-		contractTradingSymbolController.RemoveFromWatchlist)
+		candles.summaryFlight, contractCandles.summaryFlight))
 
 	// Every script run resolves its identifier here first, which lets a person run a published
 	// algorithm without ever being handed its source.
@@ -325,7 +153,7 @@ func registerRoutes(
 		systemClock,
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
-		spotSummaryFlight,
+		candles.summaryFlight,
 	)
 
 	// One memory for every contract calculation, replay and bot round, so a day gathered by one is there for the others.
@@ -345,7 +173,7 @@ func registerRoutes(
 		systemClock,
 		domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 		applicationConfig.KCandleQueryMaxResults,
-		contractSummaryFlight,
+		contractCandles.summaryFlight,
 	)
 
 	indicatorCalculationApplication := application.NewIndicatorCalculationApplication(
@@ -620,8 +448,8 @@ func registerRoutes(
 
 	chartDrawingApplication := application.NewChartDrawingApplication(service.NewChartDrawingService(
 		stored.chartDrawingBoard,
-		kCandleService,
-		kCandleContractService,
+		candles.service,
+		contractCandles.service,
 		applicationConfig.ChartDrawingLimits,
 	))
 	chartDrawingController := controller.NewChartDrawingController(chartDrawingApplication)
@@ -650,8 +478,8 @@ func registerRoutes(
 		stored.conversation,
 		outside.assistant,
 		assistantQueriesFor(
-			tradingSymbolApplication,
-			kCandleApplication,
+			watchlists.application,
+			candles.application,
 			indicatorCalculationApplication,
 			strategyScriptApplication,
 			tradingStrategyApplication,
@@ -696,7 +524,7 @@ func registerRoutes(
 			systemClock,
 			domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			applicationConfig.KCandleQueryMaxResults,
-			spotSummaryFlight,
+			candles.summaryFlight,
 		),
 		service.NewContractIndicatorCalculationService(
 			stored.kCandleContract,
@@ -708,10 +536,10 @@ func registerRoutes(
 			systemClock,
 			domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			applicationConfig.KCandleQueryMaxResults,
-			contractSummaryFlight,
+			contractCandles.summaryFlight,
 		),
-		kCandleService,
-		kCandleContractService,
+		candles.service,
+		contractCandles.service,
 		service.NewTradeJournalLinkService(
 			outside.opaqueIdentifier,
 			stored.strategyBotRunRecord,
@@ -783,8 +611,8 @@ func registerRoutes(
 	engine.DELETE("/strategy-bots/:id/auto-order", requiresWebSignIn, strategyBotController.DisableAutoOrder)
 
 	return liveFollowApplications{spot: kCandleFollowApplication, contract: kCandleContractFollowApplication},
-		kCandleIngestionApplication,
-		kCandleContractIngestionApplication,
+		candles.ingestion,
+		contractCandles.ingestion,
 		kCandleSummaryApplication,
 		strategyBotJobApplications{
 			run: strategyBotRunApplication, pendingMessageDispatch: pendingMessageDispatchApplication,
@@ -794,13 +622,13 @@ func registerRoutes(
 			service.NewReplicaPresenceService(
 				stored.replicaHeartbeat, systemClock,
 				applicationConfig.Replica.Name, applicationConfig.Replica.HeartbeatInterval),
-			assistantConversationService, kCandleIngestionService, contractKCandleIngestionService,
+			assistantConversationService, candles.ingestionService, contractCandles.ingestionService,
 			backtestRunService, symbolScreeningRunService),
 		contractSeriesApplications{
-			fundingRate:       contractFundingRateApplication,
-			positionStatistic: contractPositionStatisticApplication,
-			tradingSymbol:     contractTradingSymbolApplication,
-			maintenanceMargin: contractMaintenanceMarginTierApplication,
+			fundingRate:       contractMarketData.fundingRate,
+			positionStatistic: contractMarketData.positionStatistic,
+			tradingSymbol:     watchlists.contractApplication,
+			maintenanceMargin: contractMarketData.maintenanceMarginTier,
 		},
 		backgroundRunApplications{backtest: backtestRunApplication, symbolScreening: symbolScreeningApplication},
 		nil
