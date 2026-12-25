@@ -1,8 +1,6 @@
 package user
 
-import (
-	"time"
-)
+import "time"
 
 // User is one account; the password itself is never stored, only a salted irreversible proof.
 type User struct {

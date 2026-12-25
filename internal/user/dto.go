@@ -10,3 +10,10 @@ type UserDto struct {
 	// ActivationInstruction is a pointer so it disappears once the user is enabled.
 	ActivationInstruction *AccountActivationInstructionDto `json:"activationInstruction,omitempty"`
 }
+
+// UserRegistrationDto carries the plaintext password only as far as the domain service that
+// hashes it.
+type UserRegistrationDto struct {
+	Email    string
+	Password string
+}

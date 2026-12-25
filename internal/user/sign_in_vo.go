@@ -9,3 +9,10 @@ type SignInLockoutPolicyVo struct {
 	// LockoutDuration counts from the locking attempt and is never extended by later ones.
 	LockoutDuration time.Duration
 }
+
+// SignInLockoutStateVo is an account's consecutive failure count and lock expiry after an attempt.
+type SignInLockoutStateVo struct {
+	FailedSignInCount int
+	// LockedUntil is nil when never locked, distinct from a lock that has already passed.
+	LockedUntil *time.Time
+}
