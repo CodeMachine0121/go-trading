@@ -8,11 +8,11 @@ import (
 
 // ConnectorClient holds no secret: connectors run on the user's own machine and could not keep one.
 type ConnectorClient struct {
-	ID                    uint                            `gorm:"primaryKey"`
-	ClientIdentifier      string                          `gorm:"size:64;not null;uniqueIndex:idx_connector_clients_client_identifier"`
-	ClientName            string                          `gorm:"size:512;not null"`
-	RedirectUris          []string                        `gorm:"serializer:json;type:jsonb;not null"`
-	CreatedAt             time.Time                       `gorm:"type:timestamptz;not null"`
+	ID                    uint                            `gorm:"column:id;primaryKey"`
+	ClientIdentifier      string                          `gorm:"column:client_identifier;size:64;not null;uniqueIndex:idx_connector_clients_client_identifier"`
+	ClientName            string                          `gorm:"column:client_name;size:512;not null"`
+	RedirectUris          []string                        `gorm:"column:redirect_uris;serializer:json;type:jsonb;not null"`
+	CreatedAt             time.Time                       `gorm:"column:created_at;type:timestamptz;not null"`
 	AuthorizationRequests []ConnectorAuthorizationRequest `gorm:"foreignKey:ConnectorClientIdentifier;references:ClientIdentifier;constraint:OnDelete:CASCADE"`
 	AuthorizationCodes    []ConnectorAuthorizationCode    `gorm:"foreignKey:ConnectorClientIdentifier;references:ClientIdentifier;constraint:OnDelete:CASCADE"`
 }

@@ -9,17 +9,17 @@ import (
 
 // BinanceTradingKey is one person's Binance trading key; both strings are stored sealed and the API key tail kept separately so reads never unseal anything.
 type BinanceTradingKey struct {
-	ID              uint   `gorm:"primaryKey"`
-	UserID          uint   `gorm:"not null;uniqueIndex:idx_binance_trading_keys_user_id"`
-	SealedApiKey    string `gorm:"size:512;not null"`
-	SealedSecretKey string `gorm:"size:512;not null"`
-	ApiKeyTail      string `gorm:"size:8;not null"`
+	ID              uint   `gorm:"column:id;primaryKey"`
+	UserID          uint   `gorm:"column:user_id;not null;uniqueIndex:idx_binance_trading_keys_user_id"`
+	SealedApiKey    string `gorm:"column:sealed_api_key;size:512;not null"`
+	SealedSecretKey string `gorm:"column:sealed_secret_key;size:512;not null"`
+	ApiKeyTail      string `gorm:"column:api_key_tail;size:8;not null"`
 	// The tradable markets are recorded once when stored; Binance is never asked again on read.
-	SpotTradingEnabled     bool      `gorm:"not null;default:false"`
-	ContractTradingEnabled bool      `gorm:"not null;default:false"`
-	CreatedAt              time.Time `gorm:"type:timestamptz;not null"`
+	SpotTradingEnabled     bool      `gorm:"column:spot_trading_enabled;not null;default:false"`
+	ContractTradingEnabled bool      `gorm:"column:contract_trading_enabled;not null;default:false"`
+	CreatedAt              time.Time `gorm:"column:created_at;type:timestamptz;not null"`
 	// UpdatedAt is the configured time, and also the token that proves an auto-order switch was checked against this very key.
-	UpdatedAt time.Time `gorm:"type:timestamptz;not null"`
+	UpdatedAt time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
 }
 
 func (binanceTradingKey BinanceTradingKey) TableName() string {
