@@ -69,6 +69,30 @@ func TestSubmittedDecimalRefusesANumberTooBigToCalculateWith(t *testing.T) {
 	}
 }
 
+// Text that is no number is no number at any length: only digits can be too many.
+func TestSubmittedDecimalSaysThatLongTextIsNoNumber(t *testing.T) {
+	testCases := []struct {
+		name string
+		text string
+	}{
+		{name: "fifteen Chinese characters, over forty bytes", text: strings.Repeat("價", 15)},
+		{name: "forty-one letters", text: strings.Repeat("a", 41)},
+		{name: "forty-one digits with a letter at the end", text: strings.Repeat("9", 41) + "x"},
+		{name: "a letter between forty-one digits", text: strings.Repeat("9", 21) + "x" + strings.Repeat("9", 20)},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, readError := vo.NewSubmittedDecimalVo(testCase.text)
+			require.EqualError(t, readError, "can't convert "+testCase.text+" to decimal")
+
+			decodeError := json.Unmarshal([]byte(`"`+testCase.text+`"`), &vo.SubmittedDecimalVo{})
+			require.EqualError(t, decodeError,
+				"error decoding string '"+testCase.text+"': can't convert "+testCase.text+" to decimal")
+		})
+	}
+}
+
 // What a caller could send before the limits existed must read, and be refused, exactly as a plain decimal is.
 func TestSubmittedDecimalReadsJSONAsAPlainDecimalDoes(t *testing.T) {
 	type plainAmounts struct {

@@ -38,6 +38,12 @@ func NewSubmittedDecimalVo(text string) (SubmittedDecimalVo, error) {
 
 	significantDigits := strings.TrimLeft(strings.TrimLeft(mantissa, "+-"), "0.")
 	if len(significantDigits)-strings.Count(significantDigits, ".") > submittedDecimalMaximumDigits {
+		// Only digits can be too many. The words are those a shorter text gets from the decimal library, which is not
+		// asked here because it would read all of a text that has no limit.
+		if strings.TrimLeft(mantissa, "+-.0123456789") != "" {
+			return SubmittedDecimalVo{}, fmt.Errorf("can't convert %s to decimal", mantissa)
+		}
+
 		return SubmittedDecimalVo{}, ErrSubmittedDecimalOutOfRange
 	}
 	if _, exponentError := strconv.ParseInt(exponent, 10, 32); errors.Is(exponentError, strconv.ErrRange) {
