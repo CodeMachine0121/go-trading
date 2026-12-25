@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // orderFlowNow is long after every bar here, so every bar has finished.
@@ -50,7 +51,7 @@ func orderFlowAlignment(
 		StartTime:           first,
 		EndTime:             last.Add(orderFlowIntervals[interval]),
 		AggregationInterval: interval,
-	}, cryptoMarket(), 1_000_000, orderFlowNow)
+	}, testsupport.CryptoMarket(), 1_000_000, orderFlowNow)
 	require.NoError(t, validationError)
 
 	alignment, selectionError := calculationDomain.SelectContractInput(newestFirst)

@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 const seriesQueryMaxBucketCount = 1000
@@ -42,15 +43,15 @@ func TestNewKCandleSeriesQueryDomainAcceptsARangeThatFitsTheLimit(t *testing.T) 
 		t.Run(testCase.name, func(t *testing.T) {
 			seriesQueryDomain, validationError := domains.NewKCandleSeriesQueryDomain(dto.KCandleSeriesQueryDto{
 				Symbol:    "BTCUSDT",
-				StartTime: mustParseTime(t, testCase.startTime),
-				EndTime:   mustParseTime(t, testCase.endTime),
+				StartTime: testsupport.MustParseTime(t, testCase.startTime),
+				EndTime:   testsupport.MustParseTime(t, testCase.endTime),
 				Interval:  testCase.interval,
-			}, cryptoMarket(), seriesQueryMaxBucketCount)
+			}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
 
 			require.NoError(t, validationError)
 			assert.Equal(t, "BTCUSDT", seriesQueryDomain.RangeQuery().Symbol())
-			assert.Equal(t, mustParseTime(t, testCase.startTime), seriesQueryDomain.RangeQuery().StartTime())
-			assert.Equal(t, mustParseTime(t, testCase.endTime), seriesQueryDomain.RangeQuery().EndTime())
+			assert.Equal(t, testsupport.MustParseTime(t, testCase.startTime), seriesQueryDomain.RangeQuery().StartTime())
+			assert.Equal(t, testsupport.MustParseTime(t, testCase.endTime), seriesQueryDomain.RangeQuery().EndTime())
 			assert.Equal(t, testCase.expectedSourceCandleLimit, seriesQueryDomain.SourceCandleLimit())
 		})
 	}
@@ -59,10 +60,10 @@ func TestNewKCandleSeriesQueryDomainAcceptsARangeThatFitsTheLimit(t *testing.T) 
 func TestNewKCandleSeriesQueryDomainRefusesARangeCutIntoTooManyBuckets(t *testing.T) {
 	_, validationError := domains.NewKCandleSeriesQueryDomain(dto.KCandleSeriesQueryDto{
 		Symbol:    "BTCUSDT",
-		StartTime: mustParseTime(t, "2026-09-02T00:00:00Z"),
-		EndTime:   mustParseTime(t, "2026-09-05T11:25:00Z"),
+		StartTime: testsupport.MustParseTime(t, "2026-09-02T00:00:00Z"),
+		EndTime:   testsupport.MustParseTime(t, "2026-09-05T11:25:00Z"),
 		Interval:  "5m",
-	}, cryptoMarket(), seriesQueryMaxBucketCount)
+	}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
 
 	require.ErrorIs(t, validationError, domains.ErrKCandleValidation)
 	assert.Contains(t, validationError.Error(), "時間區間過大，請縮小區間；若指定了彙總刻度，也可以改用更長的一種（單次最多 1000 根）")
@@ -92,10 +93,10 @@ func TestNewKCandleSeriesQueryDomainRefusesWhatTheRangeQueryAlreadyRefuses(t *te
 		t.Run(testCase.name, func(t *testing.T) {
 			_, validationError := domains.NewKCandleSeriesQueryDomain(dto.KCandleSeriesQueryDto{
 				Symbol:    testCase.symbol,
-				StartTime: mustParseTime(t, testCase.startTime),
-				EndTime:   mustParseTime(t, testCase.endTime),
+				StartTime: testsupport.MustParseTime(t, testCase.startTime),
+				EndTime:   testsupport.MustParseTime(t, testCase.endTime),
 				Interval:  "1h",
-			}, cryptoMarket(), seriesQueryMaxBucketCount)
+			}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
 
 			require.ErrorIs(t, validationError, domains.ErrKCandleValidation)
 			assert.Contains(t, validationError.Error(), testCase.expectedMessageFragment)
@@ -106,10 +107,10 @@ func TestNewKCandleSeriesQueryDomainRefusesWhatTheRangeQueryAlreadyRefuses(t *te
 func TestNewKCandleSeriesQueryDomainRefusesAnIntervalNobodyOffers(t *testing.T) {
 	_, validationError := domains.NewKCandleSeriesQueryDomain(dto.KCandleSeriesQueryDto{
 		Symbol:    "BTCUSDT",
-		StartTime: mustParseTime(t, "2026-09-02T10:00:00Z"),
-		EndTime:   mustParseTime(t, "2026-09-02T11:00:00Z"),
+		StartTime: testsupport.MustParseTime(t, "2026-09-02T10:00:00Z"),
+		EndTime:   testsupport.MustParseTime(t, "2026-09-02T11:00:00Z"),
 		Interval:  "7m",
-	}, cryptoMarket(), seriesQueryMaxBucketCount)
+	}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
 
 	require.ErrorIs(t, validationError, domains.ErrKCandleValidation)
 	assert.Contains(t, validationError.Error(), "彙總刻度只能是")
@@ -118,9 +119,9 @@ func TestNewKCandleSeriesQueryDomainRefusesAnIntervalNobodyOffers(t *testing.T) 
 func TestNewKCandleSeriesQueryDomainDeclaringNoIntervalMeansOneMinute(t *testing.T) {
 	seriesQueryDomain, validationError := domains.NewKCandleSeriesQueryDomain(dto.KCandleSeriesQueryDto{
 		Symbol:    "BTCUSDT",
-		StartTime: mustParseTime(t, "2026-09-02T10:00:00Z"),
-		EndTime:   mustParseTime(t, "2026-09-02T10:55:00Z"),
-	}, cryptoMarket(), seriesQueryMaxBucketCount)
+		StartTime: testsupport.MustParseTime(t, "2026-09-02T10:00:00Z"),
+		EndTime:   testsupport.MustParseTime(t, "2026-09-02T10:55:00Z"),
+	}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
 
 	require.NoError(t, validationError)
 	assert.Equal(t, "1m", seriesQueryDomain.SeriesOf(nil).ToDto().Interval)
@@ -145,33 +146,33 @@ func TestSeriesQueryPicksTheFinestIntervalTheCallerCanDisplay(t *testing.T) {
 	}{
 		{
 			name:   "台股看一整天：那二十四小時裡只有 390 分鐘有交易",
-			market: taiwanStockMarket(),
+			market: testsupport.TaiwanStockMarket(),
 			// 前一個交易日收盤（05:30Z）往前推到今天開盤後兩小時（03:00Z）：270 + 120 分鐘。
 			startTime: "2026-09-07T03:00:00Z", endTime: "2026-09-08T03:00:00Z",
 			displayableCandleCount: 400, expectedInterval: "1m",
 		},
 		{
 			name:      "加密貨幣看同樣的一整天：1440 分鐘都在成交",
-			market:    cryptoMarket(),
+			market:    testsupport.CryptoMarket(),
 			startTime: "2026-09-07T03:00:00Z", endTime: "2026-09-08T03:00:00Z",
 			displayableCandleCount: 400, expectedInterval: "5m",
 		},
 		{
 			name:      "台股看一個完整交易日：270 分鐘",
-			market:    taiwanStockMarket(),
+			market:    testsupport.TaiwanStockMarket(),
 			startTime: "2026-09-07T01:00:00Z", endTime: "2026-09-07T05:30:00Z",
 			displayableCandleCount: 400, expectedInterval: "1m",
 		},
 		{
 			name:      "台股看五個交易日：1350 分鐘，一分鐘擺不下",
-			market:    taiwanStockMarket(),
+			market:    testsupport.TaiwanStockMarket(),
 			startTime: "2026-09-07T01:00:00Z", endTime: "2026-09-11T05:30:00Z",
 			displayableCandleCount: 400, expectedInterval: "5m",
 		},
 		{
 			// 一整天的全天候行情：四小時一根還要六根，只有一天一根塞得進一格。
 			name:      "邊界：只擺得下一根",
-			market:    cryptoMarket(),
+			market:    testsupport.CryptoMarket(),
 			startTime: "2026-09-07T00:00:00Z", endTime: "2026-09-08T00:00:00Z",
 			displayableCandleCount: 1, expectedInterval: "1d",
 		},
@@ -182,8 +183,8 @@ func TestSeriesQueryPicksTheFinestIntervalTheCallerCanDisplay(t *testing.T) {
 			seriesQueryDomain, validationError := domains.NewKCandleSeriesQueryDomain(
 				dto.KCandleSeriesQueryDto{
 					Symbol:                 "2330",
-					StartTime:              mustParseTime(t, testCase.startTime),
-					EndTime:                mustParseTime(t, testCase.endTime),
+					StartTime:              testsupport.MustParseTime(t, testCase.startTime),
+					EndTime:                testsupport.MustParseTime(t, testCase.endTime),
 					DisplayableCandleCount: displayableCandleCountOf(testCase.displayableCandleCount),
 				}, testCase.market, seriesQueryMaxBucketCount)
 
@@ -196,11 +197,11 @@ func TestSeriesQueryPicksTheFinestIntervalTheCallerCanDisplay(t *testing.T) {
 func TestSeriesQueryRefusesBothWaysOfAskingAtOnce(t *testing.T) {
 	_, validationError := domains.NewKCandleSeriesQueryDomain(dto.KCandleSeriesQueryDto{
 		Symbol:                 "BTCUSDT",
-		StartTime:              mustParseTime(t, "2026-09-07T01:00:00Z"),
-		EndTime:                mustParseTime(t, "2026-09-07T05:30:00Z"),
+		StartTime:              testsupport.MustParseTime(t, "2026-09-07T01:00:00Z"),
+		EndTime:                testsupport.MustParseTime(t, "2026-09-07T05:30:00Z"),
 		Interval:               "5m",
 		DisplayableCandleCount: displayableCandleCountOf(400),
-	}, cryptoMarket(), seriesQueryMaxBucketCount)
+	}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
 
 	require.ErrorIs(t, validationError, domains.ErrKCandleValidation)
 	assert.Contains(t, validationError.Error(), "只能挑一種")
@@ -220,10 +221,10 @@ func TestSeriesQueryRefusesADisplayThatHoldsNothing(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			_, validationError := domains.NewKCandleSeriesQueryDomain(dto.KCandleSeriesQueryDto{
 				Symbol:                 "BTCUSDT",
-				StartTime:              mustParseTime(t, "2026-09-07T01:00:00Z"),
-				EndTime:                mustParseTime(t, "2026-09-07T05:30:00Z"),
+				StartTime:              testsupport.MustParseTime(t, "2026-09-07T01:00:00Z"),
+				EndTime:                testsupport.MustParseTime(t, "2026-09-07T05:30:00Z"),
 				DisplayableCandleCount: displayableCandleCountOf(testCase.displayableCandleCount),
-			}, cryptoMarket(), seriesQueryMaxBucketCount)
+			}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
 
 			require.ErrorIs(t, validationError, domains.ErrKCandleValidation)
 			assert.Contains(t, validationError.Error(), "可顯示根數必須大於零")
@@ -238,10 +239,10 @@ func TestAChosenIntervalIsNeverRefusedByTheSystemsOwnCeiling(t *testing.T) {
 	seriesQueryDomain, validationError := domains.NewKCandleSeriesQueryDomain(
 		dto.KCandleSeriesQueryDto{
 			Symbol:                 "BTCUSDT",
-			StartTime:              mustParseTime(t, "2026-09-01T00:00:00Z"),
-			EndTime:                mustParseTime(t, "2026-09-11T00:00:00Z"),
+			StartTime:              testsupport.MustParseTime(t, "2026-09-01T00:00:00Z"),
+			EndTime:                testsupport.MustParseTime(t, "2026-09-11T00:00:00Z"),
 			DisplayableCandleCount: displayableCandleCountOf(5000),
-		}, cryptoMarket(), seriesQueryMaxBucketCount)
+		}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
 
 	require.NoError(t, validationError)
 	assert.Equal(t, "15m", seriesQueryDomain.SeriesOf(nil).ToDto().Interval)
@@ -253,10 +254,10 @@ func TestTheCeilingCountsTheBucketsThatHoldTrading(t *testing.T) {
 		seriesQueryDomain, validationError := domains.NewKCandleSeriesQueryDomain(
 			dto.KCandleSeriesQueryDto{
 				Symbol:    "2330",
-				StartTime: mustParseTime(t, "2026-09-07T03:00:00Z"),
-				EndTime:   mustParseTime(t, "2026-09-08T03:00:00Z"),
+				StartTime: testsupport.MustParseTime(t, "2026-09-07T03:00:00Z"),
+				EndTime:   testsupport.MustParseTime(t, "2026-09-08T03:00:00Z"),
 				Interval:  "1m",
-			}, taiwanStockMarket(), seriesQueryMaxBucketCount)
+			}, testsupport.TaiwanStockMarket(), seriesQueryMaxBucketCount)
 
 		require.NoError(t, validationError)
 		// 週一 03:00 到收盤 150 格加上週二開盤到 03:00 的 121 格共 271 格，再加一格備用。
@@ -267,10 +268,10 @@ func TestTheCeilingCountsTheBucketsThatHoldTrading(t *testing.T) {
 		_, validationError := domains.NewKCandleSeriesQueryDomain(
 			dto.KCandleSeriesQueryDto{
 				Symbol:    "BTCUSDT",
-				StartTime: mustParseTime(t, "2026-09-07T03:00:00Z"),
-				EndTime:   mustParseTime(t, "2026-09-08T03:00:00Z"),
+				StartTime: testsupport.MustParseTime(t, "2026-09-07T03:00:00Z"),
+				EndTime:   testsupport.MustParseTime(t, "2026-09-08T03:00:00Z"),
 				Interval:  "1m",
-			}, cryptoMarket(), seriesQueryMaxBucketCount)
+			}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
 
 		require.ErrorIs(t, validationError, domains.ErrKCandleValidation)
 		assert.Contains(t, validationError.Error(), "時間區間過大")
@@ -293,10 +294,10 @@ func TestAStretchWithNoTradingIsNotRefused(t *testing.T) {
 			seriesQueryDomain, validationError := domains.NewKCandleSeriesQueryDomain(
 				dto.KCandleSeriesQueryDto{
 					Symbol:                 "2330",
-					StartTime:              mustParseTime(t, testCase.startTime),
-					EndTime:                mustParseTime(t, testCase.endTime),
+					StartTime:              testsupport.MustParseTime(t, testCase.startTime),
+					EndTime:                testsupport.MustParseTime(t, testCase.endTime),
 					DisplayableCandleCount: displayableCandleCountOf(400),
-				}, taiwanStockMarket(), seriesQueryMaxBucketCount)
+				}, testsupport.TaiwanStockMarket(), seriesQueryMaxBucketCount)
 
 			require.NoError(t, validationError)
 			assert.Empty(t, seriesQueryDomain.SeriesOf(nil).ToDto().KCandles)
@@ -311,10 +312,10 @@ func TestSeriesQueryDoesNotDeductHolidaysWhenPickingTheInterval(t *testing.T) {
 	seriesQueryDomain, validationError := domains.NewKCandleSeriesQueryDomain(
 		dto.KCandleSeriesQueryDto{
 			Symbol:                 "2330",
-			StartTime:              mustParseTime(t, "2026-09-07T01:00:00Z"),
-			EndTime:                mustParseTime(t, "2026-09-09T05:30:00Z"),
+			StartTime:              testsupport.MustParseTime(t, "2026-09-07T01:00:00Z"),
+			EndTime:                testsupport.MustParseTime(t, "2026-09-09T05:30:00Z"),
 			DisplayableCandleCount: &displayableCandleCount,
-		}, taiwanStockMarket(), seriesQueryMaxBucketCount)
+		}, testsupport.TaiwanStockMarket(), seriesQueryMaxBucketCount)
 
 	require.NoError(t, validationError)
 	// 三個交易日 × 54 格 = 162 格擺得下 200 個位置，即使其中一天整天沒交易。
@@ -333,7 +334,7 @@ func TestNewKCandleSeriesQueryDomainChoosesACoarsenessWhenTheCallerSaysNothing(t
 	}{
 		{
 			name:   "a round-the-clock week is fifteen minutes",
-			market: cryptoMarket(),
+			market: testsupport.CryptoMarket(),
 			// 10080 minutes of trading: a minute needs 10080 places and five minutes
 			// 2016, both past the ceiling; fifteen needs 672.
 			startTime: "2026-09-01T00:00:00Z", endTime: "2026-09-08T00:00:00Z",
@@ -341,7 +342,7 @@ func TestNewKCandleSeriesQueryDomainChoosesACoarsenessWhenTheCallerSaysNothing(t
 		},
 		{
 			name:   "the same week of a market that shuts is five minutes",
-			market: taiwanStockMarket(),
+			market: testsupport.TaiwanStockMarket(),
 			// The same seven days hold five sessions of 270 minutes: a minute needs
 			// 1350 places, five minutes 270.
 			startTime: "2026-08-31T00:00:00Z", endTime: "2026-09-07T00:00:00Z",
@@ -349,33 +350,33 @@ func TestNewKCandleSeriesQueryDomainChoosesACoarsenessWhenTheCallerSaysNothing(t
 		},
 		{
 			name:      "half an hour is still the finest there is",
-			market:    cryptoMarket(),
+			market:    testsupport.CryptoMarket(),
 			startTime: "2026-09-01T00:00:00Z", endTime: "2026-09-01T00:30:00Z",
 			expectedInterval: "1m",
 		},
 		{
 			// 1,000 trading minutes fit the ceiling by slot count though the inclusive stretch holds one more candle, so the case pins the interval rather than the count.
 			name:      "a stretch holding exactly as many minutes of trading as the ceiling allows",
-			market:    cryptoMarket(),
+			market:    testsupport.CryptoMarket(),
 			startTime: "2026-09-01T00:00:00Z", endTime: "2026-09-01T16:40:00Z",
 			expectedInterval: "1m",
 		},
 		{
 			name:      "one minute more than the ceiling allows steps to the next coarseness",
-			market:    cryptoMarket(),
+			market:    testsupport.CryptoMarket(),
 			startTime: "2026-09-01T00:00:00Z", endTime: "2026-09-01T16:41:00Z",
 			expectedInterval: "5m",
 		},
 		{
 			name:      "a year is a day a candle, and is answered rather than refused",
-			market:    cryptoMarket(),
+			market:    testsupport.CryptoMarket(),
 			startTime: "2026-01-01T00:00:00Z", endTime: "2026-12-31T00:00:00Z",
 			expectedInterval: "1d",
 		},
 		{
 			// A no-trading stretch settles on the finest interval and answers empty rather than being refused.
 			name:      "a Saturday of a market that shuts settles on the finest and answers empty",
-			market:    taiwanStockMarket(),
+			market:    testsupport.TaiwanStockMarket(),
 			startTime: "2026-09-05T00:00:00Z", endTime: "2026-09-05T23:59:00Z",
 			expectedInterval: "1m",
 		},
@@ -385,8 +386,8 @@ func TestNewKCandleSeriesQueryDomainChoosesACoarsenessWhenTheCallerSaysNothing(t
 		t.Run(testCase.name, func(t *testing.T) {
 			seriesQueryDomain, validationError := domains.NewKCandleSeriesQueryDomain(dto.KCandleSeriesQueryDto{
 				Symbol:    "BTCUSDT",
-				StartTime: mustParseTime(t, testCase.startTime),
-				EndTime:   mustParseTime(t, testCase.endTime),
+				StartTime: testsupport.MustParseTime(t, testCase.startTime),
+				EndTime:   testsupport.MustParseTime(t, testCase.endTime),
 			}, testCase.market, seriesQueryMaxBucketCount)
 
 			require.NoError(t, validationError)
@@ -400,9 +401,9 @@ func TestNewKCandleSeriesQueryDomainStillRefusesWhatNoCoarsenessCanHold(t *testi
 	// The ceiling still refuses what no interval can fit: ten years needs 3650 daily candles.
 	_, validationError := domains.NewKCandleSeriesQueryDomain(dto.KCandleSeriesQueryDto{
 		Symbol:    "BTCUSDT",
-		StartTime: mustParseTime(t, "2016-01-01T00:00:00Z"),
-		EndTime:   mustParseTime(t, "2026-01-01T00:00:00Z"),
-	}, cryptoMarket(), seriesQueryMaxBucketCount)
+		StartTime: testsupport.MustParseTime(t, "2016-01-01T00:00:00Z"),
+		EndTime:   testsupport.MustParseTime(t, "2026-01-01T00:00:00Z"),
+	}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
 
 	require.Error(t, validationError)
 	assert.ErrorIs(t, validationError, domains.ErrKCandleValidation)
@@ -413,10 +414,10 @@ func TestNewKCandleSeriesQueryDomainKeepsRefusingACoarsenessTheCallerNamedItself
 	// An explicitly named interval is still refused when too wide; only unspecified callers get flexibility.
 	_, validationError := domains.NewKCandleSeriesQueryDomain(dto.KCandleSeriesQueryDto{
 		Symbol:    "BTCUSDT",
-		StartTime: mustParseTime(t, "2026-01-01T00:00:00Z"),
-		EndTime:   mustParseTime(t, "2026-12-31T00:00:00Z"),
+		StartTime: testsupport.MustParseTime(t, "2026-01-01T00:00:00Z"),
+		EndTime:   testsupport.MustParseTime(t, "2026-12-31T00:00:00Z"),
 		Interval:  "1m",
-	}, cryptoMarket(), seriesQueryMaxBucketCount)
+	}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
 
 	require.Error(t, validationError)
 	assert.ErrorIs(t, validationError, domains.ErrKCandleValidation)
@@ -427,10 +428,10 @@ func TestNewKCandleSeriesQueryDomainStillHonoursADisplayBudgetWhenOneIsNamed(t *
 	// A named display budget wins over the ceiling when tighter: 672 buckets fit 1000 but not 400, so it steps one coarser.
 	seriesQueryDomain, validationError := domains.NewKCandleSeriesQueryDomain(dto.KCandleSeriesQueryDto{
 		Symbol:                 "BTCUSDT",
-		StartTime:              mustParseTime(t, "2026-09-01T00:00:00Z"),
-		EndTime:                mustParseTime(t, "2026-09-08T00:00:00Z"),
+		StartTime:              testsupport.MustParseTime(t, "2026-09-01T00:00:00Z"),
+		EndTime:                testsupport.MustParseTime(t, "2026-09-08T00:00:00Z"),
 		DisplayableCandleCount: displayableCandleCountOf(400),
-	}, cryptoMarket(), seriesQueryMaxBucketCount)
+	}, testsupport.CryptoMarket(), seriesQueryMaxBucketCount)
 
 	require.NoError(t, validationError)
 	assert.Equal(t, "1h", seriesQueryDomain.SeriesOf(nil).ToDto().Interval)
@@ -446,16 +447,16 @@ func TestTaiwanYearsAreRefusedNowThatTheBucketsAreCounted(t *testing.T) {
 			name: "什麼都不說：挑到最粗的一天,而一天一根仍然切太多格",
 			queryDto: dto.KCandleSeriesQueryDto{
 				Symbol:    "2330",
-				StartTime: mustParseTime(t, "2021-01-01T00:00:00Z"),
-				EndTime:   mustParseTime(t, "2026-01-01T00:00:00Z"),
+				StartTime: testsupport.MustParseTime(t, "2021-01-01T00:00:00Z"),
+				EndTime:   testsupport.MustParseTime(t, "2026-01-01T00:00:00Z"),
 			},
 		},
 		{
 			name: "自己指定一天:照原樣拒絕",
 			queryDto: dto.KCandleSeriesQueryDto{
 				Symbol:    "2330",
-				StartTime: mustParseTime(t, "2021-01-01T00:00:00Z"),
-				EndTime:   mustParseTime(t, "2026-01-01T00:00:00Z"),
+				StartTime: testsupport.MustParseTime(t, "2021-01-01T00:00:00Z"),
+				EndTime:   testsupport.MustParseTime(t, "2026-01-01T00:00:00Z"),
 				Interval:  "1d",
 			},
 		},
@@ -464,7 +465,7 @@ func TestTaiwanYearsAreRefusedNowThatTheBucketsAreCounted(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			_, validationError := domains.NewKCandleSeriesQueryDomain(
-				testCase.queryDto, taiwanStockMarket(), seriesQueryMaxBucketCount)
+				testCase.queryDto, testsupport.TaiwanStockMarket(), seriesQueryMaxBucketCount)
 
 			require.Error(t, validationError)
 			assert.ErrorIs(t, validationError, domains.ErrKCandleValidation)
@@ -478,9 +479,9 @@ func TestTaiwanAYearAnswersAtAFinerCoarsenessThanBefore(t *testing.T) {
 	seriesQueryDomain, validationError := domains.NewKCandleSeriesQueryDomain(
 		dto.KCandleSeriesQueryDto{
 			Symbol:    "2330",
-			StartTime: mustParseTime(t, "2026-01-01T00:00:00Z"),
-			EndTime:   mustParseTime(t, "2026-12-31T00:00:00Z"),
-		}, taiwanStockMarket(), seriesQueryMaxBucketCount)
+			StartTime: testsupport.MustParseTime(t, "2026-01-01T00:00:00Z"),
+			EndTime:   testsupport.MustParseTime(t, "2026-12-31T00:00:00Z"),
+		}, testsupport.TaiwanStockMarket(), seriesQueryMaxBucketCount)
 
 	require.NoError(t, validationError)
 	assert.Equal(t, "4h", seriesQueryDomain.SeriesOf(nil).ToDto().Interval)

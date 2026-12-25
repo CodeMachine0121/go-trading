@@ -11,6 +11,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // writtenPoints reads a curve as date and money.
@@ -26,7 +27,7 @@ func writtenPoints(points []dto.EquityPointDto) [][2]string {
 func TestAPortfolioIsMeasuredAsOneAccount(t *testing.T) {
 	request := portfolioRequest(t, []string{"0050", "2330", "2454"}, "0.5", "0.3", "0.2")
 
-	resultDto := replayPortfolio(t, request, taiwanStockMarket(),
+	resultDto := replayPortfolio(t, request, testsupport.TaiwanStockMarket(),
 		[]dcaBar{{at: "2025-01-02", close: 100, signal: vo.SignalBuy}, {at: "2025-01-03", close: 80}, {at: "2025-01-06", close: 100}},
 		[]dcaBar{{at: "2025-01-02", close: 100, signal: vo.SignalBuy}, {at: "2025-01-03", close: 100}, {at: "2025-01-06", close: 120}},
 		[]dcaBar{{at: "2025-01-02", close: 100}, {at: "2025-01-03", close: 100, signal: vo.SignalBuy}, {at: "2025-01-06", close: 130}})
@@ -76,7 +77,7 @@ func TestAPortfolioCountsEveryTradeOfEverySymbol(t *testing.T) {
 	request.SpotScript.StopLossPercentage = weightsOf("10")[0]
 	request.SpotScript.TakeProfitPercentage = weightsOf("50")[0]
 
-	resultDto := replayPortfolio(t, request, taiwanStockMarket(),
+	resultDto := replayPortfolio(t, request, testsupport.TaiwanStockMarket(),
 		// A gain sold on the 6th, then a loss stopped out on the 8th.
 		[]dcaBar{{at: "2025-01-02", close: 100, signal: vo.SignalBuy}, {at: "2025-01-03", close: 110},
 			{at: "2025-01-06", close: 120, signal: vo.SignalSell}, {at: "2025-01-07", close: 100, signal: vo.SignalBuy},
@@ -117,7 +118,7 @@ func TestAPortfolioCountsEveryTradeOfEverySymbol(t *testing.T) {
 func TestASymbolWithoutACandleKeepsItsLastValue(t *testing.T) {
 	request := portfolioRequest(t, []string{"0050", "2330"}, "0.5", "0.5")
 
-	resultDto := replayPortfolio(t, request, taiwanStockMarket(),
+	resultDto := replayPortfolio(t, request, testsupport.TaiwanStockMarket(),
 		[]dcaBar{{at: "2025-01-02", close: 100, signal: vo.SignalBuy}, {at: "2025-01-03", close: 120},
 			{at: "2025-01-06", close: 140}, {at: "2025-01-07", close: 160}},
 		// Listed a day later, and halted on the 6th.
@@ -133,7 +134,7 @@ func TestBuyAndHoldOfAPortfolioFillsWhenTheReplayDoes(t *testing.T) {
 	request := portfolioRequest(t, []string{"0050"}, "1")
 	request.SpotScript.FillTiming = "nextOpen"
 
-	resultDto := replayPortfolio(t, request, taiwanStockMarket(),
+	resultDto := replayPortfolio(t, request, testsupport.TaiwanStockMarket(),
 		[]dcaBar{{at: "2025-01-02", open: 90, close: 100}, {at: "2025-01-03", open: 125, close: 120}, {at: "2025-01-06", open: 140, close: 150}})
 
 	assert.InDelta(t, 0.2, *resultDto.Summary.BuyAndHoldTotalReturnRate, 1e-12)
@@ -141,7 +142,7 @@ func TestBuyAndHoldOfAPortfolioFillsWhenTheReplayDoes(t *testing.T) {
 }
 
 func TestCandlesReadBeforeTheStartDoNotShiftTheBenchmark(t *testing.T) {
-	resultDto := replayPortfolio(t, portfolioRequest(t, []string{"0050", "2330"}, "0.5", "0.5"), taiwanStockMarket(),
+	resultDto := replayPortfolio(t, portfolioRequest(t, []string{"0050", "2330"}, "0.5", "0.5"), testsupport.TaiwanStockMarket(),
 		[]dcaBar{{at: "2024-12-31", close: 100}, {at: "2025-01-02", close: 100}, {at: "2025-01-03", close: 50}, {at: "2025-01-06", close: 100}},
 		[]dcaBar{{at: "2025-01-02", close: 100}, {at: "2025-01-03", close: 150}, {at: "2025-01-06", close: 100}})
 
@@ -183,7 +184,7 @@ func TestCorrelationOfAPortfolio(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			resultDto := replayPortfolio(t, portfolioRequest(t, []string{"0050", "2330"}, "0.5", "0.5"),
-				taiwanStockMarket(), rising, testCase.other)
+				testsupport.TaiwanStockMarket(), rising, testCase.other)
 
 			require.Len(t, resultDto.CorrelationMatrix, 2)
 			assert.Equal(t, 1.0, *resultDto.CorrelationMatrix[0][0])
@@ -210,7 +211,7 @@ func TestCorrelationOfThreeSymbolsIsAThreeByThreeMatrix(t *testing.T) {
 		return bars
 	}
 
-	resultDto := replayPortfolio(t, portfolioRequest(t, []string{"0050", "2330", "2454"}, "0.5", "0.3", "0.2"), taiwanStockMarket(),
+	resultDto := replayPortfolio(t, portfolioRequest(t, []string{"0050", "2330", "2454"}, "0.5", "0.3", "0.2"), testsupport.TaiwanStockMarket(),
 		// Returns 10%, −10%, 10%; 10%, 0, 0; and −10%, 10%, −10%.
 		closing(100, 110, 99, 108.9), closing(100, 110, 110, 110), closing(100, 90, 99, 89.1))
 
@@ -230,7 +231,7 @@ func TestACorrelationTooLargeToWorkOutIsNotAvailable(t *testing.T) {
 	// The squared return no longer fits a float, so the arithmetic ends in something that is not a number.
 	soaring := []dcaBar{{at: "2025-01-02", close: 1}, {at: "2025-01-03", close: 1e200}, {at: "2025-01-06", close: 1e200}}
 
-	resultDto := replayPortfolio(t, portfolioRequest(t, []string{"0050", "2330"}, "0.5", "0.5"), cryptoMarket(), soaring, soaring)
+	resultDto := replayPortfolio(t, portfolioRequest(t, []string{"0050", "2330"}, "0.5", "0.5"), testsupport.CryptoMarket(), soaring, soaring)
 
 	assert.Nil(t, resultDto.CorrelationMatrix[0][1])
 	assert.Nil(t, resultDto.CorrelationMatrix[1][0])
@@ -248,7 +249,7 @@ func TestCorrelationIsOfDailyClosesOnTheMarketsOwnDates(t *testing.T) {
 	second := []dcaBar{{at: "2025-01-02T17:00", close: 100}, {at: "2025-01-05T17:00", close: 120},
 		{at: "2025-01-06T17:00", close: 96}, {at: "2025-01-07T17:00", close: 115.2}}
 
-	resultDto := replayPortfolio(t, request, taiwanStockMarket(), first, second)
+	resultDto := replayPortfolio(t, request, testsupport.TaiwanStockMarket(), first, second)
 
 	assert.InDelta(t, 1, *resultDto.CorrelationMatrix[0][1], 1e-9)
 }
@@ -257,7 +258,7 @@ func TestAnAccumulatingPortfolio(t *testing.T) {
 	request := accumulatingPortfolioRequest(t, "2025-03-01", []string{"0050", "2330"}, "0.6", "0.4")
 	january, february := dcaBar{at: "2025-01-02", close: 100, signal: vo.SignalBuy}, dcaBar{at: "2025-02-27", close: 120}
 
-	resultDto := replayPortfolio(t, request, taiwanStockMarket(),
+	resultDto := replayPortfolio(t, request, testsupport.TaiwanStockMarket(),
 		weekdayBars(t, "2025-01-01", "2025-02-28", january, february, dcaBar{at: "2025-02-28", close: 120}),
 		weekdayBars(t, "2025-01-02", "2025-02-28", dcaBar{at: "2025-01-03", close: 100, signal: vo.SignalBuy}))
 
@@ -327,7 +328,7 @@ func TestMonthsOfAPortfolioCoverEverySymbol(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			resultDto := replayPortfolio(t,
 				accumulatingPortfolioRequest(t, "2025-03-01", []string{"0050", "2330"}, "0.5", "0.5"),
-				taiwanStockMarket(), testCase.first, testCase.second)
+				testsupport.TaiwanStockMarket(), testCase.first, testCase.second)
 
 			months, deposited := make([]string, 0), weightsOf("0")[0]
 			for _, monthlyStat := range resultDto.MonthlyStats {
@@ -343,11 +344,11 @@ func TestMonthsOfAPortfolioCoverEverySymbol(t *testing.T) {
 }
 
 func TestOnlyAPortfolioReportNamesPortfolioFields(t *testing.T) {
-	single, encodeError := json.Marshal(replayDca(t, dcaRequest(t, "2025-01-01", "2025-02-01"), taiwanStockMarket(),
+	single, encodeError := json.Marshal(replayDca(t, dcaRequest(t, "2025-01-01", "2025-02-01"), testsupport.TaiwanStockMarket(),
 		weekdayBars(t, "2025-01-01", "2025-01-31")))
 	require.NoError(t, encodeError)
 	combined, encodeError := json.Marshal(replayPortfolio(t,
-		portfolioRequest(t, []string{"0050"}, "1"), taiwanStockMarket(), weekdayBars(t, "2025-01-01", "2025-01-31")))
+		portfolioRequest(t, []string{"0050"}, "1"), testsupport.TaiwanStockMarket(), weekdayBars(t, "2025-01-01", "2025-01-31")))
 	require.NoError(t, encodeError)
 
 	singleFields, combinedFields := map[string]any{}, map[string]any{}
@@ -379,8 +380,8 @@ func TestAPortfolioOfOneSymbolReportsWhatTheSymbolAloneDoes(t *testing.T) {
 				alone := *request.SpotScript
 				alone.Symbol = "2330"
 
-				combined := replayPortfolio(t, request, taiwanStockMarket(), bars)
-				single := replayDca(t, alone, taiwanStockMarket(), bars)
+				combined := replayPortfolio(t, request, testsupport.TaiwanStockMarket(), bars)
+				single := replayDca(t, alone, testsupport.TaiwanStockMarket(), bars)
 
 				// The benchmark is worked out from a capital of one, so only its last digits may differ.
 				assert.InDelta(t, *single.Summary.BuyAndHoldTotalReturnRate, *combined.Summary.BuyAndHoldTotalReturnRate, 1e-12)

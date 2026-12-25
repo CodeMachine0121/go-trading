@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // buildBucketKCandle fills unread figures with values that can't be mistaken for ones under test.
@@ -18,7 +19,7 @@ func buildBucketKCandle(
 
 	return entities.KCandle{
 		Symbol:              "BTCUSDT",
-		OpenTime:            mustParseTime(t, openTime),
+		OpenTime:            testsupport.MustParseTime(t, openTime),
 		Open:                decimal.RequireFromString(open),
 		High:                decimal.RequireFromString(high),
 		Low:                 decimal.RequireFromString(low),
@@ -31,7 +32,7 @@ func buildBucketKCandle(
 }
 
 func TestKCandleBucketDomainMergesTheCandlesItHolds(t *testing.T) {
-	bucketStart := mustParseTime(t, "2026-09-02T10:00:00Z")
+	bucketStart := testsupport.MustParseTime(t, "2026-09-02T10:00:00Z")
 	bucketDomain := domains.NewKCandleBucketDomain(bucketStart, []entities.KCandle{
 		buildBucketKCandle(t, "2026-09-02T10:00:00Z", "100", "130", "95", "120", "3"),
 		buildBucketKCandle(t, "2026-09-02T10:05:00Z", "120", "140", "90", "110", "7"),
@@ -63,7 +64,7 @@ func TestKCandleBucketDomainKeepsUnreportedFiguresUnreported(t *testing.T) {
 	}
 
 	bucketDomain := domains.NewKCandleBucketDomain(
-		mustParseTime(t, "2026-09-02T10:00:00Z"),
+		testsupport.MustParseTime(t, "2026-09-02T10:00:00Z"),
 		[]entities.KCandle{
 			unreportingKCandle("2026-09-02T10:00:00Z", "3"),
 			unreportingKCandle("2026-09-02T10:05:00Z", "7"),
@@ -79,7 +80,7 @@ func TestKCandleBucketDomainKeepsUnreportedFiguresUnreported(t *testing.T) {
 
 func TestKCandleBucketDomainDecidesOpenAndCloseByOpenTimeNotByPosition(t *testing.T) {
 	bucketDomain := domains.NewKCandleBucketDomain(
-		mustParseTime(t, "2026-09-02T10:00:00Z"),
+		testsupport.MustParseTime(t, "2026-09-02T10:00:00Z"),
 		[]entities.KCandle{
 			buildBucketKCandle(t, "2026-09-02T10:05:00Z", "120", "140", "90", "110", "7"),
 			buildBucketKCandle(t, "2026-09-02T10:00:00Z", "100", "130", "95", "120", "3"),
@@ -92,7 +93,7 @@ func TestKCandleBucketDomainDecidesOpenAndCloseByOpenTimeNotByPosition(t *testin
 }
 
 func TestKCandleBucketDomainHoldingOneCandleKeepsItsFiguresAsTheyAre(t *testing.T) {
-	bucketStart := mustParseTime(t, "2026-09-02T10:00:00Z")
+	bucketStart := testsupport.MustParseTime(t, "2026-09-02T10:00:00Z")
 	bucketDomain := domains.NewKCandleBucketDomain(bucketStart, []entities.KCandle{
 		buildBucketKCandle(t, "2026-09-02T10:35:00Z", "100", "110", "90", "105", "4"),
 	})
@@ -108,7 +109,7 @@ func TestKCandleBucketDomainHoldingOneCandleKeepsItsFiguresAsTheyAre(t *testing.
 }
 
 func TestKCandleBucketDomainToVoIsTheSameMergeInTheShapeAScriptSees(t *testing.T) {
-	bucketStart := mustParseTime(t, "2026-09-02T10:00:00Z")
+	bucketStart := testsupport.MustParseTime(t, "2026-09-02T10:00:00Z")
 	bucketDomain := domains.NewKCandleBucketDomain(bucketStart, []entities.KCandle{
 		buildBucketKCandle(t, "2026-09-02T10:00:00Z", "100", "130", "95", "120", "3"),
 		buildBucketKCandle(t, "2026-09-02T10:05:00Z", "120", "140", "90", "110", "7"),
@@ -129,7 +130,7 @@ func TestKCandleBucketDomainToVoIsTheSameMergeInTheShapeAScriptSees(t *testing.T
 
 func TestKCandleBucketDomainToVoCarriesTheBucketsOpenTimeAsSeconds(t *testing.T) {
 	// Scripts get the bucket's start as seconds so they can't reach the clock through a time value.
-	bucketStart := mustParseTime(t, "2026-09-02T10:00:00Z")
+	bucketStart := testsupport.MustParseTime(t, "2026-09-02T10:00:00Z")
 	bucketDomain := domains.NewKCandleBucketDomain(bucketStart, []entities.KCandle{
 		buildBucketKCandle(t, "2026-09-02T10:35:00Z", "100", "110", "90", "105", "1"),
 	})

@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // dcaBar is one Taiwan stock candle; a zero open is the close and a blank signal holds.
@@ -161,7 +162,7 @@ func TestDcaDepositsLandOnThePeriodsFirstReplayedDay(t *testing.T) {
 			requestDto := dcaRequest(t, testCase.from, testCase.to)
 			testCase.request(&requestDto)
 
-			resultDto := replayDca(t, requestDto, taiwanStockMarket(),
+			resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(),
 				weekdayBars(t, testCase.from, testCase.to, testCase.bars...))
 
 			actual := make([]expectedDeposit, 0)
@@ -183,7 +184,7 @@ func TestDcaWeeksEndOnSunday(t *testing.T) {
 		bars = append(bars, dcaBar{at: day.Format(time.DateOnly), close: 100})
 	}
 
-	resultDto := replayDca(t, requestDto, cryptoMarket(), bars)
+	resultDto := replayDca(t, requestDto, testsupport.CryptoMarket(), bars)
 
 	depositDates := make([]string, 0)
 	for _, deposit := range resultDto.Deposits {
@@ -198,7 +199,7 @@ func TestDcaDepositsFollowTheMarketsOwnDate(t *testing.T) {
 	// 17:00 on 31 January in UTC is already 1 February in Taipei.
 	bars := []dcaBar{{at: "2025-01-30T01:00", close: 100}, {at: "2025-01-31T17:00", close: 100}, {at: "2025-02-03T01:00", close: 100}}
 
-	resultDto := replayDca(t, requestDto, taiwanStockMarket(), bars)
+	resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), bars)
 
 	require.Len(t, resultDto.Deposits, 2)
 	assert.Equal(t, dcaMoment(t, "2025-01-31T17:00"), resultDto.Deposits[1].Time)
@@ -352,7 +353,7 @@ func TestDcaPurchases(t *testing.T) {
 			requestDto := dcaRequest(t, "2025-01-02", testCase.to)
 			testCase.request(&requestDto)
 
-			resultDto := replayDca(t, requestDto, taiwanStockMarket(),
+			resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(),
 				weekdayBars(t, "2025-01-02", testCase.to, testCase.bars...))
 
 			assertOrders(t, testCase.expected, resultDto.Orders)
@@ -366,7 +367,7 @@ func TestDcaScalingInRecalculatesTheAverageCost(t *testing.T) {
 	requestDto.EntryCostPercentage = decimal.RequireFromString("0.0855")
 	requestDto.SlippagePercentage = decimal.RequireFromString("0.05")
 
-	resultDto := replayDca(t, requestDto, taiwanStockMarket(), weekdayBars(t, "2025-01-02", "2025-01-31",
+	resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), weekdayBars(t, "2025-01-02", "2025-01-31",
 		dcaBar{at: "2025-01-02", close: 100, signal: vo.SignalBuy},
 		// The month's 10th trading day.
 		dcaBar{at: "2025-01-15", close: 100, signal: vo.SignalBuy},
@@ -390,7 +391,7 @@ func TestDcaForcedPurchaseIsDecidedOnTheDaysLastCandle(t *testing.T) {
 	requestDto.FillTiming = "close"
 	requestDto.Execution.RecurringDeposit.ForceDeployDaysBeforeEnd = 2
 
-	resultDto := replayDca(t, requestDto, taiwanStockMarket(), []dcaBar{
+	resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), []dcaBar{
 		{at: "2025-01-30T01:00", close: 100}, {at: "2025-01-30T02:00", close: 110},
 		{at: "2025-01-31T01:00", close: 120}, {at: "2025-01-31T02:00", close: 130}})
 
@@ -405,10 +406,10 @@ func TestDcaWeeksAreFinishedOnTheirLastWeekday(t *testing.T) {
 		to       string
 		expected int
 	}{
-		{"a stock week is over on Friday", taiwanStockMarket(), "2025-01-10", 1},
-		{"a stock week is not over on Thursday", taiwanStockMarket(), "2025-01-09", 0},
-		{"a week without closing is not over on Friday", cryptoMarket(), "2025-01-10", 0},
-		{"a week without closing is over on Sunday", cryptoMarket(), "2025-01-12", 1},
+		{"a stock week is over on Friday", testsupport.TaiwanStockMarket(), "2025-01-10", 1},
+		{"a stock week is not over on Thursday", testsupport.TaiwanStockMarket(), "2025-01-09", 0},
+		{"a week without closing is not over on Friday", testsupport.CryptoMarket(), "2025-01-10", 0},
+		{"a week without closing is over on Sunday", testsupport.CryptoMarket(), "2025-01-12", 1},
 	}
 
 	for _, testCase := range testCases {
@@ -431,7 +432,7 @@ func TestDcaCostsComeOutOfTheAmountSpent(t *testing.T) {
 	requestDto.SlippagePercentage = decimal.RequireFromString("0.05")
 	requestDto.Execution.OrderSizing.Value = decimal.NewFromInt(10000)
 
-	resultDto := replayDca(t, requestDto, taiwanStockMarket(), weekdayBars(t, "2025-01-02", "2025-01-31",
+	resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), weekdayBars(t, "2025-01-02", "2025-01-31",
 		dcaBar{at: "2025-01-06", close: 100, signal: vo.SignalBuy}))
 
 	require.Len(t, resultDto.Orders, 1)
@@ -449,7 +450,7 @@ func TestDcaBaselineComparison(t *testing.T) {
 		requestDto := dcaRequest(t, "2025-01-02", "2025-01-31")
 		requestDto.FillTiming = "close"
 
-		resultDto := replayDca(t, requestDto, taiwanStockMarket(), weekdayBars(t, "2025-01-02", "2025-01-31",
+		resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), weekdayBars(t, "2025-01-02", "2025-01-31",
 			dcaBar{at: "2025-01-02", close: 100, signal: vo.SignalBuy},
 			dcaBar{at: "2025-01-06", close: 80, signal: vo.SignalBuy}))
 
@@ -463,14 +464,14 @@ func TestDcaBaselineComparison(t *testing.T) {
 	})
 
 	t.Run("the baseline buys at the open when fills wait for the next open", func(t *testing.T) {
-		resultDto := replayDca(t, dcaRequest(t, "2025-01-02", "2025-01-31"), taiwanStockMarket(),
+		resultDto := replayDca(t, dcaRequest(t, "2025-01-02", "2025-01-31"), testsupport.TaiwanStockMarket(),
 			weekdayBars(t, "2025-01-02", "2025-01-31", dcaBar{at: "2025-01-02", open: 80, close: 100}))
 
 		assertDecimalEqual(t, "80", resultDto.DcaBaselineComparison.BaselineAverageEntryPrice.Decimal)
 	})
 
 	t.Run("never buying leaves the strategy's average unavailable", func(t *testing.T) {
-		resultDto := replayDca(t, dcaRequest(t, "2025-01-02", "2025-01-31"), taiwanStockMarket(),
+		resultDto := replayDca(t, dcaRequest(t, "2025-01-02", "2025-01-31"), testsupport.TaiwanStockMarket(),
 			weekdayBars(t, "2025-01-02", "2025-01-31"))
 
 		comparison := resultDto.DcaBaselineComparison
@@ -492,21 +493,21 @@ func TestDcaMonthlyLines(t *testing.T) {
 	}
 
 	t.Run("a month the stretch enters halfway has no line", func(t *testing.T) {
-		resultDto := replayDca(t, dcaRequest(t, "2025-01-15", "2025-03-31"), taiwanStockMarket(),
+		resultDto := replayDca(t, dcaRequest(t, "2025-01-15", "2025-03-31"), testsupport.TaiwanStockMarket(),
 			weekdayBars(t, "2025-01-15", "2025-03-31"))
 
 		assert.Equal(t, []string{"2025-02", "2025-03"}, monthsOf(resultDto))
 	})
 
 	t.Run("a whole year has twelve", func(t *testing.T) {
-		resultDto := replayDca(t, dcaRequest(t, "2025-01-01", "2025-12-31"), taiwanStockMarket(),
+		resultDto := replayDca(t, dcaRequest(t, "2025-01-01", "2025-12-31"), testsupport.TaiwanStockMarket(),
 			weekdayBars(t, "2025-01-01", "2025-12-31"))
 
 		assert.Len(t, resultDto.MonthlyStats, 12)
 	})
 
 	t.Run("without a whole month there is no line and no win rate", func(t *testing.T) {
-		resultDto := replayDca(t, dcaRequest(t, "2025-01-15", "2025-02-14"), taiwanStockMarket(),
+		resultDto := replayDca(t, dcaRequest(t, "2025-01-15", "2025-02-14"), testsupport.TaiwanStockMarket(),
 			weekdayBars(t, "2025-01-15", "2025-02-14"))
 
 		assert.NotNil(t, resultDto.MonthlyStats)
@@ -534,7 +535,7 @@ func TestDcaMonthlyLines(t *testing.T) {
 			}
 		}
 
-		resultDto := replayDca(t, requestDto, taiwanStockMarket(), bars)
+		resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), bars)
 
 		require.NotNil(t, resultDto.MonthlyWinRate)
 		assert.InDelta(t, 0.75, *resultDto.MonthlyWinRate, 1e-12)
@@ -551,7 +552,7 @@ func TestDcaMonthlyLines(t *testing.T) {
 	})
 
 	t.Run("a flat month is not a gain", func(t *testing.T) {
-		resultDto := replayDca(t, dcaRequest(t, "2025-01-01", "2025-01-31"), taiwanStockMarket(),
+		resultDto := replayDca(t, dcaRequest(t, "2025-01-01", "2025-01-31"), testsupport.TaiwanStockMarket(),
 			weekdayBars(t, "2025-01-01", "2025-01-31", dcaBar{at: "2025-01-02", close: 100, signal: vo.SignalBuy}))
 
 		require.NotNil(t, resultDto.MonthlyWinRate)
@@ -566,7 +567,7 @@ func TestDcaSummaryMeasuresGrowthWithoutDeposits(t *testing.T) {
 	bars := weekdayBars(t, "2025-01-01", "2025-02-28",
 		dcaBar{at: "2025-01-01", close: 100, signal: vo.SignalBuy}, dcaBar{at: "2025-02-28", close: 120})
 
-	resultDto := replayDca(t, requestDto, taiwanStockMarket(), bars)
+	resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), bars)
 
 	summary := resultDto.Summary
 	assertDecimalEqual(t, "0", summary.InitialCapital)
@@ -590,7 +591,7 @@ func TestDcaSummaryMeasuresGrowthWithoutDeposits(t *testing.T) {
 }
 
 func TestDcaFillsAtTheNextOpenUnlessToldOtherwise(t *testing.T) {
-	resultDto := replayDca(t, dcaRequest(t, "2025-01-02", "2025-01-31"), taiwanStockMarket(),
+	resultDto := replayDca(t, dcaRequest(t, "2025-01-02", "2025-01-31"), testsupport.TaiwanStockMarket(),
 		weekdayBars(t, "2025-01-02", "2025-01-31"))
 
 	assert.Equal(t, "nextOpen", resultDto.FillTiming)
@@ -598,7 +599,7 @@ func TestDcaFillsAtTheNextOpenUnlessToldOtherwise(t *testing.T) {
 
 func TestDcaReportJsonNames(t *testing.T) {
 	requestDto := dcaRequest(t, "2025-01-01", "2025-01-31")
-	resultDto := replayDca(t, requestDto, taiwanStockMarket(), weekdayBars(t, "2025-01-01", "2025-01-31",
+	resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), weekdayBars(t, "2025-01-01", "2025-01-31",
 		dcaBar{at: "2025-01-02", close: 100, signal: vo.SignalBuy}))
 
 	encoded, encodeError := json.Marshal(resultDto)

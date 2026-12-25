@@ -9,6 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 const orderFlowOnlyForContracts = "訂單流價位寬度只提供給合約行情種類的策略腳本"
@@ -126,7 +127,7 @@ func TestASpotCalculationRefusesAnOrderFlowDeclaration(t *testing.T) {
 		Parameters:          []dto.StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("寬", 10)},
 	}
 	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
-		requestDto, cryptoMarket(), maxCandleCount, calculationNow)
+		requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 	require.NoError(t, validationError)
 
 	spotError := calculationDomain.RequireSpotParameters()
@@ -144,7 +145,7 @@ func TestASpotCalculationWithoutOrderFlowPasses(t *testing.T) {
 		Parameters:          []dto.StrategyScriptParameterWriteDto{numberParameter("倍數", 3)},
 	}
 	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
-		requestDto, cryptoMarket(), maxCandleCount, calculationNow)
+		requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 	require.NoError(t, validationError)
 
 	assert.NoError(t, calculationDomain.RequireSpotParameters())

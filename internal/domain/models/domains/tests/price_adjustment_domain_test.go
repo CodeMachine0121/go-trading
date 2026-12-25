@@ -10,10 +10,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 func priceLimitedMarket() market.MarketDomain {
-	rules := taiwanStockRules()
+	rules := testsupport.TaiwanStockRules()
 	rules.DailyPriceLimitRate = decimal.RequireFromString("0.1")
 
 	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketTaiwanStock: rules}).
@@ -100,7 +101,7 @@ func TestPricesThatNeverSplitAreLeftAlone(t *testing.T) {
 		bars   []pricedBar
 	}{
 		{"nothing read", priceLimitedMarket(), nil},
-		{"a crypto pair that halves overnight", cryptoMarket(), []pricedBar{{"2025-06-17", "200"}, {"2025-06-18", "100"}}},
+		{"a crypto pair that halves overnight", testsupport.CryptoMarket(), []pricedBar{{"2025-06-17", "200"}, {"2025-06-18", "100"}}},
 		{"a limit-down day", priceLimitedMarket(), []pricedBar{{"2025-06-17", "100"}, {"2025-06-18", "90"}}},
 		{"a jump far from any whole ratio", priceLimitedMarket(), []pricedBar{{"2025-06-17", "150"}, {"2025-06-18", "100"}}},
 		{"just under a tenth below the ratio", priceLimitedMarket(), []pricedBar{{"2025-06-17", "179.9"}, {"2025-06-18", "100"}}},

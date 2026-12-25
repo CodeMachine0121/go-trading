@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // rosterAt parses a Taipei moment; rosters only hold places during the Taiwan session.
@@ -38,7 +39,7 @@ func channelsOf(t *testing.T, watchedSymbols []entities.TradingSymbol) []vo.Live
 	t.Helper()
 
 	return domains.NewLiveFollowRosterDomain(
-		watchedSymbols, marketCatalog(), rosterAt(t, "2026-09-08T10:00:00+08:00")).
+		watchedSymbols, testsupport.MarketCatalog(), rosterAt(t, "2026-09-08T10:00:00+08:00")).
 		Channels()
 }
 
@@ -61,7 +62,7 @@ func TestASingleHolderStillTravelsOnAChannel(t *testing.T) {
 
 func TestAnEmptyRosterAsksForNoChannels(t *testing.T) {
 	rosterDomain := domains.NewLiveFollowRosterDomain(
-		watchedIn(market.MarketTaiwanStock, "2330"), marketCatalog(),
+		watchedIn(market.MarketTaiwanStock, "2330"), testsupport.MarketCatalog(),
 		rosterAt(t, "2026-09-08T20:00:00+08:00"))
 
 	assert.Empty(t, rosterDomain.Channels())
@@ -95,7 +96,7 @@ func TestMoreHoldersThanOneChannelCarriesAreCutIntoSeveral(t *testing.T) {
 func rosteredUncappedCatalog(symbolsPerChannel int) market.MarketCatalogDomain {
 	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 		market.MarketTaiwanStock: {
-			TradingSession:        taiwanStockRules().TradingSession,
+			TradingSession:        testsupport.TaiwanStockRules().TradingSession,
 			FollowsFixedRoster:    true,
 			SymbolsPerLiveChannel: symbolsPerChannel,
 		},
@@ -201,7 +202,7 @@ func TestHasLiveUpdatesAsksWhetherTheMarketIsRosteredNotWhetherItIsCapped(t *tes
 			name:           "anything at all of a market followed by whoever looks",
 			symbol:         "BTCUSDT",
 			market:         market.MarketCrypto,
-			catalog:        marketCatalog(),
+			catalog:        testsupport.MarketCatalog(),
 			hasLiveUpdates: true,
 		},
 	}

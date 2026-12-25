@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 func weightsOf(written ...string) []decimal.Decimal {
@@ -250,7 +251,7 @@ func TestAPortfolioStaysInOneMarket(t *testing.T) {
 	require.NoError(t, portfolioError)
 
 	require.NoError(t, portfolio.RequireOneMarket(
-		[]market.MarketDomain{taiwanStockMarket(), taiwanStockMarket(), taiwanStockMarket()}))
+		[]market.MarketDomain{testsupport.TaiwanStockMarket(), testsupport.TaiwanStockMarket(), testsupport.TaiwanStockMarket()}))
 	assertRefusal(t, portfolio.RequireOneMarket(
-		[]market.MarketDomain{taiwanStockMarket(), taiwanStockMarket(), cryptoMarket()}), "portfolio.symbols", "0050 和 BTCUSDT")
+		[]market.MarketDomain{testsupport.TaiwanStockMarket(), testsupport.TaiwanStockMarket(), testsupport.CryptoMarket()}), "portfolio.symbols", "0050 和 BTCUSDT")
 }

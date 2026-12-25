@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 func buildSeriesKCandle(t *testing.T, openTime string, closePrice string) entities.KCandle {
@@ -17,7 +18,7 @@ func buildSeriesKCandle(t *testing.T, openTime string, closePrice string) entiti
 
 	return entities.KCandle{
 		Symbol:              "BTCUSDT",
-		OpenTime:            mustParseTime(t, openTime),
+		OpenTime:            testsupport.MustParseTime(t, openTime),
 		Open:                decimal.NewFromInt(100),
 		High:                decimal.NewFromInt(110),
 		Low:                 decimal.NewFromInt(90),
@@ -143,9 +144,9 @@ func TestKCandleSeriesDomainBucketsAreHandedOutEarliestFirst(t *testing.T) {
 	buckets := seriesDomain.Buckets()
 
 	require.Len(t, buckets, 3)
-	assert.Equal(t, mustParseTime(t, "2026-09-02T10:00:00Z"), buckets[0].ToDto().OpenTime)
-	assert.Equal(t, mustParseTime(t, "2026-09-02T11:00:00Z"), buckets[1].ToDto().OpenTime)
-	assert.Equal(t, mustParseTime(t, "2026-09-02T12:00:00Z"), buckets[2].ToDto().OpenTime)
+	assert.Equal(t, testsupport.MustParseTime(t, "2026-09-02T10:00:00Z"), buckets[0].ToDto().OpenTime)
+	assert.Equal(t, testsupport.MustParseTime(t, "2026-09-02T11:00:00Z"), buckets[1].ToDto().OpenTime)
+	assert.Equal(t, testsupport.MustParseTime(t, "2026-09-02T12:00:00Z"), buckets[2].ToDto().OpenTime)
 }
 
 func TestKCandleSeriesDomainBucketsLeaveOutTheStretchesNothingFellInto(t *testing.T) {
@@ -158,8 +159,8 @@ func TestKCandleSeriesDomainBucketsLeaveOutTheStretchesNothingFellInto(t *testin
 	buckets := seriesDomain.Buckets()
 
 	require.Len(t, buckets, 2)
-	assert.Equal(t, mustParseTime(t, "2026-09-02T10:00:00Z"), buckets[0].ToDto().OpenTime)
-	assert.Equal(t, mustParseTime(t, "2026-09-02T12:00:00Z"), buckets[1].ToDto().OpenTime)
+	assert.Equal(t, testsupport.MustParseTime(t, "2026-09-02T10:00:00Z"), buckets[0].ToDto().OpenTime)
+	assert.Equal(t, testsupport.MustParseTime(t, "2026-09-02T12:00:00Z"), buckets[1].ToDto().OpenTime)
 }
 
 func TestKCandleSeriesDomainBucketsGatherEveryCandleOfTheSameStretch(t *testing.T) {

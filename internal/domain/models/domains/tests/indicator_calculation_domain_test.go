@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 const maxCandleCount = 1000
@@ -95,7 +96,7 @@ func calculationFor(
 
 	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
 		calculationRequest(declaredInterval, candleCount, time.Time{}),
-		cryptoMarket(), maxCandleCount, calculationNow)
+		testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 	require.NoError(t, validationError)
 
 	return calculationDomain
@@ -135,7 +136,7 @@ func calculationWithLookback(
 	}
 
 	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
-		requestDto, cryptoMarket(), maxCandleCount, calculationNow)
+		requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 	require.NoError(t, validationError)
 
 	return calculationDomain
@@ -192,7 +193,7 @@ func TestNewIndicatorCalculationDomainRejectsBrokenRequests(t *testing.T) {
 			requestDto.Symbol = testCase.symbol
 
 			_, validationError := domains.NewIndicatorCalculationDomain(
-				requestDto, cryptoMarket(), maxCandleCount, calculationNow)
+				requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 
 			assert.ErrorIs(t, validationError, domains.ErrIndicatorCalculationValidation)
 			assert.Contains(t, validationError.Error(), testCase.expectedReason)
@@ -223,7 +224,7 @@ func TestNewIndicatorCalculationDomainCountsAggregatedCandlesNotStoredOnes(t *te
 		t.Run(testCase.declaredInterval, func(t *testing.T) {
 			_, validationError := domains.NewIndicatorCalculationDomain(
 				calculationRequest(testCase.declaredInterval, testCase.candleCount, time.Time{}),
-				cryptoMarket(), maxCandleCount, calculationNow)
+				testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 
 			assert.NoError(t, validationError)
 		})
@@ -300,7 +301,7 @@ func TestReadCutoffStopsBeforeTheBucketStillRunning(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
 				calculationRequest(testCase.declaredInterval, 3, testCase.endTime),
-				cryptoMarket(), maxCandleCount, calculationNow)
+				testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 
 			require.NoError(t, validationError)
 			assert.Equal(t, momentAt(testCase.expectedCutoff), calculationDomain.ReadCutoff(),
@@ -323,7 +324,7 @@ func TestReadCutoffTreatsAnEndTimeThatHasNotArrivedAsNow(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
-				calculationRequest("1h", 3, testCase.endTime), cryptoMarket(), maxCandleCount, calculationNow)
+				calculationRequest("1h", 3, testCase.endTime), testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 
 			require.NoError(t, validationError)
 			assert.Equal(t, momentAt("2026-09-03T08:00:00Z"), calculationDomain.ReadCutoff())
@@ -596,7 +597,7 @@ func TestTheFloorIsTheHungriestDeclaredLookback(t *testing.T) {
 			requestDto := calculationRequest("1h", 100, time.Time{})
 			requestDto.Parameters = testCase.parameters
 			calculationDomain, buildError := domains.NewIndicatorCalculationDomain(
-				requestDto, cryptoMarket(), maxCandleCount, calculationNow)
+				requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 			require.NoError(t, buildError)
 
 			_, selectionError := calculationDomain.SelectInputCandles(
@@ -616,7 +617,7 @@ func TestTheFloorCountsOnlyBucketsThatHoldSomething(t *testing.T) {
 	requestDto.Parameters = []dto.StrategyScriptParameterWriteDto{
 		{Name: "期數", Kind: "lookbackCount", DefaultValue: 60}}
 	calculationDomain, buildError := domains.NewIndicatorCalculationDomain(
-		requestDto, cryptoMarket(), maxCandleCount, calculationNow)
+		requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 	require.NoError(t, buildError)
 
 	storedOpenTimes := hourlyOpenTimesEndingBefore(60, 31)
@@ -681,7 +682,7 @@ func TestNewIndicatorCalculationDomainReadsTheDeclaredResultType(t *testing.T) {
 		requestDto.ResultType = "boolList"
 
 		calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
-			requestDto, cryptoMarket(), maxCandleCount, calculationNow)
+			requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 
 		require.NoError(t, validationError)
 		assert.Equal(t, vo.IndicatorResultTypeBoolList, calculationDomain.ResultType().Value())
@@ -698,7 +699,7 @@ func TestNewIndicatorCalculationDomainReadsTheDeclaredResultType(t *testing.T) {
 		requestDto.ResultType = "string"
 
 		_, validationError := domains.NewIndicatorCalculationDomain(
-			requestDto, cryptoMarket(), maxCandleCount, calculationNow)
+			requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 
 		assert.ErrorIs(t, validationError, domains.ErrIndicatorCalculationValidation)
 		assert.Contains(t, validationError.Error(), "指標值種類只能是")
@@ -709,7 +710,7 @@ func TestNewIndicatorCalculationDomainReadsTheDeclaredResultType(t *testing.T) {
 		requestDto.ResultType = "string"
 
 		_, validationError := domains.NewIndicatorCalculationDomain(
-			requestDto, cryptoMarket(), maxCandleCount, calculationNow)
+			requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 
 		assert.ErrorIs(t, validationError, domains.ErrIndicatorCalculationValidation)
 		assert.Contains(t, validationError.Error(), "起點必須早於終點")
@@ -799,7 +800,7 @@ func TestInputCandleCountIsDerivedFromTheLookbackCounts(t *testing.T) {
 					AggregationInterval: "1m",
 					ResultType:          "float",
 					Parameters:          testCase.parameters,
-				}, cryptoMarket(), 1000, time.Date(2026, 9, 4, 12, 0, 0, 0, time.UTC))
+				}, testsupport.CryptoMarket(), 1000, time.Date(2026, 9, 4, 12, 0, 0, 0, time.UTC))
 
 			require.NoError(t, buildError)
 			assert.Equal(t, testCase.expectedInput+1, calculationDomain.SourceCandleLimit())
@@ -818,7 +819,7 @@ func TestTheCeilingIsJudgedAgainstWhatWillActuallyBeFed(t *testing.T) {
 			ResultType:          "float",
 			Parameters: []dto.StrategyScriptParameterWriteDto{
 				{Name: "期數", Kind: "lookbackCount", DefaultValue: 100}},
-		}, cryptoMarket(), 50, time.Date(2026, 9, 4, 12, 0, 0, 0, time.UTC))
+		}, testsupport.CryptoMarket(), 50, time.Date(2026, 9, 4, 12, 0, 0, 0, time.UTC))
 
 	require.ErrorIs(t, buildError, domains.ErrIndicatorCalculationValidation)
 	assert.Contains(t, buildError.Error(), "109")
@@ -834,8 +835,8 @@ func taiwanCalculationRequest(
 	return dto.IndicatorCalculationRequestDto{
 		Symbol:              "2330",
 		AggregationInterval: declaredInterval,
-		StartTime:           mustParseTime(t, startTime),
-		EndTime:             mustParseTime(t, endTime),
+		StartTime:           testsupport.MustParseTime(t, startTime),
+		EndTime:             testsupport.MustParseTime(t, endTime),
 		Script:              "irrelevant",
 		Parameters:          parameters,
 	}
@@ -886,7 +887,7 @@ func TestTheSlotsAskedForFollowTheMarketsOwnHours(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			calculationDomain, buildError := domains.NewIndicatorCalculationDomain(
 				taiwanCalculationRequest(t, "1m", testCase.startTime, testCase.endTime, nil),
-				taiwanStockMarket(), maxCandleCount, mustParseTime(t, "2026-09-14T23:00:00+08:00"))
+				testsupport.TaiwanStockMarket(), maxCandleCount, testsupport.MustParseTime(t, "2026-09-14T23:00:00+08:00"))
 
 			require.NoError(t, buildError)
 			assert.Equal(t, testCase.expectedSlotCount+1, calculationDomain.SourceCandleLimit())
@@ -900,13 +901,13 @@ func TestAMarketThatNeverClosesStillHoldsEverySlotOfTheStretch(t *testing.T) {
 	requestDto := dto.IndicatorCalculationRequestDto{
 		Symbol:              "BTCUSDT",
 		AggregationInterval: "5m",
-		StartTime:           mustParseTime(t, "2026-09-06T13:30:00+08:00"),
-		EndTime:             mustParseTime(t, "2026-09-07T13:30:00+08:00"),
+		StartTime:           testsupport.MustParseTime(t, "2026-09-06T13:30:00+08:00"),
+		EndTime:             testsupport.MustParseTime(t, "2026-09-07T13:30:00+08:00"),
 		Script:              "irrelevant",
 	}
 
 	calculationDomain, buildError := domains.NewIndicatorCalculationDomain(
-		requestDto, cryptoMarket(), maxCandleCount, mustParseTime(t, "2026-09-14T23:00:00+08:00"))
+		requestDto, testsupport.CryptoMarket(), maxCandleCount, testsupport.MustParseTime(t, "2026-09-14T23:00:00+08:00"))
 
 	require.NoError(t, buildError)
 	assert.Equal(t, (288+1)*5, calculationDomain.SourceCandleLimit())
@@ -949,7 +950,7 @@ func TestLookBackStillReachesBackPastTheClose(t *testing.T) {
 			calculationDomain, buildError := domains.NewIndicatorCalculationDomain(
 				taiwanCalculationRequest(
 					t, "5m", testCase.startTime, testCase.endTime, testCase.parameters),
-				taiwanStockMarket(), maxCandleCount, mustParseTime(t, "2026-09-14T23:00:00+08:00"))
+				testsupport.TaiwanStockMarket(), maxCandleCount, testsupport.MustParseTime(t, "2026-09-14T23:00:00+08:00"))
 
 			require.NoError(t, buildError)
 			// 五分鐘刻度下一格五根：讀取上限是（計算根數 + 備用一格）× 五。
@@ -979,7 +980,7 @@ func TestAStretchHoldingNoMarketIsRefusedAsItsOwnKind(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			_, buildError := domains.NewIndicatorCalculationDomain(
 				taiwanCalculationRequest(t, "5m", testCase.startTime, testCase.endTime, nil),
-				taiwanStockMarket(), maxCandleCount, mustParseTime(t, "2026-09-14T23:00:00+08:00"))
+				testsupport.TaiwanStockMarket(), maxCandleCount, testsupport.MustParseTime(t, "2026-09-14T23:00:00+08:00"))
 
 			require.ErrorIs(t, buildError, domains.ErrObservationWindowHoldsNoTrading)
 			// 與「湊不出最少可算根數」是不同的拒絕，出路不同。
@@ -995,7 +996,7 @@ func TestHolidaysAreNotDeductedFromTheSlotsAskedFor(t *testing.T) {
 	calculationDomain, buildError := domains.NewIndicatorCalculationDomain(
 		taiwanCalculationRequest(
 			t, "5m", "2026-09-07T09:00:00+08:00", "2026-09-09T13:30:00+08:00", nil),
-		taiwanStockMarket(), maxCandleCount, mustParseTime(t, "2026-09-14T23:00:00+08:00"))
+		testsupport.TaiwanStockMarket(), maxCandleCount, testsupport.MustParseTime(t, "2026-09-14T23:00:00+08:00"))
 
 	require.NoError(t, buildError)
 	// 三個交易日 × 54 格 = 162 格，即使其中一天整天沒交易。
@@ -1041,7 +1042,7 @@ func TestTheSlotsAskedForAtACoarserInterval(t *testing.T) {
 			calculationDomain, buildError := domains.NewIndicatorCalculationDomain(
 				taiwanCalculationRequest(
 					t, testCase.declaredInterval, testCase.startTime, testCase.endTime, nil),
-				taiwanStockMarket(), maxCandleCount, mustParseTime(t, "2026-09-14T23:00:00+08:00"))
+				testsupport.TaiwanStockMarket(), maxCandleCount, testsupport.MustParseTime(t, "2026-09-14T23:00:00+08:00"))
 
 			require.NoError(t, buildError)
 			// 沒有回看，計算根數即格數；不看讀取上限，因為它以原始 K 線計。
@@ -1055,7 +1056,7 @@ func TestACoarseTaiwanWindowIsRefusedNowThatTheSlotsAreCounted(t *testing.T) {
 	_, buildError := domains.NewIndicatorCalculationDomain(
 		taiwanCalculationRequest(
 			t, "1d", "2021-01-01T00:00:00+08:00", "2026-01-01T00:00:00+08:00", nil),
-		taiwanStockMarket(), maxCandleCount, mustParseTime(t, "2026-09-14T23:00:00+08:00"))
+		testsupport.TaiwanStockMarket(), maxCandleCount, testsupport.MustParseTime(t, "2026-09-14T23:00:00+08:00"))
 
 	require.Error(t, buildError)
 	assert.ErrorIs(t, buildError, domains.ErrIndicatorCalculationValidation)
@@ -1071,7 +1072,7 @@ func TestAStretchShorterThanOneSlotStillHoldsTradingOnAMarketThatNeverCloses(t *
 			EndTime:             calculationNow,
 			Script:              "irrelevant",
 		},
-		cryptoMarket(), maxCandleCount, calculationNow)
+		testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 
 	require.NoError(t, buildError)
 	// 下限一格：不滿一格仍為一個位置取值。
