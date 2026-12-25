@@ -3,16 +3,12 @@ package user
 import (
 	"errors"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
-
-// Matched with a case-insensitive prefix because HTTP compares the scheme name case-insensitively.
-const bearerScheme = "bearer "
 
 type UserController struct {
 	userApplication *UserApplication
@@ -103,7 +99,7 @@ func (userController *UserController) RevokeSession(ginContext *gin.Context) {
 // GetCurrentUser handles GET /users/me.
 func (userController *UserController) GetCurrentUser(ginContext *gin.Context) {
 	userDto, err := userController.userApplication.IdentifyUser(
-		ginContext.Request.Context(), userController.readAccessToken(ginContext))
+		ginContext.Request.Context(), bearerTokenOf(ginContext))
 	if err != nil {
 		userController.respondWithError(ginContext, err)
 		return
@@ -132,16 +128,6 @@ func (userController *UserController) ChangePassword(ginContext *gin.Context) {
 	}
 
 	ginContext.Status(http.StatusNoContent)
-}
-
-// readAccessToken returns an empty string when the header is missing or not a bearer token, leaving rejection to the domain.
-func (userController *UserController) readAccessToken(ginContext *gin.Context) string {
-	authorization := ginContext.GetHeader("Authorization")
-	if !strings.HasPrefix(strings.ToLower(authorization), bearerScheme) {
-		return ""
-	}
-
-	return strings.TrimSpace(authorization[len(bearerScheme):])
 }
 
 // respondWithError maps only this feature's own errors.

@@ -151,7 +151,6 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/job.repeatingRound.run", reason: baseline},
 	{function: "internal/market.MarketDomain.emptyWindow", reason: baseline},
 	{function: "internal/market.MarketDomain.overlappingCandleOpenTimes", reason: baseline},
-	{function: "internal/user.UserController.readAccessToken", reason: baseline},
 	{function: "internal/user.SignInLockoutDomain.lockServed", reason: baseline},
 	{function: "internal/user.UserIdentityMemory.finishFlight", reason: baseline},
 	{function: "internal/user.UserIdentityMemory.recallOrStartFlight", reason: baseline},
