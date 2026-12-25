@@ -10,8 +10,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
-// defaultFundingIntervalHours applies to contracts the venue does not list, since it lists only the exceptions.
-const defaultFundingIntervalHours = 8
+// DefaultFundingIntervalHours applies to contracts the venue does not list, since it lists only the exceptions.
+const DefaultFundingIntervalHours = 8
 
 // ContractTradingSpecificationDomain is a validated specification with the venue's omissions filled in.
 type ContractTradingSpecificationDomain struct {
@@ -53,7 +53,7 @@ func NewContractTradingSpecificationDomain(
 		}
 	}
 
-	fundingIntervalHours := defaultFundingIntervalHours
+	fundingIntervalHours := DefaultFundingIntervalHours
 	if specification.FundingIntervalHours != nil {
 		fundingIntervalHours = *specification.FundingIntervalHours
 	}

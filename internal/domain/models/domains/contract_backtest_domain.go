@@ -10,6 +10,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
+// smallestBacktestLeverage borrows nothing.
+var smallestBacktestLeverage = decimal.NewFromInt(1)
+
 // ContractBacktestDomain validates a contract replay; everything shared with spot is validated by BacktestDomain so both give identical messages, and only leverage, trading mode and venue rules are read here.
 type ContractBacktestDomain struct {
 	backtest      BacktestDomain
@@ -51,9 +54,9 @@ func NewContractBacktestDomain(
 
 	leverage := requestDto.Leverage
 	if leverage.IsZero() {
-		leverage = oneWhole
+		leverage = smallestBacktestLeverage
 	}
-	if leverage.LessThan(oneWhole) {
+	if leverage.LessThan(smallestBacktestLeverage) {
 		return ContractBacktestDomain{}, BacktestValidationFailure(
 			BacktestLeverageField, ErrLeverageMultiplierBelowOne.Error())
 	}

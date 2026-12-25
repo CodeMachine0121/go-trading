@@ -335,13 +335,13 @@ func (marketDomain MarketDomain) DailyPriceLimitRate() decimal.Decimal {
 	return marketDomain.rules.DailyPriceLimitRate
 }
 
-// roundTheClockTradingDaysPerYear is shared by the fallback market and contract replays, which always trade every day.
-const roundTheClockTradingDaysPerYear = 365
+// RoundTheClockTradingDaysPerYear is shared by the fallback market and contract replays, which always trade every day.
+const RoundTheClockTradingDaysPerYear = 365
 
 // TradingDaysPerYear is how many daily returns make a year when annualising risk-adjusted returns.
 func (marketDomain MarketDomain) TradingDaysPerYear() int {
 	if marketDomain.rules.TradingDaysPerYear <= 0 {
-		return roundTheClockTradingDaysPerYear
+		return RoundTheClockTradingDaysPerYear
 	}
 
 	return marketDomain.rules.TradingDaysPerYear

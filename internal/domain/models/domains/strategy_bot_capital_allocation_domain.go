@@ -60,7 +60,7 @@ func NewStrategyBotCapitalAllocationDomain(
 		percentage := percentages[symbol]
 		switch {
 		case refusal != nil:
-		case !percentage.IsPositive() || percentage.GreaterThan(oneHundredPercent):
+		case !percentage.IsPositive() || percentage.GreaterThan(strategyBotHundredPercent):
 			refusal = fmt.Errorf("%w: %s 的分配比例必須大於 0、不超過 100（單位：%%）", ErrStrategyBotValidation, symbol)
 		case !percentage.Equal(percentage.Truncate(strategyBotAllocationDecimalPlaces)):
 			refusal = fmt.Errorf("%w: %s 的分配比例最多到小數點後兩位", ErrStrategyBotValidation, symbol)
@@ -68,7 +68,7 @@ func NewStrategyBotCapitalAllocationDomain(
 		total = total.Add(percentage)
 	}
 
-	if refusal == nil && total.GreaterThan(oneHundredPercent) {
+	if refusal == nil && total.GreaterThan(strategyBotHundredPercent) {
 		refusal = fmt.Errorf("%w: 分配比例加起來是 %s%%，不得超過 100%%", ErrStrategyBotValidation, total.String())
 	}
 
@@ -83,7 +83,7 @@ func NewStrategyBotCapitalAllocationDomain(
 	// Truncated, with the remainder left unallocated, so an equal split never sums past 100%.
 	equalShare := decimal.Zero
 	if len(symbols) > 0 {
-		equalShare = oneHundredPercent.Div(decimal.NewFromInt(int64(len(symbols)))).
+		equalShare = strategyBotHundredPercent.Div(decimal.NewFromInt(int64(len(symbols)))).
 			Truncate(strategyBotAllocationDecimalPlaces)
 	}
 	equalPercentages := map[string]decimal.Decimal{}

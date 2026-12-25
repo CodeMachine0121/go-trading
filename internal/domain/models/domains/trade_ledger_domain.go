@@ -110,7 +110,7 @@ func (ledgerDomain TradeLedgerDomain) ImplausibleFeeFillIDs(band vo.PlausibleFee
 			continue
 		}
 
-		feeRatePercentage := fill.Fee.Div(fillValue).Mul(oneHundredPercent)
+		feeRatePercentage := fill.Fee.Div(fillValue).Mul(tradeJournalHundredPercent)
 		if feeRatePercentage.LessThan(band.LowestPercentage) || feeRatePercentage.GreaterThan(band.HighestPercentage) {
 			fillIDs = append(fillIDs, fill.ID)
 		}

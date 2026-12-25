@@ -116,7 +116,7 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() dto.ContractBac
 	summaryDto.FinalEquity = equityCurve.FinalEquity()
 	summaryDto.TotalReturnRate = equityCurve.TotalReturnRate()
 	summaryDto.MaximumDrawdown = equityCurve.MaximumDrawdown()
-	summaryDto.BacktestRiskAdjustedReturnDto = equityCurve.RiskAdjustedReturnDto(roundTheClockTradingDaysPerYear)
+	summaryDto.BacktestRiskAdjustedReturnDto = equityCurve.RiskAdjustedReturnDto(RoundTheClockTradingDaysPerYear)
 	summaryDto.BacktestBuyAndHoldBenchmarkDto = buyAndHold.ToDto(equityCurve.FinalEquity())
 	summaryDto.MaintenanceMarginBasis = simulationDomain.tradingRules.MaintenanceMarginBasisDto()
 

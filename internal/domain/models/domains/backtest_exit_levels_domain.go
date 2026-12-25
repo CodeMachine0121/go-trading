@@ -1,6 +1,8 @@
 package domains
 
 import (
+	"fmt"
+
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -74,4 +76,32 @@ func (backtestExitLevelsDomain BacktestExitLevelsDomain) PricesFacing(
 	}
 
 	return exitPricesVo
+}
+
+// LossAtStop is what a position of this notional loses at the stop; losses scale with the notional, not the margin.
+func (backtestExitLevelsDomain BacktestExitLevelsDomain) LossAtStop(notional decimal.Decimal) decimal.Decimal {
+	return portionOf(notional, backtestExitLevelsDomain.stopLoss)
+}
+
+// GainAtTarget is what a position of this notional gains at the target.
+func (backtestExitLevelsDomain BacktestExitLevelsDomain) GainAtTarget(notional decimal.Decimal) decimal.Decimal {
+	return portionOf(notional, backtestExitLevelsDomain.takeProfit)
+}
+
+// validatedDistance is shared by both exits and by replays so the same input always gets the same refusal.
+func validatedDistance(distance decimal.Decimal, name string) error {
+	if distance.IsNegative() {
+		return fmt.Errorf("%s不得為負", name)
+	}
+
+	if distance.GreaterThan(oneHundredPercent) {
+		return fmt.Errorf("%s不得超過 100%%——那會讓價格變成負數", name)
+	}
+
+	return nil
+}
+
+// portionOf is that percentage of an amount; which side of the price it lands on is the caller's concern.
+func portionOf(amount decimal.Decimal, percentage decimal.Decimal) decimal.Decimal {
+	return amount.Mul(percentage).Div(oneHundredPercent)
 }

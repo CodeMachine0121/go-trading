@@ -16,7 +16,7 @@ var selectablePositionSizingModes = []vo.PositionSizingModeVo{
 	vo.PositionSizingModeFixedAmount,
 }
 
-// oneHundredPercent is shared with the position plan, whose exit distances use the same percentage units.
+// oneHundredPercent is what every percentage of a position is taken from.
 var oneHundredPercent = decimal.NewFromInt(100)
 
 // PositionSizingDomain settles a mode and its figure together, so no mode exists without a usable figure; its zero value is unusable.

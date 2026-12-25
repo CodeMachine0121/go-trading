@@ -26,6 +26,9 @@ var contractTradeLedgerWording = vo.TradeLedgerWordingVo{
 	ValidationError: ErrContractTradeValidation,
 }
 
+// smallestTradeLeverage borrows nothing.
+var smallestTradeLeverage = decimal.NewFromInt(1)
+
 // ContractTradeRecordDomain is the only way a trade changes, so a closed trade cannot be quietly rewritten.
 type ContractTradeRecordDomain struct {
 	record entities.ContractTradeRecord
@@ -48,9 +51,9 @@ func NewOpeningContractTradeRecordDomain(
 
 	leverage := writeDto.Leverage
 	if leverage.IsZero() {
-		leverage = oneWhole
+		leverage = smallestTradeLeverage
 	}
-	if leverage.LessThan(oneWhole) {
+	if leverage.LessThan(smallestTradeLeverage) {
 		return ContractTradeRecordDomain{}, fmt.Errorf(
 			"%w: 槓桿倍數不得小於一", ErrContractTradeValidation)
 	}

@@ -59,7 +59,7 @@ func NewStrategyBotDomain(writeDto dto.StrategyBotWriteDto) (StrategyBotDomain, 
 			"%w: 必須給策略機器人取一個名稱", ErrStrategyBotValidation)
 	}
 
-	if strings.ContainsRune(name, nulCharacter) {
+	if strings.ContainsRune(name, '\x00') {
 		return StrategyBotDomain{}, fmt.Errorf(
 			"%w: 機器人名稱不得包含空字元（NUL）", ErrStrategyBotValidation)
 	}

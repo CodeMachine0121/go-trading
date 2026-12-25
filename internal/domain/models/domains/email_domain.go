@@ -22,7 +22,7 @@ func NewEmailDomain(email string) (EmailDomain, error) {
 		return EmailDomain{}, fmt.Errorf("%w: 必須給一個電子郵件", ErrUserValidation)
 	}
 
-	if strings.ContainsRune(normalizedEmail, nulCharacter) {
+	if strings.ContainsRune(normalizedEmail, '\x00') {
 		return EmailDomain{}, fmt.Errorf(
 			"%w: 電子郵件不得包含空字元（NUL）", ErrUserValidation)
 	}

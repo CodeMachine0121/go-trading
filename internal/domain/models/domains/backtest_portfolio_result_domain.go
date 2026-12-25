@@ -35,8 +35,8 @@ func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() dto.BacktestR
 	combinedEquity, combinedBuyAndHold := NewCombinedEquityCurveDomain(), NewCombinedEquityCurveDomain()
 	for symbolIndex, sleeve := range portfolioResultDomain.sleeves {
 		symbol, sleeveSummary := portfolio.symbols[symbolIndex], sleeve.resultDto.Summary
-		combinedEquity.Add(sleeveSummary.InitialCapital, sleeve.resultDto.EquityCurve, oneWhole)
-		combinedBuyAndHold.Add(oneWhole, sleeve.buyAndHoldPoints, portfolio.shares[symbolIndex])
+		combinedEquity.Add(sleeveSummary.InitialCapital, sleeve.resultDto.EquityCurve, backtestUnitCapital)
+		combinedBuyAndHold.Add(backtestUnitCapital, sleeve.buyAndHoldPoints, portfolio.shares[symbolIndex])
 
 		usedCandleCount += sleeve.resultDto.UsedCandleCount
 		summaryDto.InitialCapital = summaryDto.InitialCapital.Add(sleeveSummary.InitialCapital)
@@ -83,7 +83,7 @@ func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() dto.BacktestR
 		equityCurve.Record(equityPoint.OpenTime, equityPoint.Equity)
 		ledger.Record(equityPoint.OpenTime, depositedByOpenTime[equityPoint.OpenTime.Unix()], equityPoint.Equity)
 	}
-	buyAndHoldCurve := NewBacktestEquityCurveDomain(oneWhole)
+	buyAndHoldCurve := NewBacktestEquityCurveDomain(backtestUnitCapital)
 	for _, equityPoint := range combinedBuyAndHold.Points() {
 		buyAndHoldCurve.Record(equityPoint.OpenTime, equityPoint.Equity)
 	}

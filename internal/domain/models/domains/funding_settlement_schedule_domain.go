@@ -12,7 +12,7 @@ type FundingSettlementScheduleDomain struct {
 }
 
 func NewFundingSettlementScheduleDomain(contractTradingSymbol entities.ContractTradingSymbol) FundingSettlementScheduleDomain {
-	intervalHours := defaultFundingIntervalHours
+	intervalHours := DefaultFundingIntervalHours
 	if contractTradingSymbol.FundingIntervalHours != nil && *contractTradingSymbol.FundingIntervalHours > 0 {
 		intervalHours = *contractTradingSymbol.FundingIntervalHours
 	}

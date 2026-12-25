@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/nullabledecimal"
 )
 
 // ContractAutoOrder is what one contract round asked to be done with real money, queued in the same transaction as the round and carried out step by step by whichever replica takes it.
@@ -83,17 +84,17 @@ func (contractAutoOrder ContractAutoOrder) ToResultDto(action string) dto.Contra
 	resultDto := dto.ContractAutoOrderResultDto{
 		Status:                "pending",
 		Action:                action,
-		ReferencePrice:        figureOrNothing(contractAutoOrder.ReferencePrice),
-		RequestedQuantity:     figureOrNothing(contractAutoOrder.OpenQuantity),
-		EntryLimitPrice:       figureOrNothing(contractAutoOrder.EntryLimitPrice),
-		EntryExecutedQuantity: figureOrNothing(contractAutoOrder.EntryExecutedQuantity),
+		ReferencePrice:        nullabledecimal.Pointer(contractAutoOrder.ReferencePrice),
+		RequestedQuantity:     nullabledecimal.Pointer(contractAutoOrder.OpenQuantity),
+		EntryLimitPrice:       nullabledecimal.Pointer(contractAutoOrder.EntryLimitPrice),
+		EntryExecutedQuantity: nullabledecimal.Pointer(contractAutoOrder.EntryExecutedQuantity),
 		EntryStatus:           contractAutoOrder.EntryStatus,
-		ClosedQuantity:        figureOrNothing(contractAutoOrder.ClosedQuantity),
-		CloseAveragePrice:     figureOrNothing(contractAutoOrder.CloseAveragePrice),
-		OpenedQuantity:        figureOrNothing(contractAutoOrder.OpenedQuantity),
-		OpenAveragePrice:      figureOrNothing(contractAutoOrder.OpenAveragePrice),
-		StopLossPrice:         figureOrNothing(contractAutoOrder.StopLossPrice),
-		TakeProfitPrice:       figureOrNothing(contractAutoOrder.TakeProfitPrice),
+		ClosedQuantity:        nullabledecimal.Pointer(contractAutoOrder.ClosedQuantity),
+		CloseAveragePrice:     nullabledecimal.Pointer(contractAutoOrder.CloseAveragePrice),
+		OpenedQuantity:        nullabledecimal.Pointer(contractAutoOrder.OpenedQuantity),
+		OpenAveragePrice:      nullabledecimal.Pointer(contractAutoOrder.OpenAveragePrice),
+		StopLossPrice:         nullabledecimal.Pointer(contractAutoOrder.StopLossPrice),
+		TakeProfitPrice:       nullabledecimal.Pointer(contractAutoOrder.TakeProfitPrice),
 		ProtectionMissing:     contractAutoOrder.ProtectionMissing,
 		Reason:                contractAutoOrder.Reason,
 	}

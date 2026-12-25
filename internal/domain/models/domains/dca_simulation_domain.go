@@ -51,7 +51,7 @@ func (simulationDomain DcaSimulationDomain) ToDto() dto.BacktestResultDto {
 	ledger := NewCashFlowLedgerDomain()
 	// The benchmark is measured against the unit value, which also starts at one.
 	buyAndHold := NewBacktestBuyAndHoldDomain(
-		oneWhole, simulationDomain.positionTerms.TransactionCosts(), simulationDomain.positionTerms.Slippage())
+		backtestUnitCapital, simulationDomain.positionTerms.TransactionCosts(), simulationDomain.positionTerms.Slippage())
 	fillsAtNextOpen := simulationDomain.fillTiming.FillsAtNextOpen()
 
 	for candleIndex, inputKCandle := range simulationDomain.inputKCandles {

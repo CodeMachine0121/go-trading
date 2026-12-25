@@ -29,7 +29,7 @@ func NewBacktestRiskAdjustedReturnDomain(
 	tradingDaysPerYear int,
 ) BacktestRiskAdjustedReturnDomain {
 	if tradingDaysPerYear <= 0 {
-		tradingDaysPerYear = roundTheClockTradingDaysPerYear
+		tradingDaysPerYear = RoundTheClockTradingDaysPerYear
 	}
 
 	// Each UTC calendar day's last point is its closing equity; the first day is measured from the initial capital, and days without candles simply do not exist.

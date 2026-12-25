@@ -11,12 +11,17 @@ import (
 )
 
 const (
+	// cashFlowDay is the length deposits are dated by.
+	cashFlowDay              = 24 * time.Hour
 	daysPerMoneyWeightedYear = 365
 	// maximumGrowthLogarithm is about the largest exponent a float can still raise e to.
 	maximumGrowthLogarithm = 709.0
 	// growthBisectionCount halves the search far below a float's own precision.
 	growthBisectionCount = 200
 )
+
+// backtestUnitCapital is the capital a return is measured on when only its growth matters, and what the shares of a portfolio add up to.
+var backtestUnitCapital = decimal.NewFromInt(1)
 
 // CashFlowLedgerDomain measures an account that keeps receiving deposits, so growth is never confused with money paid in; it knows nothing of orders.
 // Its unit-value curve starts at one and grows by each candle's deposit-free return, so the existing curve arithmetic measures it like any other.
@@ -30,7 +35,7 @@ func NewCashFlowLedgerDomain() *CashFlowLedgerDomain {
 	return &CashFlowLedgerDomain{
 		deposits:       make([]decimal.Decimal, 0),
 		moneyCurve:     NewBacktestEquityCurveDomain(decimal.Zero),
-		unitValueCurve: NewBacktestEquityCurveDomain(oneWhole),
+		unitValueCurve: NewBacktestEquityCurveDomain(backtestUnitCapital),
 	}
 }
 
@@ -64,7 +69,7 @@ func (ledgerDomain *CashFlowLedgerDomain) MoneyWeightedReturn() *float64 {
 		return nil
 	}
 
-	lastDay := points[len(points)-1].OpenTime.UTC().Truncate(oneCalendarDay)
+	lastDay := points[len(points)-1].OpenTime.UTC().Truncate(cashFlowDay)
 	finalEquity, _ := ledgerDomain.moneyCurve.FinalEquity().Float64()
 	yearsHeld := make([]float64, 0, len(points))
 	amounts := make([]float64, 0, len(points))
@@ -75,7 +80,7 @@ func (ledgerDomain *CashFlowLedgerDomain) MoneyWeightedReturn() *float64 {
 			continue
 		}
 		amount, _ := ledgerDomain.deposits[pointIndex].Float64()
-		years := lastDay.Sub(point.OpenTime.UTC().Truncate(oneCalendarDay)).Hours() / 24 / daysPerMoneyWeightedYear
+		years := lastDay.Sub(point.OpenTime.UTC().Truncate(cashFlowDay)).Hours() / 24 / daysPerMoneyWeightedYear
 		if years == 0 {
 			lastDayDeposits += amount
 			continue
@@ -122,7 +127,7 @@ func (ledgerDomain *CashFlowLedgerDomain) MoneyWeightedReturn() *float64 {
 // MonthlyStatDto leaves out purchases, which the ledger never sees.
 func (ledgerDomain *CashFlowLedgerDomain) MonthlyStatDto(month vo.ReplayMonthVo) dto.MonthlyStatDto {
 	monthlyStatDto := dto.MonthlyStatDto{Month: month.Month}
-	openingUnitValue, closingUnitValue := oneWhole, oneWhole
+	openingUnitValue, closingUnitValue := backtestUnitCapital, backtestUnitCapital
 	for pointIndex, unitValuePoint := range ledgerDomain.unitValueCurve.points {
 		if unitValuePoint.OpenTime.Before(month.FirstOpenTime) {
 			openingUnitValue, closingUnitValue = unitValuePoint.Equity, unitValuePoint.Equity

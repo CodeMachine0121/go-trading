@@ -38,7 +38,7 @@ func NewStrategyScriptDomain(writeDto dto.StrategyScriptWriteDto) (StrategyScrip
 		return StrategyScriptDomain{}, fmt.Errorf("%w: 必須給策略腳本取一個名稱", ErrStrategyScriptValidation)
 	}
 
-	if strings.ContainsRune(name, nulCharacter) {
+	if strings.ContainsRune(name, '\x00') {
 		return StrategyScriptDomain{}, fmt.Errorf(
 			"%w: 策略腳本名稱不得包含空字元（NUL）", ErrStrategyScriptValidation)
 	}
@@ -55,7 +55,7 @@ func NewStrategyScriptDomain(writeDto dto.StrategyScriptWriteDto) (StrategyScrip
 			"%w: 策略腳本說明長度上限為 %d 個字", ErrStrategyScriptValidation, strategyScriptDescriptionMaxLength)
 	}
 
-	if strings.ContainsRune(description, nulCharacter) {
+	if strings.ContainsRune(description, '\x00') {
 		return StrategyScriptDomain{}, fmt.Errorf(
 			"%w: 策略腳本說明不得包含空字元（NUL）", ErrStrategyScriptValidation)
 	}
@@ -64,7 +64,7 @@ func NewStrategyScriptDomain(writeDto dto.StrategyScriptWriteDto) (StrategyScrip
 		return StrategyScriptDomain{}, fmt.Errorf("%w: 策略腳本必須帶一段指標算式", ErrStrategyScriptValidation)
 	}
 
-	if strings.ContainsRune(writeDto.Script, nulCharacter) {
+	if strings.ContainsRune(writeDto.Script, '\x00') {
 		return StrategyScriptDomain{}, fmt.Errorf(
 			"%w: 策略腳本算式不得包含空字元（NUL）", ErrStrategyScriptValidation)
 	}

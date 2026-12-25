@@ -44,7 +44,7 @@ func (outcomeDomain SpotTradeOutcomeDomain) Outcome() dto.SpotTradeOutcomeDto {
 	referencePrice := outcomeDomain.record.SourceReferencePrice
 	if referencePrice.Valid && referencePrice.Decimal.IsPositive() {
 		slippagePercentage := ledger.AverageEntryPrice().Sub(referencePrice.Decimal).
-			Div(referencePrice.Decimal).Mul(oneHundredPercent).InexactFloat64()
+			Div(referencePrice.Decimal).Mul(tradeJournalHundredPercent).InexactFloat64()
 		entrySlippagePercentage = &slippagePercentage
 	}
 

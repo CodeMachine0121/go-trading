@@ -50,10 +50,10 @@ func (kindDomain StrategyBotMarketDataKindDomain) Leverage(
 	}
 
 	if declaredLeverage.IsZero() {
-		return oneWhole, nil
+		return smallestStrategyBotLeverage, nil
 	}
 
-	if declaredLeverage.LessThan(oneWhole) {
+	if declaredLeverage.LessThan(smallestStrategyBotLeverage) {
 		return decimal.Zero, fmt.Errorf(
 			"%w: %w", ErrStrategyBotValidation, ErrLeverageMultiplierBelowOne)
 	}

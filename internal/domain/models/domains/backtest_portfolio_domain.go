@@ -64,13 +64,13 @@ func NewBacktestPortfolioDomain(request dto.BacktestRunRequestDto) (BacktestPort
 		}
 	}
 	weightSum := decimal.Sum(decimal.Zero, portfolio.Weights...)
-	if weightSum.Sub(oneWhole).Abs().GreaterThan(portfolioWeightTolerance) {
+	if weightSum.Sub(backtestUnitCapital).Abs().GreaterThan(portfolioWeightTolerance) {
 		return BacktestPortfolioDomain{}, BacktestValidationFailure(BacktestPortfolioWeightsField, fmt.Sprintf(
 			"權重加起來要是 1（容許誤差 %s），這次加起來是 %s", portfolioWeightTolerance, weightSum))
 	}
 
 	shares := make([]decimal.Decimal, 0, len(symbols))
-	unallocated := oneWhole
+	unallocated := backtestUnitCapital
 	for _, weight := range portfolio.Weights[:len(symbols)-1] {
 		share := weight.Div(weightSum)
 		shares = append(shares, share)
@@ -121,7 +121,7 @@ func (portfolioDomain BacktestPortfolioDomain) SleeveRequest(symbolIndex int) dt
 		}
 
 		// A percentage is of the symbol's own capital, which is already its share.
-		return oneWhole
+		return backtestUnitCapital
 	}
 
 	sleeveRequest := dto.BacktestRunRequestDto{}

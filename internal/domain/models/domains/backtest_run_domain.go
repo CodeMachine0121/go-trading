@@ -67,7 +67,7 @@ func NewSubmittedBacktestRunDomain(
 		backtestRun.StartTime, backtestRun.EndTime = request.StartTime.UTC(), request.EndTime.UTC()
 		backtestRun.Leverage = decimal.NewNullDecimal(request.Leverage)
 		if request.Leverage.IsZero() {
-			backtestRun.Leverage = decimal.NewNullDecimal(oneWhole)
+			backtestRun.Leverage = decimal.NewNullDecimal(smallestBacktestLeverage)
 		}
 		tradingMode, tradingModeError := NewContractTradingModeDomain(request.TradingMode)
 		if tradingModeError != nil {
@@ -90,7 +90,7 @@ func NewSubmittedBacktestRunDomain(
 		backtestRun.StartTime, backtestRun.EndTime = request.StartTime.UTC(), request.EndTime.UTC()
 		backtestRun.Leverage = decimal.NewNullDecimal(request.Leverage)
 		if request.Leverage.IsZero() {
-			backtestRun.Leverage = decimal.NewNullDecimal(oneWhole)
+			backtestRun.Leverage = decimal.NewNullDecimal(smallestBacktestLeverage)
 		}
 		tradingMode, tradingModeError := NewContractTradingModeDomain(request.TradingMode)
 		if tradingModeError != nil {

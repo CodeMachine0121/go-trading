@@ -6,6 +6,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
+// maxNamedSkippedRecords is generous on purpose; it only stops a broken source from producing an unreadable report.
+const maxNamedSkippedRecords = 200
+
 // ContractSeriesSymbolReportDomain accumulates one round's outcome for one contract's non-K-candle series; every skip is counted but only the first few hundred are named.
 type ContractSeriesSymbolReportDomain struct {
 	symbol                  string
@@ -30,7 +33,7 @@ func (reportDomain *ContractSeriesSymbolReportDomain) NoteStored(storedCount int
 func (reportDomain *ContractSeriesSymbolReportDomain) NoteSkipped(recordTime time.Time, reason string) {
 	reportDomain.skippedCount++
 
-	if len(reportDomain.skippedRecords) >= maxNamedSkippedKCandles {
+	if len(reportDomain.skippedRecords) >= maxNamedSkippedRecords {
 		reportDomain.skippedRecordsTruncated = true
 
 		return

@@ -38,7 +38,7 @@ func NewTradingStrategyDomain(writeDto dto.TradingStrategyWriteDto) (TradingStra
 			"%w: 必須給交易策略取一個名稱", ErrTradingStrategyValidation)
 	}
 
-	if strings.ContainsRune(name, nulCharacter) {
+	if strings.ContainsRune(name, '\x00') {
 		return TradingStrategyDomain{}, fmt.Errorf(
 			"%w: 交易策略名稱不得包含空字元（NUL）", ErrTradingStrategyValidation)
 	}

@@ -1,13 +1,15 @@
 package domains
 
 import (
+	"time"
+
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 // maximumSplitSuspension outlasts any halt a split needs; across a longer gap an ordinary market could have moved that far.
-const maximumSplitSuspension = 15 * oneCalendarDay
+const maximumSplitSuspension = 15 * 24 * time.Hour
 
 // PriceAdjustmentDomain restates prices from before a stock split on the scale of the newest one, so a split is never read as a crash.
 // Nothing records the splits: where a market limits how far a price moves in a day, an overnight jump beyond it can only be one. Dividends are left in.
@@ -28,7 +30,8 @@ func (priceAdjustmentDomain PriceAdjustmentDomain) Adjusted(kCandles []entities.
 
 	adjustedKCandles := kCandles
 	// The scale is kept as a fraction so a 1-for-3 split divides once instead of multiplying by a rounded third.
-	numerator, denominator := oneWhole, oneWhole
+	whole := decimal.NewFromInt(1)
+	numerator, denominator := whole, whole
 	for candleIndex := len(kCandles) - 2; candleIndex >= 0; candleIndex-- {
 		earlier, later := kCandles[candleIndex], kCandles[candleIndex+1]
 		suspension := priceAdjustmentDomain.market.CalendarDateOf(later.OpenTime).
@@ -38,8 +41,8 @@ func (priceAdjustmentDomain PriceAdjustmentDomain) Adjusted(kCandles []entities.
 			// The jump may differ from the whole ratio by no more than one day's ordinary move; an ordinary day is a ratio of one, which changes nothing.
 			splitRatio := higherPrice.Div(lowerPrice).Round(0)
 			splitPrice := lowerPrice.Mul(splitRatio)
-			isSplit := higherPrice.GreaterThanOrEqual(splitPrice.Mul(oneWhole.Sub(dailyPriceLimitRate))) &&
-				higherPrice.LessThanOrEqual(splitPrice.Mul(oneWhole.Add(dailyPriceLimitRate)))
+			isSplit := higherPrice.GreaterThanOrEqual(splitPrice.Mul(whole.Sub(dailyPriceLimitRate))) &&
+				higherPrice.LessThanOrEqual(splitPrice.Mul(whole.Add(dailyPriceLimitRate)))
 			switch {
 			case isSplit && later.Open.LessThan(earlier.Close):
 				denominator = denominator.Mul(splitRatio)

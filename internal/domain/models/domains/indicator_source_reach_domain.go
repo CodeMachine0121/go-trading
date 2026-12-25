@@ -6,6 +6,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
+// sourceReachSpareBucketCount is the extra bucket a read by count reaches over, so the earliest bucket the limit may cut in half is never among those handed over.
+const sourceReachSpareBucketCount = 1
+
 // IndicatorSourceReachDomain is how far back an indicator calculation reads: stretch by stretch, each ending on a bucket edge, until the latest candleCount buckets holding candles are found or history runs out.
 // It finds exactly the buckets a count-limited read of the latest minutes would keep, since a bucket holds at most its minute capacity and only the earliest one read could be cut short.
 type IndicatorSourceReachDomain struct {
@@ -38,7 +41,7 @@ func (reachDomain IndicatorSourceReachDomain) Cutoff() time.Time {
 
 // SourceCandleLimit is the minute count read when summaries are not used: the requested buckets plus one spare.
 func (reachDomain IndicatorSourceReachDomain) SourceCandleLimit() int {
-	return reachDomain.interval.SourceCandleCount(reachDomain.candleCount + spareBucketCount)
+	return reachDomain.interval.SourceCandleCount(reachDomain.candleCount + sourceReachSpareBucketCount)
 }
 
 // SeriesQuery is the current stretch in the shape the summarized series reader takes.

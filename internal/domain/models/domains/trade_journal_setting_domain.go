@@ -12,6 +12,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
+// tradeJournalHundredPercent is what fee rates, slippage and returns are percentages of.
+var tradeJournalHundredPercent = decimal.NewFromInt(100)
+
 // DefaultMistakeTagNames are what every person starts with, so the first review has something to pick from.
 var DefaultMistakeTagNames = []string{"追價進場", "移動止損", "提早出場", "部位過大", "報復性交易"}
 
@@ -54,7 +57,7 @@ func (tradeJournalSettingDomain TradeJournalSettingDomain) FeeFor(
 		return decimal.Zero, true
 	}
 
-	return price.Mul(quantity).Mul(feeRate.Decimal).Div(oneHundredPercent), false
+	return price.Mul(quantity).Mul(feeRate.Decimal).Div(tradeJournalHundredPercent), false
 }
 
 // TakerFeeRate is zero when unset, which is how a comparison replay treats an unknown cost.

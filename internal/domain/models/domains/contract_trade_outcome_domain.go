@@ -123,14 +123,14 @@ func (outcomeDomain ContractTradeOutcomeDomain) Outcome() dto.ContractTradeOutco
 		if outcomeDomain.direction == vo.PositionDirectionShort {
 			difference = difference.Neg()
 		}
-		slippagePercentage := difference.Div(referencePrice.Decimal).Mul(oneHundredPercent).InexactFloat64()
+		slippagePercentage := difference.Div(referencePrice.Decimal).Mul(tradeJournalHundredPercent).InexactFloat64()
 		entrySlippagePercentage = &slippagePercentage
 	}
 
 	// A leverage that is not positive is one times, the same reading a trade gets when it is opened.
 	leverage := outcomeDomain.record.Leverage
 	if !leverage.IsPositive() {
-		leverage = oneWhole
+		leverage = smallestTradeLeverage
 	}
 	entryNotional := ledger.EntryValue()
 	entryMargin := entryNotional.DivRound(leverage, averagePriceScale)
@@ -158,7 +158,7 @@ func (outcomeDomain ContractTradeOutcomeDomain) Outcome() dto.ContractTradeOutco
 	case isHeld:
 		outcomeDto.ReturnOnMarginUnavailableReason = outcomeUnavailableNotClosed
 	case entryMargin.IsPositive():
-		returnOnMarginPercentage := netProfit.Div(entryMargin).Mul(oneHundredPercent).InexactFloat64()
+		returnOnMarginPercentage := netProfit.Div(entryMargin).Mul(tradeJournalHundredPercent).InexactFloat64()
 		outcomeDto.ReturnOnMarginPercentage = &returnOnMarginPercentage
 	}
 

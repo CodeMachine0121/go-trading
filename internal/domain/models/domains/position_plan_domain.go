@@ -1,7 +1,6 @@
 package domains
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -9,6 +8,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
+
+// strategyBotHundredPercent is what a bot's shares and distances are percentages of.
+var strategyBotHundredPercent = decimal.NewFromInt(100)
+
+// smallestStrategyBotLeverage borrows nothing, which is also what a spot bot trades at.
+var smallestStrategyBotLeverage = decimal.NewFromInt(1)
 
 // PositionPlanDomain computes a bot's suggested stake and exits each round; its zero value is a bot with no plan, for which PlanFor simply suggests nothing.
 type PositionPlanDomain struct {
@@ -62,7 +67,7 @@ func (positionPlanDomain PositionPlanDomain) AllocatedTo(allocationPercentage de
 	}
 
 	allocatedPlan := positionPlanDomain
-	allocatedPlan.capital = portionOf(positionPlanDomain.capital, allocationPercentage)
+	allocatedPlan.capital = positionPlanDomain.capital.Mul(allocationPercentage).Div(strategyBotHundredPercent)
 	allocatedPlan.allocationPercentage = allocationPercentage
 	allocatedPlan.totalCapital = positionPlanDomain.capital
 
@@ -72,7 +77,7 @@ func (positionPlanDomain PositionPlanDomain) AllocatedTo(allocationPercentage de
 // allocated marks a suggestion sized within a share smaller than the whole capital, so the reader is told which share it came from.
 func (positionPlanDomain PositionPlanDomain) allocated(positionPlanDto dto.PositionPlanDto) dto.PositionPlanDto {
 	if !positionPlanDomain.allocationPercentage.IsPositive() ||
-		positionPlanDomain.allocationPercentage.GreaterThanOrEqual(oneHundredPercent) {
+		positionPlanDomain.allocationPercentage.GreaterThanOrEqual(strategyBotHundredPercent) {
 		return positionPlanDto
 	}
 
@@ -82,19 +87,6 @@ func (positionPlanDomain PositionPlanDomain) allocated(positionPlanDto dto.Posit
 	positionPlanDto.AllocatedCapital = positionPlanDomain.capital
 
 	return positionPlanDto
-}
-
-// validatedDistance is shared by both exits and by replays so the same input always gets the same refusal.
-func validatedDistance(distance decimal.Decimal, name string) error {
-	if distance.IsNegative() {
-		return fmt.Errorf("%s不得為負", name)
-	}
-
-	if distance.GreaterThan(oneHundredPercent) {
-		return fmt.Errorf("%s不得超過 100%%——那會讓價格變成負數", name)
-	}
-
-	return nil
 }
 
 // ToSettingsDto hands back nothing for a bot without a plan.
@@ -134,7 +126,7 @@ func (positionPlanDomain PositionPlanDomain) PlanFor(
 	}
 
 	// A spot plan borrows nothing, the same as 1x.
-	leverage := decimal.Max(positionPlanDomain.leverage, oneWhole)
+	leverage := decimal.Max(positionPlanDomain.leverage, smallestStrategyBotLeverage)
 	notional := stake.Mul(leverage)
 	direction := vo.PositionDirectionLong
 	if target == vo.TargetPositionShort {
@@ -157,14 +149,14 @@ func (positionPlanDomain PositionPlanDomain) PlanFor(
 
 	if positionPlanDto.HasStopLoss {
 		// Losses scale with the notional, not the margin.
-		positionPlanDto.LossAtStop = portionOf(notional, positionPlanDomain.stopLoss)
+		positionPlanDto.LossAtStop = positionPlanDomain.exitLevels.LossAtStop(notional)
 		// A simple whole-margin check that ignores maintenance margin, as the message states.
 		positionPlanDto.LiquidatesBeforeStop = positionPlanDomain.leverage.IsPositive() &&
-			positionPlanDomain.stopLoss.Mul(leverage).GreaterThanOrEqual(oneHundredPercent)
+			positionPlanDomain.stopLoss.Mul(leverage).GreaterThanOrEqual(strategyBotHundredPercent)
 	}
 
 	if positionPlanDto.HasTakeProfit {
-		positionPlanDto.GainAtTarget = portionOf(notional, positionPlanDomain.takeProfit)
+		positionPlanDto.GainAtTarget = positionPlanDomain.exitLevels.GainAtTarget(notional)
 	}
 
 	return positionPlanDomain.allocated(positionPlanDto), true
@@ -204,7 +196,7 @@ func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
 		return venue.WithFundingEstimate(plainPlan), true
 	}
 
-	leverage := decimal.Max(positionPlanDomain.leverage, oneWhole)
+	leverage := decimal.Max(positionPlanDomain.leverage, smallestStrategyBotLeverage)
 	direction := vo.PositionDirectionVo(plainPlan.Direction)
 	position, outcome := NewContractPositionTermsDomain(
 		NewBacktestPositionTermsDomain(
@@ -266,7 +258,7 @@ func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
 	}
 
 	if positionPlanDto.HasStopLoss {
-		positionPlanDto.LossAtStop = portionOf(notional, positionPlanDomain.stopLoss)
+		positionPlanDto.LossAtStop = positionPlanDomain.exitLevels.LossAtStop(notional)
 		// Same rule as the replay: compare against the unrounded price, with a stop exactly at it firing first.
 		positionPlanDto.LiquidatesBeforeStop = !cannotBeLiquidated &&
 			((direction == vo.PositionDirectionLong &&
@@ -276,13 +268,8 @@ func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
 	}
 
 	if positionPlanDto.HasTakeProfit {
-		positionPlanDto.GainAtTarget = portionOf(notional, positionPlanDomain.takeProfit)
+		positionPlanDto.GainAtTarget = positionPlanDomain.exitLevels.GainAtTarget(notional)
 	}
 
 	return venue.WithFundingEstimate(positionPlanDomain.allocated(positionPlanDto)), true
-}
-
-// portionOf is that percentage of an amount; which side of the price it lands on is the caller's concern.
-func portionOf(amount decimal.Decimal, percentage decimal.Decimal) decimal.Decimal {
-	return amount.Mul(percentage).Div(oneHundredPercent)
 }

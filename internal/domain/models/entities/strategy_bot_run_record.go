@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/nullabledecimal"
 )
 
 // StrategyBotRunRecord is what one round concluded on one watched symbol; the suggested figures are stored rather than recomputed because the bot's settings may change later.
@@ -43,22 +44,11 @@ func (strategyBotRunRecord StrategyBotRunRecord) ToDto() dto.StrategyBotRunRecor
 		Symbol:                   strategyBotRunRecord.Symbol,
 		RanAt:                    strategyBotRunRecord.RanAt.UTC(),
 		Result:                   strategyBotRunRecord.Result,
-		SuggestedStake:           figureOrNothing(strategyBotRunRecord.SuggestedStake),
-		SuggestedStopLossPrice:   figureOrNothing(strategyBotRunRecord.SuggestedStopLossPrice),
-		SuggestedTakeProfitPrice: figureOrNothing(strategyBotRunRecord.SuggestedTakeProfitPrice),
+		SuggestedStake:           nullabledecimal.Pointer(strategyBotRunRecord.SuggestedStake),
+		SuggestedStopLossPrice:   nullabledecimal.Pointer(strategyBotRunRecord.SuggestedStopLossPrice),
+		SuggestedTakeProfitPrice: nullabledecimal.Pointer(strategyBotRunRecord.SuggestedTakeProfitPrice),
 		SuggestedDirection:       strategyBotRunRecord.SuggestedDirection,
-		SuggestedLeverage:        figureOrNothing(strategyBotRunRecord.SuggestedLeverage),
-		SuggestedNotional:        figureOrNothing(strategyBotRunRecord.SuggestedNotional),
+		SuggestedLeverage:        nullabledecimal.Pointer(strategyBotRunRecord.SuggestedLeverage),
+		SuggestedNotional:        nullabledecimal.Pointer(strategyBotRunRecord.SuggestedNotional),
 	}
-}
-
-// figureOrNothing returns nil for an absent figure so it is not confused with a real zero.
-func figureOrNothing(storedFigure decimal.NullDecimal) *decimal.Decimal {
-	if !storedFigure.Valid {
-		return nil
-	}
-
-	figure := storedFigure.Decimal
-
-	return &figure
 }

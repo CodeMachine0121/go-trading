@@ -217,7 +217,7 @@ func (strategyBotMessageDomain StrategyBotMessageDomain) positionPlanLines() []s
 		}
 
 		lines = append(lines, fmt.Sprintf("　・資金費率 %s%%（最近一次結算）：%s%s（估算）",
-			positionPlan.FundingRate.Mul(oneHundredPercent).String(), every, settlement))
+			positionPlan.FundingRate.Mul(strategyBotHundredPercent).String(), every, settlement))
 	}
 
 	if positionPlan.LacksTradingSpecification {

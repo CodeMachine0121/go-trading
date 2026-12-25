@@ -15,6 +15,9 @@ import (
 // minimumBacktestKCandleCount is two because a single candle gives a decision no later price to be judged at.
 const minimumBacktestKCandleCount = 2
 
+// backtestSpareBucketCount is the extra bucket a read reaches over, so the earliest bucket the limit may cut in half is never replayed.
+const backtestSpareBucketCount = 1
+
 // BacktestDomain validates what may be replayed; running the replay belongs to BacktestSimulationDomain.
 type BacktestDomain struct {
 	symbol         string
@@ -315,7 +318,7 @@ func (backtestDomain BacktestDomain) requireOrderFlowReach(parameters StrategySc
 func (backtestDomain BacktestDomain) SourceCandleLimit() int {
 	return backtestDomain.interval.SourceCandleCount(
 		backtestDomain.interval.BucketCount(backtestDomain.readStart(), backtestDomain.readCutoff) +
-			spareBucketCount)
+			backtestSpareBucketCount)
 }
 
 // ReplayedCandles drops what KCandleQuery reads beyond the replay, so nothing measured across the candles is swayed by one that is never replayed.
