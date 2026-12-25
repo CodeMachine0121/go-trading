@@ -40,7 +40,7 @@ func newUserRouterUnderTest(t *testing.T) userRouterUnderTest {
 		SaveSignInLockoutState(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil).AnyTimes()
 
-	userController := NewUserController(
+	userHandler := NewUserHandler(
 		NewUserApplication(
 			NewUserService(
 				userRepository, sessionRepository, passwordProofProxy, accessTokenProxy,
@@ -50,14 +50,14 @@ func newUserRouterUnderTest(t *testing.T) userRouterUnderTest {
 				}, testActivationPolicy, SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil)))
 
 	engine := gin.New()
-	engine.POST("/users", userController.RegisterUser)
-	engine.POST("/sessions", userController.SignIn)
-	engine.POST("/sessions/renewal", userController.RenewSession)
-	engine.POST("/sessions/revocation", userController.RevokeSession)
-	engine.GET("/users/me", userController.GetCurrentUser)
+	engine.POST("/users", userHandler.RegisterUser)
+	engine.POST("/sessions", userHandler.SignIn)
+	engine.POST("/sessions/renewal", userHandler.RenewSession)
+	engine.POST("/sessions/revocation", userHandler.RevokeSession)
+	engine.GET("/users/me", userHandler.GetCurrentUser)
 	// The real auth middleware is mounted because it, not the body, names the account whose password changes.
 	engine.POST("/users/me/password", doorOpenFor(t, signedInViewerID),
-		userController.ChangePassword)
+		userHandler.ChangePassword)
 
 	return userRouterUnderTest{
 		engine:             engine,

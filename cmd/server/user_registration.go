@@ -63,18 +63,18 @@ func (deps userDeps) register(engine gin.IRouter) userFeature {
 
 	authenticationMiddleware := user.NewAuthenticationMiddleware(userApplication)
 
-	userController := user.NewUserController(userApplication)
+	userHandler := user.NewUserHandler(userApplication)
 
-	engine.POST("/users", deps.credentialRequest, userController.RegisterUser)
-	engine.POST("/sessions", deps.credentialRequest, userController.SignIn)
+	engine.POST("/users", deps.credentialRequest, userHandler.RegisterUser)
+	engine.POST("/sessions", deps.credentialRequest, userHandler.SignIn)
 	// POSTs rather than DELETE because the refresh token must travel in a body.
-	engine.POST("/sessions/renewal", deps.credentialRequest, userController.RenewSession)
-	engine.POST("/sessions/revocation", userController.RevokeSession)
+	engine.POST("/sessions/renewal", deps.credentialRequest, userHandler.RenewSession)
+	engine.POST("/sessions/revocation", userHandler.RevokeSession)
 	// Not behind requiresSignIn: it reads the token itself and would give the same rejection anyway.
-	engine.GET("/users/me", userController.GetCurrentUser)
+	engine.GET("/users/me", userHandler.GetCurrentUser)
 	// Behind requiresSignIn so a bad token is not confused with a wrong current password.
 	engine.POST("/users/me/password", deps.credentialRequest, authenticationMiddleware.Handle,
-		userController.ChangePassword)
+		userHandler.ChangePassword)
 
 	return userFeature{
 		service:          userService,

@@ -56,7 +56,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*controller.TradingStrategyBacktestController](),
 	reflect.TypeFor[*controller.TradingStrategyController](),
 	reflect.TypeFor[*controller.TradingSymbolController](),
-	reflect.TypeFor[*user.UserController](),
+	reflect.TypeFor[*user.UserHandler](),
 	reflect.TypeFor[*user.AuthenticationMiddleware](),
 	reflect.TypeFor[*middlewares.CorsMiddleware](),
 	reflect.TypeFor[*middlewares.LiveStreamLimitMiddleware](),

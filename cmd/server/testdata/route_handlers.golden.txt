@@ -61,9 +61,9 @@ GET /oauth/authorize | ConnectorAuthorizationController.StartConnectorAuthorizat
 POST /oauth/introspection | ConnectorAuthorizationController.IntrospectAccessToken
 POST /oauth/register | ConnectorAuthorizationController.RegisterConnectorClient
 POST /oauth/token | ConnectorAuthorizationController.IssueConnectorTokens
-POST /sessions | UserController.SignIn
-POST /sessions/renewal | UserController.RenewSession
-POST /sessions/revocation | UserController.RevokeSession
+POST /sessions | UserHandler.SignIn
+POST /sessions/renewal | UserHandler.RenewSession
+POST /sessions/revocation | UserHandler.RevokeSession
 GET /spot-trade-records | SpotTradeRecordController.ListTrades
 POST /spot-trade-records | SpotTradeRecordController.RecordTrade
 DELETE /spot-trade-records/:id | SpotTradeRecordController.DeleteTrade
@@ -116,8 +116,8 @@ POST /trading-strategies/:id/contract-backtests | TradingStrategyBacktestControl
 GET /trading-strategies/:id/contract-trade-comparison | ContractTradeRecordController.CompareWithBacktest
 GET /trading-strategies/:id/spot-trade-comparison | SpotTradeRecordController.CompareWithBacktest
 GET /trading-symbols | TradingSymbolController.ListTradingSymbols
-POST /users | UserController.RegisterUser
-GET /users/me | UserController.GetCurrentUser
+POST /users | UserHandler.RegisterUser
+GET /users/me | UserHandler.GetCurrentUser
 DELETE /users/me/binance-trading-key | BinanceTradingKeyController.RemoveTradingKey
 GET /users/me/binance-trading-key | BinanceTradingKeyController.GetTradingKey
 PUT /users/me/binance-trading-key | BinanceTradingKeyController.SaveTradingKey
@@ -126,7 +126,7 @@ GET /users/me/chart-drawings/:market/:symbol | ChartDrawingController.GetBoard
 PUT /users/me/chart-drawings/:market/:symbol | ChartDrawingController.ReplaceBoard
 DELETE /users/me/chart-drawings/:market/:symbol/assistant-drawings | ChartDrawingController.RemoveAssistantDrawings
 POST /users/me/chart-drawings/:market/:symbol/assistant-drawings | ChartDrawingController.AddAssistantDrawings
-POST /users/me/password | UserController.ChangePassword
+POST /users/me/password | UserHandler.ChangePassword
 DELETE /users/me/telegram-delivery | TelegramDeliveryController.RemoveDeliverySetting
 GET /users/me/telegram-delivery | TelegramDeliveryController.GetDeliverySetting
 PUT /users/me/telegram-delivery | TelegramDeliveryController.SaveDeliverySetting
