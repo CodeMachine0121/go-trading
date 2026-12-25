@@ -87,3 +87,77 @@ None noted in this diff.
 ### Next
 
 Wave 0 **PASS** (0 Important, 5 Nit, CI green on `4866fd7`). Ready to proceed to Wave 1a (Nits may be folded in or left as-is).
+
+## Wave 1a — implementer
+
+- **Nits of wave 0:** `8d07c94`, `a703544`, `cf05566`, `70aae44`, `741827b`, in the order the review lists them.
+- **Cuts:** `3c2abc9..76693fd`, 31 commits. One commit per row of the design's table, in its order, plus
+  three, and one of documents after them:
+
+| Extra commit | Why |
+|---|---|
+| `21bf5cc` `test(screening)` | An old race, not from this wave. A run signals its ending before it withdraws the unfinished candidates; the test could end in between. Seen once (`0a59227`, green when run again); 450 further runs of the test alone did not show it. The test now waits for the runner |
+| `430a2b2` `test(pending-message)` | The test the design asks for before row 24, green on the code before the cut |
+| `8a5f004` `refactor(contract-k-candle)` | The write attempts and the interruption reason belong with row 26, and were missed there |
+| the commit of this section | Documents only: this section, and the authentication code that left `middlewares/` listed as Sensitive |
+
+### No import cycles left
+
+`featuregraph` loads the whole module with `go/types`, resolves every use of a name in production code, looks up the feature
+of both ends in `FEATURE-MAP.csv` and prints every use that does not point to a lower level. `overrides.txt` adds what the map
+lacks: the files this wave created, the three of section 1.1, and the clock and transaction interfaces, which every feature
+may use. It gives no other mapped file another owner. Both columns use the same map.
+
+| | Before (`f4d5873`) | After (`76693fd`) |
+|---|---|---|
+| Uses resolved | 80,222 | 80,674 |
+| Upward or same level | 218 places, 42 pairs | 43 places, 13 pairs |
+| Unexported names used across features | 188 places, 31 pairs | **0** |
+| Files without an owner | 0 | 0 |
+
+Every remaining pair is a consumer-side interface of the design, and each signature uses only the consumer's own types:
+
+| Consumer → provider | Calls |
+|---|---|
+| `strategyscript` → `strategybot`, `tradingstrategy`, `symbolscreening` | `ReadReferencesToStrategyScript`, `ReadNamesUsingStrategyScript` (twice) |
+| `tradingstrategy` → `strategybot` | `ReadReferencesTo` |
+| `strategybot` → `tradejournal` | `OfferJournalLink` |
+| `autoorder` → `strategybot` | `UpdateAutoOrderPosition`, `DisableAutoOrderByOwner` |
+| `tradingsymbol` → `kcandle`, `contractkcandle` | `FindDistinctSymbols` |
+| `replica` → `kcandle`, `contractkcandle`, `backtest`, `symbolscreening`, `assistant` | `FailInterrupted…` |
+
+With those behind interfaces, every reference between features goes to a strictly lower level, so no cycle is possible. They
+still name the provider's service or repository today; each becomes a small interface when its consumer moves.
+
+Run it again (the tool stands beside the map, outside this repository):
+
+```bash
+cd works/2026-12-25-conventional-refactor/featuregraph && go build -o /tmp/featuregraph .
+cd <this repository>
+/tmp/featuregraph -root . -map <works>/FEATURE-MAP.csv -overrides <works>/featuregraph/overrides.txt [-private] [-v] [-pair "a>b"]
+```
+
+### Behaviour
+
+- No golden, `testdata`, `go.mod`, route or Postman file changed. `tools/singleuse/exceptions.go` is unchanged (146).
+- Tests: 3,197 → 3,203 top-level functions. None is gone; three were renamed with the code they follow.
+- Edited tests change the call or the set-up. **One expectation moved:** the three `HaltReason` values left the outcome of a
+  pending message with the field, and are pinned as the same pairs in
+  `TestARefusedMessageHaltsTheBotForTheReasonItsOwnerCanFix`; the dispatch test still checks the stored value.
+- **U1, the schema:** a new database, and one migrated by `d97d9bc` and then by this branch, give a byte-identical
+  `pg_dump` schema. Deleting a user still deletes the four things only that user owned; that test is also green on `d97d9bc`.
+- **Row 24:** only the halt is one transaction, as before. Forgetting the signal belongs to an expired message, which never
+  halts a bot, so it stays a call of its own; the design's sentence reads as if both happened together.
+
+### Checks on `76693fd`
+
+- CI run `51813250456`: `lint`, `unit`, `storage` (with the acceptance suite) and `vulnerabilities` pass.
+- Local, on PostgreSQL 17: the storage tests with `-race` and the acceptance suite pass; `make mock` leaves nothing to commit;
+  `golangci-lint` reports 0 issues.
+
+### For the reviewer
+
+- Sensitive: `user`, `connectorauthorization`, `requestadmission` (`b0da076..1ced285`), auto orders (`180a72f`), the trading key
+  (`ae6540a`, `5d3ad0b`).
+- `telegramdelivery` calls its interface `IBotTokenSealProxy`: two `ISecretSealProxy` cannot stand in today's one package.
+- New in `utilities`: `nullabledecimal`, one stateless conversion that two entities shared and neither owns.
