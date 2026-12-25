@@ -7,34 +7,34 @@ import (
 )
 
 type ContractBacktestRequestDto struct {
-	Symbol               string
-	AggregationInterval  string
-	StartTime            time.Time
-	EndTime              time.Time
-	Script               string
-	Parameters           []StrategyScriptParameterWriteDto
-	ParameterValues      []StrategyScriptParameterValueDto
-	InitialCapital       decimal.Decimal
-	PositionSizingMode   string
-	PositionSizingValue  decimal.Decimal
-	StopLossPercentage   decimal.Decimal
-	TakeProfitPercentage decimal.Decimal
-	EntryCostPercentage  decimal.Decimal
-	ExitCostPercentage   decimal.Decimal
+	Symbol               string                            `json:"Symbol"`
+	AggregationInterval  string                            `json:"AggregationInterval"`
+	StartTime            time.Time                         `json:"StartTime"`
+	EndTime              time.Time                         `json:"EndTime"`
+	Script               string                            `json:"Script"`
+	Parameters           []StrategyScriptParameterWriteDto `json:"Parameters"`
+	ParameterValues      []StrategyScriptParameterValueDto `json:"ParameterValues"`
+	InitialCapital       decimal.Decimal                   `json:"InitialCapital"`
+	PositionSizingMode   string                            `json:"PositionSizingMode"`
+	PositionSizingValue  decimal.Decimal                   `json:"PositionSizingValue"`
+	StopLossPercentage   decimal.Decimal                   `json:"StopLossPercentage"`
+	TakeProfitPercentage decimal.Decimal                   `json:"TakeProfitPercentage"`
+	EntryCostPercentage  decimal.Decimal                   `json:"EntryCostPercentage"`
+	ExitCostPercentage   decimal.Decimal                   `json:"ExitCostPercentage"`
 	// FillTiming is close (blank) or nextOpen.
-	FillTiming string
+	FillTiming string `json:"FillTiming"`
 	// ValidationStartTime splits the replay for validation; zero is no split.
-	ValidationStartTime time.Time
+	ValidationStartTime time.Time `json:"ValidationStartTime"`
 	// Leverage blank or zero is one.
-	Leverage    decimal.Decimal
-	TradingMode string
+	Leverage    decimal.Decimal `json:"Leverage"`
+	TradingMode string          `json:"TradingMode"`
 	// SlippagePercentage blank is none.
-	SlippagePercentage decimal.Decimal
+	SlippagePercentage decimal.Decimal `json:"SlippagePercentage"`
 	// MaintenanceMarginRate is carried only to be refused, since the symbol's margin ladder
 	// decides it.
-	MaintenanceMarginRate decimal.Decimal
-	TimeAllowance         time.Duration
-	DefaultWarmupBarCount int
+	MaintenanceMarginRate decimal.Decimal `json:"MaintenanceMarginRate"`
+	TimeAllowance         time.Duration   `json:"TimeAllowance"`
+	DefaultWarmupBarCount int             `json:"DefaultWarmupBarCount"`
 	// Execution and Portfolio are carried only to be refused, since only a spot replay takes them.
 	Execution BacktestExecutionDto  `json:"Execution,omitzero"`
 	Portfolio *BacktestPortfolioDto `json:"Portfolio,omitempty"`

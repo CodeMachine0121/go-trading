@@ -9,37 +9,37 @@ import (
 // ContractTradingStrategyBacktestRequestDto takes sources, conditions and kind from the trading
 // strategy; the rest, the trading mode included, is per replay.
 type ContractTradingStrategyBacktestRequestDto struct {
-	Symbol    string
-	StartTime time.Time
-	EndTime   time.Time
+	Symbol    string    `json:"Symbol"`
+	StartTime time.Time `json:"StartTime"`
+	EndTime   time.Time `json:"EndTime"`
 
-	SignalSources                 []ResolvedSignalSourceDto
-	BuyCondition                  TradingStrategyConditionDto
-	SellCondition                 TradingStrategyConditionDto
-	TradingStrategyMarketDataKind string
+	SignalSources                 []ResolvedSignalSourceDto   `json:"SignalSources"`
+	BuyCondition                  TradingStrategyConditionDto `json:"BuyCondition"`
+	SellCondition                 TradingStrategyConditionDto `json:"SellCondition"`
+	TradingStrategyMarketDataKind string                      `json:"TradingStrategyMarketDataKind"`
 
-	InitialCapital       decimal.Decimal
-	PositionSizingMode   string
-	PositionSizingValue  decimal.Decimal
-	StopLossPercentage   decimal.Decimal
-	TakeProfitPercentage decimal.Decimal
-	EntryCostPercentage  decimal.Decimal
-	ExitCostPercentage   decimal.Decimal
+	InitialCapital       decimal.Decimal `json:"InitialCapital"`
+	PositionSizingMode   string          `json:"PositionSizingMode"`
+	PositionSizingValue  decimal.Decimal `json:"PositionSizingValue"`
+	StopLossPercentage   decimal.Decimal `json:"StopLossPercentage"`
+	TakeProfitPercentage decimal.Decimal `json:"TakeProfitPercentage"`
+	EntryCostPercentage  decimal.Decimal `json:"EntryCostPercentage"`
+	ExitCostPercentage   decimal.Decimal `json:"ExitCostPercentage"`
 	// FillTiming is close (blank) or nextOpen.
-	FillTiming string
+	FillTiming string `json:"FillTiming"`
 	// ValidationStartTime splits the replay for validation; zero is no split.
-	ValidationStartTime time.Time
-	Leverage            decimal.Decimal
-	SlippagePercentage  decimal.Decimal
+	ValidationStartTime time.Time       `json:"ValidationStartTime"`
+	Leverage            decimal.Decimal `json:"Leverage"`
+	SlippagePercentage  decimal.Decimal `json:"SlippagePercentage"`
 	// MaintenanceMarginRate is carried only to be refused, since the symbol's margin ladder
 	// decides it.
-	MaintenanceMarginRate decimal.Decimal
+	MaintenanceMarginRate decimal.Decimal `json:"MaintenanceMarginRate"`
 	// TradingMode is longShort (blank), longOnly or shortOnly: the directions this replay faces.
-	TradingMode string
+	TradingMode string `json:"TradingMode"`
 	// LegacyTradingStrategyTradingMode is the mode a replay queued before trading strategies stopped holding one was stored under; it stands in when TradingMode is blank, so such a run replays as recorded.
-	LegacyTradingStrategyTradingMode string `json:"TradingStrategyTradingMode,omitempty"`
-	TimeAllowance                    time.Duration
-	DefaultWarmupBarCount            int
+	LegacyTradingStrategyTradingMode string        `json:"TradingStrategyTradingMode,omitempty"`
+	TimeAllowance                    time.Duration `json:"TimeAllowance"`
+	DefaultWarmupBarCount            int           `json:"DefaultWarmupBarCount"`
 	// Execution and Portfolio are carried only to be refused, since only a spot replay takes them.
 	Execution BacktestExecutionDto  `json:"Execution,omitzero"`
 	Portfolio *BacktestPortfolioDto `json:"Portfolio,omitempty"`

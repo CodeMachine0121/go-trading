@@ -8,43 +8,43 @@ import (
 
 // TradingStrategyBacktestRequestDto has no interval because each signal source carries its own.
 type TradingStrategyBacktestRequestDto struct {
-	Symbol string
+	Symbol string `json:"Symbol"`
 	// StartTime and EndTime are inclusive; a future end is read as now.
-	StartTime time.Time
-	EndTime   time.Time
+	StartTime time.Time `json:"StartTime"`
+	EndTime   time.Time `json:"EndTime"`
 	// SignalSources arrive with scripts already resolved and access-checked by the application.
-	SignalSources []ResolvedSignalSourceDto
+	SignalSources []ResolvedSignalSourceDto `json:"SignalSources"`
 	// TradingStrategyMarketDataKind lets contract trading strategies be refused here.
-	TradingStrategyMarketDataKind string
-	BuyCondition                  TradingStrategyConditionDto
-	SellCondition                 TradingStrategyConditionDto
+	TradingStrategyMarketDataKind string                      `json:"TradingStrategyMarketDataKind"`
+	BuyCondition                  TradingStrategyConditionDto `json:"BuyCondition"`
+	SellCondition                 TradingStrategyConditionDto `json:"SellCondition"`
 	// InitialCapital must be above zero.
-	InitialCapital      decimal.Decimal
-	PositionSizingMode  string
-	PositionSizingValue decimal.Decimal
+	InitialCapital      decimal.Decimal `json:"InitialCapital"`
+	PositionSizingMode  string          `json:"PositionSizingMode"`
+	PositionSizingValue decimal.Decimal `json:"PositionSizingValue"`
 	// StopLossPercentage and TakeProfitPercentage are optional; zero means no such exit.
-	StopLossPercentage   decimal.Decimal
-	TakeProfitPercentage decimal.Decimal
+	StopLossPercentage   decimal.Decimal `json:"StopLossPercentage"`
+	TakeProfitPercentage decimal.Decimal `json:"TakeProfitPercentage"`
 	// TradingMode is carried only so a request for an unsupported mode can be refused.
-	TradingMode string
+	TradingMode string `json:"TradingMode"`
 	// Leverage of nothing, zero or one means fully paid; anything above one is carried only
 	// to be refused.
-	Leverage decimal.Decimal
+	Leverage decimal.Decimal `json:"Leverage"`
 	// MaintenanceMarginRate is carried only to be refused, since an unleveraged account
 	// cannot be liquidated.
-	MaintenanceMarginRate decimal.Decimal
+	MaintenanceMarginRate decimal.Decimal `json:"MaintenanceMarginRate"`
 	// EntryCostPercentage and ExitCostPercentage are optional; a missing exit cost defaults
 	// to the entry cost.
-	EntryCostPercentage decimal.Decimal
-	ExitCostPercentage  decimal.Decimal
+	EntryCostPercentage decimal.Decimal `json:"EntryCostPercentage"`
+	ExitCostPercentage  decimal.Decimal `json:"ExitCostPercentage"`
 	// SlippagePercentage is optional; zero means every fill lands at its own price.
-	SlippagePercentage decimal.Decimal
+	SlippagePercentage decimal.Decimal `json:"SlippagePercentage"`
 	// FillTiming is close (blank) or nextOpen.
-	FillTiming string
+	FillTiming string `json:"FillTiming"`
 	// ValidationStartTime splits the replay for validation; zero is no split.
-	ValidationStartTime   time.Time
-	TimeAllowance         time.Duration
-	DefaultWarmupBarCount int
+	ValidationStartTime   time.Time     `json:"ValidationStartTime"`
+	TimeAllowance         time.Duration `json:"TimeAllowance"`
+	DefaultWarmupBarCount int           `json:"DefaultWarmupBarCount"`
 	// Execution is blank for a single position; stored requests leave it out then, as they did before it existed.
 	Execution BacktestExecutionDto `json:"Execution,omitzero"`
 }
@@ -52,12 +52,12 @@ type TradingStrategyBacktestRequestDto struct {
 // ResolvedSignalSourceDto has its script pre-fetched because read access is checked outside
 // the replay.
 type ResolvedSignalSourceDto struct {
-	Label               string
-	AggregationInterval string
-	Script              string
-	MarketDataKind      string
-	Parameters          []StrategyScriptParameterWriteDto
-	ParameterValues     []StrategyScriptParameterValueDto
+	Label               string                            `json:"Label"`
+	AggregationInterval string                            `json:"AggregationInterval"`
+	Script              string                            `json:"Script"`
+	MarketDataKind      string                            `json:"MarketDataKind"`
+	Parameters          []StrategyScriptParameterWriteDto `json:"Parameters"`
+	ParameterValues     []StrategyScriptParameterValueDto `json:"ParameterValues"`
 }
 
 // ToBacktestRequestDto builds the shared replay conditions once the signal sources' replay pace
