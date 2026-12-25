@@ -56,6 +56,12 @@ var ErrRunSubjectAmbiguous = errors.New("run subject ambiguous")
 // ErrStrategyScriptMarketDataKindMismatch marks a well-formed script written for the other market data kind.
 var ErrStrategyScriptMarketDataKindMismatch = errors.New("strategy script market data kind mismatch")
 
+// ErrIndicatorScriptFailed marks a well-formed request whose script could not compile, failed at runtime, or used something forbidden.
+var ErrIndicatorScriptFailed = errors.New("indicator script failed")
+
+// ErrIndicatorParameterNotDeclared is separate from a script failure so a renamed-but-not-updated knob is reported as a name mismatch, not a broken algorithm.
+var ErrIndicatorParameterNotDeclared = errors.New("indicator parameter not declared")
+
 // ErrForeignStrategyScriptFailed marks a script failure whose wording came out of someone else's script, so
 // only a person, never the assistant, may read it.
 var ErrForeignStrategyScriptFailed = errors.New("foreign strategy script failed")
