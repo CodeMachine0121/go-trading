@@ -614,3 +614,38 @@ func TestTradingStrategyBacktestAssistantQueryOffersNoModeAndNoBorrowing(t *test
 	assert.Contains(t, description, "沒有交易模式可以給")
 	assert.NotContains(t, description, "liquidationExitCount")
 }
+
+// Read as zero, a stop loss, cost or slippage nobody could read would be left out of the replay without a word.
+// Nothing is stubbed: the refusal comes before anything is read.
+func TestTradingStrategyBacktestAssistantQueryRefusesAnAmountItCannotRead(t *testing.T) {
+	testCases := []struct {
+		argumentName string
+		unreadable   string
+	}{
+		{argumentName: "initialCapital", unreadable: "10,000"},
+		{argumentName: "positionSizingValue", unreadable: "一半"},
+		{argumentName: "stopLossPercentage", unreadable: "2%"},
+		{argumentName: "takeProfitPercentage", unreadable: "5%"},
+		{argumentName: "entryCostPercentage", unreadable: "0.1%"},
+		{argumentName: "exitCostPercentage", unreadable: "免費"},
+		{argumentName: "slippagePercentage", unreadable: " "},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.argumentName, func(t *testing.T) {
+			fixture := newTradingStrategyBacktestAssistantQueryUnderTest(t)
+			arguments := map[string]json.RawMessage{}
+			require.NoError(t, json.Unmarshal([]byte(aReplayArgument), &arguments))
+			arguments[testCase.argumentName] = json.RawMessage(`"` + testCase.unreadable + `"`)
+			encodedArguments, encodeError := json.Marshal(arguments)
+			require.NoError(t, encodeError)
+
+			outcome, runError := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, string(encodedArguments))
+
+			require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+			assert.Equal(t, "assistant query argument rejected: "+testCase.argumentName+
+				" 必須是數字（例如 0.05），收到的是「"+testCase.unreadable+"」", runError.Error())
+			assert.Empty(t, outcome)
+		})
+	}
+}
