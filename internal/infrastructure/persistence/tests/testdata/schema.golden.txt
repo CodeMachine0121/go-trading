@@ -1,0 +1,935 @@
+table AssistantCreatedSubjects
+table AssistantPendingRevisions
+table AssistantQueryRecords
+table AssistantTurns
+table BacktestRunResults
+table BacktestRuns
+table BinanceTradingKeys
+table ChartDrawingBoards
+table ConnectorAuthorizationCodes
+table ConnectorAuthorizationRequests
+table ConnectorClients
+table ContractAutoOrders
+table ContractFundingRateSettlements
+table ContractMaintenanceMarginTiers
+table ContractPositionStatistics
+table ContractTradeFills
+table ContractTradeNotes
+table ContractTradeRecords
+table ContractTradingSymbols
+table Conversations
+table JobLeadershipLeases
+table KCandleContractHistorySyncRuns
+table KCandleContractSummaries
+table KCandleContractSummaryDays
+table KCandleContracts
+table KCandleHistorySyncRuns
+table KCandleSummaries
+table KCandleSummaryDays
+table KCandles
+table LiveKCandleSnapshots
+table PendingMessages
+table PublishedStrategies
+table ReplicaHeartbeats
+table Sessions
+table SpotTradeFills
+table SpotTradeNotes
+table SpotTradeRecords
+table Strategies
+table StrategyBotRunRecords
+table StrategyBotWatchedSymbols
+table StrategyBots
+table StrategyParameters
+table SymbolScreeningCandidates
+table SymbolScreeningFundingRateSettlements
+table SymbolScreeningKCandles
+table SymbolScreeningProfiles
+table SymbolScreeningRuns
+table TelegramDeliveries
+table TradeJournalSettings
+table TradeTags
+table TradingStrategies
+table TradingStrategyConditionNodes
+table TradingStrategySignalSourceParameterValues
+table TradingStrategySignalSources
+table TradingSymbols
+table Users
+table contract_trade_record_tags
+table spot_trade_record_tags
+column AssistantCreatedSubjects.conversation_id | bigint | not null | default none | identity none
+column AssistantCreatedSubjects.created_at | timestamp with time zone | not null | default none | identity none
+column AssistantCreatedSubjects.id | bigint | not null | default nextval('"AssistantCreatedSubjects_id_seq"'::regclass) | identity none
+column AssistantCreatedSubjects.subject_id | bigint | not null | default none | identity none
+column AssistantCreatedSubjects.subject_kind | character varying(32) | not null | default none | identity none
+column AssistantPendingRevisions.assistant_turn_id | bigint | not null | default none | identity none
+column AssistantPendingRevisions.content | text | not null | default none | identity none
+column AssistantPendingRevisions.conversation_id | bigint | not null | default none | identity none
+column AssistantPendingRevisions.id | bigint | not null | default nextval('"AssistantPendingRevisions_id_seq"'::regclass) | identity none
+column AssistantPendingRevisions.owner_id | bigint | not null | default none | identity none
+column AssistantPendingRevisions.proposed_at | timestamp with time zone | not null | default none | identity none
+column AssistantPendingRevisions.status | character varying(16) | not null | default none | identity none
+column AssistantPendingRevisions.subject_id | bigint | not null | default none | identity none
+column AssistantPendingRevisions.subject_kind | character varying(32) | not null | default none | identity none
+column AssistantPendingRevisions.subject_name | character varying(128) | not null | default none | identity none
+column AssistantPendingRevisions.subject_updated_at | timestamp with time zone | not null | default none | identity none
+column AssistantQueryRecords.arguments | text | not null | default none | identity none
+column AssistantQueryRecords.assistant_turn_id | bigint | not null | default none | identity none
+column AssistantQueryRecords.id | bigint | not null | default nextval('"AssistantQueryRecords_id_seq"'::regclass) | identity none
+column AssistantQueryRecords.outcome | text | not null | default none | identity none
+column AssistantQueryRecords.query_name | character varying(64) | not null | default none | identity none
+column AssistantQueryRecords.rejected | boolean | not null | default none | identity none
+column AssistantQueryRecords.sequence | bigint | not null | default none | identity none
+column AssistantTurns.answer | text | not null | default none | identity none
+column AssistantTurns.ask | text | not null | default none | identity none
+column AssistantTurns.conversation_id | bigint | not null | default none | identity none
+column AssistantTurns.created_at | timestamp with time zone | not null | default none | identity none
+column AssistantTurns.failure_reason | text | not null | default ''::text | identity none
+column AssistantTurns.id | bigint | not null | default nextval('"AssistantTurns_id_seq"'::regclass) | identity none
+column AssistantTurns.query_count | bigint | not null | default none | identity none
+column AssistantTurns.replica_name | character varying(255) | not null | default ''::character varying | identity none
+column AssistantTurns.status | text | not null | default 'answered'::text | identity none
+column AssistantTurns.stopped_at_query_limit | boolean | not null | default none | identity none
+column AssistantTurns.usage | bigint | not null | default none | identity none
+column BacktestRunResults.backtest_run_id | bigint | not null | default nextval('"BacktestRunResults_backtest_run_id_seq"'::regclass) | identity none
+column BacktestRunResults.contract_result | jsonb | null | default none | identity none
+column BacktestRunResults.parameter_sweep_result | jsonb | null | default none | identity none
+column BacktestRunResults.spot_result | jsonb | null | default none | identity none
+column BacktestRunResults.walk_forward_validation_result | jsonb | null | default none | identity none
+column BacktestRuns.combined_validation_return_rate | double precision | null | default none | identity none
+column BacktestRuns.completed_bar_count | bigint | not null | default 0 | identity none
+column BacktestRuns.end_time | timestamp with time zone | not null | default none | identity none
+column BacktestRuns.failure_reason | text | not null | default ''::text | identity none
+column BacktestRuns.finished_at | timestamp with time zone | null | default none | identity none
+column BacktestRuns.id | bigint | not null | default nextval('"BacktestRuns_id_seq"'::regclass) | identity none
+column BacktestRuns.interval | character varying(8) | not null | default none | identity none
+column BacktestRuns.kind | character varying(32) | not null | default none | identity none
+column BacktestRuns.leverage | numeric(38,18) | null | default none | identity none
+column BacktestRuns.maximum_drawdown | double precision | null | default none | identity none
+column BacktestRuns.owner_id | bigint | not null | default none | identity none
+column BacktestRuns.replica_name | character varying(255) | not null | default ''::character varying | identity none
+column BacktestRuns.request | jsonb | not null | default none | identity none
+column BacktestRuns.start_time | timestamp with time zone | not null | default none | identity none
+column BacktestRuns.started_at | timestamp with time zone | null | default none | identity none
+column BacktestRuns.status | character varying(16) | not null | default none | identity none
+column BacktestRuns.strategy_script_id | bigint | null | default none | identity none
+column BacktestRuns.subject_name | text | not null | default ''::text | identity none
+column BacktestRuns.submitted_at | timestamp with time zone | not null | default none | identity none
+column BacktestRuns.symbol | character varying(255) | not null | default none | identity none
+column BacktestRuns.total_bar_count | bigint | not null | default 0 | identity none
+column BacktestRuns.total_return_rate | double precision | null | default none | identity none
+column BacktestRuns.trade_count | bigint | null | default none | identity none
+column BacktestRuns.trading_mode | character varying(16) | not null | default ''::character varying | identity none
+column BacktestRuns.trading_strategy_id | bigint | null | default none | identity none
+column BacktestRuns.walk_forward_efficiency | double precision | null | default none | identity none
+column BinanceTradingKeys.api_key_tail | character varying(8) | not null | default none | identity none
+column BinanceTradingKeys.contract_trading_enabled | boolean | not null | default false | identity none
+column BinanceTradingKeys.created_at | timestamp with time zone | not null | default none | identity none
+column BinanceTradingKeys.id | bigint | not null | default nextval('"BinanceTradingKeys_id_seq"'::regclass) | identity none
+column BinanceTradingKeys.sealed_api_key | character varying(512) | not null | default none | identity none
+column BinanceTradingKeys.sealed_secret_key | character varying(512) | not null | default none | identity none
+column BinanceTradingKeys.spot_trading_enabled | boolean | not null | default false | identity none
+column BinanceTradingKeys.updated_at | timestamp with time zone | not null | default none | identity none
+column BinanceTradingKeys.user_id | bigint | not null | default none | identity none
+column ChartDrawingBoards.drawings | jsonb | not null | default none | identity none
+column ChartDrawingBoards.id | bigint | not null | default nextval('"ChartDrawingBoards_id_seq"'::regclass) | identity none
+column ChartDrawingBoards.last_drawing_id | bigint | not null | default none | identity none
+column ChartDrawingBoards.market | character varying(16) | not null | default none | identity none
+column ChartDrawingBoards.owner_id | bigint | not null | default none | identity none
+column ChartDrawingBoards.revision | bigint | not null | default none | identity none
+column ChartDrawingBoards.symbol | character varying(64) | not null | default none | identity none
+column ChartDrawingBoards.updated_at | timestamp with time zone | not null | default none | identity none
+column ConnectorAuthorizationCodes.code_challenge | character varying(128) | not null | default none | identity none
+column ConnectorAuthorizationCodes.code_digest | character varying(64) | not null | default none | identity none
+column ConnectorAuthorizationCodes.connector_client_identifier | character varying(64) | not null | default none | identity none
+column ConnectorAuthorizationCodes.created_at | timestamp with time zone | not null | default none | identity none
+column ConnectorAuthorizationCodes.expires_at | timestamp with time zone | not null | default none | identity none
+column ConnectorAuthorizationCodes.id | bigint | not null | default nextval('"ConnectorAuthorizationCodes_id_seq"'::regclass) | identity none
+column ConnectorAuthorizationCodes.redirect_uri | character varying(2048) | not null | default none | identity none
+column ConnectorAuthorizationCodes.resource | character varying(2048) | not null | default ''::character varying | identity none
+column ConnectorAuthorizationCodes.session_chain_id | character varying(64) | not null | default ''::character varying | identity none
+column ConnectorAuthorizationCodes.user_id | bigint | not null | default none | identity none
+column ConnectorAuthorizationRequests.code_challenge | character varying(128) | not null | default none | identity none
+column ConnectorAuthorizationRequests.connector_client_identifier | character varying(64) | not null | default none | identity none
+column ConnectorAuthorizationRequests.created_at | timestamp with time zone | not null | default none | identity none
+column ConnectorAuthorizationRequests.decided_at | timestamp with time zone | null | default none | identity none
+column ConnectorAuthorizationRequests.expires_at | timestamp with time zone | not null | default none | identity none
+column ConnectorAuthorizationRequests.id | bigint | not null | default nextval('"ConnectorAuthorizationRequests_id_seq"'::regclass) | identity none
+column ConnectorAuthorizationRequests.redirect_uri | character varying(2048) | not null | default none | identity none
+column ConnectorAuthorizationRequests.request_identifier | character varying(64) | not null | default none | identity none
+column ConnectorAuthorizationRequests.resource | character varying(2048) | not null | default ''::character varying | identity none
+column ConnectorAuthorizationRequests.state | character varying(2048) | not null | default ''::character varying | identity none
+column ConnectorClients.client_identifier | character varying(64) | not null | default none | identity none
+column ConnectorClients.client_name | character varying(512) | not null | default none | identity none
+column ConnectorClients.created_at | timestamp with time zone | not null | default none | identity none
+column ConnectorClients.id | bigint | not null | default nextval('"ConnectorClients_id_seq"'::regclass) | identity none
+column ConnectorClients.redirect_uris | jsonb | not null | default none | identity none
+column ContractAutoOrders.attempt_count | bigint | not null | default 0 | identity none
+column ContractAutoOrders.claimed_by | character varying(255) | not null | default ''::character varying | identity none
+column ContractAutoOrders.claimed_until | timestamp with time zone | null | default none | identity none
+column ContractAutoOrders.close_average_price | numeric(38,18) | null | default none | identity none
+column ContractAutoOrders.close_done | boolean | not null | default false | identity none
+column ContractAutoOrders.close_position_vanished | boolean | not null | default false | identity none
+column ContractAutoOrders.closed_direction | character varying(8) | not null | default ''::character varying | identity none
+column ContractAutoOrders.closed_quantity | numeric(38,18) | null | default none | identity none
+column ContractAutoOrders.created_at | timestamp with time zone | not null | default none | identity none
+column ContractAutoOrders.entry_exchange_order_id | character varying(32) | not null | default ''::character varying | identity none
+column ContractAutoOrders.entry_executed_quantity | numeric(38,18) | null | default none | identity none
+column ContractAutoOrders.entry_fill_deadline | timestamp with time zone | null | default none | identity none
+column ContractAutoOrders.entry_limit_price | numeric(38,18) | null | default none | identity none
+column ContractAutoOrders.entry_placed_at | timestamp with time zone | null | default none | identity none
+column ContractAutoOrders.entry_slippage_tolerance_percentage | numeric(38,18) | not null | default '0'::numeric | identity none
+column ContractAutoOrders.entry_status | character varying(16) | not null | default ''::character varying | identity none
+column ContractAutoOrders.expires_at | timestamp with time zone | not null | default none | identity none
+column ContractAutoOrders.id | bigint | not null | default nextval('"ContractAutoOrders_id_seq"'::regclass) | identity none
+column ContractAutoOrders.leverage | numeric(38,18) | not null | default '0'::numeric | identity none
+column ContractAutoOrders.next_attempt_at | timestamp with time zone | not null | default none | identity none
+column ContractAutoOrders.no_open_reason | text | not null | default ''::text | identity none
+column ContractAutoOrders.open_average_price | numeric(38,18) | null | default none | identity none
+column ContractAutoOrders.open_done | boolean | not null | default false | identity none
+column ContractAutoOrders.open_quantity | numeric(38,18) | null | default none | identity none
+column ContractAutoOrders.opened_at | timestamp with time zone | null | default none | identity none
+column ContractAutoOrders.opened_quantity | numeric(38,18) | null | default none | identity none
+column ContractAutoOrders.outcome | character varying(16) | not null | default ''::character varying | identity none
+column ContractAutoOrders.owner_user_id | bigint | not null | default none | identity none
+column ContractAutoOrders.protection_done | boolean | not null | default false | identity none
+column ContractAutoOrders.protection_missing | boolean | not null | default false | identity none
+column ContractAutoOrders.reason | text | not null | default ''::text | identity none
+column ContractAutoOrders.reference_price | numeric(38,18) | null | default none | identity none
+column ContractAutoOrders.round_due_at | timestamp with time zone | not null | default none | identity none
+column ContractAutoOrders.run_number | bigint | not null | default none | identity none
+column ContractAutoOrders.settled_at | timestamp with time zone | null | default none | identity none
+column ContractAutoOrders.status | character varying(16) | not null | default none | identity none
+column ContractAutoOrders.stop_loss_percentage | numeric(38,18) | not null | default '0'::numeric | identity none
+column ContractAutoOrders.stop_loss_placed | boolean | not null | default false | identity none
+column ContractAutoOrders.stop_loss_price | numeric(38,18) | null | default none | identity none
+column ContractAutoOrders.strategy_bot_id | bigint | not null | default none | identity none
+column ContractAutoOrders.symbol | character varying(64) | not null | default none | identity none
+column ContractAutoOrders.take_profit_percentage | numeric(38,18) | not null | default '0'::numeric | identity none
+column ContractAutoOrders.take_profit_placed | boolean | not null | default false | identity none
+column ContractAutoOrders.take_profit_price | numeric(38,18) | null | default none | identity none
+column ContractAutoOrders.target_position | character varying(8) | not null | default none | identity none
+column ContractFundingRateSettlements.funding_rate | numeric(38,18) | not null | default none | identity none
+column ContractFundingRateSettlements.id | bigint | not null | default nextval('"ContractFundingRateSettlements_id_seq"'::regclass) | identity none
+column ContractFundingRateSettlements.mark_price | numeric(38,18) | null | default none | identity none
+column ContractFundingRateSettlements.settlement_time | timestamp with time zone | not null | default none | identity none
+column ContractFundingRateSettlements.symbol | character varying(64) | not null | default none | identity none
+column ContractMaintenanceMarginTiers.confirmed_at | timestamp with time zone | not null | default none | identity none
+column ContractMaintenanceMarginTiers.id | bigint | not null | default nextval('"ContractMaintenanceMarginTiers_id_seq"'::regclass) | identity none
+column ContractMaintenanceMarginTiers.maintenance_amount | numeric(38,18) | not null | default none | identity none
+column ContractMaintenanceMarginTiers.maintenance_margin_rate | numeric(38,18) | not null | default none | identity none
+column ContractMaintenanceMarginTiers.maximum_leverage | bigint | not null | default none | identity none
+column ContractMaintenanceMarginTiers.notional_cap | numeric(38,18) | not null | default none | identity none
+column ContractMaintenanceMarginTiers.notional_floor | numeric(38,18) | not null | default none | identity none
+column ContractMaintenanceMarginTiers.symbol | character varying(64) | not null | default none | identity none
+column ContractMaintenanceMarginTiers.tier | bigint | not null | default none | identity none
+column ContractPositionStatistics.account_long_share | numeric(38,18) | not null | default none | identity none
+column ContractPositionStatistics.account_long_short_ratio | numeric(38,18) | not null | default none | identity none
+column ContractPositionStatistics.account_short_share | numeric(38,18) | not null | default none | identity none
+column ContractPositionStatistics.id | bigint | not null | default nextval('"ContractPositionStatistics_id_seq"'::regclass) | identity none
+column ContractPositionStatistics.open_interest | numeric(38,18) | not null | default none | identity none
+column ContractPositionStatistics.open_interest_value | numeric(38,18) | not null | default none | identity none
+column ContractPositionStatistics.statistic_time | timestamp with time zone | not null | default none | identity none
+column ContractPositionStatistics.symbol | character varying(64) | not null | default none | identity none
+column ContractPositionStatistics.top_trader_position_long_share | numeric(38,18) | not null | default none | identity none
+column ContractPositionStatistics.top_trader_position_long_short_ratio | numeric(38,18) | not null | default none | identity none
+column ContractPositionStatistics.top_trader_position_short_share | numeric(38,18) | not null | default none | identity none
+column ContractTradeFills.contract_trade_record_id | bigint | not null | default none | identity none
+column ContractTradeFills.fee | numeric(38,18) | not null | default none | identity none
+column ContractTradeFills.fee_rate_missing | boolean | not null | default false | identity none
+column ContractTradeFills.filled_at | timestamp with time zone | not null | default none | identity none
+column ContractTradeFills.id | bigint | not null | default nextval('"ContractTradeFills_id_seq"'::regclass) | identity none
+column ContractTradeFills.kind | character varying(8) | not null | default none | identity none
+column ContractTradeFills.liquidity | character varying(8) | not null | default none | identity none
+column ContractTradeFills.price | numeric(38,18) | not null | default none | identity none
+column ContractTradeFills.quantity | numeric(38,18) | not null | default none | identity none
+column ContractTradeNotes.content | text | not null | default none | identity none
+column ContractTradeNotes.contract_trade_record_id | bigint | not null | default none | identity none
+column ContractTradeNotes.created_at | timestamp with time zone | not null | default none | identity none
+column ContractTradeNotes.id | bigint | not null | default nextval('"ContractTradeNotes_id_seq"'::regclass) | identity none
+column ContractTradeRecords.closed_at | timestamp with time zone | null | default none | identity none
+column ContractTradeRecords.confidence | bigint | null | default none | identity none
+column ContractTradeRecords.created_at | timestamp with time zone | not null | default none | identity none
+column ContractTradeRecords.deleted_at | timestamp with time zone | null | default none | identity none
+column ContractTradeRecords.direction | character varying(8) | not null | default none | identity none
+column ContractTradeRecords.entry_reason | text | not null | default ''::text | identity none
+column ContractTradeRecords.execution_score | bigint | null | default none | identity none
+column ContractTradeRecords.id | bigint | not null | default nextval('"ContractTradeRecords_id_seq"'::regclass) | identity none
+column ContractTradeRecords.is_deleted | boolean | not null | default false | identity none
+column ContractTradeRecords.leverage | numeric(38,18) | not null | default none | identity none
+column ContractTradeRecords.opened_at | timestamp with time zone | not null | default none | identity none
+column ContractTradeRecords.owner_id | bigint | not null | default none | identity none
+column ContractTradeRecords.planned_stop_loss_price | numeric(38,18) | null | default none | identity none
+column ContractTradeRecords.planned_take_profit_price | numeric(38,18) | null | default none | identity none
+column ContractTradeRecords.review_next_time | text | not null | default ''::text | identity none
+column ContractTradeRecords.review_went_well | text | not null | default ''::text | identity none
+column ContractTradeRecords.review_went_wrong | text | not null | default ''::text | identity none
+column ContractTradeRecords.reviewed_at | timestamp with time zone | null | default none | identity none
+column ContractTradeRecords.source_reference_price | numeric(38,18) | null | default none | identity none
+column ContractTradeRecords.source_run_number | bigint | null | default none | identity none
+column ContractTradeRecords.source_strategy_bot_id | bigint | null | default none | identity none
+column ContractTradeRecords.source_strategy_bot_name | character varying(128) | not null | default ''::character varying | identity none
+column ContractTradeRecords.source_suggested_stop_loss_price | numeric(38,18) | null | default none | identity none
+column ContractTradeRecords.source_suggested_take_profit_price | numeric(38,18) | null | default none | identity none
+column ContractTradeRecords.status | character varying(16) | not null | default none | identity none
+column ContractTradeRecords.symbol | character varying(64) | not null | default none | identity none
+column ContractTradeRecords.trading_strategy_id | bigint | null | default none | identity none
+column ContractTradeRecords.updated_at | timestamp with time zone | not null | default none | identity none
+column ContractTradingSymbols.funding_interval_hours | bigint | null | default none | identity none
+column ContractTradingSymbols.is_watched | boolean | not null | default false | identity none
+column ContractTradingSymbols.liquidation_fee_rate | numeric(38,18) | null | default none | identity none
+column ContractTradingSymbols.maintenance_margin_rate | numeric(38,18) | null | default none | identity none
+column ContractTradingSymbols.minimum_notional | numeric(38,18) | null | default none | identity none
+column ContractTradingSymbols.minimum_quantity | numeric(38,18) | null | default none | identity none
+column ContractTradingSymbols.quantity_step | numeric(38,18) | null | default none | identity none
+column ContractTradingSymbols.specification_updated_at | timestamp with time zone | null | default none | identity none
+column ContractTradingSymbols.symbol | character varying(64) | not null | default none | identity none
+column ContractTradingSymbols.tick_size | numeric(38,18) | null | default none | identity none
+column Conversations.created_at | timestamp with time zone | not null | default none | identity none
+column Conversations.id | bigint | not null | default nextval('"Conversations_id_seq"'::regclass) | identity none
+column Conversations.last_active_at | timestamp with time zone | not null | default none | identity none
+column Conversations.owner_id | bigint | not null | default none | identity none
+column JobLeadershipLeases.expires_at | timestamp with time zone | not null | default none | identity none
+column JobLeadershipLeases.holder_name | character varying(255) | not null | default none | identity none
+column JobLeadershipLeases.name | character varying(64) | not null | default none | identity none
+column JobLeadershipLeases.updated_at | timestamp with time zone | not null | default none | identity none
+column KCandleContractHistorySyncRuns.completed_chunks | bigint | not null | default none | identity none
+column KCandleContractHistorySyncRuns.failure_reason | text | not null | default ''::text | identity none
+column KCandleContractHistorySyncRuns.fetch_failure_reason | text | not null | default ''::text | identity none
+column KCandleContractHistorySyncRuns.finished_at | timestamp with time zone | null | default none | identity none
+column KCandleContractHistorySyncRuns.id | bigint | not null | default nextval('"KCandleContractHistorySyncRuns_id_seq"'::regclass) | identity none
+column KCandleContractHistorySyncRuns.lookback_days | bigint | not null | default none | identity none
+column KCandleContractHistorySyncRuns.position_statistic_completed_days | bigint | not null | default 0 | identity none
+column KCandleContractHistorySyncRuns.position_statistic_fetch_failure_reason | text | not null | default ''::text | identity none
+column KCandleContractHistorySyncRuns.position_statistic_skipped_count | bigint | not null | default 0 | identity none
+column KCandleContractHistorySyncRuns.position_statistic_stored_count | bigint | not null | default 0 | identity none
+column KCandleContractHistorySyncRuns.position_statistic_total_days | bigint | not null | default 0 | identity none
+column KCandleContractHistorySyncRuns.replica_name | character varying(255) | not null | default ''::character varying | identity none
+column KCandleContractHistorySyncRuns.skipped_count | bigint | not null | default none | identity none
+column KCandleContractHistorySyncRuns.started_at | timestamp with time zone | not null | default none | identity none
+column KCandleContractHistorySyncRuns.status | text | not null | default none | identity none
+column KCandleContractHistorySyncRuns.stored_count | bigint | not null | default none | identity none
+column KCandleContractHistorySyncRuns.symbol | text | not null | default none | identity none
+column KCandleContractHistorySyncRuns.total_chunks | bigint | not null | default none | identity none
+column KCandleContractSummaries.close | numeric(38,18) | not null | default none | identity none
+column KCandleContractSummaries.high | numeric(38,18) | not null | default none | identity none
+column KCandleContractSummaries.id | bigint | not null | default nextval('"KCandleContractSummaries_id_seq"'::regclass) | identity none
+column KCandleContractSummaries.index_close | numeric(38,18) | null | default none | identity none
+column KCandleContractSummaries.index_high | numeric(38,18) | null | default none | identity none
+column KCandleContractSummaries.index_low | numeric(38,18) | null | default none | identity none
+column KCandleContractSummaries.index_open | numeric(38,18) | null | default none | identity none
+column KCandleContractSummaries.interval | character varying(8) | not null | default none | identity none
+column KCandleContractSummaries.low | numeric(38,18) | not null | default none | identity none
+column KCandleContractSummaries.mark_close | numeric(38,18) | not null | default none | identity none
+column KCandleContractSummaries.mark_high | numeric(38,18) | not null | default none | identity none
+column KCandleContractSummaries.mark_low | numeric(38,18) | not null | default none | identity none
+column KCandleContractSummaries.mark_open | numeric(38,18) | not null | default none | identity none
+column KCandleContractSummaries.open | numeric(38,18) | not null | default none | identity none
+column KCandleContractSummaries.open_time | timestamp with time zone | not null | default none | identity none
+column KCandleContractSummaries.premium_index_close | numeric(38,18) | null | default none | identity none
+column KCandleContractSummaries.premium_index_high | numeric(38,18) | null | default none | identity none
+column KCandleContractSummaries.premium_index_low | numeric(38,18) | null | default none | identity none
+column KCandleContractSummaries.premium_index_open | numeric(38,18) | null | default none | identity none
+column KCandleContractSummaries.quote_volume | numeric(38,18) | not null | default none | identity none
+column KCandleContractSummaries.symbol | character varying(64) | not null | default none | identity none
+column KCandleContractSummaries.taker_buy_base_volume | numeric(38,18) | not null | default none | identity none
+column KCandleContractSummaries.taker_buy_quote_volume | numeric(38,18) | not null | default none | identity none
+column KCandleContractSummaries.trade_count | bigint | not null | default none | identity none
+column KCandleContractSummaries.volume | numeric(38,18) | not null | default none | identity none
+column KCandleContractSummaryDays.day | timestamp with time zone | not null | default none | identity none
+column KCandleContractSummaryDays.id | bigint | not null | default nextval('"KCandleContractSummaryDays_id_seq"'::regclass) | identity none
+column KCandleContractSummaryDays.revision | bigint | not null | default none | identity none
+column KCandleContractSummaryDays.summarized | boolean | not null | default none | identity none
+column KCandleContractSummaryDays.symbol | character varying(64) | not null | default none | identity none
+column KCandleContracts.close | numeric(38,18) | not null | default none | identity none
+column KCandleContracts.high | numeric(38,18) | not null | default none | identity none
+column KCandleContracts.id | bigint | not null | default nextval('"KCandleContracts_id_seq"'::regclass) | identity none
+column KCandleContracts.index_close | numeric(38,18) | null | default none | identity none
+column KCandleContracts.index_high | numeric(38,18) | null | default none | identity none
+column KCandleContracts.index_low | numeric(38,18) | null | default none | identity none
+column KCandleContracts.index_open | numeric(38,18) | null | default none | identity none
+column KCandleContracts.low | numeric(38,18) | not null | default none | identity none
+column KCandleContracts.mark_close | numeric(38,18) | not null | default none | identity none
+column KCandleContracts.mark_high | numeric(38,18) | not null | default none | identity none
+column KCandleContracts.mark_low | numeric(38,18) | not null | default none | identity none
+column KCandleContracts.mark_open | numeric(38,18) | not null | default none | identity none
+column KCandleContracts.open | numeric(38,18) | not null | default none | identity none
+column KCandleContracts.open_time | timestamp with time zone | not null | default none | identity none
+column KCandleContracts.premium_index_close | numeric(38,18) | null | default none | identity none
+column KCandleContracts.premium_index_high | numeric(38,18) | null | default none | identity none
+column KCandleContracts.premium_index_low | numeric(38,18) | null | default none | identity none
+column KCandleContracts.premium_index_open | numeric(38,18) | null | default none | identity none
+column KCandleContracts.quote_volume | numeric(38,18) | not null | default none | identity none
+column KCandleContracts.symbol | character varying(64) | not null | default none | identity none
+column KCandleContracts.taker_buy_base_volume | numeric(38,18) | not null | default none | identity none
+column KCandleContracts.taker_buy_quote_volume | numeric(38,18) | not null | default none | identity none
+column KCandleContracts.trade_count | bigint | not null | default none | identity none
+column KCandleContracts.volume | numeric(38,18) | not null | default none | identity none
+column KCandleHistorySyncRuns.completed_chunks | bigint | not null | default none | identity none
+column KCandleHistorySyncRuns.failure_reason | text | not null | default ''::text | identity none
+column KCandleHistorySyncRuns.fetch_failure_reason | text | not null | default ''::text | identity none
+column KCandleHistorySyncRuns.finished_at | timestamp with time zone | null | default none | identity none
+column KCandleHistorySyncRuns.id | bigint | not null | default nextval('"KCandleHistorySyncRuns_id_seq"'::regclass) | identity none
+column KCandleHistorySyncRuns.lookback_days | bigint | not null | default none | identity none
+column KCandleHistorySyncRuns.presumed_closed_day_count | bigint | not null | default 0 | identity none
+column KCandleHistorySyncRuns.replica_name | character varying(255) | not null | default ''::character varying | identity none
+column KCandleHistorySyncRuns.skipped_count | bigint | not null | default none | identity none
+column KCandleHistorySyncRuns.started_at | timestamp with time zone | not null | default none | identity none
+column KCandleHistorySyncRuns.status | text | not null | default none | identity none
+column KCandleHistorySyncRuns.stored_count | bigint | not null | default none | identity none
+column KCandleHistorySyncRuns.symbol | text | not null | default none | identity none
+column KCandleHistorySyncRuns.total_chunks | bigint | not null | default none | identity none
+column KCandleSummaries.close | numeric(38,18) | not null | default none | identity none
+column KCandleSummaries.high | numeric(38,18) | not null | default none | identity none
+column KCandleSummaries.id | bigint | not null | default nextval('"KCandleSummaries_id_seq"'::regclass) | identity none
+column KCandleSummaries.interval | character varying(8) | not null | default none | identity none
+column KCandleSummaries.low | numeric(38,18) | not null | default none | identity none
+column KCandleSummaries.open | numeric(38,18) | not null | default none | identity none
+column KCandleSummaries.open_time | timestamp with time zone | not null | default none | identity none
+column KCandleSummaries.quote_volume | numeric(38,18) | null | default none | identity none
+column KCandleSummaries.symbol | character varying(64) | not null | default none | identity none
+column KCandleSummaries.taker_buy_base_volume | numeric(38,18) | null | default none | identity none
+column KCandleSummaries.taker_buy_quote_volume | numeric(38,18) | null | default none | identity none
+column KCandleSummaries.volume | numeric(38,18) | not null | default none | identity none
+column KCandleSummaryDays.day | timestamp with time zone | not null | default none | identity none
+column KCandleSummaryDays.id | bigint | not null | default nextval('"KCandleSummaryDays_id_seq"'::regclass) | identity none
+column KCandleSummaryDays.revision | bigint | not null | default none | identity none
+column KCandleSummaryDays.summarized | boolean | not null | default none | identity none
+column KCandleSummaryDays.symbol | character varying(64) | not null | default none | identity none
+column KCandles.close | numeric(38,18) | not null | default none | identity none
+column KCandles.high | numeric(38,18) | not null | default none | identity none
+column KCandles.id | bigint | not null | default nextval('"KCandles_id_seq"'::regclass) | identity none
+column KCandles.low | numeric(38,18) | not null | default none | identity none
+column KCandles.open | numeric(38,18) | not null | default none | identity none
+column KCandles.open_time | timestamp with time zone | not null | default none | identity none
+column KCandles.quote_volume | numeric(38,18) | null | default none | identity none
+column KCandles.symbol | character varying(64) | not null | default none | identity none
+column KCandles.taker_buy_base_volume | numeric(38,18) | null | default none | identity none
+column KCandles.taker_buy_quote_volume | numeric(38,18) | null | default none | identity none
+column KCandles.volume | numeric(38,18) | not null | default none | identity none
+column LiveKCandleSnapshots.close | numeric(38,18) | not null | default none | identity none
+column LiveKCandleSnapshots.closed | boolean | not null | default none | identity none
+column LiveKCandleSnapshots.high | numeric(38,18) | not null | default none | identity none
+column LiveKCandleSnapshots.low | numeric(38,18) | not null | default none | identity none
+column LiveKCandleSnapshots.observed_at | timestamp with time zone | not null | default none | identity none
+column LiveKCandleSnapshots.open | numeric(38,18) | not null | default none | identity none
+column LiveKCandleSnapshots.open_time | timestamp with time zone | not null | default none | identity none
+column LiveKCandleSnapshots.quote_volume | numeric(38,18) | null | default none | identity none
+column LiveKCandleSnapshots.symbol | character varying(64) | not null | default none | identity none
+column LiveKCandleSnapshots.taker_buy_base_volume | numeric(38,18) | null | default none | identity none
+column LiveKCandleSnapshots.taker_buy_quote_volume | numeric(38,18) | null | default none | identity none
+column LiveKCandleSnapshots.volume | numeric(38,18) | not null | default none | identity none
+column PendingMessages.abandon_reason | character varying(32) | not null | default ''::character varying | identity none
+column PendingMessages.attempt_count | bigint | not null | default 0 | identity none
+column PendingMessages.claimed_by | character varying(255) | not null | default ''::character varying | identity none
+column PendingMessages.claimed_until | timestamp with time zone | null | default none | identity none
+column PendingMessages.created_at | timestamp with time zone | not null | default none | identity none
+column PendingMessages.expires_at | timestamp with time zone | not null | default none | identity none
+column PendingMessages.id | bigint | not null | default nextval('"PendingMessages_id_seq"'::regclass) | identity none
+column PendingMessages.kind | character varying(16) | not null | default none | identity none
+column PendingMessages.next_attempt_at | timestamp with time zone | not null | default none | identity none
+column PendingMessages.recipient_user_id | bigint | not null | default none | identity none
+column PendingMessages.round_due_at | timestamp with time zone | null | default none | identity none
+column PendingMessages.settled_at | timestamp with time zone | null | default none | identity none
+column PendingMessages.signal | character varying(16) | not null | default ''::character varying | identity none
+column PendingMessages.status | character varying(16) | not null | default none | identity none
+column PendingMessages.strategy_bot_id | bigint | not null | default none | identity none
+column PendingMessages.symbol | character varying(64) | not null | default ''::character varying | identity none
+column PendingMessages.text | text | not null | default none | identity none
+column PublishedStrategies.id | bigint | not null | default nextval('"PublishedStrategies_id_seq"'::regclass) | identity none
+column PublishedStrategies.published_at | timestamp with time zone | not null | default none | identity none
+column PublishedStrategies.strategy_id | bigint | not null | default none | identity none
+column ReplicaHeartbeats.last_seen_at | timestamp with time zone | not null | default none | identity none
+column ReplicaHeartbeats.name | character varying(255) | not null | default none | identity none
+column Sessions.audience | character varying(2048) | not null | default ''::character varying | identity none
+column Sessions.chain_id | character varying(64) | not null | default none | identity none
+column Sessions.connector_client_identifier | character varying(64) | not null | default ''::character varying | identity none
+column Sessions.created_at | timestamp with time zone | not null | default none | identity none
+column Sessions.expires_at | timestamp with time zone | not null | default none | identity none
+column Sessions.id | bigint | not null | default nextval('"Sessions_id_seq"'::regclass) | identity none
+column Sessions.refresh_token_digest | character varying(64) | not null | default none | identity none
+column Sessions.revoked_at | timestamp with time zone | null | default none | identity none
+column Sessions.user_id | bigint | not null | default none | identity none
+column SpotTradeFills.fee | numeric(38,18) | not null | default none | identity none
+column SpotTradeFills.filled_at | timestamp with time zone | not null | default none | identity none
+column SpotTradeFills.id | bigint | not null | default nextval('"SpotTradeFills_id_seq"'::regclass) | identity none
+column SpotTradeFills.kind | character varying(8) | not null | default none | identity none
+column SpotTradeFills.price | numeric(38,18) | not null | default none | identity none
+column SpotTradeFills.quantity | numeric(38,18) | not null | default none | identity none
+column SpotTradeFills.spot_trade_record_id | bigint | not null | default none | identity none
+column SpotTradeNotes.content | text | not null | default none | identity none
+column SpotTradeNotes.created_at | timestamp with time zone | not null | default none | identity none
+column SpotTradeNotes.id | bigint | not null | default nextval('"SpotTradeNotes_id_seq"'::regclass) | identity none
+column SpotTradeNotes.spot_trade_record_id | bigint | not null | default none | identity none
+column SpotTradeRecords.closed_at | timestamp with time zone | null | default none | identity none
+column SpotTradeRecords.confidence | bigint | null | default none | identity none
+column SpotTradeRecords.created_at | timestamp with time zone | not null | default none | identity none
+column SpotTradeRecords.deleted_at | timestamp with time zone | null | default none | identity none
+column SpotTradeRecords.entry_reason | text | not null | default ''::text | identity none
+column SpotTradeRecords.execution_score | bigint | null | default none | identity none
+column SpotTradeRecords.id | bigint | not null | default nextval('"SpotTradeRecords_id_seq"'::regclass) | identity none
+column SpotTradeRecords.is_deleted | boolean | not null | default false | identity none
+column SpotTradeRecords.market | character varying(32) | not null | default none | identity none
+column SpotTradeRecords.opened_at | timestamp with time zone | not null | default none | identity none
+column SpotTradeRecords.owner_id | bigint | not null | default none | identity none
+column SpotTradeRecords.planned_stop_loss_price | numeric(38,18) | null | default none | identity none
+column SpotTradeRecords.planned_take_profit_price | numeric(38,18) | null | default none | identity none
+column SpotTradeRecords.review_next_time | text | not null | default ''::text | identity none
+column SpotTradeRecords.review_went_well | text | not null | default ''::text | identity none
+column SpotTradeRecords.review_went_wrong | text | not null | default ''::text | identity none
+column SpotTradeRecords.reviewed_at | timestamp with time zone | null | default none | identity none
+column SpotTradeRecords.source_reference_price | numeric(38,18) | null | default none | identity none
+column SpotTradeRecords.source_run_number | bigint | null | default none | identity none
+column SpotTradeRecords.source_strategy_bot_id | bigint | null | default none | identity none
+column SpotTradeRecords.source_strategy_bot_name | character varying(128) | not null | default ''::character varying | identity none
+column SpotTradeRecords.source_suggested_stop_loss_price | numeric(38,18) | null | default none | identity none
+column SpotTradeRecords.source_suggested_take_profit_price | numeric(38,18) | null | default none | identity none
+column SpotTradeRecords.status | character varying(16) | not null | default none | identity none
+column SpotTradeRecords.symbol | character varying(64) | not null | default none | identity none
+column SpotTradeRecords.trading_strategy_id | bigint | null | default none | identity none
+column SpotTradeRecords.updated_at | timestamp with time zone | not null | default none | identity none
+column Strategies.created_at | timestamp with time zone | not null | default none | identity none
+column Strategies.description | text | not null | default ''::text | identity none
+column Strategies.id | bigint | not null | default nextval('"Strategies_id_seq"'::regclass) | identity none
+column Strategies.is_adopted_from_marketplace | boolean | not null | default false | identity none
+column Strategies.market_data_kind | character varying(32) | not null | default 'kCandle'::character varying | identity none
+column Strategies.name | character varying(128) | not null | default none | identity none
+column Strategies.owner_id | bigint | not null | default none | identity none
+column Strategies.result_type | character varying(32) | not null | default none | identity none
+column Strategies.script | text | not null | default none | identity none
+column Strategies.updated_at | timestamp with time zone | not null | default none | identity none
+column Strategies.usage | character varying(16) | not null | default 'calculation'::character varying | identity none
+column StrategyBotRunRecords.id | bigint | not null | default nextval('"StrategyBotRunRecords_id_seq"'::regclass) | identity none
+column StrategyBotRunRecords.journal_link_identifier | character varying(64) | not null | default ''::character varying | identity none
+column StrategyBotRunRecords.ran_at | timestamp with time zone | not null | default none | identity none
+column StrategyBotRunRecords.reference_price | numeric(38,18) | null | default none | identity none
+column StrategyBotRunRecords.result | character varying(16) | not null | default none | identity none
+column StrategyBotRunRecords.run_number | bigint | not null | default none | identity none
+column StrategyBotRunRecords.strategy_bot_id | bigint | not null | default none | identity none
+column StrategyBotRunRecords.suggested_direction | character varying(8) | not null | default ''::character varying | identity none
+column StrategyBotRunRecords.suggested_leverage | numeric(38,18) | null | default none | identity none
+column StrategyBotRunRecords.suggested_notional | numeric(38,18) | null | default none | identity none
+column StrategyBotRunRecords.suggested_quantity | numeric(38,18) | null | default none | identity none
+column StrategyBotRunRecords.suggested_stake | numeric(38,18) | null | default none | identity none
+column StrategyBotRunRecords.suggested_stop_loss_price | numeric(38,18) | null | default none | identity none
+column StrategyBotRunRecords.suggested_take_profit_price | numeric(38,18) | null | default none | identity none
+column StrategyBotRunRecords.symbol | character varying(64) | not null | default ''::character varying | identity none
+column StrategyBotWatchedSymbols.allocation_percentage | numeric(38,18) | not null | default '100'::numeric | identity none
+column StrategyBotWatchedSymbols.auto_order_position_direction | character varying(8) | not null | default ''::character varying | identity none
+column StrategyBotWatchedSymbols.auto_order_position_quantity | numeric(38,18) | not null | default '0'::numeric | identity none
+column StrategyBotWatchedSymbols.auto_order_stop_loss_client_id | character varying(64) | not null | default ''::character varying | identity none
+column StrategyBotWatchedSymbols.auto_order_take_profit_client_id | character varying(64) | not null | default ''::character varying | identity none
+column StrategyBotWatchedSymbols.conflicting | boolean | not null | default false | identity none
+column StrategyBotWatchedSymbols.created_at | timestamp with time zone | not null | default none | identity none
+column StrategyBotWatchedSymbols.halt_reason | character varying(32) | not null | default ''::character varying | identity none
+column StrategyBotWatchedSymbols.id | bigint | not null | default nextval('"StrategyBotWatchedSymbols_id_seq"'::regclass) | identity none
+column StrategyBotWatchedSymbols.last_opinion | character varying(16) | not null | default ''::character varying | identity none
+column StrategyBotWatchedSymbols.last_sent_round_due_at | timestamp with time zone | null | default none | identity none
+column StrategyBotWatchedSymbols.last_sent_signal | character varying(16) | not null | default ''::character varying | identity none
+column StrategyBotWatchedSymbols.strategy_bot_id | bigint | not null | default none | identity none
+column StrategyBotWatchedSymbols.symbol | character varying(64) | not null | default none | identity none
+column StrategyBots.auto_order_enabled | boolean | not null | default false | identity none
+column StrategyBots.auto_order_entry_slippage_tolerance_percentage | numeric(38,18) | not null | default 0.1 | identity none
+column StrategyBots.contract_trading_mode | character varying(32) | not null | default ''::character varying | identity none
+column StrategyBots.created_at | timestamp with time zone | not null | default none | identity none
+column StrategyBots.halt_reason | character varying(32) | not null | default ''::character varying | identity none
+column StrategyBots.id | bigint | not null | default nextval('"StrategyBots_id_seq"'::regclass) | identity none
+column StrategyBots.market_data_kind | character varying(32) | not null | default 'kCandle'::character varying | identity none
+column StrategyBots.mutes_buy_notification | boolean | not null | default false | identity none
+column StrategyBots.mutes_sell_notification | boolean | not null | default false | identity none
+column StrategyBots.name | character varying(128) | not null | default none | identity none
+column StrategyBots.next_run_at | timestamp with time zone | null | default none | identity none
+column StrategyBots.owner_id | bigint | not null | default none | identity none
+column StrategyBots.position_plan_capital | numeric(38,18) | not null | default '0'::numeric | identity none
+column StrategyBots.position_plan_contract_leverage | numeric(38,18) | not null | default '0'::numeric | identity none
+column StrategyBots.position_plan_sizing_mode | character varying(16) | not null | default ''::character varying | identity none
+column StrategyBots.position_plan_sizing_value | numeric(38,18) | not null | default '0'::numeric | identity none
+column StrategyBots.position_plan_stop_loss_percentage | numeric(38,18) | not null | default '0'::numeric | identity none
+column StrategyBots.position_plan_take_profit_percentage | numeric(38,18) | not null | default '0'::numeric | identity none
+column StrategyBots.round_claimed_by | character varying(255) | not null | default ''::character varying | identity none
+column StrategyBots.round_claimed_until | timestamp with time zone | null | default none | identity none
+column StrategyBots.run_state | character varying(16) | not null | default none | identity none
+column StrategyBots.sends_hold_notification | boolean | not null | default false | identity none
+column StrategyBots.trading_strategy_id | bigint | not null | default 0 | identity none
+column StrategyBots.trigger_interval_minutes | bigint | not null | default none | identity none
+column StrategyBots.updated_at | timestamp with time zone | not null | default none | identity none
+column StrategyParameters.default_value | numeric | not null | default none | identity none
+column StrategyParameters.id | bigint | not null | default nextval('"StrategyParameters_id_seq"'::regclass) | identity none
+column StrategyParameters.kind | character varying(32) | not null | default none | identity none
+column StrategyParameters.name | character varying(64) | not null | default none | identity none
+column StrategyParameters.strategy_id | bigint | not null | default none | identity none
+column SymbolScreeningCandidates.findings | jsonb | not null | default none | identity none
+column SymbolScreeningCandidates.id | bigint | not null | default nextval('"SymbolScreeningCandidates_id_seq"'::regclass) | identity none
+column SymbolScreeningCandidates.position | bigint | not null | default none | identity none
+column SymbolScreeningCandidates.reason | text | not null | default ''::text | identity none
+column SymbolScreeningCandidates.recommendation_rank | bigint | null | default none | identity none
+column SymbolScreeningCandidates.run_id | bigint | not null | default none | identity none
+column SymbolScreeningCandidates.stage | character varying(32) | not null | default ''::character varying | identity none
+column SymbolScreeningCandidates.status | character varying(16) | not null | default none | identity none
+column SymbolScreeningCandidates.symbol | character varying(64) | not null | default none | identity none
+column SymbolScreeningFundingRateSettlements.fetched_at | timestamp with time zone | not null | default none | identity none
+column SymbolScreeningFundingRateSettlements.funding_rate | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningFundingRateSettlements.id | bigint | not null | default nextval('"SymbolScreeningFundingRateSettlements_id_seq"'::regclass) | identity none
+column SymbolScreeningFundingRateSettlements.mark_price | numeric(38,18) | null | default none | identity none
+column SymbolScreeningFundingRateSettlements.settlement_time | timestamp with time zone | not null | default none | identity none
+column SymbolScreeningFundingRateSettlements.symbol | character varying(64) | not null | default none | identity none
+column SymbolScreeningKCandles.close | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningKCandles.fetched_at | timestamp with time zone | not null | default none | identity none
+column SymbolScreeningKCandles.high | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningKCandles.id | bigint | not null | default nextval('"SymbolScreeningKCandles_id_seq"'::regclass) | identity none
+column SymbolScreeningKCandles.interval | character varying(8) | not null | default none | identity none
+column SymbolScreeningKCandles.low | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningKCandles.mark_close | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningKCandles.mark_high | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningKCandles.mark_low | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningKCandles.mark_open | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningKCandles.open | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningKCandles.open_time | timestamp with time zone | not null | default none | identity none
+column SymbolScreeningKCandles.quote_volume | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningKCandles.symbol | character varying(64) | not null | default none | identity none
+column SymbolScreeningKCandles.taker_buy_base_volume | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningKCandles.taker_buy_quote_volume | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningKCandles.trade_count | bigint | not null | default none | identity none
+column SymbolScreeningKCandles.volume | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningProfiles.aggregation_interval | character varying(8) | not null | default none | identity none
+column SymbolScreeningProfiles.baseline_symbols | jsonb | not null | default none | identity none
+column SymbolScreeningProfiles.created_at | timestamp with time zone | not null | default none | identity none
+column SymbolScreeningProfiles.entry_cost_percentage | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningProfiles.history_days | bigint | not null | default none | identity none
+column SymbolScreeningProfiles.id | bigint | not null | default nextval('"SymbolScreeningProfiles_id_seq"'::regclass) | identity none
+column SymbolScreeningProfiles.leverage | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningProfiles.minimum_average_daily_quote_volume | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningProfiles.minimum_trade_count | bigint | not null | default none | identity none
+column SymbolScreeningProfiles.name | character varying(128) | not null | default none | identity none
+column SymbolScreeningProfiles.owner_id | bigint | not null | default none | identity none
+column SymbolScreeningProfiles.parameter_values | jsonb | not null | default none | identity none
+column SymbolScreeningProfiles.segment_count | bigint | not null | default none | identity none
+column SymbolScreeningProfiles.slippage_percentage | numeric(38,18) | not null | default none | identity none
+column SymbolScreeningProfiles.strategy_script_id | bigint | not null | default none | identity none
+column SymbolScreeningProfiles.trading_mode | character varying(16) | not null | default none | identity none
+column SymbolScreeningProfiles.updated_at | timestamp with time zone | not null | default none | identity none
+column SymbolScreeningRuns.candidate_count | bigint | not null | default none | identity none
+column SymbolScreeningRuns.contribution_failure_reason | text | not null | default ''::text | identity none
+column SymbolScreeningRuns.failure_reason | text | not null | default ''::text | identity none
+column SymbolScreeningRuns.finished_at | timestamp with time zone | null | default none | identity none
+column SymbolScreeningRuns.id | bigint | not null | default nextval('"SymbolScreeningRuns_id_seq"'::regclass) | identity none
+column SymbolScreeningRuns.owner_id | bigint | not null | default none | identity none
+column SymbolScreeningRuns.processed_candidate_count | bigint | not null | default 0 | identity none
+column SymbolScreeningRuns.profile_id | bigint | null | default none | identity none
+column SymbolScreeningRuns.profile_name | character varying(128) | not null | default none | identity none
+column SymbolScreeningRuns.replica_name | character varying(255) | not null | default ''::character varying | identity none
+column SymbolScreeningRuns.snapshot | jsonb | not null | default none | identity none
+column SymbolScreeningRuns.started_at | timestamp with time zone | null | default none | identity none
+column SymbolScreeningRuns.status | character varying(16) | not null | default none | identity none
+column SymbolScreeningRuns.submitted_at | timestamp with time zone | not null | default none | identity none
+column TelegramDeliveries.bot_token_tail | character varying(8) | not null | default none | identity none
+column TelegramDeliveries.chat_id | character varying(64) | not null | default none | identity none
+column TelegramDeliveries.created_at | timestamp with time zone | not null | default none | identity none
+column TelegramDeliveries.id | bigint | not null | default nextval('"TelegramDeliveries_id_seq"'::regclass) | identity none
+column TelegramDeliveries.sealed_bot_token | character varying(512) | not null | default none | identity none
+column TelegramDeliveries.updated_at | timestamp with time zone | not null | default none | identity none
+column TelegramDeliveries.user_id | bigint | not null | default none | identity none
+column TradeJournalSettings.created_at | timestamp with time zone | not null | default none | identity none
+column TradeJournalSettings.default_mistake_tags_seeded_at | timestamp with time zone | null | default none | identity none
+column TradeJournalSettings.id | bigint | not null | default nextval('"TradeJournalSettings_id_seq"'::regclass) | identity none
+column TradeJournalSettings.maker_fee_rate | numeric(38,18) | null | default none | identity none
+column TradeJournalSettings.taker_fee_rate | numeric(38,18) | null | default none | identity none
+column TradeJournalSettings.updated_at | timestamp with time zone | not null | default none | identity none
+column TradeJournalSettings.user_id | bigint | not null | default none | identity none
+column TradeTags.id | bigint | not null | default nextval('"TradeTags_id_seq"'::regclass) | identity none
+column TradeTags.kind | character varying(16) | not null | default none | identity none
+column TradeTags.name | character varying(64) | not null | default none | identity none
+column TradeTags.owner_id | bigint | not null | default none | identity none
+column TradingStrategies.created_at | timestamp with time zone | not null | default none | identity none
+column TradingStrategies.id | bigint | not null | default nextval('"TradingStrategies_id_seq"'::regclass) | identity none
+column TradingStrategies.market_data_kind | character varying(32) | not null | default 'kCandle'::character varying | identity none
+column TradingStrategies.name | character varying(128) | not null | default none | identity none
+column TradingStrategies.owner_id | bigint | not null | default none | identity none
+column TradingStrategies.updated_at | timestamp with time zone | not null | default none | identity none
+column TradingStrategyConditionNodes.expected_signal | character varying(16) | not null | default ''::character varying | identity none
+column TradingStrategyConditionNodes.id | bigint | not null | default nextval('"TradingStrategyConditionNodes_id_seq"'::regclass) | identity none
+column TradingStrategyConditionNodes.operator | character varying(8) | not null | default ''::character varying | identity none
+column TradingStrategyConditionNodes.parent_id | bigint | null | default none | identity none
+column TradingStrategyConditionNodes.position | bigint | not null | default none | identity none
+column TradingStrategyConditionNodes.side | character varying(8) | not null | default none | identity none
+column TradingStrategyConditionNodes.source_label | character varying(32) | not null | default ''::character varying | identity none
+column TradingStrategyConditionNodes.trading_strategy_id | bigint | not null | default none | identity none
+column TradingStrategySignalSourceParameterValues.id | bigint | not null | default nextval('"TradingStrategySignalSourceParameterValues_id_seq"'::regclass) | identity none
+column TradingStrategySignalSourceParameterValues.name | character varying(64) | not null | default none | identity none
+column TradingStrategySignalSourceParameterValues.trading_strategy_signal_source_id | bigint | not null | default none | identity none
+column TradingStrategySignalSourceParameterValues.value | numeric | not null | default none | identity none
+column TradingStrategySignalSources.aggregation_interval | character varying(16) | not null | default none | identity none
+column TradingStrategySignalSources.id | bigint | not null | default nextval('"TradingStrategySignalSources_id_seq"'::regclass) | identity none
+column TradingStrategySignalSources.label | character varying(32) | not null | default none | identity none
+column TradingStrategySignalSources.strategy_id | bigint | not null | default none | identity none
+column TradingStrategySignalSources.trading_strategy_id | bigint | not null | default none | identity none
+column TradingSymbols.display_name | character varying(128) | null | default none | identity none
+column TradingSymbols.is_watched | boolean | not null | default false | identity none
+column TradingSymbols.market | character varying(32) | null | default none | identity none
+column TradingSymbols.registered_at | timestamp with time zone | null | default none | identity none
+column TradingSymbols.symbol | character varying(64) | not null | default none | identity none
+column Users.created_at | timestamp with time zone | not null | default none | identity none
+column Users.email | character varying(320) | not null | default none | identity none
+column Users.failed_sign_in_count | bigint | not null | default 0 | identity none
+column Users.id | bigint | not null | default nextval('"Users_id_seq"'::regclass) | identity none
+column Users.is_admin | boolean | not null | default false | identity none
+column Users.is_enabled | boolean | not null | default false | identity none
+column Users.locked_until | timestamp with time zone | null | default none | identity none
+column Users.password_proof | character varying(255) | not null | default none | identity none
+column Users.updated_at | timestamp with time zone | not null | default none | identity none
+column contract_trade_record_tags.contract_trade_record_id | bigint | not null | default none | identity none
+column contract_trade_record_tags.trade_tag_id | bigint | not null | default none | identity none
+column spot_trade_record_tags.spot_trade_record_id | bigint | not null | default none | identity none
+column spot_trade_record_tags.trade_tag_id | bigint | not null | default none | identity none
+constraint AssistantCreatedSubjects.AssistantCreatedSubjects_pkey | p | PRIMARY KEY (id)
+constraint AssistantCreatedSubjects.fk_AssistantCreatedSubjects_conversation | f | FOREIGN KEY (conversation_id) REFERENCES "Conversations"(id) ON DELETE CASCADE
+constraint AssistantPendingRevisions.AssistantPendingRevisions_pkey | p | PRIMARY KEY (id)
+constraint AssistantPendingRevisions.fk_AssistantTurns_pending_revisions | f | FOREIGN KEY (assistant_turn_id) REFERENCES "AssistantTurns"(id) ON DELETE CASCADE
+constraint AssistantQueryRecords.AssistantQueryRecords_pkey | p | PRIMARY KEY (id)
+constraint AssistantQueryRecords.fk_AssistantTurns_queries | f | FOREIGN KEY (assistant_turn_id) REFERENCES "AssistantTurns"(id) ON DELETE CASCADE
+constraint AssistantTurns.AssistantTurns_pkey | p | PRIMARY KEY (id)
+constraint AssistantTurns.fk_Conversations_turns | f | FOREIGN KEY (conversation_id) REFERENCES "Conversations"(id) ON DELETE CASCADE
+constraint BacktestRunResults.BacktestRunResults_pkey | p | PRIMARY KEY (backtest_run_id)
+constraint BacktestRunResults.fk_BacktestRuns_result | f | FOREIGN KEY (backtest_run_id) REFERENCES "BacktestRuns"(id) ON DELETE CASCADE
+constraint BacktestRuns.BacktestRuns_pkey | p | PRIMARY KEY (id)
+constraint BacktestRuns.fk_Users_backtest_runs | f | FOREIGN KEY (owner_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint BinanceTradingKeys.BinanceTradingKeys_pkey | p | PRIMARY KEY (id)
+constraint BinanceTradingKeys.fk_Users_binance_trading_key | f | FOREIGN KEY (user_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint ChartDrawingBoards.ChartDrawingBoards_pkey | p | PRIMARY KEY (id)
+constraint ChartDrawingBoards.fk_ChartDrawingBoards_owner | f | FOREIGN KEY (owner_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint ConnectorAuthorizationCodes.ConnectorAuthorizationCodes_pkey | p | PRIMARY KEY (id)
+constraint ConnectorAuthorizationCodes.fk_ConnectorClients_authorization_codes | f | FOREIGN KEY (connector_client_identifier) REFERENCES "ConnectorClients"(client_identifier) ON DELETE CASCADE
+constraint ConnectorAuthorizationCodes.fk_Users_connector_authorization_codes | f | FOREIGN KEY (user_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint ConnectorAuthorizationRequests.ConnectorAuthorizationRequests_pkey | p | PRIMARY KEY (id)
+constraint ConnectorAuthorizationRequests.fk_ConnectorClients_authorization_requests | f | FOREIGN KEY (connector_client_identifier) REFERENCES "ConnectorClients"(client_identifier) ON DELETE CASCADE
+constraint ConnectorClients.ConnectorClients_pkey | p | PRIMARY KEY (id)
+constraint ContractAutoOrders.ContractAutoOrders_pkey | p | PRIMARY KEY (id)
+constraint ContractAutoOrders.fk_StrategyBots_contract_auto_orders | f | FOREIGN KEY (strategy_bot_id) REFERENCES "StrategyBots"(id) ON DELETE CASCADE
+constraint ContractFundingRateSettlements.ContractFundingRateSettlements_pkey | p | PRIMARY KEY (id)
+constraint ContractMaintenanceMarginTiers.ContractMaintenanceMarginTiers_pkey | p | PRIMARY KEY (id)
+constraint ContractPositionStatistics.ContractPositionStatistics_pkey | p | PRIMARY KEY (id)
+constraint ContractTradeFills.ContractTradeFills_pkey | p | PRIMARY KEY (id)
+constraint ContractTradeFills.fk_ContractTradeRecords_fills | f | FOREIGN KEY (contract_trade_record_id) REFERENCES "ContractTradeRecords"(id) ON DELETE CASCADE
+constraint ContractTradeNotes.ContractTradeNotes_pkey | p | PRIMARY KEY (id)
+constraint ContractTradeNotes.fk_ContractTradeRecords_notes | f | FOREIGN KEY (contract_trade_record_id) REFERENCES "ContractTradeRecords"(id) ON DELETE CASCADE
+constraint ContractTradeRecords.ContractTradeRecords_pkey | p | PRIMARY KEY (id)
+constraint ContractTradeRecords.fk_ContractTradeRecords_owner | f | FOREIGN KEY (owner_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint ContractTradingSymbols.ContractTradingSymbols_pkey | p | PRIMARY KEY (symbol)
+constraint Conversations.Conversations_pkey | p | PRIMARY KEY (id)
+constraint JobLeadershipLeases.JobLeadershipLeases_pkey | p | PRIMARY KEY (name)
+constraint KCandleContractHistorySyncRuns.KCandleContractHistorySyncRuns_pkey | p | PRIMARY KEY (id)
+constraint KCandleContractSummaries.KCandleContractSummaries_pkey | p | PRIMARY KEY (id)
+constraint KCandleContractSummaryDays.KCandleContractSummaryDays_pkey | p | PRIMARY KEY (id)
+constraint KCandleContracts.KCandleContracts_pkey | p | PRIMARY KEY (id)
+constraint KCandleHistorySyncRuns.KCandleHistorySyncRuns_pkey | p | PRIMARY KEY (id)
+constraint KCandleSummaries.KCandleSummaries_pkey | p | PRIMARY KEY (id)
+constraint KCandleSummaryDays.KCandleSummaryDays_pkey | p | PRIMARY KEY (id)
+constraint KCandles.KCandles_pkey | p | PRIMARY KEY (id)
+constraint LiveKCandleSnapshots.LiveKCandleSnapshots_pkey | p | PRIMARY KEY (symbol, open_time)
+constraint PendingMessages.PendingMessages_pkey | p | PRIMARY KEY (id)
+constraint PendingMessages.fk_StrategyBots_pending_messages | f | FOREIGN KEY (strategy_bot_id) REFERENCES "StrategyBots"(id) ON DELETE CASCADE
+constraint PublishedStrategies.PublishedStrategies_pkey | p | PRIMARY KEY (id)
+constraint PublishedStrategies.fk_Strategies_publication | f | FOREIGN KEY (strategy_id) REFERENCES "Strategies"(id) ON DELETE CASCADE
+constraint ReplicaHeartbeats.ReplicaHeartbeats_pkey | p | PRIMARY KEY (name)
+constraint Sessions.Sessions_pkey | p | PRIMARY KEY (id)
+constraint Sessions.fk_Users_sessions | f | FOREIGN KEY (user_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint SpotTradeFills.SpotTradeFills_pkey | p | PRIMARY KEY (id)
+constraint SpotTradeFills.fk_SpotTradeRecords_fills | f | FOREIGN KEY (spot_trade_record_id) REFERENCES "SpotTradeRecords"(id) ON DELETE CASCADE
+constraint SpotTradeNotes.SpotTradeNotes_pkey | p | PRIMARY KEY (id)
+constraint SpotTradeNotes.fk_SpotTradeRecords_notes | f | FOREIGN KEY (spot_trade_record_id) REFERENCES "SpotTradeRecords"(id) ON DELETE CASCADE
+constraint SpotTradeRecords.SpotTradeRecords_pkey | p | PRIMARY KEY (id)
+constraint SpotTradeRecords.fk_SpotTradeRecords_owner | f | FOREIGN KEY (owner_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint Strategies.Strategies_pkey | p | PRIMARY KEY (id)
+constraint Strategies.fk_Strategies_owner | f | FOREIGN KEY (owner_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint StrategyBotRunRecords.StrategyBotRunRecords_pkey | p | PRIMARY KEY (id)
+constraint StrategyBotRunRecords.fk_StrategyBots_run_records | f | FOREIGN KEY (strategy_bot_id) REFERENCES "StrategyBots"(id) ON DELETE CASCADE
+constraint StrategyBotWatchedSymbols.StrategyBotWatchedSymbols_pkey | p | PRIMARY KEY (id)
+constraint StrategyBotWatchedSymbols.fk_StrategyBots_watched_symbols | f | FOREIGN KEY (strategy_bot_id) REFERENCES "StrategyBots"(id) ON DELETE CASCADE
+constraint StrategyBots.StrategyBots_pkey | p | PRIMARY KEY (id)
+constraint StrategyBots.fk_StrategyBots_owner | f | FOREIGN KEY (owner_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint StrategyParameters.StrategyParameters_pkey | p | PRIMARY KEY (id)
+constraint StrategyParameters.fk_Strategies_parameters | f | FOREIGN KEY (strategy_id) REFERENCES "Strategies"(id) ON DELETE CASCADE
+constraint SymbolScreeningCandidates.SymbolScreeningCandidates_pkey | p | PRIMARY KEY (id)
+constraint SymbolScreeningCandidates.fk_SymbolScreeningRuns_candidates | f | FOREIGN KEY (run_id) REFERENCES "SymbolScreeningRuns"(id) ON DELETE CASCADE
+constraint SymbolScreeningFundingRateSettlements.SymbolScreeningFundingRateSettlements_pkey | p | PRIMARY KEY (id)
+constraint SymbolScreeningKCandles.SymbolScreeningKCandles_pkey | p | PRIMARY KEY (id)
+constraint SymbolScreeningProfiles.SymbolScreeningProfiles_pkey | p | PRIMARY KEY (id)
+constraint SymbolScreeningProfiles.fk_SymbolScreeningProfiles_owner | f | FOREIGN KEY (owner_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint SymbolScreeningRuns.SymbolScreeningRuns_pkey | p | PRIMARY KEY (id)
+constraint SymbolScreeningRuns.fk_SymbolScreeningRuns_owner | f | FOREIGN KEY (owner_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint SymbolScreeningRuns.fk_SymbolScreeningRuns_profile | f | FOREIGN KEY (profile_id) REFERENCES "SymbolScreeningProfiles"(id) ON DELETE SET NULL
+constraint TelegramDeliveries.TelegramDeliveries_pkey | p | PRIMARY KEY (id)
+constraint TelegramDeliveries.fk_Users_telegram_delivery | f | FOREIGN KEY (user_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint TradeJournalSettings.TradeJournalSettings_pkey | p | PRIMARY KEY (id)
+constraint TradeJournalSettings.fk_TradeJournalSettings_user | f | FOREIGN KEY (user_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint TradeTags.TradeTags_pkey | p | PRIMARY KEY (id)
+constraint TradeTags.fk_TradeTags_owner | f | FOREIGN KEY (owner_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint TradingStrategies.TradingStrategies_pkey | p | PRIMARY KEY (id)
+constraint TradingStrategies.fk_TradingStrategies_owner | f | FOREIGN KEY (owner_id) REFERENCES "Users"(id) ON DELETE CASCADE
+constraint TradingStrategyConditionNodes.TradingStrategyConditionNodes_pkey | p | PRIMARY KEY (id)
+constraint TradingStrategyConditionNodes.fk_TradingStrategies_condition_nodes | f | FOREIGN KEY (trading_strategy_id) REFERENCES "TradingStrategies"(id) ON DELETE CASCADE
+constraint TradingStrategyConditionNodes.fk_TradingStrategyConditionNodes_children | f | FOREIGN KEY (parent_id) REFERENCES "TradingStrategyConditionNodes"(id) ON DELETE CASCADE
+constraint TradingStrategySignalSourceParameterValues.TradingStrategySignalSourceParameterValues_pkey | p | PRIMARY KEY (id)
+constraint TradingStrategySignalSourceParameterValues.fk_TradingStrategySignalSources_parameter_values | f | FOREIGN KEY (trading_strategy_signal_source_id) REFERENCES "TradingStrategySignalSources"(id) ON DELETE CASCADE
+constraint TradingStrategySignalSources.TradingStrategySignalSources_pkey | p | PRIMARY KEY (id)
+constraint TradingStrategySignalSources.fk_TradingStrategies_signal_sources | f | FOREIGN KEY (trading_strategy_id) REFERENCES "TradingStrategies"(id) ON DELETE CASCADE
+constraint TradingSymbols.TradingSymbols_pkey | p | PRIMARY KEY (symbol)
+constraint Users.Users_pkey | p | PRIMARY KEY (id)
+constraint contract_trade_record_tags.contract_trade_record_tags_pkey | p | PRIMARY KEY (contract_trade_record_id, trade_tag_id)
+constraint contract_trade_record_tags.fk_contract_trade_record_tags_contract_trade_record | f | FOREIGN KEY (contract_trade_record_id) REFERENCES "ContractTradeRecords"(id) ON DELETE CASCADE
+constraint contract_trade_record_tags.fk_contract_trade_record_tags_trade_tag | f | FOREIGN KEY (trade_tag_id) REFERENCES "TradeTags"(id) ON DELETE CASCADE
+constraint spot_trade_record_tags.fk_spot_trade_record_tags_spot_trade_record | f | FOREIGN KEY (spot_trade_record_id) REFERENCES "SpotTradeRecords"(id) ON DELETE CASCADE
+constraint spot_trade_record_tags.fk_spot_trade_record_tags_trade_tag | f | FOREIGN KEY (trade_tag_id) REFERENCES "TradeTags"(id) ON DELETE CASCADE
+constraint spot_trade_record_tags.spot_trade_record_tags_pkey | p | PRIMARY KEY (spot_trade_record_id, trade_tag_id)
+index AssistantCreatedSubjects.AssistantCreatedSubjects_pkey | CREATE UNIQUE INDEX "AssistantCreatedSubjects_pkey" ON "AssistantCreatedSubjects" USING btree (id)
+index AssistantCreatedSubjects.idx_assistant_created_subjects_subject | CREATE UNIQUE INDEX idx_assistant_created_subjects_subject ON "AssistantCreatedSubjects" USING btree (conversation_id, subject_kind, subject_id)
+index AssistantPendingRevisions.AssistantPendingRevisions_pkey | CREATE UNIQUE INDEX "AssistantPendingRevisions_pkey" ON "AssistantPendingRevisions" USING btree (id)
+index AssistantPendingRevisions.idx_assistant_pending_revisions_owner | CREATE INDEX idx_assistant_pending_revisions_owner ON "AssistantPendingRevisions" USING btree (owner_id)
+index AssistantPendingRevisions.idx_assistant_pending_revisions_turn | CREATE INDEX idx_assistant_pending_revisions_turn ON "AssistantPendingRevisions" USING btree (assistant_turn_id)
+index AssistantQueryRecords.AssistantQueryRecords_pkey | CREATE UNIQUE INDEX "AssistantQueryRecords_pkey" ON "AssistantQueryRecords" USING btree (id)
+index AssistantQueryRecords.idx_assistant_query_records_turn_id | CREATE INDEX idx_assistant_query_records_turn_id ON "AssistantQueryRecords" USING btree (assistant_turn_id)
+index AssistantTurns.AssistantTurns_pkey | CREATE UNIQUE INDEX "AssistantTurns_pkey" ON "AssistantTurns" USING btree (id)
+index AssistantTurns.idx_assistant_turns_conversation_id | CREATE INDEX idx_assistant_turns_conversation_id ON "AssistantTurns" USING btree (conversation_id)
+index AssistantTurns.idx_assistant_turns_created_at | CREATE INDEX idx_assistant_turns_created_at ON "AssistantTurns" USING btree (created_at)
+index AssistantTurns.idx_assistant_turns_one_running_per_conversation | CREATE UNIQUE INDEX idx_assistant_turns_one_running_per_conversation ON "AssistantTurns" USING btree (conversation_id) WHERE (status = 'running'::text)
+index AssistantTurns.idx_assistant_turns_status | CREATE INDEX idx_assistant_turns_status ON "AssistantTurns" USING btree (status)
+index BacktestRunResults.BacktestRunResults_pkey | CREATE UNIQUE INDEX "BacktestRunResults_pkey" ON "BacktestRunResults" USING btree (backtest_run_id)
+index BacktestRuns.BacktestRuns_pkey | CREATE UNIQUE INDEX "BacktestRuns_pkey" ON "BacktestRuns" USING btree (id)
+index BacktestRuns.idx_BacktestRuns_finished_at | CREATE INDEX "idx_BacktestRuns_finished_at" ON "BacktestRuns" USING btree (finished_at)
+index BacktestRuns.idx_BacktestRuns_strategy_script_id | CREATE INDEX "idx_BacktestRuns_strategy_script_id" ON "BacktestRuns" USING btree (strategy_script_id)
+index BacktestRuns.idx_BacktestRuns_trading_strategy_id | CREATE INDEX "idx_BacktestRuns_trading_strategy_id" ON "BacktestRuns" USING btree (trading_strategy_id)
+index BacktestRuns.idx_backtest_runs_owner_id_id | CREATE INDEX idx_backtest_runs_owner_id_id ON "BacktestRuns" USING btree (owner_id, id DESC)
+index BacktestRuns.idx_backtest_runs_status_id | CREATE INDEX idx_backtest_runs_status_id ON "BacktestRuns" USING btree (status, id)
+index BinanceTradingKeys.BinanceTradingKeys_pkey | CREATE UNIQUE INDEX "BinanceTradingKeys_pkey" ON "BinanceTradingKeys" USING btree (id)
+index BinanceTradingKeys.idx_binance_trading_keys_user_id | CREATE UNIQUE INDEX idx_binance_trading_keys_user_id ON "BinanceTradingKeys" USING btree (user_id)
+index ChartDrawingBoards.ChartDrawingBoards_pkey | CREATE UNIQUE INDEX "ChartDrawingBoards_pkey" ON "ChartDrawingBoards" USING btree (id)
+index ChartDrawingBoards.idx_chart_drawing_boards_owner_market_symbol | CREATE UNIQUE INDEX idx_chart_drawing_boards_owner_market_symbol ON "ChartDrawingBoards" USING btree (owner_id, market, symbol)
+index ConnectorAuthorizationCodes.ConnectorAuthorizationCodes_pkey | CREATE UNIQUE INDEX "ConnectorAuthorizationCodes_pkey" ON "ConnectorAuthorizationCodes" USING btree (id)
+index ConnectorAuthorizationCodes.idx_ConnectorAuthorizationCodes_connector_client_identifier | CREATE INDEX "idx_ConnectorAuthorizationCodes_connector_client_identifier" ON "ConnectorAuthorizationCodes" USING btree (connector_client_identifier)
+index ConnectorAuthorizationCodes.idx_ConnectorAuthorizationCodes_user_id | CREATE INDEX "idx_ConnectorAuthorizationCodes_user_id" ON "ConnectorAuthorizationCodes" USING btree (user_id)
+index ConnectorAuthorizationCodes.idx_connector_authorization_codes_code_digest | CREATE UNIQUE INDEX idx_connector_authorization_codes_code_digest ON "ConnectorAuthorizationCodes" USING btree (code_digest)
+index ConnectorAuthorizationRequests.ConnectorAuthorizationRequests_pkey | CREATE UNIQUE INDEX "ConnectorAuthorizationRequests_pkey" ON "ConnectorAuthorizationRequests" USING btree (id)
+index ConnectorAuthorizationRequests.idx_ConnectorAuthorizationRequests_connector_client_identifier | CREATE INDEX "idx_ConnectorAuthorizationRequests_connector_client_identifier" ON "ConnectorAuthorizationRequests" USING btree (connector_client_identifier)
+index ConnectorAuthorizationRequests.idx_connector_authorization_requests_request_identifier | CREATE UNIQUE INDEX idx_connector_authorization_requests_request_identifier ON "ConnectorAuthorizationRequests" USING btree (request_identifier)
+index ConnectorClients.ConnectorClients_pkey | CREATE UNIQUE INDEX "ConnectorClients_pkey" ON "ConnectorClients" USING btree (id)
+index ConnectorClients.idx_connector_clients_client_identifier | CREATE UNIQUE INDEX idx_connector_clients_client_identifier ON "ConnectorClients" USING btree (client_identifier)
+index ContractAutoOrders.ContractAutoOrders_pkey | CREATE UNIQUE INDEX "ContractAutoOrders_pkey" ON "ContractAutoOrders" USING btree (id)
+index ContractAutoOrders.idx_contract_auto_orders_bot_symbol_round | CREATE UNIQUE INDEX idx_contract_auto_orders_bot_symbol_round ON "ContractAutoOrders" USING btree (strategy_bot_id, symbol, round_due_at)
+index ContractAutoOrders.idx_contract_auto_orders_unsettled | CREATE INDEX idx_contract_auto_orders_unsettled ON "ContractAutoOrders" USING btree (status)
+index ContractFundingRateSettlements.ContractFundingRateSettlements_pkey | CREATE UNIQUE INDEX "ContractFundingRateSettlements_pkey" ON "ContractFundingRateSettlements" USING btree (id)
+index ContractFundingRateSettlements.idx_contract_funding_rate_settlements_symbol_settlement_time | CREATE UNIQUE INDEX idx_contract_funding_rate_settlements_symbol_settlement_time ON "ContractFundingRateSettlements" USING btree (symbol, settlement_time)
+index ContractMaintenanceMarginTiers.ContractMaintenanceMarginTiers_pkey | CREATE UNIQUE INDEX "ContractMaintenanceMarginTiers_pkey" ON "ContractMaintenanceMarginTiers" USING btree (id)
+index ContractMaintenanceMarginTiers.idx_contract_maintenance_margin_tiers_symbol_tier | CREATE UNIQUE INDEX idx_contract_maintenance_margin_tiers_symbol_tier ON "ContractMaintenanceMarginTiers" USING btree (symbol, tier)
+index ContractPositionStatistics.ContractPositionStatistics_pkey | CREATE UNIQUE INDEX "ContractPositionStatistics_pkey" ON "ContractPositionStatistics" USING btree (id)
+index ContractPositionStatistics.idx_contract_position_statistics_symbol_statistic_time | CREATE UNIQUE INDEX idx_contract_position_statistics_symbol_statistic_time ON "ContractPositionStatistics" USING btree (symbol, statistic_time)
+index ContractTradeFills.ContractTradeFills_pkey | CREATE UNIQUE INDEX "ContractTradeFills_pkey" ON "ContractTradeFills" USING btree (id)
+index ContractTradeFills.idx_ContractTradeFills_contract_trade_record_id | CREATE INDEX "idx_ContractTradeFills_contract_trade_record_id" ON "ContractTradeFills" USING btree (contract_trade_record_id)
+index ContractTradeNotes.ContractTradeNotes_pkey | CREATE UNIQUE INDEX "ContractTradeNotes_pkey" ON "ContractTradeNotes" USING btree (id)
+index ContractTradeNotes.idx_ContractTradeNotes_contract_trade_record_id | CREATE INDEX "idx_ContractTradeNotes_contract_trade_record_id" ON "ContractTradeNotes" USING btree (contract_trade_record_id)
+index ContractTradeRecords.ContractTradeRecords_pkey | CREATE UNIQUE INDEX "ContractTradeRecords_pkey" ON "ContractTradeRecords" USING btree (id)
+index ContractTradeRecords.idx_contract_trade_records_one_live_open_per_symbol_direction | CREATE UNIQUE INDEX idx_contract_trade_records_one_live_open_per_symbol_direction ON "ContractTradeRecords" USING btree (owner_id, symbol, direction) WHERE (((status)::text = 'open'::text) AND (is_deleted = false))
+index ContractTradeRecords.idx_contract_trade_records_owner_live_closed | CREATE INDEX idx_contract_trade_records_owner_live_closed ON "ContractTradeRecords" USING btree (owner_id, is_deleted, closed_at, id)
+index ContractTradeRecords.idx_contract_trade_records_owner_live_opened | CREATE INDEX idx_contract_trade_records_owner_live_opened ON "ContractTradeRecords" USING btree (owner_id, is_deleted, opened_at DESC, id DESC)
+index ContractTradeRecords.idx_contract_trade_records_owner_live_strategy | CREATE INDEX idx_contract_trade_records_owner_live_strategy ON "ContractTradeRecords" USING btree (owner_id, is_deleted, trading_strategy_id)
+index ContractTradingSymbols.ContractTradingSymbols_pkey | CREATE UNIQUE INDEX "ContractTradingSymbols_pkey" ON "ContractTradingSymbols" USING btree (symbol)
+index Conversations.Conversations_pkey | CREATE UNIQUE INDEX "Conversations_pkey" ON "Conversations" USING btree (id)
+index Conversations.idx_conversations_last_active_at | CREATE INDEX idx_conversations_last_active_at ON "Conversations" USING btree (last_active_at DESC)
+index Conversations.idx_conversations_owner | CREATE INDEX idx_conversations_owner ON "Conversations" USING btree (owner_id)
+index JobLeadershipLeases.JobLeadershipLeases_pkey | CREATE UNIQUE INDEX "JobLeadershipLeases_pkey" ON "JobLeadershipLeases" USING btree (name)
+index KCandleContractHistorySyncRuns.KCandleContractHistorySyncRuns_pkey | CREATE UNIQUE INDEX "KCandleContractHistorySyncRuns_pkey" ON "KCandleContractHistorySyncRuns" USING btree (id)
+index KCandleContractHistorySyncRuns.idx_k_candle_contract_history_sync_runs_one_running_per_symbol | CREATE UNIQUE INDEX idx_k_candle_contract_history_sync_runs_one_running_per_symbol ON "KCandleContractHistorySyncRuns" USING btree (symbol) WHERE (status = 'running'::text)
+index KCandleContractHistorySyncRuns.idx_k_candle_contract_history_sync_runs_status | CREATE INDEX idx_k_candle_contract_history_sync_runs_status ON "KCandleContractHistorySyncRuns" USING btree (status)
+index KCandleContractHistorySyncRuns.idx_k_candle_contract_history_sync_runs_symbol | CREATE INDEX idx_k_candle_contract_history_sync_runs_symbol ON "KCandleContractHistorySyncRuns" USING btree (symbol)
+index KCandleContractSummaries.KCandleContractSummaries_pkey | CREATE UNIQUE INDEX "KCandleContractSummaries_pkey" ON "KCandleContractSummaries" USING btree (id)
+index KCandleContractSummaries.idx_k_candle_contract_summaries_symbol_interval_open_time | CREATE UNIQUE INDEX idx_k_candle_contract_summaries_symbol_interval_open_time ON "KCandleContractSummaries" USING btree (symbol, "interval", open_time)
+index KCandleContractSummaryDays.KCandleContractSummaryDays_pkey | CREATE UNIQUE INDEX "KCandleContractSummaryDays_pkey" ON "KCandleContractSummaryDays" USING btree (id)
+index KCandleContractSummaryDays.idx_k_candle_contract_summary_days_symbol_day | CREATE UNIQUE INDEX idx_k_candle_contract_summary_days_symbol_day ON "KCandleContractSummaryDays" USING btree (symbol, day)
+index KCandleContracts.KCandleContracts_pkey | CREATE UNIQUE INDEX "KCandleContracts_pkey" ON "KCandleContracts" USING btree (id)
+index KCandleContracts.idx_k_candle_contracts_symbol_open_time | CREATE UNIQUE INDEX idx_k_candle_contracts_symbol_open_time ON "KCandleContracts" USING btree (symbol, open_time)
+index KCandleHistorySyncRuns.KCandleHistorySyncRuns_pkey | CREATE UNIQUE INDEX "KCandleHistorySyncRuns_pkey" ON "KCandleHistorySyncRuns" USING btree (id)
+index KCandleHistorySyncRuns.idx_k_candle_history_sync_runs_one_running_per_symbol | CREATE UNIQUE INDEX idx_k_candle_history_sync_runs_one_running_per_symbol ON "KCandleHistorySyncRuns" USING btree (symbol) WHERE (status = 'running'::text)
+index KCandleHistorySyncRuns.idx_k_candle_history_sync_runs_status | CREATE INDEX idx_k_candle_history_sync_runs_status ON "KCandleHistorySyncRuns" USING btree (status)
+index KCandleHistorySyncRuns.idx_k_candle_history_sync_runs_symbol | CREATE INDEX idx_k_candle_history_sync_runs_symbol ON "KCandleHistorySyncRuns" USING btree (symbol)
+index KCandleSummaries.KCandleSummaries_pkey | CREATE UNIQUE INDEX "KCandleSummaries_pkey" ON "KCandleSummaries" USING btree (id)
+index KCandleSummaries.idx_k_candle_summaries_symbol_interval_open_time | CREATE UNIQUE INDEX idx_k_candle_summaries_symbol_interval_open_time ON "KCandleSummaries" USING btree (symbol, "interval", open_time)
+index KCandleSummaryDays.KCandleSummaryDays_pkey | CREATE UNIQUE INDEX "KCandleSummaryDays_pkey" ON "KCandleSummaryDays" USING btree (id)
+index KCandleSummaryDays.idx_k_candle_summary_days_symbol_day | CREATE UNIQUE INDEX idx_k_candle_summary_days_symbol_day ON "KCandleSummaryDays" USING btree (symbol, day)
+index KCandles.KCandles_pkey | CREATE UNIQUE INDEX "KCandles_pkey" ON "KCandles" USING btree (id)
+index KCandles.idx_k_candles_symbol_open_time | CREATE UNIQUE INDEX idx_k_candles_symbol_open_time ON "KCandles" USING btree (symbol, open_time)
+index LiveKCandleSnapshots.LiveKCandleSnapshots_pkey | CREATE UNIQUE INDEX "LiveKCandleSnapshots_pkey" ON "LiveKCandleSnapshots" USING btree (symbol, open_time)
+index LiveKCandleSnapshots.idx_live_k_candle_snapshots_observed_at | CREATE INDEX idx_live_k_candle_snapshots_observed_at ON "LiveKCandleSnapshots" USING btree (observed_at)
+index PendingMessages.PendingMessages_pkey | CREATE UNIQUE INDEX "PendingMessages_pkey" ON "PendingMessages" USING btree (id)
+index PendingMessages.idx_pending_messages_bot_symbol_round | CREATE UNIQUE INDEX idx_pending_messages_bot_symbol_round ON "PendingMessages" USING btree (strategy_bot_id, symbol, round_due_at)
+index PendingMessages.idx_pending_messages_settled_at | CREATE INDEX idx_pending_messages_settled_at ON "PendingMessages" USING btree (settled_at)
+index PendingMessages.idx_pending_messages_unsettled | CREATE INDEX idx_pending_messages_unsettled ON "PendingMessages" USING btree (status, recipient_user_id)
+index PublishedStrategies.PublishedStrategies_pkey | CREATE UNIQUE INDEX "PublishedStrategies_pkey" ON "PublishedStrategies" USING btree (id)
+index PublishedStrategies.idx_published_strategies_strategy | CREATE UNIQUE INDEX idx_published_strategies_strategy ON "PublishedStrategies" USING btree (strategy_id)
+index ReplicaHeartbeats.ReplicaHeartbeats_pkey | CREATE UNIQUE INDEX "ReplicaHeartbeats_pkey" ON "ReplicaHeartbeats" USING btree (name)
+index ReplicaHeartbeats.idx_replica_heartbeats_last_seen_at | CREATE INDEX idx_replica_heartbeats_last_seen_at ON "ReplicaHeartbeats" USING btree (last_seen_at)
+index Sessions.Sessions_pkey | CREATE UNIQUE INDEX "Sessions_pkey" ON "Sessions" USING btree (id)
+index Sessions.idx_Sessions_chain_id | CREATE INDEX "idx_Sessions_chain_id" ON "Sessions" USING btree (chain_id)
+index Sessions.idx_Sessions_user_id | CREATE INDEX "idx_Sessions_user_id" ON "Sessions" USING btree (user_id)
+index Sessions.idx_sessions_refresh_token_digest | CREATE UNIQUE INDEX idx_sessions_refresh_token_digest ON "Sessions" USING btree (refresh_token_digest)
+index SpotTradeFills.SpotTradeFills_pkey | CREATE UNIQUE INDEX "SpotTradeFills_pkey" ON "SpotTradeFills" USING btree (id)
+index SpotTradeFills.idx_SpotTradeFills_spot_trade_record_id | CREATE INDEX "idx_SpotTradeFills_spot_trade_record_id" ON "SpotTradeFills" USING btree (spot_trade_record_id)
+index SpotTradeNotes.SpotTradeNotes_pkey | CREATE UNIQUE INDEX "SpotTradeNotes_pkey" ON "SpotTradeNotes" USING btree (id)
+index SpotTradeNotes.idx_SpotTradeNotes_spot_trade_record_id | CREATE INDEX "idx_SpotTradeNotes_spot_trade_record_id" ON "SpotTradeNotes" USING btree (spot_trade_record_id)
+index SpotTradeRecords.SpotTradeRecords_pkey | CREATE UNIQUE INDEX "SpotTradeRecords_pkey" ON "SpotTradeRecords" USING btree (id)
+index SpotTradeRecords.idx_spot_trade_records_one_live_open_per_symbol | CREATE UNIQUE INDEX idx_spot_trade_records_one_live_open_per_symbol ON "SpotTradeRecords" USING btree (owner_id, symbol) WHERE (((status)::text = 'open'::text) AND (is_deleted = false))
+index SpotTradeRecords.idx_spot_trade_records_owner_live_closed | CREATE INDEX idx_spot_trade_records_owner_live_closed ON "SpotTradeRecords" USING btree (owner_id, is_deleted, closed_at, id)
+index SpotTradeRecords.idx_spot_trade_records_owner_live_opened | CREATE INDEX idx_spot_trade_records_owner_live_opened ON "SpotTradeRecords" USING btree (owner_id, is_deleted, opened_at DESC, id DESC)
+index SpotTradeRecords.idx_spot_trade_records_owner_live_strategy | CREATE INDEX idx_spot_trade_records_owner_live_strategy ON "SpotTradeRecords" USING btree (owner_id, is_deleted, trading_strategy_id)
+index Strategies.Strategies_pkey | CREATE UNIQUE INDEX "Strategies_pkey" ON "Strategies" USING btree (id)
+index Strategies.idx_strategies_owner | CREATE INDEX idx_strategies_owner ON "Strategies" USING btree (owner_id)
+index Strategies.idx_strategies_owner_name | CREATE UNIQUE INDEX idx_strategies_owner_name ON "Strategies" USING btree (owner_id, name)
+index StrategyBotRunRecords.StrategyBotRunRecords_pkey | CREATE UNIQUE INDEX "StrategyBotRunRecords_pkey" ON "StrategyBotRunRecords" USING btree (id)
+index StrategyBotRunRecords.idx_StrategyBotRunRecords_journal_link_identifier | CREATE INDEX "idx_StrategyBotRunRecords_journal_link_identifier" ON "StrategyBotRunRecords" USING btree (journal_link_identifier)
+index StrategyBotRunRecords.idx_strategy_bot_run_records_bot_number | CREATE INDEX idx_strategy_bot_run_records_bot_number ON "StrategyBotRunRecords" USING btree (strategy_bot_id, run_number DESC)
+index StrategyBotRunRecords.idx_strategy_bot_run_records_bot_symbol_number | CREATE INDEX idx_strategy_bot_run_records_bot_symbol_number ON "StrategyBotRunRecords" USING btree (strategy_bot_id, symbol, run_number DESC)
+index StrategyBotWatchedSymbols.StrategyBotWatchedSymbols_pkey | CREATE UNIQUE INDEX "StrategyBotWatchedSymbols_pkey" ON "StrategyBotWatchedSymbols" USING btree (id)
+index StrategyBotWatchedSymbols.idx_strategy_bot_watched_symbols_bot_symbol | CREATE UNIQUE INDEX idx_strategy_bot_watched_symbols_bot_symbol ON "StrategyBotWatchedSymbols" USING btree (strategy_bot_id, symbol)
+index StrategyBots.StrategyBots_pkey | CREATE UNIQUE INDEX "StrategyBots_pkey" ON "StrategyBots" USING btree (id)
+index StrategyBots.idx_strategy_bots_owner | CREATE INDEX idx_strategy_bots_owner ON "StrategyBots" USING btree (owner_id)
+index StrategyBots.idx_strategy_bots_owner_name | CREATE UNIQUE INDEX idx_strategy_bots_owner_name ON "StrategyBots" USING btree (owner_id, name)
+index StrategyBots.idx_strategy_bots_run_state_next_run_at | CREATE INDEX idx_strategy_bots_run_state_next_run_at ON "StrategyBots" USING btree (run_state, next_run_at)
+index StrategyBots.idx_strategy_bots_trading_strategy | CREATE INDEX idx_strategy_bots_trading_strategy ON "StrategyBots" USING btree (trading_strategy_id)
+index StrategyParameters.StrategyParameters_pkey | CREATE UNIQUE INDEX "StrategyParameters_pkey" ON "StrategyParameters" USING btree (id)
+index StrategyParameters.idx_strategy_parameters_strategy | CREATE INDEX idx_strategy_parameters_strategy ON "StrategyParameters" USING btree (strategy_id)
+index SymbolScreeningCandidates.SymbolScreeningCandidates_pkey | CREATE UNIQUE INDEX "SymbolScreeningCandidates_pkey" ON "SymbolScreeningCandidates" USING btree (id)
+index SymbolScreeningCandidates.idx_symbol_screening_candidates_run_id_position | CREATE INDEX idx_symbol_screening_candidates_run_id_position ON "SymbolScreeningCandidates" USING btree (run_id, "position")
+index SymbolScreeningFundingRateSettlements.SymbolScreeningFundingRateSettlements_pkey | CREATE UNIQUE INDEX "SymbolScreeningFundingRateSettlements_pkey" ON "SymbolScreeningFundingRateSettlements" USING btree (id)
+index SymbolScreeningFundingRateSettlements.idx_SymbolScreeningFundingRateSettlements_fetched_at | CREATE INDEX "idx_SymbolScreeningFundingRateSettlements_fetched_at" ON "SymbolScreeningFundingRateSettlements" USING btree (fetched_at)
+index SymbolScreeningFundingRateSettlements.idx_symbol_screening_funding_rate_settlements_symbol_time | CREATE UNIQUE INDEX idx_symbol_screening_funding_rate_settlements_symbol_time ON "SymbolScreeningFundingRateSettlements" USING btree (symbol, settlement_time)
+index SymbolScreeningKCandles.SymbolScreeningKCandles_pkey | CREATE UNIQUE INDEX "SymbolScreeningKCandles_pkey" ON "SymbolScreeningKCandles" USING btree (id)
+index SymbolScreeningKCandles.idx_SymbolScreeningKCandles_fetched_at | CREATE INDEX "idx_SymbolScreeningKCandles_fetched_at" ON "SymbolScreeningKCandles" USING btree (fetched_at)
+index SymbolScreeningKCandles.idx_symbol_screening_k_candles_symbol_interval_open_time | CREATE UNIQUE INDEX idx_symbol_screening_k_candles_symbol_interval_open_time ON "SymbolScreeningKCandles" USING btree (symbol, "interval", open_time)
+index SymbolScreeningProfiles.SymbolScreeningProfiles_pkey | CREATE UNIQUE INDEX "SymbolScreeningProfiles_pkey" ON "SymbolScreeningProfiles" USING btree (id)
+index SymbolScreeningProfiles.idx_symbol_screening_profiles_owner_id_name | CREATE UNIQUE INDEX idx_symbol_screening_profiles_owner_id_name ON "SymbolScreeningProfiles" USING btree (owner_id, name)
+index SymbolScreeningRuns.SymbolScreeningRuns_pkey | CREATE UNIQUE INDEX "SymbolScreeningRuns_pkey" ON "SymbolScreeningRuns" USING btree (id)
+index SymbolScreeningRuns.idx_SymbolScreeningRuns_finished_at | CREATE INDEX "idx_SymbolScreeningRuns_finished_at" ON "SymbolScreeningRuns" USING btree (finished_at)
+index SymbolScreeningRuns.idx_SymbolScreeningRuns_profile_id | CREATE INDEX "idx_SymbolScreeningRuns_profile_id" ON "SymbolScreeningRuns" USING btree (profile_id)
+index SymbolScreeningRuns.idx_symbol_screening_runs_one_active_per_owner | CREATE UNIQUE INDEX idx_symbol_screening_runs_one_active_per_owner ON "SymbolScreeningRuns" USING btree (owner_id) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]))
+index SymbolScreeningRuns.idx_symbol_screening_runs_owner_id_id | CREATE INDEX idx_symbol_screening_runs_owner_id_id ON "SymbolScreeningRuns" USING btree (owner_id, id DESC)
+index SymbolScreeningRuns.idx_symbol_screening_runs_status_id | CREATE INDEX idx_symbol_screening_runs_status_id ON "SymbolScreeningRuns" USING btree (status, id)
+index TelegramDeliveries.TelegramDeliveries_pkey | CREATE UNIQUE INDEX "TelegramDeliveries_pkey" ON "TelegramDeliveries" USING btree (id)
+index TelegramDeliveries.idx_telegram_deliveries_user_id | CREATE UNIQUE INDEX idx_telegram_deliveries_user_id ON "TelegramDeliveries" USING btree (user_id)
+index TradeJournalSettings.TradeJournalSettings_pkey | CREATE UNIQUE INDEX "TradeJournalSettings_pkey" ON "TradeJournalSettings" USING btree (id)
+index TradeJournalSettings.idx_trade_journal_settings_user_id | CREATE UNIQUE INDEX idx_trade_journal_settings_user_id ON "TradeJournalSettings" USING btree (user_id)
+index TradeTags.TradeTags_pkey | CREATE UNIQUE INDEX "TradeTags_pkey" ON "TradeTags" USING btree (id)
+index TradeTags.idx_trade_tags_owner_kind_name | CREATE UNIQUE INDEX idx_trade_tags_owner_kind_name ON "TradeTags" USING btree (owner_id, kind, name)
+index TradingStrategies.TradingStrategies_pkey | CREATE UNIQUE INDEX "TradingStrategies_pkey" ON "TradingStrategies" USING btree (id)
+index TradingStrategies.idx_trading_strategies_owner | CREATE INDEX idx_trading_strategies_owner ON "TradingStrategies" USING btree (owner_id)
+index TradingStrategies.idx_trading_strategies_owner_name | CREATE UNIQUE INDEX idx_trading_strategies_owner_name ON "TradingStrategies" USING btree (owner_id, name)
+index TradingStrategyConditionNodes.TradingStrategyConditionNodes_pkey | CREATE UNIQUE INDEX "TradingStrategyConditionNodes_pkey" ON "TradingStrategyConditionNodes" USING btree (id)
+index TradingStrategyConditionNodes.idx_trading_strategy_condition_nodes_parent | CREATE INDEX idx_trading_strategy_condition_nodes_parent ON "TradingStrategyConditionNodes" USING btree (parent_id)
+index TradingStrategyConditionNodes.idx_trading_strategy_condition_nodes_strategy | CREATE INDEX idx_trading_strategy_condition_nodes_strategy ON "TradingStrategyConditionNodes" USING btree (trading_strategy_id)
+index TradingStrategySignalSourceParameterValues.TradingStrategySignalSourceParameterValues_pkey | CREATE UNIQUE INDEX "TradingStrategySignalSourceParameterValues_pkey" ON "TradingStrategySignalSourceParameterValues" USING btree (id)
+index TradingStrategySignalSourceParameterValues.idx_trading_strategy_source_parameter_values_source | CREATE INDEX idx_trading_strategy_source_parameter_values_source ON "TradingStrategySignalSourceParameterValues" USING btree (trading_strategy_signal_source_id)
+index TradingStrategySignalSources.TradingStrategySignalSources_pkey | CREATE UNIQUE INDEX "TradingStrategySignalSources_pkey" ON "TradingStrategySignalSources" USING btree (id)
+index TradingStrategySignalSources.idx_trading_strategy_signal_sources_script | CREATE INDEX idx_trading_strategy_signal_sources_script ON "TradingStrategySignalSources" USING btree (strategy_id)
+index TradingStrategySignalSources.idx_trading_strategy_signal_sources_strategy | CREATE INDEX idx_trading_strategy_signal_sources_strategy ON "TradingStrategySignalSources" USING btree (trading_strategy_id)
+index TradingStrategySignalSources.idx_trading_strategy_signal_sources_strategy_label | CREATE UNIQUE INDEX idx_trading_strategy_signal_sources_strategy_label ON "TradingStrategySignalSources" USING btree (trading_strategy_id, label)
+index TradingSymbols.TradingSymbols_pkey | CREATE UNIQUE INDEX "TradingSymbols_pkey" ON "TradingSymbols" USING btree (symbol)
+index Users.Users_pkey | CREATE UNIQUE INDEX "Users_pkey" ON "Users" USING btree (id)
+index Users.idx_users_email | CREATE UNIQUE INDEX idx_users_email ON "Users" USING btree (email)
+index contract_trade_record_tags.contract_trade_record_tags_pkey | CREATE UNIQUE INDEX contract_trade_record_tags_pkey ON contract_trade_record_tags USING btree (contract_trade_record_id, trade_tag_id)
+index spot_trade_record_tags.spot_trade_record_tags_pkey | CREATE UNIQUE INDEX spot_trade_record_tags_pkey ON spot_trade_record_tags USING btree (spot_trade_record_id, trade_tag_id)
