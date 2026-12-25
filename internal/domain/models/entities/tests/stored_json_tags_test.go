@@ -42,6 +42,7 @@ func TestEverythingStoredAsJsonNamesItsKeys(t *testing.T) {
 
 	assert.Equal(t, 11, storedColumnCount)
 	assert.Equal(t, declaredJsonColumnCount(t), storedColumnCount, "an entity with a JSON column is not checked")
+	assert.NotEmpty(t, visited, "no stored type was recognised, so no key was checked")
 }
 
 // declaredJsonColumnCount reads the sources, because reflection cannot list the entities of a package.
