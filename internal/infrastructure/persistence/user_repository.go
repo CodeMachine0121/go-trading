@@ -27,29 +27,29 @@ func NewUserRepository(database *gorm.DB) *UserRepository {
 
 // Save lets the unique email index decide, since check-then-create races.
 func (userRepository *UserRepository) Save(
-	executionContext context.Context, user entities.User,
+	executionContext context.Context, newUser entities.User,
 ) (entities.User, error) {
-	result := userRepository.database.WithContext(executionContext).Create(&user)
+	result := userRepository.database.WithContext(executionContext).Create(&newUser)
 	if userRepository.isEmailAlreadyHeld(result.Error) {
-		return entities.User{}, domains.EmailAlreadyRegistered(user.Email)
+		return entities.User{}, domains.EmailAlreadyRegistered(newUser.Email)
 	}
 	if result.Error != nil {
 		return entities.User{}, fmt.Errorf("save user: %w", result.Error)
 	}
 
-	return user, nil
+	return newUser, nil
 }
 
 // FindOneByEmail uses the address as given; normalization is the domain's job.
 func (userRepository *UserRepository) FindOneByEmail(
 	executionContext context.Context, email string,
 ) (entities.User, error) {
-	user := entities.User{}
+	storedUser := entities.User{}
 
 	// A string condition is used because GORM drops zero-valued struct fields, so an empty address would match any user.
 	result := userRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "email", Value: email}).
-		First(&user)
+		First(&storedUser)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
 		return entities.User{}, domains.ErrUserNotFound
 	}
@@ -57,15 +57,15 @@ func (userRepository *UserRepository) FindOneByEmail(
 		return entities.User{}, fmt.Errorf("find user by email: %w", result.Error)
 	}
 
-	return user, nil
+	return storedUser, nil
 }
 
 func (userRepository *UserRepository) FindOne(
 	executionContext context.Context, id uint,
 ) (entities.User, error) {
-	user := entities.User{}
+	storedUser := entities.User{}
 
-	result := userRepository.database.WithContext(executionContext).First(&user, id)
+	result := userRepository.database.WithContext(executionContext).First(&storedUser, id)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
 		return entities.User{}, domains.ErrUserNotFound
 	}
@@ -73,7 +73,7 @@ func (userRepository *UserRepository) FindOne(
 		return entities.User{}, fmt.Errorf("find user: %w", result.Error)
 	}
 
-	return user, nil
+	return storedUser, nil
 }
 
 // isEmailAlreadyHeld detects the email index specifically; other constraint violations stay storage failures.
