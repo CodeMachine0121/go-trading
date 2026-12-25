@@ -83,10 +83,13 @@ func startService(t *testing.T, settings ...string) *service {
 		close(started.ended)
 	}()
 	t.Cleanup(func() {
+		// Deferred, because Stop ends this function when the service does not end well.
+		defer func() {
+			if t.Failed() {
+				t.Logf("the service said:\n%s", started.output.String())
+			}
+		}()
 		started.Stop(t)
-		if t.Failed() {
-			t.Logf("the service said:\n%s", started.output.String())
-		}
 	})
 
 	deadline := time.Now().Add(serviceStartLimit)
