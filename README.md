@@ -101,14 +101,15 @@ curl localhost:8080/health
 | `make test` | 跑全部測試（`go test ./...`） |
 | `make test-storage` | 連同資料庫測試一起跑（需要一個可用的 PostgreSQL） |
 | `make mock` | 重新產生所有 mock（`go generate ./...`） |
+| `make lint` | 靜態檢查與格式（`golangci-lint`，與 CI 同版本） |
 | `go vet ./...` | 靜態檢查 |
 
 `mockgen` 已用 Go 1.24+ 的 `tool` 指示詞釘在 `go.mod`，**不需要另外全域安裝**。
 
 ### CI
 
-`.github/workflows/ci.yml` 在每個 PR 與每次推上 `main` 時跑：`gofmt`、`go build`、
-`go vet`、mock 是否與介面同步、`go test ./... -race`。
+`.github/workflows/ci.yml` 在每個 PR 與每次推上 `main` 時跑：`golangci-lint`、`go build`、
+`go vet`、mock 是否與介面同步、`govulncheck`、`go test ./... -race`。
 
 它會開一個 PostgreSQL service container，所以**資料庫測試在 CI 一定會真的跑**——
 而且有一步專門在**確認它們沒有 skip**。這是整個檔案存在的理由：

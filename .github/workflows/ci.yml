@@ -30,7 +30,7 @@ jobs:
   # saves its own build cache, because a race-detector build and a plain one share
   # almost nothing, and one cache key for all three would leave two of them cold.
 
-  # Everything that compiles without the race detector: formatting, build, vet, mocks,
+  # Everything that compiles without the race detector: lint, build, vet, mocks,
   # and the one test run that must not have the detector on.
   lint:
     runs-on: ubuntu-latest
@@ -56,14 +56,13 @@ jobs:
 
       - run: go mod download
 
-      - name: gofmt
-        run: |
-          unformatted=$(gofmt -l ./cmd ./internal)
-          if [ -n "$unformatted" ]; then
-            echo "::error::not gofmt'd:"
-            echo "$unformatted"
-            exit 1
-          fi
+      # Checks formatting and import order as well; the rules are in .golangci.yml.
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+          # Only main saves, like the build caches below.
+          skip-save-cache: ${{ github.ref != 'refs/heads/main' }}
 
       - name: go build
         run: go build ./...
