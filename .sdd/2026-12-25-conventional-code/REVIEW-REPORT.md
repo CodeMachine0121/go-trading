@@ -161,3 +161,113 @@ cd <this repository>
   (`ae6540a`, `5d3ad0b`).
 - `telegramdelivery` calls its interface `IBotTokenSealProxy`: two `ISecretSealProxy` cannot stand in today's one package.
 - New in `utilities`: `nullabledecimal`, one stateless conversion that two entities shared and neither owns.
+
+---
+
+## Wave 1a — independent review
+
+- **Verdict:** **PASS**
+- **Range reviewed:** `f4d5873..3c6d75c` (37 commits: 5 wave-0 nit fixes `8d07c94..741827b`, 31 wave 1a commits `3c2abc9..76693fd`, 1 docs commit `3c6d75c`; 194 files changed outside generated mocks, +1,648 / -895)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51814023775`, head `3c6d75c`):**
+  - `CI/lint`: PASS (1m11s; `singleuse` baseline 146/146, mocks in sync, script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS (3m12s)
+  - `CI/storage`: PASS (3m33s; 485 storage tests ran with 0 skips — including `TestMigratedSchemaIsTheRecordedOne`, `TestForeignKeyNamesStayTheOnesInTheDatabase`, `TestEveryColumnIndexAndForeignKeyHasAPinnedName`, `TestDeletingAUserDeletesWhatOnlyThatUserOwned`, and `TestARefusedMessageHaltsItsBotWhollyOrNotAtAll`; 19 acceptance tests ran with 0 skips)
+  - `CI/vulnerabilities`: PASS (34s)
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit against `DESIGN.md` Wave 1a (one clause per cut row) + `/review` (integration/bug + security passes) against `.sdd/REVIEW.md`. Local runs verified `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse`, `cmd/server`, `internal/controller/...`, `internal/application/...`, `internal/domain/models/domains/tests/...`, `internal/domain/models/vo/tests/...`, `internal/domain/service/...`, `internal/job/...`, `internal/infrastructure/security/tests/...`, `internal/utilities/nullabledecimal/...`, `tools/declarationdiff/...`, and an independent rebuild + run of `featuregraph`. Storage and acceptance execution relied on PR #138 CI (`51814023775`) and static inspection because PostgreSQL is not running locally; the U1 upgraded-from-`d97d9bc` `pg_dump` check was verified statically via pinned GORM constraint names + CI idempotency (`TestMigratedSchemaIsTheRecordedOne` runs `Migrate()` twice). Security scan (`sec_scan.py --base f4d5873`) ran built-in secret checks with KEV data fresh `2026-12-25` (0 candidates, 0 KEV hits, 0 outside-diff candidates); no external SARIF scanners were installed locally.
+
+### Lead decisions recorded and respected
+
+1. **DESIGN.md row 24 wording corrected** (applied in this docs commit): halting a bot (find locked, check, update) stays inside the open transaction; forgetting a sent signal belongs to expired messages only (which never halt a bot) and never shared a transaction with halting.
+2. **`internal/utilities/nullabledecimal` accepted**: one stateless `decimal.NullDecimal` → `*decimal.Decimal` conversion shared by `ContractAutoOrder` and `StrategyBotRunRecord`.
+3. **`IBotTokenSealProxy` accepted as a temporary name**: avoids colliding with `ISecretSealProxy` in the single unmoved `internal/domain/interface` package until `telegramdelivery` moves in Wave 4.
+4. **`.sdd/REVIEW.md` Sensitive paths additions accepted**: `bearer_authorization_domain.go`, `requester_authorization_domain.go`, and `connector_tokens_domain.go` are listed alongside the authentication and connector-authorization sensitive rows.
+
+### Wave-0 nit fixes (`8d07c94..741827b`) and extra commits (`21bf5cc`, `430a2b2`, `8a5f004`)
+
+| Commit | Summary | Verification |
+|---|---|---|
+| `8d07c94` | `SubmittedDecimalVo` full-text & exponent/sign/dot checks | Correct. Handles non-numeric exponents, multiple `.`, duplicate/trailing signs, and reports full `text` matching `shopspring/decimal` wording; `TestSubmittedDecimalSaysWhyLongTextIsNoNumber` pins 8 cases against short-input parity. |
+| `a703544` | Acceptance test logs server output via `defer` before `Stop` | Correct. `defer` runs even when `Stop` calls `require.NoError`/`require.Fail`, and `Stop` waits on `<-s.ended` on both normal stop and kill-on-timeout before returning. |
+| `cf05566` | Acceptance test allocates deterministic non-ephemeral ports (`20001..32767`) via `atomic.Int32` | Correct. Below Linux (`32768`) and macOS (`49152`) ephemeral ranges; eliminates parallel close-then-rebind TOCTOU with `httptest.NewServer` / `:0` binds. |
+| `70aae44` | `declarationdiff` single-pass deterministic rename regex | Correct. Sorted escaped keys joined in `\b(?:...)\b` with `ReplaceAllStringFunc`; chained `A=B, B=C` test added and passes. |
+| `741827b` | CI acceptance skip check `^ *--- SKIP` | Correct. Catches both top-level and indented Go subtest skips. |
+| `21bf5cc` | `symbol_screening_fixture_test.go` calls `StopRunner()` in `endingOf` | Correct. Waits for runner teardown (including `CancelUnfinished` after writing the run ending) before returning, eliminating the pre-existing race. |
+| `430a2b2` | Storage test `TestARefusedMessageHaltsItsBotWhollyOrNotAtAll` | Correct. Added before B6 (`dbc9b87`), injects a GORM update failure on `StrategyBotWatchedSymbol`, proves atomic rollback leaves bot `running` / `HaltNone` / original `NextRunAt` and message `sending`. Ran and passed in CI (`51814023775`). |
+| `8a5f004` | Contract history sync constants separated from spot (`contract_k_candle_history_sync_runner.go`) | Correct. Exact constant parity (`1`, `3`, `2 * time.Second`, `"interrupted by restart"`); eliminates remaining unexported cross-feature uses from `k_candle_history_sync_runner.go`. |
+
+### Contract audit (`DESIGN.md` Wave 1a — one clause per cut row)
+
+| Row | Cut / Commit | Requirement | Shadow Audit (Test / Code) | Jev Audit / Verification Notes |
+|---:|---|---|---|---|
+| 1 | M5 (`3c2abc9`) | `market` owns `KCandleInterval = time.Minute` | `asserts-oracle` / `produces-oracle` | Constant moved verbatim from `k_candle_domain.go` to `aggregation_interval_domain.go`; value unchanged. |
+| 2 | M1 (`8a0ffb1`) | `strategyscript` words its own market-data-kind refusals | `asserts-oracle` / `produces-oracle` | Jev (`W1a-M1-M4`): `conforms` / `escalate` (`asserts-oracle 0.75`, `produces-oracle 0.40`). `refusal_texts_test.go` expected texts and sentinels byte-identical. |
+| 3 | M2 (`f648918`) | `tradingstrategy` words its own market-data-kind refusal | `asserts-oracle` / `produces-oracle` | Covered in `W1a-M1-M4` above. `TradingStrategyMarketDataKindDomain.Retaining` wraps `MarketDataKindDomain.Retaining` with `ErrTradingStrategyValidation`; wording byte-identical. |
+| 4 | M3 (`9ed64b5`) | `strategybot` words its own market-data-kind refusals | `asserts-oracle` / `produces-oracle` | Covered in `W1a-M1-M4` above. `StrategyBotMarketDataKindDomain.Retaining` and `RequireFollowing` preserve exact text and `ErrStrategyBotValidation`. |
+| 5 | M4 (`b743216`) | `strategybot` decides bot leverage; `SpotOnlyReplayDomain` drops backtest ref | `asserts-oracle` / `produces-oracle` | Covered in `W1a-M1-M4` above. `SpotOnlyReplayDomain` has zero backtest references; `wrapped_refusal_text_test.go` and `refusal_texts_test.go` expected values untouched. |
+| 6 | K1 (`e20b50d`) | `backtest` checks order-flow reach; `ErrBacktestValidation` leaves candle query | `asserts-oracle` / `produces-oracle` | `BacktestDomain.requireOrderFlowReach` calls `NewOrderFlowReachDomain` with identical start/cutoff and wraps with `ErrBacktestValidation`. |
+| 7 | K2 (`0a59227`) | `contractkcandle` builds its own series from query | `asserts-oracle` / `produces-oracle` | `KCandleSeriesQueryDomain.ContractSeriesOf` removed; `KCandleContractService` calls `NewKCandleContractSeriesDomain` with identical symbol, interval, and candles. |
+| 8 | K3 (`33e9c77`) | `chartdrawing` builds anchor from candle; candle DTOs drop conversion | `asserts-oracle` / `produces-oracle` | `ChartDrawingService.AddAssistantDrawings` maps the same 5 OHLC+OpenTime fields directly. |
+| 9 | K4 (`49433dd`) | `indicator` counts candles by open times | `asserts-oracle` / `produces-oracle` | `CountingOpenTimes([]time.Time)` replaces `CountingKCandleContracts`; `k_candle_contract_summarized_series_reader.go` extracts identical `OpenTime` slice. |
+| 10 | O1 (`0900945`) | `contractorderflow` takes `OrderFlowReachDomain` instead of script parameters | `asserts-oracle` / `produces-oracle` | Callers compute `alignment.DeclaredOrderFlowReach(parameters)`; `AttachFootprints` returns bars unchanged when `reach.NeedsNothing()` (`end.IsZero()`). |
+| 11 | P1 (`0854899`) | `position` refuses missing trading rules without backtest; `backtest` wraps sentinel | `asserts-oracle` / `produces-oracle` | Jev (`W1a-P1`): `conforms` / `escalate` (`asserts-oracle 0.48`, `produces-oracle 0.84`). `ErrContractTradingRulesMissing` wrapped in `NewReplayContractTradingRulesDomain`; `refusal_texts_test.go` byte-identical. |
+| 12 | P2 (`76bbf02`) | `backtest` builds buy-and-hold itself | `asserts-oracle` / `produces-oracle` | `NewBacktestBuyAndHoldDomain` exported; all 4 replay/simulation callers pass identical capital, `TransactionCosts()`, and `Slippage()`. |
+| 13 | P3 (`6338ecf`) | `indicator` turns its values into a signal | `asserts-oracle` / `produces-oracle` | `NewSignalDomain(vo.SignalVo)` drops `IndicatorValueVo` map lookup; `indicator_calculation_domain.go` and `backtest_service.go` read `indicatorValues[vo.SignalIndicatorKey].Signal`. |
+| 14 | S1 (`db60364`) | `backtest` resolves signal sources of a strategy | `asserts-oracle` / `produces-oracle` | `BacktestSignalSourceService.ResolveSignalSources` extracted verbatim from `StrategyScriptService`; wired in `cmd/server/dependencies.go` and all callers. |
+| 15 | S2 (`128267e`) | `strategyscript` declares the two script failures it recognises | `asserts-oracle` / `produces-oracle` | `ErrIndicatorScriptFailed` and `ErrIndicatorParameterNotDeclared` moved verbatim to `strategy_script_errors.go` with identical error strings. |
+| 16 | U1 (`b0da076`) | `user` drops relations to other features; FKs/schema/cascades unchanged | `asserts-oracle` / `produces-oracle` | Jev (`W1a-U1`): `conforms` / `recheck` (`asserts-oracle 0.88`, `produces-oracle 0.60`). `Owner User` added on `TelegramDelivery`, `BinanceTradingKey`, `ConnectorAuthorizationCode` with exact original constraint names and `OnDelete:CASCADE`; `User` drops 4 fields; CI (`51814023775`) passed `TestMigratedSchemaIsTheRecordedOne`, `TestForeignKeyNamesStayTheOnesInTheDatabase`, `TestEveryColumnIndexAndForeignKeyHasAPinnedName`, and `TestDeletingAUserDeletesWhatOnlyThatUserOwned` (all 4 subtests). |
+| 17 | U2, U3 (`7ea2201`) | `connectorauthorization` converts tokens and claims itself | `asserts-oracle` / `produces-oracle` | Jev (`W1a-U2-U4`): `partial` / `escalate` (`no-test 0.89`, `produces-oracle 0.91` — Jev only received fixture setup lines; actual renewal/introspection assertions in `connector_authorization_application_test.go` and `connector_authorization_controller_test.go` verified green). `ConnectorTokensDomain.ToDto()` and inline `IntrospectAccessToken` DTO fields identical. |
+| 18 | U4 (`e749036`) | `connectorauthorization` renews connector session; `user` keeps `RotateSession` without connector sentinel | `asserts-oracle` / `produces-oracle` | Covered in `W1a-U2-U4` above. Empty-token/client guard returns `ErrConnectorTokenRequestInvalid` in `ConnectorAuthorizationService`; `UserService.RotateSession` preserves reuse-detection chain teardown, channel check, audience check, and expiry rules identically. |
+| 19 | U5 (`1ced285`) | `requestadmission` reads token user via `IAccessTokenReader` and own bearer parser | `asserts-oracle` / `produces-oracle` | Jev (`W1a-U5`): `partial` / `escalate` (`no-test 0.39`, `produces-oracle 0.25` — fixture lines passed; full assertions in `request_rate_limit_middleware_test.go` and `request_admission_application_test.go` verified green). `BearerAuthorizationDomain` and `RequesterAuthorizationDomain` use `strings.Cut` + `strings.EqualFold("bearer")` + `strings.TrimSpace`, verified edge-case identical to previous `HasPrefix(ToLower, "bearer ")`. |
+| 20 | B2 (`116851e`) | `pendingmessage` names own delivery failures; `strategybot` maps to halt reasons, stored values unchanged | `asserts-oracle` / `produces-oracle` | Jev (`W1a-B2-B6`): `violation` / `escalate` (`mis-asserted 0.23`, `diverges 0.28` — caused by oracle phrasing claiming message abandon shared the DB transaction; re-read confirmed exact pre-cut transaction boundary preserved). See exact relocation check below. |
+| 21 | B3 (`180a72f`) | `autoorder` takes only bot facts it uses (`AutoOrderBotVo`) | `asserts-oracle` / `produces-oracle` | Jev (`W1a-B3`): `partial` / `escalate` (`no-test 0.80`, `produces-oracle 0.79` — fixture lines passed; `contract_auto_order_execution_application_test.go` assertions verified green). `StrategyBot.ToAutoOrderBotVo` maps all 9 fields identically; `prepare`, `actOnEntry`, `refuseToSend`, `recordStep`, `settle` transactions and real-money execution logic untouched. |
+| 22 | B4 (`ae6540a`) | `tradingkey` refuses market without naming bot; `strategybot` wraps | `asserts-oracle` / `produces-oracle` | Jev (`W1a-B4-seal`): `conforms` / `escalate` (`asserts-oracle 0.39`, `produces-oracle 0.39`). `StrategyBotAutoOrderDomain.RequireEnableable` wraps `ErrBinanceTradingKeyWithout{Spot,Contract}Trading` with `ErrStrategyBotAutoOrderMarketNotCovered`; `refusal_texts_test.go` byte-identical. |
+| 23 | B5 (`66b581c`) | `tradejournal` reads round into link itself | `asserts-oracle` / `produces-oracle` | `TradeJournalLinkService.ownedRound` maps all 15 `JournalLinkRoundDto` fields identically; `StrategyBotRunRecord.ToJournalLinkRoundDto` removed. |
+| 24 | B6 (`dbc9b87`) | `pendingmessage` halts bot through one atomic call; forget signal separate (Lead Decision 1) | `asserts-oracle` / `produces-oracle` | `StrategyBotService.HaltForRefusedMessage` runs `FindOneLocked` + `IsRunning` check + `UpdateRunState` inside `transactionRepository.Atomically`, matching pre-cut code line for line; `ForgetSentSignal` stays on expired-message path behind `ISentSignalForgetter`. `TestARefusedMessageHaltsItsBotWhollyOrNotAtAll` passed in CI. |
+| 25 | seal (`5d3ad0b`) | `domainerror.ErrSecretSealUnavailable` shared; `telegramdelivery` gets own seal proxy interface | `asserts-oracle` / `produces-oracle` | Covered in `W1a-B4-seal` above. Sentinel wording byte-identical; `IBotTokenSealProxy` accepted per Lead Decision 3; HTTP 503 mapping in `telegram_delivery_controller.go` and `BinanceTradingKeyService` wrapping preserved. |
+| 26–28 | X (`57cb0ce`, `20428f5`, `8a5f004`, `76693fd`) | 55 unexported cross-feature uses eliminated (plain numbers, field getters, exported readers) | `asserts-oracle` / `produces-oracle` | Independent `featuregraph` run confirmed **0** unexported cross-feature uses (`0 places in 0 pairs, of 80674 resolved uses`), and `nullabledecimal` accepted per Lead Decision 2. |
+
+### Independent verification of key invariants
+
+1. **Expectation relocation (`116851e`) — exact pair comparison:**
+   - Removed from `internal/domain/models/domains/tests/pending_message_domain_test.go`:
+     - `DeliveryFailureCredentialRejected` → `AbandonReason: PendingMessageAbandonedCredentialRejected`, removed `HaltReason: StrategyBotHaltCredentialRejected`
+     - `DeliveryFailureDestinationNotFound` → `AbandonReason: PendingMessageAbandonedDestinationNotFound`, removed `HaltReason: StrategyBotHaltDestinationNotFound`
+     - `ErrTelegramDeliveryNotConfigured` → `AbandonReason: PendingMessageAbandonedDeliveryNotConfigured`, removed `HaltReason: StrategyBotHaltDeliveryNotConfigured`
+   - Relocated verbatim to `internal/domain/models/domains/tests/strategy_bot_run_state_domain_test.go` (`TestARefusedMessageHaltsTheBotForTheReasonItsOwnerCanFix`):
+     - `PendingMessageAbandonedCredentialRejected` → `StrategyBotHaltCredentialRejected` (`"credentialRejected"`)
+     - `PendingMessageAbandonedDestinationNotFound` → `StrategyBotHaltDestinationNotFound` (`"destinationNotFound"`)
+     - `PendingMessageAbandonedDeliveryNotConfigured` → `StrategyBotHaltDeliveryNotConfigured` (`"deliveryNotConfigured"`)
+   - All three `AbandonReason` values remain pinned in `pending_message_domain_test.go`, and the end-to-end stored halt reasons remain pinned in `pending_message_dispatch_application_test.go` and `refused_message_halt_test.go`. Confirmed pure relocation, not an edit.
+2. **Test and golden integrity:** Zero golden files, `testdata/`, `go.mod`, `go.sum`, `postman/`, or `tools/singleuse/exceptions.go` (still 146) modified. Full `func Test` diff across `f4d5873..3c6d75c`: 0 removed, 3 renamed to follow moved code, 6 added (3,197 → 3,203 total; 3,170 → 3,176 in `cmd`+`internal`). No other expected value was edited across any modified `*_test.go` file.
+3. **`featuregraph` and consumer-side interface types:** Rebuilt `/Users/james/workspace/SideProjects/go-trading-platform/works/2026-12-25-conventional-refactor/featuregraph` and ran against `3c6d75c`:
+   - Upward / same-level uses: **43 places in 13 pairs** of 80,674 resolved uses — every single pair is one of the 13 consumer-side interface pairs in the design, and every method signature (`ReadReferencesToStrategyScript`, `ReadNamesUsingStrategyScript`, `ReadReferencesTo`, `OfferJournalLink`, `UpdateAutoOrderPosition`, `DisableAutoOrderByOwner`, `FindDistinctSymbols`, `FailInterrupted*`) plus all 4 new Wave 1a consumer interfaces (`IAccessTokenReader`, `IAutoOrderBotReader`, `IStrategyBotHalter`, `ISentSignalForgetter`) uses only consumer-owned or stdlib types.
+   - Unexported cross-feature uses (`-private`): **0 places in 0 pairs** of 80,674 resolved uses.
+   - Audited `overrides.txt`: contains only newly created Wave 1a files, section 1.1 `submitteddecimal` VOs, and `IClockProxy`/`ITransactionRepository`; no mapped file was reassigned.
+4. **Commit hygiene:** All 37 commits in `f4d5873..3c6d75c` have author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>`, zero `Co-Authored-By`, and follow English Conventional Commits.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security regressions found.
+
+- **Sensitive paths reviewed:** `internal/controller/middlewares/` (`authentication_middleware.go`, `request_rate_limit_middleware.go`), `bearer_authorization_domain.go`, `requester_authorization_domain.go`, `connector_tokens_domain.go`, `user_service.go`, `connector_authorization_service.go`, `connector_authorization_application.go`, `binance_trading_key_service.go`, `contract_auto_order_service.go`, `contract_auto_order_run.go`, `aes_secret_seal_proxy.go`, `.github/workflows/ci.yml`. Authentication, token parsing, session rotation & reuse-detection chain teardown, rate-limit requester isolation, secret sealing fail-closed behaviour, and real-money auto-order transactions are unchanged.
+- **Secrets:** None (`sec_scan.py`: 0 candidates, 0 KEV hits).
+
+#### Nit
+
+1. **`internal/domain/models/domains/strategy_bot_run_state_domain.go:101-105`** — `HaltForRefusedMessage` does not guard an unmapped `PendingMessageAbandonReasonVo`.
+   - *Scenario:* Calling `NewStrategyBotRunStateDomain(runningBot).HaltForRefusedMessage(vo.PendingMessageAbandonedExpired, now)` (or an unrecognized `PendingMessageAbandonReasonVo`) hits a missing key in `strategyBotHaltReasonsByRefusal`, passes `""` (`vo.StrategyBotHaltNone`) to `Halt`, and stops the bot with an empty `HaltReason`. Not reachable from `PendingMessageService` today because `AfterAttempt` only returns `PendingMessageAttemptRefused` with the three mapped refusal reasons.
+2. **`internal/application/tests/telegram_delivery_application_test.go:35,46` and `internal/controller/tests/telegram_delivery_controller_test.go:29,37`** — Telegram delivery tests still construct `mocks.NewMockISecretSealProxy` rather than `mocks.NewMockIBotTokenSealProxy`.
+   - *Scenario:* `TelegramDeliveryService` now depends on `domaininterface.IBotTokenSealProxy`, so structural typing lets `MockISecretSealProxy` satisfy it while the newly generated `MockIBotTokenSealProxy` goes unused; if either interface changes before Wave 4, these tests would fail against the wrong mock. (Temporary until Wave 4 moves `telegramdelivery` and restores the name `ISecretSealProxy` in its own package.)
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 1a **PASS** (0 Important, 2 Nit, CI green on `3c6d75c`). Ready to proceed to Wave 1b.

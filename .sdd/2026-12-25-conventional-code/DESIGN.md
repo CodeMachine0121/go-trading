@@ -296,7 +296,7 @@ not.** The pins of Phase 0 (`refusal_texts_test.go`, `refusal_answers_test.go`) 
 | 21 | B3 | `refactor(auto-order): take only the bot's facts it uses` (`AutoOrderBotVo`) |
 | 22 | B4 | `refactor(trading-key): refuse a market without naming the bot` |
 | 23 | B5 | `refactor(trade-journal): read a round into a link itself` |
-| 24 | B6 | `refactor(pending-message): halt a bot through one call`: find locked, check, update and forget the signal stay inside the open transaction. Test first: a failure inside leaves nothing changed |
+| 24 | B6 | `refactor(pending-message): halt a bot through one call`: find locked, check and update stay inside the open transaction; forgetting the signal (expired messages only, which never halt a bot) stays a separate call behind its own interface. Test first: a failure inside the halt leaves nothing changed |
 | 25 | seal | `refactor(domain-error): keep the sealing failure in one place`: `internal/domainerror` with `ErrSecretSealUnavailable`; `telegramdelivery` gets its own `ISecretSealProxy` |
 | 26–28 | X | 55 unexported names, by kind: plain numbers (`oneWhole`, `oneHundredPercent`, `nulCharacter`, …) repeated where used; fields (`duration`, `value`, …) read through a method; shared objects (`kCandleSummarizedSeriesReader`, its twin) exported |
 
