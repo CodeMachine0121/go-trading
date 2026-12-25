@@ -9,17 +9,17 @@ import (
 )
 
 type KCandle struct {
-	ID                  uint                `gorm:"primaryKey"`
-	Symbol              string              `gorm:"size:64;not null;uniqueIndex:idx_k_candles_symbol_open_time,priority:1"`
-	OpenTime            time.Time           `gorm:"type:timestamptz;not null;uniqueIndex:idx_k_candles_symbol_open_time,priority:2"`
-	Open                decimal.Decimal     `gorm:"type:numeric(38,18);not null"`
-	High                decimal.Decimal     `gorm:"type:numeric(38,18);not null"`
-	Low                 decimal.Decimal     `gorm:"type:numeric(38,18);not null"`
-	Close               decimal.Decimal     `gorm:"type:numeric(38,18);not null"`
-	Volume              decimal.Decimal     `gorm:"type:numeric(38,18);not null"`
-	QuoteVolume         decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	TakerBuyBaseVolume  decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	TakerBuyQuoteVolume decimal.NullDecimal `gorm:"type:numeric(38,18)"`
+	ID                  uint                `gorm:"column:id;primaryKey"`
+	Symbol              string              `gorm:"column:symbol;size:64;not null;uniqueIndex:idx_k_candles_symbol_open_time,priority:1"`
+	OpenTime            time.Time           `gorm:"column:open_time;type:timestamptz;not null;uniqueIndex:idx_k_candles_symbol_open_time,priority:2"`
+	Open                decimal.Decimal     `gorm:"column:open;type:numeric(38,18);not null"`
+	High                decimal.Decimal     `gorm:"column:high;type:numeric(38,18);not null"`
+	Low                 decimal.Decimal     `gorm:"column:low;type:numeric(38,18);not null"`
+	Close               decimal.Decimal     `gorm:"column:close;type:numeric(38,18);not null"`
+	Volume              decimal.Decimal     `gorm:"column:volume;type:numeric(38,18);not null"`
+	QuoteVolume         decimal.NullDecimal `gorm:"column:quote_volume;type:numeric(38,18)"`
+	TakerBuyBaseVolume  decimal.NullDecimal `gorm:"column:taker_buy_base_volume;type:numeric(38,18)"`
+	TakerBuyQuoteVolume decimal.NullDecimal `gorm:"column:taker_buy_quote_volume;type:numeric(38,18)"`
 }
 
 func (kCandle KCandle) TableName() string {
