@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 )
 
@@ -73,11 +73,11 @@ func TestAesSecretSealProxyRefusesEverythingWhenItHasNoKey(t *testing.T) {
 			secretSealProxy := security.NewAesSecretSealProxy(testCase.key)
 
 			sealed, sealError := secretSealProxy.Seal("123456:AAHqwertyuiop1234")
-			require.ErrorIs(t, sealError, domains.ErrSecretSealUnavailable)
+			require.ErrorIs(t, sealError, domainerror.ErrSecretSealUnavailable)
 			assert.Empty(t, sealed, "拒絕保存的那一次不得吐出任何可以被存下去的東西")
 
 			_, unsealError := secretSealProxy.Unseal("anything")
-			require.ErrorIs(t, unsealError, domains.ErrSecretSealUnavailable)
+			require.ErrorIs(t, unsealError, domainerror.ErrSecretSealUnavailable)
 		})
 	}
 }

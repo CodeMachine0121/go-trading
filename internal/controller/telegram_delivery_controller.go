@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -118,7 +119,7 @@ func (telegramDeliveryController *TelegramDeliveryController) respondWithError(
 		return
 	}
 	// A missing sealing key is a system failure; the caller's token was fine.
-	if errors.Is(err, domains.ErrSecretSealUnavailable) {
+	if errors.Is(err, domainerror.ErrSecretSealUnavailable) {
 		ginContext.JSON(http.StatusServiceUnavailable, gin.H{"message": err.Error()})
 		return
 	}

@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 )
 
 type binanceTradingKeyRouterUnderTest struct {
@@ -187,7 +188,7 @@ func TestBinanceTradingKeyRouterSaveTradingKey(t *testing.T) {
 
 	t.Run("a missing sealing key is the system's problem", func(t *testing.T) {
 		fixture := newBinanceTradingKeyRouterUnderTest(t)
-		fixture.secretSealProxy.EXPECT().Seal(gomock.Any()).Return("", domains.ErrSecretSealUnavailable).AnyTimes()
+		fixture.secretSealProxy.EXPECT().Seal(gomock.Any()).Return("", domainerror.ErrSecretSealUnavailable).AnyTimes()
 
 		response := fixture.send(http.MethodPut, "/users/me/binance-trading-key", aTradingKeyBody, true)
 

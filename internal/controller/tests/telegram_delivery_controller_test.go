@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 )
 
 type telegramDeliveryRouterUnderTest struct {
@@ -178,7 +179,7 @@ func TestTelegramDeliveryRouterSaveDeliverySetting(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.secretSealProxy.EXPECT().
 			Seal(gomock.Any()).
-			Return("", domains.ErrSecretSealUnavailable)
+			Return("", domainerror.ErrSecretSealUnavailable)
 
 		response := fixture.send(http.MethodPut, "/users/me/telegram-delivery",
 			`{"botToken":"123456:AAH","chatId":"987654"}`, true)
@@ -324,7 +325,7 @@ func TestTelegramDeliveryRouterSendTestMessage(t *testing.T) {
 			Return(aStoredDeliveryFor(signedInViewerID), nil)
 		fixture.secretSealProxy.EXPECT().
 			Unseal(gomock.Any()).
-			Return("", domains.ErrSecretSealUnavailable)
+			Return("", domainerror.ErrSecretSealUnavailable)
 
 		response := fixture.send(http.MethodPost,
 			"/users/me/telegram-delivery/test-message", `{"message":"哈囉"}`, true)

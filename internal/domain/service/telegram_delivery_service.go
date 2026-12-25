@@ -13,18 +13,18 @@ import (
 // TelegramDeliveryService is the application layer's only entry point for delivery settings; reading never unseals the token, and only deliver does.
 type TelegramDeliveryService struct {
 	telegramDeliveryRepository domaininterface.ITelegramDeliveryRepository
-	secretSealProxy            domaininterface.ISecretSealProxy
+	botTokenSealProxy          domaininterface.IBotTokenSealProxy
 	messageDeliveryProxy       domaininterface.IMessageDeliveryProxy
 }
 
 func NewTelegramDeliveryService(
 	telegramDeliveryRepository domaininterface.ITelegramDeliveryRepository,
-	secretSealProxy domaininterface.ISecretSealProxy,
+	botTokenSealProxy domaininterface.IBotTokenSealProxy,
 	messageDeliveryProxy domaininterface.IMessageDeliveryProxy,
 ) *TelegramDeliveryService {
 	return &TelegramDeliveryService{
 		telegramDeliveryRepository: telegramDeliveryRepository,
-		secretSealProxy:            secretSealProxy,
+		botTokenSealProxy:          botTokenSealProxy,
 		messageDeliveryProxy:       messageDeliveryProxy,
 	}
 }
@@ -54,7 +54,7 @@ func (telegramDeliveryService *TelegramDeliveryService) SaveDeliverySetting(
 		return dto.TelegramDeliveryDto{}, validationError
 	}
 
-	sealedBotToken, sealError := telegramDeliveryService.secretSealProxy.Seal(
+	sealedBotToken, sealError := telegramDeliveryService.botTokenSealProxy.Seal(
 		deliverySetting.BotToken())
 	if sealError != nil {
 		return dto.TelegramDeliveryDto{}, sealError
@@ -111,7 +111,7 @@ func (telegramDeliveryService *TelegramDeliveryService) deliver(
 		return vo.DeliveryResultVo{}, findError
 	}
 
-	botToken, unsealError := telegramDeliveryService.secretSealProxy.Unseal(
+	botToken, unsealError := telegramDeliveryService.botTokenSealProxy.Unseal(
 		delivery.SealedBotToken)
 	if unsealError != nil {
 		return vo.DeliveryResultVo{}, unsealError

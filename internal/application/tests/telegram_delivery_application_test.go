@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 )
 
 // deliveryOwnerID is whoever every one of these acts as. It comes from the proof of
@@ -169,14 +170,14 @@ func TestTelegramDeliveryApplicationSaveDeliverySetting(t *testing.T) {
 		fixture := newTelegramDeliveryApplicationUnderTest(t)
 		fixture.secretSealProxy.EXPECT().
 			Seal(gomock.Any()).
-			Return("", domains.ErrSecretSealUnavailable)
+			Return("", domainerror.ErrSecretSealUnavailable)
 
 		_, err := fixture.telegramDeliveryApplication.SaveDeliverySetting(
 			context.Background(), deliveryOwnerID,
 			dto.TelegramDeliveryWriteDto{BotToken: "123456:AAH", ChatID: "987654"})
 
 		// No Upsert is set up, so reaching the store fails the test.
-		require.ErrorIs(t, err, domains.ErrSecretSealUnavailable)
+		require.ErrorIs(t, err, domainerror.ErrSecretSealUnavailable)
 	})
 
 	t.Run("a half-given setting is refused before anything is locked", func(t *testing.T) {
@@ -383,12 +384,12 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 			Return(aStoredDelivery(), nil)
 		fixture.secretSealProxy.EXPECT().
 			Unseal("the-sealed-token").
-			Return("", domains.ErrSecretSealUnavailable)
+			Return("", domainerror.ErrSecretSealUnavailable)
 
 		result, err := fixture.telegramDeliveryApplication.SendTestMessage(
 			context.Background(), deliveryOwnerID, dto.TestMessageDto{Message: "哈囉"})
 
-		require.ErrorIs(t, err, domains.ErrSecretSealUnavailable)
+		require.ErrorIs(t, err, domainerror.ErrSecretSealUnavailable)
 		assert.Empty(t, result.FailureReason)
 	})
 

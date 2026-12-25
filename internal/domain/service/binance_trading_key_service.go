@@ -7,6 +7,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 )
 
 // BinanceTradingKeyService is the application layer's only entry point for trading keys; nothing in it ever unseals one.
@@ -75,7 +76,7 @@ func (binanceTradingKeyService *BinanceTradingKeyService) SaveTradingKey(
 	sealedSecretKey, sealSecretKeyError := binanceTradingKeyService.secretSealProxy.Seal(credential.SecretKey)
 	if sealError := errors.Join(sealApiKeyError, sealSecretKeyError); sealError != nil {
 		// Restated in this feature's words, since the shared sentinel names the Telegram bot key.
-		if errors.Is(sealError, domains.ErrSecretSealUnavailable) {
+		if errors.Is(sealError, domainerror.ErrSecretSealUnavailable) {
 			return dto.BinanceTradingKeyDto{}, domains.ErrBinanceTradingKeySealUnavailable
 		}
 

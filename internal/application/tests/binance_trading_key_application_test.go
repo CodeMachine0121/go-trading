@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 )
 
 const tradingKeyOwnerID = uint(7)
@@ -182,7 +183,7 @@ func TestBinanceTradingKeyApplicationSaveTradingKey(t *testing.T) {
 	t.Run("without a sealing key it refuses before asking Binance and stores nothing", func(t *testing.T) {
 		fixture := newBinanceTradingKeyApplicationUnderTest(t)
 		fixture.secretSealProxy.EXPECT().Seal(gomock.Any()).
-			Return("", domains.ErrSecretSealUnavailable).AnyTimes()
+			Return("", domainerror.ErrSecretSealUnavailable).AnyTimes()
 
 		_, err := fixture.binanceTradingKeyApplication.SaveTradingKey(
 			context.Background(), tradingKeyOwnerID,
