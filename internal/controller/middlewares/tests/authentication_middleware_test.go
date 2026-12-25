@@ -20,8 +20,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
-// gatekeeping is a stand-in inbox; these tests are about the refusal, not the address.
-var gatekeeping = vo.AccountActivationPolicyVo{
+// doorActivationPolicy is a stand-in inbox; these tests are about the refusal, not the address.
+var doorActivationPolicy = vo.AccountActivationPolicyVo{
 	RequestMailbox: "gatekeeper@example.com",
 	SubjectPrefix:  "console access request",
 }
@@ -56,7 +56,7 @@ func newDoorUnderTest(t *testing.T, storedUser entities.User, proofIsGood bool) 
 				mocks.NewMockIRefreshTokenProxy(mockController),
 				nil,
 				vo.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour},
-				gatekeeping,
+				doorActivationPolicy,
 				vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour},
 				nil,
 			),
@@ -197,7 +197,7 @@ func TestTheWebOnlyDoorTurnsAwayAConnectorsSignIn(t *testing.T) {
 						mocks.NewMockIRefreshTokenProxy(mockController),
 						nil,
 						vo.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour},
-						gatekeeping,
+						doorActivationPolicy,
 						vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour},
 						nil,
 					),

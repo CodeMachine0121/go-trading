@@ -37,6 +37,36 @@ var connectorAuthorizationPolicy = vo.ConnectorAuthorizationPolicyVo{
 	TrustedRedirectUris: []string{"https://claude.ai/api/mcp/auth_callback"},
 }
 
+var connectorSessionLifetimes = vo.SessionLifetimesVo{
+	AccessToken:  15 * time.Minute,
+	RefreshToken: 30 * 24 * time.Hour,
+}
+
+var connectorActivationPolicy = vo.AccountActivationPolicyVo{
+	RequestMailbox: "gatekeeper@example.com",
+	SubjectPrefix:  "console access request",
+}
+
+var connectorLockoutPolicy = vo.SignInLockoutPolicyVo{
+	FailureThreshold: 3,
+	LockoutDuration:  7 * 24 * time.Hour,
+}
+
+// The digest deliberately differs from the value, since the tests check which of the two travels where.
+func aMintedConnectorRefreshToken() vo.RefreshTokenVo {
+	return vo.RefreshTokenVo{Value: "a-refresh-token", Digest: "a-refresh-token-digest"}
+}
+
+func aConnectorUser(id uint, email string) entities.User {
+	return entities.User{
+		ID:            id,
+		Email:         email,
+		PasswordProof: "a-password-proof",
+		CreatedAt:     connectorMoment,
+		UpdatedAt:     connectorMoment,
+	}
+}
+
 type connectorAuthorizationApplicationUnderTest struct {
 	connectorAuthorizationApplication       *application.ConnectorAuthorizationApplication
 	userApplication                         *application.UserApplication
@@ -72,14 +102,14 @@ func newConnectorAuthorizationApplicationUnderTest(t *testing.T) connectorAuthor
 
 	userService := service.NewUserService(
 		userRepository, sessionRepository, mocks.NewMockIPasswordProofProxy(mockController),
-		accessTokenProxy, refreshTokenProxy, clockProxy.Now, sessionLifetimes, activationPolicy, lockoutPolicy, nil)
+		accessTokenProxy, refreshTokenProxy, clockProxy.Now, connectorSessionLifetimes, connectorActivationPolicy, connectorLockoutPolicy, nil)
 
 	return connectorAuthorizationApplicationUnderTest{
 		connectorAuthorizationApplication: application.NewConnectorAuthorizationApplication(
 			service.NewConnectorAuthorizationService(
 				connectorClientRepository, connectorAuthorizationRequestRepository,
 				connectorAuthorizationCodeRepository, sessionRepository, userRepository,
-				accessTokenProxy, refreshTokenProxy, opaqueIdentifierProxy, clockProxy, sessionLifetimes,
+				accessTokenProxy, refreshTokenProxy, opaqueIdentifierProxy, clockProxy, connectorSessionLifetimes,
 				connectorAuthorizationPolicy, nil, userService)),
 		userApplication:                         application.NewUserApplication(userService),
 		connectorClientRepository:               connectorClientRepository,
@@ -622,8 +652,8 @@ func TestConnectorAuthorizationApplicationExchangeAuthorizationCode(t *testing.T
 		fixture := newConnectorAuthorizationApplicationUnderTest(t)
 		fixture.expectConnectorClients("client-A")
 		fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment.Add(-4 * time.Minute)))
-		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStoredUser(7, "james@example.com"), nil)
-		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil)
+		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
+		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedConnectorRefreshToken(), nil)
 		fixture.accessTokenProxy.EXPECT().
 			Issue(vo.AccessTokenClaimsVo{
 				UserID: 7, Audience: connectorResource, ConnectorClientIdentifier: "client-A",
@@ -712,8 +742,8 @@ func TestConnectorAuthorizationApplicationExchangeAuthorizationCode(t *testing.T
 		fixture := newConnectorAuthorizationApplicationUnderTest(t)
 		fixture.expectConnectorClients("client-A")
 		fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment))
-		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStoredUser(7, "james@example.com"), nil)
-		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil)
+		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
+		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedConnectorRefreshToken(), nil)
 		fixture.accessTokenProxy.EXPECT().Issue(gomock.Any()).Return(vo.AccessTokenVo{AccessToken: "a-signed-token"}, nil)
 		fixture.connectorAuthorizationCodeRepository.EXPECT().Redeem(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(entities.Session{}, domains.ErrConnectorAuthorizationCodeAlreadyRedeemed)
@@ -783,27 +813,27 @@ func TestConnectorAuthorizationApplicationExchangeAuthorizationCode(t *testing.T
 		}},
 		{name: "minting", arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
 			fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment))
-			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStoredUser(7, "james@example.com"), nil)
+			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
 			fixture.refreshTokenProxy.EXPECT().Mint().Return(vo.RefreshTokenVo{}, storageFailure)
 		}},
 		{name: "signing", arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
 			fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment))
-			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStoredUser(7, "james@example.com"), nil)
-			fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil)
+			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
+			fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedConnectorRefreshToken(), nil)
 			fixture.accessTokenProxy.EXPECT().Issue(gomock.Any()).Return(vo.AccessTokenVo{}, storageFailure)
 		}},
 		{name: "redeeming", arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
 			fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment))
-			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStoredUser(7, "james@example.com"), nil)
-			fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil)
+			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
+			fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedConnectorRefreshToken(), nil)
 			fixture.accessTokenProxy.EXPECT().Issue(gomock.Any()).Return(vo.AccessTokenVo{}, nil)
 			fixture.connectorAuthorizationCodeRepository.EXPECT().Redeem(gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(entities.Session{}, storageFailure)
 		}},
 		{name: "rereading a code lost in a race", arrange: func(fixture connectorAuthorizationApplicationUnderTest) {
 			fixture.expectAuthorizationCode(anAuthorizationCode(connectorMoment))
-			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStoredUser(7, "james@example.com"), nil)
-			fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil)
+			fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
+			fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedConnectorRefreshToken(), nil)
 			fixture.accessTokenProxy.EXPECT().Issue(gomock.Any()).Return(vo.AccessTokenVo{}, nil)
 			fixture.connectorAuthorizationCodeRepository.EXPECT().Redeem(gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(entities.Session{}, domains.ErrConnectorAuthorizationCodeAlreadyRedeemed)
@@ -840,8 +870,8 @@ func TestConnectorAuthorizationApplicationRenewConnectorSession(t *testing.T) {
 		fixture := newConnectorAuthorizationApplicationUnderTest(t)
 		fixture.sessionRepository.EXPECT().FindOneByDigest(gomock.Any(), "a-connector-refresh-token-digest").
 			Return(aConnectorSession("client-A", nil), nil)
-		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStoredUser(7, "james@example.com"), nil)
-		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedRefreshToken(), nil)
+		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
+		fixture.refreshTokenProxy.EXPECT().Mint().Return(aMintedConnectorRefreshToken(), nil)
 		fixture.accessTokenProxy.EXPECT().
 			Issue(vo.AccessTokenClaimsVo{
 				UserID: 7, Audience: connectorResource, ConnectorClientIdentifier: "client-A",
@@ -943,7 +973,7 @@ func TestConnectorAuthorizationApplicationIntrospectAccessToken(t *testing.T) {
 		fixture.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(vo.AccessTokenClaimsVo{
 			UserID: 7, Audience: connectorResource, ExpiresAt: accessTokenExpiryAfterConnectorMoment(),
 		}, nil)
-		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStoredUser(7, "james@example.com"), nil)
+		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
 
 		introspection, err := fixture.connectorAuthorizationApplication.IntrospectAccessToken(t.Context(), "a-token")
 
@@ -959,7 +989,7 @@ func TestConnectorAuthorizationApplicationIntrospectAccessToken(t *testing.T) {
 		fixture.accessTokenProxy.EXPECT().ClaimsOf("a-token").Return(vo.AccessTokenClaimsVo{
 			UserID: 7, ExpiresAt: accessTokenExpiryAfterConnectorMoment(),
 		}, nil)
-		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aStoredUser(7, "james@example.com"), nil)
+		fixture.userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(aConnectorUser(7, "james@example.com"), nil)
 
 		introspection, err := fixture.connectorAuthorizationApplication.IntrospectAccessToken(t.Context(), "a-token")
 
