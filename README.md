@@ -16,7 +16,7 @@
 
 | 層面 | 選型 |
 | :--- | :--- |
-| 語言 | Go 1.26.1 |
+| 語言 | Go 1.27.5 |
 | Web 框架 | [Gin](https://github.com/gin-gonic/gin) |
 | ORM | [GORM](https://gorm.io)（Code First，`AutoMigrate` 同步 schema） |
 | 資料庫 | PostgreSQL |

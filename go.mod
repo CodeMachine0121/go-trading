@@ -1,6 +1,8 @@
 module github.com/CodeMachine0121/go-trading
 
-go 1.26.1
+go 1.27.4
+
+toolchain go1.27.5
 
 require (
 	github.com/anthropics/anthropic-sdk-go v1.70.1

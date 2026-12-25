@@ -3,7 +3,7 @@
 # be able to arrive separately. Which one runs is decided at launch — the deployment
 # runs `migrate` first and `server` after — so there is no second image to keep in step.
 
-FROM golang:1.26-alpine AS builder
+FROM golang:1.27.5-alpine AS builder
 
 WORKDIR /src
 
