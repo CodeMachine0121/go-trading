@@ -91,20 +91,16 @@ func (kCandleSeriesQueryDomain KCandleSeriesQueryDomain) RangeQuery() KCandleQue
 	return kCandleSeriesQueryDomain.rangeQuery
 }
 
+func (kCandleSeriesQueryDomain KCandleSeriesQueryDomain) Interval() AggregationIntervalDomain {
+	return kCandleSeriesQueryDomain.interval
+}
+
 // SeriesOf keeps the series' symbol and interval with the query; callers only supply the candles.
 func (kCandleSeriesQueryDomain KCandleSeriesQueryDomain) SeriesOf(
 	kCandles []entities.KCandle,
 ) KCandleSeriesDomain {
 	return NewKCandleSeriesDomain(
 		kCandleSeriesQueryDomain.rangeQuery.Symbol(), kCandleSeriesQueryDomain.interval, kCandles)
-}
-
-// ContractSeriesOf cuts the same buckets as SeriesOf, merged the contract way.
-func (kCandleSeriesQueryDomain KCandleSeriesQueryDomain) ContractSeriesOf(
-	kCandleContracts []entities.KCandleContract,
-) KCandleContractSeriesDomain {
-	return NewKCandleContractSeriesDomain(
-		kCandleSeriesQueryDomain.rangeQuery.Symbol(), kCandleSeriesQueryDomain.interval, kCandleContracts)
 }
 
 // SourceCandleLimit is the source-candle capacity of the buckets plus one spare bucket, because a read returns the earliest candles and a tight limit would drop the newest bar.

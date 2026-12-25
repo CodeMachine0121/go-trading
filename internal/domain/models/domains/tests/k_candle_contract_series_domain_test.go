@@ -156,7 +156,7 @@ func TestKCandleSeriesQueryDomainCutsContractCandlesIntoTheBucketsItChose(t *tes
 	}, roundTheClock, 1000)
 	require.NoError(t, queryError)
 
-	series := seriesQuery.ContractSeriesOf([]entities.KCandleContract{
+	series := domains.NewKCandleContractSeriesDomain(seriesQuery.RangeQuery().Symbol(), seriesQuery.Interval(), []entities.KCandleContract{
 		minuteOfContract(0, 100), minuteOfContract(20, 120),
 	}).ToDto()
 

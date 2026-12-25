@@ -60,7 +60,8 @@ func (kCandleContractService *KCandleContractService) GetKCandleContractSeries(
 		return dto.KCandleContractSeriesDto{}, readError
 	}
 
-	return seriesQueryDomain.ContractSeriesOf(sourceCandles).ToDto(), nil
+	return domains.NewKCandleContractSeriesDomain(
+		seriesQueryDomain.RangeQuery().Symbol(), seriesQueryDomain.Interval(), sourceCandles).ToDto(), nil
 }
 
 // SaveKCandleContract upserts a candle by symbol and open time without requiring the symbol to be watched, so hand-placed test data needs no watchlist entry.
