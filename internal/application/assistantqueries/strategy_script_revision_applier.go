@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // StrategyScriptRevisionApplier reads a rewrite in the shape update_strategy_script takes and carries it out
@@ -66,7 +67,8 @@ func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) writeDtoOf(
 	writeArguments := strategyScriptWriteAssistantArguments{}
 	if unmarshalError := decoder.Decode(&writeArguments); unmarshalError != nil {
 		return dto.StrategyScriptWriteDto{}, fmt.Errorf(
-			"%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument, unmarshalError)
+			"%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 	// Anything after the arguments would be shown to the owner yet never written, and would break reading them back.
 	if decoder.More() {

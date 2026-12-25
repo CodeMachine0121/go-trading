@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type tradingStrategyGetAssistantArguments struct {
@@ -46,7 +47,8 @@ func (tradingStrategyGetAssistantQuery *TradingStrategyGetAssistantQuery) Run(
 ) (string, error) {
 	getArguments := tradingStrategyGetAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &getArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument, unmarshalError)
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
 	tradingStrategyDto, findError := tradingStrategyGetAssistantQuery.tradingStrategyApplication.

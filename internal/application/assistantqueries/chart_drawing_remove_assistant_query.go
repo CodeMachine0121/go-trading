@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // ChartDrawingRemoveAssistantQuery removes only what an assistant drew; naming a hand drawing removes nothing at all.
@@ -42,7 +43,8 @@ func (chartDrawingRemoveAssistantQuery *ChartDrawingRemoveAssistantQuery) Run(
 ) (string, error) {
 	removeArguments := chartDrawingRemoveAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &removeArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument, unmarshalError)
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
 	resultDto, removeError := chartDrawingRemoveAssistantQuery.chartDrawingApplication.RemoveAssistantDrawings(

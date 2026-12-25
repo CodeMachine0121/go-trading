@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type kCandleRangeAssistantArguments struct {
@@ -59,7 +60,8 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
 ) (string, error) {
 	rangeArguments := kCandleRangeAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &rangeArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument, unmarshalError)
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
 	candleLimit, limitError := domains.NewAssistantCandleLimitDomain(

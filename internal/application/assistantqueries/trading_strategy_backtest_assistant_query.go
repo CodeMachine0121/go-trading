@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // tradingStrategyBacktestAssistantArguments carries no interval, algorithm or trading mode
@@ -177,7 +178,8 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 ) (string, error) {
 	backtestArguments := tradingStrategyBacktestAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &backtestArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument, unmarshalError)
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
 	requestDto, amountError := backtestArguments.ToRequestDto()

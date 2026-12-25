@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // ChartDrawingListAssistantQuery shows the whole board with each drawing's source, so the assistant knows which lines are its own.
@@ -41,7 +42,8 @@ func (chartDrawingListAssistantQuery *ChartDrawingListAssistantQuery) Run(
 ) (string, error) {
 	placeArguments := chartDrawingPlaceAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &placeArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument, unmarshalError)
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
 	boardDto, getError := chartDrawingListAssistantQuery.chartDrawingApplication.GetBoard(

@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // ChartDrawingCreateAssistantQuery lets the assistant draw on the asker's chart; drawings touch no money, so they take effect at once instead of waiting for confirmation.
@@ -59,7 +60,8 @@ func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Run(
 ) (string, error) {
 	createArguments := chartDrawingCreateAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &createArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument, unmarshalError)
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
 	additionDto, addError := chartDrawingCreateAssistantQuery.chartDrawingApplication.AddAssistantDrawings(
