@@ -1,0 +1,101 @@
+{
+  "spotTradingStrategy": {
+    "Symbol": "ETHUSDT",
+    "StartTime": "2026-01-01T08:30:00Z",
+    "EndTime": "2026-06-30T08:30:00Z",
+    "SignalSources": [
+      {
+        "Label": "A",
+        "AggregationInterval": "1h",
+        "Script": "// source A",
+        "MarketDataKind": "kCandle",
+        "Parameters": [
+          {
+            "Name": "period",
+            "Kind": "lookbackCount",
+            "DefaultValue": 14
+          },
+          {
+            "Name": "threshold",
+            "Kind": "number",
+            "DefaultValue": 0
+          }
+        ],
+        "ParameterValues": [
+          {
+            "name": "period",
+            "value": 21
+          },
+          {
+            "name": "threshold",
+            "value": 0.5
+          }
+        ]
+      },
+      {
+        "Label": "B",
+        "AggregationInterval": "4h",
+        "Script": "// source B",
+        "MarketDataKind": "kCandle",
+        "Parameters": null,
+        "ParameterValues": null
+      }
+    ],
+    "TradingStrategyMarketDataKind": "kCandle",
+    "BuyCondition": {
+      "operator": "and",
+      "conditions": [
+        {
+          "sourceLabel": "A",
+          "signal": "buy"
+        },
+        {
+          "operator": "or",
+          "conditions": [
+            {
+              "sourceLabel": "B",
+              "signal": "buy"
+            },
+            {
+              "sourceLabel": "B",
+              "signal": "hold"
+            }
+          ]
+        }
+      ]
+    },
+    "SellCondition": {
+      "sourceLabel": "A",
+      "signal": "sell"
+    },
+    "InitialCapital": "10000",
+    "PositionSizingMode": "percentage",
+    "PositionSizingValue": "25",
+    "StopLossPercentage": "2.5",
+    "TakeProfitPercentage": "7.5",
+    "TradingMode": "longOnly",
+    "Leverage": "1",
+    "MaintenanceMarginRate": "0.004",
+    "EntryCostPercentage": "0.05",
+    "ExitCostPercentage": "0.06",
+    "SlippagePercentage": "0.02",
+    "FillTiming": "nextOpen",
+    "ValidationStartTime": "2026-05-01T08:30:00Z",
+    "TimeAllowance": 90000000000,
+    "DefaultWarmupBarCount": 120,
+    "Execution": {
+      "executionMode": "dcaAccumulation",
+      "allowScaleIn": true,
+      "recurringDeposit": {
+        "amount": "500",
+        "interval": "monthly",
+        "depositDay": "firstTradingDay",
+        "forceDeployDaysBeforeEnd": 3
+      },
+      "orderSizing": {
+        "mode": "fixedAmount",
+        "value": "100"
+      }
+    }
+  }
+}
