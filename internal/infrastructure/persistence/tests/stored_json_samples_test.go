@@ -59,3 +59,29 @@ func TestAStoredBacktestRequestGoesThroughTheRepositoryUnchanged(t *testing.T) {
 		})
 	}
 }
+
+func TestAStoredScreeningSnapshotGoesThroughTheRepositoryUnchanged(t *testing.T) {
+	database := newScreeningTestDatabase(t)
+	repository := persistence.NewSymbolScreeningRunRepository(database)
+	sample := storedSampleText(t, "screening_snapshot.json")
+	expected := dto.SymbolScreeningSnapshotDto{}
+	require.NoError(t, json.Unmarshal([]byte(sample), &expected))
+	storedRun, saveError := repository.Save(t.Context(), aQueuedScreeningRun(screeningAdministratorID, nil))
+	require.NoError(t, saveError)
+	require.NoError(t, database.Exec(
+		`UPDATE "SymbolScreeningRuns" SET snapshot = ?::jsonb WHERE id = ?`, sample, storedRun.ID).Error)
+
+	found, isFound, findError := repository.FindOneOwned(t.Context(), screeningAdministratorID, storedRun.ID)
+	require.NoError(t, findError)
+	require.True(t, isFound)
+	assert.Equal(t, expected, found.Snapshot)
+
+	newRun := aQueuedScreeningRun(otherScreeningAdministratorID, nil)
+	newRun.Snapshot = found.Snapshot
+	savedRun, saveAgainError := repository.Save(t.Context(), newRun)
+	require.NoError(t, saveAgainError)
+	written := ""
+	require.NoError(t, database.Raw(
+		`SELECT snapshot::text FROM "SymbolScreeningRuns" WHERE id = ?`, savedRun.ID).Scan(&written).Error)
+	assert.JSONEq(t, sample, written)
+}

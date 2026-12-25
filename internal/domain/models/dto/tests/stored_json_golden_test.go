@@ -25,7 +25,7 @@ type storedSample struct {
 
 // storedSamples are made up; no row of a real user may enter the repository.
 func storedSamples() []storedSample {
-	return slices.Concat(storedRunRequestSamples(), storedRunResultSamples())
+	return slices.Concat(storedRunRequestSamples(), storedRunResultSamples(), storedScreeningAndDrawingSamples())
 }
 
 func sampleTime(month time.Month, day int) time.Time {

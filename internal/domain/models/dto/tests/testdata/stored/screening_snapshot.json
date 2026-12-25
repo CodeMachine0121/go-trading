@@ -1,0 +1,41 @@
+{
+  "profileName": "trend",
+  "strategyScriptId": 108,
+  "script": "// a screening script",
+  "resultType": "signal",
+  "parameters": [
+    {
+      "Name": "period",
+      "Kind": "lookbackCount",
+      "DefaultValue": 14
+    },
+    {
+      "Name": "threshold",
+      "Kind": "number",
+      "DefaultValue": 0
+    }
+  ],
+  "parameterValues": [
+    {
+      "name": "period",
+      "value": 21
+    },
+    {
+      "name": "threshold",
+      "value": 0.5
+    }
+  ],
+  "aggregationInterval": "4h",
+  "tradingMode": "longOnly",
+  "leverage": "2",
+  "entryCostPercentage": "0.05",
+  "slippagePercentage": "0.02",
+  "historyDays": 730,
+  "segmentCount": 3,
+  "minimumTradeCount": 6,
+  "minimumAverageDailyQuoteVolume": "20000000",
+  "baselineSymbols": [
+    "BTCUSDT",
+    "ETHUSDT"
+  ]
+}

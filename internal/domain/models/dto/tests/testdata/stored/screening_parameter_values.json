@@ -1,0 +1,10 @@
+[
+  {
+    "name": "period",
+    "value": 21
+  },
+  {
+    "name": "threshold",
+    "value": 0.5
+  }
+]
