@@ -2,7 +2,6 @@ package main
 
 import (
 	"net/http"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -68,7 +67,15 @@ func registerRoutes(
 
 	// Built first because every owned resource sits behind sign-in.
 	users := userDeps{foundation: base, credentialRequest: requestGuards.credentialRequest}.register(engine)
-	requiresSignIn, requiresWebSignIn := users.requiresSignIn, users.requiresWebSignIn
+	guards := users.guards
+
+	connectorAuthorizationDeps{
+		foundation: base, signInGuards: guards, requestGuards: requestGuards, users: users,
+	}.register(engine)
+	telegram := telegramDeliveryDeps{foundation: base, signInGuards: guards}.register(engine)
+	tradingKeys := binanceTradingKeyDeps{foundation: base, signInGuards: guards}.register(engine)
+
+	requiresSignIn, requiresWebSignIn := guards.requiresSignIn, guards.requiresWebSignIn
 
 	// Shared across chart series, interactive/bot indicators, and the summary job so concurrent missing-day reads coalesce.
 	spotSummaryFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
@@ -442,7 +449,7 @@ func registerRoutes(
 		applicationConfig.SymbolScreening.RunRetention,
 		applicationConfig.SymbolScreening.MarketDataRetention,
 	)
-	requiresAdministrator := users.requiresAdministrator
+	requiresAdministrator := guards.requiresAdministrator
 	symbolScreeningController := controller.NewSymbolScreeningController(symbolScreeningApplication)
 	engine.GET("/symbol-screening-profiles", requiresAdministrator, symbolScreeningController.ListProfiles)
 	engine.POST("/symbol-screening-profiles", requiresAdministrator, symbolScreeningController.CreateProfile)
@@ -458,91 +465,6 @@ func registerRoutes(
 	engine.GET("/backtest-runs", requiresSignIn, backtestRunController.ListRuns)
 	engine.GET("/backtest-runs/:id", requiresSignIn, backtestRunController.GetRun)
 	engine.POST("/backtest-runs/:id/cancel", requiresSignIn, backtestRunController.CancelRun)
-
-	connectorAuthorizationController := controller.NewConnectorAuthorizationController(
-		application.NewConnectorAuthorizationApplication(
-			service.NewConnectorAuthorizationService(
-				stored.connectorClient,
-				stored.connectorAuthorizationRequest,
-				stored.connectorAuthorizationCode,
-				stored.session,
-				stored.user,
-				outside.accessToken,
-				outside.refreshToken,
-				outside.opaqueIdentifier,
-				systemClock,
-				users.sessionLifetimes,
-				vo.ConnectorAuthorizationPolicyVo{
-					PublicBaseUrl:       applicationConfig.ConnectorAuthorization.PublicBaseUrl,
-					FrontendBaseUrl:     applicationConfig.ConnectorAuthorization.FrontendBaseUrl,
-					RequestLifetime:     10 * time.Minute,
-					CodeLifetime:        5 * time.Minute,
-					TrustedRedirectUris: applicationConfig.ConnectorAuthorization.TrustedRedirectUris,
-				},
-				users.identityMemory,
-				users.service,
-			),
-		),
-	)
-
-	engine.GET("/.well-known/oauth-authorization-server",
-		connectorAuthorizationController.DescribeAuthorizationServer)
-	engine.POST("/oauth/register", requestGuards.credentialRequest,
-		connectorAuthorizationController.RegisterConnectorClient)
-	// Every accepted start writes a pending request, so it spends the stricter allowance.
-	engine.GET("/oauth/authorize", requestGuards.credentialRequest,
-		connectorAuthorizationController.StartConnectorAuthorization)
-	engine.GET("/oauth/authorization-requests/:requestId",
-		connectorAuthorizationController.GetConnectorAuthorizationRequest)
-	engine.POST("/oauth/authorization-requests/:requestId/approval", requiresWebSignIn,
-		connectorAuthorizationController.ApproveConnectorAuthorization)
-	engine.POST("/oauth/authorization-requests/:requestId/denial",
-		connectorAuthorizationController.DenyConnectorAuthorization)
-	engine.POST("/oauth/token", requestGuards.connectorTokenRequest,
-		connectorAuthorizationController.IssueConnectorTokens)
-	// Dedicated ledger keyed by verified token subject so the connector server introspecting for many users from one IP never collides.
-	engine.POST(connectorIntrospectionRoutePath, requestGuards.introspectionRequest,
-		connectorAuthorizationController.IntrospectAccessToken)
-
-	telegramDeliveryService := service.NewTelegramDeliveryService(
-		stored.telegramDelivery,
-		outside.secretSeal,
-		outside.telegramMessage,
-	)
-
-	telegramDeliveryController := controller.NewTelegramDeliveryController(
-		application.NewTelegramDeliveryApplication(telegramDeliveryService),
-	)
-
-	engine.GET("/users/me/telegram-delivery",
-		requiresSignIn, telegramDeliveryController.GetDeliverySetting)
-	// PUT because each person has at most one setting, so it is idempotent.
-	engine.PUT("/users/me/telegram-delivery",
-		requiresSignIn, telegramDeliveryController.SaveDeliverySetting)
-	engine.DELETE("/users/me/telegram-delivery",
-		requiresSignIn, telegramDeliveryController.RemoveDeliverySetting)
-	engine.POST("/users/me/telegram-delivery/test-message",
-		requiresSignIn, telegramDeliveryController.SendTestMessage)
-
-	binanceTradingKeyService := service.NewBinanceTradingKeyService(
-		stored.binanceTradingKey,
-		outside.secretSeal,
-		outside.tradingKeyVerification,
-	)
-
-	binanceTradingKeyController := controller.NewBinanceTradingKeyController(
-		application.NewBinanceTradingKeyApplication(binanceTradingKeyService),
-	)
-
-	// Only the user in the browser may see the key tail or change anything: a trading key must never pass through an AI conversation.
-	engine.GET("/users/me/binance-trading-key",
-		requiresWebSignIn, binanceTradingKeyController.GetTradingKey)
-	engine.GET("/users/me/binance-trading-key/status",
-		requiresSignIn, binanceTradingKeyController.GetTradingKeyStatus)
-	engine.PUT("/users/me/binance-trading-key",
-		requiresWebSignIn, binanceTradingKeyController.SaveTradingKey)
-	engine.DELETE("/users/me/binance-trading-key",
-		requiresWebSignIn, binanceTradingKeyController.RemoveTradingKey)
 
 	// Live follow only shortens the wait for viewers; the scheduled round still stores every closed candle.
 	kCandleFollowService := service.NewKCandleFollowService(
@@ -807,7 +729,7 @@ func registerRoutes(
 		stored.pendingMessage,
 		strategyBotService,
 		strategyBotService,
-		telegramDeliveryService,
+		telegram.service,
 		systemClock,
 		applicationConfig.Replica.Name,
 		applicationConfig.PendingMessage.SendTimeout,
@@ -838,8 +760,8 @@ func registerRoutes(
 		application.NewStrategyBotApplication(
 			strategyBotService,
 			tradingStrategyService,
-			telegramDeliveryService,
-			binanceTradingKeyService,
+			telegram.service,
+			tradingKeys.service,
 			pendingMessageService,
 		),
 		strategyBotRunApplication,

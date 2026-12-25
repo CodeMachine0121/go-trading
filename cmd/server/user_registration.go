@@ -23,7 +23,12 @@ type userFeature struct {
 	service          *service.UserService
 	identityMemory   *service.UserIdentityMemory
 	sessionLifetimes vo.SessionLifetimesVo
-	// Everything but health, sign-in and connector authorization needs an activated sign-in, reading market data included.
+	guards           signInGuards
+}
+
+// signInGuards stand before every route except health, sign-in and connector authorization: each needs an activated
+// sign-in, reading market data included.
+type signInGuards struct {
 	requiresSignIn        gin.HandlerFunc
 	requiresWebSignIn     gin.HandlerFunc
 	requiresAdministrator gin.HandlerFunc
@@ -76,11 +81,13 @@ func (deps userDeps) register(engine gin.IRouter) userFeature {
 		userController.ChangePassword)
 
 	return userFeature{
-		service:               userService,
-		identityMemory:        userIdentityMemory,
-		sessionLifetimes:      sessionLifetimes,
-		requiresSignIn:        authenticationMiddleware.Handle,
-		requiresWebSignIn:     authenticationMiddleware.HandleWebSignIn,
-		requiresAdministrator: authenticationMiddleware.HandleAdministrator,
+		service:          userService,
+		identityMemory:   userIdentityMemory,
+		sessionLifetimes: sessionLifetimes,
+		guards: signInGuards{
+			requiresSignIn:        authenticationMiddleware.Handle,
+			requiresWebSignIn:     authenticationMiddleware.HandleWebSignIn,
+			requiresAdministrator: authenticationMiddleware.HandleAdministrator,
+		},
 	}
 }
