@@ -351,7 +351,7 @@ func (recordDomain *ContractTradeRecordDomain) replaceTagsOfKind(
 	keptTags := slices.DeleteFunc(slices.Clone(recordDomain.record.Tags), func(tag entities.TradeTag) bool {
 		return tag.Kind == string(kind)
 	})
-	recordDomain.record.Tags = append(keptTags, tags...)
+	recordDomain.record.Tags = slices.Concat(keptTags, tags)
 
 	return nil
 }

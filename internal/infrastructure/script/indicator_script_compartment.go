@@ -126,7 +126,7 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) run(
 
 	// If the child dies mid-write, the failure is read from its exit rather than from this write.
 	go func() {
-		defer requestPipe.Close()
+		defer func() { _ = requestPipe.Close() }()
 		encoder := gob.NewEncoder(requestPipe)
 		_ = encoder.Encode(indicatorScriptRequestHeader{
 			MarketKind:         indicatorScriptCompartment.input.marketKind,

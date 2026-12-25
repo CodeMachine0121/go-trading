@@ -580,7 +580,9 @@ func TestTradingStrategyBacktestAssistantQueryOffersCostsAndExitsWithoutDemandin
 	// The schema is hand-assembled from strings, so check it is valid JSON here rather than failing far away when tools are described.
 	require.True(t, json.Valid([]byte(argumentSchema)), "argument schema is not valid JSON")
 
-	requiredArguments := argumentSchema[strings.Index(argumentSchema, `"required":`):]
+	requiredStart := strings.Index(argumentSchema, `"required":`)
+	require.GreaterOrEqual(t, requiredStart, 0, "argument schema names no required arguments")
+	requiredArguments := argumentSchema[requiredStart:]
 	for _, optionalArgument := range []string{
 		"entryCostPercentage", "exitCostPercentage",
 		"stopLossPercentage", "takeProfitPercentage",
