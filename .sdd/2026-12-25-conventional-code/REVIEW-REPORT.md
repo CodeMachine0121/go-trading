@@ -555,3 +555,82 @@ taken out, mocks left out: apart from import blocks and `exceptions.go`, every o
 3. Move one file to one file, rewrite the uses, run `make mock`; then gather. Run `declarationdiff` on each commit by itself.
 
 The two tools stand outside this repository, in `works/2026-12-25-conventional-refactor/featuremove` (`main.go` moves, `join.py` gathers).
+
+---
+
+## Wave 2 — independent review
+
+- **Verdict:** **PASS**
+- **Range reviewed:** `973b5b9..220b14e` (10 commits: 8 code/test commits `0bae8c8..42daa37` + 2 docs commits `c0ae178`, `220b14e`; 289 files changed outside ignored mocks and `.sdd/`, +2,280 / -1,911; working tree clean)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51838834985`, head `220b14e`):**
+  - `CI/lint`: PASS (`singleuse` baseline 142/142, mocks in sync, script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (485 storage tests ran with 0 skips, including `TestMigratedSchemaIsTheRecordedOne` and `TestForeignKeyNamesStayTheOnesInTheDatabase`; 21 acceptance tests ran with 0 skips)
+  - `CI/vulnerabilities`: PASS
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit against `DESIGN.md` Wave 2 (§1.1, §1.2, §3.4, §4.1, §4.2, §5) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md`. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse` (baseline = 142), `go run ./tools/declarationdiff` on all five refactor commits (`11b3513`, `e52cca3`, `d22927d`, `e61bfef`, `42daa37`), independent SHA-256 rebuilds of `cmd/server` and `cmd/migrate` at `11b3513^` vs `11b3513`, qualifier-stripped hunk purity checks on `e52cca3` and `e61bfef`, `go test -list . ./cmd/... ./internal/...` at `973b5b9` vs `220b14e`, and `-race` tests on `internal/market`, `internal/utilities/submitteddecimal`, `internal/controller/tests`, `internal/domain/models/{domains,vo,entities}/tests`, `internal/application/assistantqueries/tests`, `internal/infrastructure/script/tests` (pin tests), and `cmd/server` (all non-loopback-socket tests: import levels, routes, guards, handlers, wire type names, shared objects, refused start). Loopback-socket tests (`serve_test.go`, `marketdata/tests`), storage tests, and acceptance tests relied on PR #138 CI (`51838834985`) due to sandbox socket/DB restrictions. Security scan (`sec_scan.py --base 973b5b9`) ran built-in secret checks with KEV data fresh `2026-12-25` (0 candidates, 0 KEV hits, 0 outside-diff candidates); no external SARIF scanners were installed locally.
+
+### Contract audit (`DESIGN.md` Wave 2)
+
+| Clause | Commit(s) | Requirement | Shadow Audit (Test / Code) | Jev Audit (Status / Route / Test / Code) & Notes |
+|---|---|---|---|---|
+| W2-1 | `0bae8c8`, `51a3bb1` | Import-level test in `cmd/server` checks every feature & shared folder under `internal/` against §1.2 levels; fails on upward/same-level, old-layer/infra/outer, unknown folder, and finding 0 features; exempts external `<feature>_test` per §4.2 | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `escalate` (`asserts-oracle 0.60`, `produces-oracle 0.48`, agree). All 27 features and levels in `cmd/server/import_levels_test.go:22-33` match `DESIGN.md` §1.2 and `.claude/rules/architecture/go-package-by-feature.md` 1-for-1. `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` asserts `NotEmpty(check.Features())`, paired with 15 `fstest.MapFS` cases in `TestTheImportLevelCheckFindsWhatMayNotBe`. External `*_test` exemption matches §4.2 for Waves 2–15 (see Nit #1 for hardening before Wave 17). |
+| W2-2 | `11b3513`, `e52cca3`, `d22927d`, `e61bfef`, `42daa37` | Move commits are pure 1-to-1 renames; shadowing-name cleanup builds byte-identical `cmd/server` & `cmd/migrate` (§3.4); gather commits yield `0 differ` in `declarationdiff` | `asserts-oracle` / `produces-oracle` (conforms) | Verified independently via `git show --name-status -M -C`, `declarationdiff` (7 / 7 / 0 / 2 / 0 — matches implementer verbatim), qualifier-stripped hunk diff (0 logic diffs), and SHA-256 binary rebuilds at `11b3513^` vs `11b3513` (both identical, hashes below). |
+| W2-3 | `a62ce84`, `e52cca3`, `d22927d` | `market` moves completely into `internal/market/` role files per `FEATURE-MAP.csv`; backfill-edge test depending on `kcandle` relocated with identical steps/assertions; temporary helper copy identical to originals and recorded for removal | `asserts-oracle` / `produces-oracle` (conforms) | `gap` / `escalate` (`asserts-oracle 0.55`, `not-implemented 0.25`, disagree — Jev only saw test helpers, not the moved `internal/market/*.go` production files). Re-read confirmed: all 13 production + 3 test files moved 1-to-1 and gathered into 9 role files matching `FEATURE-MAP.csv` (`data_kind_{domain,vo}.go`, `domain{,_test}.go`, `interval_{domain,domain_test,vo}.go`, `symbol_domain.go`, `vo.go`); zero `market` files left in old layers; `TestTheOldestBucketOfACoarseIntervalStartsWhereABackfillDid` (`a62ce84`) preserves every line and assertion verbatim; all 6 helpers in `domains/tests/markets_test.go` are identical to originals and recorded in `REVIEW-REPORT.md:545` (see Nit #2). |
+| W2-4 | `e61bfef`, `42daa37` | `SubmittedDecimalVo`, `OptionalSubmittedDecimalVo`, `SubmittedDecimalsVo` (+ tests) move to `internal/utilities/submitteddecimal/vo.go` & `vo_test.go`; plain-decimal guard and wire type pins stay green | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `escalate` (`asserts-oracle 0.95`, `produces-oracle 0.48`, agree). 4 files moved 1-to-1 (`R089`–`R099`) and gathered into `vo.go` + `vo_test.go` (`0 differ` in `declarationdiff`). `plain_decimal_guard_test.go` only updated the failure message and synthetic import; `TestAMalformedBodyIsAnsweredWithTheSameTypeNames` proves wire errors still report `vo.SubmittedDecimal*`. |
+| W2-5 | `973b5b9..220b14e` | No behaviour change: goldens, wave-0 pins, `testdata/`, `postman/`, `go.mod`/`go.sum`, `.github/`, `test/` untouched; no expected value edited; test count non-decreasing; `singleuse` ≤ 142; docs/rules updated; commit hygiene | `asserts-oracle` / `produces-oracle` (conforms) | Zero goldens, pins, `testdata/`, `postman/`, `go.mod`, `go.sum`, `.github/`, or `test/` modified; 0 expected values edited; top-level tests in `cmd`+`internal` grew `3,179 → 3,182` (+3 new, 0 removed); `singleuse` baseline `142 → 142` with both `MarketDomain` entries moved to `internal/market` in `e52cca3`; `.claude/rules/{README,architecture/go-package-by-feature,testing/go-package-by-feature}.md`, `CLAUDE.md`, `README.md`, and `.sdd/REVIEW.md` updated accurately; all 10 commits authored/committed by `CodeMachine0121 <CodeMachine0121@gmail.com>` with zero `Co-Authored-By` and English Conventional Commits. |
+
+### Independent verification of key invariants
+
+1. **`declarationdiff` re-run (confirmed exact match with implementer's report):**
+   - `11b3513^..11b3513`: `7 differ, of 10528 names` (`NewChartDrawingPlaceDomain`, `NewSpotTradeMarketDomain`, `KCandleIngestionDomain.{BackfillWindow,HistoryChunks,HistoryWindow,ScheduledWindow}`, `KCandleIngestionService.backfillWindowOf`).
+   - `e52cca3^..e52cca3`: `7 differ, of 10528 names` (the 6 copied market test helpers in `internal/market/{market_domain_test,aggregation_interval_domain_test}.go` + `agreedExceptions` in `tools/singleuse/exceptions.go`).
+   - `d22927d^..d22927d`: `0 differ, of 10529 names`.
+   - `e61bfef^..e61bfef`: `2 differ, of 10529 names` (`TestNoRequestOrAssistantArgumentReadsAnAmountAsAPlainDecimal`, `TestThePlainDecimalSearchSeesThroughEveryDisguise` in `plain_decimal_guard_test.go`).
+   - `42daa37^..42daa37`: `0 differ, of 10529 names`.
+2. **Same-binary proof (`11b3513^` vs `11b3513`, `-trimpath -buildvcs=false -ldflags="-s -w -buildid="`):**
+   - `cmd/server`: `cf04fd29510c34337e8e84c08bcf17c59be110d4e81ae5cea9ba88c79f8cb19b` (before) == `cf04fd29510c34337e8e84c08bcf17c59be110d4e81ae5cea9ba88c79f8cb19b` (after).
+   - `cmd/migrate`: `37d756b40c97e476dbb964a2e55d8804997cd9df6f6395836fac3ec298f31335` (before) == `37d756b40c97e476dbb964a2e55d8804997cd9df6f6395836fac3ec298f31335` (after).
+3. **Move purity & dependency isolation:**
+   - Qualifier-stripped hunk comparison of `e52cca3` (stripping `market.`, `domains.`, `vo.`) and `e61bfef` (stripping `submitteddecimal.`, `vo.`) found **0** non-import logic differences outside `markets_test.go`, `plain_decimal_guard_test.go`, `exceptions.go`, mocks, and docs.
+   - `go list` confirmed `internal/market` imports only `[errors fmt github.com/shopspring/decimal strings time]` and `internal/utilities/submitteddecimal` imports only `[errors fmt github.com/shopspring/decimal regexp strconv strings]` — zero old layers, zero infrastructure, zero Gin/GORM.
+4. **Test inventory (`973b5b9` vs `220b14e`, `go test -list . ./cmd/... ./internal/...`):**
+   - `3,179 → 3,182` (+3: `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower`, `TestTheImportLevelCheckFindsWhatMayNotBe`, `TestTheOldestBucketOfACoarseIntervalStartsWhereABackfillDid`; 0 removed).
+5. **Temporary helper copy (`internal/domain/models/domains/tests/markets_test.go`):**
+   - Programmatic comparison verified all 6 declarations (`taipeiLocation`, `taiwanStockRules`, `marketCatalog`, `taiwanStockMarket`, `cryptoMarket`, `mustParseTime`) are identical (modulo `market.` qualifiers) to `internal/market/domain_test.go:12-43` and `internal/market/interval_domain_test.go:12-19`.
+
+### Pattern review for Waves 3–15 (scaling over 13 more move waves)
+
+The Wave 2 move sequence (shadowing check → same-binary rename → 1-to-1 move + `declarationdiff` → gather + `declarationdiff`) worked cleanly for `market` and `submitteddecimal`, but five concrete gaps will bite over the next 13 waves if left unaddressed:
+
+1. **`featuremove/main.go:82-87` cannot move external `<feature>_test` files:** It unconditionally rewrites every moved file's package clause to `nameOf(here)` and sets `external = false` (`&& !fileMoves`). Starting in Wave 3+ (48 test files across Waves 3–15 per `DESIGN.md` §4.2), any test file that uses a same/higher-level feature will fail with an import cycle or `import_levels_test.go` failure unless `featuremove` adds an opt-in mode (e.g. `-external`) that preserves `package <feature>_test` and qualifies references to the moved feature's own exported declarations.
+2. **`featuremove/join.py:5-17` is regex-based and fragile on real feature files:** Its header regexes (`^package (\w+)`, `import (".*?")`) fail on files with package doc comments, build tags, or single aliased imports (`import alias "pkg"`), treat comments inside `import (...)` as import lines, and concatenate multiple `//go:generate mockgen ...` directives into `repository.go` instead of consolidating them into one `-source=repository.go -destination=repository_mock.go -mock_names=...` directive. Replacing `join.py` with a small `go/ast`-based joiner (and explicit `//go:generate` handling for `repository.go`) will prevent broken files across Waves 3–15.
+3. **Same-binary proof does not cover `*_test.go` renames:** `cmd/server` and `cmd/migrate` do not compile `*_test.go` files. In Wave 2 all 7 renamed locals/params were in production code, so `11b3513`'s SHA-256 proof covered 100% of the commit. In later waves (`user`, `position`, `backtest`, etc., where dozens of locals share the feature name), test-file renames should either live in a separate commit or be verified explicitly alongside `declarationdiff` so the production same-binary claim stays exact. Note also that `featuremove/main.go:123` ignores shadowing by an existing `*types.PkgName` (safe only while no file imports an unrelated package with the same short name as the moving feature).
+4. **Copied test helpers will multiply starting in Wave 6 if kept in `domains/tests/`:** Six or more other features still in `internal/domain/models/domains/tests/` (`kcandle`, `contractorderflow`, `indicator`, `backtest`, etc.) call `taiwanStockMarket()`, `cryptoMarket()`, and `mustParseTime()`. Once Wave 6 (`kcandle`) leaves `domains/tests/`, repeating Wave 2's copy pattern would duplicate `markets_test.go` into every moving feature. Instead, moving that single shared copy into `internal/testsupport` (which can import `internal/market` at level 0 and is already permitted by `import_levels_test.go:181` for all feature tests above `market` and for `domains/tests/`) gives one shared home while `internal/market` retains its own local helpers.
+5. **Wave 3 is the real template for stateful/routed/sensitive moves:** Wave 2 had no interfaces/mocks, no routes/handlers (steps c/d), no `IClockProxy`, no entities/JSON tags, and no Sensitive paths. Wave 3 (`user`, `requestadmission`) will be the first wave to prove (a) moving interfaces to `repository.go` + `repository_mock.go` while unmoved tests still reference mocks (and keeping mock constructor names / `Makefile` / CI stale-mock checks clean until Wave 30), (b) step c (`Register(router, Deps)` replacing `foundation` embedding, plus `guardLabels` tracking `authentication_delivery.go`), (c) step d (`IClockProxy` → `now`), and (d) updating `.sdd/REVIEW.md` Sensitive paths in the move commit. Treat Wave 3's review as the second pattern-setting checkpoint.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security issues found.
+
+- **Sensitive paths touched:** Mechanical qualifier updates only (`vo.*` → `market.*` / `submitteddecimal.*`) in `binance_trading_key_service.go`, `binance_trading_key.go`, `contract_auto_order_domain.go`, `schema_migrator.go`, `application_config.go`, `cmd/migrate/main.go`, and `plain_decimal_guard_test.go`. No Sensitive path moved in Wave 2; `.sdd/REVIEW.md`'s Sensitive paths table requires no row updates yet.
+- **Secrets / security:** None (`sec_scan.py --base 973b5b9`: 0 candidates, 0 KEV hits; `internal/market` and `internal/utilities/submitteddecimal` remain pure/stateless with zero external or infrastructure imports).
+
+#### Nit
+
+1. **`cmd/server/import_levels_test.go:167-170`** — External `*_test` package exemption skips all import checks unconditionally (including `sharedFolders` and `infrastructure/`/`config`/`job`) without recording which files are exempted.
+   - *Scenario:* Adding `internal/market/leak_test.go` with `package market_test` (or `internal/utilities/submitteddecimal/leak_test.go` with `package submitteddecimal_test`) that imports `internal/infrastructure/postgres` or `internal/domain/models/domains` hits `if isTest && strings.HasSuffix(parsed.Name.Name, "_test") { return nil }` at line 169–170 before checking any import, so `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` passes with 0 findings. While `DESIGN.md` §4.2 allows external `<feature>_test` packages during the migration so the 48 cycle-prone test files can reach higher (and not-yet-moved) features, restricting the exemption to feature folders (not `sharedFolders`), still forbidding `infrastructure`/`config`/`job` unless explicitly needed, and tracking/retiring the exemption list in Wave 17 / Waves 30–34 prevents permanent blind spots.
+2. **`internal/domain/models/domains/tests/markets_test.go:1-54`** — The temporary copy of the six market test helpers carries no inline comment marking it temporary or naming when it is removed.
+   - *Scenario:* A contributor reading `internal/domain/models/domains/tests/markets_test.go` sees no comment linking it to `internal/market/{domain_test,interval_domain_test}.go` or noting that it is temporary until remaining tests move (recorded only in `REVIEW-REPORT.md:545` and commit `e52cca3`), risking silent drift between the copy and `internal/market` or repeated copying into Wave 6+ features instead of moving the shared copy into `internal/testsupport`.
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 2 **PASS** (0 Important, 2 Nit, CI green on `220b14e`). Ready to proceed to Wave 3 (`user`, `requestadmission`), incorporating the Wave 3–15 tooling/pattern notes above.
