@@ -113,7 +113,7 @@ curl localhost:8080/health
 `go vet`、`singleuse`、mock 是否與介面同步、`govulncheck`、`go test ./... -race`。
 
 它會開一個 PostgreSQL service container，所以**資料庫測試在 CI 一定會真的跑**——
-而且有一步專門在**確認它們沒有 skip**。這是整個檔案存在的理由：
+而且有一步專門在**確認它們沒有 skip**，驗收測試（`test/acceptance/`）也一樣。這是整個檔案存在的理由：
 沒設 `TEST_POSTGRES_DSN` 時那些測試會自己 skip，而 skip 掉的守衛跟通過的守衛長得一模一樣。
 本機 `make test` 綠不代表它們驗過了，`make test-storage` 才是。
 
@@ -1325,9 +1325,13 @@ docker run -d --name go-trading-test -e POSTGRES_PASSWORD=testpass \
 
 TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbname=go_trading_test sslmode=disable" \
   make test-storage
+
+# 驗收測試：把 server 編譯出來真的執行，從 HTTP 測；外部服務全由測試扮演
+TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbname=go_trading_test sslmode=disable" \
+  go test -tags acceptance ./test/acceptance/ -count=1
 ```
 
-**這些測試每次都會清空 `KCandles`**，所以 `TEST_POSTGRES_DSN` 指到的資料庫**名稱必須以 `_test` 結尾**——
+**資料庫測試每次都會清空 `KCandles`**，所以 `TEST_POSTGRES_DSN` 指到的資料庫**名稱必須以 `_test` 結尾**——
 不是的話測試會直接失敗並說明原因，而不是把應用程式在用的那一份資料清掉。
 
 ## 開發規範

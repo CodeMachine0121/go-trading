@@ -154,14 +154,12 @@ make mock                          # after an interface changed; commit the resu
 make test                          # go test ./... -race; storage tests SKIP without TEST_POSTGRES_DSN
 TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbname=go_trading_test sslmode=disable" \
   make test-storage                # the same suite with the storage tests; the database name must end in _test
+TEST_POSTGRES_DSN="…the same…" \
+  go test -tags acceptance ./test/acceptance/ -count=1     # the built server from outside, on a database of its own
+go run ./tools/declarationdiff origin/main HEAD            # what a move changed inside the declarations it moved
 go test ./internal/infrastructure/script/tests/ -count=1   # script memory cap: proved only on Linux, without -race
 ```
 
-A green `make test` alone does not cover storage. The README section 「資料庫測試」 starts a throw-away PostgreSQL. CI runs
-all of these on Linux and fails when a storage or memory-cap test skips.
-
-This one arrives with the refactor; run it as soon as its files are in the repository:
-
-```bash
-go test -tags acceptance ./test/acceptance/            # once test/acceptance exists
-```
+A green `make test` alone covers neither storage nor the acceptance tests. The README section 「資料庫測試」
+starts a throw-away PostgreSQL. CI runs all of these except `declarationdiff` on Linux, and fails when a storage, acceptance or
+memory-cap test skips.

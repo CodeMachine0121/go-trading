@@ -99,7 +99,7 @@ go-trading/
 │   ├── config/                # 環境變數（server 與 migrate 共用）
 │   ├── domainerror/           # 跨 feature 共用的哨兵錯誤
 │   ├── testsupport/           # 多個 feature 的測試共用的準備程式；正式程式碼不得 import
-│   ├── utilities/             # 不得已的純技術工具；沒有需要就不建
+│   ├── utilities/             # 不得已的純技術工具（現有 wiretypename：型別搬家後，回答裡仍顯示舊的 package 名稱）
 │   └── infrastructure/        # 基礎設施實作
 │       ├── postgres/          # GORM + PostgreSQL 的 Repository 實作、連線、SchemaMigrator
 │       ├── binance/           # 幣安行情、下單與金鑰驗證的 Proxy
@@ -113,6 +113,7 @@ go-trading/
 ├── test/
 │   └── acceptance/            # AC 整合測試（build tag: acceptance）
 ├── tools/
+│   ├── declarationdiff/       # 比對兩個 commit：搬走的宣告，內容有沒有變
 │   ├── singleuse/             # CI 檢查：只被一處使用的 private function / method
 │   └── testshards/            # 把一個 package 的測試分給幾個程序同時跑
 ├── postman/                   # API 的 collection 與 environment

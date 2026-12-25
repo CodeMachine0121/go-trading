@@ -51,7 +51,7 @@ make test                                             # 單元測試（含 -race
 TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbname=go_trading_test sslmode=disable" \
   make test-storage                                   # 連同資料庫測試
 go test ./internal/infrastructure/script/tests/ -count=1  # 算式隔間：記憶體上限只在 Linux、不帶 -race 時驗得到
-go test -tags acceptance ./test/acceptance/           # AC 整合測試（第一批進 repo 之後才有）
+go test -tags acceptance ./test/acceptance/           # AC 整合測試；沒設 TEST_POSTGRES_DSN 時會 skip
 ```
 
 怎麼開一個丟棄式的 PostgreSQL 見 [README.md](../../../README.md) 的「資料庫測試」。
@@ -60,13 +60,16 @@ go test -tags acceptance ./test/acceptance/           # AC 整合測試（第一
 - **開發中只跑相關的測試**；全部的一輪在交出去之前跑一次，CI 會再跑一次。
 - 搬移前後用 `go test -list . ./...` 比對測試數量：一個不少才算搬完。
 
-AC 測試的規則（目前還沒有 AC 測試，第一批照這裡寫）：
+AC 測試的規則：
 
-- **從外部驅動**：在測試內用真的組裝根啟動 server，透過 HTTP 呼叫，不直接呼叫 `internal/` 的 UseCase。
-- **DB 用真的 PostgreSQL**，規則同「資料庫測試」；schema 由 `SchemaMigrator` 建立。
-- 不 mock 自家程式碼；只有真正的第三方外部服務（交易所、行情來源、Claude、Telegram）可以用 mock 介面替身。
+- **從外部驅動**：測試把 `cmd/server` 與 `cmd/migrate` 編譯成程式執行，只透過 HTTP 呼叫，不 import `internal/`。
+- **DB 用真的 PostgreSQL**，規則同「資料庫測試」；schema 由 `cmd/migrate` 建立。
+  每個測試用自己的一份資料庫，跑完就刪，`TEST_POSTGRES_DSN` 指到的那一個不會被改動。
+- 不 mock 自家程式碼；只有真正的第三方外部服務（交易所、行情來源、Claude、Telegram）由測試內的 HTTP server
+  扮演，用環境變數指過去；沒人預期的請求會讓測試失敗。
   **測試絕不送出真的訂單或訊息。**
 - 啟動的 server、背景 job 與算式隔間一律在 `t.Cleanup` 收掉，不留殘留程序。
+- 既有功能的回答整份記在 `testdata/*.golden.txt`。`UPDATE_GOLDEN=1` 會重寫，**只在加了新步驟時用**；重構期間不得改變。
 
 ## 與共用規則的差異（本架構覆寫）
 
