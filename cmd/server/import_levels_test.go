@@ -49,6 +49,7 @@ func TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower(t *testing.T) {
 
 	require.NoError(t, checkError)
 	assert.Empty(t, findings)
+	assert.NotEmpty(t, check.Features(), "no feature was found, so nothing was checked")
 }
 
 func TestTheImportLevelCheckFindsWhatMayNotBe(t *testing.T) {
@@ -109,6 +110,18 @@ func imports(packageName string, folders ...string) string {
 // importLevelCheck reads the imports of every feature and shared folder below internal.
 type importLevelCheck struct {
 	internal fs.FS
+}
+
+// Features are the features that have a folder.
+func (c importLevelCheck) Features() []string {
+	features := []string{}
+	for feature := range featureLevels {
+		if folder, statError := fs.Stat(c.internal, feature); statError == nil && folder.IsDir() {
+			features = append(features, feature)
+		}
+	}
+
+	return features
 }
 
 func (c importLevelCheck) Findings() ([]string, error) {
