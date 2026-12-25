@@ -7,19 +7,15 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
-// ConnectorAuthorizationApplication hands connector renewal to the user service, since a connector's sign-in is an ordinary session chain.
 type ConnectorAuthorizationApplication struct {
 	connectorAuthorizationService *service.ConnectorAuthorizationService
-	userService                   *service.UserService
 }
 
 func NewConnectorAuthorizationApplication(
 	connectorAuthorizationService *service.ConnectorAuthorizationService,
-	userService *service.UserService,
 ) *ConnectorAuthorizationApplication {
 	return &ConnectorAuthorizationApplication{
 		connectorAuthorizationService: connectorAuthorizationService,
-		userService:                   userService,
 	}
 }
 
@@ -72,7 +68,8 @@ func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) Exch
 func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) RenewConnectorSession(
 	executionContext context.Context, renewalDto dto.SessionRenewalDto,
 ) (dto.ConnectorTokensDto, error) {
-	return connectorAuthorizationApplication.userService.RenewConnectorSession(executionContext, renewalDto)
+	return connectorAuthorizationApplication.connectorAuthorizationService.RenewConnectorSession(
+		executionContext, renewalDto)
 }
 
 func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) IntrospectAccessToken(

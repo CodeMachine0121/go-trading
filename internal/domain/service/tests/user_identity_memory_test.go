@@ -438,6 +438,7 @@ func TestUserServiceAndConnectorAuthorizationServiceCacheInvariants(t *testing.T
 				CodeLifetime:    5 * time.Minute,
 			},
 			sharedMemory,
+			userService,
 		)
 
 		accessTokenProxy.EXPECT().ClaimsOf("connector-jwt").Return(vo.AccessTokenClaimsVo{

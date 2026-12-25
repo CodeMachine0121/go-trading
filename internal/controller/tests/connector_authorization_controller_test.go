@@ -70,11 +70,11 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 				vo.ConnectorAuthorizationPolicyVo{
 					PublicBaseUrl: "https://trading-api.example.com", FrontendBaseUrl: "https://web.example.com",
 					RequestLifetime: 10 * time.Minute, CodeLifetime: 5 * time.Minute,
-				}, nil),
-			service.NewUserService(
-				userRepository, sessionRepository, mocks.NewMockIPasswordProofProxy(mockController),
-				accessTokenProxy, refreshTokenProxy, clockProxy, sessionLifetimes, testActivationPolicy,
-				vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil),
+				}, nil,
+				service.NewUserService(
+					userRepository, sessionRepository, mocks.NewMockIPasswordProofProxy(mockController),
+					accessTokenProxy, refreshTokenProxy, clockProxy, sessionLifetimes, testActivationPolicy,
+					vo.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil)),
 		))
 
 	engine := gin.New()

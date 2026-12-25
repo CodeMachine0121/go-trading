@@ -619,8 +619,8 @@ func registerRoutes(
 					TrustedRedirectUris: applicationConfig.ConnectorAuthorization.TrustedRedirectUris,
 				},
 				userIdentityMemory,
+				userService,
 			),
-			userService,
 		),
 	)
 

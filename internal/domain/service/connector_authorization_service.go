@@ -27,6 +27,7 @@ type ConnectorAuthorizationService struct {
 	sessionLifetimes                        vo.SessionLifetimesVo
 	authorizationPolicy                     vo.ConnectorAuthorizationPolicyVo
 	userIdentityMemory                      *UserIdentityMemory
+	userService                             *UserService
 }
 
 func NewConnectorAuthorizationService(
@@ -42,6 +43,7 @@ func NewConnectorAuthorizationService(
 	sessionLifetimes vo.SessionLifetimesVo,
 	authorizationPolicy vo.ConnectorAuthorizationPolicyVo,
 	userIdentityMemory *UserIdentityMemory,
+	userService *UserService,
 ) *ConnectorAuthorizationService {
 	return &ConnectorAuthorizationService{
 		connectorClientRepository:               connectorClientRepository,
@@ -56,6 +58,7 @@ func NewConnectorAuthorizationService(
 		sessionLifetimes:                        sessionLifetimes,
 		authorizationPolicy:                     authorizationPolicy,
 		userIdentityMemory:                      userIdentityMemory,
+		userService:                             userService,
 	}
 }
 
@@ -306,6 +309,22 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 		RefreshToken:          refreshToken,
 		RefreshTokenExpiresAt: savedSession.ExpiresAt,
 	}, now).ToDto(), nil
+}
+
+// RenewConnectorSession rotates a connector's renewal token under the same rules as the web, keeping the session's audience on the new access token.
+func (connectorAuthorizationService *ConnectorAuthorizationService) RenewConnectorSession(
+	executionContext context.Context, renewalDto dto.SessionRenewalDto,
+) (dto.ConnectorTokensDto, error) {
+	if renewalDto.RefreshToken == "" || renewalDto.ConnectorClientIdentifier == "" {
+		return dto.ConnectorTokensDto{}, domains.ErrConnectorTokenRequestInvalid
+	}
+
+	sessionTokens, now, renewError := connectorAuthorizationService.userService.RotateSession(executionContext, renewalDto)
+	if renewError != nil {
+		return dto.ConnectorTokensDto{}, renewError
+	}
+
+	return domains.NewConnectorTokensDomain(sessionTokens, now).ToDto(), nil
 }
 
 // revokedReplay tears down the chain a replayed code produced; failing to revoke fails the request.

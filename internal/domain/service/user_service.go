@@ -207,7 +207,7 @@ func (userService *UserService) countFailedSignIn(
 func (userService *UserService) RenewSession(
 	executionContext context.Context, renewalDto dto.SessionRenewalDto,
 ) (dto.SessionTokensDto, error) {
-	sessionTokens, _, renewError := userService.renewedSessionTokens(executionContext, dto.SessionRenewalDto{
+	sessionTokens, _, renewError := userService.RotateSession(executionContext, dto.SessionRenewalDto{
 		RefreshToken: renewalDto.RefreshToken,
 	})
 	if renewError != nil {
@@ -217,23 +217,8 @@ func (userService *UserService) RenewSession(
 	return sessionTokens.ToDto(), nil
 }
 
-// RenewConnectorSession rotates a connector's renewal token under the same rules as the web, keeping the session's audience on the new access token.
-func (userService *UserService) RenewConnectorSession(
-	executionContext context.Context, renewalDto dto.SessionRenewalDto,
-) (dto.ConnectorTokensDto, error) {
-	if renewalDto.RefreshToken == "" || renewalDto.ConnectorClientIdentifier == "" {
-		return dto.ConnectorTokensDto{}, domains.ErrConnectorTokenRequestInvalid
-	}
-
-	sessionTokens, now, renewError := userService.renewedSessionTokens(executionContext, renewalDto)
-	if renewError != nil {
-		return dto.ConnectorTokensDto{}, renewError
-	}
-
-	return domains.NewConnectorTokensDomain(sessionTokens, now).ToDto(), nil
-}
-
-func (userService *UserService) renewedSessionTokens(
+// RotateSession renews a session only through the channel that opened it, and also returns the moment it did, so a caller counts the new lifetime from the same reading of the clock.
+func (userService *UserService) RotateSession(
 	executionContext context.Context, renewalDto dto.SessionRenewalDto,
 ) (vo.SessionTokensVo, time.Time, error) {
 	storedSession, sessionExists, findError := userService.sessionHolding(
