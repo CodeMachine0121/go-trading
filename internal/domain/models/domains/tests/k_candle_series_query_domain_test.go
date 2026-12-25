@@ -390,7 +390,7 @@ func TestNewKCandleSeriesQueryDomainChoosesACoarsenessWhenTheCallerSaysNothing(t
 
 			require.NoError(t, validationError)
 			assert.Equal(
-				t, testCase.expectedInterval, string(seriesQueryDomain.SeriesOf(nil).ToDto().Interval))
+				t, testCase.expectedInterval, seriesQueryDomain.SeriesOf(nil).ToDto().Interval)
 		})
 	}
 }

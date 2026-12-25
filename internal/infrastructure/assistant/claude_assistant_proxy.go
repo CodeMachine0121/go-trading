@@ -113,7 +113,7 @@ func (claudeAssistantProxy *ClaudeAssistantProxy) Reply(
 	}
 
 	message, replyError := claudeAssistantProxy.client.Messages.New(boundedContext, anthropic.MessageNewParams{
-		Model:     anthropic.Model(claudeAssistantProxy.model),
+		Model:     claudeAssistantProxy.model,
 		MaxTokens: int64(request.AnswerLengthLimit),
 		// One cache breakpoint after the fixed system prompt and tools makes them a cache read on every request.
 		System: []anthropic.TextBlockParam{{

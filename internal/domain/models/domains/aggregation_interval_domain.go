@@ -120,10 +120,7 @@ func summaryIntervals() []AggregationIntervalDomain {
 
 // newAggregationIntervalDomain is the only constructor, so an interval never exists without its length.
 func newAggregationIntervalDomain(selectableInterval selectableAggregationInterval) AggregationIntervalDomain {
-	return AggregationIntervalDomain{
-		value:    selectableInterval.value,
-		duration: selectableInterval.duration,
-	}
+	return AggregationIntervalDomain(selectableInterval)
 }
 
 func (aggregationIntervalDomain AggregationIntervalDomain) Value() vo.AggregationIntervalVo {

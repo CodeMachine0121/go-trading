@@ -79,8 +79,8 @@ func newFugleIntradaySourceUnderTest(
 		if len(source.rounds) > 0 && roundIndex >= 0 {
 			candles = source.rounds[roundIndex]
 		}
-		_, _ = responseWriter.Write([]byte(fmt.Sprintf(
-			`{"symbol":"%s","data":[%s]}`, symbol, strings.Join(candles, ","))))
+		_, _ = fmt.Fprintf(responseWriter,
+			`{"symbol":"%s","data":[%s]}`, symbol, strings.Join(candles, ","))
 	}))
 	t.Cleanup(source.server.Close)
 
