@@ -108,7 +108,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 			walkForwardService, nil),
 		tradingStrategyBacktestApplication: application.NewTradingStrategyBacktestApplication(
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			strategyScriptService, backtestService, contractBacktestService, backtestRunService, parameterSweepService,
+			service.NewBacktestSignalSourceService(strategyScriptService), backtestService, contractBacktestService, backtestRunService, parameterSweepService,
 			walkForwardService, nil, time.Minute),
 		contractBacktestService:         contractBacktestService,
 		runQueue:                        runQueue,
@@ -454,8 +454,8 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 			Return(entities.StrategyScript{}, domains.ErrStrategyScriptNotFound)
 		tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewStrategyScriptService(strategyScriptRepository,
-				mocks.NewMockIPublishedStrategyScriptRepository(controller)),
+			service.NewBacktestSignalSourceService(service.NewStrategyScriptService(strategyScriptRepository,
+				mocks.NewMockIPublishedStrategyScriptRepository(controller))),
 			nil, nil, nil, nil, nil, nil, time.Minute)
 
 		_, err := tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(

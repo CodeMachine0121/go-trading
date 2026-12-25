@@ -741,9 +741,10 @@ func registerRoutes(
 	engine.GET("/trading-strategies/:id", requiresSignIn, tradingStrategyController.GetTradingStrategy)
 	engine.PUT("/trading-strategies/:id", requiresSignIn, tradingStrategyController.UpdateTradingStrategy)
 	engine.DELETE("/trading-strategies/:id", requiresSignIn, tradingStrategyController.DeleteTradingStrategy)
+	backtestSignalSourceService := service.NewBacktestSignalSourceService(strategyScriptService)
 	tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
 		tradingStrategyService,
-		strategyScriptService,
+		backtestSignalSourceService,
 		backtestService,
 		contractBacktestService,
 		backtestRunService,
@@ -783,7 +784,7 @@ func registerRoutes(
 	contractTradeRecordController := controller.NewContractTradeRecordController(
 		application.NewContractTradeJournalApplication(contractTradeJournalService, tradeJournalLinkService),
 		application.NewContractTradeLiveComparisonApplication(
-			contractTradeJournalService, tradingStrategyService, strategyScriptService, contractBacktestService,
+			contractTradeJournalService, tradingStrategyService, backtestSignalSourceService, contractBacktestService,
 			applicationConfig.BacktestTimeAllowance),
 	)
 	engine.POST("/contract-trade-records", requiresSignIn, contractTradeRecordController.RecordTrade)
@@ -816,7 +817,7 @@ func registerRoutes(
 	spotTradeRecordController := controller.NewSpotTradeRecordController(
 		application.NewSpotTradeJournalApplication(spotTradeJournalService, tradeJournalLinkService),
 		application.NewSpotTradeLiveComparisonApplication(
-			spotTradeJournalService, tradingStrategyService, strategyScriptService, backtestService,
+			spotTradeJournalService, tradingStrategyService, backtestSignalSourceService, backtestService,
 			applicationConfig.BacktestTimeAllowance),
 	)
 	engine.POST("/spot-trade-records", requiresSignIn, spotTradeRecordController.RecordTrade)

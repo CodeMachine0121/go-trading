@@ -10,11 +10,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
-// TradingStrategyBacktestApplication joins the trading strategy, strategy script and backtest
+// TradingStrategyBacktestApplication joins the trading strategy and backtest
 // services to replay a strategy over past market data.
 type TradingStrategyBacktestApplication struct {
 	tradingStrategyService  *service.TradingStrategyService
-	strategyScriptService   *service.StrategyScriptService
+	signalSourceService     *service.BacktestSignalSourceService
 	backtestService         *service.BacktestService
 	contractBacktestService *service.ContractBacktestService
 	backtestRunService      *service.BacktestRunService
@@ -26,7 +26,7 @@ type TradingStrategyBacktestApplication struct {
 
 func NewTradingStrategyBacktestApplication(
 	tradingStrategyService *service.TradingStrategyService,
-	strategyScriptService *service.StrategyScriptService,
+	signalSourceService *service.BacktestSignalSourceService,
 	backtestService *service.BacktestService,
 	contractBacktestService *service.ContractBacktestService,
 	backtestRunService *service.BacktestRunService,
@@ -37,7 +37,7 @@ func NewTradingStrategyBacktestApplication(
 ) *TradingStrategyBacktestApplication {
 	return &TradingStrategyBacktestApplication{
 		tradingStrategyService:  tradingStrategyService,
-		strategyScriptService:   strategyScriptService,
+		signalSourceService:     signalSourceService,
 		backtestService:         backtestService,
 		contractBacktestService: contractBacktestService,
 		backtestRunService:      backtestRunService,
@@ -193,7 +193,7 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) re
 		return dto.TradingStrategyDto{}, nil, domains.StrategyScriptAuthorshipDomain{}, findError
 	}
 
-	resolvedSources, authorship, resolveError := tradingStrategyBacktestApplication.strategyScriptService.
+	resolvedSources, authorship, resolveError := tradingStrategyBacktestApplication.signalSourceService.
 		ResolveSignalSources(executionContext, viewerID, tradingStrategyDto)
 
 	return tradingStrategyDto, resolvedSources, authorship, resolveError

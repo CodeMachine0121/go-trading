@@ -54,8 +54,8 @@ func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUn
 	return tradingStrategyBacktestUnderTest{
 		application: application.NewTradingStrategyBacktestApplication(
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewStrategyScriptService(
-				strategyScriptRepository, publishedStrategyScriptRepository),
+			service.NewBacktestSignalSourceService(service.NewStrategyScriptService(
+				strategyScriptRepository, publishedStrategyScriptRepository)),
 			service.NewBacktestService(
 				kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute),
 		kCandleRepository:         kCandleRepository,
@@ -348,8 +348,8 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 
 	backtestApplication := application.NewTradingStrategyBacktestApplication(
 		service.NewTradingStrategyService(tradingStrategyRepository),
-		service.NewStrategyScriptService(
-			strategyScriptRepository, publishedStrategyScriptRepository),
+		service.NewBacktestSignalSourceService(service.NewStrategyScriptService(
+			strategyScriptRepository, publishedStrategyScriptRepository)),
 		service.NewBacktestService(
 			kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute)
 

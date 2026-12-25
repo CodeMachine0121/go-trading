@@ -62,9 +62,9 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 			fixture.strategyBotRepository, "https://console.example")),
 		application.NewSpotTradeLiveComparisonApplication(
 			journalService, service.NewTradingStrategyService(fixture.tradingStrategyRepository),
-			service.NewStrategyScriptService(
+			service.NewBacktestSignalSourceService(service.NewStrategyScriptService(
 				mocks.NewMockIStrategyScriptRepository(mockController),
-				mocks.NewMockIPublishedStrategyScriptRepository(mockController)),
+				mocks.NewMockIPublishedStrategyScriptRepository(mockController))),
 			service.NewBacktestService(kCandleRepository, mocks.NewMockIIndicatorScriptProxy(mockController),
 				clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0), time.Minute),
 	)

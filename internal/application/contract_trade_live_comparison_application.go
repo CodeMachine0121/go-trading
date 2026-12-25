@@ -14,7 +14,7 @@ import (
 type ContractTradeLiveComparisonApplication struct {
 	contractTradeJournalService *service.ContractTradeJournalService
 	tradingStrategyService      *service.TradingStrategyService
-	strategyScriptService       *service.StrategyScriptService
+	signalSourceService         *service.BacktestSignalSourceService
 	contractBacktestService     *service.ContractBacktestService
 	onDemandAllowance           time.Duration
 }
@@ -22,14 +22,14 @@ type ContractTradeLiveComparisonApplication struct {
 func NewContractTradeLiveComparisonApplication(
 	contractTradeJournalService *service.ContractTradeJournalService,
 	tradingStrategyService *service.TradingStrategyService,
-	strategyScriptService *service.StrategyScriptService,
+	signalSourceService *service.BacktestSignalSourceService,
 	contractBacktestService *service.ContractBacktestService,
 	onDemandAllowance time.Duration,
 ) *ContractTradeLiveComparisonApplication {
 	return &ContractTradeLiveComparisonApplication{
 		contractTradeJournalService: contractTradeJournalService,
 		tradingStrategyService:      tradingStrategyService,
-		strategyScriptService:       strategyScriptService,
+		signalSourceService:         signalSourceService,
 		contractBacktestService:     contractBacktestService,
 		onDemandAllowance:           onDemandAllowance,
 	}
@@ -68,7 +68,7 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 	}
 	comparisonDto.TradingStrategyName = tradingStrategyDto.Name
 
-	resolvedSources, authorship, resolveError := comparisonApplication.strategyScriptService.ResolveSignalSources(
+	resolvedSources, authorship, resolveError := comparisonApplication.signalSourceService.ResolveSignalSources(
 		executionContext, viewerID, tradingStrategyDto)
 
 	attempts := make([]dto.ContractTradeBacktestAttemptDto, 0, len(groups))

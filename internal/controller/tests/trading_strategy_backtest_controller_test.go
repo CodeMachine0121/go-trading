@@ -61,8 +61,8 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 	tradingStrategyBacktestController := controller.NewTradingStrategyBacktestController(
 		application.NewTradingStrategyBacktestApplication(
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewStrategyScriptService(
-				strategyScriptRepository, publishedStrategyScriptRepository),
+			service.NewBacktestSignalSourceService(service.NewStrategyScriptService(
+				strategyScriptRepository, publishedStrategyScriptRepository)),
 			backtestService, nil, runs.backtestRunService, parameterSweepService,
 			service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100),
 			service.NewBacktestPortfolioService(backtestService, unregisteredTradingSymbols(t), fallbackMarketCatalog()), time.Minute))

@@ -14,7 +14,7 @@ import (
 type SpotTradeLiveComparisonApplication struct {
 	spotTradeJournalService *service.SpotTradeJournalService
 	tradingStrategyService  *service.TradingStrategyService
-	strategyScriptService   *service.StrategyScriptService
+	signalSourceService     *service.BacktestSignalSourceService
 	backtestService         *service.BacktestService
 	onDemandAllowance       time.Duration
 }
@@ -22,14 +22,14 @@ type SpotTradeLiveComparisonApplication struct {
 func NewSpotTradeLiveComparisonApplication(
 	spotTradeJournalService *service.SpotTradeJournalService,
 	tradingStrategyService *service.TradingStrategyService,
-	strategyScriptService *service.StrategyScriptService,
+	signalSourceService *service.BacktestSignalSourceService,
 	backtestService *service.BacktestService,
 	onDemandAllowance time.Duration,
 ) *SpotTradeLiveComparisonApplication {
 	return &SpotTradeLiveComparisonApplication{
 		spotTradeJournalService: spotTradeJournalService,
 		tradingStrategyService:  tradingStrategyService,
-		strategyScriptService:   strategyScriptService,
+		signalSourceService:     signalSourceService,
 		backtestService:         backtestService,
 		onDemandAllowance:       onDemandAllowance,
 	}
@@ -68,7 +68,7 @@ func (comparisonApplication *SpotTradeLiveComparisonApplication) CompareWithBack
 	}
 	comparisonDto.TradingStrategyName = tradingStrategyDto.Name
 
-	resolvedSources, authorship, resolveError := comparisonApplication.strategyScriptService.ResolveSignalSources(
+	resolvedSources, authorship, resolveError := comparisonApplication.signalSourceService.ResolveSignalSources(
 		executionContext, viewerID, tradingStrategyDto)
 
 	attempts := make([]dto.SpotTradeBacktestAttemptDto, 0, len(groups))

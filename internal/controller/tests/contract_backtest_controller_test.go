@@ -103,7 +103,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	tradingStrategyBacktestController := controller.NewTradingStrategyBacktestController(
 		application.NewTradingStrategyBacktestApplication(
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			strategyScriptService, backtestService, contractBacktestService, runs.backtestRunService,
+			service.NewBacktestSignalSourceService(strategyScriptService), backtestService, contractBacktestService, runs.backtestRunService,
 			parameterSweepService, walkForwardService, nil, time.Minute))
 
 	engine := gin.New()

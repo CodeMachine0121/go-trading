@@ -74,9 +74,9 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 			fixture.strategyBotRepository, "https://console.example")),
 		application.NewContractTradeLiveComparisonApplication(
 			journalService, service.NewTradingStrategyService(fixture.tradingStrategyRepository),
-			service.NewStrategyScriptService(
+			service.NewBacktestSignalSourceService(service.NewStrategyScriptService(
 				mocks.NewMockIStrategyScriptRepository(mockController),
-				mocks.NewMockIPublishedStrategyScriptRepository(mockController)),
+				mocks.NewMockIPublishedStrategyScriptRepository(mockController))),
 			service.NewContractBacktestService(
 				kCandleContractRepository, fundingRateSettlementRepository,
 				mocks.NewMockIContractPositionStatisticRepository(mockController), contractTradingSymbolRepository,

@@ -67,7 +67,7 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 
 	tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
 		service.NewTradingStrategyService(tradingStrategyRepository),
-		service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+		service.NewBacktestSignalSourceService(service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
 		service.NewBacktestService(
 			kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, onDemandAllowance)
 
