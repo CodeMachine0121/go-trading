@@ -276,9 +276,9 @@ jobs:
         run: |
           set -euo pipefail
           go test -tags acceptance ./test/acceptance/ -count=1 -v -timeout 10m | tee acceptance.log
-          if grep -aq '^--- SKIP' acceptance.log; then
+          if grep -aq '^ *--- SKIP' acceptance.log; then
             echo "::error::acceptance tests skipped — TEST_POSTGRES_DSN never reached them"
-            grep -a '^--- SKIP' acceptance.log
+            grep -a '^ *--- SKIP' acceptance.log
             exit 1
           fi
           ran=$(grep -ac '^--- PASS' acceptance.log || true)
