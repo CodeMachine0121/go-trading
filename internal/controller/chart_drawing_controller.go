@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type ChartDrawingController struct {
@@ -39,7 +40,7 @@ func (chartDrawingController *ChartDrawingController) ReplaceBoard(ginContext *g
 	var boardRequest models.ChartDrawingBoardRequest
 	if bindError := ginContext.ShouldBindJSON(&boardRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{
-			"message": "要整份交回繪圖板，並以 revision 說出是根據第幾版改的（從沒存過給 0）：" + bindError.Error(),
+			"message": "要整份交回繪圖板，並以 revision 說出是根據第幾版改的（從沒存過給 0）：" + wiretypename.Keep(bindError, wiretypename.Models).Error(),
 		})
 		return
 	}
@@ -57,7 +58,7 @@ func (chartDrawingController *ChartDrawingController) ReplaceBoard(ginContext *g
 func (chartDrawingController *ChartDrawingController) AddAssistantDrawings(ginContext *gin.Context) {
 	var batchRequest models.AssistantChartDrawingBatchRequest
 	if bindError := ginContext.ShouldBindJSON(&batchRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 

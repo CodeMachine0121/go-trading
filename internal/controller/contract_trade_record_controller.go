@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type ContractTradeRecordController struct {
@@ -33,7 +34,7 @@ func NewContractTradeRecordController(
 func (recordController *ContractTradeRecordController) RecordTrade(ginContext *gin.Context) {
 	var recordRequest models.ContractTradeRecordRequest
 	if bindError := ginContext.ShouldBindJSON(&recordRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -123,7 +124,7 @@ func (recordController *ContractTradeRecordController) AddFill(ginContext *gin.C
 
 	var fillRequest models.ContractTradeFillRequest
 	if bindError := ginContext.ShouldBindJSON(&fillRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -140,7 +141,7 @@ func (recordController *ContractTradeRecordController) AddFills(ginContext *gin.
 
 	var batchRequest models.ContractTradeFillBatchRequest
 	if bindError := ginContext.ShouldBindJSON(&batchRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -161,7 +162,7 @@ func (recordController *ContractTradeRecordController) AmendFill(ginContext *gin
 
 	var fillRequest models.ContractTradeFillRequest
 	if bindError := ginContext.ShouldBindJSON(&fillRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -193,7 +194,7 @@ func (recordController *ContractTradeRecordController) AmendPlan(ginContext *gin
 
 	var planRequest models.ContractTradePlanRequest
 	if bindError := ginContext.ShouldBindJSON(&planRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -210,7 +211,7 @@ func (recordController *ContractTradeRecordController) AddNote(ginContext *gin.C
 
 	var noteRequest models.ContractTradeNoteRequest
 	if bindError := ginContext.ShouldBindJSON(&noteRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -227,7 +228,7 @@ func (recordController *ContractTradeRecordController) WriteReview(ginContext *g
 
 	var reviewRequest models.ContractTradeReviewRequest
 	if bindError := ginContext.ShouldBindJSON(&reviewRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -244,7 +245,7 @@ func (recordController *ContractTradeRecordController) AssignSetupTags(ginContex
 
 	var setupTagsRequest models.ContractTradeSetupTagsRequest
 	if bindError := ginContext.ShouldBindJSON(&setupTagsRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 

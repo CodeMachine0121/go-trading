@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type BacktestController struct {
@@ -24,7 +25,7 @@ func (backtestController *BacktestController) SubmitBacktest(ginContext *gin.Con
 	var backtestRequest models.BacktestRequest
 
 	if bindError := ginContext.ShouldBindJSON(&backtestRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -51,7 +52,7 @@ func (backtestController *BacktestController) SubmitContractBacktest(ginContext 
 	var contractBacktestRequest models.ContractBacktestRequest
 
 	if bindError := ginContext.ShouldBindJSON(&contractBacktestRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 

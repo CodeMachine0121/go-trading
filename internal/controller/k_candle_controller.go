@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type KCandleController struct {
@@ -27,7 +28,7 @@ func (kCandleController *KCandleController) CreateKCandle(ginContext *gin.Contex
 	var kCandleRequest models.KCandleRequest
 
 	if bindError := ginContext.ShouldBindJSON(&kCandleRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -130,7 +131,7 @@ func (kCandleController *KCandleController) UpdateKCandle(ginContext *gin.Contex
 	var kCandleRequest models.KCandleRequest
 
 	if bindError := ginContext.ShouldBindJSON(&kCandleRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 

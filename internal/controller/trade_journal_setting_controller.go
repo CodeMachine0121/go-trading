@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type TradeJournalSettingController struct {
@@ -38,7 +39,7 @@ func (settingController *TradeJournalSettingController) GetSetting(ginContext *g
 func (settingController *TradeJournalSettingController) SaveFeeRates(ginContext *gin.Context) {
 	var settingRequest models.TradeJournalSettingRequest
 	if bindError := ginContext.ShouldBindJSON(&settingRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -66,7 +67,7 @@ func (settingController *TradeJournalSettingController) ListTags(ginContext *gin
 func (settingController *TradeJournalSettingController) CreateTag(ginContext *gin.Context) {
 	var tagRequest models.TradeTagRequest
 	if bindError := ginContext.ShouldBindJSON(&tagRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -88,7 +89,7 @@ func (settingController *TradeJournalSettingController) RenameTag(ginContext *gi
 
 	var renameRequest models.TradeTagRenameRequest
 	if bindError := ginContext.ShouldBindJSON(&renameRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 

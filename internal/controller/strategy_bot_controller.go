@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type StrategyBotController struct {
@@ -35,7 +36,7 @@ func (strategyBotController *StrategyBotController) CreateStrategyBot(ginContext
 	var strategyBotRequest models.StrategyBotRequest
 
 	if bindError := ginContext.ShouldBindJSON(&strategyBotRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -91,7 +92,7 @@ func (strategyBotController *StrategyBotController) UpdateStrategyBot(ginContext
 	var strategyBotRequest models.StrategyBotRequest
 
 	if bindError := ginContext.ShouldBindJSON(&strategyBotRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 

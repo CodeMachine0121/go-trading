@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // ContractTradingSymbolController is a listing separate from the spot one, so the same code can be followed on both venues without changing the spot listing.
@@ -45,7 +46,7 @@ func (contractTradingSymbolController *ContractTradingSymbolController) AddToWat
 ) {
 	var watchlistEntryRequest models.ContractWatchlistEntryRequest
 	if bindError := ginContext.ShouldBindJSON(&watchlistEntryRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 
 		return
 	}

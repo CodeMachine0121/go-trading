@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type TradingSymbolController struct {
@@ -37,7 +38,7 @@ func (tradingSymbolController *TradingSymbolController) ListTradingSymbols(ginCo
 func (tradingSymbolController *TradingSymbolController) AddToWatchlist(ginContext *gin.Context) {
 	var watchlistEntryRequest models.WatchlistEntryRequest
 	if bindError := ginContext.ShouldBindJSON(&watchlistEntryRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 
 		return
 	}

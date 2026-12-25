@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type IndicatorCalculationController struct {
@@ -53,7 +54,7 @@ func (indicatorCalculationController *IndicatorCalculationController) calculate(
 	var indicatorCalculationRequest models.IndicatorCalculationRequest
 
 	if bindError := ginContext.ShouldBindJSON(&indicatorCalculationRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 

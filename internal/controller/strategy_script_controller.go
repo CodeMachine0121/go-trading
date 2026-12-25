@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type StrategyScriptController struct {
@@ -27,7 +28,7 @@ func (strategyScriptController *StrategyScriptController) CreateStrategyScript(g
 	var strategyScriptRequest models.StrategyScriptRequest
 
 	if bindError := ginContext.ShouldBindJSON(&strategyScriptRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -80,7 +81,7 @@ func (strategyScriptController *StrategyScriptController) UpdateStrategyScript(g
 	var strategyScriptRequest models.StrategyScriptRequest
 
 	if bindError := ginContext.ShouldBindJSON(&strategyScriptRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -104,7 +105,7 @@ func (strategyScriptController *StrategyScriptController) SwitchStrategyScriptUs
 	var usageRequest models.StrategyScriptUsageRequest
 
 	if bindError := ginContext.ShouldBindJSON(&usageRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 

@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type TelegramDeliveryController struct {
@@ -45,7 +46,7 @@ func (telegramDeliveryController *TelegramDeliveryController) SaveDeliverySettin
 	var telegramDeliveryRequest models.TelegramDeliveryRequest
 
 	if bindError := ginContext.ShouldBindJSON(&telegramDeliveryRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -85,7 +86,7 @@ func (telegramDeliveryController *TelegramDeliveryController) SendTestMessage(
 	var testMessageRequest models.TestMessageRequest
 
 	if bindError := ginContext.ShouldBindJSON(&testMessageRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 

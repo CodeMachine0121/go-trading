@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // Matched with a case-insensitive prefix because HTTP compares the scheme name case-insensitively.
@@ -30,7 +31,7 @@ func (userController *UserController) RegisterUser(ginContext *gin.Context) {
 	var userRegistrationRequest models.UserRegistrationRequest
 
 	if bindError := ginContext.ShouldBindJSON(&userRegistrationRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -50,7 +51,7 @@ func (userController *UserController) SignIn(ginContext *gin.Context) {
 	var signInRequest models.SignInRequest
 
 	if bindError := ginContext.ShouldBindJSON(&signInRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -70,7 +71,7 @@ func (userController *UserController) RenewSession(ginContext *gin.Context) {
 	var sessionRenewalRequest models.SessionRenewalRequest
 
 	if bindError := ginContext.ShouldBindJSON(&sessionRenewalRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -90,7 +91,7 @@ func (userController *UserController) RevokeSession(ginContext *gin.Context) {
 	var sessionRenewalRequest models.SessionRenewalRequest
 
 	if bindError := ginContext.ShouldBindJSON(&sessionRenewalRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
@@ -121,7 +122,7 @@ func (userController *UserController) ChangePassword(ginContext *gin.Context) {
 	var passwordChangeRequest models.PasswordChangeRequest
 
 	if bindError := ginContext.ShouldBindJSON(&passwordChangeRequest); bindError != nil {
-		ginContext.JSON(http.StatusBadRequest, gin.H{"message": bindError.Error()})
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
