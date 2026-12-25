@@ -19,3 +19,71 @@ Recorded by the author at the end of wave 0, on `020757f`. Each break was made i
 | `BacktestRunResult` moved to `internal/backtest` and left out of the list of checked entities | `TestEverythingStoredAsJsonNamesItsKeys` fails: "an entity with a JSON column is not checked", 11 columns found, 7 checked |
 | `KCandleRequest` moved to another file with one line of `ToWriteDto` changed | `declarationdiff` prints `changed method KCandleRequest.ToWriteDto (… -> …)`, `1 differ, of 10361 names`, and exits 1 |
 | `KCandleRequest` given a `[]money.Decimal` field, `money` being an import alias of `shopspring/decimal` | `TestNoRequestOrAssistantArgumentReadsAnAmountAsAPlainDecimal` fails |
+
+---
+
+## Wave 0 — independent review
+
+- **Verdict:** **PASS**
+- **Range reviewed:** `1bd2f2f..4866fd7` (18 commits, 97 files changed, +4,674 / -184)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-25
+- **PR #138 CI (run `51738843283`, head `4866fd7`):**
+  - `CI/lint`: PASS (1m14s; `singleuse` baseline 146 on `main` / 146 here, mocks in sync, script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS (3m4s)
+  - `CI/storage`: PASS (4m38s; 483 storage tests ran, 0 skipped; 19 acceptance tests ran, 0 skipped)
+  - `CI/vulnerabilities`: PASS (29s)
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit against `DESIGN.md` Wave 0 + `/review` (integration/bug + security passes) against `.sdd/REVIEW.md`. Local runs verified `wiretypename`, `vo/tests`, `controller/tests`, `entities/tests`, `assistantqueries/tests`, `marketdata/tests` (venue pin test), `script/tests` (script pin test), `cmd/server` (controller pin test), `tools/declarationdiff`, `go vet -tags acceptance ./test/acceptance/`, and `go run ./tools/singleuse`. Storage and acceptance execution relied on PR #138 CI (`51738843283`) and static reasoning because Docker is unavailable locally; `go-trading-mcp` `backendanswers -check` (which requires Docker) was not run locally. Security scan (`sec_scan.py`) ran built-in secret checks with KEV data fresh `2026-12-25` (0 KEV hits, 0 outside-diff candidates, 1 added-line candidate `S-1` at `test/acceptance/journey_test.go:24` verified as test fixture `"made-up-Passw0rd"`); no external SARIF scanners were installed locally.
+
+### Contract audit (`DESIGN.md` Wave 0)
+
+| Clause | Requirement | Shadow Audit (Test / Code) | Jev Audit (Status / Route / Test / Code) | Notes |
+|---|---|---|---|---|
+| W0-1 | Controller wire type name pins (all 66 `XxxRequest`, `[]` + wrong kind per own-type field, exact bytes) | `asserts-oracle` / `produces-oracle` (conforms) | `unclear` / `escalate` / `asserts-oracle 0.65` / `unclear 0.13` | `cmd/server/wire_type_names_test.go` + `wire_type_names.golden.txt` cover all 59 body-reading routes (58 binds) and assert all 66 `XxxRequest` structs reached. Jev low-confidence on meta-test code ref; re-read confirmed complete. |
+| W0-2 | Assistant argument wire type name pins (all tools taking arguments, exact bytes) | `asserts-oracle` / `produces-oracle` (conforms) | `gap` / `escalate` / `asserts-oracle 0.80` / `not-implemented 0.29` | `internal/application/assistantqueries/tests/argument_type_names_test.go` exercises all 13 JSON-decoding queries/appliers and asserts all 18 `*AssistantArgument(s)` types appear verbatim. Jev only received 1 of 13 query files; all 13 verified via diff `4295339`. |
+| W0-3 | Script wire type name pins (6 VO types across assignment, map literal, operation, call, conversion, exact bytes) | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `escalate` / `asserts-oracle 0.64` / `produces-oracle 0.36` | `indicator_script_type_names_test.go` tests 8 misuse shapes across all 6 script VO types + 5 extra cases; all script executions run through `newFailedIndicatorScriptResponse` (`indicator_script_response.go:63`). |
+| W0-4 | Venue answer decode pins (every decode naming our type that reaches an answer) | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `recheck` / `asserts-oracle 0.75` / `produces-oracle 0.75` | `venue_answer_type_names_test.go` pins all 11 leaking decode sites in `marketdata`. Verified `exchange` and `messaging` proxies swallow decode errors and never leak Go type names; `binance_live_stream_socket.go` only logs. |
+| W0-5 | `internal/utilities/wiretypename` (`Keep` + `KeepInScript`, stateless, preserves error chain) | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `recheck` / `asserts-oracle 0.87` / `produces-oracle 0.73` | Stateless stdlib-only package; preserves `Unwrap()` chain, handles `[]`, `*`, `map`, `*Vo` -> `vo`, non-Vo -> `label`, leaves stdlib/3p untouched; `KeepInScript` matches exact given types with word boundary and no dot/ident prefix. |
+| W0-6 | Adopt `wiretypename` across controllers (48), assistant (13), script worker, venues (9 files); pins untouched | `asserts-oracle` / `produces-oracle` (conforms) | — (verified via git history) | All 4 pin commits (`2e965e6`..`d7f42ab`) precede `af3915d` and were never modified afterwards. Zero raw `bindError.Error()`, `%T`, `%#v`, or `%+v` leaks remain in production code. |
+| W0-7 | Behaviour fix `556e422` (Nit R1-1: non-numeric >40-byte mantissa refused as `can't convert … to decimal` without parsing) | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `recheck` / `asserts-oracle 0.92` / `produces-oracle 0.63` | Minimal 6-line fix in `submitted_decimal_vo.go:41-44`; all 4 fail-first cases in `submitted_decimal_vo_test.go:72-94`; all limits preserved. See Nit N-1 for `mantissa` vs `text` wording edge case. |
+| W0-8 | Plain-decimal guard by type across all of `internal` (Nit R1-2) | `asserts-oracle` / `produces-oracle` (conforms) | `violation` / `escalate` / `asserts-oracle 0.68` / `diverges 0.19` | `plain_decimal_guard_test.go` uses `go/types` across all of `internal/` (skipping `infrastructure`), requires `>= 84` submitted types, walks aliases, defined types, wrappers, generics, slices/arrays/maps/pointers, cycles, and manual `decimal` text-parsing calls. Cannot pass vacuously. Jev low-confidence (0.19) on meta-test code; re-read confirmed sound. |
+| W0-9 | Stored-JSON column check across all of `internal` (11 columns) | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `escalate` / `asserts-oracle 0.85` / `produces-oracle 0.08` | `stored_json_tags_test.go:54` walks `filepath.Join("..", "..", "..", "..")` (`internal/`), asserts `storedColumnCount == 11`, equality with `declaredJsonColumnCount`, and non-empty `visited`. Cannot pass vacuously. |
+| W0-10 | `tools/declarationdiff` (compare top-level decls across commits, ignore file/whitespace/own qualifiers, `-rename`, `-ignore-comments`) | `asserts-oracle` / `produces-oracle` (conforms) | `violation` / `escalate` / `asserts-oracle 0.96` / `diverges 0.20` | Reads commits via `git archive`, handles grouped specs, `iota`, generic receivers, import aliases, shadowing locals, generated files; 18 tests pass; `4866fd7..4866fd7` yields `0 differ, of 10361 names`. Jev missed `source_tree.go`/`main.go` (0.20 confidence); re-read confirmed sound (see Nit N-4). |
+| W0-11 | `test/acceptance` black-box HTTP suite against built binaries | `asserts-oracle` / `produces-oracle` (conforms) | `unclear` / `escalate` / `asserts-oracle 0.13` / `unclear 0.24` | `//go:build acceptance`, zero `internal/` imports, builds & runs `cmd/migrate` (twice) and `cmd/server`, per-test DBs (`_test` suffix enforced, dropped on cleanup), all 23 external `*_URL` env vars faked via `httptest` + proxy trap + unexpected-request failure, 18 feature journeys with exact status+body goldens, `SIGTERM` cleanup, zero real secrets. |
+| W0-12 | CI acceptance step in `storage` job + `storage-packages.sh` exclusion | `asserts-oracle` / `produces-oracle` (conforms) | `partial` / `escalate` / `no-test 1.00` / `produces-oracle 0.63` | `.github/workflows/ci.yml:253-270` runs `go test -tags acceptance ./test/acceptance/ -count=1 -v -timeout 10m` with `pipefail` and fails on `^--- SKIP` or 0 passes; `.github/scripts/storage-packages.sh` excludes `:!test/acceptance`. Confirmed live in CI run `51738843283` (19 ran, 0 skipped). |
+| W0-13 | Phase 0 goldens unchanged, no existing expected value edited, section 3.6 recorded | `asserts-oracle` / `produces-oracle` (conforms) | — (verified via git diff) | Zero Phase 0 goldens modified; zero existing expected values edited; `cmd`+`internal` test count grew from 3,160 to 3,170; all 5 section 3.6 guard breaks recorded above. |
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security issues found.
+
+- **Sensitive paths touched:** `internal/infrastructure/script/indicator_script_response.go` (stateless regex rewrite over 6 compile-time types via `regexp.QuoteMeta`, no sandbox or secret impact) and `.github/workflows/ci.yml` (adds read-only acceptance test step to `storage` job, no new permissions or secrets).
+- **Secrets:** None. All credentials in `test/acceptance/` are synthetic test placeholders (`made-up-*`, base64 `"0123456789abcdef0123456789abcdef"`).
+
+#### Nit
+
+1. **`internal/domain/models/vo/submitted_decimal_vo.go:42-44`** — Error message formats `mantissa` instead of full `text`, and ignores non-numeric exponents/duplicate signs after >40-byte mantissas.
+   - *Scenario:* Calling `NewSubmittedDecimalVo(strings.Repeat("a", 41) + "end")` splits on `'e'` at index 41 and returns `can't convert aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa to decimal` (truncating `"end"`), mismatching the outer `UnmarshalJSON` wrapper `error decoding string '…end': …` and differing from `shopspring/decimal`'s full-input message. Similarly, `strings.Repeat("9", 41) + "eabc"` or `"+++" + strings.Repeat("9", 41)` passes `strings.TrimLeft(mantissa, "+-.0123456789") == ""` and returns `ErrSubmittedDecimalOutOfRange` instead of an unreadable-text error.
+
+2. **`test/acceptance/service_test.go:79-85` and `117-125`** — Server output is not logged when `Stop` fails inside `t.Cleanup`.
+   - *Scenario:* If `cmd/server` exits non-zero on `SIGTERM` or hangs past `serviceStopLimit`, `require.NoError(t, s.endError)` / `require.Fail` inside `Stop` calls `t.FailNow()`, terminating the cleanup function before `if t.Failed() { t.Logf("the service said:\n%s", started.output.String()) }` runs and hiding the server logs needed to diagnose the failure. Deferring the log-on-failure check before `started.Stop(t)` avoids this.
+
+3. **`test/acceptance/service_test.go:57-60`** — Ephemeral port close-then-rebind TOCTOU under `t.Parallel()`.
+   - *Scenario:* All 18 journey tests run in parallel; between `listener.Close()` and `cmd/server` binding `SERVER_PORT`, another parallel test's `net.Listen("tcp", "127.0.0.1:0")` or `httptest.NewServer` can be assigned the same port by the kernel, causing `cmd/server` startup to flake with `bind: address already in use`.
+
+4. **`tools/declarationdiff/source_file.go:16-22`** — Non-deterministic map iteration in `spellingVo.Renamed`.
+   - *Scenario:* Invoking `declarationdiff` with chained renames (`-rename A=B -rename B=C`) iterates `s.renames` in Go's randomized map order, rewriting `A` to `C` on some runs and `B` on others, causing inconsistent exit codes on the same commits. Sorting keys (and compiling regexes once) makes it deterministic and avoids recompiling per token.
+
+5. **`.github/workflows/ci.yml:260`** — Skip check `^--- SKIP` matches only top-level tests.
+   - *Scenario:* If an acceptance test later introduces a `t.Run(...)` subtest that calls `t.Skip`, Go prints `    --- SKIP: TestX/sub` (leading spaces), which `grep -aq '^--- SKIP' acceptance.log` would miss (unlike the script memory-cap step on line 125 which checks `^    --- SKIP\|^--- SKIP`). Today all 19 acceptance tests are top-level, so no skip can currently slip past.
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 0 **PASS** (0 Important, 5 Nit, CI green on `4866fd7`). Ready to proceed to Wave 1a (Nits may be folded in or left as-is).
