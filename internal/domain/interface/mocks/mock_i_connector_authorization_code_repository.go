@@ -13,10 +13,9 @@ import (
 	context "context"
 	reflect "reflect"
 
-	gomock "go.uber.org/mock/gomock"
-
 	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/user"
+	user "github.com/CodeMachine0121/go-trading/internal/user"
+	gomock "go.uber.org/mock/gomock"
 )
 
 // MockIConnectorAuthorizationCodeRepository is a mock of IConnectorAuthorizationCodeRepository interface.
