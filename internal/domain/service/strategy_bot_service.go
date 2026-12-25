@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -818,4 +819,34 @@ func (strategyBotService *StrategyBotService) ReadAutoOrderBot(
 	}
 
 	return bot.ToAutoOrderBotVo(symbol), nil
+}
+
+// HaltForRefusedMessage halts under the row lock a round being booked also takes, so neither overwrites the other; a bot already stopped or gone is left as it is.
+func (strategyBotService *StrategyBotService) HaltForRefusedMessage(
+	executionContext context.Context, strategyBotID uint, refusal vo.PendingMessageAbandonReasonVo, refusedAt time.Time,
+) error {
+	return strategyBotService.transactionRepository.Atomically(executionContext,
+		func(transactionContext context.Context) error {
+			bot, findError := strategyBotService.strategyBotRepository.FindOneLocked(transactionContext, strategyBotID)
+			if errors.Is(findError, domains.ErrStrategyBotNotFound) {
+				return nil
+			}
+			if findError != nil {
+				return findError
+			}
+
+			runState := domains.NewStrategyBotRunStateDomain(bot)
+			if !runState.IsRunning() {
+				return nil
+			}
+
+			return strategyBotService.strategyBotRepository.UpdateRunState(
+				transactionContext, runState.HaltForRefusedMessage(refusal, refusedAt))
+		})
+}
+
+func (strategyBotService *StrategyBotService) ForgetSentSignal(
+	executionContext context.Context, strategyBotID uint, symbol string, roundDueAt time.Time,
+) error {
+	return strategyBotService.strategyBotRepository.ForgetSentSignal(executionContext, strategyBotID, symbol, roundDueAt)
 }

@@ -90,8 +90,8 @@ func TestPendingMessageDispatchJobSaysWhenTheQueueCannotBeRead(t *testing.T) {
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
 	dispatchJob := job.NewPendingMessageDispatchJob(application.NewPendingMessageDispatchApplication(
-		service.NewPendingMessageService(pendingMessageRepository, mocks.NewMockIStrategyBotRepository(mockController),
-			mocks.NewMockITransactionRepository(mockController), nil, clockProxy, "replica-a", 2*time.Minute, 8)),
+		service.NewPendingMessageService(pendingMessageRepository, mocks.NewMockIStrategyBotHalter(mockController),
+			mocks.NewMockISentSignalForgetter(mockController), nil, clockProxy, "replica-a", 2*time.Minute, 8)),
 		time.Hour)
 	t.Cleanup(dispatchJob.Stop)
 

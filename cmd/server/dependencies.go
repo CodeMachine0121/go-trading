@@ -965,8 +965,8 @@ func registerRoutes(
 	// Every replica sends queued messages; the queue hands each one to a single replica at a time.
 	pendingMessageService := service.NewPendingMessageService(
 		persistence.NewPendingMessageRepository(database),
-		persistence.NewStrategyBotRepository(database),
-		persistence.NewTransactionRepository(database),
+		strategyBotService,
+		strategyBotService,
 		telegramDeliveryService,
 		clock.NewSystemClockProxy(),
 		applicationConfig.Replica.Name,

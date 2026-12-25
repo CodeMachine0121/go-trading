@@ -66,9 +66,11 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 			return nil
 		}).AnyTimes()
 
+	strategyBotService := service.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, clockProxy)
+
 	return pendingMessageDispatchUnderTest{
 		dispatchApplication: application.NewPendingMessageDispatchApplication(service.NewPendingMessageService(
-			pendingMessageRepository, strategyBotRepository, transactionRepository,
+			pendingMessageRepository, strategyBotService, strategyBotService,
 			service.NewTelegramDeliveryService(telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy),
 			clockProxy, dispatchReplica, 2*time.Minute, 8)),
 		pendingMessageRepository:   pendingMessageRepository,
@@ -395,8 +397,8 @@ func TestPendingMessageDispatchReportsATrimItCannotDo(t *testing.T) {
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(dispatchNow).AnyTimes()
 	dispatchApplication := application.NewPendingMessageDispatchApplication(service.NewPendingMessageService(
-		pendingMessageRepository, mocks.NewMockIStrategyBotRepository(controller),
-		mocks.NewMockITransactionRepository(controller), nil, clockProxy, dispatchReplica, 2*time.Minute, 8))
+		pendingMessageRepository, mocks.NewMockIStrategyBotHalter(controller),
+		mocks.NewMockISentSignalForgetter(controller), nil, clockProxy, dispatchReplica, 2*time.Minute, 8))
 
 	_, dispatchError := dispatchApplication.DispatchPendingMessages(t.Context())
 
@@ -530,8 +532,8 @@ func sequencedDispatch(
 	}).AnyTimes()
 
 	return application.NewPendingMessageDispatchApplication(service.NewPendingMessageService(
-			pendingMessageRepository, mocks.NewMockIStrategyBotRepository(controller),
-			mocks.NewMockITransactionRepository(controller), nil, clockProxy, dispatchReplica, 2*time.Minute, 8)),
+			pendingMessageRepository, mocks.NewMockIStrategyBotHalter(controller),
+			mocks.NewMockISentSignalForgetter(controller), nil, clockProxy, dispatchReplica, 2*time.Minute, 8)),
 		pendingMessageRepository, &trimmedBefore
 }
 

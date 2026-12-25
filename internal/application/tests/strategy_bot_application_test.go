@@ -136,7 +136,7 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 				binanceTradingKeyRepository, secretSealProxy,
 				mocks.NewMockITradingKeyVerificationProxy(controller)),
 			service.NewPendingMessageService(
-				pendingMessageRepository, strategyBotRepository, nil, telegramDeliveryService, clockProxy,
+				pendingMessageRepository, nil, nil, telegramDeliveryService, clockProxy,
 				"replica-under-test", 2*time.Minute, 8),
 		),
 		strategyBotRepository:          strategyBotRepository,

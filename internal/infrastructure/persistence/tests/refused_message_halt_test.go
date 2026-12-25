@@ -57,8 +57,9 @@ func TestARefusedMessageHaltsItsBotWhollyOrNotAtAll(t *testing.T) {
 			clockProxy.EXPECT().Now().Return(queuedAt).AnyTimes()
 			strategyBotRepository := persistence.NewStrategyBotRepository(testBed.database)
 			transactionRepository := persistence.NewTransactionRepository(testBed.database)
+			strategyBotService := service.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, clockProxy)
 			pendingMessageService := service.NewPendingMessageService(
-				testBed.repository, strategyBotRepository, transactionRepository,
+				testBed.repository, strategyBotService, strategyBotService,
 				service.NewTelegramDeliveryService(persistence.NewTelegramDeliveryRepository(testBed.database), nil, nil),
 				clockProxy, "replica-a", time.Minute, 1)
 

@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"errors"
 	"log"
 	"sync"
 	"time"
@@ -21,8 +20,8 @@ const pendingMessageTrimInterval = time.Minute
 // PendingMessageService sends what bots have queued, from any replica, at least once each.
 type PendingMessageService struct {
 	pendingMessageRepository domaininterface.IPendingMessageRepository
-	strategyBotRepository    domaininterface.IStrategyBotRepository
-	transactionRepository    domaininterface.ITransactionRepository
+	strategyBotHalter        domaininterface.IStrategyBotHalter
+	sentSignalForgetter      domaininterface.ISentSignalForgetter
 	telegramDeliveryService  *TelegramDeliveryService
 	clockProxy               domaininterface.IClockProxy
 	replicaName              string
@@ -36,8 +35,8 @@ type PendingMessageService struct {
 
 func NewPendingMessageService(
 	pendingMessageRepository domaininterface.IPendingMessageRepository,
-	strategyBotRepository domaininterface.IStrategyBotRepository,
-	transactionRepository domaininterface.ITransactionRepository,
+	strategyBotHalter domaininterface.IStrategyBotHalter,
+	sentSignalForgetter domaininterface.ISentSignalForgetter,
 	telegramDeliveryService *TelegramDeliveryService,
 	clockProxy domaininterface.IClockProxy,
 	replicaName string,
@@ -46,8 +45,8 @@ func NewPendingMessageService(
 ) *PendingMessageService {
 	return &PendingMessageService{
 		pendingMessageRepository: pendingMessageRepository,
-		strategyBotRepository:    strategyBotRepository,
-		transactionRepository:    transactionRepository,
+		strategyBotHalter:        strategyBotHalter,
+		sentSignalForgetter:      sentSignalForgetter,
 		telegramDeliveryService:  telegramDeliveryService,
 		clockProxy:               clockProxy,
 		replicaName:              replicaName,
@@ -125,7 +124,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 			if dueMessage.IsExpiredAt(claimedAt) {
 				if roundDueAt, speaksForARound := dueMessage.RoundDueAt(); speaksForARound &&
 					dueMessage.ForgetsSignalWhenAbandoned() {
-					if forgetError := pendingMessageService.strategyBotRepository.ForgetSentSignal(
+					if forgetError := pendingMessageService.sentSignalForgetter.ForgetSentSignal(
 						executionContext, dueMessage.StrategyBotID(), dueMessage.Symbol(), roundDueAt); forgetError != nil {
 						log.Printf("pending message %d expired but its bot could not forget the signal: %v",
 							dueMessage.ID(), forgetError)
@@ -164,26 +163,8 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 				defer deliveredMutex.Unlock()
 				deliveredCount++
 			case vo.PendingMessageAttemptRefused:
-				// Halted under the row lock a round being booked also takes, so neither overwrites the other; a bot already stopped or gone is left as it is.
-				haltError := pendingMessageService.transactionRepository.Atomically(executionContext,
-					func(transactionContext context.Context) error {
-						bot, findError := pendingMessageService.strategyBotRepository.FindOneLocked(
-							transactionContext, dueMessage.StrategyBotID())
-						if errors.Is(findError, domains.ErrStrategyBotNotFound) {
-							return nil
-						}
-						if findError != nil {
-							return findError
-						}
-
-						runState := domains.NewStrategyBotRunStateDomain(bot)
-						if !runState.IsRunning() {
-							return nil
-						}
-
-						return pendingMessageService.strategyBotRepository.UpdateRunState(
-							transactionContext, runState.HaltForRefusedMessage(outcome.AbandonReason, settledAt))
-					})
+				haltError := pendingMessageService.strategyBotHalter.HaltForRefusedMessage(
+					executionContext, dueMessage.StrategyBotID(), outcome.AbandonReason, settledAt)
 				if haltError != nil {
 					log.Printf("pending message %d was refused but its bot could not be halted: %v",
 						dueMessage.ID(), haltError)

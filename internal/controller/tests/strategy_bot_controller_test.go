@@ -126,7 +126,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 			strategyBotService, tradingStrategyService, telegramDeliveryService,
 			binanceTradingKeyService,
 			service.NewPendingMessageService(
-				pendingMessageRepository, strategyBotRepository, nil, telegramDeliveryService, clockProxy,
+				pendingMessageRepository, strategyBotService, strategyBotService, telegramDeliveryService, clockProxy,
 				"replica-under-test", 2*time.Minute, 8)),
 		// 「立即運算」那一條走時鐘那一側，而它走的必須是同一條路。
 		application.NewStrategyBotRunApplication(
