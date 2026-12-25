@@ -36,7 +36,7 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 		return refusal
 	}
 	retainingStrategyBot := func(held domains.MarketDataKindDomain, requested string) error {
-		_, refusal := held.RetainingForStrategyBot(requested)
+		_, refusal := domains.NewStrategyBotMarketDataKindDomain(held).Retaining(requested)
 
 		return refusal
 	}
@@ -120,12 +120,12 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 			expectedSentinel: domains.ErrStrategyScriptMarketDataKindMismatch,
 		},
 		{
-			name: "a spot bot following a contract trading strategy", refusal: contract.RequireFollowableByStrategyBotOf(spot),
+			name: "a spot bot following a contract trading strategy", refusal: domains.NewStrategyBotMarketDataKindDomain(spot).RequireFollowing(contract),
 			expectedText:     "strategy bot validation failed: 這台機器人吃的是 K 線，那份交易策略吃的是合約行情——機器人只能引用行情種類相同的交易策略",
 			expectedSentinel: domains.ErrStrategyBotValidation,
 		},
 		{
-			name: "a contract bot following a spot trading strategy", refusal: spot.RequireFollowableByStrategyBotOf(contract),
+			name: "a contract bot following a spot trading strategy", refusal: domains.NewStrategyBotMarketDataKindDomain(contract).RequireFollowing(spot),
 			expectedText:     "strategy bot validation failed: 這台機器人吃的是合約行情，那份交易策略吃的是 K 線——機器人只能引用行情種類相同的交易策略",
 			expectedSentinel: domains.ErrStrategyBotValidation,
 		},

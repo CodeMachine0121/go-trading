@@ -68,30 +68,6 @@ func (marketDataKindDomain MarketDataKindDomain) Retaining(
 	return marketDataKindDomain, nil
 }
 
-// RetainingForStrategyBot is Retaining for a strategy bot, which reads one kind of market every round.
-func (marketDataKindDomain MarketDataKindDomain) RetainingForStrategyBot(
-	requested string,
-) (MarketDataKindDomain, error) {
-	retained, refusal := marketDataKindDomain.Retaining(requested, "這台機器人", "一台")
-	if refusal != nil {
-		return MarketDataKindDomain{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, refusal)
-	}
-
-	return retained, nil
-}
-
-// RequireFollowableByStrategyBotOf refuses a trading strategy whose kind differs from the bot's, which would otherwise silently feed the wrong market shape every round.
-func (marketDataKindDomain MarketDataKindDomain) RequireFollowableByStrategyBotOf(
-	botMarketDataKind MarketDataKindDomain,
-) error {
-	if marketDataKindDomain.value == botMarketDataKind.value {
-		return nil
-	}
-
-	return fmt.Errorf("%w: 這台機器人吃的是%s，那份交易策略吃的是%s——機器人只能引用行情種類相同的交易策略",
-		ErrStrategyBotValidation, botMarketDataKind.Label(), marketDataKindDomain.Label())
-}
-
 // LeverageForStrategyBot applies spot-replay rules to a spot bot and contract-replay rules (blank is 1x, below 1x refused) to a contract bot; the symbol ceiling is checked by ContractStrategyBotMarketDomain.
 // It runs at save time rather than in the per-round position plan so bots saved before this rule are not silently stopped.
 func (marketDataKindDomain MarketDataKindDomain) LeverageForStrategyBot(

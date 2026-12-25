@@ -128,28 +128,28 @@ func TestMarketDataKindDomainKeepsABotsKindOnARewrite(t *testing.T) {
 	contractKind, _ := domains.NewMarketDataKindDomain("contractKCandle")
 
 	t.Run("saying nothing keeps it", func(t *testing.T) {
-		retained, retainError := contractKind.RetainingForStrategyBot("")
+		retained, retainError := domains.NewStrategyBotMarketDataKindDomain(contractKind).Retaining("")
 
 		require.NoError(t, retainError)
 		assert.Equal(t, vo.MarketDataKindContractKCandle, retained.Value())
 	})
 
 	t.Run("restating it changes nothing", func(t *testing.T) {
-		retained, retainError := spotKind.RetainingForStrategyBot("kCandle")
+		retained, retainError := domains.NewStrategyBotMarketDataKindDomain(spotKind).Retaining("kCandle")
 
 		require.NoError(t, retainError)
 		assert.Equal(t, vo.MarketDataKindKCandle, retained.Value())
 	})
 
 	t.Run("naming the other kind is refused", func(t *testing.T) {
-		_, retainError := spotKind.RetainingForStrategyBot("contractKCandle")
+		_, retainError := domains.NewStrategyBotMarketDataKindDomain(spotKind).Retaining("contractKCandle")
 
 		require.ErrorIs(t, retainError, domains.ErrStrategyBotValidation)
 		assert.ErrorContains(t, retainError, "行情種類建立後不得更換——這台機器人吃的是 K 線；要吃合約行情請另建一台")
 	})
 
 	t.Run("naming a kind nobody recognises is refused", func(t *testing.T) {
-		_, retainError := spotKind.RetainingForStrategyBot("期貨")
+		_, retainError := domains.NewStrategyBotMarketDataKindDomain(spotKind).Retaining("期貨")
 
 		require.ErrorIs(t, retainError, domains.ErrStrategyBotValidation)
 	})

@@ -184,7 +184,7 @@ func (strategyBotDomain StrategyBotDomain) RequireFollowing(tradingStrategyMarke
 		return fmt.Errorf("%w: %w", ErrStrategyBotValidation, kindError)
 	}
 
-	return tradingStrategyKind.RequireFollowableByStrategyBotOf(strategyBotDomain.marketDataKind)
+	return NewStrategyBotMarketDataKindDomain(strategyBotDomain.marketDataKind).RequireFollowing(tradingStrategyKind)
 }
 
 // WatchesContracts reports whether this bot trades perpetual contract bars.

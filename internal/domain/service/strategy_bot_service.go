@@ -141,7 +141,8 @@ func (strategyBotService *StrategyBotService) UpdateStrategyBot(
 		return dto.StrategyBotDto{}, fmt.Errorf("%w: %w", domains.ErrStrategyBotValidation, storedKindError)
 	}
 
-	retainedKind, retainError := storedKind.RetainingForStrategyBot(writeDto.MarketDataKind)
+	retainedKind, retainError := domains.NewStrategyBotMarketDataKindDomain(storedKind).
+		Retaining(writeDto.MarketDataKind)
 	if retainError != nil {
 		return dto.StrategyBotDto{}, retainError
 	}
