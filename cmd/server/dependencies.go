@@ -97,7 +97,9 @@ func registerRoutes(
 	}.register(engine)
 
 	above := newUpwardServices(base)
+	pendingMessages := pendingMessageDeps{foundation: base, above: above, telegram: telegram}.register()
 	scripts := strategyScriptDeps{foundation: base, signInGuards: guards, above: above}.register(engine)
+	autoOrders := autoOrderDeps{foundation: base, above: above}.register()
 	indicators := indicatorDeps{
 		foundation: base, signInGuards: guards, candles: candles, contractCandles: contractCandles, orderFlow: orderFlow,
 		scripts: scripts,
@@ -110,7 +112,13 @@ func registerRoutes(
 		foundation: base, signInGuards: guards, orderFlow: orderFlow, scripts: scripts, strategies: strategies,
 	}.register(engine)
 
-	requiresSignIn, requiresWebSignIn := guards.requiresSignIn, guards.requiresWebSignIn
+	bots := strategyBotDeps{
+		foundation: base, signInGuards: guards, above: above, telegram: telegram, tradingKeys: tradingKeys,
+		candles: candles, contractCandles: contractCandles, orderFlow: orderFlow, pendingMessages: pendingMessages,
+		scripts: scripts, strategies: strategies,
+	}.register(engine)
+
+	requiresSignIn := guards.requiresSignIn
 
 	symbolScreeningMarketDataService := service.NewSymbolScreeningMarketDataService(
 		stored.symbolScreeningKCandle,
@@ -281,107 +289,13 @@ func registerRoutes(
 	engine.POST("/chat/pending-revisions/:id/reject", requiresSignIn,
 		assistantPendingRevisionController.RejectPendingRevision)
 
-	strategyBotRunApplication := application.NewStrategyBotRunApplication(
-		above.strategyBot,
-		strategies.service,
-		scripts.service,
-		service.NewIndicatorCalculationService(
-			stored.kCandle,
-			stored.kCandleSummaryDay,
-			stored.tradingSymbol,
-			outside.strategyBotScripts.spot,
-			systemClock,
-			domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
-			applicationConfig.KCandleQueryMaxResults,
-			candles.summaryFlight,
-		),
-		service.NewContractIndicatorCalculationService(
-			stored.kCandleContract,
-			stored.kCandleContractSummaryDay,
-			stored.contractFundingRateSettlement,
-			stored.contractPositionStatistic,
-			outside.strategyBotScripts.contract,
-			orderFlow.service,
-			systemClock,
-			domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
-			applicationConfig.KCandleQueryMaxResults,
-			contractCandles.summaryFlight,
-		),
-		candles.service,
-		contractCandles.service,
-		above.tradeJournalLink,
-		systemClock,
-		applicationConfig.Replica.Name,
-		applicationConfig.StrategyBot.MaxConcurrentRounds,
-		applicationConfig.StrategyBot.RoundTimeout,
-		applicationConfig.ContractOrderFlow.BotPreparationAllowance,
-	)
-
-	// Every replica sends queued messages; the queue hands each one to a single replica at a time.
-	pendingMessageService := service.NewPendingMessageService(
-		stored.pendingMessage,
-		above.strategyBot,
-		above.strategyBot,
-		telegram.service,
-		systemClock,
-		applicationConfig.Replica.Name,
-		applicationConfig.PendingMessage.SendTimeout,
-		applicationConfig.PendingMessage.MaxConcurrentDeliveries,
-	)
-	pendingMessageDispatchApplication := application.NewPendingMessageDispatchApplication(pendingMessageService)
-
-	// Every replica carries out queued auto orders; the queue hands each one to a single replica at a time.
-	contractAutoOrderExecutionApplication := application.NewContractAutoOrderExecutionApplication(
-		service.NewContractAutoOrderService(
-			stored.contractAutoOrder,
-			above.strategyBot,
-			stored.strategyBot,
-			stored.binanceTradingKey,
-			stored.contractTradingSymbol,
-			stored.pendingMessage,
-			stored.transaction,
-			outside.secretSeal,
-			outside.contractOrder,
-			outside.tradingKeyVerification,
-			systemClock,
-			applicationConfig.Replica.Name,
-			applicationConfig.AutoOrder.ExecutionTimeout,
-			applicationConfig.AutoOrder.MaxConcurrentExecutions,
-		))
-
-	strategyBotController := controller.NewStrategyBotController(
-		application.NewStrategyBotApplication(
-			above.strategyBot,
-			strategies.service,
-			telegram.service,
-			tradingKeys.service,
-			pendingMessageService,
-		),
-		strategyBotRunApplication,
-	)
-
-	engine.POST("/strategy-bots", requiresSignIn, strategyBotController.CreateStrategyBot)
-	engine.GET("/strategy-bots", requiresSignIn, strategyBotController.ListStrategyBots)
-	engine.GET("/strategy-bots/:id", requiresSignIn, strategyBotController.GetStrategyBot)
-	engine.PUT("/strategy-bots/:id", requiresSignIn, strategyBotController.UpdateStrategyBot)
-	engine.DELETE("/strategy-bots/:id", requiresSignIn, strategyBotController.DeleteStrategyBot)
-	// Power is an idempotent subresource; named /power rather than /run to avoid confusion with /runs.
-	engine.POST("/strategy-bots/:id/power", requiresSignIn, strategyBotController.StartStrategyBot)
-	engine.DELETE("/strategy-bots/:id/power", requiresSignIn, strategyBotController.StopStrategyBot)
-	engine.GET("/strategy-bots/:id/runs", requiresSignIn, strategyBotController.ListRunRecords)
-	// 立刻跑一輪，與排程那一輪走完全同一條路。
-	engine.POST("/strategy-bots/:id/runs", requiresSignIn, strategyBotController.RunRoundNow)
-	// Letting a bot use real money must be pressed by the person, never by a connector.
-	engine.POST("/strategy-bots/:id/auto-order", requiresWebSignIn, strategyBotController.EnableAutoOrder)
-	engine.DELETE("/strategy-bots/:id/auto-order", requiresWebSignIn, strategyBotController.DisableAutoOrder)
-
 	return follows,
 		candles.ingestion,
 		contractCandles.ingestion,
 		summaries.application,
 		strategyBotJobApplications{
-			run: strategyBotRunApplication, pendingMessageDispatch: pendingMessageDispatchApplication,
-			contractAutoOrderExecution: contractAutoOrderExecutionApplication,
+			run: bots.run, pendingMessageDispatch: pendingMessages.dispatch,
+			contractAutoOrderExecution: autoOrders.contractExecution,
 		},
 		application.NewInterruptedWorkApplication(
 			service.NewReplicaPresenceService(

@@ -1,0 +1,97 @@
+package main
+
+import (
+	"github.com/gin-gonic/gin"
+
+	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/controller"
+	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+)
+
+// strategyBotDeps is what the strategy bot feature needs of the rest of the program.
+type strategyBotDeps struct {
+	foundation
+	signInGuards
+	above           upwardServices
+	telegram        telegramDeliveryFeature
+	tradingKeys     binanceTradingKeyFeature
+	candles         kCandleFeature
+	contractCandles contractKCandleFeature
+	orderFlow       contractOrderFlowFeature
+	pendingMessages pendingMessageFeature
+	scripts         strategyScriptFeature
+	strategies      tradingStrategyFeature
+}
+
+// strategyBotFeature is what the strategy bot feature offers to the others.
+type strategyBotFeature struct {
+	run *application.StrategyBotRunApplication
+}
+
+func (deps strategyBotDeps) register(engine gin.IRouter) strategyBotFeature {
+	strategyBotRunApplication := application.NewStrategyBotRunApplication(
+		deps.above.strategyBot,
+		deps.strategies.service,
+		deps.scripts.service,
+		service.NewIndicatorCalculationService(
+			deps.stored.kCandle,
+			deps.stored.kCandleSummaryDay,
+			deps.stored.tradingSymbol,
+			deps.outside.strategyBotScripts.spot,
+			deps.clock,
+			deps.markets,
+			deps.settings.KCandleQueryMaxResults,
+			deps.candles.summaryFlight,
+		),
+		service.NewContractIndicatorCalculationService(
+			deps.stored.kCandleContract,
+			deps.stored.kCandleContractSummaryDay,
+			deps.stored.contractFundingRateSettlement,
+			deps.stored.contractPositionStatistic,
+			deps.outside.strategyBotScripts.contract,
+			deps.orderFlow.service,
+			deps.clock,
+			deps.markets,
+			deps.settings.KCandleQueryMaxResults,
+			deps.contractCandles.summaryFlight,
+		),
+		deps.candles.service,
+		deps.contractCandles.service,
+		deps.above.tradeJournalLink,
+		deps.clock,
+		deps.settings.Replica.Name,
+		deps.settings.StrategyBot.MaxConcurrentRounds,
+		deps.settings.StrategyBot.RoundTimeout,
+		deps.settings.ContractOrderFlow.BotPreparationAllowance,
+	)
+
+	strategyBotController := controller.NewStrategyBotController(
+		application.NewStrategyBotApplication(
+			deps.above.strategyBot,
+			deps.strategies.service,
+			deps.telegram.service,
+			deps.tradingKeys.service,
+			deps.pendingMessages.service,
+		),
+		strategyBotRunApplication,
+	)
+
+	engine.POST("/strategy-bots", deps.requiresSignIn, strategyBotController.CreateStrategyBot)
+	engine.GET("/strategy-bots", deps.requiresSignIn, strategyBotController.ListStrategyBots)
+	engine.GET("/strategy-bots/:id", deps.requiresSignIn, strategyBotController.GetStrategyBot)
+	engine.PUT("/strategy-bots/:id", deps.requiresSignIn, strategyBotController.UpdateStrategyBot)
+	engine.DELETE("/strategy-bots/:id", deps.requiresSignIn, strategyBotController.DeleteStrategyBot)
+	// Power is an idempotent subresource; named /power rather than /run to avoid confusion with /runs.
+	engine.POST("/strategy-bots/:id/power", deps.requiresSignIn, strategyBotController.StartStrategyBot)
+	engine.DELETE("/strategy-bots/:id/power", deps.requiresSignIn, strategyBotController.StopStrategyBot)
+	engine.GET("/strategy-bots/:id/runs", deps.requiresSignIn, strategyBotController.ListRunRecords)
+	// 立刻跑一輪，與排程那一輪走完全同一條路。
+	engine.POST("/strategy-bots/:id/runs", deps.requiresSignIn, strategyBotController.RunRoundNow)
+	// Letting a bot use real money must be pressed by the person, never by a connector.
+	engine.POST("/strategy-bots/:id/auto-order", deps.requiresWebSignIn, strategyBotController.EnableAutoOrder)
+	engine.DELETE("/strategy-bots/:id/auto-order", deps.requiresWebSignIn, strategyBotController.DisableAutoOrder)
+
+	return strategyBotFeature{
+		run: strategyBotRunApplication,
+	}
+}
