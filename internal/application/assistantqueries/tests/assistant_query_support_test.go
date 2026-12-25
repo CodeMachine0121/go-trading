@@ -48,6 +48,24 @@ const assistantViewerID = uint(1)
 // assistantOrigin is a lookup asked by the viewer from one answer of one conversation.
 var assistantOrigin = vo.AssistantQueryOriginVo{ViewerID: assistantViewerID, ConversationID: 5, TurnID: 50}
 
+// ranByAssistant asks a query the way the assistant does, from assistantOrigin.
+func ranByAssistant(
+	run func(context.Context, vo.AssistantQueryOriginVo, string) (string, error),
+) func(context.Context, string) (string, error) {
+	return func(executionContext context.Context, arguments string) (string, error) {
+		return run(executionContext, assistantOrigin, arguments)
+	}
+}
+
+// appliedByOwner applies a proposed revision as the viewer who owns what it rewrites.
+func appliedByOwner(
+	apply func(context.Context, uint, string) (string, error),
+) func(context.Context, string) (string, error) {
+	return func(executionContext context.Context, content string) (string, error) {
+		return apply(executionContext, assistantViewerID, content)
+	}
+}
+
 // revisionProposedAt is when every proposal in these tests is made.
 var revisionProposedAt = time.Date(2026, 9, 26, 8, 0, 0, 0, time.UTC)
 

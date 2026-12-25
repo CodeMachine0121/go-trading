@@ -15,20 +15,6 @@ import (
 // Malformed arguments are refused before anything is read, so no application stands behind these queries. The assistant
 // corrects itself from the sentence, which is why every word of it is held.
 func TestAssistantQueriesNameWhatIsWrongWithMalformedArguments(t *testing.T) {
-	ranBy := func(
-		run func(context.Context, vo.AssistantQueryOriginVo, string) (string, error),
-	) func(context.Context, string) (string, error) {
-		return func(executionContext context.Context, arguments string) (string, error) {
-			return run(executionContext, assistantOrigin, arguments)
-		}
-	}
-	appliedBy := func(
-		apply func(context.Context, uint, string) (string, error),
-	) func(context.Context, string) (string, error) {
-		return func(executionContext context.Context, content string) (string, error) {
-			return apply(executionContext, assistantViewerID, content)
-		}
-	}
 	const (
 		refusal = "assistant query argument rejected: 參數不是合法的 JSON: "
 		// A query reads its arguments whole, while an applier reads them as a stream, so they end differently.
@@ -41,19 +27,19 @@ func TestAssistantQueriesNameWhatIsWrongWithMalformedArguments(t *testing.T) {
 		empty    string
 		cutShort string
 	}{
-		{"chart drawing create", ranBy(assistantqueries.NewChartDrawingCreateAssistantQuery(nil, vo.ChartDrawingLimitsVo{}).Run), cutShortWhole, cutShortWhole},
-		{"chart drawing list", ranBy(assistantqueries.NewChartDrawingListAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
-		{"chart drawing remove", ranBy(assistantqueries.NewChartDrawingRemoveAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
-		{"indicator calculation", ranBy(assistantqueries.NewIndicatorCalculationAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
-		{"k candle range", ranBy(assistantqueries.NewKCandleRangeAssistantQuery(nil, queryMaxResults).Run), cutShortWhole, cutShortWhole},
-		{"k candle series", ranBy(assistantqueries.NewKCandleSeriesAssistantQuery(nil, queryMaxResults).Run), cutShortWhole, cutShortWhole},
-		{"strategy script create", ranBy(assistantqueries.NewStrategyScriptCreateAssistantQuery(nil, nil).Run), cutShortWhole, cutShortWhole},
-		{"strategy script get", ranBy(assistantqueries.NewStrategyScriptGetAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
-		{"trading strategy backtest", ranBy(assistantqueries.NewTradingStrategyBacktestAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
-		{"trading strategy create", ranBy(assistantqueries.NewTradingStrategyCreateAssistantQuery(nil, nil).Run), cutShortWhole, cutShortWhole},
-		{"trading strategy get", ranBy(assistantqueries.NewTradingStrategyGetAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
-		{"strategy script revision", appliedBy(assistantqueries.NewStrategyScriptRevisionApplier(nil).Apply), "EOF", cutShortStream},
-		{"trading strategy revision", appliedBy(assistantqueries.NewTradingStrategyRevisionApplier(nil).Apply), "EOF", cutShortStream},
+		{"chart drawing create", ranByAssistant(assistantqueries.NewChartDrawingCreateAssistantQuery(nil, vo.ChartDrawingLimitsVo{}).Run), cutShortWhole, cutShortWhole},
+		{"chart drawing list", ranByAssistant(assistantqueries.NewChartDrawingListAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
+		{"chart drawing remove", ranByAssistant(assistantqueries.NewChartDrawingRemoveAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
+		{"indicator calculation", ranByAssistant(assistantqueries.NewIndicatorCalculationAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
+		{"k candle range", ranByAssistant(assistantqueries.NewKCandleRangeAssistantQuery(nil, queryMaxResults).Run), cutShortWhole, cutShortWhole},
+		{"k candle series", ranByAssistant(assistantqueries.NewKCandleSeriesAssistantQuery(nil, queryMaxResults).Run), cutShortWhole, cutShortWhole},
+		{"strategy script create", ranByAssistant(assistantqueries.NewStrategyScriptCreateAssistantQuery(nil, nil).Run), cutShortWhole, cutShortWhole},
+		{"strategy script get", ranByAssistant(assistantqueries.NewStrategyScriptGetAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
+		{"trading strategy backtest", ranByAssistant(assistantqueries.NewTradingStrategyBacktestAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
+		{"trading strategy create", ranByAssistant(assistantqueries.NewTradingStrategyCreateAssistantQuery(nil, nil).Run), cutShortWhole, cutShortWhole},
+		{"trading strategy get", ranByAssistant(assistantqueries.NewTradingStrategyGetAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
+		{"strategy script revision", appliedByOwner(assistantqueries.NewStrategyScriptRevisionApplier(nil).Apply), "EOF", cutShortStream},
+		{"trading strategy revision", appliedByOwner(assistantqueries.NewTradingStrategyRevisionApplier(nil).Apply), "EOF", cutShortStream},
 	}
 
 	for _, reader := range readers {
