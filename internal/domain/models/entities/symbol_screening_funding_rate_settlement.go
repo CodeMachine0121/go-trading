@@ -7,12 +7,12 @@ import (
 )
 
 type SymbolScreeningFundingRateSettlement struct {
-	ID             uint                `gorm:"primaryKey"`
-	Symbol         string              `gorm:"size:64;not null;uniqueIndex:idx_symbol_screening_funding_rate_settlements_symbol_time,priority:1"`
-	SettlementTime time.Time           `gorm:"type:timestamptz;not null;uniqueIndex:idx_symbol_screening_funding_rate_settlements_symbol_time,priority:2"`
-	FundingRate    decimal.Decimal     `gorm:"type:numeric(38,18);not null"`
-	MarkPrice      decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	FetchedAt      time.Time           `gorm:"type:timestamptz;not null;index"`
+	ID             uint                `gorm:"column:id;primaryKey"`
+	Symbol         string              `gorm:"column:symbol;size:64;not null;uniqueIndex:idx_symbol_screening_funding_rate_settlements_symbol_time,priority:1"`
+	SettlementTime time.Time           `gorm:"column:settlement_time;type:timestamptz;not null;uniqueIndex:idx_symbol_screening_funding_rate_settlements_symbol_time,priority:2"`
+	FundingRate    decimal.Decimal     `gorm:"column:funding_rate;type:numeric(38,18);not null"`
+	MarkPrice      decimal.NullDecimal `gorm:"column:mark_price;type:numeric(38,18)"`
+	FetchedAt      time.Time           `gorm:"column:fetched_at;type:timestamptz;not null;index"`
 }
 
 func (symbolScreeningFundingRateSettlement SymbolScreeningFundingRateSettlement) TableName() string {
