@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"strconv"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -300,11 +301,11 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 		return dto.ConnectorTokensDto{}, redeemError
 	}
 
-	return vo.SessionTokensVo{
+	return domains.NewConnectorTokensDomain(vo.SessionTokensVo{
 		AccessToken:           accessToken,
 		RefreshToken:          refreshToken,
 		RefreshTokenExpiresAt: savedSession.ExpiresAt,
-	}.ToConnectorTokensDto(now), nil
+	}, now).ToDto(), nil
 }
 
 // revokedReplay tears down the chain a replayed code produced; failing to revoke fails the request.
@@ -348,5 +349,13 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) IntrospectAc
 		return dto.AccessTokenIntrospectionDto{}, findError
 	}
 
-	return claims.ToIntrospectionDto(), nil
+	subject := strconv.FormatUint(uint64(claims.UserID), 10)
+	expiresAt := claims.ExpiresAt.Unix()
+
+	return dto.AccessTokenIntrospectionDto{
+		Active:    true,
+		Subject:   &subject,
+		Audience:  &claims.Audience,
+		ExpiresAt: &expiresAt,
+	}, nil
 }

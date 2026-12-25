@@ -230,7 +230,7 @@ func (userService *UserService) RenewConnectorSession(
 		return dto.ConnectorTokensDto{}, renewError
 	}
 
-	return sessionTokens.ToConnectorTokensDto(now), nil
+	return domains.NewConnectorTokensDomain(sessionTokens, now).ToDto(), nil
 }
 
 func (userService *UserService) renewedSessionTokens(
