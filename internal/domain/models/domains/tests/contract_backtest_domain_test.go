@@ -427,14 +427,14 @@ func TestContractBacktestTradingRules(t *testing.T) {
 	})
 
 	t.Run("a symbol without a trading specification is refused", func(t *testing.T) {
-		_, err := domains.NewContractTradingRulesDomain(entities.ContractTradingSymbol{Symbol: "BTCUSDT"}, true, nil)
+		_, err := domains.NewReplayContractTradingRulesDomain(entities.ContractTradingSymbol{Symbol: "BTCUSDT"}, true, nil)
 
 		require.ErrorIs(t, err, domains.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "還沒有交易規格")
 	})
 
 	t.Run("a symbol the system does not know is refused the same way", func(t *testing.T) {
-		_, err := domains.NewContractTradingRulesDomain(entities.ContractTradingSymbol{}, false, nil)
+		_, err := domains.NewReplayContractTradingRulesDomain(entities.ContractTradingSymbol{}, false, nil)
 
 		require.ErrorIs(t, err, domains.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "還沒有交易規格")

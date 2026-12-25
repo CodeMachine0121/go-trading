@@ -336,7 +336,7 @@ func (contractBacktestService *ContractBacktestService) readTradingRules(
 		return domains.ContractTradingRulesDomain{}, findTiersError
 	}
 
-	return domains.NewContractTradingRulesDomain(contractTradingSymbol, isRegistered, maintenanceMarginTiers)
+	return domains.NewReplayContractTradingRulesDomain(contractTradingSymbol, isRegistered, maintenanceMarginTiers)
 }
 
 // readReplayBars merges stored contract K candles into bars with funding and positioning aligned, exactly as indicator calculation does, returning the account view, the script view, the settlements and statistics, and the raw candles coarser sources merge again.

@@ -45,7 +45,7 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 
 		return refusal
 	}
-	_, missingSpecification := domains.NewContractTradingRulesDomain(entities.ContractTradingSymbol{}, false, nil)
+	_, missingSpecification := domains.NewReplayContractTradingRulesDomain(entities.ContractTradingSymbol{}, false, nil)
 	noMarkets := domains.NewTradableMarketsDomain(false, false)
 
 	testCases := []struct {

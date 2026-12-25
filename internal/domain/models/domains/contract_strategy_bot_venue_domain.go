@@ -25,7 +25,7 @@ func NewContractStrategyBotVenueDomain(
 	latestSettlement entities.ContractFundingRateSettlement,
 	hasSettlement bool,
 ) ContractStrategyBotVenueDomain {
-	// A missing specification only means the rules cannot be applied yet, reported via hasTradingRules instead of the replay's error.
+	// A missing specification only means the rules cannot be applied yet, reported via hasTradingRules.
 	tradingRules, rulesError := NewContractTradingRulesDomain(
 		contractTradingSymbol, isRegistered, maintenanceMarginTiers)
 

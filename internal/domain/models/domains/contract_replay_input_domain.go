@@ -1,6 +1,7 @@
 package domains
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -35,6 +36,20 @@ func NewContractReplayInputDomain(
 	}
 }
 
+// NewReplayContractTradingRulesDomain is NewContractTradingRulesDomain for a replay, which is refused when the contract has no trading rules.
+func NewReplayContractTradingRulesDomain(
+	contractTradingSymbol entities.ContractTradingSymbol,
+	isRegistered bool,
+	maintenanceMarginTiers []entities.ContractMaintenanceMarginTier,
+) (ContractTradingRulesDomain, error) {
+	tradingRules, rulesError := NewContractTradingRulesDomain(contractTradingSymbol, isRegistered, maintenanceMarginTiers)
+	if rulesError != nil {
+		return ContractTradingRulesDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, rulesError)
+	}
+
+	return tradingRules, nil
+}
+
 // TradingRules falls back to the specification's base rate when the margin ladder is missing or unreadable, as a replay of a followed contract does.
 func (replayInputDomain ContractReplayInputDomain) TradingRules() (ContractTradingRulesDomain, error) {
 	specificationDomain, specificationError := NewContractTradingSpecificationDomain(replayInputDomain.specification)
@@ -51,7 +66,7 @@ func (replayInputDomain ContractReplayInputDomain) TradingRules() (ContractTradi
 		storedTiers = ladderDomain.ToEntities(replayInputDomain.confirmedAt)
 	}
 
-	return NewContractTradingRulesDomain(contractTradingSymbol, true, storedTiers)
+	return NewReplayContractTradingRulesDomain(contractTradingSymbol, true, storedTiers)
 }
 
 func (replayInputDomain ContractReplayInputDomain) CandlesIn(query KCandleQueryDomain) []entities.KCandleContract {

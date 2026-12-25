@@ -2,7 +2,7 @@ package domains
 
 import (
 	"cmp"
-	"fmt"
+	"errors"
 	"slices"
 	"time"
 
@@ -19,6 +19,11 @@ const (
 	// unsteppedQuantityScale is the precision kept when a specification names no quantity step.
 	unsteppedQuantityScale = 16
 )
+
+// ErrContractTradingRulesMissing marks a contract whose specification has not been read yet, so nothing can say when its position would be liquidated.
+var ErrContractTradingRulesMissing = errors.New(
+	"這個合約標的還沒有交易規格，說不出它的倉位什麼時候撐不住——" +
+		"請先把它加入合約追蹤名單，等規格刷新之後再重演")
 
 // ContractTradingRulesDomain is the venue's trading specification and maintenance margin ladder for one symbol, so a replay refuses and liquidates exactly where the venue would.
 type ContractTradingRulesDomain struct {
@@ -40,9 +45,7 @@ func NewContractTradingRulesDomain(
 ) (ContractTradingRulesDomain, error) {
 	if !isRegistered || contractTradingSymbol.SpecificationUpdatedAt == nil ||
 		!contractTradingSymbol.MaintenanceMarginRate.Valid {
-		return ContractTradingRulesDomain{}, fmt.Errorf(
-			"%w: 這個合約標的還沒有交易規格，說不出它的倉位什麼時候撐不住——"+
-				"請先把它加入合約追蹤名單，等規格刷新之後再重演", ErrBacktestValidation)
+		return ContractTradingRulesDomain{}, ErrContractTradingRulesMissing
 	}
 
 	tradingRulesDomain := ContractTradingRulesDomain{
