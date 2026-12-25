@@ -19,7 +19,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 )
 
@@ -159,7 +158,7 @@ func TestAMalformedBodyIsAnsweredWithTheSameTypeNames(t *testing.T) {
 		context.Handler()(context)
 		context.Abort()
 	})
-	registerRoutes(engine, nil, config.Load())
+	mountProgram(t, engine)
 
 	lines := []string{}
 	seen := map[string]bool{}

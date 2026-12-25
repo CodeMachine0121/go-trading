@@ -13,8 +13,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 // guardLabels names every middleware by what it guards. Moving or renaming a middleware changes only this table;
@@ -71,7 +69,7 @@ func walkMountedRoutes(t *testing.T) (routes []mountedRoute, unknown mountedRout
 		observed = mountedRoute{matchedPath: context.FullPath(), handlerNames: context.HandlerNames()[1:]}
 		context.Abort()
 	})
-	registerRoutes(engine, nil, config.Load())
+	mountProgram(t, engine)
 
 	walk := func(method string, path string) mountedRoute {
 		observed = mountedRoute{}

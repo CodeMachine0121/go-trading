@@ -102,7 +102,7 @@ func TestCredentialRoutesHaveTheStricterAllowance(t *testing.T) {
 	engine := gin.New()
 	// Admitted requests that reach storage meet no database; recovery turns that into a 500 so only the allowance is judged.
 	engine.Use(gin.RecoveryWithWriter(io.Discard))
-	registerRoutes(engine, nil, config.Load())
+	mountProgram(t, engine)
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -131,7 +131,7 @@ func TestConnectorTokenRouteHasDedicatedAllowanceIsolatedFromSessions(t *testing
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.Use(gin.RecoveryWithWriter(io.Discard))
-	registerRoutes(engine, nil, config.Load())
+	mountProgram(t, engine)
 
 	clientAddress := "198.51.100.6:40000"
 	for attempt := range 20 {
@@ -169,7 +169,7 @@ func TestIntrospectionIsolatesUsersAndInvalidTokensBehindOneAddress(t *testing.T
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.Use(gin.RecoveryWithWriter(io.Discard))
-	registerRoutes(engine, nil, config.Load())
+	mountProgram(t, engine)
 
 	tokenIssuer := security.NewJwtAccessTokenProxy(signingKey)
 	user1Token, err := tokenIssuer.Issue(vo.AccessTokenClaimsVo{
@@ -233,7 +233,7 @@ func TestIntrospectionIsolatesUsersAndInvalidTokensBehindOneAddress(t *testing.T
 func TestPreflightRequestsSpendNoAllowance(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	registerRoutes(engine, nil, config.Load())
+	mountProgram(t, engine)
 
 	for range 130 {
 		preflight := httptest.NewRequest(http.MethodOptions, "/k-candles", nil)
@@ -260,7 +260,7 @@ func TestLiveRoutesHoldALiveStreamPlace(t *testing.T) {
 	handlerNames := make([]string, 0)
 	engine := gin.New()
 	engine.Use(func(ginContext *gin.Context) { handlerNames = ginContext.HandlerNames() })
-	registerRoutes(engine, nil, config.Load())
+	mountProgram(t, engine)
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
