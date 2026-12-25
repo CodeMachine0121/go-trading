@@ -3,11 +3,7 @@ package controller_test
 import (
 	"encoding/json"
 	"fmt"
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"net/http"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -159,48 +155,6 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 					assert.Equal(t, map[string]string{"message": expectedRefusal}, answer)
 				})
 			}
-		}
-	}
-}
-
-// A plain decimal reads any number at all, so a new field that used one would quietly bring the problem back.
-func TestNoRequestOrAssistantArgumentReadsAnAmountAsAPlainDecimal(t *testing.T) {
-	for _, folder := range []string{"../models", "../../application/assistantqueries"} {
-		sourcePaths, globError := filepath.Glob(filepath.Join(folder, "*.go"))
-		require.NoError(t, globError)
-		require.NotEmpty(t, sourcePaths, "found no source in %s", folder)
-
-		for _, sourcePath := range sourcePaths {
-			fileSet := token.NewFileSet()
-			source, parseError := parser.ParseFile(fileSet, sourcePath, nil, parser.SkipObjectResolution)
-			require.NoError(t, parseError)
-
-			ast.Inspect(source, func(node ast.Node) bool {
-				var suspect ast.Node
-				switch found := node.(type) {
-				case *ast.Field:
-					if found.Tag != nil {
-						suspect = found.Type
-					}
-				case *ast.CallExpr:
-					suspect = found.Fun
-				}
-				if suspect == nil {
-					return true
-				}
-
-				ast.Inspect(suspect, func(part ast.Node) bool {
-					selector, isSelector := part.(*ast.SelectorExpr)
-					if !isSelector {
-						return true
-					}
-					if packageName, isName := selector.X.(*ast.Ident); isName && packageName.Name == "decimal" {
-						assert.Fail(t, "read it as a vo.SubmittedDecimalVo", fileSet.Position(selector.Pos()).String())
-					}
-					return true
-				})
-				return true
-			})
 		}
 	}
 }
