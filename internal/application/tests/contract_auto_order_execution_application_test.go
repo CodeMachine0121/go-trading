@@ -208,7 +208,9 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 
 	return autoOrderExecutionUnderTest{
 		executionApplication: application.NewContractAutoOrderExecutionApplication(service.NewContractAutoOrderService(
-			contractAutoOrderRepository, strategyBotRepository, binanceTradingKeyRepository,
+			contractAutoOrderRepository,
+			service.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, nil, nil),
+			strategyBotRepository, binanceTradingKeyRepository,
 			contractTradingSymbolRepository, pendingMessageRepository, transactionRepository, secretSealProxy,
 			contractOrderProxy, verificationProxy, clockProxy, autoOrderReplica, 2*time.Minute, 4)),
 		contractOrderProxy:    contractOrderProxy,

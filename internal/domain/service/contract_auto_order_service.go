@@ -23,6 +23,7 @@ var errContractAutoOrderClaimLost = errors.New("contract auto order is no longer
 // ContractAutoOrderService carries out queued auto orders, from any replica, each step at most once at the venue.
 type ContractAutoOrderService struct {
 	contractAutoOrderRepository     domaininterface.IContractAutoOrderRepository
+	autoOrderBotReader              domaininterface.IAutoOrderBotReader
 	strategyBotRepository           domaininterface.IStrategyBotRepository
 	binanceTradingKeyRepository     domaininterface.IBinanceTradingKeyRepository
 	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
@@ -40,6 +41,7 @@ type ContractAutoOrderService struct {
 
 func NewContractAutoOrderService(
 	contractAutoOrderRepository domaininterface.IContractAutoOrderRepository,
+	autoOrderBotReader domaininterface.IAutoOrderBotReader,
 	strategyBotRepository domaininterface.IStrategyBotRepository,
 	binanceTradingKeyRepository domaininterface.IBinanceTradingKeyRepository,
 	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
@@ -55,6 +57,7 @@ func NewContractAutoOrderService(
 ) *ContractAutoOrderService {
 	return &ContractAutoOrderService{
 		contractAutoOrderRepository:     contractAutoOrderRepository,
+		autoOrderBotReader:              autoOrderBotReader,
 		strategyBotRepository:           strategyBotRepository,
 		binanceTradingKeyRepository:     binanceTradingKeyRepository,
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
@@ -173,19 +176,17 @@ func (contractAutoOrderService *ContractAutoOrderService) execute(
 func (contractAutoOrderService *ContractAutoOrderService) prepare(
 	executionContext context.Context, order domains.ContractAutoOrderDomain,
 ) (orderRun, error) {
-	bot, findBotError := contractAutoOrderService.strategyBotRepository.FindOne(executionContext, order.StrategyBotID())
+	bot, findBotError := contractAutoOrderService.autoOrderBotReader.ReadAutoOrderBot(
+		executionContext, order.StrategyBotID(), order.Symbol())
 	if findBotError != nil {
 		return orderRun{}, findBotError
 	}
 
-	watchedSymbol, _ := bot.WatchedSymbol(order.Symbol())
 	run := orderRun{
-		order:            order,
-		position:         watchedSymbol.ToAutoOrderPositionVo(),
-		bot:              bot,
-		tickSize:         decimal.Zero,
-		botRunning:       bot.RunState == string(vo.StrategyBotRunning),
-		autoOrderEnabled: bot.AutoOrderEnabled,
+		order:    order,
+		position: bot.Position,
+		bot:      bot,
+		tickSize: decimal.Zero,
 	}
 
 	contractTradingSymbol, isRegistered, findSymbolError := contractAutoOrderService.contractTradingSymbolRepository.
@@ -374,7 +375,7 @@ func (contractAutoOrderService *ContractAutoOrderService) actOnEntry(
 	if laterError != nil {
 		return stepWaits, laterError
 	}
-	if !run.order.ShouldWithdrawEntryAt(now, laterOrderQueued, run.botRunning, run.autoOrderEnabled) {
+	if !run.order.ShouldWithdrawEntryAt(now, laterOrderQueued, run.bot.IsRunning, run.bot.AutoOrderEnabled) {
 		return stepWaits, contractAutoOrderService.saveProgress(callContext, run.order.AwaitingEntry(state, now))
 	}
 
@@ -457,7 +458,7 @@ func (contractAutoOrderService *ContractAutoOrderService) refuseToSend(
 		return stepSettled, contractAutoOrderService.settle(callContext, *run, run.order.SettledUnsealable(now), nil, false)
 	}
 	if refused, isRefused := run.order.RefusalToSend(
-		now, run.botRunning, run.autoOrderEnabled, run.hasCredential); isRefused {
+		now, run.bot.IsRunning, run.bot.AutoOrderEnabled, run.hasCredential); isRefused {
 		return stepSettled, contractAutoOrderService.settle(callContext, *run, refused, nil, false)
 	}
 

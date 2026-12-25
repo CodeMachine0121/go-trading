@@ -979,6 +979,7 @@ func registerRoutes(
 	contractAutoOrderExecutionApplication := application.NewContractAutoOrderExecutionApplication(
 		service.NewContractAutoOrderService(
 			persistence.NewContractAutoOrderRepository(database),
+			strategyBotService,
 			persistence.NewStrategyBotRepository(database),
 			persistence.NewBinanceTradingKeyRepository(database),
 			contractTradingSymbolRepository,

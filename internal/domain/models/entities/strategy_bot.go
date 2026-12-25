@@ -182,3 +182,20 @@ func (strategyBot StrategyBot) tradingDirections(marketDataKind string) []string
 
 	return tradingDirections
 }
+
+// ToAutoOrderBotVo is the bot as its auto orders on one symbol see it.
+func (strategyBot StrategyBot) ToAutoOrderBotVo(symbol string) vo.AutoOrderBotVo {
+	watchedSymbol, _ := strategyBot.WatchedSymbol(symbol)
+
+	return vo.AutoOrderBotVo{
+		ID:                               strategyBot.ID,
+		OwnerID:                          strategyBot.OwnerID,
+		Name:                             strategyBot.Name,
+		IsRunning:                        strategyBot.RunState == string(vo.StrategyBotRunning),
+		AutoOrderEnabled:                 strategyBot.AutoOrderEnabled,
+		TriggerIntervalMinutes:           strategyBot.TriggerIntervalMinutes,
+		EntrySlippageTolerancePercentage: strategyBot.AutoOrderEntrySlippageTolerancePercentage,
+		Symbol:                           symbol,
+		Position:                         watchedSymbol.ToAutoOrderPositionVo(),
+	}
+}

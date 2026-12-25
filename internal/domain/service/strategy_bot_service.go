@@ -634,7 +634,7 @@ func (strategyBotService *StrategyBotService) RecordRound(
 					storedBot.AutoOrderEnabled && storedBot.RunState == string(vo.StrategyBotRunning) {
 					if enqueueError := strategyBotService.contractAutoOrderRepository.Enqueue(transactionContext,
 						domains.NewQueuedContractAutoOrderDomain(
-							storedBot, watchedSymbolOutcomeDto.Symbol, dueAt, runNumber,
+							storedBot.ToAutoOrderBotVo(watchedSymbolOutcomeDto.Symbol), dueAt, runNumber,
 							watchedSymbolOutcomeDto.AutoOrderIntent, ranAt,
 						).ToEntity()); enqueueError != nil {
 						return enqueueError
@@ -806,4 +806,16 @@ func (strategyBotService *StrategyBotService) findOwnedBot(
 	}
 
 	return bot, nil
+}
+
+// ReadAutoOrderBot answers for any owner's bot, since auto orders are carried out by the system rather than for a viewer.
+func (strategyBotService *StrategyBotService) ReadAutoOrderBot(
+	executionContext context.Context, strategyBotID uint, symbol string,
+) (vo.AutoOrderBotVo, error) {
+	bot, findError := strategyBotService.strategyBotRepository.FindOne(executionContext, strategyBotID)
+	if findError != nil {
+		return vo.AutoOrderBotVo{}, findError
+	}
+
+	return bot.ToAutoOrderBotVo(symbol), nil
 }
