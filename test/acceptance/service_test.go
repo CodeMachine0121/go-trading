@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -23,7 +24,13 @@ import (
 const (
 	serviceStartLimit = time.Minute
 	serviceStopLimit  = 40 * time.Second
+	firstServicePort  = 20000
+	// firstPortOfTheSystem is where Linux begins to pick ports by itself; macOS begins higher.
+	firstPortOfTheSystem = 32768
 )
+
+// servicePortsGiven counts the ports services were given.
+var servicePortsGiven atomic.Int32
 
 // service is cmd/server running as a program of its own, with a database and an outside world of its own.
 type service struct {
@@ -57,10 +64,7 @@ func startService(t *testing.T, settings ...string) *service {
 	t.Cleanup(func() { _ = connection.Close(context.Background()) })
 	started.database = connection
 
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-	port := strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
-	require.NoError(t, listener.Close())
+	port := unusedPort(t)
 	started.URL = "http://127.0.0.1:" + port
 
 	folder := t.TempDir()
@@ -105,6 +109,21 @@ func startService(t *testing.T, settings ...string) *service {
 			require.FailNow(t, "the service ended while starting", "%v", started.endError)
 		case <-time.After(50 * time.Millisecond):
 			require.True(t, time.Now().Before(deadline), "the service was not healthy within %s", serviceStartLimit)
+		}
+	}
+}
+
+// unusedPort returns a port nobody listens on, and never the same one twice. Asking the system for one instead would let
+// a parallel test be given the same port before the service listens on it.
+func unusedPort(t *testing.T) string {
+	t.Helper()
+	for {
+		number := firstServicePort + servicePortsGiven.Add(1)
+		require.Less(t, number, int32(firstPortOfTheSystem), "no port is left for a service")
+		port := strconv.Itoa(int(number))
+		if listener, err := net.Listen("tcp", ":"+port); err == nil {
+			require.NoError(t, listener.Close())
+			return port
 		}
 	}
 }
