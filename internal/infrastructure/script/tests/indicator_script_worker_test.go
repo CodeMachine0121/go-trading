@@ -9,10 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 )
 
 // These cases send the worker malformed input to pin that it always answers; the local wire types match the worker's by field name.

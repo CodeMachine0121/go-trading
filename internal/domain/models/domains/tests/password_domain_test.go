@@ -4,9 +4,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 func TestNewPasswordDomainAcceptsAPasswordWithinBothLimits(t *testing.T) {

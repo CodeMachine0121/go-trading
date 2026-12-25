@@ -4,8 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // declarableMarketDataKinds is in the order offered back when a declaration is not recognised.

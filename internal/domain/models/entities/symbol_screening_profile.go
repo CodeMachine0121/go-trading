@@ -3,8 +3,9 @@ package entities
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 // SymbolScreeningProfile keeps the script by id without a cascade, so deleting the script leaves the profile to be refused at the next submission.

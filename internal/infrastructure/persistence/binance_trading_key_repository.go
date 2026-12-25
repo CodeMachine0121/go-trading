@@ -5,10 +5,11 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 // BinanceTradingKeyRepository also writes the owner's bots' auto-order switches, because a key change and the switches it invalidates must commit together.

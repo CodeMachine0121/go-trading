@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 func TestLoadNamesTheReplica(t *testing.T) {

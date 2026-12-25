@@ -6,6 +6,9 @@ import (
 	"os"
 	"time"
 
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	"github.com/CodeMachine0121/go-trading/internal/config"
@@ -25,8 +28,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/job"
-	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 )
 
 const (

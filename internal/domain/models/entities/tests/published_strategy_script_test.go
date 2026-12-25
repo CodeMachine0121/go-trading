@@ -4,9 +4,10 @@ import (
 	"testing"
 	"time"
 
-	. "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	. "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 func TestPublishedStrategyScriptShowsEverythingButTheAlgorithm(t *testing.T) {

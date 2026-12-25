@@ -5,9 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 // ContractTradingSymbolRepository uses a table separate from spot symbols, since the same name (e.g. BTCUSDT) is a different instrument on each venue.

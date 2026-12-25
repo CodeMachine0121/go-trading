@@ -8,12 +8,14 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
 	// Embedded zone database, since scratch containers have none and "Asia/Taipei" would silently
 	// fail to load.
 	_ "time/tzdata"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 type DatabaseConfig struct {

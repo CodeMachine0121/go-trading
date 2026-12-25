@@ -4,6 +4,9 @@ import (
 	"context"
 	"time"
 
+	"github.com/shopspring/decimal"
+	"go.uber.org/mock/gomock"
+
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
@@ -11,8 +14,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/shopspring/decimal"
-	"go.uber.org/mock/gomock"
 )
 
 // queryMaxResults is large enough never to interfere with what a case checks.

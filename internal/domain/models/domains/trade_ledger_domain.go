@@ -6,8 +6,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // averagePriceScale keeps averages exact enough to multiply back into money without drifting a cent.

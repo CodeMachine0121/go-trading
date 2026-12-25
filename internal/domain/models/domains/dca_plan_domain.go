@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // DcaPlanDomain is the validated way a replay accumulates out of recurring deposits; its zero value does not accumulate and leaves the single-position rules alone.

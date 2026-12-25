@@ -5,8 +5,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"golang.org/x/time/rate"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 const (

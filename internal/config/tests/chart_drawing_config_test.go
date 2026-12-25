@@ -3,9 +3,10 @@ package config_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/stretchr/testify/assert"
 )
 
 func TestLoadReadsTheChartDrawingLimits(t *testing.T) {

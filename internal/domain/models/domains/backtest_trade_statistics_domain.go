@@ -1,9 +1,10 @@
 package domains
 
 import (
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // BacktestTradeStatisticsDomain derives short-term statistics (profit factor, expectancy, holding time, loss streak, cost ratio) from finished round trips only.

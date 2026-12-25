@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // AssistantChartDrawingAnchorDomain is one anchor the assistant asked for: an open time on the interval's grid and exactly one of a price and a snap to that candle.

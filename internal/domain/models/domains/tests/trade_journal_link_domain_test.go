@@ -3,10 +3,11 @@ package domains_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/stretchr/testify/assert"
 )
 
 func aRoundSuggestingALong() dto.StrategyBotRoundDto {

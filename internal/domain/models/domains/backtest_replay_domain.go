@@ -1,9 +1,10 @@
 package domains
 
 import (
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // BacktestReplayDomain is a judged request with its candles and every candle's opinion in hand: all that is left is to turn it into a report.

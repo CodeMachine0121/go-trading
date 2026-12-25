@@ -1,8 +1,9 @@
 package models
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 // TradeJournalSettingRequest rates are percentages; null clears a rate.

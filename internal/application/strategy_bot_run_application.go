@@ -6,11 +6,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/shopspring/decimal"
 )
 
 // strategyBotObservationWindowLength is one minute because that is the shortest window

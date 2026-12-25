@@ -4,9 +4,10 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 func TestIndicatorValueDtoIsWrittenInTheShapeItPromised(t *testing.T) {

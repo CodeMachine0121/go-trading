@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 const symbolScreeningSaveBatchSize = 500

@@ -3,8 +3,9 @@ package entities
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 // ContractPositionStatistic is the venue's five-minute open interest and long/short ratio

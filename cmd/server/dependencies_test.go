@@ -3,8 +3,9 @@ package main
 import (
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 func TestBackgroundJobsForRespectsTheSwitch(t *testing.T) {

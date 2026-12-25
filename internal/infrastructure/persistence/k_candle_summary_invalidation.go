@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 // kCandleSummaryInvalidation voids the days a minute write touched inside that write's transaction; it sits with the minute repositories because every minute write path ends in them.

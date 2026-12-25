@@ -3,8 +3,9 @@ package domains
 import (
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // cryptoPrefillQuantityDecimals is how finely a prefilled crypto quantity is floored; the person corrects it to the venue's step.

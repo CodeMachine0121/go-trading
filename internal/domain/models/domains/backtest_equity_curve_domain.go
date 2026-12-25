@@ -3,9 +3,10 @@ package domains
 import (
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // BacktestEquityCurveDomain records equity per replayed candle and tracks the maximum drawdown incrementally, since it depends on point order.

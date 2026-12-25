@@ -3,9 +3,10 @@ package security_test
 import (
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 )
 
 // minimumOpaqueIdentifierLength is a floor (at least 128 bits of randomness), not an exact length.

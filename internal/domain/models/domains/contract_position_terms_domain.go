@@ -3,8 +3,9 @@ package domains
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // ContractPositionTermsDomain is the spot position terms (slippage included) plus leverage and the venue's trading rules, answering in one call how a contract position opens.

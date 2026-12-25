@@ -3,9 +3,10 @@ package job_test
 import (
 	"testing"
 
+	"go.uber.org/mock/gomock"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"go.uber.org/mock/gomock"
 )
 
 // noOrderFlowService is for tests whose scripts declare no order flow price step: its trade history and clock have no expectations, so any attempt to gather order flow fails the test.

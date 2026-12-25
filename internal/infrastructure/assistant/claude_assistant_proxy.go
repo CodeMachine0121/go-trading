@@ -7,9 +7,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/anthropics/anthropic-sdk-go/option"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // assistantSystemPrompt is a constant so it is byte-identical on every request and therefore cacheable.

@@ -6,11 +6,12 @@ import (
 	"fmt"
 	"time"
 
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 // BacktestRunRepository reads through ambientTransactionDatabase so a run's ending can land in one transaction with its report.

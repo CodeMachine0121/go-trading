@@ -4,10 +4,11 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/gin-gonic/gin"
+
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/gin-gonic/gin"
 )
 
 // KCandleContractBackfillController runs the ingestion for a single perpetual contract on demand.

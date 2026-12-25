@@ -3,9 +3,10 @@ package domains
 import (
 	"slices"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/shopspring/decimal"
 )
 
 // liveComparisonInitialCapital is a fixed stake chosen only so win rates can be compared; it says nothing about the person's money.

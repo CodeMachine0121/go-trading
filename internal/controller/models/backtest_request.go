@@ -3,8 +3,9 @@ package models
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 // BacktestRequest either names a strategy script or carries an unsaved one, never both; it declares no value kind since a replay reads signals.

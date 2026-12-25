@@ -3,8 +3,9 @@ package domains
 import (
 	"slices"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 // BacktestPortfolioResultDomain merges every symbol's finished replay into one report, measured as if it had been one account.

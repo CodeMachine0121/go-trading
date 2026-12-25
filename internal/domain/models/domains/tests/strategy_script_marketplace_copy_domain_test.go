@@ -5,9 +5,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/stretchr/testify/assert"
 )
 
 func TestStrategyScriptMarketplaceCopyDomainNamesACopySoItClashesWithNothing(t *testing.T) {

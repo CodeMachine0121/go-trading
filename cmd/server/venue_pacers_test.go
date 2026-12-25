@@ -3,10 +3,11 @@ package main
 import (
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/time/rate"
+
+	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 // TestEachVenueIsPacedOnItsOwnAllowance guards that venues with separate request budgets never share

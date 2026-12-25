@@ -3,8 +3,9 @@ package domains_test
 import (
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 // recordedRounds starts from an already-spent count so boundary tests don't depend on how the count advances.

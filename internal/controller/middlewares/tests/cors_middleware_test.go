@@ -5,9 +5,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 )
 
 func TestCorsMiddlewareAnswersOnlyTheOriginsItWasGiven(t *testing.T) {

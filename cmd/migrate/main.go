@@ -6,6 +6,8 @@ import (
 	"log"
 	"strings"
 
+	"github.com/joho/godotenv"
+
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -13,7 +15,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
-	"github.com/joho/godotenv"
 )
 
 // The migrate command syncs the schema and registers the built-in default markets.

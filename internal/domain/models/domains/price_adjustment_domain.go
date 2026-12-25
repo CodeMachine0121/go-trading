@@ -1,8 +1,9 @@
 package domains
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 // maximumSplitSuspension outlasts any halt a split needs; across a longer gap an ordinary market could have moved that far.

@@ -3,10 +3,11 @@ package persistence_test
 import (
 	"testing"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 )
 
 func TestStrategyScriptRepositoryStoresAScriptWithNoUsageAsACalculationScript(t *testing.T) {
