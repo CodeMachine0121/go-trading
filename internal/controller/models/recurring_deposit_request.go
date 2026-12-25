@@ -1,14 +1,13 @@
 package models
 
 import (
-	"github.com/shopspring/decimal"
-
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // RecurringDepositRequest is the money an accumulating replay pays itself every period.
 type RecurringDepositRequest struct {
-	Amount decimal.Decimal `json:"amount"`
+	Amount vo.SubmittedDecimalVo `json:"amount"`
 	// Interval is monthly (default) or weekly.
 	Interval string `json:"interval"`
 	// DepositDay is firstTradingDay, the default and only choice.
@@ -24,7 +23,7 @@ func (request *RecurringDepositRequest) ToDto() *dto.RecurringDepositDto {
 	}
 
 	return &dto.RecurringDepositDto{
-		Amount:                   request.Amount,
+		Amount:                   request.Amount.ToDecimal(),
 		Interval:                 request.Interval,
 		DepositDay:               request.DepositDay,
 		ForceDeployDaysBeforeEnd: request.ForceDeployDaysBeforeEnd,

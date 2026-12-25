@@ -3,9 +3,8 @@ package models
 import (
 	"time"
 
-	"github.com/shopspring/decimal"
-
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // ContractBacktestRequest is a spot replay request plus leverage, contract trading mode and slippage; it names a strategy script or carries one, never both.
@@ -18,25 +17,25 @@ type ContractBacktestRequest struct {
 	StartTime            time.Time                             `json:"startTime"`
 	EndTime              time.Time                             `json:"endTime"`
 	ParameterValues      []StrategyScriptParameterValueRequest `json:"parameterValues"`
-	InitialCapital       decimal.Decimal                       `json:"initialCapital"`
+	InitialCapital       vo.SubmittedDecimalVo                 `json:"initialCapital"`
 	PositionSizingMode   string                                `json:"positionSizingMode"`
-	PositionSizingValue  decimal.Decimal                       `json:"positionSizingValue"`
-	StopLossPercentage   decimal.Decimal                       `json:"stopLossPercentage"`
-	TakeProfitPercentage decimal.Decimal                       `json:"takeProfitPercentage"`
-	EntryCostPercentage  decimal.Decimal                       `json:"entryCostPercentage"`
-	ExitCostPercentage   decimal.Decimal                       `json:"exitCostPercentage"`
+	PositionSizingValue  vo.SubmittedDecimalVo                 `json:"positionSizingValue"`
+	StopLossPercentage   vo.SubmittedDecimalVo                 `json:"stopLossPercentage"`
+	TakeProfitPercentage vo.SubmittedDecimalVo                 `json:"takeProfitPercentage"`
+	EntryCostPercentage  vo.SubmittedDecimalVo                 `json:"entryCostPercentage"`
+	ExitCostPercentage   vo.SubmittedDecimalVo                 `json:"exitCostPercentage"`
 	// FillTiming is close (default, the signalling bar's close) or nextOpen (the next bar's open).
 	FillTiming string `json:"fillTiming"`
 	// ValidationStartTime, when given, splits the replay into in-sample and validation parts, each starting from the initial capital.
 	ValidationStartTime time.Time `json:"validationStartTime"`
 	// Leverage blank or zero is one.
-	Leverage decimal.Decimal `json:"leverage"`
+	Leverage vo.SubmittedDecimalVo `json:"leverage"`
 	// TradingMode is longShort (the default), longOnly or shortOnly.
 	TradingMode string `json:"tradingMode"`
 	// SlippagePercentage blank is none.
-	SlippagePercentage decimal.Decimal `json:"slippagePercentage"`
+	SlippagePercentage vo.SubmittedDecimalVo `json:"slippagePercentage"`
 	// MaintenanceMarginRate is carried only to be refused — see the request DTO.
-	MaintenanceMarginRate decimal.Decimal `json:"maintenanceMarginRate"`
+	MaintenanceMarginRate vo.SubmittedDecimalVo `json:"maintenanceMarginRate"`
 	// ParameterSweep, when given, replays this request once per combination of its axes.
 	ParameterSweep *ParameterSweepRequest `json:"parameterSweep"`
 	// WalkForwardValidation, when given with a sweep, rolls that sweep through windows instead of running it once.
@@ -65,19 +64,19 @@ func (request ContractBacktestRequest) ToRequestDto() dto.ContractBacktestReques
 		StartTime:             request.StartTime,
 		EndTime:               request.EndTime,
 		ParameterValues:       parameterValueDtos,
-		InitialCapital:        request.InitialCapital,
+		InitialCapital:        request.InitialCapital.ToDecimal(),
 		PositionSizingMode:    request.PositionSizingMode,
-		PositionSizingValue:   request.PositionSizingValue,
-		StopLossPercentage:    request.StopLossPercentage,
-		TakeProfitPercentage:  request.TakeProfitPercentage,
-		EntryCostPercentage:   request.EntryCostPercentage,
-		ExitCostPercentage:    request.ExitCostPercentage,
+		PositionSizingValue:   request.PositionSizingValue.ToDecimal(),
+		StopLossPercentage:    request.StopLossPercentage.ToDecimal(),
+		TakeProfitPercentage:  request.TakeProfitPercentage.ToDecimal(),
+		EntryCostPercentage:   request.EntryCostPercentage.ToDecimal(),
+		ExitCostPercentage:    request.ExitCostPercentage.ToDecimal(),
 		FillTiming:            request.FillTiming,
 		ValidationStartTime:   request.ValidationStartTime,
-		Leverage:              request.Leverage,
+		Leverage:              request.Leverage.ToDecimal(),
 		TradingMode:           request.TradingMode,
-		SlippagePercentage:    request.SlippagePercentage,
-		MaintenanceMarginRate: request.MaintenanceMarginRate,
+		SlippagePercentage:    request.SlippagePercentage.ToDecimal(),
+		MaintenanceMarginRate: request.MaintenanceMarginRate.ToDecimal(),
 		Execution:             request.ToExecutionDto(),
 		Portfolio:             request.Portfolio.ToDto(),
 	}

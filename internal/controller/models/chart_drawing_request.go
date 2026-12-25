@@ -3,14 +3,13 @@ package models
 import (
 	"time"
 
-	"github.com/shopspring/decimal"
-
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 type ChartDrawingAnchorRequest struct {
-	OpenTime time.Time       `json:"openTime"`
-	Price    decimal.Decimal `json:"price"`
+	OpenTime time.Time             `json:"openTime"`
+	Price    vo.SubmittedDecimalVo `json:"price"`
 }
 
 // ChartDrawingRequest ignores any source sent along: who drew a drawing is recorded by the system, never by the saved board.
@@ -37,7 +36,7 @@ func (boardRequest ChartDrawingBoardRequest) ToReplaceDto(placeDto dto.ChartDraw
 		anchorDtos := make([]dto.ChartDrawingAnchorDto, 0, len(drawingRequest.Anchors))
 		for _, anchorRequest := range drawingRequest.Anchors {
 			anchorDtos = append(anchorDtos, dto.ChartDrawingAnchorDto{
-				OpenTime: anchorRequest.OpenTime, Price: anchorRequest.Price,
+				OpenTime: anchorRequest.OpenTime, Price: anchorRequest.Price.ToDecimal(),
 			})
 		}
 
@@ -59,9 +58,9 @@ func (boardRequest ChartDrawingBoardRequest) ToReplaceDto(placeDto dto.ChartDraw
 }
 
 type AssistantChartDrawingAnchorRequest struct {
-	OpenTime time.Time           `json:"openTime"`
-	Price    decimal.NullDecimal `json:"price"`
-	SnapTo   string              `json:"snapTo"`
+	OpenTime time.Time                     `json:"openTime"`
+	Price    vo.OptionalSubmittedDecimalVo `json:"price"`
+	SnapTo   string                        `json:"snapTo"`
 }
 
 type AssistantChartDrawingRequest struct {
@@ -86,7 +85,7 @@ func (batchRequest AssistantChartDrawingBatchRequest) ToBatchDto(
 		anchorDtos := make([]dto.AssistantChartDrawingAnchorWriteDto, 0, len(drawingRequest.Anchors))
 		for _, anchorRequest := range drawingRequest.Anchors {
 			anchorDtos = append(anchorDtos, dto.AssistantChartDrawingAnchorWriteDto{
-				OpenTime: anchorRequest.OpenTime, Price: anchorRequest.Price, SnapTo: anchorRequest.SnapTo,
+				OpenTime: anchorRequest.OpenTime, Price: anchorRequest.Price.ToNullDecimal(), SnapTo: anchorRequest.SnapTo,
 			})
 		}
 

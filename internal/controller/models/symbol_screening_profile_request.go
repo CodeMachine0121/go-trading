@@ -1,9 +1,8 @@
 package models
 
 import (
-	"github.com/shopspring/decimal"
-
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // SymbolScreeningProfileRequest leaves optional figures out to take the defaults.
@@ -13,13 +12,13 @@ type SymbolScreeningProfileRequest struct {
 	ParameterValues                []StrategyScriptParameterValueRequest `json:"parameterValues"`
 	AggregationInterval            string                                `json:"aggregationInterval"`
 	TradingMode                    string                                `json:"tradingMode"`
-	Leverage                       *decimal.Decimal                      `json:"leverage"`
-	EntryCostPercentage            *decimal.Decimal                      `json:"entryCostPercentage"`
-	SlippagePercentage             *decimal.Decimal                      `json:"slippagePercentage"`
+	Leverage                       vo.OptionalSubmittedDecimalVo         `json:"leverage"`
+	EntryCostPercentage            vo.OptionalSubmittedDecimalVo         `json:"entryCostPercentage"`
+	SlippagePercentage             vo.OptionalSubmittedDecimalVo         `json:"slippagePercentage"`
 	HistoryDays                    *int                                  `json:"historyDays"`
 	SegmentCount                   *int                                  `json:"segmentCount"`
 	MinimumTradeCount              *int                                  `json:"minimumTradeCount"`
-	MinimumAverageDailyQuoteVolume *decimal.Decimal                      `json:"minimumAverageDailyQuoteVolume"`
+	MinimumAverageDailyQuoteVolume vo.OptionalSubmittedDecimalVo         `json:"minimumAverageDailyQuoteVolume"`
 	BaselineSymbols                []string                              `json:"baselineSymbols"`
 }
 
@@ -35,13 +34,13 @@ func (request SymbolScreeningProfileRequest) ToWriteDto() dto.SymbolScreeningPro
 		ParameterValues:                parameterValueDtos,
 		AggregationInterval:            request.AggregationInterval,
 		TradingMode:                    request.TradingMode,
-		Leverage:                       request.Leverage,
-		EntryCostPercentage:            request.EntryCostPercentage,
-		SlippagePercentage:             request.SlippagePercentage,
+		Leverage:                       request.Leverage.ToDecimalPointer(),
+		EntryCostPercentage:            request.EntryCostPercentage.ToDecimalPointer(),
+		SlippagePercentage:             request.SlippagePercentage.ToDecimalPointer(),
 		HistoryDays:                    request.HistoryDays,
 		SegmentCount:                   request.SegmentCount,
 		MinimumTradeCount:              request.MinimumTradeCount,
-		MinimumAverageDailyQuoteVolume: request.MinimumAverageDailyQuoteVolume,
+		MinimumAverageDailyQuoteVolume: request.MinimumAverageDailyQuoteVolume.ToDecimalPointer(),
 		BaselineSymbols:                request.BaselineSymbols,
 	}
 }
