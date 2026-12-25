@@ -46,16 +46,16 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 		}).AnyTimes()
 	historySyncRunRepository := mocks.NewMockIKCandleHistorySyncRunRepository(controller)
 	historySyncRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(0, nil).AnyTimes()
+		Return(2, nil).AnyTimes()
 	contractHistorySyncRepository := mocks.NewMockIKCandleContractHistorySyncRunRepository(controller)
 	contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(0, nil).AnyTimes()
+		Return(3, nil).AnyTimes()
 	backtestRunRepository := mocks.NewMockIBacktestRunRepository(controller)
 	backtestRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(0, nil).AnyTimes()
+		Return(4, nil).AnyTimes()
 	screeningRunRepository := mocks.NewMockISymbolScreeningRunRepository(controller)
 	screeningRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
+		Return([]uint{1, 2, 3, 4, 5}, nil).AnyTimes()
 	screeningCandidateRepository := mocks.NewMockISymbolScreeningCandidateRepository(controller)
 	screeningCandidateRepository.EXPECT().CancelUnfinishedOfRuns(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	screeningTransactionRepository := mocks.NewMockITransactionRepository(controller)
@@ -112,4 +112,16 @@ func TestInterruptedWorkSweepJobSweepsOnlyOnDuty(t *testing.T) {
 
 	duty.set(t, true)
 	assert.Equal(t, "sweep", nextFrom(t, underTest.sweeps))
+}
+
+func TestInterruptedWorkSweepJobRecordsEveryKindOfWorkItSwept(t *testing.T) {
+	recorded := captureRecords(t)
+	underTest := newInterruptedWorkJobsUnderTest(t)
+	sweepJob := job.NewInterruptedWorkSweepJob(underTest.application, onDuty(t), time.Hour)
+	t.Cleanup(sweepJob.Stop)
+
+	sweepJob.Start(t.Context())
+
+	assert.Contains(t, recorded.waitFor(t, "swept work of vanished replicas"), "1 answer(s), 2 history sync(s), "+
+		"3 contract history sync(s), 4 backtest run(s), 5 symbol screening run(s)")
 }
