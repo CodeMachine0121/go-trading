@@ -12,6 +12,12 @@ var ErrBinanceTradingKeyValidation = errors.New("binance trading key validation 
 // ErrBinanceTradingKeyNotConfigured is a normal state for reads, never shown as a failure.
 var ErrBinanceTradingKeyNotConfigured = errors.New("尚未完成幣安交易金鑰設定")
 
+// ErrBinanceTradingKeyWithoutSpotTrading means the stored key may not trade spot.
+var ErrBinanceTradingKeyWithoutSpotTrading = errors.New("這組幣安交易金鑰沒有現貨交易權限")
+
+// ErrBinanceTradingKeyWithoutContractTrading means the stored key may not trade contracts.
+var ErrBinanceTradingKeyWithoutContractTrading = errors.New("這組幣安交易金鑰沒有合約交易權限")
+
 // ErrBinanceTradingKeySealUnavailable is the system's failure, not the caller's; storing unsealed is never the fallback.
 var ErrBinanceTradingKeySealUnavailable = errors.New("系統目前無法安全保存幣安交易金鑰")
 

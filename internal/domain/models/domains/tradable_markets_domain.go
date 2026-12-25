@@ -1,10 +1,6 @@
 package domains
 
-import (
-	"fmt"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-)
+import "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 
 // TradableMarketsDomain is which kinds of trading a stored trading key may do, and therefore which kinds of bot may switch auto order on.
 type TradableMarketsDomain struct {
@@ -53,14 +49,14 @@ func (tradableMarketsDomain TradableMarketsDomain) Covers(tradableMarket vo.Trad
 func (tradableMarketsDomain TradableMarketsDomain) RequireCovering(botMarketDataKind string) error {
 	if vo.MarketDataKindVo(botMarketDataKind) == vo.MarketDataKindContractKCandle {
 		if !tradableMarketsDomain.contractTradingEnabled {
-			return fmt.Errorf("%w: 這組幣安交易金鑰沒有合約交易權限", ErrStrategyBotAutoOrderMarketNotCovered)
+			return ErrBinanceTradingKeyWithoutContractTrading
 		}
 
 		return nil
 	}
 
 	if !tradableMarketsDomain.spotTradingEnabled {
-		return fmt.Errorf("%w: 這組幣安交易金鑰沒有現貨交易權限", ErrStrategyBotAutoOrderMarketNotCovered)
+		return ErrBinanceTradingKeyWithoutSpotTrading
 	}
 
 	return nil

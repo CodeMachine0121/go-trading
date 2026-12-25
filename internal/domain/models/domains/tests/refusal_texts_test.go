@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
@@ -46,7 +47,10 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 		return refusal
 	}
 	_, missingSpecification := domains.NewReplayContractTradingRulesDomain(entities.ContractTradingSymbol{}, false, nil)
-	noMarkets := domains.NewTradableMarketsDomain(false, false)
+	enablingAutoOrderWithoutMarkets := func(botMarketDataKind string) error {
+		return domains.NewStrategyBotAutoOrderDomain(entities.StrategyBot{MarketDataKind: botMarketDataKind}).
+			RequireEnableable(dto.BinanceTradingKeyStatusDto{Configured: true})
+	}
 
 	testCases := []struct {
 		name             string
@@ -145,12 +149,12 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 			expectedSentinel: domains.ErrBacktestValidation,
 		},
 		{
-			name: "a contract bot on a key without contract trading", refusal: noMarkets.RequireCovering("contractKCandle"),
+			name: "a contract bot on a key without contract trading", refusal: enablingAutoOrderWithoutMarkets("contractKCandle"),
 			expectedText:     "strategy bot auto order market not covered: 這組幣安交易金鑰沒有合約交易權限",
 			expectedSentinel: domains.ErrStrategyBotAutoOrderMarketNotCovered,
 		},
 		{
-			name: "a spot bot on a key without spot trading", refusal: noMarkets.RequireCovering("kCandle"),
+			name: "a spot bot on a key without spot trading", refusal: enablingAutoOrderWithoutMarkets("kCandle"),
 			expectedText:     "strategy bot auto order market not covered: 這組幣安交易金鑰沒有現貨交易權限",
 			expectedSentinel: domains.ErrStrategyBotAutoOrderMarketNotCovered,
 		},
