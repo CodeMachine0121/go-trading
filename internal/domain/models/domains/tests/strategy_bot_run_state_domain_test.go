@@ -462,9 +462,10 @@ func TestARefusedMessageHaltsTheBotForTheReasonItsOwnerCanFix(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			halted := domains.NewStrategyBotRunStateDomain(entities.StrategyBot{RunState: string(vo.StrategyBotRunning)}).
+			halted, haltError := domains.NewStrategyBotRunStateDomain(entities.StrategyBot{RunState: string(vo.StrategyBotRunning)}).
 				HaltForRefusedMessage(testCase.refusal, haltedAt)
 
+			require.NoError(t, haltError)
 			assert.Equal(t, string(vo.StrategyBotStopped), halted.RunState)
 			assert.Equal(t, string(testCase.expectedHaltReason), halted.HaltReason)
 			assert.Equal(t, haltedAt, halted.NextRunAt)

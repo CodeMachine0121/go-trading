@@ -840,8 +840,12 @@ func (strategyBotService *StrategyBotService) HaltForRefusedMessage(
 				return nil
 			}
 
-			return strategyBotService.strategyBotRepository.UpdateRunState(
-				transactionContext, runState.HaltForRefusedMessage(refusal, refusedAt))
+			haltedBot, haltError := runState.HaltForRefusedMessage(refusal, refusedAt)
+			if haltError != nil {
+				return haltError
+			}
+
+			return strategyBotService.strategyBotRepository.UpdateRunState(transactionContext, haltedBot)
 		})
 }
 

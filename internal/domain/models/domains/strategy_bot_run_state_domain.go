@@ -97,11 +97,17 @@ func (strategyBotRunStateDomain StrategyBotRunStateDomain) Halt(
 	return haltedBot
 }
 
-// HaltForRefusedMessage halts a bot whose message was refused for a reason only its owner can fix.
+// HaltForRefusedMessage halts a bot whose message was refused for a reason only its owner can fix. Any other reason is an
+// error, because a bot stopped without a halt reason would not tell its owner why.
 func (strategyBotRunStateDomain StrategyBotRunStateDomain) HaltForRefusedMessage(
 	refusal vo.PendingMessageAbandonReasonVo, now time.Time,
-) entities.StrategyBot {
-	return strategyBotRunStateDomain.Halt(strategyBotHaltReasonsByRefusal[refusal], now)
+) (entities.StrategyBot, error) {
+	haltReason, isRefusal := strategyBotHaltReasonsByRefusal[refusal]
+	if !isRefusal {
+		return entities.StrategyBot{}, fmt.Errorf("%w: %q", ErrStrategyBotHaltReasonUnknown, refusal)
+	}
+
+	return strategyBotRunStateDomain.Halt(haltReason, now), nil
 }
 
 // Rescheduled schedules from now so missed rounds are never made up.

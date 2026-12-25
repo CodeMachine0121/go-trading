@@ -63,3 +63,6 @@ var ErrStrategyBotWatchedSymbolAutoOrderOutstanding = errors.New("strategy bot w
 
 // ErrStrategyBotTradingDirectionAutoOrderOn refuses a new trading direction while auto orders are on; switching them off is web-only, so a plugin can never turn a bot trading real money around.
 var ErrStrategyBotTradingDirectionAutoOrderOn = errors.New("strategy bot trading direction changed while auto orders are on")
+
+// ErrStrategyBotHaltReasonUnknown means a message was given up for a reason that halts no bot; it is logged, never answered.
+var ErrStrategyBotHaltReasonUnknown = errors.New("no strategy bot halts for this reason")
