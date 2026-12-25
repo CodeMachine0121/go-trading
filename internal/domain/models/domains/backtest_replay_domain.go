@@ -33,7 +33,8 @@ func (replayDomain BacktestReplayDomain) ToSleeve() BacktestSleeveDomain {
 		market:      replayDomain.market,
 		dailyCloses: make([]vo.DailyCloseVo, 0),
 	}
-	buyAndHold := backtest.positionTerms.BuyAndHold(oneWhole)
+	buyAndHold := NewBacktestBuyAndHoldDomain(
+		oneWhole, backtest.positionTerms.TransactionCosts(), backtest.positionTerms.Slippage())
 	for candleIndex, inputKCandle := range replayDomain.inputKCandles[tradeStartIndex:] {
 		candleTime, closePrice := openTimes[candleIndex], decimal.NewFromFloat(inputKCandle.Close)
 		switch {

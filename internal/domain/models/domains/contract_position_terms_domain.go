@@ -87,7 +87,10 @@ func (termsDomain ContractPositionTermsDomain) OpenFor(
 	}, vo.ContractOpeningOpened
 }
 
-// BuyAndHold builds a one-times long benchmark: the entry cost is not scaled by leverage and the trading rules' quantity limits do not apply.
-func (termsDomain ContractPositionTermsDomain) BuyAndHold(initialCapital decimal.Decimal) *BacktestBuyAndHoldDomain {
-	return newBacktestBuyAndHoldDomain(initialCapital, termsDomain.transactionCosts, termsDomain.slippage)
+func (termsDomain ContractPositionTermsDomain) TransactionCosts() BacktestTransactionCostsDomain {
+	return termsDomain.transactionCosts
+}
+
+func (termsDomain ContractPositionTermsDomain) Slippage() BacktestSlippageDomain {
+	return termsDomain.slippage
 }

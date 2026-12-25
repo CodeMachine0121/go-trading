@@ -52,7 +52,8 @@ func NewContractBacktestSimulationDomain(
 func (simulationDomain ContractBacktestSimulationDomain) ToDto() dto.ContractBacktestResultDto {
 	account := NewContractBacktestAccountDomain(simulationDomain.initialCapital, simulationDomain.positionTerms)
 	equityCurve := NewBacktestEquityCurveDomain(simulationDomain.initialCapital)
-	buyAndHold := simulationDomain.positionTerms.BuyAndHold(simulationDomain.initialCapital)
+	buyAndHold := NewBacktestBuyAndHoldDomain(
+		simulationDomain.initialCapital, simulationDomain.positionTerms.TransactionCosts(), simulationDomain.positionTerms.Slippage())
 
 	earliestFirstSettlements := slices.Clone(simulationDomain.settlements)
 	slices.SortFunc(earliestFirstSettlements, func(former, latter entities.ContractFundingRateSettlement) int {

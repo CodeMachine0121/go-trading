@@ -30,6 +30,17 @@ func spotTermsCosting(t *testing.T, entryCost string, exitCost string, slippage 
 	return domains.NewBacktestPositionTermsDomain(sizing, domains.BacktestExitLevelsDomain{}, transactionCosts, slippageDomain)
 }
 
+// buyAndHoldCosting is the benchmark of a replay under the spot terms with those percentages.
+func buyAndHoldCosting(
+	t *testing.T, entryCost string, exitCost string, slippage string, initialCapital decimal.Decimal,
+) *domains.BacktestBuyAndHoldDomain {
+	t.Helper()
+
+	positionTerms := spotTermsCosting(t, entryCost, exitCost, slippage)
+
+	return domains.NewBacktestBuyAndHoldDomain(initialCapital, positionTerms.TransactionCosts(), positionTerms.Slippage())
+}
+
 // benchmarkOver buys at the first close and records every close an hour apart, then measures against the strategy's final equity.
 func benchmarkOver(
 	buyAndHold *domains.BacktestBuyAndHoldDomain, strategyFinalEquity string, closePrices ...float64,
@@ -70,7 +81,7 @@ func TestTheBuyAndHoldBenchmarkComparesTheStrategyWithHoldingTheMarket(t *testin
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			benchmarkDto := benchmarkOver(spotTermsCosting(t, "0", "0", "0").BuyAndHold(decimal.NewFromInt(10000)),
+			benchmarkDto := benchmarkOver(buyAndHoldCosting(t, "0", "0", "0", decimal.NewFromInt(10000)),
 				testCase.strategyFinalEquity, testCase.closePrices...)
 
 			assert.Equal(t, testCase.wantTotalReturn, roundedTo(t, benchmarkDto.BuyAndHoldTotalReturnRate, 6))
@@ -80,7 +91,7 @@ func TestTheBuyAndHoldBenchmarkComparesTheStrategyWithHoldingTheMarket(t *testin
 	}
 
 	t.Run("a tie is exactly zero, not a float residue", func(t *testing.T) {
-		benchmarkDto := benchmarkOver(spotTermsCosting(t, "0", "0", "0").BuyAndHold(decimal.NewFromInt(10000)),
+		benchmarkDto := benchmarkOver(buyAndHoldCosting(t, "0", "0", "0", decimal.NewFromInt(10000)),
 			"11000", 100, 110)
 
 		require.NotNil(t, benchmarkDto.ExcessReturn)
@@ -104,8 +115,7 @@ func TestTheBuyAndHoldBenchmarkPaysTheReplaysEntryCostAndSlippage(t *testing.T) 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			benchmarkDto := benchmarkOver(
-				spotTermsCosting(t, testCase.entryCost, testCase.exitCost, testCase.slippage).
-					BuyAndHold(decimal.NewFromInt(10000)),
+				buyAndHoldCosting(t, testCase.entryCost, testCase.exitCost, testCase.slippage, decimal.NewFromInt(10000)),
 				"10000", 100, 120)
 
 			assert.Equal(t, testCase.wantReturn, roundedTo(t, benchmarkDto.BuyAndHoldTotalReturnRate, 4))
@@ -115,7 +125,7 @@ func TestTheBuyAndHoldBenchmarkPaysTheReplaysEntryCostAndSlippage(t *testing.T) 
 
 func TestTheBuyAndHoldBenchmarkBuysOnlyOnceAtAPositivePrice(t *testing.T) {
 	t.Run("only the first fill buys", func(t *testing.T) {
-		buyAndHold := spotTermsCosting(t, "0", "0", "0").BuyAndHold(decimal.NewFromInt(10000))
+		buyAndHold := buyAndHoldCosting(t, "0", "0", "0", decimal.NewFromInt(10000))
 		buyAndHold.FillAt(decimal.NewFromInt(100))
 		buyAndHold.FillAt(decimal.NewFromInt(50))
 		buyAndHold.Record(replayStart, decimal.NewFromInt(120))
@@ -124,7 +134,7 @@ func TestTheBuyAndHoldBenchmarkBuysOnlyOnceAtAPositivePrice(t *testing.T) {
 	})
 
 	t.Run("a zero price does not buy, and the next fill does", func(t *testing.T) {
-		buyAndHold := spotTermsCosting(t, "0", "0", "0").BuyAndHold(decimal.NewFromInt(10000))
+		buyAndHold := buyAndHoldCosting(t, "0", "0", "0", decimal.NewFromInt(10000))
 		buyAndHold.FillAt(decimal.Zero)
 		buyAndHold.Record(replayStart, decimal.Zero)
 		buyAndHold.FillAt(decimal.NewFromInt(100))
@@ -136,7 +146,7 @@ func TestTheBuyAndHoldBenchmarkBuysOnlyOnceAtAPositivePrice(t *testing.T) {
 	})
 
 	t.Run("never offered a fill, it stays in cash", func(t *testing.T) {
-		buyAndHold := spotTermsCosting(t, "0", "0", "0").BuyAndHold(decimal.NewFromInt(10000))
+		buyAndHold := buyAndHoldCosting(t, "0", "0", "0", decimal.NewFromInt(10000))
 		buyAndHold.Record(replayStart, decimal.NewFromInt(50))
 
 		benchmarkDto := buyAndHold.ToDto(decimal.NewFromInt(10000))
@@ -146,7 +156,7 @@ func TestTheBuyAndHoldBenchmarkBuysOnlyOnceAtAPositivePrice(t *testing.T) {
 	})
 
 	t.Run("no capital has no excess return to divide", func(t *testing.T) {
-		benchmarkDto := benchmarkOver(spotTermsCosting(t, "0", "0", "0").BuyAndHold(decimal.Zero), "500", 100, 120)
+		benchmarkDto := benchmarkOver(buyAndHoldCosting(t, "0", "0", "0", decimal.Zero), "500", 100, 120)
 
 		assert.Equal(t, 0.0, roundedTo(t, benchmarkDto.ExcessReturn, 6))
 	})

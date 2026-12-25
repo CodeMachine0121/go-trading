@@ -22,8 +22,8 @@ type BacktestBuyAndHoldDomain struct {
 	equityCurve   *BacktestEquityCurveDomain
 }
 
-// newBacktestBuyAndHoldDomain is reached only through the position terms, which own the costs and slippage.
-func newBacktestBuyAndHoldDomain(
+// NewBacktestBuyAndHoldDomain takes the entry cost and slippage of the replay's own position terms; a contract's entry cost is not scaled by leverage.
+func NewBacktestBuyAndHoldDomain(
 	initialCapital decimal.Decimal,
 	transactionCosts BacktestTransactionCostsDomain,
 	slippage BacktestSlippageDomain,

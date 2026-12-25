@@ -74,12 +74,10 @@ func (backtestPositionTermsDomain BacktestPositionTermsDomain) PurchaseFor(
 	return vo.PurchaseVo{Price: price, Units: units, TransactionCost: amount.Sub(stake)}, units.IsPositive()
 }
 
-// BuyAndHold builds the summary's benchmark under these terms' entry cost and slippage; sizing and exit levels do not apply to it.
-func (backtestPositionTermsDomain BacktestPositionTermsDomain) BuyAndHold(
-	initialCapital decimal.Decimal,
-) *BacktestBuyAndHoldDomain {
-	return newBacktestBuyAndHoldDomain(
-		initialCapital,
-		backtestPositionTermsDomain.transactionCosts,
-		backtestPositionTermsDomain.slippage)
+func (backtestPositionTermsDomain BacktestPositionTermsDomain) TransactionCosts() BacktestTransactionCostsDomain {
+	return backtestPositionTermsDomain.transactionCosts
+}
+
+func (backtestPositionTermsDomain BacktestPositionTermsDomain) Slippage() BacktestSlippageDomain {
+	return backtestPositionTermsDomain.slippage
 }

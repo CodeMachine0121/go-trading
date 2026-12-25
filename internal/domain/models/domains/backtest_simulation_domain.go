@@ -46,8 +46,10 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() dto.BacktestRes
 		backtestSimulationDomain.initialCapital,
 		backtestSimulationDomain.positionTerms)
 	equityCurve := NewBacktestEquityCurveDomain(backtestSimulationDomain.initialCapital)
-	buyAndHold := backtestSimulationDomain.positionTerms.BuyAndHold(
-		backtestSimulationDomain.initialCapital)
+	buyAndHold := NewBacktestBuyAndHoldDomain(
+		backtestSimulationDomain.initialCapital,
+		backtestSimulationDomain.positionTerms.TransactionCosts(),
+		backtestSimulationDomain.positionTerms.Slippage())
 
 	for candleIndex, inputKCandle := range backtestSimulationDomain.inputKCandles {
 		candleTime := time.Unix(inputKCandle.OpenTimeUnixSeconds, 0).UTC()
