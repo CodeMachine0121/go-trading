@@ -118,8 +118,8 @@ GET    /strategy-bots            列出自己的
 GET    /strategy-bots/:id        讀一台
 PUT    /strategy-bots/:id        修改（執行中拒絕）
 DELETE /strategy-bots/:id        刪除（執行中也刪得掉）
-POST   /strategy-bots/:id/run    啟動
-DELETE /strategy-bots/:id/run    停止
+POST   /strategy-bots/:id/power  啟動
+DELETE /strategy-bots/:id/power  停止
 ```
 
 > 啟動與停止用**同一個子資源的 POST 與 DELETE**，比照既有的
