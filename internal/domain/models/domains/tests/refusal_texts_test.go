@@ -31,7 +31,7 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 		return refusal
 	}
 	retainingTradingStrategy := func(held domains.MarketDataKindDomain, requested string) error {
-		_, refusal := held.RetainingForTradingStrategy(requested)
+		_, refusal := domains.NewTradingStrategyMarketDataKindDomain(held).Retaining(requested)
 
 		return refusal
 	}

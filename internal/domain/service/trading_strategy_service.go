@@ -124,8 +124,8 @@ func (tradingStrategyService *TradingStrategyService) preparedRewrite(
 		return entities.TradingStrategy{}, domains.TradingStrategyDomain{}, storedKindError
 	}
 
-	retainedMarketDataKind, retainError := storedMarketDataKind.RetainingForTradingStrategy(
-		writeDto.MarketDataKind)
+	retainedMarketDataKind, retainError := domains.NewTradingStrategyMarketDataKindDomain(storedMarketDataKind).
+		Retaining(writeDto.MarketDataKind)
 	if retainError != nil {
 		return entities.TradingStrategy{}, domains.TradingStrategyDomain{}, retainError
 	}

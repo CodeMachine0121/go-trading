@@ -68,18 +68,6 @@ func (marketDataKindDomain MarketDataKindDomain) Retaining(
 	return marketDataKindDomain, nil
 }
 
-// RetainingForTradingStrategy is Retaining for a trading strategy, whose signal sources all eat its kind.
-func (marketDataKindDomain MarketDataKindDomain) RetainingForTradingStrategy(
-	requested string,
-) (MarketDataKindDomain, error) {
-	retained, refusal := marketDataKindDomain.Retaining(requested, "這份交易策略", "一份")
-	if refusal != nil {
-		return MarketDataKindDomain{}, fmt.Errorf("%w: %w", ErrTradingStrategyValidation, refusal)
-	}
-
-	return retained, nil
-}
-
 // RetainingForStrategyBot is Retaining for a strategy bot, which reads one kind of market every round.
 func (marketDataKindDomain MarketDataKindDomain) RetainingForStrategyBot(
 	requested string,

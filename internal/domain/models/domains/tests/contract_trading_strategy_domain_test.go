@@ -128,21 +128,21 @@ func TestMarketDataKindForTradingStrategiesAndBots(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("a rewrite saying nothing keeps the stored kind", func(t *testing.T) {
-		retained, retainError := contractKind.RetainingForTradingStrategy("")
+		retained, retainError := domains.NewTradingStrategyMarketDataKindDomain(contractKind).Retaining("")
 
 		require.NoError(t, retainError)
 		assert.Equal(t, vo.MarketDataKindContractKCandle, retained.Value())
 	})
 
 	t.Run("a rewrite restating the kind changes nothing", func(t *testing.T) {
-		retained, retainError := kCandleKind.RetainingForTradingStrategy("kCandle")
+		retained, retainError := domains.NewTradingStrategyMarketDataKindDomain(kCandleKind).Retaining("kCandle")
 
 		require.NoError(t, retainError)
 		assert.Equal(t, vo.MarketDataKindKCandle, retained.Value())
 	})
 
 	t.Run("a rewrite naming the other kind is refused", func(t *testing.T) {
-		_, retainError := kCandleKind.RetainingForTradingStrategy("contractKCandle")
+		_, retainError := domains.NewTradingStrategyMarketDataKindDomain(kCandleKind).Retaining("contractKCandle")
 
 		require.ErrorIs(t, retainError, domains.ErrTradingStrategyValidation)
 		assert.Contains(t, retainError.Error(), "行情種類建立後不得更換")
@@ -415,7 +415,7 @@ func TestUnrecognisedKindsAndBrokenSourcesAreRefused(t *testing.T) {
 		kCandleKind, err := domains.NewMarketDataKindDomain("")
 		require.NoError(t, err)
 
-		_, retainError := kCandleKind.RetainingForTradingStrategy("option")
+		_, retainError := domains.NewTradingStrategyMarketDataKindDomain(kCandleKind).Retaining("option")
 
 		require.ErrorIs(t, retainError, domains.ErrTradingStrategyValidation)
 	})
