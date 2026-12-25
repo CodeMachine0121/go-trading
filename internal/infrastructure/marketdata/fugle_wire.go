@@ -9,6 +9,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type fugleCandlesAnswer struct {
@@ -71,7 +72,8 @@ func decodeFugleCandles(body io.Reader, symbol string) (fugleCandlesAnswer, erro
 	answer := json.NewDecoder(body)
 	if decodeError := answer.Decode(&candlesAnswer); decodeError != nil {
 		return fugleCandlesAnswer{}, fmt.Errorf(
-			"read market source answer for %s: %w", symbol, decodeError)
+			"read market source answer for %s: %w", symbol,
+			wiretypename.Keep(decodeError, wiretypename.MarketData))
 	}
 
 	// Trailing data after the value means an unreadable response, not an empty one.

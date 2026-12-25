@@ -19,6 +19,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 const (
@@ -269,7 +270,8 @@ func (tradeHistoryProxy *BinanceContractTradeHistoryProxy) fetchLivePage(
 
 	page := []liveAggregatedTrade{}
 	if decodeError := json.NewDecoder(response.Body).Decode(&page); decodeError != nil {
-		return nil, fmt.Errorf("read live trades for %s: %w", symbol, decodeError)
+		return nil, fmt.Errorf("read live trades for %s: %w", symbol,
+			wiretypename.Keep(decodeError, wiretypename.MarketData))
 	}
 
 	return page, nil

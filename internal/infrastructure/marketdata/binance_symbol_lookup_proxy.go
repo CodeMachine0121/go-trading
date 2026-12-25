@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type binanceExchangeInfo struct {
@@ -71,7 +72,8 @@ func (binanceSymbolLookupProxy *BinanceSymbolLookupProxy) LookUpSymbol(
 	var exchangeInfo binanceExchangeInfo
 	if decodeError := json.NewDecoder(response.Body).Decode(&exchangeInfo); decodeError != nil {
 		return vo.SymbolListingVo{}, fmt.Errorf(
-			"read market source answer for %s: %w", symbol, decodeError)
+			"read market source answer for %s: %w", symbol,
+			wiretypename.Keep(decodeError, wiretypename.MarketData))
 	}
 
 	for _, listedSymbol := range exchangeInfo.Symbols {

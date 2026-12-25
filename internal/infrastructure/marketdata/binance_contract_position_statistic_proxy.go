@@ -13,6 +13,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 const (
@@ -85,7 +86,8 @@ func (positionStatisticProxy *BinanceContractPositionStatisticProxy) FetchPositi
 
 		var openInterests []binanceOpenInterest
 		if decodeError := json.Unmarshal(openInterestAnswer, &openInterests); decodeError != nil {
-			return nil, fmt.Errorf("read contract position statistic answer for %s: %w", symbol, decodeError)
+			return nil, fmt.Errorf("read contract position statistic answer for %s: %w", symbol,
+				wiretypename.Keep(decodeError, wiretypename.MarketData))
 		}
 
 		if len(openInterests) == 0 {
@@ -169,7 +171,8 @@ func (positionStatisticProxy *BinanceContractPositionStatisticProxy) askForSplit
 
 	var reportedSplits []binanceLongShortSplit
 	if decodeError := json.Unmarshal(splitAnswer, &reportedSplits); decodeError != nil {
-		return nil, fmt.Errorf("read contract position statistic answer for %s: %w", symbol, decodeError)
+		return nil, fmt.Errorf("read contract position statistic answer for %s: %w", symbol,
+			wiretypename.Keep(decodeError, wiretypename.MarketData))
 	}
 
 	splitsByTimestamp := make(map[int64]longShortSplitFigures, len(reportedSplits))

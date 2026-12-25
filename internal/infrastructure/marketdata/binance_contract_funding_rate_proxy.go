@@ -12,6 +12,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 const fundingRatePageLimit = 1000
@@ -115,7 +116,8 @@ func (binanceContractFundingRateProxy *BinanceContractFundingRateProxy) fetchPag
 
 	var page []binanceFundingRateSettlement
 	if decodeError := json.NewDecoder(response.Body).Decode(&page); decodeError != nil {
-		return nil, fmt.Errorf("read contract funding rate answer for %s: %w", symbol, decodeError)
+		return nil, fmt.Errorf("read contract funding rate answer for %s: %w", symbol,
+			wiretypename.Keep(decodeError, wiretypename.MarketData))
 	}
 
 	return page, nil

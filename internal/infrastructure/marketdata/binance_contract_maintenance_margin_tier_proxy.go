@@ -17,6 +17,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // signedRequestWindow is the venue's default recvWindow, stated explicitly.
@@ -105,7 +106,8 @@ func (tierProxy *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarg
 
 	var reportedBrackets []binanceLeverageBracket
 	if decodeError := json.NewDecoder(response.Body).Decode(&reportedBrackets); decodeError != nil {
-		return nil, fmt.Errorf("read contract account source answer: %w", decodeError)
+		return nil, fmt.Errorf("read contract account source answer: %w",
+			wiretypename.Keep(decodeError, wiretypename.MarketData))
 	}
 
 	ladders := make([]vo.ContractMaintenanceMarginLadderVo, 0, len(reportedBrackets))

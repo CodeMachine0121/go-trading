@@ -11,6 +11,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // kCandleInterval is derived from the domain interval; the "<n>m" spelling only holds for whole minutes under an hour.
@@ -99,7 +100,8 @@ func (binanceMarketDataProxy *BinanceMarketDataProxy) fetchPage(
 
 	answer := json.NewDecoder(response.Body)
 	if decodeError := answer.Decode(&kLines); decodeError != nil {
-		return nil, fmt.Errorf("read market source answer for %s: %w", symbol, decodeError)
+		return nil, fmt.Errorf("read market source answer for %s: %w", symbol,
+			wiretypename.Keep(decodeError, wiretypename.MarketData))
 	}
 
 	// Trailing data after the array (e.g. an appended error page) means an unreadable response, not an empty window.

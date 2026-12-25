@@ -14,6 +14,7 @@ import (
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // tradingStatus is the only status that yields candles; SETTLING and PENDING_TRADING contracts return nothing.
@@ -204,7 +205,8 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) fetchC
 
 		var exchangeInfo binanceContractExchangeInfo
 		if decodeError := json.Unmarshal(answer, &exchangeInfo); decodeError != nil {
-			return nil, fmt.Errorf("read contract market source answer for %s: %w", subject, decodeError)
+			return nil, fmt.Errorf("read contract market source answer for %s: %w", subject,
+				wiretypename.Keep(decodeError, wiretypename.MarketData))
 		}
 
 		bySymbol := make(map[string]binanceContractListing, len(exchangeInfo.Symbols))
@@ -262,7 +264,8 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) fetchF
 
 		var fundingIntervals []binanceFundingInterval
 		if decodeError := json.Unmarshal(answer, &fundingIntervals); decodeError != nil {
-			return nil, fmt.Errorf("read contract funding interval answer for %s: %w", subject, decodeError)
+			return nil, fmt.Errorf("read contract funding interval answer for %s: %w", subject,
+				wiretypename.Keep(decodeError, wiretypename.MarketData))
 		}
 
 		intervalsBySymbol := make(map[string]int, len(fundingIntervals))

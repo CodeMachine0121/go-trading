@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // contractSourceRow carries the open time parsed once, since answers are aligned and paged by it.
@@ -253,7 +254,8 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) fetchPage(
 
 	answer := json.NewDecoder(response.Body)
 	if decodeError := answer.Decode(&kLines); decodeError != nil {
-		return nil, fmt.Errorf("read contract market source answer for %s: %w", symbol, decodeError)
+		return nil, fmt.Errorf("read contract market source answer for %s: %w", symbol,
+			wiretypename.Keep(decodeError, wiretypename.MarketData))
 	}
 
 	// Trailing data after the array means an unreadable response, not an empty one.
