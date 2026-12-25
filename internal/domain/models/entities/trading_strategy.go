@@ -11,14 +11,14 @@ import (
 
 // TradingStrategy is a set of rules (signal sources and buy/sell conditions); it holds no symbol or schedule so several bots can share it.
 type TradingStrategy struct {
-	ID uint `gorm:"primaryKey"`
+	ID uint `gorm:"column:id;primaryKey"`
 	// OwnerID is never on the rewrite column list, so a trading strategy cannot change hands.
-	OwnerID uint   `gorm:"not null;index:idx_trading_strategies_owner;uniqueIndex:idx_trading_strategies_owner_name"`
-	Name    string `gorm:"size:128;not null;uniqueIndex:idx_trading_strategies_owner_name"`
+	OwnerID uint   `gorm:"column:owner_id;not null;index:idx_trading_strategies_owner;uniqueIndex:idx_trading_strategies_owner_name"`
+	Name    string `gorm:"column:name;size:128;not null;uniqueIndex:idx_trading_strategies_owner_name"`
 	// MarketDataKind blank means a row stored before the choice existed, i.e. K candle.
-	MarketDataKind string    `gorm:"size:32;not null;default:kCandle"`
-	CreatedAt      time.Time `gorm:"type:timestamptz;not null"`
-	UpdatedAt      time.Time `gorm:"type:timestamptz;not null"`
+	MarketDataKind string    `gorm:"column:market_data_kind;size:32;not null;default:kCandle"`
+	CreatedAt      time.Time `gorm:"column:created_at;type:timestamptz;not null"`
+	UpdatedAt      time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
 
 	Owner          User                           `gorm:"foreignKey:OwnerID;constraint:OnDelete:CASCADE"`
 	SignalSources  []TradingStrategySignalSource  `gorm:"foreignKey:TradingStrategyID;constraint:OnDelete:CASCADE"`

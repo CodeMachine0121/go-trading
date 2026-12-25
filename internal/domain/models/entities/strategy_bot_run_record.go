@@ -10,27 +10,27 @@ import (
 
 // StrategyBotRunRecord is what one round concluded on one watched symbol; the suggested figures are stored rather than recomputed because the bot's settings may change later.
 type StrategyBotRunRecord struct {
-	ID            uint `gorm:"primaryKey"`
-	StrategyBotID uint `gorm:"not null;index:idx_strategy_bot_run_records_bot_number,priority:1;index:idx_strategy_bot_run_records_bot_symbol_number,priority:1"`
+	ID            uint `gorm:"column:id;primaryKey"`
+	StrategyBotID uint `gorm:"column:strategy_bot_id;not null;index:idx_strategy_bot_run_records_bot_number,priority:1;index:idx_strategy_bot_run_records_bot_symbol_number,priority:1"`
 	// Symbol is the watched symbol this record speaks for; records predating watched symbols were given their bot's only symbol.
-	Symbol string `gorm:"size:64;not null;default:'';index:idx_strategy_bot_run_records_bot_symbol_number,priority:2"`
+	Symbol string `gorm:"column:symbol;size:64;not null;default:'';index:idx_strategy_bot_run_records_bot_symbol_number,priority:2"`
 	// RunNumber is unique across all of a bot's symbols and keeps climbing after old rounds are trimmed, so a record's number never changes and names its symbol on its own.
-	RunNumber int       `gorm:"not null;index:idx_strategy_bot_run_records_bot_number,priority:2,sort:desc;index:idx_strategy_bot_run_records_bot_symbol_number,priority:3,sort:desc"`
-	RanAt     time.Time `gorm:"type:timestamptz;not null"`
+	RunNumber int       `gorm:"column:run_number;not null;index:idx_strategy_bot_run_records_bot_number,priority:2,sort:desc;index:idx_strategy_bot_run_records_bot_symbol_number,priority:3,sort:desc"`
+	RanAt     time.Time `gorm:"column:ran_at;type:timestamptz;not null"`
 	// Suggested* figures are nullable because zero is a legitimate stop-loss price and must differ from "no suggestion".
-	SuggestedStake           decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	SuggestedStopLossPrice   decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	SuggestedTakeProfitPrice decimal.NullDecimal `gorm:"type:numeric(38,18)"`
+	SuggestedStake           decimal.NullDecimal `gorm:"column:suggested_stake;type:numeric(38,18)"`
+	SuggestedStopLossPrice   decimal.NullDecimal `gorm:"column:suggested_stop_loss_price;type:numeric(38,18)"`
+	SuggestedTakeProfitPrice decimal.NullDecimal `gorm:"column:suggested_take_profit_price;type:numeric(38,18)"`
 	// SuggestedDirection, SuggestedLeverage and SuggestedNotional are filled only for contract rounds with a suggestion.
-	SuggestedDirection string              `gorm:"size:8;not null;default:''"`
-	SuggestedLeverage  decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	SuggestedNotional  decimal.NullDecimal `gorm:"type:numeric(38,18)"`
+	SuggestedDirection string              `gorm:"column:suggested_direction;size:8;not null;default:''"`
+	SuggestedLeverage  decimal.NullDecimal `gorm:"column:suggested_leverage;type:numeric(38,18)"`
+	SuggestedNotional  decimal.NullDecimal `gorm:"column:suggested_notional;type:numeric(38,18)"`
 	// ReferencePrice, SuggestedQuantity and JournalLinkIdentifier let the journal link prefill a trade from this very round.
-	ReferencePrice        decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	SuggestedQuantity     decimal.NullDecimal `gorm:"type:numeric(38,18)"`
-	JournalLinkIdentifier string              `gorm:"size:64;not null;default:'';index"`
+	ReferencePrice        decimal.NullDecimal `gorm:"column:reference_price;type:numeric(38,18)"`
+	SuggestedQuantity     decimal.NullDecimal `gorm:"column:suggested_quantity;type:numeric(38,18)"`
+	JournalLinkIdentifier string              `gorm:"column:journal_link_identifier;size:64;not null;default:'';index"`
 	// Result is buy, sell, hold or conflict — see StrategyBotRoundResultVo.
-	Result string `gorm:"size:16;not null"`
+	Result string `gorm:"column:result;size:16;not null"`
 }
 
 func (strategyBotRunRecord StrategyBotRunRecord) TableName() string {

@@ -11,46 +11,46 @@ import (
 
 // StrategyBot is one standing bot following a trading strategy on the symbols it watches; its run state is persisted so it survives restarts.
 type StrategyBot struct {
-	ID uint `gorm:"primaryKey"`
+	ID uint `gorm:"column:id;primaryKey"`
 	// OwnerID is never on the rewrite column list, so a bot cannot change hands.
-	OwnerID uint   `gorm:"not null;index:idx_strategy_bots_owner;uniqueIndex:idx_strategy_bots_owner_name"`
-	Name    string `gorm:"size:128;not null;uniqueIndex:idx_strategy_bots_owner_name"`
+	OwnerID uint   `gorm:"column:owner_id;not null;index:idx_strategy_bots_owner;uniqueIndex:idx_strategy_bots_owner_name"`
+	Name    string `gorm:"column:name;size:128;not null;uniqueIndex:idx_strategy_bots_owner_name"`
 	// MarketDataKind is fixed at creation; blank rows predate the choice and are K candle bots.
-	MarketDataKind string `gorm:"size:32;not null;default:kCandle"`
+	MarketDataKind string `gorm:"column:market_data_kind;size:32;not null;default:kCandle"`
 	// TradingStrategyID has no foreign key because existing rows carried zero during the migration; deleting a followed strategy is refused a layer up instead.
-	TradingStrategyID uint `gorm:"not null;default:0;index:idx_strategy_bots_trading_strategy"`
+	TradingStrategyID uint `gorm:"column:trading_strategy_id;not null;default:0;index:idx_strategy_bots_trading_strategy"`
 	// TriggerIntervalMinutes is in minutes because the finest candle is one minute.
-	TriggerIntervalMinutes int `gorm:"not null"`
+	TriggerIntervalMinutes int `gorm:"column:trigger_interval_minutes;not null"`
 	// PositionPlanCapital of zero means the bot has no position plan; all plan fields default to zero so older bots read as planless.
-	PositionPlanCapital     decimal.Decimal `gorm:"type:numeric(38,18);not null;default:0"`
-	PositionPlanSizingMode  string          `gorm:"size:16;not null;default:''"`
-	PositionPlanSizingValue decimal.Decimal `gorm:"type:numeric(38,18);not null;default:0"`
+	PositionPlanCapital     decimal.Decimal `gorm:"column:position_plan_capital;type:numeric(38,18);not null;default:0"`
+	PositionPlanSizingMode  string          `gorm:"column:position_plan_sizing_mode;size:16;not null;default:''"`
+	PositionPlanSizingValue decimal.Decimal `gorm:"column:position_plan_sizing_value;type:numeric(38,18);not null;default:0"`
 	// Either exit percentage may be left out on its own.
-	PositionPlanStopLossPercentage   decimal.Decimal `gorm:"type:numeric(38,18);not null;default:0"`
-	PositionPlanTakeProfitPercentage decimal.Decimal `gorm:"type:numeric(38,18);not null;default:0"`
+	PositionPlanStopLossPercentage   decimal.Decimal `gorm:"column:position_plan_stop_loss_percentage;type:numeric(38,18);not null;default:0"`
+	PositionPlanTakeProfitPercentage decimal.Decimal `gorm:"column:position_plan_take_profit_percentage;type:numeric(38,18);not null;default:0"`
 	// PositionPlanLeverage is always zero for spot bots; it uses a new column so stale spot-era values in the retired position_plan_leverage column are never read.
 	PositionPlanLeverage decimal.Decimal `gorm:"column:position_plan_contract_leverage;type:numeric(38,18);not null;default:0"`
 	// RunState is indexed with NextRunAt for the scheduler's "running and due" scan.
-	RunState string `gorm:"size:16;not null;index:idx_strategy_bots_run_state_next_run_at,priority:1"`
+	RunState string `gorm:"column:run_state;size:16;not null;index:idx_strategy_bots_run_state_next_run_at,priority:1"`
 	// NextRunAt is measured from the last actual round, so missed rounds are never made up.
-	NextRunAt time.Time `gorm:"type:timestamptz;index:idx_strategy_bots_run_state_next_run_at,priority:2"`
+	NextRunAt time.Time `gorm:"column:next_run_at;type:timestamptz;index:idx_strategy_bots_run_state_next_run_at,priority:2"`
 	// HaltReason is empty unless the system stopped this whole bot itself; a single symbol's halt lives on that watched symbol.
-	HaltReason string `gorm:"size:32;not null;default:''"`
+	HaltReason string `gorm:"column:halt_reason;size:32;not null;default:''"`
 	// RoundClaimedBy and RoundClaimedUntil say which replica is running this bot's round and until when; a claim past its time is free to take, so a replica that dies mid-round never strands its bot.
-	RoundClaimedBy    string     `gorm:"size:255;not null;default:''"`
-	RoundClaimedUntil *time.Time `gorm:"type:timestamptz"`
+	RoundClaimedBy    string     `gorm:"column:round_claimed_by;size:255;not null;default:''"`
+	RoundClaimedUntil *time.Time `gorm:"column:round_claimed_until;type:timestamptz"`
 	// AutoOrderEnabled is off for every existing bot; neither Save nor UpdateRunState names it, so only the switch routes change it.
-	AutoOrderEnabled bool `gorm:"not null;default:false"`
+	AutoOrderEnabled bool `gorm:"column:auto_order_enabled;not null;default:false"`
 	// AutoOrderEntrySlippageTolerancePercentage is how far, in percent of the reference price, an auto order's entry limit may sit from it; the default reaches existing rows when the column is added.
-	AutoOrderEntrySlippageTolerancePercentage decimal.Decimal `gorm:"type:numeric(38,18);not null;default:0.1"`
+	AutoOrderEntrySlippageTolerancePercentage decimal.Decimal `gorm:"column:auto_order_entry_slippage_tolerance_percentage;type:numeric(38,18);not null;default:0.1"`
 	// ContractTradingMode is the contract trading mode the bot's trading direction comes to; blank on spot bots, and on contract bots only until the upgrade copies it from their trading strategy.
 	ContractTradingMode string `gorm:"column:contract_trading_mode;size:32;not null;default:''"`
 	// The notification switches are stored so that false is every one's default, so a create never trades an owner's choice for a column default; a bot with all three false notifies of buy and sell, not of hold.
-	MutesBuyNotification  bool      `gorm:"not null;default:false"`
-	MutesSellNotification bool      `gorm:"not null;default:false"`
-	SendsHoldNotification bool      `gorm:"not null;default:false"`
-	CreatedAt             time.Time `gorm:"type:timestamptz;not null"`
-	UpdatedAt             time.Time `gorm:"type:timestamptz;not null"`
+	MutesBuyNotification  bool      `gorm:"column:mutes_buy_notification;not null;default:false"`
+	MutesSellNotification bool      `gorm:"column:mutes_sell_notification;not null;default:false"`
+	SendsHoldNotification bool      `gorm:"column:sends_hold_notification;not null;default:false"`
+	CreatedAt             time.Time `gorm:"column:created_at;type:timestamptz;not null"`
+	UpdatedAt             time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
 
 	// WatchedSymbols are read in the order they were added.
 	WatchedSymbols []StrategyBotWatchedSymbol `gorm:"foreignKey:StrategyBotID;constraint:OnDelete:CASCADE"`
