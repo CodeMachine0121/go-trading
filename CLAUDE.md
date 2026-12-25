@@ -45,6 +45,7 @@
 | 一個 feature 要用另一個 feature 的能力 | [naming.md](.claude/rules/naming.md)（跨 feature 的消費端介面：`Reader` / `Runner` / `Lister`…，禁 `Manager`） |
 | 處理價格、數量、金額、費用、停損 | 架構檔差異表（一律 `shopspring/decimal`，禁浮點數） |
 | 存取 PostgreSQL、改資料表結構 | [persistence.md](.claude/rules/persistence.md)（Code First、GORM `AutoMigrate`）；套用用 `make migrate`，server 啟動時不動 schema |
+| 新增或改名 entity 欄位、索引、外鍵，或存成 JSON 的 DTO 欄位 | 架構檔（「資料庫與 JSON 的名稱要釘住」：`column:`、`json:` 與名稱都寫明） |
 | 想手寫 SQL | 架構檔（「GORM 做不到的 SQL」：只有列出的那幾句可以） |
 | 加或改 HTTP 路由、JSON 欄位 | 架構檔（`delivery.go`、守衛）；`cmd/server/routes_test.go` 與 `postman/` 一起更新 |
 | 寫單元測試、需要 mock | [testing.md](.claude/rules/testing.md) → [testing/go-package-by-feature.md](.claude/rules/testing/go-package-by-feature.md)（gomock，`make mock`） |
@@ -67,7 +68,7 @@
 4. **model 內沒有 static 式工廠或轉換**：`a.ToB()`，不是 `NewBFromA(a)`。
 5. **`interface` 只抽象行為，不抽象資料**；UseCase 的參數用 DTO。
 6. **介面以「能力」命名，不以「供應商」命名。**
-7. **一律 Code First**，schema 交給 GORM，不手寫 SQL / DDL。
+7. **一律 Code First**，schema 交給 GORM，不手寫 SQL / DDL。欄位、索引、外鍵與存成 JSON 的名稱都用 tag 寫明：改 Go 的名字不能改到 schema 或已存的資料。
 8. **測試只驗業務行為**，mock 只用 mocking 套件對介面產生，內部邏輯用真實實例。
 9. **一個 function 最多五件事，不留只用一次的 `private` method**；行為搬給擁有資料的物件，不是切碎。
 10. **重構不改行為**，也不為了通過而改測試的預期值。

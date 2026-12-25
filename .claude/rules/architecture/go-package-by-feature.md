@@ -206,6 +206,7 @@ UseCase → repository 介面拿到 entity → entity.ToDomain() → 執行業�
 | 金額（共用規則未規定） | 價格、數量、金額、費用、停損**一律用 `shopspring/decimal`**，禁用浮點數；非金額的權重、比例、分數、指標值可用 `float64` |
 | 給人看的文字用英文 | API 的錯誤與說明文字、送出的訊息用**繁體中文**，照 `.sdd/UL-MAP.md` 的詞，會回給使用者的哨兵錯誤也是。程式碼、註解、測試名稱、commit 與日誌用英文 |
 | `utilities/plural`、`utilities/terminaltext` | 本專案沒有，不適用 |
+| Code First，名稱用 ORM 的預設慣例 | 名稱一律用 tag 寫明，不靠 GORM 從 Go 名稱推導，見下面「資料庫與 JSON 的名稱要釘住」 |
 | 禁止手寫 SQL | 只有下面「GORM 做不到的 SQL」可以。測試程式碼可以用原生 SQL 塑造舊版 schema、讀系統目錄或準備 ORM 做不到的狀態，仍走參數化介面 |
 | 啟動時由 ORM 同步 schema | server 啟動時**不動** schema，一律由 `cmd/migrate` 明確套用；多台分身同時啟動時以資料庫鎖輪流 |
 | 總開關與間隔的例子（`CAJEX_*`、`--background-jobs`） | 只用環境變數。總開關是 `BACKGROUND_JOBS_ENABLED`；分身心跳不受它管。解析、預設值與驗證都在 `internal/config/`，不另開 `BackgroundJobSettingsDomain`。有些 job 的間隔目前不能用 `0` 停用，那是另外的功能，不在重構裡補 |
@@ -214,6 +215,17 @@ UseCase → repository 介面拿到 entity → entity.ToDomain() → 執行業�
 
 共用規則裡舉的 Cajex 例子在這裡的對應：`cmd/cajex/daemon.go` → `cmd/server/dependencies.go`；`git` → 行情來源與交易所；
 PTY → 算式隔間；Daemon → server；Worktree 沒有對應，只當命名的例子看。沒列在表上的共用規則（禁 static、`toXxx()` 轉換、Proxy 命名、Code First…）照常適用。
+
+### 資料庫與 JSON 的名稱要釘住
+
+**改一個 Go 的名字，絕不能改到 schema 或已存的資料。** 這條長期有效，不只在搬遷期間：
+
+- 每個會存進資料庫的 entity 欄位都寫明 `column:`。
+- GORM 會從 Go 欄位或 struct 名稱取名的索引與外鍵，都在 tag 寫明名稱。
+- 標籤關聯表的外鍵名稱來自 struct 名稱，tag 釘不住。所以 `ContractTradeRecord`、`SpotTradeRecord`、`TradeTag`
+  這三個 struct **不改名**，除非先替關聯表寫一個明確的 join entity。
+- 存成 JSON 的 DTO（含它裡面用到的型別），每個欄位都寫明 `json:`。內嵌的 struct 不加：加了，它的欄位會多包一層。
+- 替既有欄位補 tag 時，照抄現在的名稱，大小寫也一樣；不順手加 `omitempty`。
 
 ### GORM 做不到的 SQL
 
