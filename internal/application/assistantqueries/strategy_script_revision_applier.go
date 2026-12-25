@@ -66,7 +66,7 @@ func (strategyScriptRevisionApplier *StrategyScriptRevisionApplier) writeDtoOf(
 	writeArguments := strategyScriptWriteAssistantArguments{}
 	if unmarshalError := decoder.Decode(&writeArguments); unmarshalError != nil {
 		return dto.StrategyScriptWriteDto{}, fmt.Errorf(
-			"%w: 參數不是合法的 JSON: %s", domains.ErrAssistantQueryArgument, unmarshalError)
+			"%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument, unmarshalError)
 	}
 	// Anything after the arguments would be shown to the owner yet never written, and would break reading them back.
 	if decoder.More() {
