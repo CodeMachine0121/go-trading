@@ -5,6 +5,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 type ConnectorAuthorizationApplication struct {
@@ -66,7 +67,7 @@ func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) Exch
 }
 
 func (connectorAuthorizationApplication *ConnectorAuthorizationApplication) RenewConnectorSession(
-	executionContext context.Context, renewalDto dto.SessionRenewalDto,
+	executionContext context.Context, renewalDto user.SessionRenewalDto,
 ) (dto.ConnectorTokensDto, error) {
 	return connectorAuthorizationApplication.connectorAuthorizationService.RenewConnectorSession(
 		executionContext, renewalDto)

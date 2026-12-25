@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 const (
@@ -30,7 +31,7 @@ var backtestRunSubmittedAt = time.Date(2026, 10, 10, 8, 0, 0, 0, time.UTC)
 func newBacktestRunTestDatabase(t *testing.T) *gorm.DB {
 	database := newTestDatabase(t)
 	for _, ownerID := range []uint{backtestRunOwnerID, otherBacktestRunOwnerID} {
-		require.NoError(t, database.WithContext(t.Context()).Create(&entities.User{
+		require.NoError(t, database.WithContext(t.Context()).Create(&user.User{
 			ID: ownerID, Email: "backtester-" + string(rune('a'+ownerID-backtestRunOwnerID)) + "@example.com",
 			PasswordProof: "a-proof",
 		}).Error)

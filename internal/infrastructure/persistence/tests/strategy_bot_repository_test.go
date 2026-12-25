@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 const botRowOwnerID = uint(1)
@@ -22,7 +23,7 @@ const botRowTradingStrategyID = uint(1)
 // newStrategyBotTestDatabase seeds the owner and trading strategy that the bot foreign keys require.
 func newStrategyBotTestDatabase(t *testing.T) *gorm.DB {
 	database := newTestDatabase(t)
-	require.NoError(t, database.WithContext(t.Context()).Create(&entities.User{
+	require.NoError(t, database.WithContext(t.Context()).Create(&user.User{
 		ID: botRowOwnerID, Email: "bot-owner@example.com", PasswordProof: "a-proof",
 	}).Error)
 	require.NoError(t, database.WithContext(t.Context()).Create(&entities.TradingStrategy{

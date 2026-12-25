@@ -8,8 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // SessionRefreshTokenDigestIndex duplicates the entity's struct tag, which cannot reference a constant.
@@ -24,11 +23,11 @@ func NewSessionRepository(database *gorm.DB) *SessionRepository {
 }
 
 func (sessionRepository *SessionRepository) Save(
-	executionContext context.Context, session entities.Session,
-) (entities.Session, error) {
+	executionContext context.Context, session user.Session,
+) (user.Session, error) {
 	result := sessionRepository.database.WithContext(executionContext).Create(&session)
 	if result.Error != nil {
-		return entities.Session{}, fmt.Errorf("save session: %w", result.Error)
+		return user.Session{}, fmt.Errorf("save session: %w", result.Error)
 	}
 
 	return session, nil
@@ -37,18 +36,18 @@ func (sessionRepository *SessionRepository) Save(
 // FindOneByDigest does not filter revoked or expired sessions, because presenting a revoked token is the only signal of theft.
 func (sessionRepository *SessionRepository) FindOneByDigest(
 	executionContext context.Context, refreshTokenDigest string,
-) (entities.Session, error) {
-	session := entities.Session{}
+) (user.Session, error) {
+	session := user.Session{}
 
 	// A string condition, because GORM drops zero-valued struct fields and an empty digest would match everything.
 	result := sessionRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "refresh_token_digest", Value: refreshTokenDigest}).
 		First(&session)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.Session{}, domains.ErrSessionNotFound
+		return user.Session{}, user.ErrSessionNotFound
 	}
 	if result.Error != nil {
-		return entities.Session{}, fmt.Errorf("find session: %w", result.Error)
+		return user.Session{}, fmt.Errorf("find session: %w", result.Error)
 	}
 
 	return session, nil
@@ -56,15 +55,15 @@ func (sessionRepository *SessionRepository) FindOneByDigest(
 
 // Rotate revokes one session and creates its successor in one transaction, so a failure cannot leave both tokens dead.
 func (sessionRepository *SessionRepository) Rotate(
-	executionContext context.Context, previousSessionID uint, next entities.Session,
-) (entities.Session, error) {
-	rotatedSession := entities.Session{}
+	executionContext context.Context, previousSessionID uint, next user.Session,
+) (user.Session, error) {
+	rotatedSession := user.Session{}
 
 	transactionError := sessionRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			// The revocation time comes from the database clock, and the not-yet-revoked condition sits on the update itself, so a concurrent renewal or sign-out makes this update zero rows.
 			revoked := transaction.
-				Model(&entities.Session{}).
+				Model(&user.Session{}).
 				Where(clause.Eq{Column: "id", Value: previousSessionID}).
 				Where(clause.Eq{Column: "revoked_at", Value: nil}).
 				Update("revoked_at", gorm.Expr("now()"))
@@ -72,7 +71,7 @@ func (sessionRepository *SessionRepository) Rotate(
 				return fmt.Errorf("revoke previous session: %w", revoked.Error)
 			}
 			if revoked.RowsAffected == 0 {
-				return domains.ErrSessionAlreadyRotated
+				return user.ErrSessionAlreadyRotated
 			}
 
 			if created := transaction.Create(&next); created.Error != nil {
@@ -85,7 +84,7 @@ func (sessionRepository *SessionRepository) Rotate(
 		})
 
 	if transactionError != nil {
-		return entities.Session{}, transactionError
+		return user.Session{}, transactionError
 	}
 
 	return rotatedSession, nil
@@ -96,7 +95,7 @@ func (sessionRepository *SessionRepository) RevokeChain(
 	executionContext context.Context, chainID string,
 ) error {
 	result := sessionRepository.database.WithContext(executionContext).
-		Model(&entities.Session{}).
+		Model(&user.Session{}).
 		Where(clause.Eq{Column: "chain_id", Value: chainID}).
 		Where(clause.Eq{Column: "revoked_at", Value: nil}).
 		Update("revoked_at", gorm.Expr("now()"))

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // StrategyScript is one saved algorithm and its owner; names are unique per owner via an index, not a read-then-write check.
@@ -24,7 +25,7 @@ type StrategyScript struct {
 	IsAdoptedFromMarketplace bool      `gorm:"column:is_adopted_from_marketplace;not null;default:false"`
 	CreatedAt                time.Time `gorm:"column:created_at;type:timestamptz;not null"`
 	UpdatedAt                time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
-	Owner                    User      `gorm:"foreignKey:OwnerID;constraint:fk_Strategies_owner,OnDelete:CASCADE"`
+	Owner                    user.User `gorm:"foreignKey:OwnerID;constraint:fk_Strategies_owner,OnDelete:CASCADE"`
 	// Publication cascades so deleting a script removes it from the marketplace.
 	Publication *PublishedStrategyScript  `gorm:"foreignKey:StrategyScriptID;constraint:fk_Strategies_publication,OnDelete:CASCADE"`
 	Parameters  []StrategyScriptParameter `gorm:"foreignKey:StrategyScriptID;constraint:fk_Strategies_parameters,OnDelete:CASCADE"`

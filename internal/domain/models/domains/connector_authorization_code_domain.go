@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 type ConnectorAuthorizationCodeDomain struct {
@@ -31,10 +31,10 @@ func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) UserID(
 // ToAccessTokenClaims marks the token with both the audience and the connector, so it can never pass for a web sign-in.
 func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) ToAccessTokenClaims(
 	expiresAt time.Time,
-) vo.AccessTokenClaimsVo {
+) user.AccessTokenClaimsVo {
 	authorizationCode := connectorAuthorizationCodeDomain.authorizationCode
 
-	return vo.AccessTokenClaimsVo{
+	return user.AccessTokenClaimsVo{
 		UserID:                    authorizationCode.UserID,
 		Audience:                  authorizationCode.Resource,
 		ConnectorClientIdentifier: authorizationCode.ConnectorClientIdentifier,
@@ -71,10 +71,10 @@ func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) Accepts
 // ToSession opens a new chain identified by the renewal-token digest, remembering the connector and audience.
 func (connectorAuthorizationCodeDomain ConnectorAuthorizationCodeDomain) ToSession(
 	refreshTokenDigest string, now time.Time, lifetime time.Duration,
-) entities.Session {
+) user.Session {
 	authorizationCode := connectorAuthorizationCodeDomain.authorizationCode
 
-	return entities.Session{
+	return user.Session{
 		UserID:                    authorizationCode.UserID,
 		ChainID:                   refreshTokenDigest,
 		RefreshTokenDigest:        refreshTokenDigest,

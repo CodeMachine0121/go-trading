@@ -7,10 +7,10 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domainerror"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -30,7 +30,7 @@ func (telegramDeliveryController *TelegramDeliveryController) GetDeliverySetting
 	ginContext *gin.Context,
 ) {
 	telegramDeliveryDto, err := telegramDeliveryController.telegramDeliveryApplication.
-		GetDeliverySetting(ginContext.Request.Context(), middlewares.CurrentUserID(ginContext))
+		GetDeliverySetting(ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		telegramDeliveryController.respondWithError(ginContext, err)
 		return
@@ -54,7 +54,7 @@ func (telegramDeliveryController *TelegramDeliveryController) SaveDeliverySettin
 	telegramDeliveryDto, err := telegramDeliveryController.telegramDeliveryApplication.
 		SaveDeliverySetting(
 			ginContext.Request.Context(),
-			middlewares.CurrentUserID(ginContext),
+			user.CurrentUserID(ginContext),
 			telegramDeliveryRequest.ToTelegramDeliveryWriteDto(),
 		)
 	if err != nil {
@@ -71,7 +71,7 @@ func (telegramDeliveryController *TelegramDeliveryController) RemoveDeliverySett
 	ginContext *gin.Context,
 ) {
 	if err := telegramDeliveryController.telegramDeliveryApplication.RemoveDeliverySetting(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext)); err != nil {
+		ginContext.Request.Context(), user.CurrentUserID(ginContext)); err != nil {
 		telegramDeliveryController.respondWithError(ginContext, err)
 		return
 	}
@@ -94,7 +94,7 @@ func (telegramDeliveryController *TelegramDeliveryController) SendTestMessage(
 	testMessageResultDto, err := telegramDeliveryController.telegramDeliveryApplication.
 		SendTestMessage(
 			ginContext.Request.Context(),
-			middlewares.CurrentUserID(ginContext),
+			user.CurrentUserID(ginContext),
 			testMessageRequest.ToTestMessageDto(),
 		)
 	if err != nil {

@@ -9,24 +9,23 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // aSessionOwner stores a user because the session foreign key requires one.
-func aSessionOwner(t *testing.T, database *gorm.DB, email string) entities.User {
+func aSessionOwner(t *testing.T, database *gorm.DB, email string) user.User {
 	t.Helper()
 
 	user, saveError := persistence.NewUserRepository(database).Save(
-		t.Context(), entities.User{Email: email, PasswordProof: "a-password-proof"})
+		t.Context(), user.User{Email: email, PasswordProof: "a-password-proof"})
 	require.NoError(t, saveError)
 
 	return user
 }
 
-func sessionOf(userID uint, chainID string, digest string) entities.Session {
-	return entities.Session{
+func sessionOf(userID uint, chainID string, digest string) user.Session {
+	return user.Session{
 		UserID:             userID,
 		ChainID:            chainID,
 		RefreshTokenDigest: digest,
@@ -68,7 +67,7 @@ func TestSessionRepositoryFindOneByDigestSaysNothingIsThere(t *testing.T) {
 
 	_, findError := sessionRepository.FindOneByDigest(t.Context(), "a-digest-nobody-has")
 
-	require.ErrorIs(t, findError, domains.ErrSessionNotFound)
+	require.ErrorIs(t, findError, user.ErrSessionNotFound)
 }
 
 func TestSessionRepositoryRefusesTwoSessionsHoldingTheSameDigest(t *testing.T) {
@@ -198,11 +197,11 @@ func TestSessionRepositoryLosesEverySessionOfADeletedUser(t *testing.T) {
 		require.NoError(t, saveError)
 	}
 
-	require.NoError(t, database.WithContext(t.Context()).Delete(&entities.User{}, owner.ID).Error)
+	require.NoError(t, database.WithContext(t.Context()).Delete(&user.User{}, owner.ID).Error)
 
 	for _, digest := range []string{"first-digest", "second-digest"} {
 		_, findError := sessionRepository.FindOneByDigest(t.Context(), digest)
-		assert.ErrorIs(t, findError, domains.ErrSessionNotFound,
+		assert.ErrorIs(t, findError, user.ErrSessionNotFound,
 			"%s 應該跟著那位使用者一起消失", digest)
 	}
 }
@@ -217,7 +216,7 @@ func TestSessionRepositorySaysStorageBrokeRatherThanAnsweringWithNothing(t *test
 
 	require.Error(t, saveError)
 	require.Error(t, findError)
-	assert.NotErrorIs(t, findError, domains.ErrSessionNotFound,
+	assert.NotErrorIs(t, findError, user.ErrSessionNotFound,
 		"連不上資料庫不等於查無這段登入階段——那會讓人被登出而不是被告知系統壞了")
 	require.Error(t, rotateError)
 	require.Error(t, revokeError)
@@ -225,7 +224,7 @@ func TestSessionRepositorySaysStorageBrokeRatherThanAnsweringWithNothing(t *test
 
 // The index name is repeated because struct tags cannot hold constants; this test needs no database, so it never skips.
 func TestTheDigestIndexTheRepositoryReliesOnIsTheOneTheEntityDeclares(t *testing.T) {
-	digestField, found := reflect.TypeFor[entities.Session]().FieldByName("RefreshTokenDigest")
+	digestField, found := reflect.TypeFor[user.Session]().FieldByName("RefreshTokenDigest")
 	require.True(t, found, "the entity has no RefreshTokenDigest field to carry the index")
 
 	assert.Contains(t, digestField.Tag.Get("gorm"),
@@ -247,9 +246,9 @@ func TestSessionRepositoryRotateRefusesASessionThatHasAlreadyEnded(t *testing.T)
 	_, secondRotateError := sessionRepository.Rotate(
 		t.Context(), previousSession.ID, sessionOf(owner.ID, "a-chain", "a-third-digest"))
 
-	require.ErrorIs(t, secondRotateError, domains.ErrSessionAlreadyRotated)
+	require.ErrorIs(t, secondRotateError, user.ErrSessionAlreadyRotated)
 	_, findError := sessionRepository.FindOneByDigest(t.Context(), "a-third-digest")
-	assert.ErrorIs(t, findError, domains.ErrSessionNotFound,
+	assert.ErrorIs(t, findError, user.ErrSessionNotFound,
 		"被拒絕的那一次不得留下任何東西——留下的話，一份用過的憑證就換出了第二段有效的登入階段")
 }
 
@@ -266,9 +265,9 @@ func TestSessionRepositoryRotateCannotUndoASignOut(t *testing.T) {
 	_, rotateError := sessionRepository.Rotate(
 		t.Context(), previousSession.ID, sessionOf(owner.ID, "a-chain", "a-newer-digest"))
 
-	require.ErrorIs(t, rotateError, domains.ErrSessionAlreadyRotated)
+	require.ErrorIs(t, rotateError, user.ErrSessionAlreadyRotated)
 	_, findError := sessionRepository.FindOneByDigest(t.Context(), "a-newer-digest")
-	assert.ErrorIs(t, findError, domains.ErrSessionNotFound,
+	assert.ErrorIs(t, findError, user.ErrSessionNotFound,
 		"登出之後不得有任何東西再被放進這條鏈裡")
 }
 
@@ -282,5 +281,5 @@ func TestSessionRepositoryFindOneByDigestRefusesToGuessWhenGivenNothing(t *testi
 
 	_, findError := sessionRepository.FindOneByDigest(t.Context(), "")
 
-	require.ErrorIs(t, findError, domains.ErrSessionNotFound)
+	require.ErrorIs(t, findError, user.ErrSessionNotFound)
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // handlerOwners are the types whose methods answer or guard a route. A handler only shows the name of its owner, so the
@@ -55,8 +56,8 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*controller.TradingStrategyBacktestController](),
 	reflect.TypeFor[*controller.TradingStrategyController](),
 	reflect.TypeFor[*controller.TradingSymbolController](),
-	reflect.TypeFor[*controller.UserController](),
-	reflect.TypeFor[*middlewares.AuthenticationMiddleware](),
+	reflect.TypeFor[*user.UserController](),
+	reflect.TypeFor[*user.AuthenticationMiddleware](),
 	reflect.TypeFor[*middlewares.CorsMiddleware](),
 	reflect.TypeFor[*middlewares.LiveStreamLimitMiddleware](),
 	reflect.TypeFor[*middlewares.RequestBodyLimitMiddleware](),
@@ -182,7 +183,7 @@ func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 		{name: "bot round", object: reflect.TypeFor[*application.StrategyBotRunApplication](), expectedCount: 1},
 		{name: "pending message", object: reflect.TypeFor[*service.PendingMessageService](), expectedCount: 1},
 		{name: "assistant answer", object: reflect.TypeFor[*service.AssistantConversationService](), expectedCount: 1},
-		{name: "user identity memory", object: reflect.TypeFor[*service.UserIdentityMemory](), expectedCount: 1, isOnlyForRoutes: true},
+		{name: "user identity memory", object: reflect.TypeFor[*user.UserIdentityMemory](), expectedCount: 1, isOnlyForRoutes: true},
 		{name: "verified access tokens", object: reflect.TypeFor[*security.CachingAccessTokenProxy](), expectedCount: 1, isOnlyForRoutes: true},
 		{name: "request allowances", object: reflect.TypeFor[*service.RequestAdmissionService](), expectedCount: 1, isOnlyForRoutes: true},
 	}

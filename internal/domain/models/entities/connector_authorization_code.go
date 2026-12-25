@@ -1,6 +1,10 @@
 package entities
 
-import "time"
+import (
+	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/user"
+)
 
 // ConnectorAuthorizationCode stores only the code's digest; SessionChainID is empty until the code is exchanged, then names the chain torn down if the code is replayed.
 type ConnectorAuthorizationCode struct {
@@ -16,7 +20,7 @@ type ConnectorAuthorizationCode struct {
 	CreatedAt                 time.Time `gorm:"column:created_at;type:timestamptz;not null"`
 
 	// Owner cascades so a code never outlives its user; it is never filled.
-	Owner User `gorm:"foreignKey:UserID;constraint:fk_Users_connector_authorization_codes,OnDelete:CASCADE"`
+	Owner user.User `gorm:"foreignKey:UserID;constraint:fk_Users_connector_authorization_codes,OnDelete:CASCADE"`
 }
 
 func (connectorAuthorizationCode ConnectorAuthorizationCode) TableName() string {

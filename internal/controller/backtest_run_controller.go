@@ -10,9 +10,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 type BacktestRunController struct {
@@ -30,7 +30,7 @@ func (backtestRunController *BacktestRunController) ListRuns(ginContext *gin.Con
 	tradingStrategyID, _ := strconv.ParseUint(ginContext.Query("tradingStrategyId"), 10, strconv.IntSize)
 
 	pageDto, err := backtestRunController.backtestRunApplication.ListRuns(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), dto.BacktestRunListQueryDto{
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), dto.BacktestRunListQueryDto{
 			Status:            ginContext.Query("status"),
 			StrategyScriptID:  uint(strategyScriptID),
 			TradingStrategyID: uint(tradingStrategyID),
@@ -52,7 +52,7 @@ func (backtestRunController *BacktestRunController) GetRun(ginContext *gin.Conte
 	waitSeconds, _ := strconv.Atoi(ginContext.Query("waitSeconds"))
 
 	detailDto, err := backtestRunController.backtestRunApplication.GetRun(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id,
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id,
 		time.Duration(waitSeconds)*time.Second)
 	if err != nil {
 		backtestRunController.respondWithError(ginContext, err)
@@ -69,7 +69,7 @@ func (backtestRunController *BacktestRunController) CancelRun(ginContext *gin.Co
 	}
 
 	runDto, err := backtestRunController.backtestRunApplication.CancelRun(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		backtestRunController.respondWithError(ginContext, err)
 		return

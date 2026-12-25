@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 func TestClientAddressIsBelievedOnlyFromTrustedProxies(t *testing.T) {
@@ -175,14 +175,14 @@ func TestIntrospectionIsolatesUsersAndInvalidTokensBehindOneAddress(t *testing.T
 	mountProgram(t, engine)
 
 	tokenIssuer := security.NewJwtAccessTokenProxy(signingKey)
-	user1Token, err := tokenIssuer.Issue(vo.AccessTokenClaimsVo{
+	user1Token, err := tokenIssuer.Issue(user.AccessTokenClaimsVo{
 		UserID:                    1,
 		Audience:                  "https://mcp.example.com",
 		ConnectorClientIdentifier: "client-A",
 		ExpiresAt:                 time.Now().Add(15 * time.Minute),
 	})
 	require.NoError(t, err)
-	user2Token, err := tokenIssuer.Issue(vo.AccessTokenClaimsVo{
+	user2Token, err := tokenIssuer.Issue(user.AccessTokenClaimsVo{
 		UserID:                    2,
 		Audience:                  "https://mcp.example.com",
 		ConnectorClientIdentifier: "client-A",

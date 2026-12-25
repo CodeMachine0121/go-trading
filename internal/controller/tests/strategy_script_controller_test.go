@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 type strategyScriptRouterUnderTest struct {
@@ -117,7 +118,7 @@ func aStoredStrategyScriptRow(id uint, name string) entities.StrategyScript {
 func aPublishedStrategyScriptRow(id uint, name string) entities.PublishedStrategyScript {
 	strategyScript := aStoredStrategyScriptRow(id, name)
 	strategyScript.OwnerID = signedInViewerID + 1
-	strategyScript.Owner = entities.User{ID: strategyScript.OwnerID, Email: "someone@example.com"}
+	strategyScript.Owner = user.User{ID: strategyScript.OwnerID, Email: "someone@example.com"}
 
 	return entities.PublishedStrategyScript{
 		StrategyScriptID: id,

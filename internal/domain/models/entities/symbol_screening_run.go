@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // SymbolScreeningRun is the queued work the duty replica claims; the snapshot keeps it independent of later profile or script edits.
@@ -25,7 +26,7 @@ type SymbolScreeningRun struct {
 	StartedAt                 *time.Time `gorm:"column:started_at;type:timestamptz"`
 	FinishedAt                *time.Time `gorm:"column:finished_at;type:timestamptz;index:idx_SymbolScreeningRuns_finished_at"`
 
-	Owner      User                       `gorm:"foreignKey:OwnerID;constraint:fk_SymbolScreeningRuns_owner,OnDelete:CASCADE"`
+	Owner      user.User                  `gorm:"foreignKey:OwnerID;constraint:fk_SymbolScreeningRuns_owner,OnDelete:CASCADE"`
 	Profile    *SymbolScreeningProfile    `gorm:"foreignKey:ProfileID;constraint:fk_SymbolScreeningRuns_profile,OnDelete:SET NULL"`
 	Candidates []SymbolScreeningCandidate `gorm:"foreignKey:RunID;constraint:fk_SymbolScreeningRuns_candidates,OnDelete:CASCADE"`
 }

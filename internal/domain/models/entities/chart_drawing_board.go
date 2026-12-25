@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // ChartDrawingBoard keeps a board's drawings whole in one row, so every write is a single conditional update on Revision.
@@ -19,7 +20,7 @@ type ChartDrawingBoard struct {
 	Drawings      []dto.ChartDrawingDto `gorm:"column:drawings;serializer:json;type:jsonb;not null"`
 	UpdatedAt     time.Time             `gorm:"column:updated_at;type:timestamptz;not null"`
 
-	Owner User `gorm:"foreignKey:OwnerID;constraint:fk_ChartDrawingBoards_owner,OnDelete:CASCADE"`
+	Owner user.User `gorm:"foreignKey:OwnerID;constraint:fk_ChartDrawingBoards_owner,OnDelete:CASCADE"`
 }
 
 func (chartDrawingBoard ChartDrawingBoard) TableName() string {

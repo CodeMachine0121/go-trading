@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	. "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 func TestPublishedStrategyScriptShowsEverythingButTheAlgorithm(t *testing.T) {
@@ -21,7 +22,7 @@ func TestPublishedStrategyScriptShowsEverythingButTheAlgorithm(t *testing.T) {
 			Description: "抓短線轉折",
 			Script:      "func Calculate(candles []vo.KCandleVo) map[string]float64 { return nil }",
 			ResultType:  "floatList",
-			Owner:       User{ID: 1, Email: "owner@example.com"},
+			Owner:       user.User{ID: 1, Email: "owner@example.com"},
 			Parameters: []StrategyScriptParameter{
 				{Name: "lookback", Kind: "lookbackCount", DefaultValue: 20},
 			},

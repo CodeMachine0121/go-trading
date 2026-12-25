@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 const otherBotOwnerID = uint(2)
@@ -27,7 +28,7 @@ func aTradingKeyOf(userID uint, tail string, spot bool, contract bool) entities.
 // newTradingKeyTestDatabase adds a second owner, so switching off can be shown to stay within one person's bots.
 func newTradingKeyTestDatabase(t *testing.T) *gorm.DB {
 	database := newStrategyBotTestDatabase(t)
-	require.NoError(t, database.WithContext(t.Context()).Create(&entities.User{
+	require.NoError(t, database.WithContext(t.Context()).Create(&user.User{
 		ID: otherBotOwnerID, Email: "someone-else@example.com", PasswordProof: "a-proof",
 	}).Error)
 

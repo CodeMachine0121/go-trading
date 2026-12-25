@@ -9,9 +9,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -37,7 +37,7 @@ func (assistantConversationController *AssistantConversationController) Ask(ginC
 	}
 
 	answerStartedDto, err := assistantConversationController.assistantConversationApplication.Ask(
-		ginContext.Request.Context(), assistantAskRequest.ToAskDto(middlewares.CurrentUserID(ginContext)))
+		ginContext.Request.Context(), assistantAskRequest.ToAskDto(user.CurrentUserID(ginContext)))
 	if err != nil {
 		assistantConversationController.respondWithError(ginContext, err)
 		return
@@ -49,7 +49,7 @@ func (assistantConversationController *AssistantConversationController) Ask(ginC
 // ListConversations handles GET /chat/conversations.
 func (assistantConversationController *AssistantConversationController) ListConversations(ginContext *gin.Context) {
 	summaryDtos, err := assistantConversationController.assistantConversationApplication.ListConversations(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext))
+		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		assistantConversationController.respondWithError(ginContext, err)
 		return
@@ -66,7 +66,7 @@ func (assistantConversationController *AssistantConversationController) GetConve
 	}
 
 	conversationDto, err := assistantConversationController.assistantConversationApplication.GetConversation(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		assistantConversationController.respondWithError(ginContext, err)
 		return

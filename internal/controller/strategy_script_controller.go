@@ -9,9 +9,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -33,7 +33,7 @@ func (strategyScriptController *StrategyScriptController) CreateStrategyScript(g
 	}
 
 	strategyScriptDto, err := strategyScriptController.strategyScriptApplication.CreateStrategyScript(ginContext.Request.Context(),
-		strategyScriptRequest.ToWriteDto(0, middlewares.CurrentUserID(ginContext)))
+		strategyScriptRequest.ToWriteDto(0, user.CurrentUserID(ginContext)))
 	if err != nil {
 		strategyScriptController.respondWithError(ginContext, err)
 		return
@@ -45,7 +45,7 @@ func (strategyScriptController *StrategyScriptController) CreateStrategyScript(g
 // ListAvailableStrategyScripts handles GET /strategy-scripts, returning owned and adopted scripts as two lists since adopted ones carry no script.
 func (strategyScriptController *StrategyScriptController) ListAvailableStrategyScripts(ginContext *gin.Context) {
 	availableStrategyScriptsDto, err := strategyScriptController.strategyScriptApplication.ListAvailableStrategyScripts(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext))
+		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		strategyScriptController.respondWithError(ginContext, err)
 		return
@@ -62,7 +62,7 @@ func (strategyScriptController *StrategyScriptController) GetStrategyScript(ginC
 	}
 
 	strategyScriptDto, err := strategyScriptController.strategyScriptApplication.GetStrategyScript(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyScriptController.respondWithError(ginContext, err)
 		return
@@ -86,7 +86,7 @@ func (strategyScriptController *StrategyScriptController) UpdateStrategyScript(g
 	}
 
 	strategyScriptDto, err := strategyScriptController.strategyScriptApplication.UpdateStrategyScript(ginContext.Request.Context(),
-		strategyScriptRequest.ToWriteDto(id, middlewares.CurrentUserID(ginContext)))
+		strategyScriptRequest.ToWriteDto(id, user.CurrentUserID(ginContext)))
 	if err != nil {
 		strategyScriptController.respondWithError(ginContext, err)
 		return
@@ -110,7 +110,7 @@ func (strategyScriptController *StrategyScriptController) SwitchStrategyScriptUs
 	}
 
 	strategyScriptDto, err := strategyScriptController.strategyScriptApplication.SwitchStrategyScriptUsage(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id, usageRequest.Usage)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, usageRequest.Usage)
 	if err != nil {
 		strategyScriptController.respondWithError(ginContext, err)
 		return
@@ -127,7 +127,7 @@ func (strategyScriptController *StrategyScriptController) DeleteStrategyScript(g
 	}
 
 	if err := strategyScriptController.strategyScriptApplication.DeleteStrategyScript(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id); err != nil {
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyScriptController.respondWithError(ginContext, err)
 		return
 	}

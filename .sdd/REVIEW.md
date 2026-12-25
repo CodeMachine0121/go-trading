@@ -63,8 +63,8 @@ arrives there.
 | Today | After the move | Moves with |
 |---|---|---|
 | `internal/infrastructure/security/**` | the same path | infrastructure |
-| `internal/controller/middlewares/**`<br>`internal/domain/models/domains/bearer_authorization_domain.go`<br>`internal/domain/models/domains/requester_authorization_domain.go` | `internal/user/authentication_delivery.go`, `internal/requestadmission/**`, `cmd/server/cors_middleware.go` | `user`, `requestadmission`; CORS last |
-| `internal/controller/user_controller.go`<br>`internal/application/user_application.go`<br>`internal/domain/service/user_service.go` | `internal/user/**` | `user` |
+| `internal/controller/middlewares/**`<br>`internal/domain/models/domains/requester_authorization_domain.go` | `internal/requestadmission/**`, `cmd/server/cors_middleware.go` | `requestadmission`; CORS last |
+| `internal/user/**` | the same path | has moved |
 | `internal/controller/connector_authorization_controller.go`<br>`internal/application/connector_authorization_application.go`<br>`internal/domain/service/connector_authorization_service.go`<br>`internal/domain/models/domains/connector_tokens_domain.go` | `internal/connectorauthorization/**` | `connectorauthorization` |
 | `internal/controller/binance_trading_key_controller.go`<br>`internal/application/binance_trading_key_application.go`<br>`internal/domain/service/binance_trading_key_service.go` | `internal/binancetradingkey/**` | `binancetradingkey` |
 | `internal/application/contract_auto_order_execution_application.go`<br>`internal/domain/service/contract_auto_order_*.go` | `internal/autoorder/**` | `autoorder` |

@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // bodyReadingRoutes are the routes that read a body, each with the type it is read into.
@@ -52,9 +53,9 @@ var bodyReadingRoutes = []struct {
 	{"POST /oauth/introspection", models.AccessTokenIntrospectionRequest{}},
 	{"POST /oauth/register", models.ConnectorClientRegistrationRequest{}},
 	{"POST /oauth/token", models.ConnectorTokenRequest{}},
-	{"POST /sessions", models.SignInRequest{}},
-	{"POST /sessions/renewal", models.SessionRenewalRequest{}},
-	{"POST /sessions/revocation", models.SessionRenewalRequest{}},
+	{"POST /sessions", user.SignInRequest{}},
+	{"POST /sessions/renewal", user.SessionRenewalRequest{}},
+	{"POST /sessions/revocation", user.SessionRenewalRequest{}},
 	{"POST /spot-trade-records", models.SpotTradeRecordRequest{}},
 	{"POST /spot-trade-records/:id/fills", models.SpotTradeFillRequest{}},
 	{"PUT /spot-trade-records/:id/fills/:fillId", models.SpotTradeFillRequest{}},
@@ -75,11 +76,11 @@ var bodyReadingRoutes = []struct {
 	{"PUT /trading-strategies/:id", models.TradingStrategyRequest{}},
 	{"POST /trading-strategies/:id/backtests", models.TradingStrategyBacktestRequest{}},
 	{"POST /trading-strategies/:id/contract-backtests", models.ContractTradingStrategyBacktestRequest{}},
-	{"POST /users", models.UserRegistrationRequest{}},
+	{"POST /users", user.UserRegistrationRequest{}},
 	{"PUT /users/me/binance-trading-key", models.BinanceTradingKeyRequest{}},
 	{"PUT /users/me/chart-drawings/:market/:symbol", models.ChartDrawingBoardRequest{}},
 	{"POST /users/me/chart-drawings/:market/:symbol/assistant-drawings", models.AssistantChartDrawingBatchRequest{}},
-	{"POST /users/me/password", models.PasswordChangeRequest{}},
+	{"POST /users/me/password", user.PasswordChangeRequest{}},
 	{"PUT /users/me/telegram-delivery", models.TelegramDeliveryRequest{}},
 	{"POST /users/me/telegram-delivery/test-message", models.TestMessageRequest{}},
 	{"PUT /users/me/trade-journal-settings", models.TradeJournalSettingRequest{}},

@@ -12,7 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 var connectorMoment = time.Date(2026, 9, 27, 8, 0, 0, 0, time.UTC)
@@ -850,7 +850,7 @@ func TestConnectorAuthorizationCodeOpensAChainRememberingTheConnectorAndAudience
 		UserID: 7, ConnectorClientIdentifier: "client-A", Resource: "https://mcp.example.com/mcp",
 	}).ToSession("refresh-digest", connectorMoment, 30*24*time.Hour)
 
-	assert.Equal(t, entities.Session{
+	assert.Equal(t, user.Session{
 		UserID:                    7,
 		ChainID:                   "refresh-digest",
 		RefreshTokenDigest:        "refresh-digest",
@@ -876,7 +876,7 @@ func TestSessionDomainRenewsOnlyThroughTheChannelThatOpenedIt(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			session := domains.NewSessionDomain(entities.Session{ConnectorClientIdentifier: testCase.sessionClientIdentifier})
+			session := user.NewSessionDomain(user.Session{ConnectorClientIdentifier: testCase.sessionClientIdentifier})
 
 			assert.Equal(t, testCase.held, session.HeldBy(testCase.presentedClientIdentifier))
 		})
@@ -884,7 +884,7 @@ func TestSessionDomainRenewsOnlyThroughTheChannelThatOpenedIt(t *testing.T) {
 }
 
 func TestSessionDomainCarriesTheConnectorAndAudienceIntoTheRenewedSession(t *testing.T) {
-	renewed := domains.NewSessionDomain(entities.Session{
+	renewed := user.NewSessionDomain(user.Session{
 		UserID: 7, ChainID: "chain-1", ConnectorClientIdentifier: "client-A", Audience: "https://mcp.example.com/mcp",
 	}).Renewed("next-digest", connectorMoment, time.Hour)
 
@@ -946,14 +946,14 @@ func TestConnectorAuthorizationStartSendsAMalformedResourceBackAsAnInvalidTarget
 
 func TestConnectorAccessTokenClaimsCarryTheAudienceAndTheConnector(t *testing.T) {
 	expiresAt := connectorMoment.Add(15 * time.Minute)
-	expected := vo.AccessTokenClaimsVo{
+	expected := user.AccessTokenClaimsVo{
 		UserID: 7, Audience: "https://mcp.example.com/mcp", ConnectorClientIdentifier: "client-A", ExpiresAt: expiresAt,
 	}
 
 	fromCode := domains.NewConnectorAuthorizationCodeDomain(entities.ConnectorAuthorizationCode{
 		UserID: 7, ConnectorClientIdentifier: "client-A", Resource: "https://mcp.example.com/mcp",
 	}).ToAccessTokenClaims(expiresAt)
-	fromSession := domains.NewSessionDomain(entities.Session{
+	fromSession := user.NewSessionDomain(user.Session{
 		UserID: 7, ConnectorClientIdentifier: "client-A", Audience: "https://mcp.example.com/mcp",
 	}).ToAccessTokenClaims(expiresAt)
 
@@ -975,7 +975,7 @@ func TestSessionDomainSpotsAConnectorChainWithoutAudience(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			session := domains.NewSessionDomain(entities.Session{
+			session := user.NewSessionDomain(user.Session{
 				ConnectorClientIdentifier: testCase.sessionClientIdentifier, Audience: testCase.audience,
 			})
 

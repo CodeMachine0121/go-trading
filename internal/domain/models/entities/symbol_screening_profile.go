@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // SymbolScreeningProfile keeps the script by id without a cascade, so deleting the script leaves the profile to be refused at the next submission.
@@ -28,7 +29,7 @@ type SymbolScreeningProfile struct {
 	CreatedAt                      time.Time                             `gorm:"column:created_at;type:timestamptz;not null"`
 	UpdatedAt                      time.Time                             `gorm:"column:updated_at;type:timestamptz;not null"`
 
-	Owner User `gorm:"foreignKey:OwnerID;constraint:fk_SymbolScreeningProfiles_owner,OnDelete:CASCADE"`
+	Owner user.User `gorm:"foreignKey:OwnerID;constraint:fk_SymbolScreeningProfiles_owner,OnDelete:CASCADE"`
 }
 
 func (symbolScreeningProfile SymbolScreeningProfile) TableName() string {

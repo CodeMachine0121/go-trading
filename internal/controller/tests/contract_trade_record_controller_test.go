@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 var tradeRouterNow = time.Date(2026, 9, 27, 10, 0, 0, 0, time.UTC)
@@ -71,7 +72,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 		fundingRateSettlementRepository, kCandleContractRepository, clockProxy)
 	recordController := controller.NewContractTradeRecordController(
 		application.NewContractTradeJournalApplication(journalService, service.NewTradeJournalLinkService(
-			mocks.NewMockIOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
+			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
 			fixture.strategyBotRepository, "https://console.example")),
 		application.NewContractTradeLiveComparisonApplication(
 			journalService, service.NewTradingStrategyService(fixture.tradingStrategyRepository),

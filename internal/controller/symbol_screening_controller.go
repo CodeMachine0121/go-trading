@@ -10,10 +10,10 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // SymbolScreeningController serves the administrator-only screening area: profiles and runs.
@@ -27,7 +27,7 @@ func NewSymbolScreeningController(screeningApplication *application.SymbolScreen
 
 func (screeningController *SymbolScreeningController) ListProfiles(ginContext *gin.Context) {
 	profileDtos, err := screeningController.screeningApplication.ListProfiles(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext))
+		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		screeningController.respondWithError(ginContext, err)
 		return
@@ -43,7 +43,7 @@ func (screeningController *SymbolScreeningController) GetProfile(ginContext *gin
 	}
 
 	profileDto, err := screeningController.screeningApplication.GetProfile(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		screeningController.respondWithError(ginContext, err)
 		return
@@ -60,7 +60,7 @@ func (screeningController *SymbolScreeningController) CreateProfile(ginContext *
 	}
 
 	profileDto, err := screeningController.screeningApplication.CreateProfile(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), profileRequest.ToWriteDto())
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), profileRequest.ToWriteDto())
 	if err != nil {
 		screeningController.respondWithError(ginContext, err)
 		return
@@ -81,7 +81,7 @@ func (screeningController *SymbolScreeningController) UpdateProfile(ginContext *
 	}
 
 	profileDto, err := screeningController.screeningApplication.UpdateProfile(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id, profileRequest.ToWriteDto())
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, profileRequest.ToWriteDto())
 	if err != nil {
 		screeningController.respondWithError(ginContext, err)
 		return
@@ -97,7 +97,7 @@ func (screeningController *SymbolScreeningController) DeleteProfile(ginContext *
 	}
 
 	if err := screeningController.screeningApplication.DeleteProfile(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id); err != nil {
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		screeningController.respondWithError(ginContext, err)
 		return
 	}
@@ -114,7 +114,7 @@ func (screeningController *SymbolScreeningController) SubmitRun(ginContext *gin.
 	}
 
 	runDto, err := screeningController.screeningApplication.SubmitRun(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), runRequest.ToSubmissionDto())
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), runRequest.ToSubmissionDto())
 	if err != nil {
 		screeningController.respondWithError(ginContext, err)
 		return
@@ -127,7 +127,7 @@ func (screeningController *SymbolScreeningController) ListRuns(ginContext *gin.C
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 
 	pageDto, err := screeningController.screeningApplication.ListRuns(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext),
+		ginContext.Request.Context(), user.CurrentUserID(ginContext),
 		dto.SymbolScreeningRunListQueryDto{Status: ginContext.Query("status"), Limit: limit})
 	if err != nil {
 		screeningController.respondWithError(ginContext, err)
@@ -145,7 +145,7 @@ func (screeningController *SymbolScreeningController) GetRun(ginContext *gin.Con
 	waitSeconds, _ := strconv.Atoi(ginContext.Query("waitSeconds"))
 
 	detailDto, err := screeningController.screeningApplication.GetRun(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id, time.Duration(waitSeconds)*time.Second)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, time.Duration(waitSeconds)*time.Second)
 	if err != nil {
 		screeningController.respondWithError(ginContext, err)
 		return
@@ -161,7 +161,7 @@ func (screeningController *SymbolScreeningController) CancelRun(ginContext *gin.
 	}
 
 	runDto, err := screeningController.screeningApplication.CancelRun(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		screeningController.respondWithError(ginContext, err)
 		return

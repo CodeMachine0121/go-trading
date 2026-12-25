@@ -25,9 +25,9 @@ var guardLabels = map[string]string{
 	"middlewares.(*RequestRateLimitMiddleware).HandleConnectorTokenRequest": "token-rate",
 	"middlewares.(*RequestRateLimitMiddleware).HandleIntrospectionRequest":  "introspection-rate",
 	"middlewares.(*LiveStreamLimitMiddleware).Handle":                       "live-stream",
-	"middlewares.(*AuthenticationMiddleware).Handle":                        "sign-in",
-	"middlewares.(*AuthenticationMiddleware).HandleWebSignIn":               "web-sign-in",
-	"middlewares.(*AuthenticationMiddleware).HandleAdministrator":           "administrator",
+	"user.(*AuthenticationMiddleware).Handle":                               "sign-in",
+	"user.(*AuthenticationMiddleware).HandleWebSignIn":                      "web-sign-in",
+	"user.(*AuthenticationMiddleware).HandleAdministrator":                  "administrator",
 }
 
 const unknownPath = "/a-path-nobody-mounted"

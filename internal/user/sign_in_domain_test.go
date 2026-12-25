@@ -1,0 +1,90 @@
+package user
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestNewSignInDomainLooksTheAccountUpByTheSameSpellingItWasStoredAs(t *testing.T) {
+	testCases := []struct {
+		name          string
+		email         string
+		expectedEmail string
+	}{
+		{
+			name:          "an ordinary address",
+			email:         "james@example.com",
+			expectedEmail: "james@example.com",
+		},
+		{
+			name:          "capitals and blanks are the same account",
+			email:         "　JAMES@Example.com　",
+			expectedEmail: "james@example.com",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			signInDomain, err := NewSignInDomain(
+				SignInDto{Email: testCase.email, Password: "correct horse"})
+
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expectedEmail, signInDomain.Email())
+			assert.Equal(t, "correct horse", signInDomain.Password())
+		})
+	}
+}
+
+func TestNewSignInDomainRefusesEverythingWithTheOneRefusalASignInHas(t *testing.T) {
+	testCases := []struct {
+		name      string
+		signInDto SignInDto
+	}{
+		{
+			name:      "no address",
+			signInDto: SignInDto{Email: "", Password: "correct horse"},
+		},
+		{
+			name:      "an address that is not one says nothing about whether it is registered",
+			signInDto: SignInDto{Email: "not-an-email", Password: "correct horse"},
+		},
+		{
+			name:      "no password",
+			signInDto: SignInDto{Email: "james@example.com", Password: ""},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := NewSignInDomain(testCase.signInDto)
+
+			require.ErrorIs(t, err, ErrCredentialsRejected)
+			assert.NotErrorIs(t, err, ErrUserValidation,
+				"登入不得告訴外面是哪一條規則沒過——那是在描述一個他沒有的帳號")
+		})
+	}
+}
+
+func TestNewSignInDomainSaysTheSameSentenceWhicheverHalfIsWrong(t *testing.T) {
+	_, missingAddressError := NewSignInDomain(
+		SignInDto{Email: "", Password: "correct horse"})
+	_, malformedAddressError := NewSignInDomain(
+		SignInDto{Email: "not-an-email", Password: "correct horse"})
+	_, missingPasswordError := NewSignInDomain(
+		SignInDto{Email: "james@example.com", Password: ""})
+
+	assert.Equal(t, "電子郵件或密碼不正確", missingAddressError.Error())
+	assert.Equal(t, missingAddressError.Error(), malformedAddressError.Error())
+	assert.Equal(t, missingAddressError.Error(), missingPasswordError.Error())
+}
+
+// Sign-in doesn't apply the password-setting length rules, which would mislabel a wrong password and lock accounts out if the minimum rose.
+func TestNewSignInDomainDoesNotJudgeThePasswordAgainstTheRulesForSettingOne(t *testing.T) {
+	signInDomain, err := NewSignInDomain(
+		SignInDto{Email: "james@example.com", Password: "1234567"})
+
+	require.NoError(t, err)
+	assert.Equal(t, "1234567", signInDomain.Password())
+}

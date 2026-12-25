@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // scanInterval is short so a test sees several turns quickly.
@@ -104,7 +105,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			service.NewTradeJournalLinkService(
-				mocks.NewMockIOpaqueIdentifierProxy(mockController), nil, nil, "https://app.example.com"),
+				user.NewMockOpaqueIdentifierProxy(mockController), nil, nil, "https://app.example.com"),
 			clockProxy,
 			"replica-under-test",
 			4,

@@ -7,6 +7,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // SpotTradeRecord is one spot trade the person bought and sold by hand; it lives apart from contract trades even on the same symbol.
@@ -47,7 +48,7 @@ type SpotTradeRecord struct {
 	IsDeleted bool       `gorm:"column:is_deleted;not null;default:false;index:idx_spot_trade_records_owner_live_opened,priority:2;index:idx_spot_trade_records_owner_live_closed,priority:2;index:idx_spot_trade_records_owner_live_strategy,priority:2"`
 	DeletedAt *time.Time `gorm:"column:deleted_at;type:timestamptz"`
 
-	Owner User            `gorm:"foreignKey:OwnerID;constraint:fk_SpotTradeRecords_owner,OnDelete:CASCADE"`
+	Owner user.User       `gorm:"foreignKey:OwnerID;constraint:fk_SpotTradeRecords_owner,OnDelete:CASCADE"`
 	Fills []SpotTradeFill `gorm:"foreignKey:SpotTradeRecordID;constraint:fk_SpotTradeRecords_fills,OnDelete:CASCADE"`
 	Notes []SpotTradeNote `gorm:"foreignKey:SpotTradeRecordID;constraint:fk_SpotTradeRecords_notes,OnDelete:CASCADE"`
 	// Tags' two join-table foreign keys are named after the Go types and no tag can pin them: before SpotTradeRecord or TradeTag is renamed, the join table needs an entity of its own.

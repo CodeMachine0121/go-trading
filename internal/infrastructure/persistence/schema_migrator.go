@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // SchemaMigrator syncs the schema from the entities; the loose element type is required by GORM's AutoMigrate.
@@ -94,8 +95,8 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&entities.AssistantQueryRecord{},
 		&entities.AssistantPendingRevision{},
 		&entities.AssistantCreatedSubject{},
-		&entities.User{},
-		&entities.Session{},
+		&user.User{},
+		&user.Session{},
 		&entities.ConnectorClient{},
 		&entities.ConnectorAuthorizationRequest{},
 		&entities.ConnectorAuthorizationCode{},

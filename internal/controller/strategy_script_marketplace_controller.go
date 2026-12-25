@@ -9,8 +9,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 type StrategyScriptMarketplaceController struct {
@@ -44,7 +44,7 @@ func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) 
 	}
 
 	if err := strategyScriptMarketplaceController.strategyScriptMarketplaceApplication.PublishStrategyScript(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id); err != nil {
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyScriptMarketplaceController.respondWithError(ginContext, err)
 		return
 	}
@@ -60,7 +60,7 @@ func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) 
 	}
 
 	if err := strategyScriptMarketplaceController.strategyScriptMarketplaceApplication.WithdrawStrategyScript(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id); err != nil {
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyScriptMarketplaceController.respondWithError(ginContext, err)
 		return
 	}
@@ -76,7 +76,7 @@ func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) 
 	}
 
 	if err := strategyScriptMarketplaceController.strategyScriptMarketplaceApplication.AdoptStrategyScript(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id); err != nil {
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyScriptMarketplaceController.respondWithError(ginContext, err)
 		return
 	}

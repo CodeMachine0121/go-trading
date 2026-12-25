@@ -10,12 +10,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // aDeliveryOwner stores the user the delivery foreign key requires.
-func aDeliveryOwner(t *testing.T, database *gorm.DB, email string) entities.User {
+func aDeliveryOwner(t *testing.T, database *gorm.DB, email string) user.User {
 	owner, saveError := persistence.NewUserRepository(database).Save(
-		t.Context(), entities.User{Email: email, PasswordProof: "a-password-proof"})
+		t.Context(), user.User{Email: email, PasswordProof: "a-password-proof"})
 	require.NoError(t, saveError)
 
 	return owner
@@ -161,7 +162,7 @@ func TestTelegramDeliveryRepositoryLosesTheSettingWithTheUser(t *testing.T) {
 		t.Context(), deliveryOf(owner.ID, "sealed-one", "1234", "987654"))
 	require.NoError(t, saveError)
 
-	require.NoError(t, database.Delete(&entities.User{}, owner.ID).Error)
+	require.NoError(t, database.Delete(&user.User{}, owner.ID).Error)
 
 	_, findError := telegramDeliveryRepository.FindOneByUser(t.Context(), owner.ID)
 	assert.ErrorIs(t, findError, domains.ErrTelegramDeliveryNotConfigured)

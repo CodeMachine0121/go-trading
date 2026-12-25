@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // StrategyBot is one standing bot following a trading strategy on the symbols it watches; its run state is persisted so it survives restarts.
@@ -56,7 +57,7 @@ type StrategyBot struct {
 	// WatchedSymbols are read in the order they were added.
 	WatchedSymbols []StrategyBotWatchedSymbol `gorm:"foreignKey:StrategyBotID;constraint:fk_StrategyBots_watched_symbols,OnDelete:CASCADE"`
 
-	Owner User `gorm:"foreignKey:OwnerID;constraint:fk_StrategyBots_owner,OnDelete:CASCADE"`
+	Owner user.User `gorm:"foreignKey:OwnerID;constraint:fk_StrategyBots_owner,OnDelete:CASCADE"`
 	// TradingStrategy has no constraint so it adds no foreign key; see TradingStrategyID.
 	TradingStrategy TradingStrategy `gorm:"foreignKey:TradingStrategyID;references:ID;constraint:-"`
 	// RunRecords is declared only so deleting a bot cascades to its history.

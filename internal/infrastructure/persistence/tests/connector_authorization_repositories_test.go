@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 var decisionMoment = time.Date(2026, 9, 27, 8, 1, 2, 0, time.UTC)
@@ -182,7 +183,7 @@ func TestConnectorAuthorizationCodeRepositoryRedeemsOnceAndRemembersTheChain(t *
 	_, secondError := codeRepository.Redeem(t.Context(), storedCode.ID, sessionOf(owner.ID, "chain-2", "digest-2"))
 	assert.ErrorIs(t, secondError, domains.ErrConnectorAuthorizationCodeAlreadyRedeemed)
 	_, secondSessionError := persistence.NewSessionRepository(database).FindOneByDigest(t.Context(), "digest-2")
-	assert.ErrorIs(t, secondSessionError, domains.ErrSessionNotFound, "輸掉的那一次不能留下登入階段")
+	assert.ErrorIs(t, secondSessionError, user.ErrSessionNotFound, "輸掉的那一次不能留下登入階段")
 }
 
 func TestConnectorAuthorizationCodeRepositoryFindsNothingForAnUnknownDigest(t *testing.T) {

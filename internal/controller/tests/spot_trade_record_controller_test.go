@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 type spotTradeRouterUnderTest struct {
@@ -58,7 +59,7 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 		tradingSymbolRepository, kCandleRepository, clockProxy)
 	recordController := controller.NewSpotTradeRecordController(
 		application.NewSpotTradeJournalApplication(journalService, service.NewTradeJournalLinkService(
-			mocks.NewMockIOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
+			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
 			fixture.strategyBotRepository, "https://console.example")),
 		application.NewSpotTradeLiveComparisonApplication(
 			journalService, service.NewTradingStrategyService(fixture.tradingStrategyRepository),

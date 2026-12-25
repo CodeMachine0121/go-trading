@@ -13,14 +13,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-func userWithEmail(email string) entities.User {
-	return entities.User{Email: email, PasswordProof: "a-password-proof"}
+func userWithEmail(email string) user.User {
+	return user.User{Email: email, PasswordProof: "a-password-proof"}
 }
 
 func TestUserRepositorySaveHandsBackTheUserAsStored(t *testing.T) {
@@ -41,7 +39,7 @@ func TestUserRepositorySaveRefusesAnAddressAlreadyHeld(t *testing.T) {
 
 	_, conflictError := userRepository.Save(t.Context(), userWithEmail("james@example.com"))
 
-	require.ErrorIs(t, conflictError, domains.ErrEmailAlreadyRegistered)
+	require.ErrorIs(t, conflictError, user.ErrEmailAlreadyRegistered)
 	assert.Contains(t, conflictError.Error(), "james@example.com")
 
 	_, findError := userRepository.FindOneByEmail(t.Context(), "james@example.com")
@@ -66,7 +64,7 @@ func TestUserRepositoryFindOneByEmailSaysNothingIsThere(t *testing.T) {
 
 	_, findError := userRepository.FindOneByEmail(t.Context(), "nobody@example.com")
 
-	require.ErrorIs(t, findError, domains.ErrUserNotFound)
+	require.ErrorIs(t, findError, user.ErrUserNotFound)
 }
 
 func TestUserRepositoryFindOne(t *testing.T) {
@@ -85,7 +83,7 @@ func TestUserRepositoryFindOneSaysNothingIsThere(t *testing.T) {
 
 	_, findError := userRepository.FindOne(t.Context(), 99999)
 
-	require.ErrorIs(t, findError, domains.ErrUserNotFound)
+	require.ErrorIs(t, findError, user.ErrUserNotFound)
 }
 
 func TestUserRepositorySaysStorageBrokeRatherThanAnsweringWithNothing(t *testing.T) {
@@ -96,22 +94,22 @@ func TestUserRepositorySaysStorageBrokeRatherThanAnsweringWithNothing(t *testing
 	_, findError := userRepository.FindOne(t.Context(), 1)
 
 	require.Error(t, saveError)
-	assert.NotErrorIs(t, saveError, domains.ErrEmailAlreadyRegistered)
+	assert.NotErrorIs(t, saveError, user.ErrEmailAlreadyRegistered)
 	require.Error(t, findByEmailError)
-	assert.NotErrorIs(t, findByEmailError, domains.ErrUserNotFound,
+	assert.NotErrorIs(t, findByEmailError, user.ErrUserNotFound,
 		"連不上資料庫不等於查無此人——那會讓人以為自己的帳號被刪了")
 	require.Error(t, findError)
-	assert.NotErrorIs(t, findError, domains.ErrUserNotFound)
+	assert.NotErrorIs(t, findError, user.ErrUserNotFound)
 
 	changeError := userRepository.ChangePasswordProof(t.Context(), 1, "the-new-proof")
 	require.Error(t, changeError)
-	assert.NotErrorIs(t, changeError, domains.ErrUserNotFound,
+	assert.NotErrorIs(t, changeError, user.ErrUserNotFound,
 		"連不上資料庫不等於查無此人——那會讓人以為自己的帳號被刪了")
 }
 
 // The index name is repeated because struct tags cannot hold constants; this test needs no database, so it never skips.
 func TestTheEmailIndexTheRepositoryBlamesIsTheOneTheEntityDeclares(t *testing.T) {
-	emailField, found := reflect.TypeFor[entities.User]().FieldByName("Email")
+	emailField, found := reflect.TypeFor[user.User]().FieldByName("Email")
 	require.True(t, found, "the entity has no Email field to carry the index")
 
 	assert.Contains(t, emailField.Tag.Get("gorm"), "uniqueIndex:"+persistence.UserEmailIndex)
@@ -129,7 +127,7 @@ func TestUserRepositorySaveBlamesTheAddressOnlyWhenTheAddressIsWhatClashed(t *te
 	_, clashError := userRepository.Save(t.Context(), clashingIdentifier)
 
 	require.Error(t, clashError)
-	assert.NotErrorIs(t, clashError, domains.ErrEmailAlreadyRegistered,
+	assert.NotErrorIs(t, clashError, user.ErrEmailAlreadyRegistered,
 		"撞到的是識別碼，不是電子郵件——說錯了會害人去找一個根本不存在的帳號")
 }
 
@@ -141,7 +139,7 @@ func TestUserRepositoryFindOneByEmailRefusesToGuessWhenGivenNothing(t *testing.T
 
 	_, findError := userRepository.FindOneByEmail(t.Context(), "")
 
-	require.ErrorIs(t, findError, domains.ErrUserNotFound)
+	require.ErrorIs(t, findError, user.ErrUserNotFound)
 }
 
 func TestUserRepositoryChangePasswordProofReplacesTheProof(t *testing.T) {
@@ -237,7 +235,7 @@ func TestUserRepositoryChangePasswordProofSaysNobodyIsThere(t *testing.T) {
 
 	changeError := userRepository.ChangePasswordProof(t.Context(), 9999, "the-new-proof")
 
-	require.ErrorIs(t, changeError, domains.ErrUserNotFound)
+	require.ErrorIs(t, changeError, user.ErrUserNotFound)
 }
 
 // An unstorable proof is a storage failure, not a missing user, and the transaction must leave the password unchanged.
@@ -251,7 +249,7 @@ func TestUserRepositoryChangePasswordProofSaysStorageBrokeRatherThanBlamingTheUs
 		t.Context(), savedUser.ID, strings.Repeat("x", 256))
 
 	require.Error(t, changeError)
-	assert.NotErrorIs(t, changeError, domains.ErrUserNotFound)
+	assert.NotErrorIs(t, changeError, user.ErrUserNotFound)
 
 	reloadedUser, findError := userRepository.FindOne(t.Context(), savedUser.ID)
 	require.NoError(t, findError)
@@ -277,7 +275,7 @@ func TestUserRepositorySavesAndClearsWhatAnAttemptLeftBehind(t *testing.T) {
 	shutUntil := time.Date(2026, 1, 8, 8, 0, 0, 0, time.UTC)
 
 	require.NoError(t, userRepository.SaveSignInLockoutState(t.Context(), savedUser.ID, 0,
-		vo.SignInLockoutStateVo{FailedSignInCount: 3, LockedUntil: &shutUntil}))
+		user.SignInLockoutStateVo{FailedSignInCount: 3, LockedUntil: &shutUntil}))
 
 	shutUser, findError := userRepository.FindOneByEmail(t.Context(), "james@example.com")
 	require.NoError(t, findError)
@@ -287,7 +285,7 @@ func TestUserRepositorySavesAndClearsWhatAnAttemptLeftBehind(t *testing.T) {
 
 	// Clearing must reset both columns.
 	require.NoError(t, userRepository.SaveSignInLockoutState(t.Context(), savedUser.ID, 3,
-		vo.SignInLockoutStateVo{FailedSignInCount: 0, LockedUntil: nil}))
+		user.SignInLockoutStateVo{FailedSignInCount: 0, LockedUntil: nil}))
 
 	clearedUser, refindError := userRepository.FindOneByEmail(t.Context(), "james@example.com")
 	require.NoError(t, refindError)
@@ -299,9 +297,9 @@ func TestUserRepositoryRefusesToRecordAnAttemptAgainstNobody(t *testing.T) {
 	userRepository := persistence.NewUserRepository(newTestDatabase(t))
 
 	recordError := userRepository.SaveSignInLockoutState(t.Context(), 4242, 0,
-		vo.SignInLockoutStateVo{FailedSignInCount: 1})
+		user.SignInLockoutStateVo{FailedSignInCount: 1})
 
-	require.ErrorIs(t, recordError, domains.ErrUserNotFound)
+	require.ErrorIs(t, recordError, user.ErrUserNotFound)
 }
 
 func TestUserRepositoryChangingThePasswordAlsoOpensTheDoor(t *testing.T) {
@@ -311,7 +309,7 @@ func TestUserRepositoryChangingThePasswordAlsoOpensTheDoor(t *testing.T) {
 	require.NoError(t, saveError)
 	shutUntil := time.Date(2026, 1, 8, 8, 0, 0, 0, time.UTC)
 	require.NoError(t, userRepository.SaveSignInLockoutState(t.Context(), savedUser.ID, 0,
-		vo.SignInLockoutStateVo{FailedSignInCount: 3, LockedUntil: &shutUntil}))
+		user.SignInLockoutStateVo{FailedSignInCount: 3, LockedUntil: &shutUntil}))
 
 	require.NoError(t, userRepository.ChangePasswordProof(
 		t.Context(), savedUser.ID, "a-new-password-proof"))
@@ -332,10 +330,10 @@ func TestUserRepositorySaysSoWhenTheStoreCannotRecordAnAttempt(t *testing.T) {
 	cancel()
 
 	recordError := userRepository.SaveSignInLockoutState(cancelledContext, savedUser.ID, 0,
-		vo.SignInLockoutStateVo{FailedSignInCount: 1})
+		user.SignInLockoutStateVo{FailedSignInCount: 1})
 
 	require.Error(t, recordError)
-	assert.NotErrorIs(t, recordError, domains.ErrUserNotFound,
+	assert.NotErrorIs(t, recordError, user.ErrUserNotFound,
 		"寫不進去與查無此人是兩件事")
 }
 
@@ -346,13 +344,13 @@ func TestUserRepositoryRefusesAWriteCountedFromAStreakThatHasSinceMoved(t *testi
 	require.NoError(t, saveError)
 
 	require.NoError(t, userRepository.SaveSignInLockoutState(t.Context(), savedUser.ID, 0,
-		vo.SignInLockoutStateVo{FailedSignInCount: 1}))
+		user.SignInLockoutStateVo{FailedSignInCount: 1}))
 
 	staleError := userRepository.SaveSignInLockoutState(t.Context(), savedUser.ID, 0,
-		vo.SignInLockoutStateVo{FailedSignInCount: 1})
+		user.SignInLockoutStateVo{FailedSignInCount: 1})
 
-	require.ErrorIs(t, staleError, domains.ErrSignInLockoutStateStale)
-	assert.NotErrorIs(t, staleError, domains.ErrUserNotFound,
+	require.ErrorIs(t, staleError, user.ErrSignInLockoutStateStale)
+	assert.NotErrorIs(t, staleError, user.ErrUserNotFound,
 		"這一列還在，只是變了——與查無此人是兩件事，上游對它們的反應不同")
 
 	unchangedUser, findError := userRepository.FindOneByEmail(t.Context(), "james@example.com")
@@ -382,13 +380,13 @@ func TestUserRepositoryLosesNoAttemptWhenManyArriveAtOnce(t *testing.T) {
 				}
 				writeError := userRepository.SaveSignInLockoutState(
 					t.Context(), savedUser.ID, current.FailedSignInCount,
-					vo.SignInLockoutStateVo{FailedSignInCount: current.FailedSignInCount + 1})
+					user.SignInLockoutStateVo{FailedSignInCount: current.FailedSignInCount + 1})
 				if writeError == nil {
 					counted.Add(1)
 
 					return
 				}
-				if !errors.Is(writeError, domains.ErrSignInLockoutStateStale) {
+				if !errors.Is(writeError, user.ErrSignInLockoutStateStale) {
 					return
 				}
 			}

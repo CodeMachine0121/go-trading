@@ -7,9 +7,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -37,7 +37,7 @@ func (backtestController *BacktestController) SubmitBacktest(ginContext *gin.Con
 	}
 
 	runDto, err := backtestController.backtestApplication.SubmitBacktest(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), runSubjectDomain,
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), runSubjectDomain,
 		backtestRequest.ToRequestDto(), backtestRequest.ParameterSweep.ToDto(),
 		backtestRequest.WalkForwardValidation.ToDto(), backtestRequest.Portfolio.ToDto())
 	if err != nil {
@@ -65,7 +65,7 @@ func (backtestController *BacktestController) SubmitContractBacktest(ginContext 
 	}
 
 	runDto, err := backtestController.backtestApplication.SubmitContractBacktest(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), runSubjectDomain,
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), runSubjectDomain,
 		contractBacktestRequest.ToRequestDto(), contractBacktestRequest.ParameterSweep.ToDto(),
 		contractBacktestRequest.WalkForwardValidation.ToDto())
 	if err != nil {

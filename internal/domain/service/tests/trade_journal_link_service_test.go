@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 func aContractRoundSuggestingAShort() dto.StrategyBotRoundDto {
@@ -29,8 +30,8 @@ func aContractRoundSuggestingAShort() dto.StrategyBotRoundDto {
 
 func TestTradeJournalLinkServiceOfferJournalLink(t *testing.T) {
 	t.Run("a suggested contract position carries a freshly minted link", func(t *testing.T) {
-		opaqueIdentifierProxy := mocks.NewMockIOpaqueIdentifierProxy(gomock.NewController(t))
-		opaqueIdentifierProxy.EXPECT().Mint().Return(vo.OpaqueIdentifierVo{Value: "k3y"}, nil)
+		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
+		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "k3y"}, nil)
 
 		round := service.NewTradeJournalLinkService(
 			opaqueIdentifierProxy, nil, nil, "https://app.example.com").
@@ -41,7 +42,7 @@ func TestTradeJournalLinkServiceOfferJournalLink(t *testing.T) {
 	})
 
 	t.Run("a spot round with neither a buy nor an exit mints nothing", func(t *testing.T) {
-		opaqueIdentifierProxy := mocks.NewMockIOpaqueIdentifierProxy(gomock.NewController(t))
+		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
 		spotRound := aContractRoundSuggestingAShort()
 		spotRound.MarketDataKind = string(market.MarketDataKindKCandle)
 
@@ -53,8 +54,8 @@ func TestTradeJournalLinkServiceOfferJournalLink(t *testing.T) {
 	})
 
 	t.Run("a spot exit carries a link to the spot journal", func(t *testing.T) {
-		opaqueIdentifierProxy := mocks.NewMockIOpaqueIdentifierProxy(gomock.NewController(t))
-		opaqueIdentifierProxy.EXPECT().Mint().Return(vo.OpaqueIdentifierVo{Value: "s9"}, nil)
+		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
+		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "s9"}, nil)
 		spotExit := dto.StrategyBotRoundDto{
 			Symbol: "2330", MarketDataKind: string(market.MarketDataKindKCandle), Verdict: string(vo.SignalSell),
 		}
@@ -66,8 +67,8 @@ func TestTradeJournalLinkServiceOfferJournalLink(t *testing.T) {
 	})
 
 	t.Run("a failed mint still lets the message go without a link", func(t *testing.T) {
-		opaqueIdentifierProxy := mocks.NewMockIOpaqueIdentifierProxy(gomock.NewController(t))
-		opaqueIdentifierProxy.EXPECT().Mint().Return(vo.OpaqueIdentifierVo{}, errors.New("no randomness"))
+		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
+		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{}, errors.New("no randomness"))
 
 		round := service.NewTradeJournalLinkService(
 			opaqueIdentifierProxy, nil, nil, "https://app.example.com").
@@ -101,7 +102,7 @@ func TestTradeJournalLinkServiceFindOwnedRound(t *testing.T) {
 		botRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(bot, botError).AnyTimes()
 
 		return service.NewTradeJournalLinkService(
-			mocks.NewMockIOpaqueIdentifierProxy(mockController), runRecordRepository, botRepository, "https://app.example.com")
+			user.NewMockOpaqueIdentifierProxy(mockController), runRecordRepository, botRepository, "https://app.example.com")
 	}
 
 	t.Run("the owner reads the round as it was, with the bot that ran it", func(t *testing.T) {

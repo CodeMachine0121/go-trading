@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 const (
@@ -27,7 +28,7 @@ var screeningSubmittedAt = time.Date(2026, 10, 19, 8, 0, 0, 0, time.UTC)
 func newScreeningTestDatabase(t *testing.T) *gorm.DB {
 	database := newTestDatabase(t)
 	for index, ownerID := range []uint{screeningAdministratorID, otherScreeningAdministratorID} {
-		require.NoError(t, database.WithContext(t.Context()).Create(&entities.User{
+		require.NoError(t, database.WithContext(t.Context()).Create(&user.User{
 			ID: ownerID, Email: "screener-" + string(rune('a'+index)) + "@example.com", PasswordProof: "a-proof",
 		}).Error)
 	}

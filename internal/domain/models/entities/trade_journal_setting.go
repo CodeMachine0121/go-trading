@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 type TradeJournalSetting struct {
@@ -18,7 +19,7 @@ type TradeJournalSetting struct {
 	CreatedAt                  time.Time  `gorm:"column:created_at;type:timestamptz;not null"`
 	UpdatedAt                  time.Time  `gorm:"column:updated_at;type:timestamptz;not null"`
 
-	User User `gorm:"foreignKey:UserID;constraint:fk_TradeJournalSettings_user,OnDelete:CASCADE"`
+	User user.User `gorm:"foreignKey:UserID;constraint:fk_TradeJournalSettings_user,OnDelete:CASCADE"`
 }
 
 func (tradeJournalSetting TradeJournalSetting) TableName() string {

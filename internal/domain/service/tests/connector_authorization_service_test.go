@@ -9,40 +9,40 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 	baseTime := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
-	sessionLifetimes := vo.SessionLifetimesVo{
+	sessionLifetimes := user.SessionLifetimesVo{
 		AccessToken:  15 * time.Minute,
 		RefreshToken: 30 * 24 * time.Hour,
 	}
-	activationPolicy := vo.AccountActivationPolicyVo{
+	activationPolicy := user.AccountActivationPolicyVo{
 		RequestMailbox: "ops@example.com",
 		SubjectPrefix:  "activation",
 	}
-	lockoutPolicy := vo.SignInLockoutPolicyVo{
+	lockoutPolicy := user.SignInLockoutPolicyVo{
 		FailureThreshold: 3,
 		LockoutDuration:  7 * 24 * time.Hour,
 	}
 
 	mockController := gomock.NewController(t)
-	userRepository := mocks.NewMockIUserRepository(mockController)
-	accessTokenProxy := mocks.NewMockIAccessTokenProxy(mockController)
+	userRepository := user.NewMockUserRepository(mockController)
+	accessTokenProxy := user.NewMockAccessTokenProxy(mockController)
 	now := func() time.Time { return baseTime }
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(baseTime).AnyTimes()
 
-	sharedMemory := service.NewUserIdentityMemory(now, 30*time.Second, 100)
-	userService := service.NewUserService(
+	sharedMemory := user.NewUserIdentityMemory(now, 30*time.Second, 100)
+	userService := user.NewUserService(
 		userRepository,
-		mocks.NewMockISessionRepository(mockController),
-		mocks.NewMockIPasswordProofProxy(mockController),
+		user.NewMockSessionRepository(mockController),
+		user.NewMockPasswordProofProxy(mockController),
 		accessTokenProxy,
-		mocks.NewMockIRefreshTokenProxy(mockController),
+		user.NewMockRefreshTokenProxy(mockController),
 		now,
 		sessionLifetimes,
 		activationPolicy,
@@ -53,11 +53,11 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 		mocks.NewMockIConnectorClientRepository(mockController),
 		mocks.NewMockIConnectorAuthorizationRequestRepository(mockController),
 		mocks.NewMockIConnectorAuthorizationCodeRepository(mockController),
-		mocks.NewMockISessionRepository(mockController),
+		user.NewMockSessionRepository(mockController),
 		userRepository,
 		accessTokenProxy,
-		mocks.NewMockIRefreshTokenProxy(mockController),
-		mocks.NewMockIOpaqueIdentifierProxy(mockController),
+		user.NewMockRefreshTokenProxy(mockController),
+		user.NewMockOpaqueIdentifierProxy(mockController),
 		clockProxy,
 		sessionLifetimes,
 		vo.ConnectorAuthorizationPolicyVo{
@@ -70,7 +70,7 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 		userService,
 	)
 
-	accessTokenProxy.EXPECT().ClaimsOf("connector-jwt").Return(vo.AccessTokenClaimsVo{
+	accessTokenProxy.EXPECT().ClaimsOf("connector-jwt").Return(user.AccessTokenClaimsVo{
 		UserID:                    7,
 		Audience:                  "https://mcp.example.com",
 		ConnectorClientIdentifier: "client-A",
@@ -79,7 +79,7 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 	accessTokenProxy.EXPECT().UserIdentifiedBy("connector-jwt").Return(uint(7), nil).Times(1)
 	// Only ONE database lookup across introspection + immediate authenticated API call!
 	userRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-		Return(entities.User{ID: 7, Email: "alice@example.com", IsEnabled: true}, nil).Times(1)
+		Return(user.User{ID: 7, Email: "alice@example.com", IsEnabled: true}, nil).Times(1)
 
 	introspectionDto, introspectError := connectorService.IntrospectAccessToken(t.Context(), "connector-jwt")
 	require.NoError(t, introspectError)

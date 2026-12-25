@@ -10,9 +10,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 type AssistantPendingRevisionController struct {
@@ -53,7 +53,7 @@ func (assistantPendingRevisionController *AssistantPendingRevisionController) re
 	}
 
 	pendingRevisionDto, err := resolution(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), uint(id))
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), uint(id))
 	if err != nil {
 		assistantPendingRevisionController.respondWithError(ginContext, err)
 		return

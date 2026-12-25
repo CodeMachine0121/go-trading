@@ -11,6 +11,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 const ChartDrawingBoardOwnerMarketSymbolIndex = "idx_chart_drawing_boards_owner_market_symbol"
@@ -45,7 +46,7 @@ func (chartDrawingBoardRepository *ChartDrawingBoardRepository) FindOne(
 func (chartDrawingBoardRepository *ChartDrawingBoardRepository) Save(
 	executionContext context.Context, board entities.ChartDrawingBoard, expectedRevision int64,
 ) (entities.ChartDrawingBoard, error) {
-	board.Owner = entities.User{}
+	board.Owner = user.User{}
 
 	if expectedRevision == 0 {
 		board.ID = 0

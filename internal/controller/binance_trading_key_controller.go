@@ -7,10 +7,10 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -27,7 +27,7 @@ func NewBinanceTradingKeyController(
 // GetTradingKey handles GET /users/me/binance-trading-key; no key answers 200 saying so, since that is the resource's ordinary state.
 func (binanceTradingKeyController *BinanceTradingKeyController) GetTradingKey(ginContext *gin.Context) {
 	binanceTradingKeyDto, err := binanceTradingKeyController.binanceTradingKeyApplication.GetTradingKey(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext))
+		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		binanceTradingKeyController.respondWithError(ginContext, err)
 		return
@@ -39,7 +39,7 @@ func (binanceTradingKeyController *BinanceTradingKeyController) GetTradingKey(gi
 // GetTradingKeyStatus handles GET /users/me/binance-trading-key/status, the one view a connector may read.
 func (binanceTradingKeyController *BinanceTradingKeyController) GetTradingKeyStatus(ginContext *gin.Context) {
 	statusDto, err := binanceTradingKeyController.binanceTradingKeyApplication.GetTradingKeyStatus(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext))
+		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		binanceTradingKeyController.respondWithError(ginContext, err)
 		return
@@ -59,7 +59,7 @@ func (binanceTradingKeyController *BinanceTradingKeyController) SaveTradingKey(g
 
 	binanceTradingKeyDto, err := binanceTradingKeyController.binanceTradingKeyApplication.SaveTradingKey(
 		ginContext.Request.Context(),
-		middlewares.CurrentUserID(ginContext),
+		user.CurrentUserID(ginContext),
 		binanceTradingKeyRequest.ToBinanceTradingKeyWriteDto())
 	if err != nil {
 		binanceTradingKeyController.respondWithError(ginContext, err)
@@ -72,7 +72,7 @@ func (binanceTradingKeyController *BinanceTradingKeyController) SaveTradingKey(g
 // RemoveTradingKey handles DELETE /users/me/binance-trading-key; 204 whether or not a key existed, since the requested state holds either way.
 func (binanceTradingKeyController *BinanceTradingKeyController) RemoveTradingKey(ginContext *gin.Context) {
 	if err := binanceTradingKeyController.binanceTradingKeyApplication.RemoveTradingKey(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext)); err != nil {
+		ginContext.Request.Context(), user.CurrentUserID(ginContext)); err != nil {
 		binanceTradingKeyController.respondWithError(ginContext, err)
 		return
 	}

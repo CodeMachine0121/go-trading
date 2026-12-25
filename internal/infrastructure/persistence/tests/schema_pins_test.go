@@ -12,6 +12,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // persistedEntities are all the entities the migrator syncs; TestEveryMigratedEntityIsCheckedForPins keeps the two alike.
@@ -27,8 +28,8 @@ var persistedEntities = []schema.Tabler{
 	&entities.AssistantQueryRecord{},
 	&entities.AssistantPendingRevision{},
 	&entities.AssistantCreatedSubject{},
-	&entities.User{},
-	&entities.Session{},
+	&user.User{},
+	&user.Session{},
 	&entities.ConnectorClient{},
 	&entities.ConnectorAuthorizationRequest{},
 	&entities.ConnectorAuthorizationCode{},

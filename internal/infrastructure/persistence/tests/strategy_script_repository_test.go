@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // rewrittenScript differs from strategyScriptNamed's script so a test can prove a rewrite reached the row.
@@ -32,7 +33,7 @@ func strategyScriptNamed(name string) entities.StrategyScript {
 // newStrategyScriptTestDatabase seeds the owner that the strategy script foreign key requires.
 func newStrategyScriptTestDatabase(t *testing.T) *gorm.DB {
 	database := newTestDatabase(t)
-	require.NoError(t, database.WithContext(t.Context()).Create(&entities.User{
+	require.NoError(t, database.WithContext(t.Context()).Create(&user.User{
 		ID: strategyScriptRowOwnerID, Email: "owner@example.com", PasswordProof: "a-proof",
 	}).Error)
 
@@ -41,7 +42,7 @@ func newStrategyScriptTestDatabase(t *testing.T) *gorm.DB {
 
 // aSecondOwner pins the identifier like the first owner, since a database-assigned one could collide with the pinned row depending on the sequence.
 func aSecondOwner(t *testing.T, database *gorm.DB) uint {
-	secondOwner := entities.User{
+	secondOwner := user.User{
 		ID: strategyScriptRowOwnerID + 1, Email: "other@example.com", PasswordProof: "a-proof",
 	}
 	require.NoError(t, database.WithContext(t.Context()).Create(&secondOwner).Error)

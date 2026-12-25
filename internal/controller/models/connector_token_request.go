@@ -1,6 +1,9 @@
 package models
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
+)
 
 // ConnectorTokenRequest is the form body of the OAuth token endpoint; which fields matter depends on the grant type.
 type ConnectorTokenRequest struct {
@@ -21,8 +24,8 @@ func (connectorTokenRequest ConnectorTokenRequest) ToCodeExchangeDto() dto.Conne
 	}
 }
 
-func (connectorTokenRequest ConnectorTokenRequest) ToRenewalDto() dto.SessionRenewalDto {
-	return dto.SessionRenewalDto{
+func (connectorTokenRequest ConnectorTokenRequest) ToRenewalDto() user.SessionRenewalDto {
+	return user.SessionRenewalDto{
 		RefreshToken:              connectorTokenRequest.RefreshToken,
 		ConnectorClientIdentifier: connectorTokenRequest.ClientIdentifier,
 	}

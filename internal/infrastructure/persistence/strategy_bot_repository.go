@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // StrategyBotRepository stores bots; their rules live with the trading strategy they reference.
@@ -30,7 +31,7 @@ func (strategyBotRepository *StrategyBotRepository) Save(
 	executionContext context.Context, bot entities.StrategyBot,
 ) (entities.StrategyBot, error) {
 	botRow := bot
-	botRow.Owner = entities.User{}
+	botRow.Owner = user.User{}
 	botRow.TradingStrategy = entities.TradingStrategy{}
 	botRow.RunRecords = nil
 	botRow.WatchedSymbols = nil

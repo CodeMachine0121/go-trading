@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 var journalEntryAt = time.Date(2026, 9, 25, 14, 3, 0, 0, time.UTC)
@@ -60,7 +61,7 @@ func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJour
 		fixture.contractMaintenanceMarginTierRepository, fixture.contractFundingRateSettlementRepository,
 		fixture.kCandleContractRepository, clockProxy)
 	fixture.application = application.NewContractTradeJournalApplication(fixture.journalService,
-		service.NewTradeJournalLinkService(mocks.NewMockIOpaqueIdentifierProxy(mockController),
+		service.NewTradeJournalLinkService(user.NewMockOpaqueIdentifierProxy(mockController),
 			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"))
 
 	return fixture

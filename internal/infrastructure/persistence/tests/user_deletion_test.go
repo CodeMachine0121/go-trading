@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // The cascades are declared in the schema, so nothing in Go has to remember to clear what a user owned.
@@ -15,7 +16,7 @@ func TestDeletingAUserDeletesWhatOnlyThatUserOwned(t *testing.T) {
 	leaving := aDeliveryOwner(t, database, "leaving@example.com")
 	staying := aDeliveryOwner(t, database, "staying@example.com")
 	aStoredConnectorClient(t, database, "client-A")
-	for _, user := range []entities.User{leaving, staying} {
+	for _, user := range []user.User{leaving, staying} {
 		delivery := deliveryOf(user.ID, "sealed", "1234", "987654")
 		require.NoError(t, database.Create(&delivery).Error)
 		tradingKey := aTradingKeyOf(user.ID, "abcd", true, false)
@@ -26,7 +27,7 @@ func TestDeletingAUserDeletesWhatOnlyThatUserOwned(t *testing.T) {
 		require.NoError(t, database.Create(&backtestRun).Error)
 	}
 
-	require.NoError(t, database.Delete(&entities.User{}, leaving.ID).Error)
+	require.NoError(t, database.Delete(&user.User{}, leaving.ID).Error)
 
 	owned := []struct {
 		name        string

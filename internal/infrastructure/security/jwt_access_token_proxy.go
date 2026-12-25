@@ -6,8 +6,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // accessTokenSigningMethod uses a shared HMAC key because only this service reads its tokens; switch to a key pair via a new implementation if that changes.
@@ -33,11 +32,11 @@ func NewJwtAccessTokenProxy(signingKey string) *JwtAccessTokenProxy {
 
 // Issue refuses to sign without a key rather than producing forgeable tokens.
 func (jwtAccessTokenProxy *JwtAccessTokenProxy) Issue(
-	claims vo.AccessTokenClaimsVo,
-) (vo.AccessTokenVo, error) {
+	claims user.AccessTokenClaimsVo,
+) (user.AccessTokenVo, error) {
 	if len(jwtAccessTokenProxy.signingKey) == 0 {
-		return vo.AccessTokenVo{}, fmt.Errorf(
-			"%w: 尚未設定憑證簽章鑰匙", domains.ErrAccessTokenUnavailable)
+		return user.AccessTokenVo{}, fmt.Errorf(
+			"%w: 尚未設定憑證簽章鑰匙", user.ErrAccessTokenUnavailable)
 	}
 
 	wireClaims := accessTokenWireClaims{
@@ -54,17 +53,17 @@ func (jwtAccessTokenProxy *JwtAccessTokenProxy) Issue(
 	signedToken, signError := jwt.NewWithClaims(accessTokenSigningMethod, wireClaims).
 		SignedString(jwtAccessTokenProxy.signingKey)
 	if signError != nil {
-		return vo.AccessTokenVo{}, fmt.Errorf(
-			"%w: %w", domains.ErrAccessTokenUnavailable, signError)
+		return user.AccessTokenVo{}, fmt.Errorf(
+			"%w: %w", user.ErrAccessTokenUnavailable, signError)
 	}
 
-	return vo.AccessTokenVo{AccessToken: signedToken, ExpiresAt: claims.ExpiresAt.UTC()}, nil
+	return user.AccessTokenVo{AccessToken: signedToken, ExpiresAt: claims.ExpiresAt.UTC()}, nil
 }
 
 // ClaimsOf returns one refusal for every invalid token so nothing about the token is revealed; the audience is not checked here because the service accepts tokens with or without one.
-func (jwtAccessTokenProxy *JwtAccessTokenProxy) ClaimsOf(accessToken string) (vo.AccessTokenClaimsVo, error) {
+func (jwtAccessTokenProxy *JwtAccessTokenProxy) ClaimsOf(accessToken string) (user.AccessTokenClaimsVo, error) {
 	if len(jwtAccessTokenProxy.signingKey) == 0 {
-		return vo.AccessTokenClaimsVo{}, domains.ErrAuthenticationRequired
+		return user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired
 	}
 
 	wireClaims := accessTokenWireClaims{}
@@ -77,12 +76,12 @@ func (jwtAccessTokenProxy *JwtAccessTokenProxy) ClaimsOf(accessToken string) (vo
 		jwt.WithExpirationRequired(),
 	)
 	if parseError != nil {
-		return vo.AccessTokenClaimsVo{}, domains.ErrAuthenticationRequired
+		return user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired
 	}
 
 	userID, parseIdentifierError := strconv.ParseUint(wireClaims.Subject, 10, strconv.IntSize)
 	if parseIdentifierError != nil || userID == 0 {
-		return vo.AccessTokenClaimsVo{}, domains.ErrAuthenticationRequired
+		return user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired
 	}
 
 	audience := ""
@@ -90,7 +89,7 @@ func (jwtAccessTokenProxy *JwtAccessTokenProxy) ClaimsOf(accessToken string) (vo
 		audience = wireClaims.Audience[0]
 	}
 
-	return vo.AccessTokenClaimsVo{
+	return user.AccessTokenClaimsVo{
 		UserID:                    uint(userID),
 		Audience:                  audience,
 		ConnectorClientIdentifier: wireClaims.ClientIdentifier,

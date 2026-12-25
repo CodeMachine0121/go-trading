@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 var spotBoughtAt = time.Date(2026, 9, 24, 1, 5, 0, 0, time.UTC)
@@ -52,7 +53,7 @@ func newSpotTradeJournalApplicationUnderTest(t *testing.T) spotTradeJournalAppli
 		service.NewSpotTradeJournalService(
 			fixture.spotTradeRecordRepository, fixture.tradeTagRepository, fixture.tradingStrategyRepository,
 			fixture.tradingSymbolRepository, fixture.kCandleRepository, clockProxy),
-		service.NewTradeJournalLinkService(mocks.NewMockIOpaqueIdentifierProxy(mockController),
+		service.NewTradeJournalLinkService(user.NewMockOpaqueIdentifierProxy(mockController),
 			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"))
 
 	return fixture

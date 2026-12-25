@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 var botRunNow = at(9, 15)
@@ -264,8 +265,8 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 
 			return nil
 		}).AnyTimes()
-	opaqueIdentifierProxy := mocks.NewMockIOpaqueIdentifierProxy(controller)
-	opaqueIdentifierProxy.EXPECT().Mint().Return(vo.OpaqueIdentifierVo{Value: "round-link-1"}, nil).AnyTimes()
+	opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(controller)
+	opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "round-link-1"}, nil).AnyTimes()
 
 	return strategyBotRunUnderTest{
 		strategyBotRunApplication: application.NewStrategyBotRunApplication(

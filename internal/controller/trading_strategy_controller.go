@@ -9,9 +9,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -38,7 +38,7 @@ func (tradingStrategyController *TradingStrategyController) CreateTradingStrateg
 
 	tradingStrategyDto, err := tradingStrategyController.tradingStrategyApplication.CreateTradingStrategy(
 		ginContext.Request.Context(),
-		middlewares.CurrentUserID(ginContext),
+		user.CurrentUserID(ginContext),
 		tradingStrategyRequest.ToWriteDto(0))
 	if err != nil {
 		tradingStrategyController.respondWithError(ginContext, err)
@@ -53,7 +53,7 @@ func (tradingStrategyController *TradingStrategyController) ListTradingStrategie
 	ginContext *gin.Context,
 ) {
 	tradingStrategyDtos, err := tradingStrategyController.tradingStrategyApplication.ListTradingStrategies(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext))
+		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		tradingStrategyController.respondWithError(ginContext, err)
 		return
@@ -72,7 +72,7 @@ func (tradingStrategyController *TradingStrategyController) GetTradingStrategy(
 	}
 
 	tradingStrategyDto, err := tradingStrategyController.tradingStrategyApplication.GetTradingStrategy(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		tradingStrategyController.respondWithError(ginContext, err)
 		return
@@ -99,7 +99,7 @@ func (tradingStrategyController *TradingStrategyController) UpdateTradingStrateg
 
 	tradingStrategyDto, err := tradingStrategyController.tradingStrategyApplication.UpdateTradingStrategy(
 		ginContext.Request.Context(),
-		middlewares.CurrentUserID(ginContext),
+		user.CurrentUserID(ginContext),
 		tradingStrategyRequest.ToWriteDto(id))
 	if err != nil {
 		tradingStrategyController.respondWithError(ginContext, err)
@@ -119,7 +119,7 @@ func (tradingStrategyController *TradingStrategyController) DeleteTradingStrateg
 	}
 
 	if err := tradingStrategyController.tradingStrategyApplication.DeleteTradingStrategy(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id); err != nil {
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		tradingStrategyController.respondWithError(ginContext, err)
 		return
 	}

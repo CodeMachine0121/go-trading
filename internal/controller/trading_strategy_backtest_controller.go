@@ -9,9 +9,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -44,7 +44,7 @@ func (controller *TradingStrategyBacktestController) SubmitTradingStrategyBackte
 
 	runDto, err := controller.tradingStrategyBacktestApplication.SubmitTradingStrategyBacktest(
 		ginContext.Request.Context(),
-		middlewares.CurrentUserID(ginContext),
+		user.CurrentUserID(ginContext),
 		tradingStrategyID,
 		request.ToRequestDto(),
 		request.ParameterSweep.ToDto(),
@@ -75,7 +75,7 @@ func (controller *TradingStrategyBacktestController) SubmitContractTradingStrate
 
 	runDto, err := controller.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
 		ginContext.Request.Context(),
-		middlewares.CurrentUserID(ginContext),
+		user.CurrentUserID(ginContext),
 		tradingStrategyID,
 		request.ToRequestDto(),
 		request.ParameterSweep.ToDto(),

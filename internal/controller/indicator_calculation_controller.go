@@ -8,10 +8,10 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -69,7 +69,7 @@ func (indicatorCalculationController *IndicatorCalculationController) calculate(
 	}
 
 	resultDto, err := runCalculation(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), runSubjectDomain,
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), runSubjectDomain,
 		indicatorCalculationRequest.ToRequestDto())
 	if err != nil {
 		indicatorCalculationController.respondWithError(ginContext, err)

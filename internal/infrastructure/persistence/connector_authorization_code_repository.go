@@ -10,6 +10,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 type ConnectorAuthorizationCodeRepository struct {
@@ -40,8 +41,8 @@ func (connectorAuthorizationCodeRepository *ConnectorAuthorizationCodeRepository
 }
 
 func (connectorAuthorizationCodeRepository *ConnectorAuthorizationCodeRepository) Redeem(
-	executionContext context.Context, codeID uint, session entities.Session,
-) (entities.Session, error) {
+	executionContext context.Context, codeID uint, session user.Session,
+) (user.Session, error) {
 	transactionError := connectorAuthorizationCodeRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			redeemed := transaction.
@@ -63,7 +64,7 @@ func (connectorAuthorizationCodeRepository *ConnectorAuthorizationCodeRepository
 			return nil
 		})
 	if transactionError != nil {
-		return entities.Session{}, transactionError
+		return user.Session{}, transactionError
 	}
 
 	return session, nil

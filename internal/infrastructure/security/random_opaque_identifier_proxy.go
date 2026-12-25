@@ -3,7 +3,7 @@ package security
 import (
 	"crypto/rand"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // RandomOpaqueIdentifierProxy mints 256 random bits and digests them like refresh tokens, since there is nothing to brute-force.
@@ -14,10 +14,10 @@ func NewRandomOpaqueIdentifierProxy() *RandomOpaqueIdentifierProxy {
 }
 
 // Mint's error is for future implementations; rand.Text never fails.
-func (randomOpaqueIdentifierProxy *RandomOpaqueIdentifierProxy) Mint() (vo.OpaqueIdentifierVo, error) {
+func (randomOpaqueIdentifierProxy *RandomOpaqueIdentifierProxy) Mint() (user.OpaqueIdentifierVo, error) {
 	value := rand.Text()
 
-	return vo.OpaqueIdentifierVo{Value: value, Digest: digestOf(value)}, nil
+	return user.OpaqueIdentifierVo{Value: value, Digest: digestOf(value)}, nil
 }
 
 func (randomOpaqueIdentifierProxy *RandomOpaqueIdentifierProxy) DigestOf(identifier string) string {

@@ -13,8 +13,10 @@ import (
 	context "context"
 	reflect "reflect"
 
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	gomock "go.uber.org/mock/gomock"
+
+	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // MockIConnectorAuthorizationCodeRepository is a mock of IConnectorAuthorizationCodeRepository interface.
@@ -57,10 +59,10 @@ func (mr *MockIConnectorAuthorizationCodeRepositoryMockRecorder) FindOneByDigest
 }
 
 // Redeem mocks base method.
-func (m *MockIConnectorAuthorizationCodeRepository) Redeem(executionContext context.Context, codeID uint, session entities.Session) (entities.Session, error) {
+func (m *MockIConnectorAuthorizationCodeRepository) Redeem(executionContext context.Context, codeID uint, session user.Session) (user.Session, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Redeem", executionContext, codeID, session)
-	ret0, _ := ret[0].(entities.Session)
+	ret0, _ := ret[0].(user.Session)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

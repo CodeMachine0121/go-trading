@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 const (
@@ -24,7 +25,7 @@ func anOwnedStrategyScript() entities.StrategyScript {
 		Description: "抓短線轉折",
 		Script:      "func Calculate(candles []vo.KCandleVo) map[string]float64 { return nil }",
 		ResultType:  "floatList",
-		Owner:       entities.User{ID: accessOwnerID, Email: "owner@example.com"},
+		Owner:       user.User{ID: accessOwnerID, Email: "owner@example.com"},
 		Parameters: []entities.StrategyScriptParameter{
 			{Name: "lookback", Kind: "lookbackCount", DefaultValue: 20},
 		},

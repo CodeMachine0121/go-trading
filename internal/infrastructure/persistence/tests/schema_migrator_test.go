@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 var retiredStrategyScriptColumns = []string{"aggregation_interval", "candle_count"}
@@ -277,7 +278,7 @@ func aBotOfTheOldShape(t *testing.T, database *gorm.DB, ownerID uint, name strin
 // Running bots keep their rules and keep running after migration.
 func TestSchemaMigratorGivesEveryExistingBotItsOwnTradingStrategy(t *testing.T) {
 	database := newTestDatabase(t)
-	require.NoError(t, database.Create(&entities.User{
+	require.NoError(t, database.Create(&user.User{
 		ID: 1, Email: "moved-rules@example.com", PasswordProof: "a-proof",
 	}).Error)
 
@@ -312,7 +313,7 @@ func TestSchemaMigratorGivesEveryExistingBotItsOwnTradingStrategy(t *testing.T) 
 // A fresh sequence's identifiers overlap old bot identifiers still on the rule rows, which is where a mix-up would show.
 func TestSchemaMigratorKeepsEachBotsRulesToItself(t *testing.T) {
 	database := newTestDatabase(t)
-	require.NoError(t, database.Create(&entities.User{
+	require.NoError(t, database.Create(&user.User{
 		ID: 1, Email: "two-bots@example.com", PasswordProof: "a-proof",
 	}).Error)
 
@@ -344,7 +345,7 @@ func TestSchemaMigratorKeepsEachBotsRulesToItself(t *testing.T) {
 // The migration must be safe to repeat on restart.
 func TestSchemaMigratorMovesTheRulesOnlyOnce(t *testing.T) {
 	database := newTestDatabase(t)
-	require.NoError(t, database.Create(&entities.User{
+	require.NoError(t, database.Create(&user.User{
 		ID: 1, Email: "twice@example.com", PasswordProof: "a-proof",
 	}).Error)
 
@@ -372,7 +373,7 @@ func TestSchemaMigratorMovesTheRulesOnlyOnce(t *testing.T) {
 // A failed attempt advances the sequence (Postgres sequences do not roll back), so a new identifier can equal a later bot's and must not let that bot sweep up an earlier one's rules.
 func TestSchemaMigratorKeepsEachBotsRulesToItselfAfterAFailedAttempt(t *testing.T) {
 	database := newTestDatabase(t)
-	require.NoError(t, database.Create(&entities.User{
+	require.NoError(t, database.Create(&user.User{
 		ID: 1, Email: "retry@example.com", PasswordProof: "a-proof",
 	}).Error)
 

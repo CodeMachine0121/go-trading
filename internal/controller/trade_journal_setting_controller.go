@@ -9,9 +9,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -27,7 +27,7 @@ func NewTradeJournalSettingController(
 
 func (settingController *TradeJournalSettingController) GetSetting(ginContext *gin.Context) {
 	settingDto, err := settingController.tradeJournalSettingApplication.GetSetting(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext))
+		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		settingController.respondWithError(ginContext, err)
 		return
@@ -44,7 +44,7 @@ func (settingController *TradeJournalSettingController) SaveFeeRates(ginContext 
 	}
 
 	settingDto, err := settingController.tradeJournalSettingApplication.SaveFeeRates(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), settingRequest.ToWriteDto())
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), settingRequest.ToWriteDto())
 	if err != nil {
 		settingController.respondWithError(ginContext, err)
 		return
@@ -55,7 +55,7 @@ func (settingController *TradeJournalSettingController) SaveFeeRates(ginContext 
 
 func (settingController *TradeJournalSettingController) ListTags(ginContext *gin.Context) {
 	tagDtos, err := settingController.tradeJournalSettingApplication.ListTags(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext))
+		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
 		settingController.respondWithError(ginContext, err)
 		return
@@ -72,7 +72,7 @@ func (settingController *TradeJournalSettingController) CreateTag(ginContext *gi
 	}
 
 	tagDto, err := settingController.tradeJournalSettingApplication.CreateTag(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), tagRequest.ToWriteDto())
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), tagRequest.ToWriteDto())
 	if err != nil {
 		settingController.respondWithError(ginContext, err)
 		return
@@ -94,7 +94,7 @@ func (settingController *TradeJournalSettingController) RenameTag(ginContext *gi
 	}
 
 	tagDto, err := settingController.tradeJournalSettingApplication.RenameTag(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id, renameRequest.Name)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, renameRequest.Name)
 	if err != nil {
 		settingController.respondWithError(ginContext, err)
 		return
@@ -110,7 +110,7 @@ func (settingController *TradeJournalSettingController) DeleteTag(ginContext *gi
 	}
 
 	if err := settingController.tradeJournalSettingApplication.DeleteTag(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id); err != nil {
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		settingController.respondWithError(ginContext, err)
 		return
 	}

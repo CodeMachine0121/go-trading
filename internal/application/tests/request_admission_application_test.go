@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 var admissionMoment = time.Date(2026, 9, 25, 8, 0, 0, 0, time.UTC)
@@ -34,7 +35,7 @@ func newRequestAdmissionApplication(t *testing.T) *application.RequestAdmissionA
 	accessTokenReader.EXPECT().UserIdentifiedBy("xiaoming-token").Return(uint(1), nil).AnyTimes()
 	accessTokenReader.EXPECT().UserIdentifiedBy("xiaohua-token").Return(uint(2), nil).AnyTimes()
 	accessTokenReader.EXPECT().UserIdentifiedBy("expired-token").
-		Return(uint(0), domains.ErrAuthenticationRequired).AnyTimes()
+		Return(uint(0), user.ErrAuthenticationRequired).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(admissionMoment).AnyTimes()
 

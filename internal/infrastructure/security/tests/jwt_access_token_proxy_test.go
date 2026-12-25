@@ -13,9 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 const signingKey = "test-signing-key"
@@ -25,7 +24,7 @@ var tokenExpiry = time.Date(2099, 9, 6, 8, 0, 0, 0, time.UTC)
 func TestJwtAccessTokenProxyIssuesAProofItCanReadBack(t *testing.T) {
 	accessTokenProxy := security.NewJwtAccessTokenProxy(signingKey)
 
-	accessTokenVo, issueError := accessTokenProxy.Issue(vo.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
+	accessTokenVo, issueError := accessTokenProxy.Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
 	require.NoError(t, issueError)
 
 	assert.NotEmpty(t, accessTokenVo.AccessToken)
@@ -39,15 +38,15 @@ func TestJwtAccessTokenProxyIssuesAProofItCanReadBack(t *testing.T) {
 
 func TestJwtAccessTokenProxyRefusesEveryProofThatIsNotOne(t *testing.T) {
 	accessTokenProxy := security.NewJwtAccessTokenProxy(signingKey)
-	issuedToken, issueError := accessTokenProxy.Issue(vo.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
+	issuedToken, issueError := accessTokenProxy.Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
 	require.NoError(t, issueError)
 
 	expiredToken, expiredError := accessTokenProxy.Issue(
-		vo.AccessTokenClaimsVo{UserID: 7, ExpiresAt: time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)})
+		user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)})
 	require.NoError(t, expiredError)
 
 	otherKeyProxy := security.NewJwtAccessTokenProxy("another-signing-key")
-	otherKeyToken, otherKeyError := otherKeyProxy.Issue(vo.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
+	otherKeyToken, otherKeyError := otherKeyProxy.Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
 	require.NoError(t, otherKeyError)
 
 	testCases := []struct {
@@ -88,7 +87,7 @@ func TestJwtAccessTokenProxyRefusesEveryProofThatIsNotOne(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			_, err := accessTokenProxy.UserIdentifiedBy(testCase.accessToken)
 
-			require.ErrorIs(t, err, domains.ErrAuthenticationRequired)
+			require.ErrorIs(t, err, user.ErrAuthenticationRequired)
 		})
 	}
 }
@@ -96,19 +95,19 @@ func TestJwtAccessTokenProxyRefusesEveryProofThatIsNotOne(t *testing.T) {
 func TestJwtAccessTokenProxyWithNoKeyRefusesToSignAnything(t *testing.T) {
 	accessTokenProxy := security.NewJwtAccessTokenProxy("")
 
-	_, err := accessTokenProxy.Issue(vo.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
+	_, err := accessTokenProxy.Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
 
-	require.ErrorIs(t, err, domains.ErrAccessTokenUnavailable,
+	require.ErrorIs(t, err, user.ErrAccessTokenUnavailable,
 		"沒有鑰匙時簽出一份沒簽章的憑證，等於任何人都能自己寫一份")
 }
 
 func TestJwtAccessTokenProxyWithNoKeyRecognisesNobody(t *testing.T) {
-	signedElsewhere, issueError := security.NewJwtAccessTokenProxy(signingKey).Issue(vo.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
+	signedElsewhere, issueError := security.NewJwtAccessTokenProxy(signingKey).Issue(user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: tokenExpiry})
 	require.NoError(t, issueError)
 
 	_, err := security.NewJwtAccessTokenProxy("").UserIdentifiedBy(signedElsewhere.AccessToken)
 
-	require.ErrorIs(t, err, domains.ErrAuthenticationRequired)
+	require.ErrorIs(t, err, user.ErrAuthenticationRequired)
 }
 
 // tamperedTail breaks the signature without changing the token's shape.
@@ -183,13 +182,13 @@ func TestJwtAccessTokenProxyWritesTheAudienceOnlyWhenThereIsOne(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			accessTokenProxy := security.NewJwtAccessTokenProxy(signingKey)
 			accessTokenVo, issueError := accessTokenProxy.Issue(
-				vo.AccessTokenClaimsVo{UserID: 7, Audience: testCase.audience, ExpiresAt: tokenExpiry})
+				user.AccessTokenClaimsVo{UserID: 7, Audience: testCase.audience, ExpiresAt: tokenExpiry})
 			require.NoError(t, issueError)
 
 			claims, claimsError := accessTokenProxy.ClaimsOf(accessTokenVo.AccessToken)
 
 			require.NoError(t, claimsError)
-			assert.Equal(t, vo.AccessTokenClaimsVo{UserID: 7, Audience: testCase.audience, ExpiresAt: tokenExpiry}, claims)
+			assert.Equal(t, user.AccessTokenClaimsVo{UserID: 7, Audience: testCase.audience, ExpiresAt: tokenExpiry}, claims)
 			assert.Equal(t, testCase.audience != "", strings.Contains(decodedPayload(t, accessTokenVo.AccessToken), `"aud"`))
 		})
 	}
@@ -207,7 +206,7 @@ func TestJwtAccessTokenProxyWritesTheConnectorOnlyWhenThereIsOne(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			accessTokenProxy := security.NewJwtAccessTokenProxy(signingKey)
-			issuedClaims := vo.AccessTokenClaimsVo{
+			issuedClaims := user.AccessTokenClaimsVo{
 				UserID: 7, Audience: "https://mcp.example.com/mcp",
 				ConnectorClientIdentifier: testCase.connectorClientIdentifier, ExpiresAt: tokenExpiry,
 			}
@@ -227,7 +226,7 @@ func TestJwtAccessTokenProxyWritesTheConnectorOnlyWhenThereIsOne(t *testing.T) {
 func TestJwtAccessTokenProxyAcceptsAConnectorTokenForTheServiceItself(t *testing.T) {
 	accessTokenProxy := security.NewJwtAccessTokenProxy(signingKey)
 	accessTokenVo, issueError := accessTokenProxy.Issue(
-		vo.AccessTokenClaimsVo{UserID: 7, Audience: "https://mcp.example.com/mcp", ExpiresAt: tokenExpiry})
+		user.AccessTokenClaimsVo{UserID: 7, Audience: "https://mcp.example.com/mcp", ExpiresAt: tokenExpiry})
 	require.NoError(t, issueError)
 
 	userID, identifyError := accessTokenProxy.UserIdentifiedBy(accessTokenVo.AccessToken)
@@ -238,7 +237,7 @@ func TestJwtAccessTokenProxyAcceptsAConnectorTokenForTheServiceItself(t *testing
 
 func TestJwtAccessTokenProxyReadsNoClaimsFromAnInvalidToken(t *testing.T) {
 	expired, issueError := security.NewJwtAccessTokenProxy(signingKey).Issue(
-		vo.AccessTokenClaimsVo{UserID: 7, ExpiresAt: time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)})
+		user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)})
 	require.NoError(t, issueError)
 	noSubject, signError := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
 		ExpiresAt: jwt.NewNumericDate(tokenExpiry),
@@ -264,7 +263,7 @@ func TestJwtAccessTokenProxyReadsNoClaimsFromAnInvalidToken(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			_, err := testCase.accessTokenProxy.ClaimsOf(testCase.accessToken)
 
-			assert.ErrorIs(t, err, domains.ErrAuthenticationRequired)
+			assert.ErrorIs(t, err, user.ErrAuthenticationRequired)
 		})
 	}
 }

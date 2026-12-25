@@ -9,18 +9,19 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // TradeJournalLinkService mints the link a bot message carries and reads its round back; both journals open links through it.
 type TradeJournalLinkService struct {
-	opaqueIdentifierProxy          domaininterface.IOpaqueIdentifierProxy
+	opaqueIdentifierProxy          user.IOpaqueIdentifierProxy
 	strategyBotRunRecordRepository domaininterface.IStrategyBotRunRecordRepository
 	strategyBotRepository          domaininterface.IStrategyBotRepository
 	frontendBaseUrl                string
 }
 
 func NewTradeJournalLinkService(
-	opaqueIdentifierProxy domaininterface.IOpaqueIdentifierProxy,
+	opaqueIdentifierProxy user.IOpaqueIdentifierProxy,
 	strategyBotRunRecordRepository domaininterface.IStrategyBotRunRecordRepository,
 	strategyBotRepository domaininterface.IStrategyBotRepository,
 	frontendBaseUrl string,

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
@@ -606,7 +607,7 @@ func TestChangingAKCandleRefusesAVisitor(t *testing.T) {
 			recorder := requestWithoutProof(fixture.engine, testCase.method, testCase.target, testCase.body)
 
 			assert.Equal(t, http.StatusUnauthorized, recorder.Code)
-			assert.Contains(t, recorder.Body.String(), domains.ErrAuthenticationRequired.Error())
+			assert.Contains(t, recorder.Body.String(), user.ErrAuthenticationRequired.Error())
 		})
 	}
 }

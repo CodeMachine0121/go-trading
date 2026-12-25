@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // strategyScriptOwnerID is the caller; every script saved or read here is theirs, so these tests
@@ -120,7 +121,7 @@ func aMarketplaceCopy(id uint, name string) entities.StrategyScript {
 func aPublication(id uint, name string, ownerID uint) entities.PublishedStrategyScript {
 	strategyScript := aStoredStrategyScript(id, name)
 	strategyScript.OwnerID = ownerID
-	strategyScript.Owner = entities.User{ID: ownerID, Email: "someone@example.com"}
+	strategyScript.Owner = user.User{ID: ownerID, Email: "someone@example.com"}
 
 	return entities.PublishedStrategyScript{
 		StrategyScriptID: id,

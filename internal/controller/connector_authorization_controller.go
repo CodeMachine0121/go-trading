@@ -8,10 +8,10 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // The underlying failure is logged, never answered, so storage and driver details stay on the server.
@@ -101,7 +101,7 @@ func (connectorAuthorizationController *ConnectorAuthorizationController) Approv
 ) {
 	redirectDto, err := connectorAuthorizationController.connectorAuthorizationApplication.
 		ApproveConnectorAuthorization(ginContext.Request.Context(), ginContext.Param("requestId"),
-			middlewares.CurrentUserID(ginContext))
+			user.CurrentUserID(ginContext))
 	if err != nil {
 		connectorAuthorizationController.respondWithDecisionError(ginContext, err)
 		return
@@ -198,9 +198,9 @@ func (connectorAuthorizationController *ConnectorAuthorizationController) respon
 		errors.Is(err, domains.ErrConnectorTokenRequestInvalid):
 		code = "invalid_request"
 	case errors.Is(err, domains.ErrConnectorGrantInvalid),
-		errors.Is(err, domains.ErrAuthenticationRequired):
+		errors.Is(err, user.ErrAuthenticationRequired):
 		code = "invalid_grant"
-	case errors.Is(err, domains.ErrAccessTokenUnavailable):
+	case errors.Is(err, user.ErrAccessTokenUnavailable):
 		status, code = http.StatusServiceUnavailable, "temporarily_unavailable"
 	default:
 		log.Printf("connector authorization: %s %s failed: %v",

@@ -9,9 +9,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -42,7 +42,7 @@ func (strategyBotController *StrategyBotController) CreateStrategyBot(ginContext
 
 	strategyBotDto, err := strategyBotController.strategyBotApplication.CreateStrategyBot(
 		ginContext.Request.Context(),
-		middlewares.CurrentUserID(ginContext),
+		user.CurrentUserID(ginContext),
 		strategyBotRequest.ToWriteDto(0))
 	if err != nil {
 		strategyBotController.respondWithError(ginContext, err)
@@ -55,7 +55,7 @@ func (strategyBotController *StrategyBotController) CreateStrategyBot(ginContext
 // ListStrategyBots handles GET /strategy-bots, optionally filtered by the marketDataKind query.
 func (strategyBotController *StrategyBotController) ListStrategyBots(ginContext *gin.Context) {
 	strategyBotDtos, err := strategyBotController.strategyBotApplication.ListStrategyBots(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext),
+		ginContext.Request.Context(), user.CurrentUserID(ginContext),
 		ginContext.Query("marketDataKind"))
 	if err != nil {
 		strategyBotController.respondWithError(ginContext, err)
@@ -73,7 +73,7 @@ func (strategyBotController *StrategyBotController) GetStrategyBot(ginContext *g
 	}
 
 	strategyBotDto, err := strategyBotController.strategyBotApplication.GetStrategyBot(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotController.respondWithError(ginContext, err)
 		return
@@ -98,7 +98,7 @@ func (strategyBotController *StrategyBotController) UpdateStrategyBot(ginContext
 
 	strategyBotDto, err := strategyBotController.strategyBotApplication.UpdateStrategyBot(
 		ginContext.Request.Context(),
-		middlewares.CurrentUserID(ginContext),
+		user.CurrentUserID(ginContext),
 		strategyBotRequest.ToWriteDto(id))
 	if err != nil {
 		strategyBotController.respondWithError(ginContext, err)
@@ -116,7 +116,7 @@ func (strategyBotController *StrategyBotController) DeleteStrategyBot(ginContext
 	}
 
 	if err := strategyBotController.strategyBotApplication.DeleteStrategyBot(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id); err != nil {
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		strategyBotController.respondWithError(ginContext, err)
 		return
 	}
@@ -133,7 +133,7 @@ func (strategyBotController *StrategyBotController) StartStrategyBot(ginContext 
 	}
 
 	strategyBotDto, err := strategyBotController.strategyBotApplication.StartStrategyBot(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotController.respondWithError(ginContext, err)
 		return
@@ -150,7 +150,7 @@ func (strategyBotController *StrategyBotController) StopStrategyBot(ginContext *
 	}
 
 	strategyBotDto, err := strategyBotController.strategyBotApplication.StopStrategyBot(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotController.respondWithError(ginContext, err)
 		return
@@ -220,7 +220,7 @@ func (strategyBotController *StrategyBotController) EnableAutoOrder(ginContext *
 	}
 
 	strategyBotDto, err := strategyBotController.strategyBotApplication.EnableAutoOrder(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotController.respondWithError(ginContext, err)
 		return
@@ -237,7 +237,7 @@ func (strategyBotController *StrategyBotController) DisableAutoOrder(ginContext 
 	}
 
 	strategyBotDto, err := strategyBotController.strategyBotApplication.DisableAutoOrder(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotController.respondWithError(ginContext, err)
 		return
@@ -255,7 +255,7 @@ func (strategyBotController *StrategyBotController) RunRoundNow(ginContext *gin.
 	}
 
 	strategyBotDto, err := strategyBotController.strategyBotRunApplication.RunRoundNow(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id)
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
 		strategyBotController.respondWithError(ginContext, err)
 		return
@@ -272,7 +272,7 @@ func (strategyBotController *StrategyBotController) ListRunRecords(ginContext *g
 	}
 
 	runRecordDtos, err := strategyBotController.strategyBotApplication.ListRunRecords(
-		ginContext.Request.Context(), middlewares.CurrentUserID(ginContext), id, ginContext.Query("symbol"))
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, ginContext.Query("symbol"))
 	if err != nil {
 		strategyBotController.respondWithError(ginContext, err)
 		return

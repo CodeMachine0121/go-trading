@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // TelegramDelivery is one person's Telegram bot and chat; the token is stored sealed with its tail kept separately so reads never unseal it.
@@ -20,7 +21,7 @@ type TelegramDelivery struct {
 	UpdatedAt    time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
 
 	// Owner cascades so a bot key never outlives its owner; it is never filled.
-	Owner User `gorm:"foreignKey:UserID;constraint:fk_Users_telegram_delivery,OnDelete:CASCADE"`
+	Owner user.User `gorm:"foreignKey:UserID;constraint:fk_Users_telegram_delivery,OnDelete:CASCADE"`
 }
 
 func (telegramDelivery TelegramDelivery) TableName() string {

@@ -9,8 +9,8 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // ConnectorAuthorizationService lets a connector act for a user without ever seeing the password; the sign-in it opens is an ordinary session chain.
@@ -18,32 +18,32 @@ type ConnectorAuthorizationService struct {
 	connectorClientRepository               domaininterface.IConnectorClientRepository
 	connectorAuthorizationRequestRepository domaininterface.IConnectorAuthorizationRequestRepository
 	connectorAuthorizationCodeRepository    domaininterface.IConnectorAuthorizationCodeRepository
-	sessionRepository                       domaininterface.ISessionRepository
-	userRepository                          domaininterface.IUserRepository
-	accessTokenProxy                        domaininterface.IAccessTokenProxy
-	refreshTokenProxy                       domaininterface.IRefreshTokenProxy
-	opaqueIdentifierProxy                   domaininterface.IOpaqueIdentifierProxy
+	sessionRepository                       user.ISessionRepository
+	userRepository                          user.IUserRepository
+	accessTokenProxy                        user.IAccessTokenProxy
+	refreshTokenProxy                       user.IRefreshTokenProxy
+	opaqueIdentifierProxy                   user.IOpaqueIdentifierProxy
 	clockProxy                              domaininterface.IClockProxy
-	sessionLifetimes                        vo.SessionLifetimesVo
+	sessionLifetimes                        user.SessionLifetimesVo
 	authorizationPolicy                     vo.ConnectorAuthorizationPolicyVo
-	userIdentityMemory                      *UserIdentityMemory
-	userService                             *UserService
+	userIdentityMemory                      *user.UserIdentityMemory
+	userService                             *user.UserService
 }
 
 func NewConnectorAuthorizationService(
 	connectorClientRepository domaininterface.IConnectorClientRepository,
 	connectorAuthorizationRequestRepository domaininterface.IConnectorAuthorizationRequestRepository,
 	connectorAuthorizationCodeRepository domaininterface.IConnectorAuthorizationCodeRepository,
-	sessionRepository domaininterface.ISessionRepository,
-	userRepository domaininterface.IUserRepository,
-	accessTokenProxy domaininterface.IAccessTokenProxy,
-	refreshTokenProxy domaininterface.IRefreshTokenProxy,
-	opaqueIdentifierProxy domaininterface.IOpaqueIdentifierProxy,
+	sessionRepository user.ISessionRepository,
+	userRepository user.IUserRepository,
+	accessTokenProxy user.IAccessTokenProxy,
+	refreshTokenProxy user.IRefreshTokenProxy,
+	opaqueIdentifierProxy user.IOpaqueIdentifierProxy,
 	clockProxy domaininterface.IClockProxy,
-	sessionLifetimes vo.SessionLifetimesVo,
+	sessionLifetimes user.SessionLifetimesVo,
 	authorizationPolicy vo.ConnectorAuthorizationPolicyVo,
-	userIdentityMemory *UserIdentityMemory,
-	userService *UserService,
+	userIdentityMemory *user.UserIdentityMemory,
+	userService *user.UserService,
 ) *ConnectorAuthorizationService {
 	return &ConnectorAuthorizationService{
 		connectorClientRepository:               connectorClientRepository,
@@ -265,7 +265,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 
 	if _, userError := connectorAuthorizationService.userRepository.FindOne(
 		executionContext, authorizationCode.UserID()); userError != nil {
-		if errors.Is(userError, domains.ErrUserNotFound) {
+		if errors.Is(userError, user.ErrUserNotFound) {
 			return dto.ConnectorTokensDto{}, domains.ErrConnectorGrantInvalid
 		}
 
@@ -304,7 +304,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 		return dto.ConnectorTokensDto{}, redeemError
 	}
 
-	return domains.NewConnectorTokensDomain(vo.SessionTokensVo{
+	return domains.NewConnectorTokensDomain(user.SessionTokensVo{
 		AccessToken:           accessToken,
 		RefreshToken:          refreshToken,
 		RefreshTokenExpiresAt: savedSession.ExpiresAt,
@@ -313,7 +313,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 
 // RenewConnectorSession rotates a connector's renewal token under the same rules as the web, keeping the session's audience on the new access token.
 func (connectorAuthorizationService *ConnectorAuthorizationService) RenewConnectorSession(
-	executionContext context.Context, renewalDto dto.SessionRenewalDto,
+	executionContext context.Context, renewalDto user.SessionRenewalDto,
 ) (dto.ConnectorTokensDto, error) {
 	if renewalDto.RefreshToken == "" || renewalDto.ConnectorClientIdentifier == "" {
 		return dto.ConnectorTokensDto{}, domains.ErrConnectorTokenRequestInvalid
@@ -357,11 +357,11 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) IntrospectAc
 	_, findError := connectorAuthorizationService.userIdentityMemory.RecallOrFetch(
 		executionContext,
 		claims.UserID,
-		func(fetchContext context.Context) (entities.User, error) {
+		func(fetchContext context.Context) (user.User, error) {
 			return connectorAuthorizationService.userRepository.FindOne(fetchContext, claims.UserID)
 		},
 	)
-	if errors.Is(findError, domains.ErrUserNotFound) {
+	if errors.Is(findError, user.ErrUserNotFound) {
 		return dto.AccessTokenIntrospectionDto{Active: false}, nil
 	}
 	if findError != nil {

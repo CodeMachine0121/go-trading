@@ -3,11 +3,7 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 const userIdentityCacheCapacity = 10000
@@ -20,9 +16,9 @@ type userDeps struct {
 
 // userFeature is what the user feature offers to the others.
 type userFeature struct {
-	service          *service.UserService
-	identityMemory   *service.UserIdentityMemory
-	sessionLifetimes vo.SessionLifetimesVo
+	service          *user.UserService
+	identityMemory   *user.UserIdentityMemory
+	sessionLifetimes user.SessionLifetimesVo
 	guards           signInGuards
 }
 
@@ -35,17 +31,17 @@ type signInGuards struct {
 }
 
 func (deps userDeps) register(engine gin.IRouter) userFeature {
-	userIdentityMemory := service.NewUserIdentityMemory(
+	userIdentityMemory := user.NewUserIdentityMemory(
 		deps.clock.Now,
 		deps.settings.Authentication.UserCacheTtl,
 		userIdentityCacheCapacity,
 	)
 
-	sessionLifetimes := vo.SessionLifetimesVo{
+	sessionLifetimes := user.SessionLifetimesVo{
 		AccessToken:  deps.settings.Authentication.AccessTokenLifetime,
 		RefreshToken: deps.settings.Authentication.RefreshTokenLifetime,
 	}
-	userService := service.NewUserService(
+	userService := user.NewUserService(
 		deps.stored.user,
 		deps.stored.session,
 		deps.outside.passwordProof,
@@ -53,21 +49,21 @@ func (deps userDeps) register(engine gin.IRouter) userFeature {
 		deps.outside.refreshToken,
 		deps.clock.Now,
 		sessionLifetimes,
-		vo.AccountActivationPolicyVo{
+		user.AccountActivationPolicyVo{
 			RequestMailbox: deps.settings.AccountActivation.RequestMailbox,
 			SubjectPrefix:  deps.settings.AccountActivation.SubjectPrefix,
 		},
-		vo.SignInLockoutPolicyVo{
+		user.SignInLockoutPolicyVo{
 			FailureThreshold: deps.settings.SignInLockout.FailureThreshold,
 			LockoutDuration:  deps.settings.SignInLockout.LockoutDuration,
 		},
 		userIdentityMemory,
 	)
-	userApplication := application.NewUserApplication(userService)
+	userApplication := user.NewUserApplication(userService)
 
-	authenticationMiddleware := middlewares.NewAuthenticationMiddleware(userApplication)
+	authenticationMiddleware := user.NewAuthenticationMiddleware(userApplication)
 
-	userController := controller.NewUserController(userApplication)
+	userController := user.NewUserController(userApplication)
 
 	engine.POST("/users", deps.credentialRequest, userController.RegisterUser)
 	engine.POST("/sessions", deps.credentialRequest, userController.SignIn)

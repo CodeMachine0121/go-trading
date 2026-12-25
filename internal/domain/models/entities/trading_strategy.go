@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // TradingStrategy is a set of rules (signal sources and buy/sell conditions); it holds no symbol or schedule so several bots can share it.
@@ -21,7 +22,7 @@ type TradingStrategy struct {
 	CreatedAt      time.Time `gorm:"column:created_at;type:timestamptz;not null"`
 	UpdatedAt      time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
 
-	Owner          User                           `gorm:"foreignKey:OwnerID;constraint:fk_TradingStrategies_owner,OnDelete:CASCADE"`
+	Owner          user.User                      `gorm:"foreignKey:OwnerID;constraint:fk_TradingStrategies_owner,OnDelete:CASCADE"`
 	SignalSources  []TradingStrategySignalSource  `gorm:"foreignKey:TradingStrategyID;constraint:fk_TradingStrategies_signal_sources,OnDelete:CASCADE"`
 	ConditionNodes []TradingStrategyConditionNode `gorm:"foreignKey:TradingStrategyID;constraint:fk_TradingStrategies_condition_nodes,OnDelete:CASCADE"`
 }

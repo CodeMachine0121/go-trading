@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // BacktestRun is written when a replay request is accepted, so the row itself is the work that replicas claim, callers poll and a restart sweeps up.
@@ -42,7 +43,7 @@ type BacktestRun struct {
 	StartedAt                    *time.Time `gorm:"column:started_at;type:timestamptz"`
 	FinishedAt                   *time.Time `gorm:"column:finished_at;type:timestamptz;index:idx_BacktestRuns_finished_at"`
 
-	Owner  User               `gorm:"foreignKey:OwnerID;constraint:fk_Users_backtest_runs,OnDelete:CASCADE"`
+	Owner  user.User          `gorm:"foreignKey:OwnerID;constraint:fk_Users_backtest_runs,OnDelete:CASCADE"`
 	Result *BacktestRunResult `gorm:"foreignKey:BacktestRunID;constraint:fk_BacktestRuns_result,OnDelete:CASCADE"`
 }
 

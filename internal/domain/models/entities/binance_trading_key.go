@@ -5,6 +5,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // BinanceTradingKey is one person's Binance trading key; both strings are stored sealed and the API key tail kept separately so reads never unseal anything.
@@ -22,7 +23,7 @@ type BinanceTradingKey struct {
 	UpdatedAt time.Time `gorm:"column:updated_at;type:timestamptz;not null"`
 
 	// Owner cascades so a trading key never outlives its owner; it is never filled.
-	Owner User `gorm:"foreignKey:UserID;constraint:fk_Users_binance_trading_key,OnDelete:CASCADE"`
+	Owner user.User `gorm:"foreignKey:UserID;constraint:fk_Users_binance_trading_key,OnDelete:CASCADE"`
 }
 
 func (binanceTradingKey BinanceTradingKey) TableName() string {
