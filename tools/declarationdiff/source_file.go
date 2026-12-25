@@ -5,22 +5,39 @@ import (
 	"go/ast"
 	"go/scanner"
 	"go/token"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 )
 
 // spellingVo is how the text of a declaration is written down for comparing.
 type spellingVo struct {
 	renames        map[string]string
+	renamedNames   *regexp.Regexp
 	ignoreComments bool
 }
 
-// Renamed is the text with every renamed name in it replaced.
-func (s spellingVo) Renamed(text string) string {
-	for oldName, newName := range s.renames {
-		text = regexp.MustCompile(`\b`+regexp.QuoteMeta(oldName)+`\b`).ReplaceAllLiteralString(text, newName)
+// newSpellingVo reads renames as the new name by the old one.
+func newSpellingVo(renames map[string]string, ignoreComments bool) spellingVo {
+	spelling := spellingVo{renames: renames, ignoreComments: ignoreComments}
+	if len(renames) == 0 {
+		return spelling
 	}
-	return text
+	oldNames := []string{}
+	for _, oldName := range slices.Sorted(maps.Keys(renames)) {
+		oldNames = append(oldNames, regexp.QuoteMeta(oldName))
+	}
+	spelling.renamedNames = regexp.MustCompile(`\b(?:` + strings.Join(oldNames, "|") + `)\b`)
+	return spelling
+}
+
+// Renamed is the text with every renamed name in it replaced once, so that A=B and B=C do not turn an A into a C.
+func (s spellingVo) Renamed(text string) string {
+	if s.renamedNames == nil {
+		return text
+	}
+	return s.renamedNames.ReplaceAllStringFunc(text, func(oldName string) string { return s.renames[oldName] })
 }
 
 // declarationVo is one top-level declaration: its kind and name, the file it is in, and its text.

@@ -99,6 +99,10 @@ func TestDeclarationDiff_Run(t *testing.T) {
 			wantOutput: "changed method MarketDomain.IsOpen (domains/market_domain.go -> market/domain.go)\n1 differ, of 8 names\n"},
 		{name: "a rename that was announced", before: before, after: moved("MarketDomain", "VenueDomain"),
 			renames: map[string]string{"MarketDomain": "VenueDomain"}, wantOutput: "0 differ, of 8 names\n"},
+		{name: "a new name that is the old name of another rename",
+			before:  map[string]string{"a.go": "package a\n\nvar A = 1\n\nvar B = 2\n"},
+			after:   map[string]string{"a.go": "package a\n\nvar B = 1\n\nvar C = 2\n"},
+			renames: map[string]string{"A": "B", "B": "C"}, wantOutput: "0 differ, of 2 names\n"},
 		{name: "a rename that was not announced", before: before, after: moved("MarketDomain", "VenueDomain"), wantCode: 1,
 			wantOutput: "gone    method MarketDomain.IsOpen (domains/market_domain.go)\nadded   method VenueDomain.IsOpen (market/domain.go)\n" +
 				"gone    type MarketDomain (domains/market_domain.go)\nadded   type VenueDomain (market/domain.go)\n4 differ, of 10 names\n"},

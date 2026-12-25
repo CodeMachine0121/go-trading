@@ -25,8 +25,8 @@ func (d declarationDiff) Run(stdout, stderr io.Writer) int {
 		commit   string
 		spelling spellingVo
 	}{
-		{commit: d.base, spelling: spellingVo{renames: d.renames, ignoreComments: d.ignoreComments}},
-		{commit: d.head, spelling: spellingVo{ignoreComments: d.ignoreComments}},
+		{commit: d.base, spelling: newSpellingVo(d.renames, d.ignoreComments)},
+		{commit: d.head, spelling: newSpellingVo(nil, d.ignoreComments)},
 	} {
 		tree, err := newSourceTree(d.directory, side.commit)
 		if err == nil {
