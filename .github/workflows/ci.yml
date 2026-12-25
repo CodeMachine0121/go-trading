@@ -93,13 +93,20 @@ jobs:
       # skip here means nothing proved it.
       - name: the script memory cap was proved rather than skipped
         run: |
-          set -o pipefail
-          go test ./internal/infrastructure/script/tests/ -count=1 -v | tee script.log
+          set -euo pipefail
+          go test ./internal/infrastructure/script/... -count=1 -v | tee script.log
           if grep -q '^    --- SKIP\|^--- SKIP' script.log; then
             echo "::error::script memory-cap tests skipped — the cap went unproved"
             grep -B1 -A2 'SKIP' script.log
             exit 1
           fi
+          # Asked for by name, because a folder left without tests passes as well.
+          for proof in TestCompartmentStopsAScriptThatEatsPastTheMemoryCap TestWorkerCapsItsMemoryBeforeServing; do
+            if ! grep -q "^--- PASS: $proof " script.log; then
+              echo "::error::$proof did not pass — nothing proved the memory cap"
+              exit 1
+            fi
+          done
 
       # Only main saves, so every pull request starts from main's latest build cache
       # and the repository's 10 GB cache allowance, shared with the image build's
