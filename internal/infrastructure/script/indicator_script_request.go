@@ -30,7 +30,7 @@ func (header indicatorScriptRequestHeader) answer(
 ) indicatorScriptResponse {
 	if headerError != nil {
 		return newFailedIndicatorScriptResponse(fmt.Errorf(
-			"%w: 算式執行失敗：算式隔間讀不到要算的內容：%v", domains.ErrIndicatorScriptFailed, headerError))
+			"%w: 算式執行失敗：算式隔間讀不到要算的內容：%w", domains.ErrIndicatorScriptFailed, headerError))
 	}
 
 	if header.ProcessorTimeLimit > 0 {
@@ -50,7 +50,7 @@ func (header indicatorScriptRequestHeader) answer(
 		})
 		if limitError != nil && runtime.GOOS == "linux" {
 			return newFailedIndicatorScriptResponse(fmt.Errorf(
-				"%w: 算式執行失敗：算式隔間無法設定處理器時間上限：%v", domains.ErrIndicatorScriptFailed, limitError))
+				"%w: 算式執行失敗：算式隔間無法設定處理器時間上限：%w", domains.ErrIndicatorScriptFailed, limitError))
 		}
 	}
 
@@ -66,7 +66,7 @@ func (header indicatorScriptRequestHeader) answer(
 		// The cap is only enforced on Linux (the production OS); elsewhere a refused limit does not block the script.
 		if limitError != nil && runtime.GOOS == "linux" {
 			return newFailedIndicatorScriptResponse(fmt.Errorf(
-				"%w: 算式執行失敗：算式隔間無法設定記憶體上限：%v", domains.ErrIndicatorScriptFailed, limitError))
+				"%w: 算式執行失敗：算式隔間無法設定記憶體上限：%w", domains.ErrIndicatorScriptFailed, limitError))
 		}
 	}
 

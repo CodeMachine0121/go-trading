@@ -121,7 +121,7 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) run(
 	}
 	if startError != nil {
 		return compartmentOutcome{}, fmt.Errorf(
-			"%w: 算式執行失敗：算式隔間無法啟動：%v", domains.ErrIndicatorScriptFailed, startError)
+			"%w: 算式執行失敗：算式隔間無法啟動：%w", domains.ErrIndicatorScriptFailed, startError)
 	}
 
 	// If the child dies mid-write, the failure is read from its exit rather than from this write.

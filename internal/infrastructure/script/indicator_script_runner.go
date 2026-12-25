@@ -145,7 +145,7 @@ func (runner indicatorScriptRunner[Input]) prepare(
 			token.NewFileSet(), "", "package main\n"+script, 0)
 		if parseAsMainError != nil {
 			return nil, fmt.Errorf(
-				"%w: 算式無法解讀：%v", domains.ErrIndicatorScriptFailed, parseError)
+				"%w: 算式無法解讀：%w", domains.ErrIndicatorScriptFailed, parseError)
 		}
 		parsedScript = parsedAsMain
 	}
@@ -165,13 +165,13 @@ func (runner indicatorScriptRunner[Input]) prepare(
 
 	if _, evalError := preparedScript.interpreter.Eval(script); evalError != nil {
 		return nil, fmt.Errorf(
-			"%w: 算式無法解讀：%v", domains.ErrIndicatorScriptFailed, evalError)
+			"%w: 算式無法解讀：%w", domains.ErrIndicatorScriptFailed, evalError)
 	}
 
 	entryPoint, lookupError := preparedScript.interpreter.Eval(scriptEntryPoint)
 	if lookupError != nil {
 		return nil, fmt.Errorf(
-			"%w: 算式必須提供 Calculate 進入點：%v", domains.ErrIndicatorScriptFailed, lookupError)
+			"%w: 算式必須提供 Calculate 進入點：%w", domains.ErrIndicatorScriptFailed, lookupError)
 	}
 
 	if entryPoint.Type() != preparedScript.shape.entryPointType() {
@@ -185,7 +185,7 @@ func (runner indicatorScriptRunner[Input]) prepare(
 	call, compileError := preparedScript.interpreter.Compile(scriptCall)
 	if compileError != nil {
 		return nil, fmt.Errorf(
-			"%w: 算式必須提供 Calculate 進入點：%v", domains.ErrIndicatorScriptFailed, compileError)
+			"%w: 算式必須提供 Calculate 進入點：%w", domains.ErrIndicatorScriptFailed, compileError)
 	}
 	preparedScript.call = call
 
@@ -231,7 +231,7 @@ func (preparedScript *preparedScript[Input]) runOver(
 	}
 	if callError != nil {
 		return nil, fmt.Errorf(
-			"%w: 算式執行失敗：%v", domains.ErrIndicatorScriptFailed, callError)
+			"%w: 算式執行失敗：%w", domains.ErrIndicatorScriptFailed, callError)
 	}
 
 	return preparedScript.shape.readValues(calculated)
@@ -244,7 +244,7 @@ func (runner indicatorScriptRunner[Input]) answer(
 	var request indicatorScriptRequest[Input]
 	if decodeError := decoder.Decode(&request); decodeError != nil {
 		return newFailedIndicatorScriptResponse(fmt.Errorf(
-			"%w: 算式執行失敗：算式隔間讀不到要算的內容：%v", domains.ErrIndicatorScriptFailed, decodeError))
+			"%w: 算式執行失敗：算式隔間讀不到要算的內容：%w", domains.ErrIndicatorScriptFailed, decodeError))
 	}
 
 	resultType, resultTypeError := domains.NewIndicatorResultTypeDomain(request.ResultType)
