@@ -50,7 +50,7 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 17, 13, 0, 0, 0, time.UTC)).AnyTimes()
 
-	tradingStrategyController := tradingstrategy.NewTradingStrategyController(
+	tradingStrategyHandler := tradingstrategy.NewTradingStrategyHandler(
 		tradingstrategy.NewTradingStrategyApplication(
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			strategyscript.NewStrategyScriptService(
@@ -65,11 +65,11 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
-	engine.POST("/trading-strategies", requiresSignIn, tradingStrategyController.CreateTradingStrategy)
-	engine.GET("/trading-strategies", requiresSignIn, tradingStrategyController.ListTradingStrategies)
-	engine.GET("/trading-strategies/:id", requiresSignIn, tradingStrategyController.GetTradingStrategy)
-	engine.PUT("/trading-strategies/:id", requiresSignIn, tradingStrategyController.UpdateTradingStrategy)
-	engine.DELETE("/trading-strategies/:id", requiresSignIn, tradingStrategyController.DeleteTradingStrategy)
+	engine.POST("/trading-strategies", requiresSignIn, tradingStrategyHandler.CreateTradingStrategy)
+	engine.GET("/trading-strategies", requiresSignIn, tradingStrategyHandler.ListTradingStrategies)
+	engine.GET("/trading-strategies/:id", requiresSignIn, tradingStrategyHandler.GetTradingStrategy)
+	engine.PUT("/trading-strategies/:id", requiresSignIn, tradingStrategyHandler.UpdateTradingStrategy)
+	engine.DELETE("/trading-strategies/:id", requiresSignIn, tradingStrategyHandler.DeleteTradingStrategy)
 
 	return tradingStrategyRouterUnderTest{
 		engine:                    engine,

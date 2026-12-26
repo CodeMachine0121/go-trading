@@ -28,13 +28,13 @@ func (deps tradingStrategyDeps) register(engine gin.IRouter) tradingStrategyFeat
 		deps.above.strategyBot,
 	)
 
-	tradingStrategyController := tradingstrategy.NewTradingStrategyController(tradingStrategyApplication)
+	tradingStrategyHandler := tradingstrategy.NewTradingStrategyHandler(tradingStrategyApplication)
 
-	engine.POST("/trading-strategies", deps.requiresSignIn, tradingStrategyController.CreateTradingStrategy)
-	engine.GET("/trading-strategies", deps.requiresSignIn, tradingStrategyController.ListTradingStrategies)
-	engine.GET("/trading-strategies/:id", deps.requiresSignIn, tradingStrategyController.GetTradingStrategy)
-	engine.PUT("/trading-strategies/:id", deps.requiresSignIn, tradingStrategyController.UpdateTradingStrategy)
-	engine.DELETE("/trading-strategies/:id", deps.requiresSignIn, tradingStrategyController.DeleteTradingStrategy)
+	engine.POST("/trading-strategies", deps.requiresSignIn, tradingStrategyHandler.CreateTradingStrategy)
+	engine.GET("/trading-strategies", deps.requiresSignIn, tradingStrategyHandler.ListTradingStrategies)
+	engine.GET("/trading-strategies/:id", deps.requiresSignIn, tradingStrategyHandler.GetTradingStrategy)
+	engine.PUT("/trading-strategies/:id", deps.requiresSignIn, tradingStrategyHandler.UpdateTradingStrategy)
+	engine.DELETE("/trading-strategies/:id", deps.requiresSignIn, tradingStrategyHandler.DeleteTradingStrategy)
 
 	return tradingStrategyFeature{
 		application: tradingStrategyApplication,

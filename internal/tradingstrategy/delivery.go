@@ -98,18 +98,18 @@ func (tradingStrategyConditionRequest TradingStrategyConditionRequest) ToDto() T
 	}
 }
 
-type TradingStrategyController struct {
+type TradingStrategyHandler struct {
 	tradingStrategyApplication *TradingStrategyApplication
 }
 
-func NewTradingStrategyController(
+func NewTradingStrategyHandler(
 	tradingStrategyApplication *TradingStrategyApplication,
-) *TradingStrategyController {
-	return &TradingStrategyController{tradingStrategyApplication: tradingStrategyApplication}
+) *TradingStrategyHandler {
+	return &TradingStrategyHandler{tradingStrategyApplication: tradingStrategyApplication}
 }
 
 // CreateTradingStrategy handles POST /trading-strategies.
-func (tradingStrategyController *TradingStrategyController) CreateTradingStrategy(
+func (tradingStrategyHandler *TradingStrategyHandler) CreateTradingStrategy(
 	ginContext *gin.Context,
 ) {
 	var tradingStrategyRequest TradingStrategyRequest
@@ -119,12 +119,12 @@ func (tradingStrategyController *TradingStrategyController) CreateTradingStrateg
 		return
 	}
 
-	tradingStrategyDto, err := tradingStrategyController.tradingStrategyApplication.CreateTradingStrategy(
+	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyApplication.CreateTradingStrategy(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		tradingStrategyRequest.ToWriteDto(0))
 	if err != nil {
-		tradingStrategyController.respondWithError(ginContext, err)
+		tradingStrategyHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -132,13 +132,13 @@ func (tradingStrategyController *TradingStrategyController) CreateTradingStrateg
 }
 
 // ListTradingStrategies handles GET /trading-strategies.
-func (tradingStrategyController *TradingStrategyController) ListTradingStrategies(
+func (tradingStrategyHandler *TradingStrategyHandler) ListTradingStrategies(
 	ginContext *gin.Context,
 ) {
-	tradingStrategyDtos, err := tradingStrategyController.tradingStrategyApplication.ListTradingStrategies(
+	tradingStrategyDtos, err := tradingStrategyHandler.tradingStrategyApplication.ListTradingStrategies(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
-		tradingStrategyController.respondWithError(ginContext, err)
+		tradingStrategyHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -146,18 +146,18 @@ func (tradingStrategyController *TradingStrategyController) ListTradingStrategie
 }
 
 // GetTradingStrategy handles GET /trading-strategies/:id, and serves owners only.
-func (tradingStrategyController *TradingStrategyController) GetTradingStrategy(
+func (tradingStrategyHandler *TradingStrategyHandler) GetTradingStrategy(
 	ginContext *gin.Context,
 ) {
-	id, idIsReadable := tradingStrategyController.readID(ginContext)
+	id, idIsReadable := tradingStrategyHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	tradingStrategyDto, err := tradingStrategyController.tradingStrategyApplication.GetTradingStrategy(
+	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyApplication.GetTradingStrategy(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		tradingStrategyController.respondWithError(ginContext, err)
+		tradingStrategyHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -165,10 +165,10 @@ func (tradingStrategyController *TradingStrategyController) GetTradingStrategy(
 }
 
 // UpdateTradingStrategy handles PUT /trading-strategies/:id.
-func (tradingStrategyController *TradingStrategyController) UpdateTradingStrategy(
+func (tradingStrategyHandler *TradingStrategyHandler) UpdateTradingStrategy(
 	ginContext *gin.Context,
 ) {
-	id, idIsReadable := tradingStrategyController.readID(ginContext)
+	id, idIsReadable := tradingStrategyHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
@@ -180,12 +180,12 @@ func (tradingStrategyController *TradingStrategyController) UpdateTradingStrateg
 		return
 	}
 
-	tradingStrategyDto, err := tradingStrategyController.tradingStrategyApplication.UpdateTradingStrategy(
+	tradingStrategyDto, err := tradingStrategyHandler.tradingStrategyApplication.UpdateTradingStrategy(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		tradingStrategyRequest.ToWriteDto(id))
 	if err != nil {
-		tradingStrategyController.respondWithError(ginContext, err)
+		tradingStrategyHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -193,24 +193,24 @@ func (tradingStrategyController *TradingStrategyController) UpdateTradingStrateg
 }
 
 // DeleteTradingStrategy handles DELETE /trading-strategies/:id.
-func (tradingStrategyController *TradingStrategyController) DeleteTradingStrategy(
+func (tradingStrategyHandler *TradingStrategyHandler) DeleteTradingStrategy(
 	ginContext *gin.Context,
 ) {
-	id, idIsReadable := tradingStrategyController.readID(ginContext)
+	id, idIsReadable := tradingStrategyHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := tradingStrategyController.tradingStrategyApplication.DeleteTradingStrategy(
+	if err := tradingStrategyHandler.tradingStrategyApplication.DeleteTradingStrategy(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
-		tradingStrategyController.respondWithError(ginContext, err)
+		tradingStrategyHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.Status(http.StatusNoContent)
 }
 
-func (tradingStrategyController *TradingStrategyController) readID(
+func (tradingStrategyHandler *TradingStrategyHandler) readID(
 	ginContext *gin.Context,
 ) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
@@ -224,7 +224,7 @@ func (tradingStrategyController *TradingStrategyController) readID(
 
 // respondWithError maps a domain error onto the status code that reports it.
 // An invisible strategy script answers as this feature's own not-found so its existence is not revealed; rewrites blocked by a running bot and deletes blocked by any bot are 409 conflicts.
-func (tradingStrategyController *TradingStrategyController) respondWithError(
+func (tradingStrategyHandler *TradingStrategyHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	if errors.Is(err, ErrTradingStrategyValidation) ||

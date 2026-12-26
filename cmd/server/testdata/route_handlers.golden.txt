@@ -106,11 +106,11 @@ GET /symbol-screening-runs | SymbolScreeningController.ListRuns
 POST /symbol-screening-runs | SymbolScreeningController.SubmitRun
 GET /symbol-screening-runs/:id | SymbolScreeningController.GetRun
 POST /symbol-screening-runs/:id/cancel | SymbolScreeningController.CancelRun
-GET /trading-strategies | TradingStrategyController.ListTradingStrategies
-POST /trading-strategies | TradingStrategyController.CreateTradingStrategy
-DELETE /trading-strategies/:id | TradingStrategyController.DeleteTradingStrategy
-GET /trading-strategies/:id | TradingStrategyController.GetTradingStrategy
-PUT /trading-strategies/:id | TradingStrategyController.UpdateTradingStrategy
+GET /trading-strategies | TradingStrategyHandler.ListTradingStrategies
+POST /trading-strategies | TradingStrategyHandler.CreateTradingStrategy
+DELETE /trading-strategies/:id | TradingStrategyHandler.DeleteTradingStrategy
+GET /trading-strategies/:id | TradingStrategyHandler.GetTradingStrategy
+PUT /trading-strategies/:id | TradingStrategyHandler.UpdateTradingStrategy
 POST /trading-strategies/:id/backtests | TradingStrategyBacktestController.SubmitTradingStrategyBacktest
 POST /trading-strategies/:id/contract-backtests | TradingStrategyBacktestController.SubmitContractTradingStrategyBacktest
 GET /trading-strategies/:id/contract-trade-comparison | ContractTradeRecordController.CompareWithBacktest
