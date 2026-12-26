@@ -74,8 +74,6 @@ func tradingSymbolNow() time.Time {
 func tradingSymbolMarketCatalog() market.MarketCatalogDomain {
 	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 		market.MarketCrypto: {},
-		// A closing market is included because it is the one that needs a catch-up on joining the
-		// watchlist.
 		market.MarketTaiwanStock: {
 			TradingSession: market.TradingSessionVo{
 				Location:   time.FixedZone("Asia/Taipei", 8*60*60),

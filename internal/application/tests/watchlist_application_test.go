@@ -40,11 +40,11 @@ func newWatchlistApplicationUnderTest(t *testing.T) watchlistApplicationUnderTes
 		watchlistApplication: application.NewWatchlistApplication(
 			service.NewTradingSymbolService(
 				tradingSymbolRepository, kCandleRepository,
-				symbolLookupProxy, tradingSymbolNow,
-				tradingSymbolMarketCatalog()), service.NewKCandleIngestionService(
+				symbolLookupProxy, watchlistNow,
+				watchlistMarketCatalog()), service.NewKCandleIngestionService(
 				kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(controller), tradingSymbolRepository,
 				marketDataProxy, watchlistClockProxy(controller),
-				tradingSymbolMarketCatalog(), 5, time.Hour, 2, "replica-under-test")),
+				watchlistMarketCatalog(), 5, time.Hour, 2, "replica-under-test")),
 		tradingSymbolRepository: tradingSymbolRepository,
 		kCandleRepository:       kCandleRepository,
 		symbolLookupProxy:       symbolLookupProxy,
@@ -52,10 +52,36 @@ func newWatchlistApplicationUnderTest(t *testing.T) watchlistApplicationUnderTes
 	}
 }
 
+// watchlistNow is a fixed moment, so registration times are stated rather than read from the wall clock.
+func watchlistNow() time.Time {
+	return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
+}
+
+func watchlistMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {},
+		// A closing market is included because it is the one that needs a catch-up on joining the
+		// watchlist.
+		market.MarketTaiwanStock: {
+			TradingSession: market.TradingSessionVo{
+				Location:   time.FixedZone("Asia/Taipei", 8*60*60),
+				DailyStart: 9 * time.Hour,
+				DailyEnd:   13*time.Hour + 30*time.Minute,
+				Weekdays: []time.Weekday{
+					time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday,
+				},
+			},
+			FollowsFixedRoster:         true,
+			SimultaneousChannelCeiling: 1,
+			SymbolsPerLiveChannel:      5,
+		},
+	})
+}
+
 // watchlistClockProxy stamps registrations with a moment the test states.
 func watchlistClockProxy(controller *gomock.Controller) *mocks.MockIClockProxy {
 	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(tradingSymbolNow()).AnyTimes()
+	clockProxy.EXPECT().Now().Return(watchlistNow()).AnyTimes()
 
 	return clockProxy
 }

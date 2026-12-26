@@ -19,6 +19,8 @@ import (
 
 var ladderConfirmedAt = time.Date(2026, 9, 23, 0, 0, 0, 0, time.UTC)
 
+var errStorageUnreachable = errors.New("storage unreachable")
+
 func ladderTier(tier int, floor string, cap string, rate string) vo.ContractMaintenanceMarginTierVo {
 	return vo.ContractMaintenanceMarginTierVo{
 		Tier: tier, NotionalFloor: decimal.RequireFromString(floor), NotionalCap: decimal.RequireFromString(cap),

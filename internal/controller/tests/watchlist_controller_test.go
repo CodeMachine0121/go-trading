@@ -42,11 +42,11 @@ func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 		application.NewWatchlistApplication(
 			service.NewTradingSymbolService(
 				tradingSymbolRepository, kCandleRepository,
-				symbolLookupProxy, tradingSymbolNow,
-				tradingSymbolMarketCatalog()), service.NewKCandleIngestionService(
+				symbolLookupProxy, watchlistNow,
+				watchlistMarketCatalog()), service.NewKCandleIngestionService(
 				kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository,
 				marketDataProxy, watchlistClockProxy(mockController),
-				tradingSymbolMarketCatalog(), 5, time.Hour, 2, "replica-under-test")))
+				watchlistMarketCatalog(), 5, time.Hour, 2, "replica-under-test")))
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
@@ -62,10 +62,21 @@ func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 	}
 }
 
+// watchlistNow is a fixed moment, so registration times are stated rather than read from the wall clock.
+func watchlistNow() time.Time {
+	return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
+}
+
+func watchlistMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {},
+	})
+}
+
 // watchlistClockProxy stamps registrations with a fixed moment.
 func watchlistClockProxy(controller *gomock.Controller) *mocks.MockIClockProxy {
 	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(tradingSymbolNow()).AnyTimes()
+	clockProxy.EXPECT().Now().Return(watchlistNow()).AnyTimes()
 
 	return clockProxy
 }

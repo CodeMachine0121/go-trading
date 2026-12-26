@@ -91,7 +91,7 @@ func TestContractTradingSymbolServiceRefusesAContractTheVenueDoesNotList(t *test
 func TestContractTradingSymbolServiceAddsNothingWhenTheVenueCannotBeReached(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
 	underTest.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
-		Return(vo.ContractSymbolListingVo{}, errSourceUnreachable)
+		Return(vo.ContractSymbolListingVo{}, errContractVenueUnreachable)
 	underTest.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 	addError := underTest.service.AddToWatchlist(t.Context(), "BTCUSDT")
@@ -139,15 +139,15 @@ func TestContractTradingSymbolServiceTreatsRemovingWhatIsNotFollowedAsDone(t *te
 
 func TestContractTradingSymbolServicePassesStorageFailuresOn(t *testing.T) {
 	underTest := newContractSymbolUnderTest(t)
-	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errSourceUnreachable)
+	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errContractVenueUnreachable)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.ContractTradingSymbol{}, false, errSourceUnreachable)
+		Return(entities.ContractTradingSymbol{}, false, errContractVenueUnreachable)
 
 	_, listError := underTest.service.ListContractTradingSymbols(t.Context())
 	removeError := underTest.service.RemoveFromWatchlist(t.Context(), "BTCUSDT")
 
-	assert.ErrorIs(t, listError, errSourceUnreachable)
-	assert.ErrorIs(t, removeError, errSourceUnreachable)
+	assert.ErrorIs(t, listError, errContractVenueUnreachable)
+	assert.ErrorIs(t, removeError, errContractVenueUnreachable)
 }
 
 func TestContractTradingSymbolServiceBackfillsHeldSymbolsIdempotently(t *testing.T) {
@@ -185,17 +185,20 @@ func TestContractTradingSymbolServiceBackfillsHeldSymbolsIdempotently(t *testing
 	t.Run("propagates storage failures", func(t *testing.T) {
 		underTest := newContractSymbolUnderTest(t)
 		underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return([]entities.ContractTradingSymbol{}, nil)
-		underTest.candleSymbolLister.EXPECT().FindDistinctSymbols(gomock.Any()).Return(nil, errSourceUnreachable)
+		underTest.candleSymbolLister.EXPECT().FindDistinctSymbols(gomock.Any()).Return(nil, errContractVenueUnreachable)
 
 		_, err := underTest.service.RegisterHeldContractTradingSymbols(t.Context())
 
-		assert.ErrorIs(t, err, errSourceUnreachable)
+		assert.ErrorIs(t, err, errContractVenueUnreachable)
 	})
 }
 
 var specificationConfirmedAt = time.Date(2026, 9, 23, 0, 0, 0, 0, time.UTC)
 
-var errStorageUnreachable = errors.New("storage unreachable")
+var (
+	errContractSymbolStorageUnreachable = errors.New("storage unreachable")
+	errContractVenueUnreachable         = errors.New("market source unreachable")
+)
 
 func intervalOf(hours int) *int {
 	return &hours
@@ -316,16 +319,16 @@ func TestContractTradingSymbolServiceRefreshChangesNothingWhenItCannotFinish(t *
 				Return(nil, errors.New("venue unreachable"))
 		}, expectedError: domains.ErrMarketDataSourceUnavailable},
 		{name: "讀不到認得哪些合約", arrange: func(underTest contractSymbolUnderTest) {
-			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errStorageUnreachable)
-		}, expectedError: errStorageUnreachable},
+			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errContractSymbolStorageUnreachable)
+		}, expectedError: errContractSymbolStorageUnreachable},
 		{name: "存不進去", arrange: func(underTest contractSymbolUnderTest) {
 			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).
 				Return([]entities.ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil)
 			underTest.lookupProxy.EXPECT().FetchTradingSpecifications(gomock.Any()).
 				Return([]vo.ContractTradingSpecificationVo{reportedSpecificationOf("BTCUSDT", "0.1", nil)}, nil)
 			underTest.symbolRepository.EXPECT().SaveTradingSpecifications(gomock.Any(), gomock.Any()).
-				Return(errStorageUnreachable)
-		}, expectedError: errStorageUnreachable},
+				Return(errContractSymbolStorageUnreachable)
+		}, expectedError: errContractSymbolStorageUnreachable},
 	}
 
 	for _, testCase := range testCases {

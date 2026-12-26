@@ -34,8 +34,8 @@ func newTradingSymbolRouterUnderTest(t *testing.T) tradingSymbolRouterUnderTest 
 		application.NewTradingSymbolApplication(
 			service.NewTradingSymbolService(
 				tradingSymbolRepository, mocks.NewMockIKCandleSymbolLister(mockController),
-				mocks.NewMockISymbolLookupProxy(mockController), tradingSymbolNow,
-				tradingSymbolMarketCatalog())))
+				mocks.NewMockISymbolLookupProxy(mockController), listingNow,
+				cryptoOnlyMarketCatalog())))
 
 	engine := gin.New()
 	engine.GET("/trading-symbols", tradingSymbolController.ListTradingSymbols)
@@ -101,12 +101,12 @@ func TestTheRequestsOwnContextReachesStorage(t *testing.T) {
 	fixture.engine.ServeHTTP(httptest.NewRecorder(), request)
 }
 
-// tradingSymbolNow is a fixed moment, so registration times are stated rather than read from the wall clock.
-func tradingSymbolNow() time.Time {
+// listingNow is a fixed moment, so the session of a market is stated rather than read from the wall clock.
+func listingNow() time.Time {
 	return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
 }
 
-func tradingSymbolMarketCatalog() market.MarketCatalogDomain {
+func cryptoOnlyMarketCatalog() market.MarketCatalogDomain {
 	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 		market.MarketCrypto: {},
 	})
