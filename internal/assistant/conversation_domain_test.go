@@ -1,12 +1,15 @@
 package assistant
 
 import (
+	"encoding/json"
 	"fmt"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // conversationOf numbers its exchanges so a test can say which ones survive the trim.
@@ -300,4 +303,411 @@ func contentsOf(messages []ConversationMessageDto) []string {
 	}
 
 	return contents
+}
+
+const theTurnID = uint(7)
+
+func anExchange(queryLimit int) AssistantExchangeDomain {
+	return NewAssistantExchangeDomain(
+		"BTCUSDT 最近走勢如何",
+		[]AssistantMessageVo{
+			{Role: AssistantMessageRoleAsk, Content: "上次問的"},
+			{Role: AssistantMessageRoleAnswer, Content: "上次答的"},
+		},
+		[]AssistantQueryDeclarationVo{{Name: "list_trading_symbols"}},
+		queryLimit,
+		2000,
+	)
+}
+
+func aCall(name string) AssistantQueryCallVo {
+	return AssistantQueryCallVo{CallID: "call_" + name, Name: name, Arguments: `{}`}
+}
+
+func aRound(outcomes ...AssistantQueryExchangeVo) []AssistantQueryExchangeVo {
+	return outcomes
+}
+
+func anOutcome(name string, outcome string, rejected bool) AssistantQueryExchangeVo {
+	return AssistantQueryExchangeVo{Call: aCall(name), Outcome: outcome, Rejected: rejected}
+}
+
+func TestAssistantExchangeRequestPutsTheQuestionAfterWhatCameBefore(t *testing.T) {
+	request := anExchange(8).Request()
+
+	require.Len(t, request.Messages, 3)
+	assert.Equal(t, "上次問的", request.Messages[0].Content)
+	assert.Equal(t, "上次答的", request.Messages[1].Content)
+	assert.Equal(t, "BTCUSDT 最近走勢如何", request.Messages[2].Content)
+	assert.Equal(t, AssistantMessageRoleAsk, request.Messages[2].Role)
+	assert.Equal(t, 2000, request.AnswerLengthLimit)
+	assert.False(t, request.QueryLimitReached)
+	assert.Empty(t, request.Rounds)
+}
+
+func TestAssistantExchangeShowsTheAssistantWhatItHasAlreadyLookedAt(t *testing.T) {
+	exchange := anExchange(8).RecordRound("", aRound(
+		anOutcome("list_trading_symbols", `{"symbols":["BTCUSDT"]}`, false)))
+
+	request := exchange.Request()
+
+	require.Len(t, request.Rounds, 1)
+	require.Len(t, request.Rounds[0].Exchanges, 1)
+	assert.Equal(t, "list_trading_symbols", request.Rounds[0].Exchanges[0].Call.Name)
+	assert.Equal(t, `{"symbols":["BTCUSDT"]}`, request.Rounds[0].Exchanges[0].Outcome)
+	assert.False(t, request.Rounds[0].Exchanges[0].Rejected)
+}
+
+func TestAssistantExchangeKeepsWhatTheAssistantSaidOnTheWay(t *testing.T) {
+	// 思考文字要跟查詢請求一起送回，否則助手下一輪會從看不到的想法接續。
+	exchange := anExchange(8).RecordRound(
+		"我先看一下系統裡既有策略腳本的算式寫法。",
+		aRound(anOutcome("list_strategy_scripts", `{"strategyScripts":[]}`, false)))
+
+	request := exchange.Request()
+
+	require.Len(t, request.Rounds, 1)
+	assert.Equal(t, "我先看一下系統裡既有策略腳本的算式寫法。", request.Rounds[0].Narration)
+}
+
+func TestAssistantExchangeKeepsOneRoundsLookupsTogether(t *testing.T) {
+	// 一輪問三件事仍是一輪，拆開送回會教助手不要一次多問。
+	exchange := anExchange(8).RecordRound("一次查三件", aRound(
+		anOutcome("list_trading_symbols", "{}", false),
+		anOutcome("list_strategy_scripts", "{}", false),
+		anOutcome("get_k_candles", "{}", false)))
+
+	request := exchange.Request()
+
+	require.Len(t, request.Rounds, 1)
+	assert.Len(t, request.Rounds[0].Exchanges, 3)
+}
+
+func TestAssistantExchangeCountsEveryLookupInARound(t *testing.T) {
+	// 查詢次數按次計，不按輪計。
+	exchange := anExchange(8).RecordRound("", aRound(
+		anOutcome("a", "{}", false),
+		anOutcome("b", "{}", false),
+		anOutcome("c", "{}", false)))
+
+	assert.Len(t, exchange.AllowedCalls([]AssistantQueryCallVo{
+		aCall("d"), aCall("e"), aCall("f"), aCall("g"), aCall("h"), aCall("i"),
+	}), 5)
+	assert.Equal(t, 3, exchange.ToAnsweredTurn(theTurnID, "答完了").QueryCount)
+}
+
+func TestAssistantExchangeRecordsNothingForARoundThatLookedAtNothing(t *testing.T) {
+	// 沒有查詢的一輪不留紀錄。
+	exchange := anExchange(8).RecordRound("只是說說話", aRound())
+
+	assert.Empty(t, exchange.Request().Rounds)
+	assert.Equal(t, 0, exchange.ToAnsweredTurn(theTurnID, "答完了").QueryCount)
+}
+
+func TestAssistantExchangeTellsTheAssistantWhenItsQueriesAreSpent(t *testing.T) {
+	// Telling the assistant lets it answer with what it has instead of asking again.
+	exchange := anExchange(1).RecordRound("", aRound(
+		anOutcome("list_trading_symbols", "{}", false)))
+
+	assert.Empty(t, exchange.AllowedCalls([]AssistantQueryCallVo{aCall("get_k_candles")}))
+	assert.True(t, exchange.Request().QueryLimitReached)
+}
+
+func TestAssistantExchangeAllowsOnlyAsManyLookupsAsItHasLeft(t *testing.T) {
+	// 剩兩次卻要五次時，放行前兩次。
+	exchange := anExchange(3).RecordRound("", aRound(anOutcome("a", "{}", false)))
+
+	allowed := exchange.AllowedCalls([]AssistantQueryCallVo{
+		aCall("b"), aCall("c"), aCall("d"), aCall("e"),
+	})
+
+	require.Len(t, allowed, 2)
+	assert.Equal(t, "b", allowed[0].Name)
+	assert.Equal(t, "c", allowed[1].Name)
+}
+
+func TestAssistantExchangeAllowsEveryLookupWhenThereIsRoom(t *testing.T) {
+	allowed := anExchange(8).AllowedCalls([]AssistantQueryCallVo{aCall("a"), aCall("b")})
+
+	assert.Len(t, allowed, 2)
+}
+
+func TestAssistantExchangeAddsUpWhatEveryRoundTripCost(t *testing.T) {
+	// Lookup-only round trips still count toward usage.
+	exchange := anExchange(8).RecordUsage(100).RecordUsage(150).RecordUsage(50)
+
+	turn := exchange.ToAnsweredTurn(theTurnID, "答完了")
+
+	assert.Equal(t, 300, turn.Usage)
+}
+
+func TestAssistantExchangeToStartedTurnReservesThePlaceTheAnswerWillGo(t *testing.T) {
+	// Written before the assistant is asked, so an in-progress answer is visible and a restart can sweep it up.
+	exchange := anExchange(8)
+
+	turn := exchange.ToStartedTurn(time.Date(2026, 9, 4, 10, 30, 0, 0, time.UTC), "replica-a")
+
+	assert.Equal(t, "BTCUSDT 最近走勢如何", turn.Ask)
+	assert.Equal(t, string(AssistantTurnRunning), turn.Status)
+	// Named so only this replica vanishing can mark the answer interrupted.
+	assert.Equal(t, "replica-a", turn.ReplicaName)
+	assert.Empty(t, turn.Answer)
+	assert.Equal(t, 0, turn.Usage)
+	assert.Equal(t, time.Date(2026, 9, 4, 10, 30, 0, 0, time.UTC), turn.CreatedAt)
+}
+
+func TestAssistantExchangeToFailedTurnChargesNobodyForAnAnswerTheyNeverGot(t *testing.T) {
+	// A failed exchange records zero usage so repeated failures can't spend someone's daily allowance without an answer.
+	exchange := anExchange(8).RecordUsage(120).RecordRound("", aRound(
+		anOutcome("list_trading_symbols", "{}", false)))
+
+	turn := exchange.ToFailedTurn(theTurnID, "助手目前沒有回應，請稍後再試")
+
+	assert.Equal(t, theTurnID, turn.ID)
+	assert.Equal(t, string(AssistantTurnFailed), turn.Status)
+	assert.Equal(t, "助手目前沒有回應，請稍後再試", turn.FailureReason)
+	assert.Equal(t, 0, turn.Usage)
+	assert.Empty(t, turn.Answer)
+	assert.Empty(t, turn.Queries)
+}
+
+func TestAssistantExchangeToAnsweredTurnIsWhatWillBeStored(t *testing.T) {
+	exchange := anExchange(8).
+		RecordUsage(120).
+		RecordRound("", aRound(
+			anOutcome("list_trading_symbols", `{"symbols":["BTCUSDT"]}`, false))).
+		RecordRound("", aRound(
+			anOutcome("get_k_candle_series", "彙總刻度只接受 5m、15m、1h、4h、1d", true)))
+
+	turn := exchange.ToAnsweredTurn(theTurnID, "最近在盤整")
+
+	assert.Equal(t, theTurnID, turn.ID)
+	assert.Equal(t, "最近在盤整", turn.Answer)
+	assert.Equal(t, string(AssistantTurnAnswered), turn.Status)
+	assert.Equal(t, 120, turn.Usage)
+	assert.Equal(t, 2, turn.QueryCount)
+	assert.False(t, turn.StoppedAtQueryLimit)
+	// The question was settled when the exchange began and isn't rewritten.
+	assert.Empty(t, turn.Ask)
+
+	require.Len(t, turn.Queries, 2)
+	assert.Equal(t, 1, turn.Queries[0].Sequence)
+	assert.Equal(t, "list_trading_symbols", turn.Queries[0].QueryName)
+	assert.False(t, turn.Queries[0].Rejected)
+	assert.Equal(t, 2, turn.Queries[1].Sequence)
+	assert.Equal(t, "彙總刻度只接受 5m、15m、1h、4h、1d", turn.Queries[1].Outcome)
+	assert.True(t, turn.Queries[1].Rejected)
+}
+
+func TestAssistantExchangeToAnsweredTurnMarksAnAnswerThatRanOutOfQueries(t *testing.T) {
+	// Recorded so an answer that stopped early is distinguishable from a poor one.
+	exchange := anExchange(2).
+		RecordRound("", aRound(anOutcome("list_trading_symbols", "{}", false))).
+		RecordRound("", aRound(anOutcome("get_k_candles", "{}", false)))
+
+	turn := exchange.ToAnsweredTurn(theTurnID, "只查到這些")
+
+	assert.True(t, turn.StoppedAtQueryLimit)
+	assert.Equal(t, 2, turn.QueryCount)
+}
+
+func TestAssistantExchangeToStartedTurnStoresTheMomentInUniversalTime(t *testing.T) {
+	elsewhere := time.FixedZone("UTC+8", 8*60*60)
+
+	turn := anExchange(8).ToStartedTurn(time.Date(2026, 9, 4, 18, 0, 0, 0, elsewhere), "replica-a")
+
+	assert.Equal(t, time.Date(2026, 9, 4, 10, 0, 0, 0, time.UTC), turn.CreatedAt.UTC())
+	assert.Equal(t, time.UTC, turn.CreatedAt.Location())
+}
+
+func TestAssistantExchangeLeavesTheValueItWasAskedFromAlone(t *testing.T) {
+	exchange := anExchange(8)
+
+	recorded := exchange.RecordUsage(100).RecordRound("", aRound(
+		anOutcome("list_trading_symbols", "{}", false)))
+
+	assert.Empty(t, exchange.Request().Rounds)
+	assert.Equal(t, 0, exchange.ToAnsweredTurn(theTurnID, "x").Usage)
+	assert.Len(t, recorded.Request().Rounds, 1)
+}
+
+func TestDailyUsageAllowanceIsSpentOnceItIsReached(t *testing.T) {
+	testCases := []struct {
+		name              string
+		allowance         int
+		usageToday        int
+		expectedExhausted bool
+	}{
+		{name: "nothing used yet", allowance: 300000, usageToday: 0, expectedExhausted: false},
+		{name: "part way through the day", allowance: 300000, usageToday: 150000, expectedExhausted: false},
+		{name: "one short of the ceiling", allowance: 300000, usageToday: 299999, expectedExhausted: false},
+		{
+			// The allowance is what may be used, not what may be exceeded.
+			name: "reaching the ceiling exactly spends it", allowance: 300000, usageToday: 300000,
+			expectedExhausted: true,
+		},
+		{name: "past the ceiling is spent too", allowance: 300000, usageToday: 400000, expectedExhausted: true},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			allowance := NewDailyUsageAllowanceDomain(
+				testCase.allowance, time.Date(2026, 9, 4, 13, 45, 10, 0, time.UTC))
+
+			assert.Equal(t, testCase.expectedExhausted, allowance.Exhausted(testCase.usageToday))
+			assert.Equal(t, testCase.allowance, allowance.Allowance())
+		})
+	}
+}
+
+func TestDailyUsageAllowanceCutsTheDayAtUniversalMidnight(t *testing.T) {
+	testCases := []struct {
+		name               string
+		now                time.Time
+		expectedStartOfDay time.Time
+		expectedResetsAt   time.Time
+	}{
+		{
+			name:               "mid-afternoon",
+			now:                time.Date(2026, 9, 4, 13, 45, 10, 0, time.UTC),
+			expectedStartOfDay: time.Date(2026, 9, 4, 0, 0, 0, 0, time.UTC),
+			expectedResetsAt:   time.Date(2026, 9, 5, 0, 0, 0, 0, time.UTC),
+		},
+		{
+			// Midnight itself belongs to the day it opens, not the one it closed.
+			name:               "midnight itself",
+			now:                time.Date(2026, 9, 4, 0, 0, 0, 0, time.UTC),
+			expectedStartOfDay: time.Date(2026, 9, 4, 0, 0, 0, 0, time.UTC),
+			expectedResetsAt:   time.Date(2026, 9, 5, 0, 0, 0, 0, time.UTC),
+		},
+		{
+			name:               "the last second of the day",
+			now:                time.Date(2026, 9, 4, 23, 59, 59, 0, time.UTC),
+			expectedStartOfDay: time.Date(2026, 9, 4, 0, 0, 0, 0, time.UTC),
+			expectedResetsAt:   time.Date(2026, 9, 5, 0, 0, 0, 0, time.UTC),
+		},
+		{
+			// The day is determined in UTC regardless of the instant's zone.
+			name: "the same instant told in another zone",
+			now: time.Date(2026, 9, 4, 21, 45, 10, 0,
+				time.FixedZone("UTC+8", 8*60*60)),
+			expectedStartOfDay: time.Date(2026, 9, 4, 0, 0, 0, 0, time.UTC),
+			expectedResetsAt:   time.Date(2026, 9, 5, 0, 0, 0, 0, time.UTC),
+		},
+		{
+			name:               "the last day of a month rolls into the next",
+			now:                time.Date(2026, 9, 30, 12, 0, 0, 0, time.UTC),
+			expectedStartOfDay: time.Date(2026, 9, 30, 0, 0, 0, 0, time.UTC),
+			expectedResetsAt:   time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC),
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			allowance := NewDailyUsageAllowanceDomain(300000, testCase.now)
+
+			assert.Equal(t, testCase.expectedStartOfDay, allowance.StartOfDay())
+			assert.Equal(t, testCase.expectedResetsAt, allowance.ResetsAt())
+		})
+	}
+}
+
+func aPendingRevisionRow(id uint, status AssistantPendingRevisionStatusVo) AssistantPendingRevision {
+	return AssistantPendingRevision{
+		ID:          id,
+		SubjectKind: string(AssistantRevisionSubjectStrategyScript),
+		SubjectID:   1,
+		SubjectName: "二十根均線",
+		Content:     `{"strategyScriptId":1,"name":"六十根均線"}`,
+		Status:      string(status),
+		ProposedAt:  time.Date(2026, 9, 26, 8, 0, 0, 0, time.UTC),
+	}
+}
+
+func TestConversationDomainToDtoCarriesEachExchangesProposalsOnItsLastMessage(t *testing.T) {
+	testCases := []struct {
+		name                    string
+		status                  string
+		expectedMessageCount    int
+		expectedCarryingMessage int
+	}{
+		{name: "an answered exchange carries them on its answer", status: "answered",
+			expectedMessageCount: 2, expectedCarryingMessage: 1},
+		{name: "a failed exchange keeps them on its question", status: "failed",
+			expectedMessageCount: 1, expectedCarryingMessage: 0},
+		{name: "a running exchange shows them on its question already", status: "running",
+			expectedMessageCount: 1, expectedCarryingMessage: 0},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			conversation := Conversation{Turns: []AssistantTurn{{
+				Ask: "幫我把均線改成六十根", Answer: "已提出", Status: testCase.status,
+				PendingRevisions: []AssistantPendingRevision{
+					aPendingRevisionRow(70, AssistantPendingRevisionPending),
+					aPendingRevisionRow(71, AssistantPendingRevisionConfirmed),
+				},
+			}}}
+
+			messages := NewConversationDomain(conversation).ToDto().Messages
+
+			require.Len(t, messages, testCase.expectedMessageCount)
+			for index, message := range messages {
+				if index != testCase.expectedCarryingMessage {
+					assert.Empty(t, message.PendingRevisions)
+					continue
+				}
+
+				require.Len(t, message.PendingRevisions, 2)
+				assert.Equal(t, uint(70), message.PendingRevisions[0].ID)
+				assert.Equal(t, "strategyScript", message.PendingRevisions[0].SubjectKind)
+				assert.Equal(t, "二十根均線", message.PendingRevisions[0].SubjectName)
+				assert.JSONEq(t, `{"strategyScriptId":1,"name":"六十根均線"}`, string(message.PendingRevisions[0].Content))
+				assert.Equal(t, "pending", message.PendingRevisions[0].Status)
+				assert.Equal(t, time.Date(2026, 9, 26, 8, 0, 0, 0, time.UTC), message.PendingRevisions[0].ProposedAt)
+				assert.Equal(t, "confirmed", message.PendingRevisions[1].Status)
+			}
+		})
+	}
+}
+
+func TestConversationDomainToDtoCarriesNoProposalsWhenThereAreNone(t *testing.T) {
+	conversationDto := NewConversationDomain(conversationOf(1)).ToDto()
+
+	payload, marshalError := json.Marshal(conversationDto)
+	require.NoError(t, marshalError)
+
+	assert.NotContains(t, string(payload), "pendingRevisions")
+}
+
+func TestAssistantRevisionProposalDomainWritesNowOnlyWhatTheAssistantCreatedHereAndNoBotUses(t *testing.T) {
+	testCases := []struct {
+		name                    string
+		createdInConversation   bool
+		botReferenceCount       int
+		expectedAppliesDirectly bool
+	}{
+		{name: "created here and used by no bot", createdInConversation: true, botReferenceCount: 0, expectedAppliesDirectly: true},
+		{name: "created here but used by a bot", createdInConversation: true, botReferenceCount: 1, expectedAppliesDirectly: false},
+		{name: "not created here", createdInConversation: false, botReferenceCount: 0, expectedAppliesDirectly: false},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			proposal := aProposal(testCase.botReferenceCount)
+
+			proposalDomain := NewAssistantRevisionProposalDomain(
+				proposal, testCase.createdInConversation, time.Now())
+
+			assert.Equal(t, testCase.expectedAppliesDirectly, proposalDomain.AppliesDirectly())
+		})
+	}
+}
+
+func aProposal(botReferenceCount int) AssistantRevisionProposalDto {
+	return AssistantRevisionProposalDto{
+		ViewerID: 1, ConversationID: 5, TurnID: 50, SubjectKind: "strategyScript",
+		Target:  strategyscript.RewriteTargetDto{ID: 1, Name: "二十根均線", BotReferenceCount: botReferenceCount},
+		Content: `{}`,
+	}
 }
