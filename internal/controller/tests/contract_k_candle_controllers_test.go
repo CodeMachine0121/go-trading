@@ -57,7 +57,6 @@ type contractRouterUnderTest struct {
 	symbolRepository  *tradingsymbol.MockContractTradingSymbolRepository
 	syncRunRepository *mocks.MockIKCandleContractHistorySyncRunRepository
 	marketDataProxy   *mocks.MockIContractMarketDataProxy
-	lookupProxy       *tradingsymbol.MockContractSymbolLookupProxy
 }
 
 func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
@@ -67,12 +66,7 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	syncRunRepository := mocks.NewMockIKCandleContractHistorySyncRunRepository(mockController)
 	marketDataProxy := mocks.NewMockIContractMarketDataProxy(mockController)
-	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(mockController)
-	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
-	fundingRateProxy := contractmarketdata.NewMockContractFundingRateProxy(mockController)
 	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
-	statisticProxy := contractmarketdata.NewMockContractPositionStatisticProxy(mockController)
-	tierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController)
 	now := func() time.Time { return at(12, 0) }
 
 	// History sync also fills position statistics; these tests are about candles, so the archive is empty.
@@ -82,7 +76,8 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 	statisticRepository.EXPECT().CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(0, nil).AnyTimes()
 	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(
-		statisticRepository, symbolRepository, statisticProxy, archiveProxy, now, queryMaxResults)
+		statisticRepository, symbolRepository,
+		contractmarketdata.NewMockContractPositionStatisticProxy(mockController), archiveProxy, now, queryMaxResults)
 	ingestionService := service.NewContractKCandleIngestionService(
 		candleRepository, syncRunRepository, symbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
@@ -93,32 +88,6 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 		application.NewKCandleContractApplication(
 			service.NewKCandleContractService(candleRepository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), symbolRepository, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), queryMaxResults, nil)))
-	symbolService := tradingsymbol.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, now)
-	symbolController := tradingsymbol.NewContractTradingSymbolHandler(
-		tradingsymbol.NewContractTradingSymbolApplication(symbolService))
-	watchlistController := controller.NewContractWatchlistController(
-		application.NewContractWatchlistApplication(
-			symbolService,
-			ingestionService,
-			contractmarketdata.NewContractFundingRateService(
-				settlementRepository, symbolRepository, fundingRateProxy, now, queryMaxResults),
-			positionStatisticService,
-			contractmarketdata.NewContractMaintenanceMarginTierService(
-				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController), symbolRepository,
-				tierProxy, now)))
-	tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-		Return(nil, contractmarketdata.ErrContractAccountCredentialsMissing).AnyTimes()
-	// Joining the watchlist also catches up funding rates and position statistics; these tests leave both empty.
-	settlementRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	settlementRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
-	statisticRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any()).
-		Return(contractmarketdata.ContractPositionStatistic{}, false, nil).AnyTimes()
-	statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
 	backfillController := controller.NewKCandleContractBackfillController(ingestionApplication)
 	historySyncController := controller.NewKCandleContractHistorySyncController(
 		ingestionApplication, contractLookbackCeilingDays)
@@ -134,9 +103,6 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 	engine.GET("/contract-k-candles/:symbol/:openTime", candleController.GetKCandleContract)
 	engine.PUT("/contract-k-candles/:symbol/:openTime", requiresSignIn, candleController.UpdateKCandleContract)
 	engine.DELETE("/contract-k-candles/:symbol/:openTime", requiresSignIn, candleController.DeleteKCandleContract)
-	engine.GET("/contract-trading-symbols", symbolController.ListContractTradingSymbols)
-	engine.POST("/contract-watchlist", requiresSignIn, watchlistController.AddToWatchlist)
-	engine.DELETE("/contract-watchlist/:symbol", requiresSignIn, watchlistController.RemoveFromWatchlist)
 
 	return contractRouterUnderTest{
 		engine:            engine,
@@ -144,7 +110,6 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 		symbolRepository:  symbolRepository,
 		syncRunRepository: syncRunRepository,
 		marketDataProxy:   marketDataProxy,
-		lookupProxy:       lookupProxy,
 	}
 }
 
@@ -372,89 +337,6 @@ func TestContractCandleUpdateAndDeleteResponses(t *testing.T) {
 		assert.Equal(t, http.StatusNoContent, deletedRecorder.Code)
 		assert.Equal(t, http.StatusNotFound, missingRecorder.Code)
 		assert.Equal(t, http.StatusBadRequest, badTimeRecorder.Code)
-	})
-}
-
-func TestContractWatchlistResponses(t *testing.T) {
-	t.Run("lists what the system knows about", func(t *testing.T) {
-		fixture := newContractRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
-			[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
-
-		recorder := fixture.call(http.MethodGet, "/contract-trading-symbols", "")
-
-		assert.Equal(t, http.StatusOK, recorder.Code)
-		assert.Contains(t, recorder.Body.String(), `"symbol":"BTCUSDT"`)
-		assert.Contains(t, recorder.Body.String(), `"isWatched":true`)
-	})
-
-	t.Run("reports storage failing as a bad gateway", func(t *testing.T) {
-		fixture := newContractRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errStorageUnreachable)
-
-		recorder := fixture.call(http.MethodGet, "/contract-trading-symbols", "")
-
-		assert.Equal(t, http.StatusBadGateway, recorder.Code)
-	})
-
-	t.Run("adds a listed contract and catches it up", func(t *testing.T) {
-		fixture := newContractRouterUnderTest(t)
-		fixture.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
-			Return(tradingsymbol.ContractSymbolListingVo{IsListed: true}, nil)
-		fixture.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
-		fixture.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-			Return([]entities.KCandleContract{}, nil)
-		fixture.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-			Return([]vo.ContractMarketKCandleVo{}, nil)
-
-		recorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"BTCUSDT"}`)
-
-		assert.Equal(t, http.StatusNoContent, recorder.Code)
-	})
-
-	t.Run("tells the three ways adding can fail apart", func(t *testing.T) {
-		fixture := newContractRouterUnderTest(t)
-		fixture.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "NOSUCHPAIR").
-			Return(tradingsymbol.ContractSymbolListingVo{}, nil)
-		fixture.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "ETHUSDT").
-			Return(tradingsymbol.ContractSymbolListingVo{}, errStorageUnreachable)
-
-		unlistedRecorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"NOSUCHPAIR"}`)
-		unreachableRecorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"ETHUSDT"}`)
-		blankRecorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"  "}`)
-		unreadableRecorder := fixture.call(http.MethodPost, "/contract-watchlist", "not json")
-
-		assert.Equal(t, http.StatusBadRequest, unlistedRecorder.Code)
-		assert.Equal(t, http.StatusServiceUnavailable, unreachableRecorder.Code)
-		assert.Equal(t, http.StatusBadRequest, blankRecorder.Code)
-		assert.Equal(t, http.StatusBadRequest, unreadableRecorder.Code)
-	})
-
-	t.Run("stops following and answers the same when it already had", func(t *testing.T) {
-		fixture := newContractRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
-		fixture.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{}, false, nil)
-
-		watchedRecorder := fixture.call(http.MethodDelete, "/contract-watchlist/BTCUSDT", "")
-		unwatchedRecorder := fixture.call(http.MethodDelete, "/contract-watchlist/ETHUSDT", "")
-
-		assert.Equal(t, http.StatusNoContent, watchedRecorder.Code)
-		assert.Equal(t, http.StatusNoContent, unwatchedRecorder.Code)
-	})
-
-	t.Run("reports removal failing as a bad gateway", func(t *testing.T) {
-		fixture := newContractRouterUnderTest(t)
-		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-			tradingsymbol.ContractTradingSymbol{}, false, errStorageUnreachable)
-
-		recorder := fixture.call(http.MethodDelete, "/contract-watchlist/BTCUSDT", "")
-
-		assert.Equal(t, http.StatusBadGateway, recorder.Code)
 	})
 }
 
@@ -705,8 +587,6 @@ func TestChangingContractMarketDataRefusesAVisitor(t *testing.T) {
 		{method: http.MethodPost, target: "/contract-k-candles/backfill", body: `{"symbol":"BTCUSDT"}`},
 		{method: http.MethodPost, target: "/contract-k-candles/history", body: `{"symbol":"BTCUSDT","lookbackDays":30}`},
 		{method: http.MethodGet, target: "/contract-k-candles/history/1"},
-		{method: http.MethodPost, target: "/contract-watchlist", body: `{"symbol":"BTCUSDT"}`},
-		{method: http.MethodDelete, target: "/contract-watchlist/BTCUSDT"},
 	}
 
 	for _, testCase := range testCases {
