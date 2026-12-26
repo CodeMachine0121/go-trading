@@ -1,0 +1,53 @@
+POST /strategy-scripts as administrator
+> {"name":"Below average","description":"Buys below the average","resultType":"signal","usage":"calculation","marketDataKind":"contractKCandle","parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}],"script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.ContractKCandle) indicator.Signal {\n\tif len(data) < indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close < average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n"}
+201 application/json; charset=utf-8
+{"id":1,"isAdoptedFromMarketplace":false,"name":"Below average","description":"Buys below the average","script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.ContractKCandle) indicator.Signal {\n\tif len(data) \u003c indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close \u003c average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n","resultType":"signal","marketDataKind":"contractKCandle","usage":"calculation","createdAt":"{now}","updatedAt":"{now}","published":false,"parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}]}
+
+POST /symbol-screening-profiles as administrator
+> {"name":""}
+400 application/json; charset=utf-8
+{"message":"篩選的要求不正確: 名稱要有 1 到 128 個字"}
+
+POST /symbol-screening-profiles as administrator
+> {"name":"Long only","strategyScriptId":1,"aggregationInterval":"4h","parameterValues":[{"name":"n","value":5}],"baselineSymbols":["BTCUSDT"]}
+201 application/json; charset=utf-8
+{"id":1,"name":"Long only","strategyScriptId":1,"parameterValues":[{"name":"n","value":5}],"aggregationInterval":"4h","tradingMode":"longOnly","leverage":"1","entryCostPercentage":"0.05","slippagePercentage":"0.05","historyDays":730,"segmentCount":3,"minimumTradeCount":6,"minimumAverageDailyQuoteVolume":"20000000","baselineSymbols":["BTCUSDT"],"createdAt":"{now}","updatedAt":"{now}"}
+
+GET /symbol-screening-profiles as administrator
+200 application/json; charset=utf-8
+[{"id":1,"name":"Long only","strategyScriptId":1,"parameterValues":[{"name":"n","value":5}],"aggregationInterval":"4h","tradingMode":"longOnly","leverage":"1","entryCostPercentage":"0.05","slippagePercentage":"0.05","historyDays":730,"segmentCount":3,"minimumTradeCount":6,"minimumAverageDailyQuoteVolume":"20000000","baselineSymbols":["BTCUSDT"],"createdAt":"{now}","updatedAt":"{now}"}]
+
+PUT /symbol-screening-profiles/1 as administrator
+> {"name":"Long only, 1d","strategyScriptId":1,"aggregationInterval":"1d","parameterValues":[{"name":"n","value":7}],"leverage":"2"}
+200 application/json; charset=utf-8
+{"id":1,"name":"Long only, 1d","strategyScriptId":1,"parameterValues":[{"name":"n","value":7}],"aggregationInterval":"1d","tradingMode":"longOnly","leverage":"2","entryCostPercentage":"0.05","slippagePercentage":"0.05","historyDays":730,"segmentCount":3,"minimumTradeCount":6,"minimumAverageDailyQuoteVolume":"20000000","baselineSymbols":[],"createdAt":"{now}","updatedAt":"{now}"}
+
+GET /symbol-screening-profiles/1 as administrator
+200 application/json; charset=utf-8
+{"id":1,"name":"Long only, 1d","strategyScriptId":1,"parameterValues":[{"name":"n","value":7}],"aggregationInterval":"1d","tradingMode":"longOnly","leverage":"2","entryCostPercentage":"0.05","slippagePercentage":"0.05","historyDays":730,"segmentCount":3,"minimumTradeCount":6,"minimumAverageDailyQuoteVolume":"20000000","baselineSymbols":[],"createdAt":"{now}","updatedAt":"{now}"}
+
+POST /symbol-screening-runs as administrator
+> {"profileId":1,"symbols":"ETHUSDT, SOLUSDT"}
+202 application/json; charset=utf-8
+{"id":1,"profileId":1,"profileName":"Long only, 1d","status":"queued","processedCandidateCount":0,"candidateCount":2,"progressPercent":0,"failureReason":"","contributionFailureReason":"","submittedAt":"{now}","startedAt":null,"finishedAt":null}
+
+GET /symbol-screening-runs/1 as administrator
+200 application/json; charset=utf-8
+{"id":1,"profileId":1,"profileName":"Long only, 1d","status":"queued","processedCandidateCount":0,"candidateCount":2,"progressPercent":0,"failureReason":"","contributionFailureReason":"","submittedAt":"{now}","startedAt":null,"finishedAt":null,"snapshot":{"profileName":"Long only, 1d","strategyScriptId":1,"script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.ContractKCandle) indicator.Signal {\n\tif len(data) \u003c indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close \u003c average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n","resultType":"signal","parameters":[{"Name":"n","Kind":"lookbackCount","DefaultValue":5}],"parameterValues":[{"name":"n","value":7}],"aggregationInterval":"1d","tradingMode":"longOnly","leverage":"2","entryCostPercentage":"0.05","slippagePercentage":"0.05","historyDays":730,"segmentCount":3,"minimumTradeCount":6,"minimumAverageDailyQuoteVolume":"20000000","baselineSymbols":[]},"candidates":[{"symbol":"ETHUSDT","position":1,"status":"waiting","stage":"","reason":"","findings":{},"recommendationRank":null},{"symbol":"SOLUSDT","position":2,"status":"waiting","stage":"","reason":"","findings":{},"recommendationRank":null}]}
+
+POST /symbol-screening-runs/1/cancel as administrator
+200 application/json; charset=utf-8
+{"id":1,"profileId":1,"profileName":"Long only, 1d","status":"cancelled","processedCandidateCount":0,"candidateCount":2,"progressPercent":0,"failureReason":"","contributionFailureReason":"","submittedAt":"{now}","startedAt":null,"finishedAt":"{now}"}
+
+GET /symbol-screening-runs?status=cancelled&limit=5 as administrator
+200 application/json; charset=utf-8
+{"runs":[{"id":1,"profileId":1,"profileName":"Long only, 1d","status":"cancelled","processedCandidateCount":0,"candidateCount":2,"progressPercent":0,"failureReason":"","contributionFailureReason":"","submittedAt":"{now}","startedAt":null,"finishedAt":"{now}"}],"totalCount":1}
+
+DELETE /symbol-screening-profiles/1 as administrator
+204 
+
+
+GET /symbol-screening-profiles/1 as administrator
+404 application/json; charset=utf-8
+{"message":"找不到這份篩選設定"}
+

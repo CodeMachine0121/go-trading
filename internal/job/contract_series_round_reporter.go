@@ -4,7 +4,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 )
 
 // contractSeriesRoundReporter logs only a round's failures.
@@ -13,7 +13,7 @@ type contractSeriesRoundReporter struct {
 }
 
 func (roundReporter contractSeriesRoundReporter) report(
-	roundReport dto.ContractSeriesIngestionReportDto, roundError error,
+	roundReport contractmarketdata.ContractSeriesIngestionReportDto, roundError error,
 ) {
 	if roundError != nil {
 		log.Printf("contract %s round did not run: %v", roundReporter.seriesName, roundError)

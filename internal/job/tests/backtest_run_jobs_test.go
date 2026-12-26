@@ -12,38 +12,35 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
 
 type backtestRunJobsUnderTest struct {
-	backtestRunApplication *application.BacktestRunApplication
-	runRepository          *mocks.MockIBacktestRunRepository
+	backtestRunApplication *backtest.BacktestRunApplication
+	runRepository          *backtest.MockBacktestRunRepository
 	replaying              chan struct{}
 	endingsMutex           *sync.Mutex
-	endings                *[]entities.BacktestRun
+	endings                *[]backtest.BacktestRun
 }
 
 // newBacktestRunJobsUnderTest replays runs whose scripts run until their replay is cut off.
 func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 	t.Helper()
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	now := func() time.Time { return currentTime }
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, domains.KCandleQueryDomain, int) ([]entities.KCandle, error) {
-			kCandles := []entities.KCandle{}
+		DoAndReturn(func(context.Context, kcandle.KCandleQueryDomain, int) ([]kcandle.KCandle, error) {
+			kCandles := []kcandle.KCandle{}
 			for hour := range 2 {
 				price := decimal.NewFromInt(100)
-				kCandles = append(kCandles, entities.KCandle{
+				kCandles = append(kCandles, kcandle.KCandle{
 					Symbol: "BTCUSDT", OpenTime: currentTime.Add(time.Duration(hour-5) * time.Hour),
 					Open: price, High: price, Low: price, Close: price,
 				})
@@ -51,38 +48,38 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 			return kCandles, nil
 		}).AnyTimes()
 	replaying := make(chan struct{}, 8)
-	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
+	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			_ []vo.KCandleVo, _ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
-		) ([]map[string]vo.IndicatorValueVo, error) {
+			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ indicator.IReplayProgressSink,
+		) ([]map[string]indicator.IndicatorValueVo, error) {
 			replaying <- struct{}{}
 			<-executionContext.Done()
 			return nil, errors.New("cut off")
 		}).AnyTimes()
 	endingsMutex := &sync.Mutex{}
-	endings := &[]entities.BacktestRun{}
-	runRepository := mocks.NewMockIBacktestRunRepository(controller)
+	endings := &[]backtest.BacktestRun{}
+	runRepository := backtest.NewMockBacktestRunRepository(controller)
 	runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, write entities.BacktestRun) (bool, error) {
+		DoAndReturn(func(_ context.Context, write backtest.BacktestRun) (bool, error) {
 			endingsMutex.Lock()
 			defer endingsMutex.Unlock()
 			*endings = append(*endings, write)
 			return true, nil
 		}).AnyTimes()
-	transactionRepository := mocks.NewMockITransactionRepository(controller)
+	transactionRepository := backtest.NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
 		}).AnyTimes()
 
 	return backtestRunJobsUnderTest{
-		backtestRunApplication: application.NewBacktestRunApplication(service.NewBacktestRunService(
-			runRepository, mocks.NewMockIBacktestRunResultRepository(controller), transactionRepository, clockProxy,
-			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0), nil, nil,
-			nil, nil, domains.NewBacktestRunAdmissionDomain(3), "replica-a", time.Minute, 0, 100, time.Minute), 2, 30*24*time.Hour),
+		backtestRunApplication: backtest.NewBacktestRunApplication(backtest.NewBacktestRunService(
+			runRepository, backtest.NewMockBacktestRunResultRepository(controller), transactionRepository, now, testsupport.NeverSleeps(t),
+			backtest.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), nil, nil,
+			nil, nil, backtest.NewBacktestRunAdmissionDomain(3), "replica-a", time.Minute, 0, 100, time.Minute), 2, 30*24*time.Hour),
 		runRepository: runRepository,
 		replaying:     replaying,
 		endingsMutex:  endingsMutex,
@@ -91,22 +88,22 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 }
 
 func (underTest backtestRunJobsUnderTest) queueHoldsOneRun() {
-	requestDto := dto.BacktestRequestDto{
+	requestDto := backtest.BacktestRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
 		StartTime: currentTime.Add(-5 * time.Hour), EndTime: currentTime.Add(-2 * time.Hour),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
 	}
 	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-		Return(entities.BacktestRun{
-			ID: 27, Kind: string(vo.BacktestRunSpotScript), Status: string(vo.BacktestRunQueued),
-			Request: dto.BacktestRunRequestDto{SpotScript: &requestDto},
+		Return(backtest.BacktestRun{
+			ID: 27, Kind: string(backtest.BacktestRunSpotScript), Status: string(backtest.BacktestRunQueued),
+			Request: backtest.BacktestRunRequestDto{SpotScript: &requestDto},
 		}, true, nil)
 	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-		Return(entities.BacktestRun{}, false, nil).AnyTimes()
+		Return(backtest.BacktestRun{}, false, nil).AnyTimes()
 	underTest.runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
 }
 
-func (underTest backtestRunJobsUnderTest) lastEnding(t *testing.T) entities.BacktestRun {
+func (underTest backtestRunJobsUnderTest) lastEnding(t *testing.T) backtest.BacktestRun {
 	t.Helper()
 	underTest.endingsMutex.Lock()
 	defer underTest.endingsMutex.Unlock()

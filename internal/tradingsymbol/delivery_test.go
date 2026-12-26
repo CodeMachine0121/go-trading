@@ -1,0 +1,108 @@
+package tradingsymbol
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
+
+	"github.com/CodeMachine0121/go-trading/internal/market"
+)
+
+type tradingSymbolRouterUnderTest struct {
+	engine                  *gin.Engine
+	tradingSymbolRepository *MockTradingSymbolRepository
+}
+
+func newTradingSymbolRouterUnderTest(t *testing.T) tradingSymbolRouterUnderTest {
+	gin.SetMode(gin.TestMode)
+	mockController := gomock.NewController(t)
+	tradingSymbolRepository := NewMockTradingSymbolRepository(mockController)
+
+	tradingSymbolHandler := NewTradingSymbolHandler(
+		NewTradingSymbolApplication(
+			NewTradingSymbolService(
+				tradingSymbolRepository, NewMockKCandleSymbolLister(mockController),
+				NewMockSymbolLookupProxy(mockController), listingNow,
+				cryptoOnlyMarketCatalog())))
+
+	engine := gin.New()
+	engine.GET("/trading-symbols", tradingSymbolHandler.ListTradingSymbols)
+
+	return tradingSymbolRouterUnderTest{engine: engine, tradingSymbolRepository: tradingSymbolRepository}
+}
+
+func (fixture tradingSymbolRouterUnderTest) get() *httptest.ResponseRecorder {
+	request := httptest.NewRequest(http.MethodGet, "/trading-symbols", nil)
+	recorder := httptest.NewRecorder()
+	fixture.engine.ServeHTTP(recorder, request)
+
+	return recorder
+}
+
+func TestListTradingSymbolsResponses(t *testing.T) {
+	t.Run("returns the registered markets sorted by name", func(t *testing.T) {
+		fixture := newTradingSymbolRouterUnderTest(t)
+		fixture.tradingSymbolRepository.EXPECT().
+			FindAll(gomock.Any()).Return([]TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}, {Symbol: "XRPUSDT"}}, nil)
+
+		recorder := fixture.get()
+
+		assert.Equal(t, http.StatusOK, recorder.Code)
+		assert.Equal(t,
+			`[{"symbol":"BTCUSDT","displayName":"","market":"crypto","isWatched":false,"isWithinTradingSession":true,"hasTradingSession":false,"hasLiveUpdates":true},{"symbol":"ETHUSDT","displayName":"","market":"crypto","isWatched":false,"isWithinTradingSession":true,"hasTradingSession":false,"hasLiveUpdates":true},{"symbol":"XRPUSDT","displayName":"","market":"crypto","isWatched":false,"isWithinTradingSession":true,"hasTradingSession":false,"hasLiveUpdates":true}]`,
+			recorder.Body.String())
+	})
+
+	t.Run("returns an empty list when the system knows of no market at all", func(t *testing.T) {
+		fixture := newTradingSymbolRouterUnderTest(t)
+		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]TradingSymbol{}, nil)
+
+		recorder := fixture.get()
+
+		assert.Equal(t, http.StatusOK, recorder.Code)
+		assert.Equal(t, "[]", recorder.Body.String())
+	})
+
+	t.Run("reports a storage failure as a bad gateway", func(t *testing.T) {
+		fixture := newTradingSymbolRouterUnderTest(t)
+		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errors.New("storage unreachable"))
+
+		recorder := fixture.get()
+
+		assert.Equal(t, http.StatusBadGateway, recorder.Code)
+	})
+}
+
+// Only a context cancelled at the request can prove the handler passes the request's own context through.
+func TestTheRequestsOwnContextReachesStorage(t *testing.T) {
+	fixture := newTradingSymbolRouterUnderTest(t)
+	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).
+		DoAndReturn(func(executionContext context.Context) ([]TradingSymbol, error) {
+			assert.ErrorIs(t, executionContext.Err(), context.Canceled)
+			return []TradingSymbol{}, nil
+		})
+
+	callerWentAway, abandonTheRequest := context.WithCancel(t.Context())
+	abandonTheRequest()
+	request := httptest.NewRequest(http.MethodGet, "/trading-symbols", nil).WithContext(callerWentAway)
+
+	fixture.engine.ServeHTTP(httptest.NewRecorder(), request)
+}
+
+// listingNow is a fixed moment, so the session of a market is stated rather than read from the wall clock.
+func listingNow() time.Time {
+	return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
+}
+
+func cryptoOnlyMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {},
+	})
+}

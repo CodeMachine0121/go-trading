@@ -8,13 +8,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // taiwanSessionMoment is a Monday 10:00 in Taipei, inside the trading session.
@@ -22,14 +22,14 @@ var taiwanSessionMoment = time.Date(2026, 9, 7, 2, 0, 0, 0, time.UTC)
 
 type rosterJobUnderTest struct {
 	job           *job.LiveFollowRosterJob
-	followService *service.KCandleFollowService
+	followService *livefollow.KCandleFollowService
 	rosterReads   chan string
 	// sourceOpened and sourceEnded tick when a line to the source is opened and when it is let go.
 	sourceOpened chan string
 	sourceEnded  chan string
 }
 
-func newRosterJobUnderTest(t *testing.T, jobLeadershipApplication *application.JobLeadershipApplication) rosterJobUnderTest {
+func newRosterJobUnderTest(t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication) rosterJobUnderTest {
 	t.Helper()
 
 	return newRosterJobUnderTestEvery(t, jobLeadershipApplication, testInterval)
@@ -37,7 +37,7 @@ func newRosterJobUnderTest(t *testing.T, jobLeadershipApplication *application.J
 
 // newRosterJobUnderTestEvery looks at the duty every test interval but refreshes the roster only every interval.
 func newRosterJobUnderTestEvery(
-	t *testing.T, jobLeadershipApplication *application.JobLeadershipApplication, interval time.Duration,
+	t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication, interval time.Duration,
 ) rosterJobUnderTest {
 	t.Helper()
 
@@ -45,33 +45,33 @@ func newRosterJobUnderTestEvery(
 	rosterReads := make(chan string, 256)
 	sourceOpened := make(chan string, 16)
 	sourceEnded := make(chan string, 16)
-	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
+	liveMarketDataProxy := livefollow.NewMockLiveMarketDataProxy(mockController)
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(executionContext context.Context, channel vo.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
+		func(executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan livefollow.LiveKCandleVo, error) {
 			sourceOpened <- channel.Key
 			go func() {
 				<-executionContext.Done()
 				sourceEnded <- channel.Key
 			}()
 
-			return make(chan vo.LiveKCandleVo), nil
+			return make(chan livefollow.LiveKCandleVo), nil
 		}).AnyTimes()
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).DoAndReturn(
-		func(context.Context) ([]entities.TradingSymbol, error) {
+		func(context.Context) ([]tradingsymbol.TradingSymbol, error) {
 			rosterReads <- "roster"
 
-			return []entities.TradingSymbol{
-				{Symbol: "2330", Market: string(vo.MarketTaiwanStock), IsWatched: true},
+			return []tradingsymbol.TradingSymbol{
+				{Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true},
 			}, nil
 		}).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(taiwanSessionMoment).AnyTimes()
-	followService := service.NewKCandleFollowService(
-		liveMarketDataProxy, mocks.NewMockIKCandleRepository(mockController), tradingSymbolRepository, clockProxy,
-		domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{
-			vo.MarketTaiwanStock: {
-				TradingSession: vo.TradingSessionVo{
+	followService := livefollow.NewKCandleFollowService(
+		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController), tradingSymbolRepository, clockProxy.Now,
+		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+			market.MarketTaiwanStock: {
+				TradingSession: market.TradingSessionVo{
 					Location:   time.FixedZone("Asia/Taipei", 8*60*60),
 					DailyStart: 9 * time.Hour,
 					DailyEnd:   13*time.Hour + 30*time.Minute,
@@ -85,7 +85,7 @@ func newRosterJobUnderTestEvery(
 	t.Cleanup(followService.Stop)
 
 	rosterJob := job.NewLiveFollowRosterJob(
-		application.NewKCandleFollowApplication(followService), jobLeadershipApplication, interval, testInterval)
+		livefollow.NewKCandleFollowApplication(followService), jobLeadershipApplication, interval, testInterval)
 	t.Cleanup(rosterJob.Stop)
 
 	return rosterJobUnderTest{
@@ -134,10 +134,10 @@ func TestTheRosterJobLetsGoOfTheSourceAtTheNextDutyCheckAfterLeavingDuty(t *test
 }
 
 // allowingSnapshots is a snapshot store that accepts every live candle passed on and has none to relay.
-func allowingSnapshots(t *testing.T) *mocks.MockILiveKCandleSnapshotRepository {
+func allowingSnapshots(t *testing.T) *livefollow.MockLiveKCandleSnapshotRepository {
 	t.Helper()
 
-	snapshotRepository := mocks.NewMockILiveKCandleSnapshotRepository(gomock.NewController(t))
+	snapshotRepository := livefollow.NewMockLiveKCandleSnapshotRepository(gomock.NewController(t))
 	snapshotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	snapshotRepository.EXPECT().FindObservedAfter(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	snapshotRepository.EXPECT().DeleteObservedBefore(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()

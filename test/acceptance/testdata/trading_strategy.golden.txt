@@ -1,0 +1,44 @@
+POST /strategy-scripts as trader
+> {"name":"Below average","description":"Buys below the average","resultType":"signal","usage":"calculation","marketDataKind":"kCandle","parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}],"script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) indicator.Signal {\n\tif len(data) < indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close < average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n"}
+201 application/json; charset=utf-8
+{"id":1,"isAdoptedFromMarketplace":false,"name":"Below average","description":"Buys below the average","script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) indicator.Signal {\n\tif len(data) \u003c indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close \u003c average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"{now}","updatedAt":"{now}","published":false,"parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}]}
+
+GET /trading-strategies as trader
+200 application/json; charset=utf-8
+[]
+
+POST /trading-strategies as trader
+> {"name":"Empty","marketDataKind":"kCandle"}
+400 application/json; charset=utf-8
+{"message":"trading strategy validation failed: 一份交易策略至少要有一個信號來源"}
+
+POST /trading-strategies as trader
+> {"name":"Averages","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":1,"aggregationInterval":"1h","parameterValues":[{"name":"n","value":5}]}],"buyCondition":{"sourceLabel":"A","signal":"buy"},"sellCondition":{"sourceLabel":"A","signal":"sell"}}
+201 application/json; charset=utf-8
+{"id":1,"name":"Averages","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":1,"aggregationInterval":"1h","parameterValues":[{"name":"n","value":5}]}],"buyCondition":{"sourceLabel":"A","signal":"buy"},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"{now}","updatedAt":"{now}"}
+
+PUT /trading-strategies/1 as trader
+> {"name":"Averages, both","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":1,"aggregationInterval":"1h","parameterValues":[{"name":"n","value":5}]}],"buyCondition":{"operator":"and","conditions":[{"sourceLabel":"A","signal":"buy"},{"operator":"or","conditions":[{"sourceLabel":"A","signal":"buy"},{"sourceLabel":"A","signal":"hold"}]}]},"sellCondition":{"sourceLabel":"A","signal":"sell"}}
+200 application/json; charset=utf-8
+{"id":1,"name":"Averages, both","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":1,"aggregationInterval":"1h","parameterValues":[{"name":"n","value":5}]}],"buyCondition":{"operator":"and","conditions":[{"sourceLabel":"A","signal":"buy"},{"operator":"or","conditions":[{"sourceLabel":"A","signal":"buy"},{"sourceLabel":"A","signal":"hold"}]}]},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"{now}","updatedAt":"{now}"}
+
+GET /trading-strategies/1 as trader
+200 application/json; charset=utf-8
+{"id":1,"name":"Averages, both","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":1,"aggregationInterval":"1h","parameterValues":[{"name":"n","value":5}]}],"buyCondition":{"operator":"and","conditions":[{"sourceLabel":"A","signal":"buy"},{"operator":"or","conditions":[{"sourceLabel":"A","signal":"buy"},{"sourceLabel":"A","signal":"hold"}]}]},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"{now}","updatedAt":"{now}"}
+
+GET /trading-strategies as trader
+200 application/json; charset=utf-8
+[{"id":1,"name":"Averages, both","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":1,"aggregationInterval":"1h","parameterValues":[{"name":"n","value":5}]}],"buyCondition":{"operator":"and","conditions":[{"sourceLabel":"A","signal":"buy"},{"operator":"or","conditions":[{"sourceLabel":"A","signal":"buy"},{"sourceLabel":"A","signal":"hold"}]}]},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"{now}","updatedAt":"{now}"}]
+
+DELETE /strategy-scripts/1 as trader
+204 
+
+
+DELETE /trading-strategies/1 as trader
+204 
+
+
+GET /trading-strategies/1 as trader
+404 application/json; charset=utf-8
+{"message":"trading strategy not found: 找不到識別碼為 1 的交易策略"}
+

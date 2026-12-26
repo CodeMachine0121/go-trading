@@ -1,0 +1,103 @@
+package backtest
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+)
+
+// BacktestPortfolioService replays one request over several symbols, one after another, and reports them as one.
+type BacktestPortfolioService struct {
+	backtestService     *BacktestService
+	tradingSymbolReader ITradingSymbolReader
+	marketCatalogDomain market.MarketCatalogDomain
+}
+
+func NewBacktestPortfolioService(
+	backtestService *BacktestService,
+	tradingSymbolReader ITradingSymbolReader,
+	marketCatalogDomain market.MarketCatalogDomain,
+) *BacktestPortfolioService {
+	return &BacktestPortfolioService{
+		backtestService:     backtestService,
+		tradingSymbolReader: tradingSymbolReader,
+		marketCatalogDomain: marketCatalogDomain,
+	}
+}
+
+// ValidatePortfolioBacktest judges every symbol's share exactly as a replay would before reading any candle, so nothing invalid is ever queued.
+func (portfolioService *BacktestPortfolioService) ValidatePortfolioBacktest(
+	executionContext context.Context, request BacktestRunRequestDto,
+) error {
+	portfolio, portfolioError := NewBacktestPortfolioDomain(request)
+	if portfolioError != nil {
+		return portfolioError
+	}
+
+	markets := make([]market.MarketDomain, 0, len(portfolio.Symbols()))
+	for symbolIndex, symbol := range portfolio.Symbols() {
+		sleeveRequest := portfolio.SleeveRequest(symbolIndex)
+		if sleeveRequest.SpotScript != nil {
+			if validationError := portfolioService.backtestService.ValidateBacktest(
+				*sleeveRequest.SpotScript); validationError != nil {
+				return validationError
+			}
+		}
+		if sleeveRequest.SpotTradingStrategy != nil {
+			if validationError := portfolioService.backtestService.ValidateTradingStrategyBacktest(
+				*sleeveRequest.SpotTradingStrategy); validationError != nil {
+				return validationError
+			}
+		}
+
+		registeredSymbol, _, findSymbolError := portfolioService.tradingSymbolReader.FindBySymbol(
+			executionContext, symbol)
+		if findSymbolError != nil {
+			return findSymbolError
+		}
+		markets = append(markets, portfolioService.marketCatalogDomain.MarketOf(registeredSymbol.Market))
+	}
+
+	return portfolio.RequireOneMarket(markets)
+}
+
+// RunPortfolioBacktest gives up on the first symbol that cannot be replayed, naming it, since a portfolio missing one is a different portfolio.
+func (portfolioService *BacktestPortfolioService) RunPortfolioBacktest(
+	executionContext context.Context,
+	requestDto BacktestPortfolioRequestDto,
+	progress indicator.IReplayProgressSink,
+) (BacktestResultDto, error) {
+	allowance := NewReplayAllowanceDomain(requestDto.TimeAllowance)
+	portfolioContext, stopReplaying := allowance.Bound(executionContext)
+	defer stopReplaying()
+
+	portfolio, portfolioError := NewBacktestPortfolioDomain(requestDto.Request)
+	if portfolioError != nil {
+		return BacktestResultDto{}, portfolioError
+	}
+
+	symbols := portfolio.Symbols()
+	sleeves := make([]BacktestSleeveDomain, 0, len(symbols))
+	for symbolIndex, symbol := range symbols {
+		sleeveRequest := portfolio.SleeveRequest(symbolIndex)
+		sleeveProgress := newSweepProgressSink(progress, symbolIndex, len(symbols))
+		var sleeve BacktestSleeveDomain
+		var sleeveError error
+		if sleeveRequest.SpotScript != nil {
+			sleeve, sleeveError = portfolioService.backtestService.RunBacktestSleeve(
+				portfolioContext, *sleeveRequest.SpotScript, sleeveProgress)
+		} else {
+			sleeve, sleeveError = portfolioService.backtestService.RunTradingStrategyBacktestSleeve(
+				portfolioContext, *sleeveRequest.SpotTradingStrategy, sleeveProgress)
+		}
+		if sleeveError != nil {
+			return BacktestResultDto{}, allowance.RefusalFor(
+				portfolioContext, fmt.Errorf("投資組合裡的 %s 重演不了：%w", symbol, sleeveError))
+		}
+		sleeves = append(sleeves, sleeve)
+	}
+
+	return portfolio.Combined(sleeves), nil
+}

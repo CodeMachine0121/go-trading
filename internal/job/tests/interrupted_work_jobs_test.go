@@ -8,17 +8,20 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type interruptedWorkJobsUnderTest struct {
-	application *application.InterruptedWorkApplication
+	application *replica.InterruptedWorkApplication
 	beats       chan string
 	sweeps      chan string
 }
@@ -29,7 +32,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 	controller := gomock.NewController(t)
 	beats := make(chan string, 64)
 	sweeps := make(chan string, 64)
-	heartbeatRepository := mocks.NewMockIReplicaHeartbeatRepository(controller)
+	heartbeatRepository := replica.NewMockReplicaHeartbeatRepository(controller)
 	heartbeatRepository.EXPECT().Beat(gomock.Any(), "replica-a", gomock.Any()).
 		DoAndReturn(func(context.Context, string, time.Time) error {
 			beats <- "beat"
@@ -37,53 +40,52 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 			return nil
 		}).AnyTimes()
 	heartbeatRepository.EXPECT().FindSeenSince(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	conversationRepository := mocks.NewMockIConversationRepository(controller)
+	conversationRepository := assistant.NewMockConversationRepository(controller)
 	conversationRepository.EXPECT().FailRunningTurnsOutside(gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, []string, string) (int, error) {
 			sweeps <- "sweep"
 
 			return 1, nil
 		}).AnyTimes()
-	historySyncRunRepository := mocks.NewMockIKCandleHistorySyncRunRepository(controller)
+	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(controller)
 	historySyncRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(2, nil).AnyTimes()
-	contractHistorySyncRepository := mocks.NewMockIKCandleContractHistorySyncRunRepository(controller)
+	contractHistorySyncRepository := contractkcandle.NewMockKCandleContractHistorySyncRunRepository(controller)
 	contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(3, nil).AnyTimes()
-	backtestRunRepository := mocks.NewMockIBacktestRunRepository(controller)
+	backtestRunRepository := backtest.NewMockBacktestRunRepository(controller)
 	backtestRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(4, nil).AnyTimes()
-	screeningRunRepository := mocks.NewMockISymbolScreeningRunRepository(controller)
+	screeningRunRepository := symbolscreening.NewMockSymbolScreeningRunRepository(controller)
 	screeningRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]uint{1, 2, 3, 4, 5}, nil).AnyTimes()
-	screeningCandidateRepository := mocks.NewMockISymbolScreeningCandidateRepository(controller)
+	screeningCandidateRepository := symbolscreening.NewMockSymbolScreeningCandidateRepository(controller)
 	screeningCandidateRepository.EXPECT().CancelUnfinishedOfRuns(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	screeningTransactionRepository := mocks.NewMockITransactionRepository(controller)
+	screeningTransactionRepository := symbolscreening.NewMockTransactionRepository(controller)
 	screeningTransactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
 		}).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
-	catalog := domains.NewMarketCatalogDomain(map[vo.MarketVo]vo.MarketRulesVo{vo.MarketCrypto: {}})
+	now := func() time.Time { return currentTime }
+	catalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
 	return interruptedWorkJobsUnderTest{
-		application: application.NewInterruptedWorkApplication(
-			service.NewReplicaPresenceService(heartbeatRepository, clockProxy, "replica-a", 10*time.Second),
-			service.NewAssistantConversationService(conversationRepository, mocks.NewMockIAssistantProxy(controller),
-				[]domaininterface.IAssistantQuery{}, clockProxy, 20, 8, 300000, 2000, "replica-a"),
-			service.NewKCandleIngestionService(mocks.NewMockIKCandleRepository(controller), historySyncRunRepository,
-				mocks.NewMockITradingSymbolRepository(controller), mocks.NewMockIMarketDataProxy(controller), clockProxy,
+		application: replica.NewInterruptedWorkApplication(
+			replica.NewReplicaPresenceService(heartbeatRepository, now, "replica-a", 10*time.Second),
+			assistant.NewAssistantConversationService(conversationRepository, assistant.NewMockAssistantProxy(controller),
+				[]assistant.IAssistantQuery{}, now, 20, 8, 300000, 2000, "replica-a"),
+			kcandle.NewKCandleIngestionService(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
+				tradingsymbol.NewMockTradingSymbolRepository(controller), kcandle.NewMockMarketDataProxy(controller), now, testsupport.NeverSleeps(t),
 				catalog, 5, 24*time.Hour, 2, "replica-a"),
-			service.NewContractKCandleIngestionService(mocks.NewMockIKCandleContractRepository(controller),
-				contractHistorySyncRepository, mocks.NewMockIContractTradingSymbolRepository(controller),
-				mocks.NewMockIContractMarketDataProxy(controller), clockProxy, catalog, 5, 24*time.Hour, nil, 2, "replica-a"),
-			service.NewBacktestRunService(backtestRunRepository, mocks.NewMockIBacktestRunResultRepository(controller),
-				mocks.NewMockITransactionRepository(controller), clockProxy, nil, nil, nil,
-				nil, nil, domains.NewBacktestRunAdmissionDomain(3), "replica-a", 30*time.Minute, 0, 100, time.Minute),
-			service.NewSymbolScreeningRunService(screeningRunRepository,
+			contractkcandle.NewContractKCandleIngestionService(contractkcandle.NewMockKCandleContractRepository(controller),
+				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(controller),
+				contractkcandle.NewMockContractMarketDataProxy(controller), now, testsupport.NeverSleeps(t), catalog, 5, 24*time.Hour, nil, 2, "replica-a"),
+			backtest.NewBacktestRunService(backtestRunRepository, backtest.NewMockBacktestRunResultRepository(controller),
+				backtest.NewMockTransactionRepository(controller), now, testsupport.NeverSleeps(t), nil, nil, nil,
+				nil, nil, backtest.NewBacktestRunAdmissionDomain(3), "replica-a", 30*time.Minute, 0, 100, time.Minute),
+			symbolscreening.NewSymbolScreeningRunService(screeningRunRepository,
 				screeningCandidateRepository, screeningTransactionRepository,
-				clockProxy, nil, nil, "replica-a", 20, 2*time.Hour, 200)),
+				now, testsupport.NeverSleeps(t), nil, nil, "replica-a", 20, 2*time.Hour, 200)),
 		beats:  beats,
 		sweeps: sweeps,
 	}

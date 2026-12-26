@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 func TestLoadReadsTheChartDrawingLimits(t *testing.T) {
@@ -15,14 +15,14 @@ func TestLoadReadsTheChartDrawingLimits(t *testing.T) {
 		boardCapacity       string
 		boardAnchorCapacity string
 		batchCapacity       string
-		expected            vo.ChartDrawingLimitsVo
+		expected            chartdrawing.ChartDrawingLimitsVo
 	}{
 		{name: "nothing set",
-			expected: vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}},
+			expected: chartdrawing.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}},
 		{name: "all set", boardCapacity: "50", boardAnchorCapacity: "1000", batchCapacity: "5",
-			expected: vo.ChartDrawingLimitsVo{BoardCapacity: 50, BoardAnchorCapacity: 1000, AssistantBatchCapacity: 5}},
+			expected: chartdrawing.ChartDrawingLimitsVo{BoardCapacity: 50, BoardAnchorCapacity: 1000, AssistantBatchCapacity: 5}},
 		{name: "unusable values", boardCapacity: "0", boardAnchorCapacity: "-1", batchCapacity: "-3",
-			expected: vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}},
+			expected: chartdrawing.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}},
 	}
 
 	for _, testCase := range cases {

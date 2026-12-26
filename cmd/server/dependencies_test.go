@@ -25,8 +25,7 @@ func TestBackgroundJobsForRespectsTheSwitch(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("BACKGROUND_JOBS_ENABLED", testCase.switchValue)
 
-			backgroundJobs := backgroundJobsFor(
-				config.Load(), nil, nil, nil, nil, nil, nil, strategyBotJobApplications{}, contractSeriesApplications{}, backgroundRunApplications{})
+			backgroundJobs := backgroundJobsFor(config.Load(), nil, registeredFeatures{})
 
 			assert.Len(t, backgroundJobs, testCase.expectedJobCount)
 		})
@@ -50,8 +49,7 @@ func TestBackgroundJobsForLeavesOutARoundSwitchedOff(t *testing.T) {
 			t.Setenv("BACKGROUND_JOBS_ENABLED", "true")
 			t.Setenv(testCase.switchedOff, "0")
 
-			backgroundJobs := backgroundJobsFor(
-				config.Load(), nil, nil, nil, nil, nil, nil, strategyBotJobApplications{}, contractSeriesApplications{}, backgroundRunApplications{})
+			backgroundJobs := backgroundJobsFor(config.Load(), nil, registeredFeatures{})
 
 			assert.Len(t, backgroundJobs, testCase.expectedJobCount)
 		})
@@ -79,8 +77,7 @@ func TestBackgroundJobsForRefreshesTheMaintenanceMarginLadderOnlyWithAnAccount(t
 			t.Setenv("CONTRACT_ACCOUNT_API_SECRET", testCase.apiSecret)
 			t.Setenv("CONTRACT_MAINTENANCE_MARGIN_TIER_REFRESH_INTERVAL_HOURS", testCase.interval)
 
-			backgroundJobs := backgroundJobsFor(
-				config.Load(), nil, nil, nil, nil, nil, nil, strategyBotJobApplications{}, contractSeriesApplications{}, backgroundRunApplications{})
+			backgroundJobs := backgroundJobsFor(config.Load(), nil, registeredFeatures{})
 
 			assert.Len(t, backgroundJobs, testCase.expectedJobCount)
 		})

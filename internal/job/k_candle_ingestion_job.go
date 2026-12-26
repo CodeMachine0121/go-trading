@@ -6,19 +6,19 @@ import (
 	"sync"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 // KCandleIngestionInterval must equal the K candle length or candles would be skipped; it is not a tuning knob.
-const KCandleIngestionInterval = domains.KCandleInterval
+const KCandleIngestionInterval = market.KCandleInterval
 
 // KCandleIngestionJob backfills before keeping up, in one job so the ordering is sequential code.
 // It works only while this replica is on duty, and backfills again on every return to duty to close the handover gap.
 type KCandleIngestionJob struct {
-	kCandleIngestionApplication *application.KCandleIngestionApplication
-	jobLeadershipApplication    *application.JobLeadershipApplication
+	kCandleIngestionApplication *kcandle.KCandleIngestionApplication
+	jobLeadershipApplication    *replica.JobLeadershipApplication
 	interval                    time.Duration
 	done                        chan struct{}
 	// finished closes when the job's goroutine has returned, in-flight round included.
@@ -30,8 +30,8 @@ type KCandleIngestionJob struct {
 
 // NewKCandleIngestionJob reads the watched markets afresh each round.
 func NewKCandleIngestionJob(
-	kCandleIngestionApplication *application.KCandleIngestionApplication,
-	jobLeadershipApplication *application.JobLeadershipApplication,
+	kCandleIngestionApplication *kcandle.KCandleIngestionApplication,
+	jobLeadershipApplication *replica.JobLeadershipApplication,
 	interval time.Duration,
 ) *KCandleIngestionJob {
 	done := make(chan struct{})
@@ -114,7 +114,7 @@ func (kCandleIngestionJob *KCandleIngestionJob) runRound(executionContext contex
 // report logs only failures.
 func (kCandleIngestionJob *KCandleIngestionJob) report(
 	stage string,
-	ingestionReport dto.KCandleIngestionReportDto,
+	ingestionReport kcandle.KCandleIngestionReportDto,
 	runError error,
 ) {
 	if runError != nil {

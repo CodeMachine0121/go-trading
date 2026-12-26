@@ -6,15 +6,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 // ContractKCandleIngestionJob backfills before keeping up, and is separate from the spot job so one venue's failures cannot stall the other.
 // Like the spot job it works only on duty and backfills again on every return to duty.
 type ContractKCandleIngestionJob struct {
-	kCandleContractIngestionApplication *application.KCandleContractIngestionApplication
-	jobLeadershipApplication            *application.JobLeadershipApplication
+	kCandleContractIngestionApplication *contractkcandle.KCandleContractIngestionApplication
+	jobLeadershipApplication            *replica.JobLeadershipApplication
 	interval                            time.Duration
 	done                                chan struct{}
 	// finished closes when the job's goroutine has returned, in-flight round included.
@@ -26,8 +27,8 @@ type ContractKCandleIngestionJob struct {
 
 // NewContractKCandleIngestionJob reads the watched contracts afresh each round.
 func NewContractKCandleIngestionJob(
-	kCandleContractIngestionApplication *application.KCandleContractIngestionApplication,
-	jobLeadershipApplication *application.JobLeadershipApplication,
+	kCandleContractIngestionApplication *contractkcandle.KCandleContractIngestionApplication,
+	jobLeadershipApplication *replica.JobLeadershipApplication,
 	interval time.Duration,
 ) *ContractKCandleIngestionJob {
 	done := make(chan struct{})
@@ -112,7 +113,7 @@ func (contractKCandleIngestionJob *ContractKCandleIngestionJob) runRound(executi
 // report logs only failures.
 func (contractKCandleIngestionJob *ContractKCandleIngestionJob) report(
 	stage string,
-	ingestionReport dto.KCandleIngestionReportDto,
+	ingestionReport kcandle.KCandleIngestionReportDto,
 	runError error,
 ) {
 	if runError != nil {

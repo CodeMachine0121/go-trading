@@ -9,96 +9,95 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type screeningJobsUnderTest struct {
-	application          *application.SymbolScreeningApplication
-	runRepository        *mocks.MockISymbolScreeningRunRepository
-	kCandleRepository    *mocks.MockISymbolScreeningKCandleRepository
-	settlementRepository *mocks.MockISymbolScreeningFundingRateSettlementRepository
+	application          *symbolscreening.SymbolScreeningApplication
+	runRepository        *symbolscreening.MockSymbolScreeningRunRepository
+	kCandleRepository    *symbolscreening.MockSymbolScreeningKCandleRepository
+	settlementRepository *symbolscreening.MockSymbolScreeningFundingRateSettlementRepository
 	looking              chan string
-	endings              chan entities.SymbolScreeningRun
+	endings              chan symbolscreening.SymbolScreeningRun
 }
 
 // newScreeningJobsUnderTest holds one queued run whose only candidate makes the venue wait until the run is cut off.
 func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 	t.Helper()
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
-	transactionRepository := mocks.NewMockITransactionRepository(controller)
+	now := func() time.Time { return currentTime }
+	transactionRepository := symbolscreening.NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
 		}).AnyTimes()
 	underTest := screeningJobsUnderTest{
-		runRepository:        mocks.NewMockISymbolScreeningRunRepository(controller),
-		kCandleRepository:    mocks.NewMockISymbolScreeningKCandleRepository(controller),
-		settlementRepository: mocks.NewMockISymbolScreeningFundingRateSettlementRepository(controller),
+		runRepository:        symbolscreening.NewMockSymbolScreeningRunRepository(controller),
+		kCandleRepository:    symbolscreening.NewMockSymbolScreeningKCandleRepository(controller),
+		settlementRepository: symbolscreening.NewMockSymbolScreeningFundingRateSettlementRepository(controller),
 		looking:              make(chan string, 4),
-		endings:              make(chan entities.SymbolScreeningRun, 4),
+		endings:              make(chan symbolscreening.SymbolScreeningRun, 4),
 	}
-	candidateRepository := mocks.NewMockISymbolScreeningCandidateRepository(controller)
-	candidateRepository.EXPECT().FindByRun(gomock.Any(), gomock.Any()).Return([]entities.SymbolScreeningCandidate{
+	candidateRepository := symbolscreening.NewMockSymbolScreeningCandidateRepository(controller)
+	candidateRepository.EXPECT().FindByRun(gomock.Any(), gomock.Any()).Return([]symbolscreening.SymbolScreeningCandidate{
 		{ID: 1, RunID: 9, Position: 1, Symbol: "LINKUSDT", Status: "waiting"},
 	}, nil).AnyTimes()
 	candidateRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	candidateRepository.EXPECT().CancelUnfinished(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	symbolLookupProxy := mocks.NewMockIContractSymbolLookupProxy(controller)
+	symbolLookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(controller)
 	symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "LINKUSDT").
-		DoAndReturn(func(executionContext context.Context, _ string) (vo.ContractSymbolListingVo, error) {
+		DoAndReturn(func(executionContext context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
 			underTest.looking <- "looking"
 			<-executionContext.Done()
-			return vo.ContractSymbolListingVo{}, executionContext.Err()
+			return tradingsymbol.ContractSymbolListingVo{}, executionContext.Err()
 		}).AnyTimes()
-	marginTierProxy := mocks.NewMockIContractMaintenanceMarginTierProxy(controller)
+	marginTierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(controller)
 	marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(nil, nil).AnyTimes()
 	underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, run entities.SymbolScreeningRun) (bool, error) {
+		DoAndReturn(func(_ context.Context, run symbolscreening.SymbolScreeningRun) (bool, error) {
 			if run.Status != "running" {
 				underTest.endings <- run
 			}
 			return true, nil
 		}).AnyTimes()
 
-	marketDataService := service.NewSymbolScreeningMarketDataService(
-		underTest.kCandleRepository, underTest.settlementRepository, mocks.NewMockIContractMarketDataProxy(controller),
-		symbolLookupProxy, mocks.NewMockIContractFundingRateProxy(controller), marginTierProxy, clockProxy)
-	underTest.application = application.NewSymbolScreeningApplication(
-		service.NewSymbolScreeningProfileService(mocks.NewMockISymbolScreeningProfileRepository(controller),
-			underTest.runRepository, service.NewStrategyScriptService(mocks.NewMockIStrategyScriptRepository(controller),
-				mocks.NewMockIPublishedStrategyScriptRepository(controller))),
-		service.NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
-			clockProxy, marketDataService, nil, "replica-under-test", 20, 0, 0),
+	marketDataService := symbolscreening.NewSymbolScreeningMarketDataService(
+		underTest.kCandleRepository, underTest.settlementRepository, contractkcandle.NewMockContractMarketDataProxy(controller),
+		symbolLookupProxy, contractmarketdata.NewMockContractFundingRateProxy(controller), marginTierProxy, now)
+	underTest.application = symbolscreening.NewSymbolScreeningApplication(
+		symbolscreening.NewSymbolScreeningProfileService(symbolscreening.NewMockSymbolScreeningProfileRepository(controller),
+			underTest.runRepository, strategyscript.NewStrategyScriptService(strategyscript.NewMockStrategyScriptRepository(controller),
+				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
+		symbolscreening.NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
+			now, testsupport.NeverSleeps(t), marketDataService, nil, "replica-under-test", 20, 0, 0),
 		marketDataService, 90*24*time.Hour, 30*24*time.Hour)
 
 	return underTest
 }
 
 func (underTest screeningJobsUnderTest) queueHoldsOneRun() {
-	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(entities.SymbolScreeningRun{
+	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(symbolscreening.SymbolScreeningRun{
 		ID: 9, OwnerID: 7, Status: "queued", CandidateCount: 1,
-		Snapshot: dto.SymbolScreeningSnapshotDto{AggregationInterval: "1d", HistoryDays: 180, SegmentCount: 3},
+		Snapshot: symbolscreening.SymbolScreeningSnapshotDto{AggregationInterval: "1d", HistoryDays: 180, SegmentCount: 3},
 	}, true, nil)
-	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(entities.SymbolScreeningRun{}, false, nil).AnyTimes()
+	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(symbolscreening.SymbolScreeningRun{}, false, nil).AnyTimes()
 	underTest.runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
 }
 
-func (underTest screeningJobsUnderTest) lastEnding(t *testing.T) entities.SymbolScreeningRun {
+func (underTest screeningJobsUnderTest) lastEnding(t *testing.T) symbolscreening.SymbolScreeningRun {
 	t.Helper()
 	select {
 	case ending := <-underTest.endings:
 		return ending
 	case <-time.After(2 * time.Second):
 		t.Fatal("the run never ended")
-		return entities.SymbolScreeningRun{}
+		return symbolscreening.SymbolScreeningRun{}
 	}
 }
 
@@ -145,9 +144,9 @@ func TestSymbolScreeningWorkerJobCarriesOnWhenTheQueueCannotBeRead(t *testing.T)
 	underTest := newScreeningJobsUnderTest(t)
 	read := make(chan string, 4)
 	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-		DoAndReturn(func(context.Context) (entities.SymbolScreeningRun, bool, error) {
+		DoAndReturn(func(context.Context) (symbolscreening.SymbolScreeningRun, bool, error) {
 			read <- "read"
-			return entities.SymbolScreeningRun{}, false, errors.New("storage unavailable")
+			return symbolscreening.SymbolScreeningRun{}, false, errors.New("storage unavailable")
 		}).AnyTimes()
 	workerJob := job.NewSymbolScreeningRunWorkerJob(underTest.application, onDuty(t), 10*time.Millisecond)
 	t.Cleanup(workerJob.Stop)

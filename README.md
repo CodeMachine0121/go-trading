@@ -113,7 +113,7 @@ curl localhost:8080/health
 `go vet`、`singleuse`、mock 是否與介面同步、`govulncheck`、`go test ./... -race`。
 
 它會開一個 PostgreSQL service container，所以**資料庫測試在 CI 一定會真的跑**——
-而且有一步專門在**確認它們沒有 skip**。這是整個檔案存在的理由：
+而且有一步專門在**確認它們沒有 skip**，驗收測試（`test/acceptance/`）也一樣。這是整個檔案存在的理由：
 沒設 `TEST_POSTGRES_DSN` 時那些測試會自己 skip，而 skip 掉的守衛跟通過的守衛長得一模一樣。
 本機 `make test` 綠不代表它們驗過了，`make test-storage` 才是。
 
@@ -640,8 +640,8 @@ curl localhost:8080/chat/conversations
 
 ### 助手能做什麼，是一份注入的清單
 
-助手可發動的每一項能力都是一個 `IAssistantQuery` 實作，清單在 `cmd/server/dependencies.go`
-的 `assistantQueriesFor` 組出來。目前十六項：列出交易標的、查 K 線、查彙總 K 線序列、
+助手可發動的每一項能力都是一個 `IAssistantQuery` 實作，清單在 `internal/assistant/delivery.go`
+的 `queriesOffered` 組出來。目前十六項：列出交易標的、查 K 線、查彙總 K 線序列、
 算指標、讀策略腳本、列策略腳本、建策略腳本、改策略腳本，
 **建交易策略、改交易策略、讀交易策略、列交易策略、回測交易策略**，以及
 **在 K 線圖上畫線、列出圖上的繪圖、移除自己畫的繪圖**（`create_chart_drawings`、`list_chart_drawings`、`remove_chart_drawings`，見「看盤繪圖」）。
@@ -658,7 +658,7 @@ curl localhost:8080/chat/conversations
 **沒有刪除策略腳本、沒有刪除交易策略、沒有任何機器人操作，也沒有任何 K 線寫入。**
 （移除繪圖是有的，但它只碰得到**助手自己畫的**——使用者手畫的永遠移除不了。）
 這不是一段防禦碼，是**清單裡沒有那一項**——不存在的能力沒有辦法被誤呼叫，
-也沒有哪次重構能不小心把它放回來。`cmd/server/assistant_queries_test.go` 守著這條界線。
+也沒有哪次重構能不小心把它放回來。`internal/assistant/delivery_test.go` 守著這條界線。
 
 每一項能力都呼叫**跟人一樣的那個用例**，所以沒有一條規則為助手放寬，也沒有一條規則寫兩次。
 規則拒絕時，助手拿到的是**拒絕的原因**，它可以改一改再試或直接說辦不到——
@@ -686,7 +686,7 @@ curl localhost:8080/chat/conversations
 - **別人的策略腳本失敗時，助手只拿到一句固定的話**：「這支策略腳本不是你的，它執行失敗，不提供細節」。
   從算式隔間出來的失敗一律如此（連算太久被中止也是——那一句與作者寫的字從同一個出口出來）；
   一次重演只要有一個別人的信號來源就算別人的。系統在算式開跑前自己說的原因照舊交出。
-  **人自己跑時看到的內容不變**，遮蔽只發生在交給助手的那一個出口（`domains.AssistantReadableReason`）。
+  **人自己跑時看到的內容不變**，遮蔽只發生在交給助手的那一個出口（`internal/assistant/domain.go` 的 `AssistantReadableReason`）。
 - **助手改你既有的東西，只會留下一筆待確認修改。** 改寫策略腳本與交易策略時，
   除非改的是**這段對話裡助手自己剛建立、而且沒有任何機器人引用的**，否則不會生效，
   而是記在那一次回答底下（讀對話時在該次回答最後一則訊息的 `pendingRevisions`），
@@ -697,7 +697,7 @@ curl -X POST localhost:8080/chat/pending-revisions/70/confirm   # 200 {"id":70,�
 curl -X POST localhost:8080/chat/pending-revisions/70/reject    # 409 這筆修改已經處理過了
 ```
 
-新增一種助手改得動的東西時，實作一個 `IAssistantRevisionApplier` 並加進 `dependencies.go`
+新增一種助手改得動的東西時，實作一個 `IAssistantRevisionApplier` 並加進 `internal/assistant/delivery.go` 的 `Register`
 的 applier 清單——提出、確認、拒絕與「被改過就作廢」都不必再寫一次。
 
 ### 帳單的四道天花板
@@ -743,51 +743,50 @@ curl -X POST localhost:8080/chat/pending-revisions/70/reject    # 409 這筆修�
 cmd/
 ├── server/
 │   ├── main.go          進入點：載入設定、開 DB、啟動 Gin
-│   └── dependencies.go  組裝根：手動 DI 與路由註冊
+│   ├── dependencies.go  組裝根：由下往上註冊每個 feature
+│   └── *_registration.go  一個 feature 一檔：手動 DI 與路由註冊
 └── migrate/
     └── main.go          migration 指令：把 entity 定義同步進資料庫
 
 internal/
 ├── config/              環境變數讀取與 PostgreSQL DSN 組裝
-├── controller/          Gin handler + Request struct
+├── <feature>/           一個業務功能一個資料夾：資料、規則、介面、用例、路由與測試都在裡面
+├── controller/          整個程式共用的 middleware 與跨功能的守門測試
+├── domain/              還沒搬走的共用介面（時鐘、交易、背景工作）與釘住已存資料的測試
 ├── job/                 背景工作：一工作一檔，統一由 BackgroundJobManager 啟動與停止
 │   └── tests/
-├── application/         用例編排，呼叫 Domain Service
-│   └── tests/
-├── domain/              核心，不依賴任何其他層
-│   ├── models/
-│   │   ├── entities/    乾淨的 Data Model（只有欄位與 ORM 標註）
-│   │   ├── domains/     Domain Model：業務行為所在地
-│   │   ├── dto/         domain 對 application 的回傳形狀
-│   │   └── vo/          不可變、無行為的值物件
-│   ├── service/         Domain Service：application 的唯一入口
-│   └── interface/       repository / proxy 介面，一介面一檔
-│       └── mocks/       mockgen 產生的 mock
 └── infrastructure/
-    ├── clock/           系統時鐘（讓「不得指向未來」這條規則可被測試）
-    ├── marketdata/      行情來源的呼叫與電報格式正規化
-    ├── persistence/     GORM 連線、schema migrator 與 repository 實作
-    └── script/          指標算式的執行環境（內嵌直譯器與白名單）
+    ├── binance/         幣安行情、下單與金鑰驗證的呼叫與電報格式正規化
+    ├── claude/          行情助手的呼叫
+    ├── fugle/           台股行情的呼叫與電報格式正規化
+    ├── marketrouting/   依市場把呼叫分給對的行情來源
+    ├── postgres/        GORM 連線、schema migrator 與 repository 實作
+    ├── security/        密碼、token、密文封存與隨機識別碼
+    ├── telegram/        送出推送訊息
+    ├── venuehttp/       行情來源共用的連線與請求節拍
+    └── yaegi/           指標算式的執行環境（內嵌直譯器與白名單）
 ```
 
-依賴方向一律指向 `domain/`；`domain/` 不認識 HTTP、GORM 或任何 SDK。
+依賴方向一律指向功能資料夾；裡面的用例與規則不認識 GORM 或任何 SDK。資料夾裡每個檔案的角色見
+[架構檔](.claude/rules/architecture/go-package-by-feature.md)。
 
 ## 新增資料表（Code First）
 
-1. 在 `internal/domain/models/entities/` 定義 entity struct。
-2. 到 `internal/infrastructure/persistence/schema_migrator.go` 的 `migratedEntities` 補上它。
+1. 在該功能的 `internal/<feature>/entity.go` 定義 entity struct。
+2. 到 `internal/infrastructure/postgres/schema_migrator.go` 的 `migratedEntities` 補上它。
 3. 執行 `make migrate`，GORM 自動同步 schema。
 
 **不手寫 SQL 字串、不手寫 DDL、不從既有 DB 反向產生模型。**
 
 ## 新增可 mock 的介面
 
-介面放 `internal/domain/interface/`，一介面一檔，並在檔內加上 generate 指示詞：
+介面放在用到它的功能的 `internal/<feature>/repository.go`，並在檔案開頭的 generate 指示詞補上它的 mock 名稱
+（介面名去掉 `I`，前面加 `Mock`）：
 
 ```go
-package _interface
+package stock
 
-//go:generate go tool mockgen -source=i_stock_proxy.go -destination=mocks/mock_i_stock_proxy.go -package=mocks
+//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=stock -self_package=github.com/CodeMachine0121/go-trading/internal/stock -mock_names=IStockProxy=MockStockProxy
 
 type IStockProxy interface {
 	Fetch(symbol string) (StockQuote, error)
@@ -798,7 +797,7 @@ type IStockProxy interface {
 
 ```go
 controller := gomock.NewController(t)
-stockProxy := mocks.NewMockIStockProxy(controller)
+stockProxy := NewMockStockProxy(controller)
 stockProxy.EXPECT().Fetch("2330").Return(quote, nil)
 ```
 
@@ -906,7 +905,7 @@ func Calculate(data []indicator.ContractKCandle) map[string]float64 {
 只有**純運算**：四則運算、比較、迴圈，加上 `math` 與 `sort` 兩個套件。
 `os`、`net/http`、`time`、亂數一律 import 不到——這是白名單擋的，也是為了讓同一批 K 線
 跑兩次結果必定相同。想放寬只要改
-`internal/infrastructure/script/indicator_script_runner.go` 裡的白名單一處（現貨與合約算式共用）。
+`internal/infrastructure/yaegi/indicator_script_runner.go` 裡的白名單一處（現貨與合約算式共用）。
 
 **回應狀態**
 
@@ -1310,12 +1309,12 @@ K 線重新抓回來，不需要別的動作。**回補上限之外的歷史資�
 
 交易標的、策略腳本、使用者都存在別的資料表，不受影響。
 
-預設清單寫在 `internal/domain/service/trading_symbol_service.go` 的 `defaultTradingSymbols`，
+預設清單寫在 `internal/tradingsymbol/usecase.go` 的 `defaultTradingSymbols`，
 目前不可用環境變數設定。
 
 ## 資料庫測試
 
-`internal/infrastructure/persistence/tests/` 直接對真實的 PostgreSQL 驗證覆蓋語意、
+`internal/infrastructure/postgres/` 直接對真實的 PostgreSQL 驗證覆蓋語意、
 排序與閉區間。未設定 `TEST_POSTGRES_DSN` 時**這些測試會 skip**，所以 `make test`
 可以離線跑；要真的驗到，開一個丟棄式資料庫：
 
@@ -1325,9 +1324,13 @@ docker run -d --name go-trading-test -e POSTGRES_PASSWORD=testpass \
 
 TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbname=go_trading_test sslmode=disable" \
   make test-storage
+
+# 驗收測試：把 server 編譯出來真的執行，從 HTTP 測；外部服務全由測試扮演
+TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbname=go_trading_test sslmode=disable" \
+  go test -tags acceptance ./test/acceptance/ -count=1
 ```
 
-**這些測試每次都會清空 `KCandles`**，所以 `TEST_POSTGRES_DSN` 指到的資料庫**名稱必須以 `_test` 結尾**——
+**資料庫測試每次都會清空 `KCandles`**，所以 `TEST_POSTGRES_DSN` 指到的資料庫**名稱必須以 `_test` 結尾**——
 不是的話測試會直接失敗並說明原因，而不是把應用程式在用的那一份資料清掉。
 
 ## 開發規範
@@ -1335,7 +1338,7 @@ TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbn
 架構、命名、測試、風格規範全部寫在 [`.claude/rules/`](.claude/rules/)，
 入口是 [`CLAUDE.md`](CLAUDE.md)（情境 → 該讀哪一份規則）。
 
-程式碼正要從分層搬到 Package-by-Feature，**目前還沒搬**；上面的「專案結構」是現況，規則寫的是目標。
+程式碼正在從分層搬到 Package-by-Feature，**一次搬一個 feature**；已搬的清單在架構規則的「遷移狀態」，規則寫的是目標。
 
 動工前至少讀這三份：
 

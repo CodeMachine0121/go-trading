@@ -13,13 +13,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 func listeningOnAnyFreePort() *http.Server {
@@ -175,9 +173,8 @@ func TestServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody(t *testing.T)
 func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *testing.T) {
 	mockController := gomock.NewController(t)
 	events := make(chan string, 8)
-	leaseRepository := mocks.NewMockIJobLeadershipLeaseRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)).AnyTimes()
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(mockController)
+	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
 	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), "replica-a", gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
 			events <- "acquired"
@@ -202,8 +199,8 @@ func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *
 	})
 	backgroundJob.EXPECT().Stop()
 	backgroundJob.EXPECT().Finished().Return(roundEnded)
-	jobLeadership := application.NewJobLeadershipApplication(service.NewJobLeadershipService(
-		leaseRepository, clockProxy, domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+	jobLeadership := replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
+		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
 
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
@@ -241,15 +238,14 @@ func nextEvent(t *testing.T, events <-chan string) string {
 
 func TestServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.T) {
 	mockController := gomock.NewController(t)
-	leaseRepository := mocks.NewMockIJobLeadershipLeaseRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)).AnyTimes()
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(mockController)
+	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
 	// Taken once so there is a duty to give back, then the storage fails both ways.
 	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(true, nil)
 	leaseRepository.EXPECT().Release(gomock.Any(), gomock.Any(), gomock.Any()).Return(errors.New("storage unavailable"))
-	jobLeadership := application.NewJobLeadershipApplication(service.NewJobLeadershipService(
-		leaseRepository, clockProxy, domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+	jobLeadership := replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
+		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
 
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
@@ -269,14 +265,13 @@ func TestServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.
 
 func TestServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
 	mockController := gomock.NewController(t)
-	leaseRepository := mocks.NewMockIJobLeadershipLeaseRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)).AnyTimes()
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(mockController)
+	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
 	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(false, errors.New("storage unavailable"))
 	// No Release expectation: a replica that never held the duty has nothing to give back.
-	jobLeadership := application.NewJobLeadershipApplication(service.NewJobLeadershipService(
-		leaseRepository, clockProxy, domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+	jobLeadership := replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
+		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
 
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)
@@ -296,9 +291,8 @@ func TestServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
 
 func TestServeKeepsTheDutyWhenARoundWillNotEnd(t *testing.T) {
 	mockController := gomock.NewController(t)
-	leaseRepository := mocks.NewMockIJobLeadershipLeaseRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)).AnyTimes()
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(mockController)
+	now := func() time.Time { return time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC) }
 	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(true, nil)
 	// No Release expectation: a round still running keeps the duty until the lease runs out.
@@ -306,8 +300,8 @@ func TestServeKeepsTheDutyWhenARoundWillNotEnd(t *testing.T) {
 	backgroundJob.EXPECT().Start(gomock.Any())
 	backgroundJob.EXPECT().Stop()
 	backgroundJob.EXPECT().Finished().Return(make(chan struct{}))
-	jobLeadership := application.NewJobLeadershipApplication(service.NewJobLeadershipService(
-		leaseRepository, clockProxy, domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+	jobLeadership := replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
+		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
 
 	shutdownSignalled, signalShutdown := context.WithCancel(t.Context())
 	serveFinished := make(chan error, 1)

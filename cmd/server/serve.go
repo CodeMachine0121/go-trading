@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 // readHeaderTimeout stops idle connections that never send headers from holding a slot forever.
@@ -49,7 +49,7 @@ func serve(
 	server *http.Server,
 	backgroundJobManager *job.BackgroundJobManager,
 	stopLiveFollows func(),
-	jobLeadership *application.JobLeadershipApplication,
+	jobLeadership *replica.JobLeadershipApplication,
 ) error {
 	backgroundJobWork, giveUpOnBackgroundJobWork := context.WithCancel(context.Background())
 	defer giveUpOnBackgroundJobWork()
@@ -94,7 +94,7 @@ func serve(
 
 // releaseLeadership cuts off the job rounds, waits until they have actually ended, and only then gives the duty back.
 func releaseLeadership(
-	jobLeadership *application.JobLeadershipApplication,
+	jobLeadership *replica.JobLeadershipApplication,
 	backgroundJobManager *job.BackgroundJobManager,
 	giveUpOnBackgroundJobWork context.CancelFunc,
 ) {

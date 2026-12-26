@@ -1,0 +1,2501 @@
+# Review Report — 2026-12-25-conventional-code
+
+Rules: `.sdd/REVIEW.md`
+Design: `.sdd/2026-12-25-conventional-code/DESIGN.md`
+Base branch: `main`
+
+Rounds are appended in order, by another model than the author. Never edit a past round.
+
+---
+
+## Before the first round — breaking the guards on purpose
+
+Recorded by the author at the end of wave 0, on `020757f`. Each break was made in a scratch clone and thrown away.
+
+| Break | What answered |
+|---|---|
+| `KCandleRequest` moved to `internal/kcandle`, its handler answers without `Keep` | `TestAMalformedBodyIsAnsweredWithTheSameTypeNames` fails and shows `kcandle.KCandleRequest` where `models.KCandleRequest` was |
+| Sign-in guard taken off `POST /strategy-scripts` | `TestEveryRouteKeepsItsGuardsInOrder`, `TestEveryRouteButTheDeliberatelyOpenOnesRequiresSignIn` and `TestEveryGuardedRouteRefusesAMissingSignIn` fail |
+| `BacktestRunResult` moved to `internal/backtest` and left out of the list of checked entities | `TestEverythingStoredAsJsonNamesItsKeys` fails: "an entity with a JSON column is not checked", 11 columns found, 7 checked |
+| `KCandleRequest` moved to another file with one line of `ToWriteDto` changed | `declarationdiff` prints `changed method KCandleRequest.ToWriteDto (… -> …)`, `1 differ, of 10361 names`, and exits 1 |
+| `KCandleRequest` given a `[]money.Decimal` field, `money` being an import alias of `shopspring/decimal` | `TestNoRequestOrAssistantArgumentReadsAnAmountAsAPlainDecimal` fails |
+
+---
+
+## Wave 0 — independent review
+
+- **Verdict:** **PASS**
+- **Range reviewed:** `1bd2f2f..4866fd7` (18 commits, 97 files changed, +4,674 / -184)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-25
+- **PR #138 CI (run `51738843283`, head `4866fd7`):**
+  - `CI/lint`: PASS (1m14s; `singleuse` baseline 146 on `main` / 146 here, mocks in sync, script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS (3m4s)
+  - `CI/storage`: PASS (4m38s; 483 storage tests ran, 0 skipped; 19 acceptance tests ran, 0 skipped)
+  - `CI/vulnerabilities`: PASS (29s)
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit against `DESIGN.md` Wave 0 + `/review` (integration/bug + security passes) against `.sdd/REVIEW.md`. Local runs verified `wiretypename`, `vo/tests`, `controller/tests`, `entities/tests`, `assistantqueries/tests`, `marketdata/tests` (venue pin test), `script/tests` (script pin test), `cmd/server` (controller pin test), `tools/declarationdiff`, `go vet -tags acceptance ./test/acceptance/`, and `go run ./tools/singleuse`. Storage and acceptance execution relied on PR #138 CI (`51738843283`) and static reasoning because Docker is unavailable locally; `go-trading-mcp` `backendanswers -check` (which requires Docker) was not run locally. Security scan (`sec_scan.py`) ran built-in secret checks with KEV data fresh `2026-12-25` (0 KEV hits, 0 outside-diff candidates, 1 added-line candidate `S-1` at `test/acceptance/journey_test.go:24` verified as test fixture `"made-up-Passw0rd"`); no external SARIF scanners were installed locally.
+
+### Contract audit (`DESIGN.md` Wave 0)
+
+| Clause | Requirement | Shadow Audit (Test / Code) | Jev Audit (Status / Route / Test / Code) | Notes |
+|---|---|---|---|---|
+| W0-1 | Controller wire type name pins (all 66 `XxxRequest`, `[]` + wrong kind per own-type field, exact bytes) | `asserts-oracle` / `produces-oracle` (conforms) | `unclear` / `escalate` / `asserts-oracle 0.65` / `unclear 0.13` | `cmd/server/wire_type_names_test.go` + `wire_type_names.golden.txt` cover all 59 body-reading routes (58 binds) and assert all 66 `XxxRequest` structs reached. Jev low-confidence on meta-test code ref; re-read confirmed complete. |
+| W0-2 | Assistant argument wire type name pins (all tools taking arguments, exact bytes) | `asserts-oracle` / `produces-oracle` (conforms) | `gap` / `escalate` / `asserts-oracle 0.80` / `not-implemented 0.29` | `internal/application/assistantqueries/tests/argument_type_names_test.go` exercises all 13 JSON-decoding queries/appliers and asserts all 18 `*AssistantArgument(s)` types appear verbatim. Jev only received 1 of 13 query files; all 13 verified via diff `4295339`. |
+| W0-3 | Script wire type name pins (6 VO types across assignment, map literal, operation, call, conversion, exact bytes) | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `escalate` / `asserts-oracle 0.64` / `produces-oracle 0.36` | `indicator_script_type_names_test.go` tests 8 misuse shapes across all 6 script VO types + 5 extra cases; all script executions run through `newFailedIndicatorScriptResponse` (`indicator_script_response.go:63`). |
+| W0-4 | Venue answer decode pins (every decode naming our type that reaches an answer) | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `recheck` / `asserts-oracle 0.75` / `produces-oracle 0.75` | `venue_answer_type_names_test.go` pins all 11 leaking decode sites in `marketdata`. Verified `exchange` and `messaging` proxies swallow decode errors and never leak Go type names; `binance_live_stream_socket.go` only logs. |
+| W0-5 | `internal/utilities/wiretypename` (`Keep` + `KeepInScript`, stateless, preserves error chain) | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `recheck` / `asserts-oracle 0.87` / `produces-oracle 0.73` | Stateless stdlib-only package; preserves `Unwrap()` chain, handles `[]`, `*`, `map`, `*Vo` -> `vo`, non-Vo -> `label`, leaves stdlib/3p untouched; `KeepInScript` matches exact given types with word boundary and no dot/ident prefix. |
+| W0-6 | Adopt `wiretypename` across controllers (48), assistant (13), script worker, venues (9 files); pins untouched | `asserts-oracle` / `produces-oracle` (conforms) | — (verified via git history) | All 4 pin commits (`2e965e6`..`d7f42ab`) precede `af3915d` and were never modified afterwards. Zero raw `bindError.Error()`, `%T`, `%#v`, or `%+v` leaks remain in production code. |
+| W0-7 | Behaviour fix `556e422` (Nit R1-1: non-numeric >40-byte mantissa refused as `can't convert … to decimal` without parsing) | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `recheck` / `asserts-oracle 0.92` / `produces-oracle 0.63` | Minimal 6-line fix in `submitted_decimal_vo.go:41-44`; all 4 fail-first cases in `submitted_decimal_vo_test.go:72-94`; all limits preserved. See Nit N-1 for `mantissa` vs `text` wording edge case. |
+| W0-8 | Plain-decimal guard by type across all of `internal` (Nit R1-2) | `asserts-oracle` / `produces-oracle` (conforms) | `violation` / `escalate` / `asserts-oracle 0.68` / `diverges 0.19` | `plain_decimal_guard_test.go` uses `go/types` across all of `internal/` (skipping `infrastructure`), requires `>= 84` submitted types, walks aliases, defined types, wrappers, generics, slices/arrays/maps/pointers, cycles, and manual `decimal` text-parsing calls. Cannot pass vacuously. Jev low-confidence (0.19) on meta-test code; re-read confirmed sound. |
+| W0-9 | Stored-JSON column check across all of `internal` (11 columns) | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `escalate` / `asserts-oracle 0.85` / `produces-oracle 0.08` | `stored_json_tags_test.go:54` walks `filepath.Join("..", "..", "..", "..")` (`internal/`), asserts `storedColumnCount == 11`, equality with `declaredJsonColumnCount`, and non-empty `visited`. Cannot pass vacuously. |
+| W0-10 | `tools/declarationdiff` (compare top-level decls across commits, ignore file/whitespace/own qualifiers, `-rename`, `-ignore-comments`) | `asserts-oracle` / `produces-oracle` (conforms) | `violation` / `escalate` / `asserts-oracle 0.96` / `diverges 0.20` | Reads commits via `git archive`, handles grouped specs, `iota`, generic receivers, import aliases, shadowing locals, generated files; 18 tests pass; `4866fd7..4866fd7` yields `0 differ, of 10361 names`. Jev missed `source_tree.go`/`main.go` (0.20 confidence); re-read confirmed sound (see Nit N-4). |
+| W0-11 | `test/acceptance` black-box HTTP suite against built binaries | `asserts-oracle` / `produces-oracle` (conforms) | `unclear` / `escalate` / `asserts-oracle 0.13` / `unclear 0.24` | `//go:build acceptance`, zero `internal/` imports, builds & runs `cmd/migrate` (twice) and `cmd/server`, per-test DBs (`_test` suffix enforced, dropped on cleanup), all 23 external `*_URL` env vars faked via `httptest` + proxy trap + unexpected-request failure, 18 feature journeys with exact status+body goldens, `SIGTERM` cleanup, zero real secrets. |
+| W0-12 | CI acceptance step in `storage` job + `storage-packages.sh` exclusion | `asserts-oracle` / `produces-oracle` (conforms) | `partial` / `escalate` / `no-test 1.00` / `produces-oracle 0.63` | `.github/workflows/ci.yml:253-270` runs `go test -tags acceptance ./test/acceptance/ -count=1 -v -timeout 10m` with `pipefail` and fails on `^--- SKIP` or 0 passes; `.github/scripts/storage-packages.sh` excludes `:!test/acceptance`. Confirmed live in CI run `51738843283` (19 ran, 0 skipped). |
+| W0-13 | Phase 0 goldens unchanged, no existing expected value edited, section 3.6 recorded | `asserts-oracle` / `produces-oracle` (conforms) | — (verified via git diff) | Zero Phase 0 goldens modified; zero existing expected values edited; `cmd`+`internal` test count grew from 3,160 to 3,170; all 5 section 3.6 guard breaks recorded above. |
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security issues found.
+
+- **Sensitive paths touched:** `internal/infrastructure/script/indicator_script_response.go` (stateless regex rewrite over 6 compile-time types via `regexp.QuoteMeta`, no sandbox or secret impact) and `.github/workflows/ci.yml` (adds read-only acceptance test step to `storage` job, no new permissions or secrets).
+- **Secrets:** None. All credentials in `test/acceptance/` are synthetic test placeholders (`made-up-*`, base64 `"0123456789abcdef0123456789abcdef"`).
+
+#### Nit
+
+1. **`internal/domain/models/vo/submitted_decimal_vo.go:42-44`** — Error message formats `mantissa` instead of full `text`, and ignores non-numeric exponents/duplicate signs after >40-byte mantissas.
+   - *Scenario:* Calling `NewSubmittedDecimalVo(strings.Repeat("a", 41) + "end")` splits on `'e'` at index 41 and returns `can't convert aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa to decimal` (truncating `"end"`), mismatching the outer `UnmarshalJSON` wrapper `error decoding string '…end': …` and differing from `shopspring/decimal`'s full-input message. Similarly, `strings.Repeat("9", 41) + "eabc"` or `"+++" + strings.Repeat("9", 41)` passes `strings.TrimLeft(mantissa, "+-.0123456789") == ""` and returns `ErrSubmittedDecimalOutOfRange` instead of an unreadable-text error.
+
+2. **`test/acceptance/service_test.go:79-85` and `117-125`** — Server output is not logged when `Stop` fails inside `t.Cleanup`.
+   - *Scenario:* If `cmd/server` exits non-zero on `SIGTERM` or hangs past `serviceStopLimit`, `require.NoError(t, s.endError)` / `require.Fail` inside `Stop` calls `t.FailNow()`, terminating the cleanup function before `if t.Failed() { t.Logf("the service said:\n%s", started.output.String()) }` runs and hiding the server logs needed to diagnose the failure. Deferring the log-on-failure check before `started.Stop(t)` avoids this.
+
+3. **`test/acceptance/service_test.go:57-60`** — Ephemeral port close-then-rebind TOCTOU under `t.Parallel()`.
+   - *Scenario:* All 18 journey tests run in parallel; between `listener.Close()` and `cmd/server` binding `SERVER_PORT`, another parallel test's `net.Listen("tcp", "127.0.0.1:0")` or `httptest.NewServer` can be assigned the same port by the kernel, causing `cmd/server` startup to flake with `bind: address already in use`.
+
+4. **`tools/declarationdiff/source_file.go:16-22`** — Non-deterministic map iteration in `spellingVo.Renamed`.
+   - *Scenario:* Invoking `declarationdiff` with chained renames (`-rename A=B -rename B=C`) iterates `s.renames` in Go's randomized map order, rewriting `A` to `C` on some runs and `B` on others, causing inconsistent exit codes on the same commits. Sorting keys (and compiling regexes once) makes it deterministic and avoids recompiling per token.
+
+5. **`.github/workflows/ci.yml:260`** — Skip check `^--- SKIP` matches only top-level tests.
+   - *Scenario:* If an acceptance test later introduces a `t.Run(...)` subtest that calls `t.Skip`, Go prints `    --- SKIP: TestX/sub` (leading spaces), which `grep -aq '^--- SKIP' acceptance.log` would miss (unlike the script memory-cap step on line 125 which checks `^    --- SKIP\|^--- SKIP`). Today all 19 acceptance tests are top-level, so no skip can currently slip past.
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 0 **PASS** (0 Important, 5 Nit, CI green on `4866fd7`). Ready to proceed to Wave 1a (Nits may be folded in or left as-is).
+
+## Wave 1a — implementer
+
+- **Nits of wave 0:** `8d07c94`, `a703544`, `cf05566`, `70aae44`, `741827b`, in the order the review lists them.
+- **Cuts:** `3c2abc9..76693fd`, 31 commits. One commit per row of the design's table, in its order, plus
+  three, and one of documents after them:
+
+| Extra commit | Why |
+|---|---|
+| `21bf5cc` `test(screening)` | An old race, not from this wave. A run signals its ending before it withdraws the unfinished candidates; the test could end in between. Seen once (`0a59227`, green when run again); 450 further runs of the test alone did not show it. The test now waits for the runner |
+| `430a2b2` `test(pending-message)` | The test the design asks for before row 24, green on the code before the cut |
+| `8a5f004` `refactor(contract-k-candle)` | The write attempts and the interruption reason belong with row 26, and were missed there |
+| the commit of this section | Documents only: this section, and the authentication code that left `middlewares/` listed as Sensitive |
+
+### No import cycles left
+
+`featuregraph` loads the whole module with `go/types`, resolves every use of a name in production code, looks up the feature
+of both ends in `FEATURE-MAP.csv` and prints every use that does not point to a lower level. `overrides.txt` adds what the map
+lacks: the files this wave created, the three of section 1.1, and the clock and transaction interfaces, which every feature
+may use. It gives no other mapped file another owner. Both columns use the same map.
+
+| | Before (`f4d5873`) | After (`76693fd`) |
+|---|---|---|
+| Uses resolved | 80,222 | 80,674 |
+| Upward or same level | 218 places, 42 pairs | 43 places, 13 pairs |
+| Unexported names used across features | 188 places, 31 pairs | **0** |
+| Files without an owner | 0 | 0 |
+
+Every remaining pair is a consumer-side interface of the design, and each signature uses only the consumer's own types:
+
+| Consumer → provider | Calls |
+|---|---|
+| `strategyscript` → `strategybot`, `tradingstrategy`, `symbolscreening` | `ReadReferencesToStrategyScript`, `ReadNamesUsingStrategyScript` (twice) |
+| `tradingstrategy` → `strategybot` | `ReadReferencesTo` |
+| `strategybot` → `tradejournal` | `OfferJournalLink` |
+| `autoorder` → `strategybot` | `UpdateAutoOrderPosition`, `DisableAutoOrderByOwner` |
+| `tradingsymbol` → `kcandle`, `contractkcandle` | `FindDistinctSymbols` |
+| `replica` → `kcandle`, `contractkcandle`, `backtest`, `symbolscreening`, `assistant` | `FailInterrupted…` |
+
+With those behind interfaces, every reference between features goes to a strictly lower level, so no cycle is possible. They
+still name the provider's service or repository today; each becomes a small interface when its consumer moves.
+
+Run it again (the tool stands beside the map, outside this repository):
+
+```bash
+cd works/2026-12-25-conventional-refactor/featuregraph && go build -o /tmp/featuregraph .
+cd <this repository>
+/tmp/featuregraph -root . -map <works>/FEATURE-MAP.csv -overrides <works>/featuregraph/overrides.txt [-private] [-v] [-pair "a>b"]
+```
+
+### Behaviour
+
+- No golden, `testdata`, `go.mod`, route or Postman file changed. `tools/singleuse/exceptions.go` is unchanged (146).
+- Tests: 3,197 → 3,203 top-level functions. None is gone; three were renamed with the code they follow.
+- Edited tests change the call or the set-up. **One expectation moved:** the three `HaltReason` values left the outcome of a
+  pending message with the field, and are pinned as the same pairs in
+  `TestARefusedMessageHaltsTheBotForTheReasonItsOwnerCanFix`; the dispatch test still checks the stored value.
+- **U1, the schema:** a new database, and one migrated by `d97d9bc` and then by this branch, give a byte-identical
+  `pg_dump` schema. Deleting a user still deletes the four things only that user owned; that test is also green on `d97d9bc`.
+- **Row 24:** only the halt is one transaction, as before. Forgetting the signal belongs to an expired message, which never
+  halts a bot, so it stays a call of its own; the design's sentence reads as if both happened together.
+
+### Checks on `76693fd`
+
+- CI run `51813250456`: `lint`, `unit`, `storage` (with the acceptance suite) and `vulnerabilities` pass.
+- Local, on PostgreSQL 17: the storage tests with `-race` and the acceptance suite pass; `make mock` leaves nothing to commit;
+  `golangci-lint` reports 0 issues.
+
+### For the reviewer
+
+- Sensitive: `user`, `connectorauthorization`, `requestadmission` (`b0da076..1ced285`), auto orders (`180a72f`), the trading key
+  (`ae6540a`, `5d3ad0b`).
+- `telegramdelivery` calls its interface `IBotTokenSealProxy`: two `ISecretSealProxy` cannot stand in today's one package.
+- New in `utilities`: `nullabledecimal`, one stateless conversion that two entities shared and neither owns.
+
+---
+
+## Wave 1a — independent review
+
+- **Verdict:** **PASS**
+- **Range reviewed:** `f4d5873..3c6d75c` (37 commits: 5 wave-0 nit fixes `8d07c94..741827b`, 31 wave 1a commits `3c2abc9..76693fd`, 1 docs commit `3c6d75c`; 194 files changed outside generated mocks, +1,648 / -895)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51814023775`, head `3c6d75c`):**
+  - `CI/lint`: PASS (1m11s; `singleuse` baseline 146/146, mocks in sync, script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS (3m12s)
+  - `CI/storage`: PASS (3m33s; 485 storage tests ran with 0 skips — including `TestMigratedSchemaIsTheRecordedOne`, `TestForeignKeyNamesStayTheOnesInTheDatabase`, `TestEveryColumnIndexAndForeignKeyHasAPinnedName`, `TestDeletingAUserDeletesWhatOnlyThatUserOwned`, and `TestARefusedMessageHaltsItsBotWhollyOrNotAtAll`; 19 acceptance tests ran with 0 skips)
+  - `CI/vulnerabilities`: PASS (34s)
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit against `DESIGN.md` Wave 1a (one clause per cut row) + `/review` (integration/bug + security passes) against `.sdd/REVIEW.md`. Local runs verified `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse`, `cmd/server`, `internal/controller/...`, `internal/application/...`, `internal/domain/models/domains/tests/...`, `internal/domain/models/vo/tests/...`, `internal/domain/service/...`, `internal/job/...`, `internal/infrastructure/security/tests/...`, `internal/utilities/nullabledecimal/...`, `tools/declarationdiff/...`, and an independent rebuild + run of `featuregraph`. Storage and acceptance execution relied on PR #138 CI (`51814023775`) and static inspection because PostgreSQL is not running locally; the U1 upgraded-from-`d97d9bc` `pg_dump` check was verified statically via pinned GORM constraint names + CI idempotency (`TestMigratedSchemaIsTheRecordedOne` runs `Migrate()` twice). Security scan (`sec_scan.py --base f4d5873`) ran built-in secret checks with KEV data fresh `2026-12-25` (0 candidates, 0 KEV hits, 0 outside-diff candidates); no external SARIF scanners were installed locally.
+
+### Lead decisions recorded and respected
+
+1. **DESIGN.md row 24 wording corrected** (applied in this docs commit): halting a bot (find locked, check, update) stays inside the open transaction; forgetting a sent signal belongs to expired messages only (which never halt a bot) and never shared a transaction with halting.
+2. **`internal/utilities/nullabledecimal` accepted**: one stateless `decimal.NullDecimal` → `*decimal.Decimal` conversion shared by `ContractAutoOrder` and `StrategyBotRunRecord`.
+3. **`IBotTokenSealProxy` accepted as a temporary name**: avoids colliding with `ISecretSealProxy` in the single unmoved `internal/domain/interface` package until `telegramdelivery` moves in Wave 4.
+4. **`.sdd/REVIEW.md` Sensitive paths additions accepted**: `bearer_authorization_domain.go`, `requester_authorization_domain.go`, and `connector_tokens_domain.go` are listed alongside the authentication and connector-authorization sensitive rows.
+
+### Wave-0 nit fixes (`8d07c94..741827b`) and extra commits (`21bf5cc`, `430a2b2`, `8a5f004`)
+
+| Commit | Summary | Verification |
+|---|---|---|
+| `8d07c94` | `SubmittedDecimalVo` full-text & exponent/sign/dot checks | Correct. Handles non-numeric exponents, multiple `.`, duplicate/trailing signs, and reports full `text` matching `shopspring/decimal` wording; `TestSubmittedDecimalSaysWhyLongTextIsNoNumber` pins 8 cases against short-input parity. |
+| `a703544` | Acceptance test logs server output via `defer` before `Stop` | Correct. `defer` runs even when `Stop` calls `require.NoError`/`require.Fail`, and `Stop` waits on `<-s.ended` on both normal stop and kill-on-timeout before returning. |
+| `cf05566` | Acceptance test allocates deterministic non-ephemeral ports (`20001..32767`) via `atomic.Int32` | Correct. Below Linux (`32768`) and macOS (`49152`) ephemeral ranges; eliminates parallel close-then-rebind TOCTOU with `httptest.NewServer` / `:0` binds. |
+| `70aae44` | `declarationdiff` single-pass deterministic rename regex | Correct. Sorted escaped keys joined in `\b(?:...)\b` with `ReplaceAllStringFunc`; chained `A=B, B=C` test added and passes. |
+| `741827b` | CI acceptance skip check `^ *--- SKIP` | Correct. Catches both top-level and indented Go subtest skips. |
+| `21bf5cc` | `symbol_screening_fixture_test.go` calls `StopRunner()` in `endingOf` | Correct. Waits for runner teardown (including `CancelUnfinished` after writing the run ending) before returning, eliminating the pre-existing race. |
+| `430a2b2` | Storage test `TestARefusedMessageHaltsItsBotWhollyOrNotAtAll` | Correct. Added before B6 (`dbc9b87`), injects a GORM update failure on `StrategyBotWatchedSymbol`, proves atomic rollback leaves bot `running` / `HaltNone` / original `NextRunAt` and message `sending`. Ran and passed in CI (`51814023775`). |
+| `8a5f004` | Contract history sync constants separated from spot (`contract_k_candle_history_sync_runner.go`) | Correct. Exact constant parity (`1`, `3`, `2 * time.Second`, `"interrupted by restart"`); eliminates remaining unexported cross-feature uses from `k_candle_history_sync_runner.go`. |
+
+### Contract audit (`DESIGN.md` Wave 1a — one clause per cut row)
+
+| Row | Cut / Commit | Requirement | Shadow Audit (Test / Code) | Jev Audit / Verification Notes |
+|---:|---|---|---|---|
+| 1 | M5 (`3c2abc9`) | `market` owns `KCandleInterval = time.Minute` | `asserts-oracle` / `produces-oracle` | Constant moved verbatim from `k_candle_domain.go` to `aggregation_interval_domain.go`; value unchanged. |
+| 2 | M1 (`8a0ffb1`) | `strategyscript` words its own market-data-kind refusals | `asserts-oracle` / `produces-oracle` | Jev (`W1a-M1-M4`): `conforms` / `escalate` (`asserts-oracle 0.75`, `produces-oracle 0.40`). `refusal_texts_test.go` expected texts and sentinels byte-identical. |
+| 3 | M2 (`f648918`) | `tradingstrategy` words its own market-data-kind refusal | `asserts-oracle` / `produces-oracle` | Covered in `W1a-M1-M4` above. `TradingStrategyMarketDataKindDomain.Retaining` wraps `MarketDataKindDomain.Retaining` with `ErrTradingStrategyValidation`; wording byte-identical. |
+| 4 | M3 (`9ed64b5`) | `strategybot` words its own market-data-kind refusals | `asserts-oracle` / `produces-oracle` | Covered in `W1a-M1-M4` above. `StrategyBotMarketDataKindDomain.Retaining` and `RequireFollowing` preserve exact text and `ErrStrategyBotValidation`. |
+| 5 | M4 (`b743216`) | `strategybot` decides bot leverage; `SpotOnlyReplayDomain` drops backtest ref | `asserts-oracle` / `produces-oracle` | Covered in `W1a-M1-M4` above. `SpotOnlyReplayDomain` has zero backtest references; `wrapped_refusal_text_test.go` and `refusal_texts_test.go` expected values untouched. |
+| 6 | K1 (`e20b50d`) | `backtest` checks order-flow reach; `ErrBacktestValidation` leaves candle query | `asserts-oracle` / `produces-oracle` | `BacktestDomain.requireOrderFlowReach` calls `NewOrderFlowReachDomain` with identical start/cutoff and wraps with `ErrBacktestValidation`. |
+| 7 | K2 (`0a59227`) | `contractkcandle` builds its own series from query | `asserts-oracle` / `produces-oracle` | `KCandleSeriesQueryDomain.ContractSeriesOf` removed; `KCandleContractService` calls `NewKCandleContractSeriesDomain` with identical symbol, interval, and candles. |
+| 8 | K3 (`33e9c77`) | `chartdrawing` builds anchor from candle; candle DTOs drop conversion | `asserts-oracle` / `produces-oracle` | `ChartDrawingService.AddAssistantDrawings` maps the same 5 OHLC+OpenTime fields directly. |
+| 9 | K4 (`49433dd`) | `indicator` counts candles by open times | `asserts-oracle` / `produces-oracle` | `CountingOpenTimes([]time.Time)` replaces `CountingKCandleContracts`; `k_candle_contract_summarized_series_reader.go` extracts identical `OpenTime` slice. |
+| 10 | O1 (`0900945`) | `contractorderflow` takes `OrderFlowReachDomain` instead of script parameters | `asserts-oracle` / `produces-oracle` | Callers compute `alignment.DeclaredOrderFlowReach(parameters)`; `AttachFootprints` returns bars unchanged when `reach.NeedsNothing()` (`end.IsZero()`). |
+| 11 | P1 (`0854899`) | `position` refuses missing trading rules without backtest; `backtest` wraps sentinel | `asserts-oracle` / `produces-oracle` | Jev (`W1a-P1`): `conforms` / `escalate` (`asserts-oracle 0.48`, `produces-oracle 0.84`). `ErrContractTradingRulesMissing` wrapped in `NewReplayContractTradingRulesDomain`; `refusal_texts_test.go` byte-identical. |
+| 12 | P2 (`76bbf02`) | `backtest` builds buy-and-hold itself | `asserts-oracle` / `produces-oracle` | `NewBacktestBuyAndHoldDomain` exported; all 4 replay/simulation callers pass identical capital, `TransactionCosts()`, and `Slippage()`. |
+| 13 | P3 (`6338ecf`) | `indicator` turns its values into a signal | `asserts-oracle` / `produces-oracle` | `NewSignalDomain(vo.SignalVo)` drops `IndicatorValueVo` map lookup; `indicator_calculation_domain.go` and `backtest_service.go` read `indicatorValues[vo.SignalIndicatorKey].Signal`. |
+| 14 | S1 (`db60364`) | `backtest` resolves signal sources of a strategy | `asserts-oracle` / `produces-oracle` | `BacktestSignalSourceService.ResolveSignalSources` extracted verbatim from `StrategyScriptService`; wired in `cmd/server/dependencies.go` and all callers. |
+| 15 | S2 (`128267e`) | `strategyscript` declares the two script failures it recognises | `asserts-oracle` / `produces-oracle` | `ErrIndicatorScriptFailed` and `ErrIndicatorParameterNotDeclared` moved verbatim to `strategy_script_errors.go` with identical error strings. |
+| 16 | U1 (`b0da076`) | `user` drops relations to other features; FKs/schema/cascades unchanged | `asserts-oracle` / `produces-oracle` | Jev (`W1a-U1`): `conforms` / `recheck` (`asserts-oracle 0.88`, `produces-oracle 0.60`). `Owner User` added on `TelegramDelivery`, `BinanceTradingKey`, `ConnectorAuthorizationCode` with exact original constraint names and `OnDelete:CASCADE`; `User` drops 4 fields; CI (`51814023775`) passed `TestMigratedSchemaIsTheRecordedOne`, `TestForeignKeyNamesStayTheOnesInTheDatabase`, `TestEveryColumnIndexAndForeignKeyHasAPinnedName`, and `TestDeletingAUserDeletesWhatOnlyThatUserOwned` (all 4 subtests). |
+| 17 | U2, U3 (`7ea2201`) | `connectorauthorization` converts tokens and claims itself | `asserts-oracle` / `produces-oracle` | Jev (`W1a-U2-U4`): `partial` / `escalate` (`no-test 0.89`, `produces-oracle 0.91` — Jev only received fixture setup lines; actual renewal/introspection assertions in `connector_authorization_application_test.go` and `connector_authorization_controller_test.go` verified green). `ConnectorTokensDomain.ToDto()` and inline `IntrospectAccessToken` DTO fields identical. |
+| 18 | U4 (`e749036`) | `connectorauthorization` renews connector session; `user` keeps `RotateSession` without connector sentinel | `asserts-oracle` / `produces-oracle` | Covered in `W1a-U2-U4` above. Empty-token/client guard returns `ErrConnectorTokenRequestInvalid` in `ConnectorAuthorizationService`; `UserService.RotateSession` preserves reuse-detection chain teardown, channel check, audience check, and expiry rules identically. |
+| 19 | U5 (`1ced285`) | `requestadmission` reads token user via `IAccessTokenReader` and own bearer parser | `asserts-oracle` / `produces-oracle` | Jev (`W1a-U5`): `partial` / `escalate` (`no-test 0.39`, `produces-oracle 0.25` — fixture lines passed; full assertions in `request_rate_limit_middleware_test.go` and `request_admission_application_test.go` verified green). `BearerAuthorizationDomain` and `RequesterAuthorizationDomain` use `strings.Cut` + `strings.EqualFold("bearer")` + `strings.TrimSpace`, verified edge-case identical to previous `HasPrefix(ToLower, "bearer ")`. |
+| 20 | B2 (`116851e`) | `pendingmessage` names own delivery failures; `strategybot` maps to halt reasons, stored values unchanged | `asserts-oracle` / `produces-oracle` | Jev (`W1a-B2-B6`): `violation` / `escalate` (`mis-asserted 0.23`, `diverges 0.28` — caused by oracle phrasing claiming message abandon shared the DB transaction; re-read confirmed exact pre-cut transaction boundary preserved). See exact relocation check below. |
+| 21 | B3 (`180a72f`) | `autoorder` takes only bot facts it uses (`AutoOrderBotVo`) | `asserts-oracle` / `produces-oracle` | Jev (`W1a-B3`): `partial` / `escalate` (`no-test 0.80`, `produces-oracle 0.79` — fixture lines passed; `contract_auto_order_execution_application_test.go` assertions verified green). `StrategyBot.ToAutoOrderBotVo` maps all 9 fields identically; `prepare`, `actOnEntry`, `refuseToSend`, `recordStep`, `settle` transactions and real-money execution logic untouched. |
+| 22 | B4 (`ae6540a`) | `tradingkey` refuses market without naming bot; `strategybot` wraps | `asserts-oracle` / `produces-oracle` | Jev (`W1a-B4-seal`): `conforms` / `escalate` (`asserts-oracle 0.39`, `produces-oracle 0.39`). `StrategyBotAutoOrderDomain.RequireEnableable` wraps `ErrBinanceTradingKeyWithout{Spot,Contract}Trading` with `ErrStrategyBotAutoOrderMarketNotCovered`; `refusal_texts_test.go` byte-identical. |
+| 23 | B5 (`66b581c`) | `tradejournal` reads round into link itself | `asserts-oracle` / `produces-oracle` | `TradeJournalLinkService.ownedRound` maps all 15 `JournalLinkRoundDto` fields identically; `StrategyBotRunRecord.ToJournalLinkRoundDto` removed. |
+| 24 | B6 (`dbc9b87`) | `pendingmessage` halts bot through one atomic call; forget signal separate (Lead Decision 1) | `asserts-oracle` / `produces-oracle` | `StrategyBotService.HaltForRefusedMessage` runs `FindOneLocked` + `IsRunning` check + `UpdateRunState` inside `transactionRepository.Atomically`, matching pre-cut code line for line; `ForgetSentSignal` stays on expired-message path behind `ISentSignalForgetter`. `TestARefusedMessageHaltsItsBotWhollyOrNotAtAll` passed in CI. |
+| 25 | seal (`5d3ad0b`) | `domainerror.ErrSecretSealUnavailable` shared; `telegramdelivery` gets own seal proxy interface | `asserts-oracle` / `produces-oracle` | Covered in `W1a-B4-seal` above. Sentinel wording byte-identical; `IBotTokenSealProxy` accepted per Lead Decision 3; HTTP 503 mapping in `telegram_delivery_controller.go` and `BinanceTradingKeyService` wrapping preserved. |
+| 26–28 | X (`57cb0ce`, `20428f5`, `8a5f004`, `76693fd`) | 55 unexported cross-feature uses eliminated (plain numbers, field getters, exported readers) | `asserts-oracle` / `produces-oracle` | Independent `featuregraph` run confirmed **0** unexported cross-feature uses (`0 places in 0 pairs, of 80674 resolved uses`), and `nullabledecimal` accepted per Lead Decision 2. |
+
+### Independent verification of key invariants
+
+1. **Expectation relocation (`116851e`) — exact pair comparison:**
+   - Removed from `internal/domain/models/domains/tests/pending_message_domain_test.go`:
+     - `DeliveryFailureCredentialRejected` → `AbandonReason: PendingMessageAbandonedCredentialRejected`, removed `HaltReason: StrategyBotHaltCredentialRejected`
+     - `DeliveryFailureDestinationNotFound` → `AbandonReason: PendingMessageAbandonedDestinationNotFound`, removed `HaltReason: StrategyBotHaltDestinationNotFound`
+     - `ErrTelegramDeliveryNotConfigured` → `AbandonReason: PendingMessageAbandonedDeliveryNotConfigured`, removed `HaltReason: StrategyBotHaltDeliveryNotConfigured`
+   - Relocated verbatim to `internal/domain/models/domains/tests/strategy_bot_run_state_domain_test.go` (`TestARefusedMessageHaltsTheBotForTheReasonItsOwnerCanFix`):
+     - `PendingMessageAbandonedCredentialRejected` → `StrategyBotHaltCredentialRejected` (`"credentialRejected"`)
+     - `PendingMessageAbandonedDestinationNotFound` → `StrategyBotHaltDestinationNotFound` (`"destinationNotFound"`)
+     - `PendingMessageAbandonedDeliveryNotConfigured` → `StrategyBotHaltDeliveryNotConfigured` (`"deliveryNotConfigured"`)
+   - All three `AbandonReason` values remain pinned in `pending_message_domain_test.go`, and the end-to-end stored halt reasons remain pinned in `pending_message_dispatch_application_test.go` and `refused_message_halt_test.go`. Confirmed pure relocation, not an edit.
+2. **Test and golden integrity:** Zero golden files, `testdata/`, `go.mod`, `go.sum`, `postman/`, or `tools/singleuse/exceptions.go` (still 146) modified. Full `func Test` diff across `f4d5873..3c6d75c`: 0 removed, 3 renamed to follow moved code, 6 added (3,197 → 3,203 total; 3,170 → 3,176 in `cmd`+`internal`). No other expected value was edited across any modified `*_test.go` file.
+3. **`featuregraph` and consumer-side interface types:** Rebuilt `/Users/james/workspace/SideProjects/go-trading-platform/works/2026-12-25-conventional-refactor/featuregraph` and ran against `3c6d75c`:
+   - Upward / same-level uses: **43 places in 13 pairs** of 80,674 resolved uses — every single pair is one of the 13 consumer-side interface pairs in the design, and every method signature (`ReadReferencesToStrategyScript`, `ReadNamesUsingStrategyScript`, `ReadReferencesTo`, `OfferJournalLink`, `UpdateAutoOrderPosition`, `DisableAutoOrderByOwner`, `FindDistinctSymbols`, `FailInterrupted*`) plus all 4 new Wave 1a consumer interfaces (`IAccessTokenReader`, `IAutoOrderBotReader`, `IStrategyBotHalter`, `ISentSignalForgetter`) uses only consumer-owned or stdlib types.
+   - Unexported cross-feature uses (`-private`): **0 places in 0 pairs** of 80,674 resolved uses.
+   - Audited `overrides.txt`: contains only newly created Wave 1a files, section 1.1 `submitteddecimal` VOs, and `IClockProxy`/`ITransactionRepository`; no mapped file was reassigned.
+4. **Commit hygiene:** All 37 commits in `f4d5873..3c6d75c` have author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>`, zero `Co-Authored-By`, and follow English Conventional Commits.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security regressions found.
+
+- **Sensitive paths reviewed:** `internal/controller/middlewares/` (`authentication_middleware.go`, `request_rate_limit_middleware.go`), `bearer_authorization_domain.go`, `requester_authorization_domain.go`, `connector_tokens_domain.go`, `user_service.go`, `connector_authorization_service.go`, `connector_authorization_application.go`, `binance_trading_key_service.go`, `contract_auto_order_service.go`, `contract_auto_order_run.go`, `aes_secret_seal_proxy.go`, `.github/workflows/ci.yml`. Authentication, token parsing, session rotation & reuse-detection chain teardown, rate-limit requester isolation, secret sealing fail-closed behaviour, and real-money auto-order transactions are unchanged.
+- **Secrets:** None (`sec_scan.py`: 0 candidates, 0 KEV hits).
+
+#### Nit
+
+1. **`internal/domain/models/domains/strategy_bot_run_state_domain.go:101-105`** — `HaltForRefusedMessage` does not guard an unmapped `PendingMessageAbandonReasonVo`.
+   - *Scenario:* Calling `NewStrategyBotRunStateDomain(runningBot).HaltForRefusedMessage(vo.PendingMessageAbandonedExpired, now)` (or an unrecognized `PendingMessageAbandonReasonVo`) hits a missing key in `strategyBotHaltReasonsByRefusal`, passes `""` (`vo.StrategyBotHaltNone`) to `Halt`, and stops the bot with an empty `HaltReason`. Not reachable from `PendingMessageService` today because `AfterAttempt` only returns `PendingMessageAttemptRefused` with the three mapped refusal reasons.
+2. **`internal/application/tests/telegram_delivery_application_test.go:35,46` and `internal/controller/tests/telegram_delivery_controller_test.go:29,37`** — Telegram delivery tests still construct `mocks.NewMockISecretSealProxy` rather than `mocks.NewMockIBotTokenSealProxy`.
+   - *Scenario:* `TelegramDeliveryService` now depends on `domaininterface.IBotTokenSealProxy`, so structural typing lets `MockISecretSealProxy` satisfy it while the newly generated `MockIBotTokenSealProxy` goes unused; if either interface changes before Wave 4, these tests would fail against the wrong mock. (Temporary until Wave 4 moves `telegramdelivery` and restores the name `ISecretSealProxy` in its own package.)
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 1a **PASS** (0 Important, 2 Nit, CI green on `3c6d75c`). Ready to proceed to Wave 1b.
+
+---
+
+## Wave 1b — implementer
+
+Range `ab86b93..1d5af19`, 17 commits. Only `cmd/server` changes shape; everything stays on the old types.
+
+| Design row | Commit | Message |
+|---|---|---|
+| extra | `ab86b93` | `fix(strategy-bot): refuse to halt a bot for a reason that halts none` |
+| extra | `0bd30cc` | `test(telegram-delivery): stand in for its own seal proxy` |
+| 1 | `5059dd9` | `test(server): pin which objects routes and jobs share` |
+| extra | `ca2ba16` | `test(acceptance): pin how an unreadable setting ends the start` |
+| 2 | `fe1853a` | `refactor(server): return a refusal to start instead of ending the program` |
+| 3 | `e84f8ff` | `refactor(server): build repositories and proxies once` |
+| 4–12 | `a32acbc` | `refactor(server): register users and request admission in their own functions` |
+| 4–12 | `bcede70` | `refactor(server): register connector access, Telegram delivery and trading keys in their own functions` |
+| 4–12 | `fb78971` | `refactor(server): register market data in functions of its own` |
+| 4–12 | `30cbdb2` | `refactor(server): register charts, summaries and live follow in functions of their own` |
+| 4–12 | `7963cf5` | `refactor(server): register strategy scripts and indicators in functions of their own` |
+| 4–12 | `b984c1c` | `refactor(server): register trading strategies and backtests in functions of their own` |
+| 4–12 | `e4095be` | `refactor(server): register strategy bots, auto orders and queued messages in functions of their own` |
+| 4–12 | `ad22896` | `refactor(server): register symbol screening and the trade journal in functions of their own` |
+| 4–12 | `54c7b84` | `refactor(server): register the assistant and the replica's own work in functions of their own` |
+| 13 | `4344bf7` | `refactor(server): assemble the jobs from what the features return` |
+| 14 | `1d5af19` | `docs(rules): put the features on the levels they really have` |
+
+Extra commits:
+
+- `ab86b93` and `0bd30cc` answer the two nits of the wave 1a review. The first is a fix with a test that failed before it.
+- `ca2ba16` pins the printed text and the exit code of a refused start, green on the code before `fe1853a`.
+
+### Shape
+
+- `registerRoutes` is one statement per feature, in the order of the levels in section 1.2, and returns `(registeredFeatures, error)`.
+- One `<feature>_registration.go` per feature: `<feature>Deps` in, `register`, `<feature>Feature` out. `register` is a method because
+  `tools/singleuse` refuses a function that is called once.
+- `foundation` (settings, clock, markets, repositories, proxies) is embedded in every `Deps`. What a feature needs of
+  **another feature** is a field of its own.
+- `upward_services.go` builds the five services that a lower feature asks something of a higher one through.
+
+### Behaviour
+
+- Every method, path, guard and handler of the 141 route lines was compared as text, old root against new: equal, except that
+  `POST /users/me/password` names the sign-in guard `authenticationMiddleware.Handle` inside the feature that builds it.
+- Every setting the old root read is still read.
+- Route, guard and handler goldens, wave 0 pins, `testdata/`, `postman/`, `go.mod` and `go.sum`: unchanged. No expected value edited.
+- Tests: 3,203 → 3,206, none removed. `TestInvalidTrustedProxiesStopStartup` changed how it looks: it reads the returned error instead of
+  starting a child process, and `TestAServiceWithAnUnreadableProxyRangeRefusesToStart` holds the exit from outside.
+- The sharing test bites: a second contract flight, a second identity memory and, on the final code, a second order flow each made it fail.
+
+### Checks
+
+Build, vet (also with the tags), lint, `singleuse`, all tests with `-race`: green before each commit. The storage suite (485 tests, 0 skipped)
+and the acceptance suite ran before each commit from `bcede70` on; the acceptance suite also ran on `a32acbc`. `make mock` leaves nothing to
+commit. The `singleuse` baseline went from 146 to 142.
+
+### For the reviewer
+
+1. `foundation` lets a feature reach every repository and proxy, so its `Deps` does not yet list which ones it uses. They show as
+   `deps.stored.…` and `deps.outside.…`; the move of each feature turns them into fields.
+2. `trading_symbol_registration.go` adds no route. One controller answers both the lists of trading symbols and the watchlists, and it needs the
+   ingestion services, so it sits with `watchlist` (level 5). The move of `tradingsymbol` has to split it.
+3. Objects that existed twice and now exist once: the system clock, six proxies and the journal link service. None of them remembers
+   anything of its own.
+4. If the server cannot find its own binary **and** the proxy ranges are unreadable, it now names the binary first. Both still end the start.
+5. The rules tree names `tools/testshards`, which does not exist. Left as it is.
+
+---
+
+## Wave 1b — independent review
+
+- **Verdict:** **FAIL** (`BLOCKED` — 1 open `Important` finding)
+- **Range reviewed:** `ed69094..cb06128` (18 commits: 2 wave-1a nit fixes `ab86b93`, `0bd30cc`; 15 wave-1b commits `5059dd9..1d5af19`; 1 docs commit `cb06128`; 55 files changed, +2,745 / -1,412)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51821465758`, head `cb06128`):**
+  - `CI/lint`: PASS (1m36s; `singleuse` baseline 146 on `main` → 142 here, mocks in sync, script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS (3m7s)
+  - `CI/storage`: PASS (3m42s; 485 top-level storage tests ran with 0 skips; 20 top-level acceptance tests ran with 0 skips, including `TestAServiceWithAnUnreadableProxyRangeRefusesToStart`)
+  - `CI/vulnerabilities`: PASS (38s)
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit against `DESIGN.md` Wave 1b + `/review` (integration/bug + security passes) against `.sdd/REVIEW.md`. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse`, `go test -count=1 -race ./cmd/server/...`, `internal/domain/models/domains/tests/...`, `internal/domain/service/tests/...`, `internal/application/tests/...`, and `internal/controller/tests/...`, plus an automated 1-to-1 AST/text comparison of all 141 route registrations, configuration field reads, and constructor calls between `ed69094:cmd/server/dependencies.go` and `cb06128:cmd/server/*.go`. Storage and acceptance execution relied on PR #138 CI (`51821465758`) and static inspection because PostgreSQL is not running locally. Security scan (`sec_scan.py --base ed69094`) ran built-in secret checks with KEV data fresh `2026-12-25` (0 candidates, 0 KEV hits, 0 outside-diff candidates); no external SARIF scanners were installed locally.
+
+### Lead decisions recorded and applied
+
+1. **`foundation` embedded in `<feature>Deps` accepted temporarily:** Every `<feature>Deps` embedding `foundation` (`deps.stored.*`, `deps.outside.*`) is accepted for Wave 1b; each feature's move (Waves 2–15) must replace it with explicit fields and transition to `Register(router, Deps)`.
+2. **Trading symbol list routes stay with `watchlist` for now:** `trading_symbol_registration.go` adds no routes; `/trading-symbols` and `/contract-trading-symbols` stay registered in `watchlist_registration.go` until `tradingsymbol`'s move (Wave 5) splits the shared controller.
+3. **Startup refusal order change (`os.Executable()` vs `TRUSTED_PROXY_CIDRS`) marked `Important` (must restore):** Restoring the old check order (`TRUSTED_PROXY_CIDRS` before `os.Executable()`) is cheap (~10 lines across `cmd/server/dependencies.go` and `cmd/server/proxies.go`, zero new helpers or architectural trade-offs), so the behaviour change is graded `Important` below.
+4. **Non-existent `tools/testshards` in `.claude/rules/architecture/go-package-by-feature.md`:** Left as-is in Wave 1b; fixed in Wave 35.
+
+### Contract audit (`DESIGN.md` Wave 1b + Wave 1a nit fixes)
+
+| Clause | Commit(s) | Requirement | Shadow Audit (Test / Code) | Jev Audit (Status / Route / Test / Code) & Notes |
+|---|---|---|---|---|
+| W1b-1 | `5059dd9` | Pin shared singletons between routes and jobs (both summary flights, order flow memory, venue pacers, contract symbol lookup, user identity memory, ingestion & follow use cases, etc.) | `asserts-oracle` / `produces-oracle` (conforms) | `unclear` / `escalate` / `asserts-oracle 0.88` / `unclear 0.51`. `TestRoutesAndBackgroundJobsShareWhatMustExistOnce` (`cmd/server/shared_objects_test.go:129-201`) walks all 25 singleton types across `gin.Engine` and `mountedProgram` and asserts exact pointer equality and counts (6 `*rate.Limiter` pacers, 1 each for the rest). Passed locally with `-race`. |
+| W1b-2 | `ca2ba16`, `fe1853a` | Convert both `log.Fatal` helpers to returned errors printed by `main`, keeping error text, exit code, and failure order; acceptance test pins refused start | `asserts-oracle` / `diverges` (violation — order swap) | `conforms` / `escalate` / `asserts-oracle 0.44` / `produces-oracle 0.21`. Individual error texts (`invalid TRUSTED_PROXY_CIDRS: ...`, `failed to locate the server binary for script compartments: ...`) and exit code `1` match, and `TestInvalidTrustedProxiesStopStartup` + `TestAServiceWithAnUnreadableProxyRangeRefusesToStart` (`test/acceptance/refused_start_test.go`) cover the same (and strictly stronger) facts as the old child-process test. However, `e84f8ff` + `a32acbc` swapped the check order (`os.Executable()` now runs before `SetTrustedProxies`); see **Important #1**. |
+| W1b-3 | `e84f8ff` | Build repositories and proxies once (`newRepositories`, `newProxies`, shared stateless clock) preserving config reads, error paths, and shutdown hooks | `asserts-oracle` / `produces-oracle` (conforms) | — (verified statically + via `shared_objects_test.go`). All 43 repositories, 6 venue pacers, 3 script workloads sharing one `IndicatorScriptCompartmentSlots`, and all proxies verified 1-to-1 against `ed69094:cmd/server/dependencies.go`; all deduplicated proxies/services verified stateless. |
+| W1b-4 | `a32acbc..54c7b84` | One `<feature>_registration.go` per feature (`<feature>Deps` in, small struct out), called bottom-up in `registerRoutes`; all 141 routes keep path, method, middleware order, and handler; CORS → limits → routes preserved | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `escalate` / `asserts-oracle 0.73` / `produces-oracle 0.37`. All 25 feature registrars (+ 2 vocabulary-only features `market`, `position`) present; `registerRoutes` is one statement per feature in level order (with `replica` last until Wave 15); all 141 routes, guards, and handlers verified byte-identical to `ed69094`. |
+| W1b-5 | `4344bf7` | `backgroundJobsFor` takes one assembled `registeredFeatures` struct, preserving all 1/17/18 jobs and `serve.go` shutdown order | `asserts-oracle` / `produces-oracle` (conforms) | `mis-asserted` / `escalate` / `shallow 0.45` / `produces-oracle 0.87`. Rechecked: `dependencies_test.go` passes zero `registeredFeatures{}` to test job counts per switch, while `shared_objects_test.go` + `mounted_program_test.go` pass the real `registeredFeatures` and verify pointer sharing across every job; `background_jobs.go` and `main.go` match `ed69094` line-for-line. |
+| W1b-6 | `1d5af19` | Architecture rules updated with section 1.2 feature levels, `utilities/` tree, and Wave 1b registration state | `no-test` / `produces-oracle` (docs) | Verified `.claude/rules/architecture/go-package-by-feature.md` levels match `DESIGN.md` §1.2 (`chartdrawing` and `watchlist` on level 5), `utilities/{wiretypename,nullabledecimal}` listed, migration status and `README.md` updated. |
+| W1b-7a | `ab86b93` | Wave 1a Nit 1 fix: `HaltForRefusedMessage` refuses unmapped `PendingMessageAbandonReasonVo` and leaves bot running | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `accept` / `asserts-oracle 0.92` / `produces-oracle 0.97`. Adds `ErrStrategyBotHaltReasonUnknown`, checks map membership in `StrategyBotRunStateDomain.HaltForRefusedMessage`, returns error without calling `UpdateRunState`, backed by `TestHaltForRefusedMessageLeavesTheBotRunningForAReasonThatHaltsNothing` (3 cases). |
+| W1b-7b | `0bd30cc` | Wave 1a Nit 2 fix: Telegram delivery tests use `MockIBotTokenSealProxy` | `asserts-oracle` / `produces-oracle` (conforms) | Updated `telegram_delivery_application_test.go`, `telegram_delivery_controller_test.go`, and `pending_message_dispatch_application_test.go` to `MockIBotTokenSealProxy`; all expectations and assertions untouched. |
+| W1b-8 | `ed69094..cb06128` | Goldens, pins, `testdata/`, `postman/`, `go.mod`/`go.sum` untouched; no expected value edited; test count non-decreasing; `singleuse` ≤ 146; commit hygiene | `asserts-oracle` / `produces-oracle` (conforms) | 0 golden/`testdata`/`postman`/`go.mod`/`go.sum`/mock files modified; 0 expected values edited; top-level tests grew 3,203 → 3,206 (+2 in `cmd`+`internal`, +1 in `test/acceptance`, 0 removed); `singleuse` baseline shrank 146 → 142; all 18 commits authored/committed by `CodeMachine0121 <CodeMachine0121@gmail.com>` with 0 `Co-Authored-By`. |
+
+### Independent verification of key invariants
+
+1. **Routes, guards, and handlers (all 141):** Automated extraction of all `engine.(GET|POST|PUT|DELETE)` calls across `ed69094:cmd/server/dependencies.go` vs `cb06128:cmd/server/*.go` confirmed 141 before / 141 after with zero lost, doubled, or altered routes (the only textual diff is `POST /users/me/password` naming `authenticationMiddleware.Handle` directly inside `user_registration.go:81` instead of its `requiresSignIn` alias — identical handler). `route_guards.golden.txt`, `route_handlers.golden.txt`, and `wire_type_names.golden.txt` are untouched and pass locally with `-race`.
+2. **Configuration & constructor parity:** Every `applicationConfig.*` field read in `ed69094:cmd/server/dependencies.go` is still read with identical wiring. All deduplicated objects (`SystemClockProxy`, `MarketCatalogDomain`, `TradeJournalLinkService`, `RandomRefreshTokenProxy`, `RandomOpaqueIdentifierProxy`, `BinanceTradingKeyVerificationProxy`, `BinanceContractMarketDataProxy`, `BinanceContractFundingRateProxy`, `BinanceContractMaintenanceMarginTierProxy`, and all 43 GORM repositories) were inspected and confirmed immutable/stateless with thread-safe `http.Client` instances.
+3. **Registrars & rules compliance:** Zero controllers under `internal/controller/` construct use cases, services, repositories, or DB connections. All 25 feature registrars follow `<feature>Deps.register(...)` with no upward/same-level dependencies outside `upward_services.go` (and `replica_registration.go` registered last until Wave 15). `tools/singleuse/exceptions.go` shrank by 4 (`146 → 142`).
+4. **Security middleware (Pass B):** `sec_scan.py --base ed69094` reported 0 candidates and 0 KEV hits. No `.sdd/REVIEW.md` Sensitive paths were modified. Manual audit confirmed global middleware order (`CorsMiddleware` → `RequestBodyLimitMiddleware` → `RequestRateLimitMiddleware`) and `SetTrustedProxies`/`RemoteIPHeaders` run before every route; all 128 sign-in-guarded routes, browser-only (`requiresWebSignIn`) routes (connector approval, Binance trading keys, board replace, auto-order enable/disable), admin-only (`requiresAdministrator`) routes (all 9 symbol-screening routes), and per-route rate/live-stream limiters remain attached in the exact same order; all three script compartment workloads (`Interactive`, `BackgroundBatch`, `StrategyBot`) remain isolated over one shared `IndicatorScriptCompartmentSlots`; `main.go:22-24` still checks `IndicatorScriptWorkerCommand` first.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+1. **`cmd/server/dependencies.go:38-49` and `cmd/server/proxies.go:80-86`** — Startup checks the server binary path (`os.Executable()`) before trusted proxy ranges (`TRUSTED_PROXY_CIDRS`), changing failure behaviour when both fail. (`.sdd/REVIEW.md` Fail condition: *A refactor that changes behaviour*.)
+   - *Scenario:* Given a startup state where both `os.Executable()` fails (for example, an unlinked/inaccessible executable path on Linux `/proc/self/exe`) **and** `TRUSTED_PROXY_CIDRS` is unreadable (e.g. `"not-a-range"`), the pre-Wave-1b server failed in `guardRequests` printing `invalid TRUSTED_PROXY_CIDRS: invalid IP address: not-a-range` (exit 1), whereas the Wave 1b server calls `newProxies` first (`dependencies.go:38`) and fails at `proxies.go:83` printing `failed to locate the server binary for script compartments: ...` (exit 1).
+   - *Why `Important` (cheap to restore):* `requestAdmissionDeps.register(engine)` depends only on `applicationConfig.RequestLimit`, `systemClock`, and `accessTokenProxy` — none of which needs `os.Executable()` or any other proxy. Constructing `accessTokenProxy` beside `systemClock` in `registerRoutes`, running `CorsMiddleware` and `requestAdmissionDeps.register(engine)` before `newProxies(applicationConfig, systemClock, accessTokenProxy)`, and passing `accessTokenProxy` into `newProxies` restores the exact original check order in ~10 lines across `cmd/server/dependencies.go` and `cmd/server/proxies.go`, adds no new helpers or `singleuse` entries, keeps `shared_objects_test.go` passing (still one `*security.CachingAccessTokenProxy`), and avoids allocating ~20 external proxies when `TRUSTED_PROXY_CIDRS` is invalid.
+
+#### Nit
+
+None.
+
+#### Pre-existing
+
+None noted in this diff (non-existent `tools/testshards` in `.claude/rules/architecture/go-package-by-feature.md` is tracked under Lead Decision 4 for Wave 35).
+
+### Next
+
+Wave 1b **FAIL** (`BLOCKED` — 1 open `Important` finding, 0 Nit, CI green on `cb06128`). Fix **Important #1** in the author's session (restore `TRUSTED_PROXY_CIDRS` validation before `os.Executable()`), commit and push, then run Wave 1b independent review round 2 on the follow-up commit(s) (`cb06128..<new HEAD>`).
+
+## Wave 1b — fix round 1
+
+- **Date:** 2026-12-26
+- **Fixes:** Important #1 of the independent review above. Ready for review round 2 on `b3b7c4c..7c8bae1`.
+
+| Commit | What |
+|---|---|
+| `c00aa5a` | `test(server)`: `TestAServiceThatCannotFindItsOwnBinaryRefusesToStart` (`test/acceptance/refused_start_test.go`) |
+| `7c8bae1` | `fix(server)`: `registerRoutes` builds the access token proxy beside the clock, installs CORS and the request guards, and only then calls `newProxies`, which now receives the access token proxy |
+
+**How both failures happen at once.** On Linux a program whose whole path is longer than 4096 bytes cannot read
+`/proc/self/exe` (`file name too long`), so `os.Executable()` really fails. The test puts the built server in such a
+folder and starts it by a shorter relative path; no seam was added to the production code. Two cases, both exit 1:
+
+| `TRUSTED_PROXY_CIDRS` | Reason printed | `origin/main` | `c00aa5a` | `7c8bae1` |
+|---|---|---|---|---|
+| `10.42.0.0/16` | `failed to locate the server binary for script compartments: …` | pass | pass | pass |
+| `not-a-range` | `invalid TRUSTED_PROXY_CIDRS: invalid IP address: not-a-range` | pass | **fail** (named the missing binary) | pass |
+
+The first case proves that the binary really cannot be found, so the second cannot pass by accident. The test skips on
+macOS, which does not lose the path this way; CI runs it on Linux and fails on a skip.
+
+**Unchanged:** route and guard goldens, every expected value, one shared `CachingAccessTokenProxy`, and the middleware
+order (CORS → body limit → rate limit → routes).
+
+**Checks.** On each of the two commits: `go build`, `go vet` (also with the `acceptance` and `livecheck` tags),
+`golangci-lint run` (0 issues), `go run ./tools/singleuse` (`exceptions.go` untouched) and `go test ./... -race`. As
+intended, `c00aa5a` is red only in the second case above, which needs the `acceptance` tag. The whole acceptance suite
+ran in a Linux container on `7c8bae1`: 21 top-level tests passed, 0 skipped. The storage tests were left to CI.
+
+---
+
+## Wave 1b — review round 2
+
+- **Verdict:** **PASS** (round 2 of max 3)
+- **Range reviewed:** `b3b7c4c..1909ac1` (3 commits: `c00aa5a` test, `7c8bae1` fix, `1909ac1` docs; 3 reviewable files changed + 1 ignored `.sdd/` file, working tree clean)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51823761399`, head `1909ac1`):**
+  - `CI/lint`: PASS (`singleuse` baseline 146 on `main` → 142 here, `go run ./tools/singleuse` clean, script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (485 storage tests ran with 0 skips; 21 acceptance tests ran with 0 skips, including `TestAServiceThatCannotFindItsOwnBinaryRefusesToStart` and both subtests: `readable_proxy_ranges:_the_missing_binary_is_the_reason` `0.02s` and `unreadable_proxy_ranges_too:_the_ranges_are_the_reason,_because_they_are_checked_first` `0.02s`, guarded by `grep -aq '^ *--- SKIP' acceptance.log`)
+  - `CI/vulnerabilities`: PASS
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Independent Pass A (integration/bug) and Pass B (security) review of `b3b7c4c..1909ac1` against `.sdd/REVIEW.md` and Wave 1b Round 1 Important #1. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse` (`-count-baseline` = 142), and `go test -count=1 -race ./cmd/server/...` for all route, guard, golden, wire-type-name, request-admission, background-job, and shared-object tests (`TestMountedRoutesAreExactlyTheOnesIntended`, `TestEveryRouteKeepsItsGuardsInOrder`, `TestEveryRouteReachesItsOwnHandler`, `TestEveryGuardedRouteRefusesAMissingSignIn`, `TestRoutesAndBackgroundJobsShareWhatMustExistOnce`, `TestAMalformedBodyIsAnsweredWithTheSameTypeNames`, `TestInvalidTrustedProxiesStopStartup`, and all admission tests passed; the two loopback TCP socket tests in `cmd/server` rely on CI `unit` due to sandbox socket restrictions). Linux acceptance execution relied on PR #138 CI (`51823761399`) and static verification. Security scan (`sec_scan.py --base b3b7c4c`) ran built-in secret checks with KEV data fresh `2026-12-25` (0 candidates, 0 KEV hits, 0 outside-diff candidates); no external SARIF scanners were installed locally.
+
+### Earlier findings re-checked this round
+
+| ID | Was | Now | Evidence |
+|---|---|---|---|
+| Wave 1b R1 Important #1 | open | **fixed** | `cmd/server/dependencies.go:46-68` and `cmd/server/proxies.go:76-105` now build `accessTokens` beside `systemClock`, install `CorsMiddleware` and `requestAdmissionDeps.register(engine)` (`SetTrustedProxies`) first, and only then call `newProxies(applicationConfig, systemClock, accessTokens)` (`os.Executable()`). Pinned end-to-end on Linux by `TestAServiceThatCannotFindItsOwnBinaryRefusesToStart` (`test/acceptance/refused_start_test.go:38-92`), passed in CI run `51823761399`. |
+
+### Verification summary
+
+1. **Acceptance test (`c00aa5a`, `test/acceptance/refused_start_test.go:38-92`):**
+   - Constructs two nested 2,211-byte directory chains (`11 × 201` bytes) via `os.MkdirAll` + `os.OpenRoot` inside `t.TempDir()`, yielding an absolute executable path >4,428 bytes (>4,096-byte Linux `PATH_MAX`) while launching via a ~2,219-byte relative path (`"./"+deepFolders+"server"`) from `workingFolder`, so `execve` succeeds and Linux `readlink("/proc/self/exe")` inside `os.Executable()` genuinely fails with `ENAMETOOLONG` without any production seam. `workingRoot.Close()` runs via `t.Cleanup` LIFO before `t.TempDir()` cleanup, and `databaseEnvironment` returns a fresh slice (`test/acceptance/main_test.go:101-106`).
+   - Case 1 (`TRUSTED_PROXY_CIDRS=10.42.0.0/16`) passes `SetTrustedProxies` and asserts exit 1 with `failed to locate the server binary for script compartments: .+`, proving `os.Executable()` genuinely fails.
+   - Case 2 (`TRUSTED_PROXY_CIDRS=not-a-range`) fails on `c00aa5a` (where `newProxies` ran first and printed the missing-binary error) and passes on `7c8bae1` (printing `invalid TRUSTED_PROXY_CIDRS: invalid IP address: not-a-range` with exit 1), matching `origin/main`.
+   - Verified live in CI run `51823761399` (`ubuntu-latest`): top-level test and both subtests executed and passed (`acceptance tests that ran: 21`, 0 skips).
+2. **Behaviour & wiring parity (`7c8bae1`, `cmd/server/dependencies.go`, `cmd/server/proxies.go`):**
+   - Exact `origin/main` startup order restored: `systemClock` → `CachingAccessTokenProxy` (`30s`, `10000`) → `CorsMiddleware` → `requestAdmissionDeps.register` (`SetTrustedProxies`, `RemoteIPHeaders`, `RequestBodyLimitMiddleware`, `RequestRateLimitMiddleware`) → `newProxies` (`os.Executable()`, script compartments) → `/health` → all 25 feature registrations.
+   - All 141 routes, guards, and handlers (`route_guards.golden.txt`, `route_handlers.golden.txt`, `wire_type_names.golden.txt`) pass unchanged.
+   - Exactly one `*security.CachingAccessTokenProxy` is shared across `requestAdmissionDeps`, `userDeps` (`deps.outside.accessToken`), and `connectorAuthorizationDeps` (`deps.outside.accessToken`), pinned by `TestRoutesAndBackgroundJobsShareWhatMustExistOnce/verified_access_tokens`.
+   - Script compartments keep exact workload wiring over one shared `*script.IndicatorScriptCompartmentSlots`: `interactiveScripts` (`indicator_registration.go`), `backgroundBatchScripts` (`backtest_registration.go`, `symbol_screening_registration.go`), and `strategyBotScripts` (`strategy_bot_registration.go`).
+3. **Invariants & commit hygiene:**
+   - Zero existing expected values, goldens, or mocks edited; only new acceptance test added.
+   - `tools/singleuse/exceptions.go` untouched (baseline remains 142 vs 146 on `main`).
+   - All 3 commits (`c00aa5a`, `7c8bae1`, `1909ac1`) authored and committed by `CodeMachine0121 <CodeMachine0121@gmail.com>` with zero `Co-Authored-By`.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None.
+
+- **Sensitive paths touched:** None.
+- **Secrets / security:** None (`sec_scan.py --base b3b7c4c`: 0 candidates, 0 KEV hits; `TRUSTED_PROXY_CIDRS` fail-closed check now runs before proxy construction and before every route; acceptance test confines all writes to `os.OpenRoot` inside `t.TempDir()` with no real secrets).
+
+#### Nit
+
+None.
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 1b **PASS** (0 Important, 0 Nit, CI green on `1909ac1`). Ready to proceed to Wave 2.
+
+---
+
+## Wave 2 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `0bae8c8..42daa37`, 8 commits. The commit of this section comes after them and changes documents only.
+
+| Commit | Message |
+|---|---|
+| `0bae8c8` | `test(server): refuse an import that goes up` |
+| `a62ce84` | `test(k-candle): check a backfill's edge beside the other backfill tests` |
+| `11b3513` | `refactor(market): free the name of the package to come` |
+| `e52cca3` | `refactor(market): move it to its feature folder` |
+| `51a3bb1` | `test(server): require that the import check found a feature` |
+| `d22927d` | `refactor(market): gather it into role files` |
+| `e61bfef` | `refactor(submitted-decimal): move the checked numbers to a utility` |
+| `42daa37` | `refactor(submitted-decimal): gather it into one file` |
+
+`market` has no route and never asks for the time, so steps c and d of section 4.2 do not exist here. It has no `Deps` either: `foundation` only
+changed the type of its `markets` field.
+
+### declarationdiff
+
+| Commit | Prints | Why |
+|---|---|---|
+| `11b3513` rename | 7 changed | Seven locals and parameters named `market` would hide the package. `cmd/server` and `cmd/migrate` build to the same SHA-256 before and after (section 3.4) |
+| `e52cca3` move | 7 of 10,528 names | Six are test helpers added a second time (below), one is `agreedExceptions`, whose two `MarketDomain` entries got the new path |
+| market, gather | **0 differ** | |
+| `e61bfef` move | 2 changed | The two tests of the plain-decimal guard spell the type in their source text and in a failure message |
+| submitted decimal, gather | **0 differ** | |
+
+`declarationdiff` does not see which package a name is taken from. So the hunks of `e52cca3` were also compared with `market.`, `vo.` and `domains.`
+taken out, mocks left out: apart from import blocks and `exceptions.go`, every one is equal on both sides.
+
+### Checks
+
+- Before each commit that touches production code, and on `42daa37`: build, vet (also with the tags), lint, `singleuse`, all tests with `-race`,
+  storage (485 passed, 0 skipped) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- Tests in `cmd` and `internal`: 3,179 → 3,182. None is gone; three are new.
+- `singleuse` baseline: 142 → 142.
+- Goldens, `testdata/`, `postman/`, `go.mod`, `.github/` and `test/`: no change. No expected value edited.
+- `.github/workflows/ci.yml` names no moved path. The table of Sensitive paths in `.sdd/REVIEW.md` names none either; only its opening note changed.
+
+### For the reviewer
+
+1. **Import check** (`cmd/server/import_levels_test.go`): it fails on an import that goes up or sideways, on an old layer, on a folder without a
+   level and on finding no feature. A test in the package of the code is held to the same levels; one in `<feature>_test` is not, because section
+   4.2 lets those use higher features.
+2. **Copied test helpers:** tests of `position`, `backtest`, `kcandle` and others use five functions and one variable of the market tests. A test of
+   `market` cannot take them from `internal/testsupport`, which would import `market` again. So `domains/tests/markets_test.go` holds a copy for the tests
+   that have not moved.
+3. **One case changed its place:** "the oldest bucket of a coarse interval starts where a backfill did" builds a backfill and a series, which are above
+   `market`. It is a test of its own beside the backfill tests, with the same steps and expected values.
+4. `market.MarketVo` and the like repeat the package name. Names wait for wave 28.
+
+### Pattern for the next moves
+
+1. List `old new` paths and let a tool report first: which local names hide the new package, and which unexported names would cross the border.
+2. Free the names in a commit of its own that builds the same binary.
+3. Move one file to one file, rewrite the uses, run `make mock`; then gather. Run `declarationdiff` on each commit by itself.
+
+The two tools stand outside this repository, in `works/2026-12-25-conventional-refactor/featuremove` (`main.go` moves, `join.py` gathers).
+
+---
+
+## Wave 2 — independent review
+
+- **Verdict:** **PASS**
+- **Range reviewed:** `973b5b9..220b14e` (10 commits: 8 code/test commits `0bae8c8..42daa37` + 2 docs commits `c0ae178`, `220b14e`; 289 files changed outside ignored mocks and `.sdd/`, +2,280 / -1,911; working tree clean)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51838834985`, head `220b14e`):**
+  - `CI/lint`: PASS (`singleuse` baseline 142/142, mocks in sync, script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (485 storage tests ran with 0 skips, including `TestMigratedSchemaIsTheRecordedOne` and `TestForeignKeyNamesStayTheOnesInTheDatabase`; 21 acceptance tests ran with 0 skips)
+  - `CI/vulnerabilities`: PASS
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit against `DESIGN.md` Wave 2 (§1.1, §1.2, §3.4, §4.1, §4.2, §5) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md`. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse` (baseline = 142), `go run ./tools/declarationdiff` on all five refactor commits (`11b3513`, `e52cca3`, `d22927d`, `e61bfef`, `42daa37`), independent SHA-256 rebuilds of `cmd/server` and `cmd/migrate` at `11b3513^` vs `11b3513`, qualifier-stripped hunk purity checks on `e52cca3` and `e61bfef`, `go test -list . ./cmd/... ./internal/...` at `973b5b9` vs `220b14e`, and `-race` tests on `internal/market`, `internal/utilities/submitteddecimal`, `internal/controller/tests`, `internal/domain/models/{domains,vo,entities}/tests`, `internal/application/assistantqueries/tests`, `internal/infrastructure/script/tests` (pin tests), and `cmd/server` (all non-loopback-socket tests: import levels, routes, guards, handlers, wire type names, shared objects, refused start). Loopback-socket tests (`serve_test.go`, `marketdata/tests`), storage tests, and acceptance tests relied on PR #138 CI (`51838834985`) due to sandbox socket/DB restrictions. Security scan (`sec_scan.py --base 973b5b9`) ran built-in secret checks with KEV data fresh `2026-12-25` (0 candidates, 0 KEV hits, 0 outside-diff candidates); no external SARIF scanners were installed locally.
+
+### Contract audit (`DESIGN.md` Wave 2)
+
+| Clause | Commit(s) | Requirement | Shadow Audit (Test / Code) | Jev Audit (Status / Route / Test / Code) & Notes |
+|---|---|---|---|---|
+| W2-1 | `0bae8c8`, `51a3bb1` | Import-level test in `cmd/server` checks every feature & shared folder under `internal/` against §1.2 levels; fails on upward/same-level, old-layer/infra/outer, unknown folder, and finding 0 features; exempts external `<feature>_test` per §4.2 | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `escalate` (`asserts-oracle 0.60`, `produces-oracle 0.48`, agree). All 27 features and levels in `cmd/server/import_levels_test.go:22-33` match `DESIGN.md` §1.2 and `.claude/rules/architecture/go-package-by-feature.md` 1-for-1. `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` asserts `NotEmpty(check.Features())`, paired with 15 `fstest.MapFS` cases in `TestTheImportLevelCheckFindsWhatMayNotBe`. External `*_test` exemption matches §4.2 for Waves 2–15 (see Nit #1 for hardening before Wave 17). |
+| W2-2 | `11b3513`, `e52cca3`, `d22927d`, `e61bfef`, `42daa37` | Move commits are pure 1-to-1 renames; shadowing-name cleanup builds byte-identical `cmd/server` & `cmd/migrate` (§3.4); gather commits yield `0 differ` in `declarationdiff` | `asserts-oracle` / `produces-oracle` (conforms) | Verified independently via `git show --name-status -M -C`, `declarationdiff` (7 / 7 / 0 / 2 / 0 — matches implementer verbatim), qualifier-stripped hunk diff (0 logic diffs), and SHA-256 binary rebuilds at `11b3513^` vs `11b3513` (both identical, hashes below). |
+| W2-3 | `a62ce84`, `e52cca3`, `d22927d` | `market` moves completely into `internal/market/` role files per `FEATURE-MAP.csv`; backfill-edge test depending on `kcandle` relocated with identical steps/assertions; temporary helper copy identical to originals and recorded for removal | `asserts-oracle` / `produces-oracle` (conforms) | `gap` / `escalate` (`asserts-oracle 0.55`, `not-implemented 0.25`, disagree — Jev only saw test helpers, not the moved `internal/market/*.go` production files). Re-read confirmed: all 13 production + 3 test files moved 1-to-1 and gathered into 9 role files matching `FEATURE-MAP.csv` (`data_kind_{domain,vo}.go`, `domain{,_test}.go`, `interval_{domain,domain_test,vo}.go`, `symbol_domain.go`, `vo.go`); zero `market` files left in old layers; `TestTheOldestBucketOfACoarseIntervalStartsWhereABackfillDid` (`a62ce84`) preserves every line and assertion verbatim; all 6 helpers in `domains/tests/markets_test.go` are identical to originals and recorded in `REVIEW-REPORT.md:545` (see Nit #2). |
+| W2-4 | `e61bfef`, `42daa37` | `SubmittedDecimalVo`, `OptionalSubmittedDecimalVo`, `SubmittedDecimalsVo` (+ tests) move to `internal/utilities/submitteddecimal/vo.go` & `vo_test.go`; plain-decimal guard and wire type pins stay green | `asserts-oracle` / `produces-oracle` (conforms) | `conforms` / `escalate` (`asserts-oracle 0.95`, `produces-oracle 0.48`, agree). 4 files moved 1-to-1 (`R089`–`R099`) and gathered into `vo.go` + `vo_test.go` (`0 differ` in `declarationdiff`). `plain_decimal_guard_test.go` only updated the failure message and synthetic import; `TestAMalformedBodyIsAnsweredWithTheSameTypeNames` proves wire errors still report `vo.SubmittedDecimal*`. |
+| W2-5 | `973b5b9..220b14e` | No behaviour change: goldens, wave-0 pins, `testdata/`, `postman/`, `go.mod`/`go.sum`, `.github/`, `test/` untouched; no expected value edited; test count non-decreasing; `singleuse` ≤ 142; docs/rules updated; commit hygiene | `asserts-oracle` / `produces-oracle` (conforms) | Zero goldens, pins, `testdata/`, `postman/`, `go.mod`, `go.sum`, `.github/`, or `test/` modified; 0 expected values edited; top-level tests in `cmd`+`internal` grew `3,179 → 3,182` (+3 new, 0 removed); `singleuse` baseline `142 → 142` with both `MarketDomain` entries moved to `internal/market` in `e52cca3`; `.claude/rules/{README,architecture/go-package-by-feature,testing/go-package-by-feature}.md`, `CLAUDE.md`, `README.md`, and `.sdd/REVIEW.md` updated accurately; all 10 commits authored/committed by `CodeMachine0121 <CodeMachine0121@gmail.com>` with zero `Co-Authored-By` and English Conventional Commits. |
+
+### Independent verification of key invariants
+
+1. **`declarationdiff` re-run (confirmed exact match with implementer's report):**
+   - `11b3513^..11b3513`: `7 differ, of 10528 names` (`NewChartDrawingPlaceDomain`, `NewSpotTradeMarketDomain`, `KCandleIngestionDomain.{BackfillWindow,HistoryChunks,HistoryWindow,ScheduledWindow}`, `KCandleIngestionService.backfillWindowOf`).
+   - `e52cca3^..e52cca3`: `7 differ, of 10528 names` (the 6 copied market test helpers in `internal/market/{market_domain_test,aggregation_interval_domain_test}.go` + `agreedExceptions` in `tools/singleuse/exceptions.go`).
+   - `d22927d^..d22927d`: `0 differ, of 10529 names`.
+   - `e61bfef^..e61bfef`: `2 differ, of 10529 names` (`TestNoRequestOrAssistantArgumentReadsAnAmountAsAPlainDecimal`, `TestThePlainDecimalSearchSeesThroughEveryDisguise` in `plain_decimal_guard_test.go`).
+   - `42daa37^..42daa37`: `0 differ, of 10529 names`.
+2. **Same-binary proof (`11b3513^` vs `11b3513`, `-trimpath -buildvcs=false -ldflags="-s -w -buildid="`):**
+   - `cmd/server`: `cf04fd29510c34337e8e84c08bcf17c59be110d4e81ae5cea9ba88c79f8cb19b` (before) == `cf04fd29510c34337e8e84c08bcf17c59be110d4e81ae5cea9ba88c79f8cb19b` (after).
+   - `cmd/migrate`: `37d756b40c97e476dbb964a2e55d8804997cd9df6f6395836fac3ec298f31335` (before) == `37d756b40c97e476dbb964a2e55d8804997cd9df6f6395836fac3ec298f31335` (after).
+3. **Move purity & dependency isolation:**
+   - Qualifier-stripped hunk comparison of `e52cca3` (stripping `market.`, `domains.`, `vo.`) and `e61bfef` (stripping `submitteddecimal.`, `vo.`) found **0** non-import logic differences outside `markets_test.go`, `plain_decimal_guard_test.go`, `exceptions.go`, mocks, and docs.
+   - `go list` confirmed `internal/market` imports only `[errors fmt github.com/shopspring/decimal strings time]` and `internal/utilities/submitteddecimal` imports only `[errors fmt github.com/shopspring/decimal regexp strconv strings]` — zero old layers, zero infrastructure, zero Gin/GORM.
+4. **Test inventory (`973b5b9` vs `220b14e`, `go test -list . ./cmd/... ./internal/...`):**
+   - `3,179 → 3,182` (+3: `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower`, `TestTheImportLevelCheckFindsWhatMayNotBe`, `TestTheOldestBucketOfACoarseIntervalStartsWhereABackfillDid`; 0 removed).
+5. **Temporary helper copy (`internal/domain/models/domains/tests/markets_test.go`):**
+   - Programmatic comparison verified all 6 declarations (`taipeiLocation`, `taiwanStockRules`, `marketCatalog`, `taiwanStockMarket`, `cryptoMarket`, `mustParseTime`) are identical (modulo `market.` qualifiers) to `internal/market/domain_test.go:12-43` and `internal/market/interval_domain_test.go:12-19`.
+
+### Pattern review for Waves 3–15 (scaling over 13 more move waves)
+
+The Wave 2 move sequence (shadowing check → same-binary rename → 1-to-1 move + `declarationdiff` → gather + `declarationdiff`) worked cleanly for `market` and `submitteddecimal`, but five concrete gaps will bite over the next 13 waves if left unaddressed:
+
+1. **`featuremove/main.go:82-87` cannot move external `<feature>_test` files:** It unconditionally rewrites every moved file's package clause to `nameOf(here)` and sets `external = false` (`&& !fileMoves`). Starting in Wave 3+ (48 test files across Waves 3–15 per `DESIGN.md` §4.2), any test file that uses a same/higher-level feature will fail with an import cycle or `import_levels_test.go` failure unless `featuremove` adds an opt-in mode (e.g. `-external`) that preserves `package <feature>_test` and qualifies references to the moved feature's own exported declarations.
+2. **`featuremove/join.py:5-17` is regex-based and fragile on real feature files:** Its header regexes (`^package (\w+)`, `import (".*?")`) fail on files with package doc comments, build tags, or single aliased imports (`import alias "pkg"`), treat comments inside `import (...)` as import lines, and concatenate multiple `//go:generate mockgen ...` directives into `repository.go` instead of consolidating them into one `-source=repository.go -destination=repository_mock.go -mock_names=...` directive. Replacing `join.py` with a small `go/ast`-based joiner (and explicit `//go:generate` handling for `repository.go`) will prevent broken files across Waves 3–15.
+3. **Same-binary proof does not cover `*_test.go` renames:** `cmd/server` and `cmd/migrate` do not compile `*_test.go` files. In Wave 2 all 7 renamed locals/params were in production code, so `11b3513`'s SHA-256 proof covered 100% of the commit. In later waves (`user`, `position`, `backtest`, etc., where dozens of locals share the feature name), test-file renames should either live in a separate commit or be verified explicitly alongside `declarationdiff` so the production same-binary claim stays exact. Note also that `featuremove/main.go:123` ignores shadowing by an existing `*types.PkgName` (safe only while no file imports an unrelated package with the same short name as the moving feature).
+4. **Copied test helpers will multiply starting in Wave 6 if kept in `domains/tests/`:** Six or more other features still in `internal/domain/models/domains/tests/` (`kcandle`, `contractorderflow`, `indicator`, `backtest`, etc.) call `taiwanStockMarket()`, `cryptoMarket()`, and `mustParseTime()`. Once Wave 6 (`kcandle`) leaves `domains/tests/`, repeating Wave 2's copy pattern would duplicate `markets_test.go` into every moving feature. Instead, moving that single shared copy into `internal/testsupport` (which can import `internal/market` at level 0 and is already permitted by `import_levels_test.go:181` for all feature tests above `market` and for `domains/tests/`) gives one shared home while `internal/market` retains its own local helpers.
+5. **Wave 3 is the real template for stateful/routed/sensitive moves:** Wave 2 had no interfaces/mocks, no routes/handlers (steps c/d), no `IClockProxy`, no entities/JSON tags, and no Sensitive paths. Wave 3 (`user`, `requestadmission`) will be the first wave to prove (a) moving interfaces to `repository.go` + `repository_mock.go` while unmoved tests still reference mocks (and keeping mock constructor names / `Makefile` / CI stale-mock checks clean until Wave 30), (b) step c (`Register(router, Deps)` replacing `foundation` embedding, plus `guardLabels` tracking `authentication_delivery.go`), (c) step d (`IClockProxy` → `now`), and (d) updating `.sdd/REVIEW.md` Sensitive paths in the move commit. Treat Wave 3's review as the second pattern-setting checkpoint.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security issues found.
+
+- **Sensitive paths touched:** Mechanical qualifier updates only (`vo.*` → `market.*` / `submitteddecimal.*`) in `binance_trading_key_service.go`, `binance_trading_key.go`, `contract_auto_order_domain.go`, `schema_migrator.go`, `application_config.go`, `cmd/migrate/main.go`, and `plain_decimal_guard_test.go`. No Sensitive path moved in Wave 2; `.sdd/REVIEW.md`'s Sensitive paths table requires no row updates yet.
+- **Secrets / security:** None (`sec_scan.py --base 973b5b9`: 0 candidates, 0 KEV hits; `internal/market` and `internal/utilities/submitteddecimal` remain pure/stateless with zero external or infrastructure imports).
+
+#### Nit
+
+1. **`cmd/server/import_levels_test.go:167-170`** — External `*_test` package exemption skips all import checks unconditionally (including `sharedFolders` and `infrastructure/`/`config`/`job`) without recording which files are exempted.
+   - *Scenario:* Adding `internal/market/leak_test.go` with `package market_test` (or `internal/utilities/submitteddecimal/leak_test.go` with `package submitteddecimal_test`) that imports `internal/infrastructure/postgres` or `internal/domain/models/domains` hits `if isTest && strings.HasSuffix(parsed.Name.Name, "_test") { return nil }` at line 169–170 before checking any import, so `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` passes with 0 findings. While `DESIGN.md` §4.2 allows external `<feature>_test` packages during the migration so the 48 cycle-prone test files can reach higher (and not-yet-moved) features, restricting the exemption to feature folders (not `sharedFolders`), still forbidding `infrastructure`/`config`/`job` unless explicitly needed, and tracking/retiring the exemption list in Wave 17 / Waves 30–34 prevents permanent blind spots.
+2. **`internal/domain/models/domains/tests/markets_test.go:1-54`** — The temporary copy of the six market test helpers carries no inline comment marking it temporary or naming when it is removed.
+   - *Scenario:* A contributor reading `internal/domain/models/domains/tests/markets_test.go` sees no comment linking it to `internal/market/{domain_test,interval_domain_test}.go` or noting that it is temporary until remaining tests move (recorded only in `REVIEW-REPORT.md:545` and commit `e52cca3`), risking silent drift between the copy and `internal/market` or repeated copying into Wave 6+ features instead of moving the shared copy into `internal/testsupport`.
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 2 **PASS** (0 Important, 2 Nit, CI green on `220b14e`). Ready to proceed to Wave 3 (`user`, `requestadmission`), incorporating the Wave 3–15 tooling/pattern notes above.
+
+---
+
+## Wave 3 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `7f1fdbc..29cc087`, 18 commits, the first included. The commit of this section comes after them and changes documents only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `7f1fdbc` | `test(server): list what a test outside its package may import` | 9, all in `import_levels_test.go` |
+| `c50b155` | `test: share the markets of the tests in one place` | 96: the six helpers got exported names, their users follow |
+| `6b01a93` | `refactor(user): take the time from a function` | 24: the service, the identity memory and those who build them |
+| `4f3f018` | `test(connector-authorization): check the shared identity beside its own service` | 2: one subtest became a test of its own |
+| `a033bd8` | `refactor(user): free the name of the package to come` | 3: the methods of `UserRepository`. **Same binary**, below |
+| `53c9c87` | `test(user): give the helpers of its tests names of their own` | 14, tests only |
+| `28ea50a` | `refactor(user): convert the requests that hold the same fields as their DTO` | 3: the linter asks for a conversion once both are in one package |
+| `222ba46` | `refactor(user): move it to its feature folder` | 6 of 10,545: four copied test helpers, `guardLabels`, `agreedExceptions` |
+| `1d1fb38` | `refactor(user): gather it into role files` | **0 differ** |
+| `7b1f728` | `refactor(user): read the bearer token of a request in one place` | 4: the second reading is gone |
+| `0705f81` | `refactor(user): call its controller a handler` | 9 with `-rename`: the receiver `userController` is `userHandler` |
+| `1cfd63e` | `refactor(user): register its own routes` | 3: `Deps`, `Register`, the caller |
+| `803ff6f` | `refactor(request-admission): take the time from a function` | 9: the service and those who build it |
+| `4182b58` | `test(request-admission): give the helpers of its tests names of their own` | 6, tests only |
+| `69ba983` | `refactor(request-admission): move it to its feature folder` | 1 of 10,547: `guardLabels` |
+| `f429fea` | `refactor(request-admission): gather it into role files` | **0 differ** |
+| `236c6f4` | `refactor(request-admission): register its own limits` | 3: `Deps`, `Register`, the caller |
+| `29cc087` | `test(connector-authorization): generate its mock again` | not run: only the import block of one mock changed |
+
+The two move commits were read with `-rename MockIXxx=MockXxx`. Their hunks were also compared with the qualifiers taken out,
+mocks, `guardLabels`, `agreedExceptions` and the copied helpers left out: apart from import blocks nothing differs.
+
+**Same binary**, `a033bd8^` and `a033bd8`, `-trimpath -buildvcs=false -ldflags="-s -w -buildid="`: `cmd/server`
+`6c4b71da18b5deb001654948efbed137c344972d562d946af35f1b70090f275d`, `cmd/migrate`
+`346d2920fd6aeee4a97955537ffd01f019fd8476f1a49562db6647b431ec6150`, both equal before and after. A changed test file is not in a
+binary, so the renames in tests are commits of their own; the compiler, the linter and `featuremove`, which reports a local
+that hides the package, looked at those.
+
+### Behaviour
+
+- **One golden changed, as the lead decided:** six lines of `route_handlers.golden.txt`, only the owner's name, in `0705f81`:
+  `POST /sessions`, `POST /sessions/renewal`, `POST /sessions/revocation`, `POST /users`, `GET /users/me` and
+  `POST /users/me/password` go from `UserController.…` to `UserHandler.…`.
+- `route_guards.golden.txt`, every other golden, `testdata/`, `postman/`, `go.mod`, `.github/` and `test/`: no change. No other
+  expected value edited.
+- `guardLabels` has the new package names for nine middleware methods; the labels are the same.
+- The order CORS → body limit → rate limit → routes, the refusal `invalid TRUSTED_PROXY_CIDRS`, and the shared identity
+  memory and middleware are as before.
+- `UserController.readAccessToken` and `BearerAuthorizationDomain` read three million random headers the same way before the
+  first one went.
+
+### Checks
+
+- Each of the 17 commits `7f1fdbc..236c6f4` was checked out by itself in a clone: build, vet (also with the tags), lint, `singleuse`, all
+  tests with `-race`, storage (485 passed, 0 skipped) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in
+  CI). All pass on all 17.
+- **One check is red on ten commits:** from `222ba46` to `236c6f4` the generated `mock_i_connector_authorization_code_repository.go` is stale. The
+  move wrote its new import by hand and the generator orders and names it differently; nothing else in the file differs. CI found it on
+  `236c6f4`, and `29cc087` generates it again. The commits had been pushed, so they were not rewritten.
+- CI on `29cc087` is green: lint, unit, storage and vulnerabilities (run `51844358927`).
+- Tests in `cmd` and `internal`: 3,182 → 3,184. None is gone; two are new.
+- `singleuse` baseline: 142 → 141.
+
+### For the reviewer
+
+1. **Order of the steps.** It was d, a, b, c, for the reason now in section 4.2 of the design.
+2. **`Register` returns what the others share**, at most three values: the service, the identity memory and the
+   middleware for `user`; the two middlewares and an error for `requestadmission`. `cmd/server/<feature>_registration.go` stays: it turns
+   the settings into `Deps` and hands the guards on.
+3. **Not in `FEATURE-MAP.csv`:** `bearer_authorization_domain.go` went to `user/authentication_domain.go`,
+   `requester_authorization_domain.go` to `requestadmission/domain.go`. They read the header the same way, but both features are on level 0 and may not
+   import each other, so each keeps its own.
+4. **Stub, not expectation:** the tests of request admission let the token reader fail with an error of their own instead
+   of `user.ErrAuthenticationRequired`. The service only looks at whether there is an error.
+5. **Copied helpers:** `doorOpenFor`, `signedInViewerID`, `signedInProof` and `testActivationPolicy` stand in `user/delivery_test.go` and in
+   `controller/tests`, whose other tests still need them. Wave 4 can take them to `internal/testsupport`.
+6. **Import check:** a file in `<feature>_test` may use only what `externalTestImports` lists for it. The list is empty: this wave needed none.
+7. `internal/domain/service/tests` has a `marketCatalog` with other rules than the shared one, so it was left alone.
+
+### Tools (outside this repository)
+
+`featuremove` has an `-external` mode for `<feature>_test` files. `gather` replaces `join.py`: it parses the files, joins the mock directives of
+`repository.go` into one, and stops on a name that exists twice, on build constraints that differ and on a comment inside an import block.
+
+After a move, run what CI runs for the mocks: delete every generated file, `go generate ./...`, and commit what changed. Generating only the moved
+package again misses the mocks that stay behind and import it.
+
+---
+
+## Wave 3 — independent review
+
+- **Verdict:** **PASS**
+- **Range reviewed:** `fc33738..bb954fd` (19 commits: 18 code/test commits `7f1fdbc..29cc087` + 1 docs commit `bb954fd`; 199 files changed outside ignored mocks and `.sdd/`, +3,710 / -3,789; working tree clean)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51849675470`, head `bb954fd`):**
+  - `CI/lint`: PASS (`golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; mocks in sync; script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (`storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped)
+  - `CI/vulnerabilities`: PASS (`govulncheck` clean)
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit against `DESIGN.md` Wave 3 (§4.1, §4.2 step order d/a/b/c, §5) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md`. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse` (baseline = 141), `go run ./tools/declarationdiff` on `222ba46`, `1d1fb38`, `69ba983`, `f429fea`, and `0705f81`, independent SHA-256 rebuilds of `cmd/server` and `cmd/migrate` at `a033bd8^` vs `a033bd8`, qualifier-stripped hunk purity on `222ba46` and `69ba983`, multiset assertion audit across all `*_test.go` files in `fc33738..bb954fd`, `go test -list . ./cmd/... ./internal/...` at `fc33738` vs `bb954fd`, and `-race` tests on `internal/user`, `internal/requestadmission`, `internal/infrastructure/security/tests`, `internal/controller/...`, `internal/application/...`, `internal/domain/...`, and `cmd/server` (routes, guards, handlers, wire type names, shared objects, import levels, refused start, request admission, background jobs). Storage and acceptance execution relied on PR #138 CI (`51849675470`) and static inspection because PostgreSQL is not running locally. Security scan (`sec_scan.py --base fc33738`) ran built-in secret checks with KEV data fresh `2026-12-25` (0 candidates, 0 KEV hits, 0 outside-diff candidates); no external SARIF scanners were installed locally. Jev ran on W3-1, W3-2, and W3-6; per lead instruction, W3-3, W3-4, W3-5, and W3-7 were audited manually (`jev not run`).
+
+### Lead decisions recorded and respected
+
+1. **Owner-name column in `route_handlers.golden.txt`:** Handler-name lines in `cmd/server/testdata/route_handlers.golden.txt` may follow a type rename in the same commit (only the owner-name column; `cmd/server/testdata/route_guards.golden.txt` must stay byte-identical). Commit `0705f81` changes exactly the six `UserController.*` → `UserHandler.*` owner names and nothing else.
+2. **History preserved for stale mock fix:** Commits `222ba46..236c6f4` carry one stale generated mock (`internal/domain/interface/mocks/mock_i_connector_authorization_code_repository.go`, import block ordering/alias only), fixed in `29cc087`; history is kept and not rewritten; not a finding.
+
+### Contract audit (`DESIGN.md` Wave 3 + Wave 2 carry-over items)
+
+| Clause | Commit(s) | Requirement | Shadow Audit (Test / Code) | Jev / Manual Audit & Evidence |
+|---|---|---|---|---|
+| W3-1 | `7f1fdbc` | Wave 2 carry-over (Nit #1): `import_levels_test.go` checks `<feature>_test` files against an explicit per-file allowlist (`externalTestImports`), forbids allowlist entries for shared folders or in-package tests, and fails on unused entries; current list is empty | `asserts-oracle` / `produces-oracle` (conforms) | Jev: `conforms` / `accept` (`asserts-oracle 0.93`, `produces-oracle 0.87`, agree). `cmd/server/import_levels_test.go:39-46,105-152,180-268`; `externalTestImports` is empty and 7 `fstest.MapFS` cases in `TestATestFromOutsideThePackageUsesOnlyWhatIsListedForIt` pin every rule. |
+| W3-2 | `c50b155` | Wave 2 carry-over (Nit #2 / pattern #4): shared market test helpers move out of `domains/tests/markets_test.go` into `internal/testsupport/markets.go`, imported by domain tests above `market` without editing any expectation | `asserts-oracle` / `produces-oracle` (conforms) | Jev: `partial` / `escalate` (`no-test 0.43`, `produces-oracle 0.87`, disagree — `testsupport` is a helper package exercised by 11 domain test files rather than having its own `*_test.go`). Verified manually: all 6 exported helpers in `internal/testsupport/markets.go:16-62` are identical to the removed `domains/tests/markets_test.go`; `internal/domain/service/tests/indicator_calculation_service_test.go:161-175` intentionally kept its distinct `marketCatalog()` (omits roster/channel rules). |
+| W3-3 | `6b01a93`, `4f3f018` | `user` step d: `UserService` and `UserIdentityMemory` take `now func() time.Time` instead of `IClockProxy` preserving timing semantics; cross-feature shared-identity test moves beside `ConnectorAuthorizationService` with identical steps/assertions | `asserts-oracle` / `produces-oracle` (conforms) | Audited manually, jev not run. Verified `internal/user/usecase.go:10-275`, `internal/user/identity_memory.go:40-207`, `cmd/server/user_registration.go:42` (`Now: deps.clock.Now`), `internal/user/identity_memory_test.go`, and `internal/domain/service/tests/connector_authorization_service_test.go:17-91` (`TestIntrospectionAndTheRequestAfterItReadTheUserOnce`): single `now()` read per sign-in/rotation, per retry in `countFailedSignIn`, and on lookup/finish in `UserIdentityMemory`; zero timing drift. |
+| W3-4 | `a033bd8`, `53c9c87`, `28ea50a`, `222ba46`, `1d1fb38`, `7b1f728` | `user` steps a & b: shadowing rename builds same binary (`a033bd8`); 1-to-1 move (`222ba46`) + role-file gather (`1d1fb38`, `0 differ`); `authentication_middleware.go` → `user/authentication_delivery.go`; single bearer token reader (`7b1f728`); Sensitive paths, `guardLabels`, and `exceptions.go` follow | `asserts-oracle` / `produces-oracle` (conforms) | Audited manually, jev not run. Verified `internal/user/authentication_domain.go:1-22`, `internal/user/authentication_delivery.go:1-81`, `internal/user/delivery.go:154-224`, `internal/user/authentication_delivery_test.go`, `internal/user/delivery_test.go:294-431`, `.sdd/REVIEW.md:66-67`, `cmd/server/route_guards_test.go:20-31`, `tools/singleuse/exceptions.go` (`142 → 141`), and same-binary SHA-256 on `a033bd8` (below). |
+| W3-5 | `0705f81`, `1cfd63e` | `user` step c: `UserController` → `UserHandler` updates only the 6 owner-name columns in `route_handlers.golden.txt` (Lead Decision 1); `user.Register(router, Deps)` takes explicit fields, mounts the 6 routes with identical guards, and returns shared `(*UserService, *UserIdentityMemory, *AuthenticationMiddleware)` | `asserts-oracle` / `produces-oracle` (conforms) | Audited manually, jev not run. Verified `internal/user/delivery.go:13-70`, `cmd/server/user_registration.go:31-65`, `cmd/server/testdata/route_handlers.golden.txt` (exact 6 lines), `cmd/server/testdata/route_guards.golden.txt` (0 diff), `cmd/server/route_guards_test.go:110-166`, and `cmd/server/shared_objects_test.go:57-67,184-190`. |
+| W3-6 | `803ff6f`, `4182b58`, `69ba983`, `f429fea`, `236c6f4` | `requestadmission` steps d, a, b, c: `IClockProxy` → `now`; test stubs replace `user.ErrAuthenticationRequired` with a local error input without weakening assertions; 1-to-1 move (`69ba983`) + gather (`f429fea`, `0 differ`); `requestadmission.Register(engine, Deps)` takes explicit fields, checks `TRUSTED_PROXY_CIDRS` first, mounts body-limit then rate-limit middlewares, and returns per-route limit middlewares | `asserts-oracle` / `produces-oracle` (conforms) | Jev: `partial` / `escalate` (`no-test 0.55`, `produces-oracle 0.61`, disagree — Jev did not see `cmd/server/request_admission_test.go` / `test/acceptance/refused_start_test.go` which cover `Register` + `TRUSTED_PROXY_CIDRS`). Verified manually across `internal/requestadmission/{delivery,usecase,domain,repository}.go`, `cmd/server/request_admission_registration.go`, `internal/requestadmission/{usecase,delivery,live_stream_delivery}_test.go`, and `cmd/server/route_guards_test.go`: all assertions intact, `TrustedProxies` check still precedes `newProxies` (`cmd/server/dependencies.go:50-65`). |
+| W3-7 | `fc33738..bb954fd` | Invariants: all 128 protected routes, admin/web-only routes, session renewal/audience/connector rules, rate/body limits, schema/JSON tags, and wire type pins unchanged; no expected value edited; test count non-decreasing; `singleuse` ≤ 142; Lead Decision 2 (`29cc087`); commit hygiene | `asserts-oracle` / `produces-oracle` (conforms) | Audited manually, jev not run. Zero expected values edited (multiset audit below); top-level `Test*` count `3,181 → 3,183` (+2 new, 0 removed; `3,182 → 3,184` including 1 benchmark); `singleuse` `142 → 141`; CI `51849675470` green; all 19 commits authored/committed by `CodeMachine0121 <CodeMachine0121@gmail.com>` with zero `Co-Authored-By`. |
+
+### Independent verification of security and move invariants
+
+1. **Security — bearer consolidation (`7b1f728`) and route guards:**
+   - Old `UserController.readAccessToken` checked `strings.HasPrefix(strings.ToLower(authorization), "bearer ")` and returned `strings.TrimSpace(authorization[len("bearer "):])`. Consolidated `bearerTokenOf` (`internal/user/authentication_delivery.go:79-81`) delegates to `BearerAuthorizationDomain.AccessToken()` (`internal/user/authentication_domain.go:15-22`), which calls `strings.Cut(header, " ")`, checks `!strings.EqualFold(scheme, "bearer")`, and returns `strings.TrimSpace(token)`.
+   - Edge-case and Unicode proof: checked all 1,114,112 Unicode code points — zero non-ASCII runes fold or lowercase to `'b'`, `'e'`, `'a'`, or `'r'` under Go's `strings.ToLower` or `strings.EqualFold` (the only casefold match, `U+1E9A 'ẚ'`, maps to 2 runes and matches neither single-rune `EqualFold` nor `ToLower`). On `"Bearer"` (no space), `Cut` yields `token=""` so both return `""`; on `"Bearer   "`, `" Bearer a"`, `"BeArEr\ta"`, and `"Bearer a b"`, both return identical outputs.
+   - All **128** sign-in-protected routes (`sign-in`, `web-sign-in`, `administrator`) plus all 141 route entries in `cmd/server/testdata/route_guards.golden.txt` are **byte-identical** to `fc33738`; `cmd/server/route_guards_test.go:20-31` re-mapped all 9 moved middleware method names to the exact same labels.
+   - `AuthenticationMiddleware` (`Handle`, `HandleWebSignIn`, `HandleAdministrator`), `UserHandler.GetCurrentUser`, `UserHandler.respondWithError`, `UserService.{SignIn,RotateSession,RenewSession,RevokeSession,IdentifyUser,IdentifyActivatedUser,IdentifyActivatedWebUser,IdentifyActivatedAdministrator,ChangePassword}`, `SessionDomain`, `SignInLockoutDomain`, `RequestBodyLimitMiddleware`, `RequestRateLimitMiddleware`, `LiveStreamLimitMiddleware`, and `RequestAdmissionService` were read in full: refusal statuses (401/403/413/429/400/409/503/502) and JSON bodies, token audience and connector client isolation, chain revocation on refresh-token reuse, admin-only checks, body limits, rate-limit ledgers, and startup `TRUSTED_PROXY_CIDRS` ordering are unchanged.
+2. **Two `FEATURE-MAP.csv` gaps (`bearer_authorization_domain.go` → `user/authentication_domain.go`, `requester_authorization_domain.go` → `requestadmission/domain.go`):**
+   - Both files were introduced in Wave 1a (`1ced285`, `DESIGN.md` Wave 1a row 19 / U5) after `FEATURE-MAP.csv` was generated, so placing them in `user/authentication_domain.go` and `requestadmission/domain.go` matches Wave 1a ownership.
+   - Line-by-line comparison confirmed `internal/user/authentication_domain.go:15-22` and `internal/requestadmission/domain.go:84-91` are **identical** today — zero current divergence.
+   - However, keeping two copies of security-critical header parsing creates a parser-differential hazard if one copy is ever changed without the other; duplication is avoidable by moving stateless RFC 6750 bearer-header extraction to `internal/utilities/bearerheader` (see **Nit #1**).
+3. **Request admission test stub (`4182b58`):**
+   - Confirmed `user.ErrAuthenticationRequired` was replaced **only** as the mocked return value (input to the SUT) of `IAccessTokenReader.UserIdentifiedBy` in `internal/requestadmission/usecase_test.go:32-39` (`errTokenDoesNotHold`) and `internal/requestadmission/delivery_test.go:26-29` (`errors.New("the token does not hold")`).
+   - Confirmed `RequestAdmissionService.requesterOf` (`internal/requestadmission/usecase.go:88-90`) inspects only `if identifyError != nil`, treating every token-reader error identically. Zero assertions were modified or weakened.
+4. **Six golden lines in `0705f81`:**
+   - Verified `git show 0705f81 -- cmd/server/testdata/route_handlers.golden.txt` changes **only** the owner column on the 6 routes of `UserController` → `UserHandler`:
+     - `POST /sessions | UserController.SignIn` → `UserHandler.SignIn`
+     - `POST /sessions/renewal | UserController.RenewSession` → `UserHandler.RenewSession`
+     - `POST /sessions/revocation | UserController.RevokeSession` → `UserHandler.RevokeSession`
+     - `POST /users | UserController.RegisterUser` → `UserHandler.RegisterUser`
+     - `GET /users/me | UserController.GetCurrentUser` → `UserHandler.GetCurrentUser`
+     - `POST /users/me/password | UserController.ChangePassword` → `UserHandler.ChangePassword`
+   - `route_guards.golden.txt` diff is empty.
+5. **Pure moves (`declarationdiff`), same-binary (`a033bd8`), and qualifier-stripped hunk purity:**
+   - `222ba46` (with `-rename` for all 6 moved mock types & constructors `MockI*`/`NewMockI*`): `6 differ, of 10545 names` (`signedInProof`, `signedInViewerID`, `doorOpenFor`, `testActivationPolicy`, `guardLabels`, `agreedExceptions`) — exact match.
+   - `1d1fb38`: `0 differ, of 10545 names` — exact match.
+   - `69ba983` (with `-rename MockIAccessTokenReader=MockAccessTokenReader` / `NewMockIAccessTokenReader=NewMockAccessTokenReader`): `1 differ, of 10547 names` (`guardLabels`) — exact match.
+   - `f429fea`: `0 differ, of 10547 names` — exact match.
+   - `0705f81` (with `-rename UserController=UserHandler -rename NewUserController=NewUserHandler`): `9 differ, of 10543 names` (the 7 `UserHandler` method receiver names + `newUserRouterUnderTest` + `userDeps.register`) — exact match.
+   - Same-binary SHA-256 at `a033bd8^` vs `a033bd8` (`-trimpath -buildvcs=false -ldflags="-s -w -buildid="`):
+     - `cmd/server`: `6c4b71da18b5deb001654948efbed137c344972d562d946af35f1b70090f275d` (before == after).
+     - `cmd/migrate`: `346d2920fd6aeee4a97955537ffd01f019fd8476f1a49562db6647b431ec6150` (before == after).
+   - Qualifier-stripped hunk comparison on `222ba46` and `69ba983` confirmed zero non-import, non-qualifier, non-mock-rename logic edits.
+   - Package isolation (`go list`): `internal/user` imports only stdlib + `gin`, `gomock`, `internal/utilities/wiretypename`; `internal/requestadmission` imports only stdlib + `gin`, `gomock`, `x/time/rate`; zero leftover `user` or `requestadmission` files remain in `internal/{application,controller,domain}` (only the two temporary controller test helpers still shared by unmoved controller tests).
+6. **Test inventory and zero edited expectations:**
+   - `go test -list . ./cmd/... ./internal/...` at `fc33738` vs `bb954fd`: `3,181 → 3,183` top-level `Test*` functions (+2 new: `TestATestFromOutsideThePackageUsesOnlyWhatIsListedForIt`, `TestIntrospectionAndTheRequestAfterItReadTheUserOnce`; 0 removed; `3,182 → 3,184` including 1 benchmark).
+   - Normalized multiset comparison of every `assert.*`, `require.*`, `expected*`, and status-code line across all `*_test.go` files in `fc33738..bb954fd` confirmed **0** edited existing expected values (the only removed line is `require.NoError(t, parseError)` moved from `domains/tests/markets_test.go` into non-`_test` `internal/testsupport/markets.go`, and the only added lines are the 3 assertions in the new `TestATestFromOutsideThePackageUsesOnlyWhatIsListedForIt`).
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security regressions found.
+
+- **Sensitive paths touched:** `internal/user/**`, `internal/requestadmission/**`, `.sdd/REVIEW.md` (updated in move commits `222ba46` and `69ba983` so both moved paths remain Sensitive and no old paths are left stale), and mechanical qualifier updates in `internal/infrastructure/security/**` and `internal/infrastructure/persistence/schema_migrator.go`.
+- **Secrets / security:** None (`sec_scan.py --base fc33738`: 0 candidates, 0 KEV hits).
+
+#### Nit
+
+1. **`internal/user/authentication_domain.go:15-22` and `internal/requestadmission/domain.go:84-91`** — Duplicated HTTP `Authorization: Bearer` header parser across two level-0 security features.
+   - *Scenario:* Both implementations are byte-for-byte identical today (following `DESIGN.md` Wave 1a row 19 / U5, so there is no current defect). If a future edit tightens or relaxes `BearerAuthorizationDomain.AccessToken` (e.g., rejecting internal whitespace or multiple spaces, or trimming leading spaces) without making the exact same change to `RequesterAuthorizationDomain.AccessToken` (or vice versa), an authenticated caller can craft an `Authorization` header that `user` accepts as `userID = N` while `requestadmission` parses as `""` and falls back to IP keying — bypassing per-user rate limits and live-stream occupancy caps across rotating IPs or exhausting a shared NAT IP's allowance for other users.
+   - *Recommendation:* Duplication is avoidable without changing feature levels or introducing a cycle: extract the stateless RFC 6750 `Authorization: Bearer` header extraction into `internal/utilities/bearerheader` (satisfies all three `.claude/rules/code-style.md` criteria for `utilities/`: stateless, touches zero domain data, pure HTTP protocol/format parsing owned by neither feature; `utilities` is already in `sharedFolders` at `cmd/server/import_levels_test.go:39`, so both level-0 features can import it directly). Suitable for Wave 18 (shape), or sooner if the lead prefers; until then, a small cross-package parity test in `cmd/server` comparing `user.NewBearerAuthorizationDomain` and `requestadmission.NewRequesterAuthorizationDomain` would catch accidental drift immediately.
+
+2. **`internal/controller/tests/signed_in_router_support_test.go:15-53` and `internal/controller/tests/account_activation_policy_support_test.go:8-11`** — Temporary duplicate of `doorOpenFor` and `testActivationPolicy` lacks an inline comment linking it to `internal/user/delivery_test.go:667-711` and Wave 4 consolidation.
+   - *Scenario:* While other unmoved controller tests still live in `internal/controller/tests`, a future edit to `user.NewUserService` or default test activation/session settings can silently drift between `internal/user/delivery_test.go:667-711` and `internal/controller/tests/{signed_in_router_support_test,account_activation_policy_support_test}.go`, or lead Wave 4+ features to copy `doorOpenFor` again instead of consolidating one shared copy into `internal/testsupport` (which can import `internal/user` at level 0 while `internal/user` keeps its local helper, matching `internal/testsupport/markets.go`).
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 3 **PASS** (0 Important, 2 Nit, CI green on `bb954fd`). Pattern for stateful, routed, sensitive moves (`d → a → b → c`, explicit `Deps`, `Register` returning ≤3 shared values, `externalTestImports` allowlist, `internal/testsupport` for shared helpers, and full `go generate ./...` mock regeneration after each move) is verified. Ready to proceed to Wave 4 (`connectorauthorization`, `telegramdelivery`, `binancetradingkey`).
+
+---
+
+## Wave 4 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `dc3f99ad..b718b8f3`, 23 commits, the first included. The commit of this section comes after them and changes documents only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `dc3f99ad` | `test(user): pin how the bearer token is read from a header` | 2, both new tests |
+| `d7cb7088` | `refactor(bearer-header): read the header of a sign-in in one place` | 10: the two old readers go, `bearerheader.AccessToken` comes |
+| `b33e87a0` | `test: open the door for a signed-in user in one place` | 148, tests and `testsupport` only |
+| `797497af` | `refactor(connector-authorization): take the time from a function` | 13: the service and those who build it |
+| `68f1b113` | `test(connector-authorization): give the moment of its rules a name of its own` | 11, tests only |
+| `cb802dc4` | `refactor(connector-authorization): convert the registration that holds the same fields as its DTO` | 1 |
+| `f911cdb5` | `refactor(connector-authorization): move it to its feature folder` | **0 differ** |
+| `a1d55712` | `refactor(connector-authorization): gather it into role files` | **0 differ** |
+| `a26ca6e4` | `refactor(connector-authorization): call its controller a handler` | 12: the receiver's name |
+| `0e1e858b` | `refactor(connector-authorization): ask of the user feature only what it uses` | 15: the interfaces, the service, three test helpers |
+| `996ff000` | `refactor(connector-authorization): register its own routes` | 6 |
+| `3c9e840b` | `refactor(telegram-delivery): convert the requests that hold the same fields as their DTO` | 2 |
+| `f9cb5164` | `refactor(telegram-delivery): move it to its feature folder` | 1: `agreedExceptions` |
+| `59f1d022` | `refactor(telegram-delivery): gather it into role files` | **0 differ** |
+| `abe97cd0` | `refactor(telegram-delivery): call its controller a handler` | 7: the receiver's name |
+| `d917a15a` | `refactor(telegram-delivery): give its sealing interface the name every feature uses` | **0 differ** |
+| `c454eba9` | `refactor(telegram-delivery): register its own routes` | 3: `Deps`, `Register`, the caller |
+| `bbd8c375` | `refactor(binance-trading-key): convert the request that holds the same fields as its DTO` | 1 |
+| `07a67f5d` | `test(strategy-bot): keep the test of what a bot's key must cover beside the bot's rule` | **0 differ** |
+| `f58f98fb` | `refactor(binance-trading-key): move it to its feature folder` | **0 differ** |
+| `2ab77fc2` | `refactor(binance-trading-key): gather it into role files` | **0 differ** |
+| `5eb878ef` | `refactor(binance-trading-key): call its controller a handler` | 7: the receiver's name |
+| `b718b8f3` | `refactor(binance-trading-key): register its own routes` | 4: `Deps`, `Register`, the caller, one comment |
+
+Read with these `-rename`s, and only the feature's own: the move commits `MockIXxx=MockXxx` and `NewMockIXxx=NewMockXxx`; the
+handler commits `XxxController=XxxHandler` and `NewXxxController=NewXxxHandler`; `d917a15a` `BotTokenSeal…=SecretSeal…` for the
+interface, the field and the three names of the mock.
+
+**No same-binary proof this time.** The names of an interface and of a handler are kept in the binary, so `d917a15a` and the
+handler renames give another one. `declarationdiff` with `-rename` is the proof for them.
+
+### Behaviour
+
+- **One golden changed:** sixteen lines of `route_handlers.golden.txt`, only the owner's name, in the three handler commits (8, 4 and 4
+  lines, each listed in its commit message). `route_guards.golden.txt` and every other golden are byte-identical.
+- `testdata/` apart from that, `postman/`, `go.mod`, `.github/`, `test/` and `README.md`: no change.
+- No expected value edited: every added and removed line of a test with `expected`, `assert`, `require` or a status was compared with the
+  package names taken out. What is left is `signedInViewerID` → `testsupport.SignedInViewerID`, `connectorMoment` →
+  `connectorRuleMoment` and the lines of the new tests.
+- **The bearer header:** both readers were pinned through their middleware with 26 headers (case, tabs, repeated and Unicode spaces, no
+  token) in `dc3f99ad`, before `d7cb7088` replaced them.
+
+### Checks
+
+- Every one of the 23 commits passed the whole gate by itself, all but `d7cb7088` checked out in a clone: build, vet (also with the tags), lint,
+  `singleuse`, all mocks deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped) and
+  acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI). `d7cb7088` was checked in the working tree before it was committed.
+- From `0e1e858b` on, and for `dc3f99ad`, the storage tests ran in three parts, each on a database of its own; the parts add up to the same 485.
+- Tests in `cmd` and `internal`: 3,184 → 3,187. None is gone; three are new.
+- `singleuse` baseline: 141, as before; the entry of `botTokenTail` follows its package.
+
+### For the reviewer
+
+1. **`IUserReader`, `IUserIdentityRecaller`, `ISessionRotator`, `ISessionChainRevoker`** and three proxies are the connector's own
+   interfaces for the calls it makes of `user`. They still name `user.User`, an entity: that is the exception the
+   architecture file allows for now, and no import is new.
+2. **A stub changed in `0e1e858b`:** two test helpers passed `nil` for the identity memory. A `nil` in an interface would panic, so they pass
+   `user.NewUserIdentityMemory(now, 0, 0)`, which remembers nothing.
+3. **`connectorauthorization.IntrospectionPath`** is exported because the rate limit has to know the same path.
+4. **`07a67f5d`:** `TestTradableMarketsDomainRequireCovering` drives `StrategyBotAutoOrderDomain`, which is not moved yet. Inside
+   `binancetradingkey` it would close an import circle, so it stands with the bot's tests, unchanged.
+5. `ContractAutoOrderService` uses `binancetradingkey.ISecretSealProxy` until `autoorder` moves and gets its own.
+6. **Not in `FEATURE-MAP.csv`:** `connector_tokens_domain.go` went to `connectorauthorization/token_domain.go`.
+7. `internal/telegramdelivery/**` is now a Sensitive path. It was not listed before, though it handles a sealed token.
+
+---
+
+## Wave 4 — independent review
+
+- **Verdict:** **PASS**
+- **Range reviewed:** `c0fc508a..5b7b0e30` (24 commits: 3 wave-3 nit fixes `dc3f99ad..b33e87a0`, 20 wave-4 move/refactor commits `797497af..b718b8f3`, 1 docs commit `5b7b0e30`; 187 files changed outside ignored mocks and `.sdd/`, +3,790 / -3,792; working tree clean)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51898207365`, head `5b7b0e30`):**
+  - `CI/lint`: PASS (1m36s; `golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; `mocks match the interfaces they are generated from` clean; script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS (3m34s)
+  - `CI/storage`: PASS (4m6s; `storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped)
+  - `CI/vulnerabilities`: PASS (29s; `govulncheck` clean)
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit (manual oracle-first audit of code and tests; `jev_audit.py` and external SARIF/skill scripts were not run per review instructions) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md`. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse` (`-count-baseline` = 141), `go run ./tools/declarationdiff` across all 23 code commits in `dc3f99ad..b718b8f3`, qualifier-stripped hunk purity on all 3 move commits, automated assertion/expectation-line diff inspection across all modified `*_test.go` files, automated secret/log-leak scan across all added production lines, `go test -list . ./cmd/... ./internal/...` and `git grep '^func Test'` before/after counts, `go list` import graphs, and `-race` tests on `internal/utilities/bearerheader`, `internal/user`, `internal/requestadmission`, `internal/connectorauthorization`, `internal/telegramdelivery`, `internal/binancetradingkey`, `internal/domain/models/{domains,entities}/tests`, `internal/controller/tests`, `internal/application/tests`, `internal/domain/service/tests`, and `cmd/server` (import levels, mounted routes, route guards, route handlers, wire type names, shared objects, trusted proxies, request admission, background jobs). Storage tests, acceptance tests, mock regeneration parity, and loopback-socket tests relied on PR #138 CI (`51898207365`) and static inspection.
+
+### Lead decisions recorded
+
+1. **Rename proof for binary-embedded names:** For renames whose names are stored in the binary (interfaces, handlers), `declarationdiff` with `-rename` replaces the same-binary SHA-256 proof (`a26ca6e4`, `abe97cd0`, `d917a15a`, `5eb878ef`).
+2. **`internal/telegramdelivery/**` added to `.sdd/REVIEW.md` Sensitive paths:** Accepted. It handles sealed Telegram bot tokens alongside `connectorauthorization` and `binancetradingkey`.
+
+### Contract audit (`DESIGN.md` Wave 4, §4.1, §4.2, §3.5 + Wave 3 nit fixes)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W4-N1 | `dc3f99ad`, `d7cb7088` | Single bearer header parser replaces duplicated `user` and `requestadmission` readers with identical parsing across all edge cases; middleware pins are written before the switch and untouched by it. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `TestTheDoorTakesTheTokenOutOfTheHeader` (`internal/user/authentication_delivery_test.go:159-219`) and `TestTheLimitTakesTheTokenOutOfTheHeader` (`internal/requestadmission/delivery_test.go:238-304`) pin 26 headers in `dc3f99ad` (unchanged in `d7cb7088`), mirrored in `TestAccessToken` (`internal/utilities/bearerheader/bearer_header_test.go:9-48`). **Code:** `internal/utilities/bearerheader/bearer_header.go:7-14` matches both deleted `AccessToken()` methods line-for-line; wired at `internal/user/authentication_delivery.go:82` and `internal/requestadmission/delivery.go:131`. |
+| W4-N2 | `b33e87a0` | Signed-in router test helper (`DoorOpenFor`, `SignedInViewerID`, `SignedInProof`, `ActivationPolicy`) is consolidated in `internal/testsupport` with identical middleware setup; no production package imports `testsupport`. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/testsupport/signed_in.go:1-60` matches the deleted `controller/tests/{signed_in_router_support_test,account_activation_policy_support_test}.go`; `internal/user/delivery_test.go:59` uses local `newGuard` (`internal/user/authentication_delivery_test.go:27-57`) + `doorActivationPolicy`. **Code:** `go list` confirms zero production packages import `internal/testsupport`, enforced by `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` (`cmd/server/import_levels_test.go:50-58`). |
+| W4-1 | `797497af..996ff000` | `connectorauthorization` moves cleanly in `d → a → b → c` order (`IClockProxy` → `now`, pure move, gather, controller → handler, small consumer-side interfaces for `user`, `Register(router, Deps)` with explicit fields), keeping all OAuth security flows, `IntrospectionPath` rate-limit coupling, protocol error JSON, and shared `UserIdentityMemory` unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/connectorauthorization/{domain_test,usecase_test,delivery_test}.go` (OAuth registration, loopback + trusted `/*` prefix validation, S256 PKCE, code replay chain teardown, resource/audience binding, renewal, introspection, shared identity recall at `usecase_test.go:1063+`); `cmd/server/shared_objects_test.go:39,185`; `cmd/server/wire_type_names_test.go:56-58`; `route_handlers.golden.txt` (8 owner-name lines in `a26ca6e4`). **Code:** `internal/connectorauthorization/{delivery,usecase,domain,client_domain,code_domain,token_domain,repository}.go`; `cmd/server/connector_authorization_registration.go:19-45`; `cmd/server/request_admission_registration.go:34` (`IntrospectionPath`). `declarationdiff`: `f911cdb5` 0 differ, `a1d55712` 0 differ. |
+| W4-2 | `3c9e840b..c454eba9` | `telegramdelivery` moves cleanly (pure move, gather, controller → handler, `IBotTokenSealProxy` → `ISecretSealProxy`, `Register(router, Deps)` with explicit fields), keeping bot token sealing/unsealing, tail masking, fail-closed 503, and zero token leaks unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/telegramdelivery/{domain_test,test_message_domain_test,vo_test,usecase_test,delivery_test}.go` (sealing before write, fail-closed `ErrSecretSealUnavailable` → 503, read never unseals, tail hidden for `<=4` chars); `internal/infrastructure/messaging/tests/telegram_message_delivery_proxy_test.go:212-231` (token never in error/result); `route_handlers.golden.txt` (4 owner-name lines in `abe97cd0`). **Code:** `internal/telegramdelivery/{delivery,usecase,domain,entity,dto,vo,repository}.go`; `cmd/server/telegram_delivery_registration.go:20-29`. `declarationdiff`: `f9cb5164` 1 differ (`agreedExceptions`), `59f1d022` 0 differ, `d917a15a` 0 differ. |
+| W4-3 | `bbd8c375..b718b8f3` | `binancetradingkey` moves cleanly (bot-covering test kept beside bot rule in `07a67f5d`, pure move, gather, controller → handler, `Register(router, Deps)` with explicit fields), keeping key sealing, fail-closed 503, browser-only (`RequiresWebSignIn`) vs status (`RequiresSignIn`) guards, and zero key leaks unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/binancetradingkey/{domain_test,entity_test,usecase_test,delivery_test}.go`; `internal/domain/models/domains/tests/strategy_bot_auto_order_domain_test.go:75-102` (`TestTradableMarketsDomainRequireCovering` verbatim from `07a67f5d`, 0 differ); `internal/domain/models/domains/tests/refusal_texts_test.go:52`; `route_handlers.golden.txt` (4 owner-name lines in `5eb878ef`). **Code:** `internal/binancetradingkey/{delivery,usecase,domain,entity,dto,vo,repository}.go`; `cmd/server/binance_trading_key_registration.go:20-30`. `declarationdiff`: `f58f98fb` 0 differ, `2ab77fc2` 0 differ. |
+| W4-4 | `c0fc508a..5b7b0e30` | No behaviour change across goldens, pins, schema, mocks, test count, `singleuse` baseline, Sensitive paths, and commit hygiene. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | `route_guards.golden.txt`, `wire_type_names.golden.txt`, `schema.golden.txt`, `postman/`, `go.mod`/`go.sum`, `.github/`, `test/`, `README.md` untouched; `route_handlers.golden.txt` has exactly 16 owner-name changes; 0 expected values edited; tests grew 3,184 → 3,187 (3,186 `Test*` + 1 `Benchmark*`, 0 removed); `singleuse` baseline stayed 141 (`botTokenTail` moved to `internal/telegramdelivery`); mocks in sync in CI `51898207365`; `.sdd/REVIEW.md` and architecture rules updated; all 24 commits authored/committed by `CodeMachine0121 <CodeMachine0121@gmail.com>` with 0 `Co-Authored-By`. |
+
+**Orphans:** None. Every added file/symbol traces directly to Wave 4 or Wave 3 nit fixes (`bearerheader`, `testsupport/signed_in.go`, `connectorauthorization`, `telegramdelivery`, `binancetradingkey`).
+
+### Independent verification of key invariants
+
+1. **Security — single bearer parser (`dc3f99ad`, `d7cb7088`):**
+   - Verified byte-for-byte logic parity between the two deleted parsers (`internal/user/authentication_domain.go`, `internal/requestadmission/domain.go` at `c0fc508a`) and `internal/utilities/bearerheader/bearer_header.go:7-14`: `strings.Cut(authorizationHeader, " ")` + `strings.EqualFold(scheme, "bearer")` + `strings.TrimSpace(token)`.
+   - Checked edge cases directly: case folding on `"bearer"` (none of `b`/`e`/`a`/`r` has non-ASCII Unicode fold equivalents, so `EqualFold` accepts strictly ASCII `[Bb][Ee][Aa][Rr][Ee][Rr]`), leading/trailing ASCII & Unicode whitespace, internal whitespace preserved, zero-width `\u200b`, non-ASCII / invalid UTF-8 tokens, double `"Bearer Bearer ..."`, scheme-only/blank/tab/NBSP/colon separators, and non-Bearer schemes.
+   - `git grep` confirmed zero other `Authorization` header parsers remain in `cmd/` or `internal/`; `requestadmission/delivery.go:106-114` preserves the form-encoded `token` fallback for `/oauth/introspection` unchanged.
+   - `internal/utilities/bearerheader` imports only `strings` (stateless, zero domain data).
+2. **Security — OAuth connector flows (`internal/connectorauthorization/**`):**
+   - Verified authorization code digest storage, atomic `Approve`/`Redeem`, single-use replay detection and full session-chain revocation (`revokedReplay` on both pre-check and concurrent race-loss `ErrConnectorAuthorizationCodeAlreadyRedeemed`), exact expiry (`!now.Before`), S256-only PKCE (`^[A-Za-z0-9_-]{43}$` challenge, RFC 7636 verifier regex, `subtle.ConstantTimeCompare`), loopback-only HTTP vs exact/clean-`/*` HTTPS redirect URI validation (rejecting queries, fragments, userinfo, `.`/`..`/`%2f`/`%5c`/`%2e`, re-validated on decision, never redirecting to untrusted URIs), mandatory `resource` bound to `Audience` and `ConnectorClientIdentifier`, `RenewConnectorSession` empty-input guard + `RotateSession` delegation, `IntrospectAccessToken` silent `{active:false}` + shared `UserIdentityMemory` recall, `Cache-Control: no-store` on `/oauth/token`, and `{"error","error_description"}` protocol errors.
+   - `shared_objects_test.go:96-97` unwraps `reflect.Interface`, confirming `ConnectorAuthorizationService.userIdentityRecaller` still points to the single shared `*user.UserIdentityMemory` with `user`.
+3. **Security — sealed Telegram bot tokens & Binance trading keys:**
+   - `telegramdelivery`: `SaveDeliverySetting` seals before `Upsert`, refuses fail-closed on `domainerror.ErrSecretSealUnavailable` (HTTP 503), `GetDeliverySetting` never unseals and returns `TelegramDeliveryDto` (no token field, 4-char tail suppressed when `len <= 4`), `deliver` (`usecase.go:97-118`) is the sole unseal path, and `TelegramMessageDeliveryProxy` omits URL/token from errors and results.
+   - `binancetradingkey`: `SaveTradingKey` seals API key and secret key before calling Binance, maps `domainerror.ErrSecretSealUnavailable` to `ErrBinanceTradingKeySealUnavailable` (HTTP 503), `GetTradingKey` (`RequiresWebSignIn`) returns only 4-char `ApiKeyTail` (`""` when `len <= 4`), `GetTradingKeyStatus` (`RequiresSignIn`) omits even the tail, `BinanceTradingKeyService` never unseals, `ContractAutoOrderService` consumes `binancetradingkey.ISecretSealProxy` (`AesSecretSealProxy`), and `BinanceTradingKeyVerificationProxy` never leaks key material.
+   - Automated scan of all added production lines in `c0fc508a..5b7b0e30`: 0 hardcoded secrets; the only `log.Printf` touching a sensitive keyword is the pre-existing `connectorauthorization/delivery.go:121` registration-refusal log (which logs `client_name`, `redirect_uris`, `token_endpoint_auth_method`, `grant_types`, `response_types` — no secrets or tokens).
+   - `cmd/server/testdata/route_guards.golden.txt` is byte-identical (0 diff); `.sdd/REVIEW.md` Sensitive paths deletes the old rows and covers `internal/connectorauthorization/**`, `internal/telegramdelivery/**`, and `internal/binancetradingkey/**`.
+4. **`route_handlers.golden.txt`:** Modified only in `a26ca6e4` (8 lines), `abe97cd0` (4 lines), and `5eb878ef` (4 lines) — exactly 16 owner-name replacements (`*Controller` → `*Handler`), each listed verbatim in its commit message, with zero path, method, order, or guard changes.
+5. **Pure moves (`declarationdiff` re-run confirmed every implementer count verbatim):**
+   - Moves: `f911cdb5` (0 differ, of 10,549), `f9cb5164` (1 differ: `agreedExceptions`), `f58f98fb` (0 differ, of 10,552).
+   - Gathers: `a1d55712` (0 differ), `59f1d022` (0 differ), `2ab77fc2` (0 differ).
+   - Handler/interface renames (with `-rename`): `a26ca6e4` (12 differ, receiver name), `abe97cd0` (7 differ, receiver name), `d917a15a` (0 differ), `5eb878ef` (7 differ, receiver name).
+   - Other commits: `dc3f99ad` (2), `d7cb7088` (10), `b33e87a0` (148), `797497af` (13), `68f1b113` (11), `cb802dc4` (1), `0e1e858b` (15), `996ff000` (6), `3c9e840b` (2), `c454eba9` (3), `bbd8c375` (1), `07a67f5d` (0), `b718b8f3` (4: `Deps`, `Register`, caller, comment update on `ISecretSealProxy`).
+   - Qualifier-stripped hunk comparison on the 3 move commits found 0 logic changes; zero files for these 3 features remain in `internal/{controller,application,domain}`.
+6. **Checks on `0e1e858b` and `07a67f5d`:**
+   - `0e1e858b`: `user.NewUserIdentityMemory(now, 0, 0)` sets `ttl == 0`, which hits the exact same `if memory == nil || memory.ttl <= 0 { return fetch(executionContext) }` early return in `internal/user/identity_memory.go:67-69` as the previous `nil` pointer — remembering nothing, without touching `now` or spawning goroutines, while avoiding a nil-interface dereference on `IUserIdentityRecaller`. Real TTL caching stays covered by `TestIntrospectionAndTheRequestAfterItReadTheUserOnce`. No check weakened.
+   - `07a67f5d`: `TestTradableMarketsDomainRequireCovering` moved byte-for-byte (`0 differ`) to `internal/domain/models/domains/tests/strategy_bot_auto_order_domain_test.go:75-102` because it drives `domains.NewStrategyBotAutoOrderDomain` (level 8 vs level 2); all 5 table cases ran and passed locally. No check weakened.
+7. **Explicit `Deps` and consumer-side interfaces:**
+   - `connectorauthorization.Deps` (17 explicit fields), `telegramdelivery.Deps` (4 explicit fields), and `binancetradingkey.Deps` (5 explicit fields) list every dependency explicitly; `cmd/server/*_registration.go` maps them field-by-field following the Wave 3 pattern.
+   - `telegramdelivery/repository.go` and `binancetradingkey/repository.go` use exclusively their own package + stdlib types. `connectorauthorization/repository.go` defines 7 small consumer-side interfaces for lower-level `user` (level 1 → level 0, no upward interfaces); 5 use only `user` DTOs/VOs/stdlib, and `IUserReader`/`IUserIdentityRecaller` (plus pre-existing `IConnectorAuthorizationCodeRepository.Redeem`) retain the pre-existing D7 `user.User`/`user.Session` entity references with no new cross-feature entity import pair.
+8. **Expected values, test counts, and mocks:**
+   - Automated normalization diff of every `assert`/`require`/`expected`/`Status`/`EXPECT()` line across all modified `*_test.go` files confirmed 0 edited expected values (only clock mock removal from `IClockProxy` → `now`, moved test files, and `testsupport` extraction).
+   - `go test -list . ./cmd/... ./internal/...`: 3,187 entries (3,186 `Test*` + 1 `Benchmark*`; `git grep '^func Test'` grew 3,185 → 3,188 with 0 removed and 3 added: `TestAccessToken`, `TestTheDoorTakesTheTokenOutOfTheHeader`, `TestTheLimitTakesTheTokenOutOfTheHeader`).
+   - Mocks regenerated cleanly across all packages (verified by CI `51898207365` `mocks match the interfaces they are generated from`).
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security regressions found.
+
+- **Sensitive paths touched:** `internal/user/**`, `internal/requestadmission/**`, `internal/connectorauthorization/**`, `internal/telegramdelivery/**`, `internal/binancetradingkey/**`, `internal/infrastructure/exchange/**` (mechanical qualifier updates), `internal/infrastructure/persistence/schema_migrator.go` (mechanical qualifier updates), `.sdd/REVIEW.md`. All security boundaries verified intact above.
+- **Secrets / security:** None.
+
+#### Nit
+
+None.
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 4 **PASS** (0 Important, 0 Nit, CI green on `5b7b0e30`). Ready to proceed to Wave 5 (`tradingsymbol`).
+
+---
+
+## Wave 5 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `7f6a4a67..d3bafb3f`, 9 commits, the first included.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `7f6a4a67` | `refactor(watchlist): leave the lists of trading symbols to the trading symbol feature` | 74: the split, and those who build either half |
+| `932800bf` | `refactor(trading-symbol): take the time from a function` | 31: the two services and those who build them |
+| `8a0b2e42` | `refactor(trading-symbol): ask of the candles only which symbols they hold` | 20: two interfaces, the two services, tests |
+| `252c61be` | `test(trading-symbol): give the helpers of its tests names of their own` | 20, tests only |
+| `233f4d5c` | `refactor(trading-symbol): move it to its feature folder` | **0 differ** |
+| `23c2a1c3` | `refactor(trading-symbol): gather it into role files` | **0 differ** |
+| `c2d482f7` | `refactor(trading-symbol): call its controllers handlers` | 3: the receiver's name; **0 differ** when it is renamed too |
+| `1899ca4e` | `refactor(trading-symbol): register its own routes` | 11: `Deps`, `Feature`, `Register`, the callers |
+| `d3bafb3f` | `test: keep the unregistered trading symbols of the tests in one place` | 34, tests and `testsupport` only |
+
+Read with these `-rename`s: the move commit `MockIXxx=MockXxx`, `NewMockIXxx=NewMockXxx` and `MockIXxxMockRecorder=MockXxxMockRecorder`; the
+handler commit `XxxController=XxxHandler` and `NewXxxController=NewXxxHandler`.
+
+### Behaviour
+
+- **The split (`7f6a4a67`):** the two controllers that both listed trading symbols and changed a watchlist are four now. The routes that
+  list belong to `tradingsymbol`; `POST` and `DELETE` of the two watchlists stay in the old layers until `watchlist` moves.
+- **One golden changed:** `route_handlers.golden.txt`, only the owner's name: 4 lines in the split, 2 in the handler commit.
+  `route_guards.golden.txt` and every other golden are byte-identical.
+
+### For the reviewer
+
+1. **`IKCandleSymbolLister` and `IContractKCandleSymbolLister`** are the two interfaces that point up. They use no type of the candles.
+2. **`tradingsymbol.Feature`** is a struct with four fields rather than four results: the most a function may return is three.
+3. **`internal/testsupport/tradingsymboltest`** is a folder of its own: the tests inside `tradingsymbol` import `testsupport`, so that
+   one may not import `tradingsymbol`.
+4. `TestTradingSymbolApplicationAddToWatchlist` is now `TestWatchlistApplicationAddToWatchlist`. Its body asks the same.
+
+## Wave 6 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `bc7413c3..04aba324`, 9 commits, the first included. The commit of these two sections comes after them and changes
+  documents only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `bc7413c3` | `refactor(k-candle): take the time and the wait from functions` | 44: the two services, the runner, those who build them |
+| `3f5df35f` | `refactor(k-candle): ask of the trading symbols only what it uses` | 27: two interfaces, the two services, those who build them |
+| `6b5441ab` | `test(k-candle): part its tests from the ones of the contracts and the indicators` | 58, tests and `testsupport` only |
+| `39961e31` | `refactor(k-candle): convert the request that holds the same fields as its DTO` | 1 |
+| `fe7902c8` | `refactor(k-candle): move it to its feature folder` | 17: 16 added test helpers in `helpers_test.go`, and `agreedExceptions`; no production declaration |
+| `60fb9e68` | `refactor(k-candle): gather it into role files` | **0 differ** |
+| `c7974033` | `refactor(k-candle): call its controllers handlers` | 18: the receiver's and a variable's name, `agreedExceptions` |
+| `b37757a6` | `refactor(k-candle): register its own routes` | 21: `Deps`, `Feature`, `Register`, the callers |
+| `04aba324` | `test(k-candle): write a moment and a hand-written candle the same way everywhere` | 16, tests only |
+
+Read with the same `-rename`s as wave 5.
+
+### Behaviour
+
+- **One ingestion:** `Register` builds one `KCandleIngestionService` and hands it to the routes, the background job, the watchlists and the
+  sweep of interrupted work, as before. `shared_objects_test.go` passes; only the names of its types changed.
+- **`sleep` beside `now`:** both come from the same clock as before. The wait between two attempts to write how a sync ended is still two seconds.
+- **Names that leak:** `wire_type_names.golden.txt` is unchanged. A script still reads `vo.KCandleVo` and a refused body `models.KCandleRequest`.
+- **One golden changed:** nine lines of `route_handlers.golden.txt`, only the owner's name.
+
+### For the reviewer
+
+1. **`ITradingSymbolReader` and `ITradingSymbolRegistrar`** replace the whole repository of trading symbols. `NewKCandleService` therefore
+   takes the same object twice.
+2. **`helpers_test.go`** copies what the tests of the contract candles set up too. Those tests stay until `contractkcandle` moves.
+3. **Tests that stay:** `indicator_source_reach_domain_test.go` and `indicator_summary_flight_test.go` drive the indicator calculation, which
+   stands above the candles. They go with `indicator`.
+4. **A clock that must be read exactly twice** was a mock with `gomock.InOrder`. It is a function over two moments now, which fails on
+   a third reading and asserts that both were taken.
+5. `testsupport.NeverSleeps` keeps what the clock mock did for tests without a `Sleep` expectation: a wait fails the test.
+
+## Waves 5 and 6 — checks
+
+- Every one of the 18 commits passed the whole gate by itself, checked out in a clone: build, vet (also with the tags), lint, `singleuse`, all mocks
+  deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped, in six parts on databases of
+  their own) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- `postman/`, `go.mod`, `.github/`, `test/`, `README.md` and `testdata/` apart from `route_handlers.golden.txt`: no change.
+- No expected value edited: the added and removed lines of tests with `expected`, `assert`, `require` or a mock's answer were compared with the package
+  names taken out. What is left is renamed helpers and variables, the clock mocks that became functions, and the assertions of the clock in point 4.
+- Tests in `cmd` and `internal`: 3,187 before and after. None is gone; one is renamed.
+- `singleuse` baseline: 141, as before; six entries follow their package.
+- **A stale line, not touched:** the architecture file lists `tools/testshards/`, and no such folder exists.
+
+---
+
+## Waves 5–6 — independent review
+
+- **Verdict:**
+  - **Wave 5 (`tradingsymbol`):** **PASS** (0 Important, 0 Nit)
+  - **Wave 6 (`kcandle`):** **PASS** (0 Important, 0 Nit)
+- **Range reviewed:** `3990ad7c..9b0fa25a` (19 commits total; working tree clean before report)
+  - **Wave 5 (`tradingsymbol`):** `7f6a4a67..d3bafb3f` (9 commits, 224 files changed outside ignored mocks and `.sdd/`, +2,415 / -2,271)
+  - **Wave 6 (`kcandle`):** `bc7413c3..04aba324` (9 commits, 291 files changed outside ignored mocks and `.sdd/`, +5,959 / -6,090)
+  - **Docs:** `9b0fa25a` (1 commit: `.sdd/2026-12-25-conventional-code/REVIEW-REPORT.md`, +88)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51904393269`, head `9b0fa25a`):**
+  - `CI/lint`: PASS (1m12s; `golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; `mocks match the interfaces they are generated from` clean; script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS (3m29s)
+  - `CI/storage`: PASS (5m33s; `storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped)
+  - `CI/vulnerabilities`: PASS (33s)
+  - `CI/publish`, `CI/deploy`, `CI/prune`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit (manual oracle-first audit of code and tests; `jev_audit.py` and external SARIF/skill scripts were not run per review instructions) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md`. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse` (`-count-baseline` = 141), `go run ./tools/declarationdiff` across the move, gather, and handler commits of both waves, qualifier-stripped hunk purity on both move commits (`233f4d5c`, `fe7902c8`), automated assertion/expectation-line normalization diff across all modified `*_test.go` files in both ranges, automated policy/secret/log-leak scan across all added production lines, `go test -list . ./cmd/... ./internal/...` and `git grep '^func (Test|Benchmark)'` before/after counts, `go list` import graphs, and `-race` tests on `internal/tradingsymbol`, `internal/kcandle`, `internal/controller/tests`, `internal/application/tests`, `internal/domain/service/tests`, and `cmd/server` (all non-loopback tests including import levels, mounted routes, route guards, route handlers, wire type names, shared objects, trusted proxies, request admission, and background jobs). Storage tests, acceptance tests, mock regeneration parity, and loopback-socket tests (`cmd/server` slow-body stream test, `internal/infrastructure/marketdata/tests`) relied on PR #138 CI (`51904393269`) and static inspection.
+
+### Lead decisions recorded
+
+1. **Stale `tools/testshards/` line in `.claude/rules/architecture/go-package-by-feature.md`:** Removed in Wave 35; not a finding.
+2. **Rename proof for binary-embedded names (per Wave 4 decision & `DESIGN.md`):** `declarationdiff` with `-rename` replaces same-binary SHA-256 for handler and interface renames whose names are stored in the binary (`c2d482f7`, `c7974033`).
+
+### Contract audit — Wave 5 (`tradingsymbol`, `7f6a4a67..d3bafb3f`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W5-1 | `7f6a4a67` | Splitting trading-symbol listings from watchlist mutations keeps every path, HTTP method, sign-in guard, request binding (`wiretypename.Keep`), error mapping, catch-up side effect, and `cmd/migrate` default/held registration behaviour unchanged; `route_guards.golden.txt` is untouched and `route_handlers.golden.txt` changes only the 4 watchlist owner names. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/controller/tests/watchlist_controller_test.go`, `internal/application/tests/watchlist_application_test.go` (`TestWatchlistApplicationAddToWatchlist`, body equivalent to renamed `TestTradingSymbolApplicationAddToWatchlist`), `internal/controller/tests/contract_controllers_test.go`, `cmd/server/testdata/route_handlers.golden.txt` (exact 4 owner lines), `route_guards.golden.txt` (0 diff), `cmd/server/shared_objects_test.go:45,64`. **Code:** `internal/controller/watchlist_controller.go:1-71`, `internal/controller/contract_watchlist_controller.go:1-78`, `internal/application/watchlist_application.go:1-51`, `internal/application/contract_watchlist_application.go:1-104`, `cmd/server/watchlist_registration.go:22-41`, `cmd/migrate/main.go:60-108`. |
+| W5-2 | `932800bf`, `8a0b2e42` | `TradingSymbolService` and `ContractTradingSymbolService` read time via `now func() time.Time` instead of `IClockProxy`, and query stored candle symbols through upward consumer-side interfaces (`IKCandleSymbolLister`, `IContractKCandleSymbolLister`) that reference no candle types. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/tradingsymbol/usecase_test.go`, `internal/tradingsymbol/contract_usecase_test.go` (every `Now()` mock replaced with equivalent fixed `now` closure; `FindDistinctSymbols` expectations preserved verbatim). **Code:** `internal/tradingsymbol/repository.go:61-73` (`FindDistinctSymbols(context.Context) ([]string, error)` uses only stdlib types), `internal/tradingsymbol/usecase.go:20-38,67,102,143,195`, `internal/tradingsymbol/contract_usecase.go:18-33,73,142,174`. |
+| W5-3 | `252c61be`, `233f4d5c`, `23c2a1c3`, `c2d482f7` | Pure 1-to-1 move into `internal/tradingsymbol` with regenerated mocks (`repository_mock.go`), role-file gather with 0 declaration changes, and controller → handler rename changing only the 2 listing owner names in `route_handlers.golden.txt`; zero `tradingsymbol` files remain in old layers. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/tradingsymbol/{delivery,usecase,contract_usecase,contract_domain,live_roster_domain,live_roster_vo}_test.go`; `route_handlers.golden.txt` (exact 2 owner lines in `c2d482f7`). **Code:** `declarationdiff` `252c61be..233f4d5c` (with mock `-rename`s) = **0 differ** (of 10,572); `233f4d5c..23c2a1c3` = **0 differ**; `23c2a1c3..c2d482f7` (with handler `-rename`s) = **3 differ** (receiver/var names; **0 differ** when those are renamed too). `go list` confirms `internal/tradingsymbol` imports only `internal/market` + stdlib/`gin`/`decimal`/`gomock`. |
+| W5-4 | `1899ca4e`, `d3bafb3f` | `tradingsymbol.Register(router, Deps) Feature` wires explicit dependencies, mounts both listing routes with `deps.RequiresSignIn`, returns a 4-field `Feature` struct (respecting the ≤3 return values limit), and shared unregistered-symbol test helper consolidates cleanly in `internal/testsupport/tradingsymboltest` without creating a package cycle. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `cmd/server/import_levels_test.go` (passes, `externalTestImports` empty), `cmd/server/route_guards_test.go`, `cmd/server/shared_objects_test.go`, `internal/testsupport/tradingsymboltest/unregistered_trading_symbols.go:1-22`. **Code:** `internal/tradingsymbol/delivery.go:12-56`, `cmd/server/trading_symbol_registration.go:15-27`, `cmd/server/assistant_registration.go:52`, `cmd/server/background_jobs.go:96`. |
+
+### Contract audit — Wave 6 (`kcandle`, `bc7413c3..04aba324`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W6-1 | `bc7413c3` | `KCandleService` takes `now func() time.Time` and `KCandleIngestionService` takes `now func() time.Time` plus `sleep func(time.Duration)` (wired from the same clock, keeping the 2-second retry pause); replacing the `gomock.InOrder` 2-read clock mock and unset `Sleep` expectations checks at least as much as before. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/kcandle/ingestion_usecase_test.go` (`TestTheNextRoundRefillsWhatAFailedRoundMissed`: 2-element `moments` slice fails immediately on a 3rd call via `require.NotEmpty(t, moments)`, asserts both were consumed via `assert.Empty(t, moments)`, and passes `testsupport.NeverSleeps(t)` which calls `t.Errorf` on any wait; `internal/testsupport/never_sleeps.go:1-11`). **Code:** `internal/kcandle/usecase.go:22-43`, `internal/kcandle/ingestion_usecase.go:25-60`, `internal/kcandle/history_sync_runner.go:22,102,130`, `cmd/server/k_candle_registration.go:21-22`. |
+| W6-2 | `3f5df35f`, `39961e31` | `kcandle` depends on `tradingsymbol` only through small capability interfaces (`ITradingSymbolReader`, `ITradingSymbolRegistrar`); `NewKCandleService` receives the single `tradingSymbol` repository for both roles; `KCandleHistorySyncRequest.ToSyncDto()` converts directly without changing fields. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/kcandle/{usecase,ingestion_usecase,delivery,history_sync_delivery}_test.go`. **Code:** `internal/kcandle/repository.go:82-93`, `internal/kcandle/usecase.go:22-61,100-105`, `internal/kcandle/ingestion_usecase.go:20,312,361`, `internal/kcandle/history_sync_delivery.go:21-23`, `cmd/server/k_candle_registration.go:19-20` (`TradingSymbols` and `TradingSymbolRegistrar` both wired to `deps.stored.tradingSymbol`). |
+| W6-3 | `6b5441ab`, `fe7902c8`, `60fb9e68`, `c7974033`, `04aba324` | Contract-candle and indicator tests separate cleanly without editing expectations; pure 1-to-1 move into `internal/kcandle` changes zero production declarations; role-file gather has 0 declaration diffs; handler rename updates only the 9 owner names in `route_handlers.golden.txt` and 1 `singleuse` entry; wire type names (`models.KCandleRequest`, `vo.KCandleVo`) stay unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/kcandle/*_test.go`, `internal/domain/service/tests/{k_candle_contract_summarized_series,indicator_summary_flight}_test.go`, `internal/domain/models/domains/tests/k_candle_contract_summary_day_domain_test.go`, `cmd/server/testdata/route_handlers.golden.txt` (exact 9 owner lines in `c7974033`), `wire_type_names.golden.txt` (0 diff). **Code:** `declarationdiff` `39961e31..fe7902c8` (with mock `-rename`s) = **17 differ** (16 added helpers in `internal/kcandle/helpers_test.go` + `agreedExceptions` in `tools/singleuse/exceptions.go`; **0 production declarations**); `fe7902c8..60fb9e68` = **0 differ** (of 10,579); `60fb9e68..c7974033` = **18 differ** (handler receiver/var names + `agreedExceptions`). |
+| W6-4 | `b37757a6`, `3990ad7c..9b0fa25a` | `kcandle.Register(router, Deps) Feature` wires explicit dependencies, mounts all 9 routes with `deps.RequiresSignIn`, shares a single `KCandleIngestionService` and `KCandleSummaryFlight[KCandleSummaryDay]` across routes, jobs, watchlists, indicators, summaries, bots, and interrupted-work sweep; venue proxies (Binance, Fugle), persistence, live follow, summary retention, test count, and mocks stay intact. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `cmd/server/shared_objects_test.go:161-172` (pins single `KCandleSummaryFlight`, `KCandleIngestionApplication`, `KCandleIngestionService`), `cmd/server/import_levels_test.go` (passes), `go test -list` 3,187 → 3,187 (0 removed), CI `51904393269` (485 storage + 21 acceptance + mocks in sync). **Code:** `internal/kcandle/delivery.go:16-86`, `cmd/server/k_candle_registration.go:15-34`, `cmd/server/{watchlist,indicator,k_candle_summary,replica,strategy_bot,assistant}_registration.go`, `cmd/server/background_jobs.go`. |
+
+**Orphans:** None in either wave.
+
+### Independent verification of key invariants
+
+1. **Controller split (`7f6a4a67`) and route goldens:**
+   - All 6 trading-symbol / watchlist routes keep exact path, HTTP method, `RequiresSignIn` guard, request binding (`wiretypename.Keep`), status-code mapping, catch-up ordering, and log messages:
+     - `GET /trading-symbols` (`TradingSymbolController` → `TradingSymbolHandler` in `c2d482f7`)
+     - `GET /contract-trading-symbols` (`ContractTradingSymbolController` → `ContractTradingSymbolHandler` in `c2d482f7`)
+     - `POST /watchlist`, `DELETE /watchlist/:symbol` (`TradingSymbolController` → `WatchlistController` in `7f6a4a67`)
+     - `POST /contract-watchlist`, `DELETE /contract-watchlist/:symbol` (`ContractTradingSymbolController` → `ContractWatchlistController` in `7f6a4a67`)
+   - All 9 spot K-candle routes keep exact path, method, `RequiresSignIn` guard, status codes, and behaviour (`KCandleController` → `KCandleHandler` × 6, `KCandleBackfillController` → `KCandleBackfillHandler` × 1, `KCandleHistorySyncController` → `KCandleHistorySyncHandler` × 2 in `c7974033`).
+   - `cmd/server/testdata/route_guards.golden.txt`, `wire_type_names.golden.txt`, and `internal/infrastructure/persistence/testdata/schema.golden.txt` are **byte-identical** (0 diff across `3990ad7c..9b0fa25a`).
+   - `cmd/server/testdata/route_handlers.golden.txt` changes **exactly 15 lines** — 6 in Wave 5 (4 in `7f6a4a67` + 2 in `c2d482f7`) and 9 in Wave 6 (`c7974033`) — strictly the owner-name column.
+2. **Pure moves (`declarationdiff` and hunk purity):**
+   - Wave 5 move (`252c61be..233f4d5c` with mock `-rename`s): **0 differ, of 10,572 names**; gather (`233f4d5c..23c2a1c3`): **0 differ, of 10,572 names**; handler (`23c2a1c3..c2d482f7` with handler `-rename`s): **3 differ** (receiver/var names; **0 differ** with receiver renames).
+   - Wave 6 move (`39961e31..fe7902c8` with mock `-rename`s): **17 differ, of 10,579 names** — exactly 16 test helpers in `internal/kcandle/helpers_test.go` + `agreedExceptions` in `tools/singleuse/exceptions.go` (6 moved entries), **0 production declarations**; gather (`fe7902c8..60fb9e68`): **0 differ, of 10,579 names**; handler (`60fb9e68..c7974033` with handler `-rename`s): **18 differ** (receiver/var names + `agreedExceptions`).
+   - Qualifier-stripped hunk comparison on both move commits confirmed zero logic edits. Zero `tradingsymbol` or spot `kcandle` production files remain in `internal/{controller,application,domain}`.
+   - `go list` and `cmd/server/import_levels_test.go` confirm `internal/tradingsymbol` (level 1) imports only `internal/market` (level 0), `internal/kcandle` (level 2) imports only `internal/market` (level 0), `internal/tradingsymbol` (level 1), `internal/utilities/submitteddecimal`, and `internal/utilities/wiretypename`, with `externalTestImports` empty and zero production imports of `internal/testsupport`.
+3. **Mock clock conversion (`bc7413c3` and `932800bf`):**
+   - In `TestTheNextRoundRefillsWhatAFailedRoundMissed`, the prior `gomock.InOrder(Now()->9:07:20, Now()->9:08:20)` with no `Sleep` expectation required exactly 2 ordered `Now()` calls and 0 `Sleep()` calls. The replacement slice-consuming closure returns the same two moments in order, fails immediately on a 3rd call (`require.NotEmpty(t, moments)`), asserts both readings were taken (`assert.Empty(t, moments)`), and wires `testsupport.NeverSleeps(t)` (which fails the test via `t.Errorf` on any sleep call). Verified strictly at least as strong as before.
+   - All other Wave 5 and Wave 6 clock replacements were audited line-by-line; every former `AnyTimes()` fixed or moving clock became an equivalent `now` closure or `testsupport.MovingClock.Now`, and `betweenWriteAttempts = 2 * time.Second` in `internal/kcandle/history_sync_runner.go:22,130` stays wired to `deps.clock.Sleep`.
+4. **Wiring and upward interfaces:**
+   - `cmd/server/k_candle_registration.go:19-20` passes the single `deps.stored.tradingSymbol` instance to both `TradingSymbols` (`ITradingSymbolReader`) and `TradingSymbolRegistrar` (`ITradingSymbolRegistrar`), which `kcandle.Register` forwards to `NewKCandleService` (`internal/kcandle/delivery.go:55-56`), while `NewKCandleIngestionService` receives only `deps.TradingSymbols`. Clean capability split per `.claude/rules/naming.md` and correct singleton wiring.
+   - `IKCandleSymbolLister` and `IContractKCandleSymbolLister` (`internal/tradingsymbol/repository.go:61-73`) expose only `FindDistinctSymbols(context.Context) ([]string, error)` — zero `kcandle` or `contractkcandle` types.
+5. **Market data behaviour unchanged:**
+   - Diffs in Binance proxies, Fugle proxies, market-routed proxies, persistence repositories (`k_candle*`, `trading_symbol*`, `contract_trading_symbol*`, `schema_migrator.go`), `k_candle_follow*`, `k_candle_summary*`, `internal/infrastructure/script/*`, and `internal/job/*` are strictly mechanical package/qualifier updates.
+   - `KCandleSummaryFlight[KCandleSummaryDay]`, `KCandleIngestionService`, and `KCandleIngestionApplication` remain single shared instances across routes, jobs, watchlists, indicators, summaries, strategy bots, and interrupted-work sweep, pinned by `TestRoutesAndBackgroundJobsShareWhatMustExistOnce` (`cmd/server/shared_objects_test.go:161-172`).
+   - Script wire-type-name pin (`vo.KCandleVo`) and HTTP wire-type-name pin (`models.KCandleRequest`) remain unchanged and green in CI (`51904393269`).
+6. **Tests, expectations, mocks, `singleuse`, and commit hygiene:**
+   - Normalized multiset comparison of every `assert.*`, `require.*`, `expected*`, status code, and `EXPECT()` line across all modified `*_test.go` files in Wave 5 (`3990ad7c..d3bafb3f`) and Wave 6 (`d3bafb3f..04aba324`) confirmed **0** edited expected values (only helper/variable renames, interface/package qualifiers, clock mock → function conversions, and the 2 new assertions for the two-moment clock).
+   - `TestTradingSymbolApplicationAddToWatchlist` → `TestWatchlistApplicationAddToWatchlist` (`internal/application/tests/watchlist_application_test.go`) is the sole renamed test across both waves; diff confirmed identical subtests, setups, and assertions.
+   - Test counts: `go test -list . ./cmd/... ./internal/...` = **3,187** before and after (`git grep '^func (Test|Benchmark)'` = **3,189** before and after, including 2 `livecheck`-tagged tests); 0 removed.
+   - `singleuse` baseline: **141** before and after (6 entries moved to `internal/kcandle`, 1 updated from `KCandleController` to `KCandleHandler`).
+   - Mocks regenerated cleanly across all packages (verified by CI `51904393269`).
+   - All 19 commits in `3990ad7c..9b0fa25a` have author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>`, 0 `Co-Authored-By`, and follow English Conventional Commits.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Wave 5 (`tradingsymbol`)
+
+- **Important:** None.
+- **Nit:** None.
+- **Pre-existing:** None noted in this diff.
+
+#### Wave 6 (`kcandle`)
+
+- **Important:** None.
+- **Nit:** None.
+- **Pre-existing:** None noted in this diff.
+
+- **Sensitive paths touched:** Mechanical qualifier/constructor updates only in `cmd/migrate/main.go` (removed unused `nil` watchlist catch-up arguments after the split), `internal/domain/service/contract_auto_order_service.go`, `internal/infrastructure/persistence/schema_migrator.go`, and `internal/infrastructure/script/**`. No auth, authorization, secret-sealing, sandbox, or schema boundary changed.
+- **Secrets / security:** None (automated scan of all added production lines found 0 hardcoded secrets, 0 raw SQL additions, 0 `any`/`interface{}` data polymorphism, 0 floating-point money fields, 0 sensitive log leaks; `KCandleVo` `float64` fields are pre-existing non-monetary script indicator values moved verbatim).
+
+### Next
+
+Wave 5 (`tradingsymbol`) **PASS** and Wave 6 (`kcandle`) **PASS** (0 Important, 0 Nit; CI green on `9b0fa25a`). Ready to proceed to Wave 7 (`contractmarketdata`, `contractkcandle`, `kcandlesummary`).
+
+---
+
+## Wave 7 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `7298bc19..46e7b3b6`, 17 commits, the first included.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `7298bc19` | `refactor(contract-market-data): take the time from a function` | 30: the three services, those who build them, `testsupport.NeverReadsTime` |
+| `fbc1e03a` | `refactor(contract-market-data): ask of the contracts only what it uses` | 7: one interface, the three services |
+| `e9fb1716` | `refactor(contract-market-data): move it to its feature folder` | 3: added test helpers; no production declaration |
+| `3ccc8dc8` | `refactor(contract-market-data): gather it into role files` | **0 differ** |
+| `d22f6a01` | `refactor(contract-market-data): call its controllers handlers` | **0 differ** |
+| `cbd50e42` | `refactor(contract-market-data): register its own routes` | 11: `Deps`, `Feature`, `Register`, the callers |
+| `cf9c0796` | `refactor(contract-k-candle): take the time and the wait from functions` | 33: the two services, the runner, those who build them |
+| `bc58c612` | `refactor(contract-k-candle): ask of the contracts only what it uses` | 9: two interfaces, the two services |
+| `1eed3a4b` | `test(contract-k-candle): part its tests from the ones of the watchlist` | 27, tests only |
+| `ae438d8a` | `refactor(contract-k-candle): move it to its feature folder` | 12: 11 added test helpers, and `agreedExceptions`; no production declaration |
+| `e4e7f213` | `refactor(contract-k-candle): gather it into role files` | **0 differ** |
+| `009a8a8a` | `refactor(contract-k-candle): call its controllers handlers` | **0 differ** |
+| `8fe6f245` | `refactor(contract-k-candle): register its own routes` | 20: `Deps`, `Feature`, `Register`, the callers |
+| `b5b16096` | `refactor(k-candle-summary): take the time from a function` | 7: the service and those who build it |
+| `2dce406c` | `refactor(k-candle-summary): ask of the trading symbols only which are followed` | 5: two interfaces, the service |
+| `e0c53d9f` | `refactor(k-candle-summary): move it to its feature folder` | 7: added test helpers; no production declaration |
+| `46e7b3b6` | `refactor(k-candle-summary): gather it into role files` | **0 differ** |
+
+Read with these `-rename`s: the move commits `MockIXxx=MockXxx`, `NewMockIXxx=NewMockXxx` and `MockIXxxMockRecorder=MockXxxMockRecorder`;
+the handler commits `XxxController=XxxHandler`, `NewXxxController=NewXxxHandler` and the names of the receivers and variables.
+
+### Behaviour
+
+- **One of each:** the routes, the three jobs, the watchlist and the history sync use the same market data services as before; the chart
+  series, the indicators and the summary round share one summary flight. `shared_objects_test.go` passes.
+- **Names that leak:** `wire_type_names.golden.txt` is unchanged. A script still reads `vo.ContractKCandleVo`, `vo.PriceLineVo` and the
+  footprint types, and a refused body still names `models.`.
+- **Route order:** `/contract-k-candles/history` is still registered before `/:symbol/:openTime`.
+- **One golden changed:** 12 lines of `route_handlers.golden.txt`, only the owner's name.
+
+### For the reviewer
+
+1. **`kcandlesummary` has no step c:** it has no route. `cmd/server/k_candle_summary_registration.go` builds it as before.
+2. **`TestChangingTheContractWatchlistRefusesAVisitor` is new:** the test of refused visitors asked the candle routes and the watchlist
+   routes in one table. Each feature has its own rows now; no row is gone.
+3. **Copied test helpers:** `queryMaxResults`, `at`, `stretchOf` and the moments of a day are in `helpers_test.go` of each feature that needs
+   them, because a test in one package cannot use those of another.
+4. **`PositionStatistics` is a concrete service** in `contractkcandle.Deps`, as it was before the move. The level below may be used directly.
+
+## Wave 8 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `0ef88ac0..9b8ed811`, 28 commits, the first included. The commit of these sections comes after them and changes documents only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `0ef88ac0` | `refactor(position): free the name of the package to come` | 23: a local name in each, no other change |
+| `f10b3edc` | `test(position): keep the helpers of the backtest tests beside them` | 5, tests only |
+| `465b48c0` | `refactor(position): move it to its feature folder` | 1: `agreedExceptions` |
+| `9b82f2ff` | `refactor(position): gather it into role files` | **0 differ** |
+| `16990f7d` | `refactor(contract-order-flow): take the time from a function` | 14: the service and those who build it |
+| `272b0ed0` | `test(contract-order-flow): build the bars of its tests without a calculation` | 19, tests only |
+| `9f099c2c` | `refactor(contract-order-flow): move it to its feature folder` | 1: `agreedExceptions` |
+| `1df48a51` | `refactor(contract-order-flow): gather it into role files` | **0 differ** |
+| `0fbf4ef0` | `test: keep the order flow nobody asks for in one place` | 14, tests and `testsupport` only |
+| `ab074a61` | `refactor(live-follow): take the time from a function` | 37: the two services, the feed, the relay, those who build them |
+| `e192e872` | `refactor(live-follow): ask of the symbols and candles only what it uses` | 13: three interfaces, the two services, the persistence |
+| `6d7aeb1f` | `test(live-follow): read the time from functions, and part what two folders share` | 32, tests only |
+| `ed94d278` | `refactor(live-follow): move it to its feature folder` | 2: `agreedExceptions`, and one of three copies of a test helper gone |
+| `426bd891` | `refactor(live-follow): gather it into role files` | **0 differ** |
+| `6ac4e968` | `refactor(live-follow): call its controller a handler` | **0 differ** |
+| `a1644d3d` | `refactor(live-follow): register its own routes` | 10: `Deps`, `Feature`, `Register`, the callers |
+| `57abcc0d` | `test(watchlist): let its tests stand on their own` | 8, tests only |
+| `9f57b3bf` | `refactor(watchlist): move it to its feature folder` | **0 differ** |
+| `78f343d9` | `refactor(watchlist): gather it into role files` | **0 differ** |
+| `df69184b` | `refactor(watchlist): call its controllers handlers` | **0 differ** |
+| `5e0b5583` | `refactor(watchlist): register its own routes` | 3: `Deps`, `Register`, the caller |
+| `f0c215e5` | `test(chart-drawing): read the time from functions` | 3, tests only |
+| `7a7d3c69` | `refactor(chart-drawing): move it to its feature folder` | **0 differ** |
+| `3cbdd32e` | `refactor(chart-drawing): gather it into role files` | **0 differ** |
+| `6de81a03` | `refactor(chart-drawing): call its controller a handler` | **0 differ** |
+| `2dd5fcb3` | `refactor(chart-drawing): register its own routes` | 7: `Deps`, `Feature`, `Register`, the callers |
+| `686a72fa` | `refactor(live-follow): name the option after the handler it adjusts` | 1: the comment of the renamed type |
+| `9b8ed811` | `docs: say where the default trading symbols are listed now` | documents only |
+
+Read with the same `-rename`s as wave 7, and `686a72fa` with `KCandleFollowControllerOption=KCandleFollowHandlerOption`.
+
+### Behaviour
+
+- **Order flow:** still one memory with one budget, shared by the indicators, the backtests and the bots. Its limits (31 days, 1,000 levels a
+  bar, 2,000,000 a run) and what it says when it refuses are untouched.
+- **Live streams:** still one line per symbol or roster channel, one relay for a replica off duty, and one queue that stores. The shutdown stops spot,
+  then contracts. The limit on open streams still guards both routes, after the sign-in.
+- **Watchlist:** adding still catches up at once: the candles, then for a contract the funding rates, the position statistics and the margin
+  ladders, in that order. A failed catch-up is logged and does not fail the request.
+- **Chart drawings:** saving a whole board still asks for a web sign-in; the other three routes ask for a sign-in. The assistant draws through the
+  same object as the routes. The stored columns and JSON are pinned by tests that did not change.
+- **One golden changed:** 10 lines of `route_handlers.golden.txt`, only the owner's name. `route_guards.golden.txt` is byte-identical.
+
+### For the reviewer
+
+1. **`position` and `contractorderflow` have no step c:** neither has a route. `position` has no service either, so nothing registers it.
+2. **The tests of the footprints (`272b0ed0`)** made their bars through the indicator calculation, which stands above. They state the bars and their
+   interval now; every expected value is the same. What the indicator adds, the reach of its bars, has the new test
+   `TestTheOrderFlowReachOfBarsSpansTheDaysTheyTouch`.
+3. **A counter that became atomic (`6d7aeb1f`):** one test of the contract stream counted the readings of its clock in a plain `int` inside
+   a mock. Several goroutines read that clock, so the function that replaced the mock counts atomically.
+4. **`IKCandleSaver`** is a new name for a consumer interface: live follow only saves closed candles.
+5. **`internal/testsupport/contractorderflowtest`** replaces four equal copies of one helper, the way `tradingsymboltest` did.
+6. **`watchlist` and `chartdrawing`** hold the concrete services of the levels below them, as they did before.
+7. **A line of the README from wave 5** still named the old file of the default trading symbols. `9b8ed811` corrects it.
+
+## Waves 7 and 8 — checks
+
+- Every one of the 45 commits passed the whole gate by itself, checked out in a clone: build, vet (also with the tags), lint, `singleuse`, all mocks
+  deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped, in six parts on databases of
+  their own) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- `postman/`, `go.mod`, `.github/`, `test/` and `testdata/` apart from `route_handlers.golden.txt`: no change.
+- No expected value edited: the added and removed lines of tests with `expected`, `assert`, `require` or a mock's answer were compared with the package
+  names taken out. What is left is renamed helpers and variables, the clock mocks that became functions, and the two new tests.
+- Tests in `cmd` and `internal`: 3,187 before, 3,189 after. None is gone.
+- `singleuse` baseline: 141, as before; the entries follow their package.
+- `.sdd/REVIEW.md`: none of the eight features is on a sensitive path, so its table does not change.
+
+---
+
+## Waves 7 and 8 — review
+
+- **Verdict:**
+  - **Wave 7 (`contractmarketdata`, `contractkcandle`, `kcandlesummary`):** **PASS** (0 Important, 0 Nit)
+  - **Wave 8 (`position`, `contractorderflow`, `livefollow`, `watchlist`, `chartdrawing`):** **PASS** (0 Important, 0 Nit)
+- **Range reviewed:** `03b4c85e..713882b9` (46 commits total; working tree clean before report)
+  - **Wave 7:** `7298bc19..46e7b3b6` (17 commits, 249 files changed outside ignored mocks and `.sdd/`, +4,698 / -4,698)
+  - **Wave 8:** `0ef88ac0..9b8ed811` (28 commits, 363 files changed outside ignored mocks and `.sdd/`, +6,673 / -6,908)
+  - **Docs:** `713882b9` (1 commit: `.sdd/2026-12-25-conventional-code/REVIEW-REPORT.md`, +123)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51914942069`, head `713882b9`):**
+  - `CI/lint`: PASS (`golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; `mocks match the interfaces they are generated from` clean; script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (`storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped — including `TestContractMarketDataJourney`, `TestContractKCandleJourney`, `TestLiveFollowJourney`, `TestWatchlistJourney`, `TestChartDrawingJourney`)
+  - `CI/vulnerabilities`: PASS
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit (manual oracle-first audit; no external skill scripts run) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md`. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `golangci-lint run` (0 issues), `go run ./tools/singleuse` (`-count-baseline` = 141), `tools/declarationdiff` across all 8 move commits, all 8 gather commits, all 5 handler-rename commits, and `686a72fa`, qualifier-stripped hunk purity on all 8 move commits, automated assertion/expectation-line normalization diff across all modified `*_test.go` files in both waves, automated policy/secret/SQL scan across all added production lines, `go test -list . ./cmd/... ./internal/...` and `git grep '^func (Test|Benchmark)'` before/after counts, `go list` import graphs, and `-race` tests on all 8 moved packages, `internal/testsupport/...`, `internal/config/tests`, `internal/controller/tests`, `internal/application/...`, `internal/domain/...`, `internal/job/tests`, `cmd/server` (import levels, route guards, route handlers, wire type names, shared objects, trusted proxies, request admission, background jobs), plus script type-name/signal tests in `internal/infrastructure/script/tests`. Storage tests, acceptance tests, full mock regeneration parity, and loopback-socket tests relied on PR #138 CI (`51914942069`) and static inspection.
+
+### Lead decisions respected
+
+1. **Rename proof for binary-embedded names:** `tools/declarationdiff` with `-rename` verifies handler and option renames (`d22f6a01`, `009a8a8a`, `6ac4e968`, `df69184b`, `6de81a03`, `686a72fa`).
+2. **Owner-name column in `route_handlers.golden.txt`:** Only the owner-name column changes on handler rename commits (22 lines total across Waves 7 and 8); `route_guards.golden.txt` remains byte-identical.
+
+### Contract audit — Wave 7 (`7298bc19..46e7b3b6`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W7-1 | `7298bc19..cbd50e42` | `contractmarketdata` moves in `d → a → b → c` order (`IClockProxy` → `now`, consumer interface `IContractTradingSymbolReader`, pure move, gather, controller → handler, `Register(router, Deps) Feature`), keeping funding rate, position statistics, and maintenance margin tier routes, guards, error mapping, and single shared services across routes, 3 jobs, watchlist, and history sync unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/contractmarketdata/*_test.go` (pass under `-race`); `internal/testsupport/never_reads_time.go:1-15`; `cmd/server/testdata/route_handlers.golden.txt` (exact 3 owner-name lines in `d22f6a01`); CI `TestContractMarketDataJourney`. **Code:** `internal/contractmarketdata/{delivery,repository}.go`, `cmd/server/{contract_market_data_registration,background_jobs}.go`. `declarationdiff`: move `e9fb1716` = 3 differ (added test helpers `queryMaxResults`, `at`, `figure`; 0 production decls); gather `3ccc8dc8` = **0 differ** (of 10,577); handlers `d22f6a01` = 0 logic diffs. |
+| W7-2 | `cf9c0796..8fe6f245` | `contractkcandle` moves in `d → a → b → c` order (`now` + `sleep`, consumer interfaces `IContractTradingSymbolReader`/`IContractTradingSymbolRegistrar`, test split from watchlist preserving every visitor-refusal row, pure move, gather, handlers, `Register`), keeping `/contract-k-candles/history` before `/:symbol/:openTime`, concrete `PositionStatistics`, wire type names (`models.`, `vo.ContractKCandleVo`, `vo.PriceLineVo`, footprint VOs), and shared `ContractKCandleIngestionService` + `KCandleSummaryFlight` unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/contractkcandle/*_test.go` (pass under `-race`); `1eed3a4b` keeps all 6 contract-candle rows in `TestChangingContractMarketDataRefusesAVisitor` and moves the 2 contract-watchlist rows into `TestChangingTheContractWatchlistRefusesAVisitor`; `cmd/server/shared_objects_test.go:167-182`; `wire_type_names.golden.txt` (0 diff); `route_handlers.golden.txt` (exact 9 owner-name lines in `009a8a8a`); CI `TestContractKCandleJourney`. **Code:** `internal/contractkcandle/delivery.go:69-83`, `cmd/server/contract_k_candle_registration.go:17-37`. `declarationdiff`: move `ae438d8a` = 12 differ (11 test helpers + `agreedExceptions`; 0 production decls); gather `e4e7f213` = **0 differ** (of 10,585); handlers `009a8a8a` = 0 logic diffs. |
+| W7-3 | `b5b16096..46e7b3b6` | `kcandlesummary` moves cleanly (`now`, consumer interfaces `IWatchedTradingSymbolLister`/`IWatchedContractTradingSymbolLister`, pure move, gather; no routes so no step c), sharing both spot and contract `KCandleSummaryFlight` instances via `cmd/server/k_candle_summary_registration.go`. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/kcandlesummary/usecase_test.go` (passes under `-race`); `cmd/server/shared_objects_test.go:165-168`. **Code:** `internal/kcandlesummary/{repository,usecase}.go`, `cmd/server/k_candle_summary_registration.go:22-33`. `declarationdiff`: move `e0c53d9f` = 7 differ (7 test helpers; 0 production decls); gather `46e7b3b6` = **0 differ** (of 10,586). |
+
+### Contract audit — Wave 8 (`0ef88ac0..9b8ed811`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W8-1 | `0ef88ac0..9b82f2ff` | `position` frees its package name with pure local/parameter renames (`0ef88ac0`), keeps backtest helpers beside backtest tests (`f10b3edc`), moves 1-to-1 and gathers cleanly (no service/routes), keeping `shopspring/decimal` money calculations and `vo.SignalVo` script pins intact. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/position/*_test.go` (pass under `-race`), `internal/domain/service/tests/single_position_report_golden_test.go` (qualifier-only update), `internal/infrastructure/script/tests` (`TestExecuteReadsASignal` passes). **Code:** `0ef88ac0` audited line-by-line (pure `position` → `botPosition`/`openQuantity`/`contractPosition` renames across 7 files); `declarationdiff`: move `465b48c0` = 1 differ (`agreedExceptions`; 0 production decls); gather `9b82f2ff` = **0 differ** (of 10,588). |
+| W8-2 | `16990f7d..0fbf4ef0` | `contractorderflow` moves cleanly (`now`, footprint tests decoupled from indicator calculation without editing any expected value + new `alignment.OrderFlowReach` test in `272b0ed0`, pure move, gather, shared `contractorderflowtest.NoOrderFlow` in `0fbf4ef0`), keeping one shared `ContractOrderFlowMemory` with budget and limits (31 days, 1,000 levels/bar, 2,000,000/run) unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `272b0ed0` verified in full (below); `internal/contractorderflow/domain_test.go` (passes under `-race`), `internal/testsupport/contractorderflowtest/no_order_flow.go:1-22`, `cmd/server/shared_objects_test.go:169-170`. **Code:** `internal/contractorderflow/{domain,memory,usecase,repository}.go`, `cmd/server/contract_order_flow_registration.go:18-28`. `declarationdiff`: move `9f099c2c` = 1 differ (`agreedExceptions`; 0 production decls); gather `1df48a51` = **0 differ** (of 10,590). |
+| W8-3 | `ab074a61..a1644d3d`, `686a72fa` | `livefollow` moves in `d → a → b → c` order (`now`, consumer interfaces `IKCandleSaver`/`ITradingSymbolReader`/`IContractTradingSymbolReader`, atomic clock counter in `6d7aeb1f`, pure move, gather, handler + `KCandleFollowHandlerOption` rename, `Register`), keeping SSE heartbeat (25s default + `WithHeartbeatInterval`), `RequiresSignIn` → `LiveStream` guard order, shared spot/contract services, relay, storage queue, and shutdown order (spot then contract) unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `6d7aeb1f` verified in full (below); `internal/livefollow/*_test.go` (pass under `-race`); `cmd/server/shared_objects_test.go:183-186`; `route_handlers.golden.txt` (exact 2 owner-name lines in `6ac4e968`); CI `TestLiveFollowJourney`. **Code:** `internal/livefollow/delivery.go:46-218` (`Feature.Stop()` stops `Spot` then `Contract`), `cmd/server/{live_follow_registration,main,serve}.go`. `declarationdiff`: move `ed94d278` = 2 differ (`agreedExceptions` + removed duplicate `allowingSnapshots`; 0 production decls); gather `426bd891` = **0 differ** (of 10,592); `686a72fa` = 1 differ (comment on `KCandleFollowHandlerOption`). |
+| W8-4 | `57abcc0d..5e0b5583`, `9b8ed811` | `watchlist` moves the 4 remaining `POST`/`DELETE` watchlist routes (`57abcc0d..5e0b5583`) and corrects the README default-symbols path (`9b8ed811`), keeping path, method, `RequiresSignIn` guard, `wiretypename.Keep`, error-to-status mapping, and sequential catch-up (candles → funding rates → position stats → margin ladders, failures logged without failing add) unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/watchlist/*_test.go` (pass under `-race`); `route_handlers.golden.txt` (exact 4 owner-name lines in `df69184b`); `route_guards.golden.txt` (0 diff); `wire_type_names.golden.txt` (0 diff); CI `TestWatchlistJourney`. **Code:** `internal/watchlist/{delivery,contract_delivery,usecase,contract_usecase}.go`, `cmd/server/watchlist_registration.go:22-34`, `README.md:1314`. `declarationdiff`: move `9f57b3bf` = **0 differ** (of 10,593); gather `78f343d9` = **0 differ** (of 10,593). |
+| W8-5 | `f0c215e5..2dd5fcb3` | `chartdrawing` moves cleanly (`f0c215e5..2dd5fcb3`), keeping all 4 routes (`PUT` behind `RequiresWebSignIn`, other 3 behind `RequiresSignIn`), shared `ChartDrawingApplication` for the assistant, and stored columns/JSON unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/chartdrawing/*_test.go` (pass under `-race`); `route_handlers.golden.txt` (exact 4 owner-name lines in `6de81a03`); `route_guards.golden.txt` (0 diff); CI `TestChartDrawingJourney` + `TestEverythingStoredAsJsonNamesItsKeys`. **Code:** `internal/chartdrawing/delivery.go:37-50`, `cmd/server/{chart_drawing_registration,assistant_registration}.go`. `declarationdiff`: move `7a7d3c69` = **0 differ** (of 10,593); gather `3cbdd32e` = **0 differ** (of 10,593); handler `6de81a03` = **0 differ** (of 10,593). |
+
+**Orphans:** None in either wave.
+
+### Independent verification of key invariants
+
+1. **Pure moves (`tools/declarationdiff` and hunk purity):**
+   - All 8 gather commits (`3ccc8dc8`, `e4e7f213`, `46e7b3b6`, `9b82f2ff`, `1df48a51`, `426bd891`, `78f343d9`, `3cbdd32e`) produced **0 differ**.
+   - All 8 move commits (`e9fb1716`, `ae438d8a`, `e0c53d9f`, `465b48c0`, `9f099c2c`, `ed94d278`, `9f57b3bf`, `7a7d3c69`, run with mock `-rename`s) produced **0 production declaration diffs** (only moved `agreedExceptions` entries, copied test helpers, and one deduplicated `allowingSnapshots`).
+   - Qualifier-stripped hunk comparison on all 8 move commits confirmed **0** logic edits in production files.
+   - All 5 handler-rename commits (`d22f6a01`, `009a8a8a`, `6ac4e968`, `df69184b`, `6de81a03`) and `686a72fa` changed only handler/option/receiver/local names and the `KCandleFollowHandlerOption` comment.
+2. **Route goldens and protected files:**
+   - `cmd/server/testdata/route_guards.golden.txt` is **byte-identical** to `03b4c85e` (0 diff).
+   - `cmd/server/testdata/route_handlers.golden.txt` changes **exactly 22 lines** (12 in Wave 7: 3 in `d22f6a01`, 9 in `009a8a8a`; 10 in Wave 8: 2 in `6ac4e968`, 4 in `df69184b`, 4 in `6de81a03`), strictly in the owner-name column (`*Controller` → `*Handler`).
+   - `wire_type_names.golden.txt`, `schema.golden.txt`, `single_position_*.golden.json`, `postman/`, `go.mod`, `go.sum`, `.github/`, and `test/` are untouched.
+3. **Special checks on `272b0ed0` and `6d7aeb1f`, and zero edited expectations:**
+   - **`272b0ed0`:** `orderFlowBarsHolding` + `held.reach` construct the exact same `ContractKCandleVo` bars and UTC reaches (`[first.Truncate(interval), last]` stepping by `interval`, reach `[start, start + len*interval)`) as the former `orderFlowAlignment` for every test case in `order_flow_footprint_test.go` (`1m`, `1h`, `1d`, midnight crossing, 1,000/bar, 2,000,000/run, 31-day boundary). Every expected value across all 11 existing tests is untouched, and the new `TestTheOrderFlowReachOfBarsSpansTheDaysTheyTouch` preserves `alignment.OrderFlowReach` coverage.
+   - **`6d7aeb1f`:** `k_candle_contract_follow_controller_test.go` previously incremented a plain `int` inside a gomock `DoAndReturn` (implicitly serialized by gomock's controller mutex). Replacing `clockProxy.Now` with a plain closure exposed concurrent reads from viewer/feed goroutines, so `var readings atomic.Int64` + `readings.Add(1)` preserves the exact `+1m, +2m, ...` sequence without a data race (matching the other live-follow test beds). `followStartedAt` → `channelStartedAt` keeps the identical `2026-09-03T09:00:00Z` timestamp. Zero expected values changed.
+   - **All `*_test.go` files across both waves:** Normalized multiset diff of every `assert.*`, `require.*`, `expected*`, status code, and `EXPECT()` line confirmed **0** edited expected values (only `clockProxy` mock removals, `position` → `botPosition`, `followStartedAt` → `channelStartedAt`, `errStorageUnreachable` → `errWatchlistStorageUnreachable`, deduplicated `allowingSnapshots`, and the assertions of the two new tests).
+   - **Test counts:** `go test -list . ./cmd/... ./internal/...` grew `3,187 → 3,189`; `git grep '^func (Test|Benchmark)'` grew `3,189 → 3,190` (Wave 7: +`TestChangingTheContractWatchlistRefusesAVisitor`) `→ 3,191` (Wave 8: +`TestTheOrderFlowReachOfBarsSpansTheDaysTheyTouch`); **0** tests removed.
+4. **Mocks, `singleuse`, import levels, dead code, and commit hygiene:**
+   - Mocks regenerated and consistent (`CI/lint` `51914942069`: `mocks match the interfaces they are generated from` PASS; all 6 moved packages with interfaces have consolidated `//go:generate go tool mockgen` directives in `repository.go` and matching `repository_mock.go`).
+   - `singleuse` baseline: **141** before and after (17 entries followed their packages: 5 in Wave 7, 12 in Wave 8; 0 new entries).
+   - Dead code & import direction: zero files belonging to any of the 8 moved features remain in `internal/{application,controller,domain}`; `go list` and `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` confirm strict lower-level-only imports with `externalTestImports` empty.
+   - All 46 commits (`03b4c85e..713882b9`) have author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>`, 0 `Co-Authored-By`, and English Conventional Commits.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Wave 7 (`contractmarketdata`, `contractkcandle`, `kcandlesummary`)
+
+- **Important:** None.
+- **Nit:** None.
+- **Pre-existing:** None noted in this diff.
+
+#### Wave 8 (`position`, `contractorderflow`, `livefollow`, `watchlist`, `chartdrawing`)
+
+- **Important:** None.
+- **Nit:** None.
+- **Pre-existing:** None noted in this diff.
+
+- **Sensitive paths touched:** Mechanical package/qualifier updates only in `internal/config/**`, `internal/infrastructure/persistence/schema_migrator.go`, and `internal/infrastructure/script/**`. None of the eight moved features is on a Sensitive path, so `.sdd/REVIEW.md` stays unchanged.
+- **Secrets / security:** None (automated scan of all added production lines found 0 hardcoded secrets, 0 raw SQL additions, 0 `any`/`interface{}` data polymorphism, 0 floating-point money fields; auth guards on `PUT /users/me/chart-drawings/:market/:symbol` (`RequiresWebSignIn`), live-stream occupancy limits after sign-in, and all other 141 route guards remain byte-identical).
+
+### Next
+
+Wave 7 (`contractmarketdata`, `contractkcandle`, `kcandlesummary`) **PASS** and Wave 8 (`position`, `contractorderflow`, `livefollow`, `watchlist`, `chartdrawing`) **PASS** (0 Important, 0 Nit; CI green on `713882b9`). Ready to proceed to Wave 9 (`strategyscript`, `indicator`).
+
+---
+
+## Wave 9 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `f66c14a2..b0e3d679`, 17 commits, the first included.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `f66c14a2` | `refactor(strategy-script): take the time from a function` | 7: the services and those who build them |
+| `d31f9375` | `refactor(strategy-script): ask of what uses scripts only what it needs` | 8: the small interfaces and their users |
+| `19add16a` | `test: keep the auto order repository nobody uses in one place` | 14, tests and `testsupport` only |
+| `55803e3e` | `test(strategy-script): part its tests from the ones of what stands above it` | 9, tests only |
+| `ea50b139` | `refactor(strategy-script): convert the requests that hold the same fields as their DTOs` | 2: `ToWriteDto`, `ToValueDto` |
+| `03e67027` | `refactor(strategy-script): move it to its feature folder` | 5: three added copies of test helpers, `agreedExceptions`, `externalTestImports` |
+| `75b51cf5` | `refactor(strategy-script): gather it into role files` | 1: file names in `externalTestImports` |
+| `ef782294` | `refactor(strategy-script): call its controllers handlers` | **0 differ** |
+| `4dc5fce2` | `refactor(strategy-script): register its own routes` | 15: `Deps`, `Feature`, `Register`, the callers |
+| `1d931963` | `refactor(indicator): take the time from a function` | 25: the services and those who build them |
+| `1831ccf2` | `refactor(indicator): ask of the symbols only which market one trades on` | 11: `ITradingSymbolReader`, the service, those who build it |
+| `76d03dbe` | `test: keep the stored candles and the owned scripts of several features in one place` | 30, tests and `testsupport` only |
+| `5d625b8a` | `test(indicator): part its tests from the ones of what stands above it` | 22, tests only |
+| `9e0842e5` | `refactor(indicator): move it to its feature folder` | 8: test helper copies, `agreedExceptions`, `externalTestImports` |
+| `751bb4f4` | `refactor(indicator): gather it into role files` | **0 differ** |
+| `054e452c` | `refactor(indicator): call its controller a handler` | 1: `agreedExceptions` |
+| `b0e3d679` | `refactor(indicator): register its own routes` | 7: `Deps`, `Feature`, `Register`, the callers |
+
+`9e0842e5` is read with `-rename MockITradingSymbolReader=MockTradingSymbolReader` and
+`-rename NewMockITradingSymbolReader=NewMockTradingSymbolReader`; without them it shows 17. The handler commits are read with their own renames.
+
+### Behaviour
+
+- **The script compartment (`internal/infrastructure/script`, a sensitive path):** its eight production files changed only the package in front of a
+  name. With imports and package names taken out, the removed and the added lines are the same. Limits, timeouts and texts are untouched.
+- **Goldens:** 12 lines of `route_handlers.golden.txt`, only the owner's name (10 for the scripts and the marketplace, 2 for the indicators).
+
+### For the reviewer
+
+1. **`ea50b139` is not a move.** The linter asks for a struct conversion once a request and its DTO share a package, so two
+   field-by-field copies became conversions first, by themselves.
+2. **Lower features are held as concrete services,** as in the earlier waves. The feature map suggested `IStrategyScriptResolver`; there is none.
+   Small interfaces exist only where a feature asks upwards, or used a whole repository for one question.
+3. **Tests that need an old layer or a feature above** are in `<feature>_test` and listed in `externalTestImports`:
+   three files of `strategyscript`, and one of `indicator`, which runs the real compartment.
+4. **Tests that were split:** `TestAnUnreadableStoredUsageIsRefusedWhereverItIsUsed` is now `…RefusedForScreening` and `…RefusedAsASignalSource`.
+   The rows about scripts in two tests shared by several controllers are now in `TestStrategyScriptRouterRefusesWordForWord`, with the same texts.
+5. **New shared test helpers:** `testsupport/{autoordertest,kcandletest,contractkcandletest,strategyscripttest}` replace equal copies.
+
+## Wave 10 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `96212fc7..65a6045c`, 9 commits, the first included. The commit of these sections comes after them and changes this document only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `96212fc7` | `refactor(trading-strategy): ask of the strategy bots only who follows a trading strategy` | 6: `IStrategyBotReferenceReader` and its users |
+| `26c7d858` | `test(trading-strategy): part its tests from the ones of the bots and the replays` | 34, tests only |
+| `bc4fae19` | `refactor(trading-strategy): move it to its feature folder` | 2: `agreedExceptions`, `externalTestImports` |
+| `04225f3c` | `refactor(trading-strategy): gather it into role files` | 1: file names in `externalTestImports` |
+| `37c17d59` | `refactor(trading-strategy): call its controller a handler` | **0 differ** |
+| `025d7438` | `refactor(trading-strategy): register its own routes` | 13: `Deps`, `Feature`, `Register`, the callers |
+| `8e8292c9` | `refactor(pending-message): take the time from a function` | 13: the service and those who build it |
+| `f7ca0610` | `refactor(pending-message): move it to its feature folder` | 4: two added copies of test helpers, `agreedExceptions`, `externalTestImports` |
+| `65a6045c` | `refactor(pending-message): gather it into role files` | **0 differ** |
+
+### Behaviour
+
+- **Trading strategies:** the same one service still serves the routes, the bots, the replays, the journal and the assistant.
+- **Pending messages:** the queue reads the clock at the same moments as before: when it looks, when it claims, when it settles.
+- **Goldens:** 5 lines of `route_handlers.golden.txt`, only the owner's name.
+
+### For the reviewer
+
+1. **`pendingmessage` has no step c:** it has no route.
+2. **External tests:** `usecase_test.go` and `delivery_test.go` of `tradingstrategy`, and `usecase_test.go` of `pendingmessage`. They build the service
+   of the strategy bots, which has not moved yet.
+3. **A test that was split:** `TestMarketDataKindForTradingStrategiesAndBots` asked about scripts, trading strategies and bots at once. It is now
+   `TestAScriptIsReplayableOnlyOverTheKindItEats`, `TestMarketDataKindOfARewrittenTradingStrategy`,
+   `TestATradingStrategyOfAnUnknownKindIsRefused` and `TestABotFollowsATradingStrategyOfItsOwnKind`.
+4. **The person in the application tests of `tradingstrategy`** has constants of that feature now, no longer the ones of the bot tests.
+
+## Waves 9 and 10 — checks
+
+- Every one of the 26 commits passed the whole gate by itself, checked out in a clone: build, vet (also with the tags), lint, `singleuse`, all mocks
+  deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped) and acceptance (20 passed;
+  the one that needs Linux skips on macOS and runs in CI).
+- `route_guards.golden.txt` and `wire_type_names.golden.txt` are byte-identical. `route_handlers.golden.txt`: 17 lines, only the owner's name.
+- `postman/`, `go.mod`, `go.sum`, `.github/` and `test/`: no change.
+- No expected value edited: the added and removed lines of tests with `expected`, `assert`, `require` or a mock's answer were compared with the package
+  names taken out. What is left is renamed helpers and variables, clock mocks that became functions, and the split tests above, whose
+  texts are the same.
+- Tests in `cmd` and `internal`: 3,189 before, 3,195 after. Two names are gone, both split as described.
+- `singleuse` baseline: 141, as before; the entries follow their package.
+- `.sdd/REVIEW.md`: neither wave moves a file on a sensitive path, so its table does not change.
+
+---
+
+## Waves 9 and 10 — review
+
+- **Verdict:**
+  - **Wave 9 (`strategyscript`, `indicator`):** **PASS** (0 Important, 0 Nit)
+  - **Wave 10 (`tradingstrategy`, `pendingmessage`):** **PASS** (0 Important, 0 Nit)
+- **Range reviewed:** `c8891068..dced743d` (27 commits total; working tree clean before report)
+  - **Wave 9:** `f66c14a2..b0e3d679` (17 commits, 286 files changed outside ignored mocks and `.sdd/`, +8,356 / -8,499)
+  - **Wave 10:** `96212fc7..65a6045c` (9 commits, 160 files changed outside ignored mocks and `.sdd/`, +2,620 / -2,640)
+  - **Docs:** `dced743d` (1 commit: `.sdd/2026-12-25-conventional-code/REVIEW-REPORT.md`, +95)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51920369642`, head `dced743d`):**
+  - `CI/lint`: PASS (`golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; `mocks match the interfaces they are generated from` PASS; `the script memory cap was proved rather than skipped` PASS with 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (`storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped — including `TestStrategyScriptJourney`, `TestIndicatorJourney`, `TestTradingStrategyJourney`)
+  - `CI/vulnerabilities`: PASS
+  - `CI/publish`, `CI/deploy`, `CI/prune`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit (manual oracle-first audit; no external skill scripts run) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md`. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `golangci-lint run` (0 issues), `go run ./tools/singleuse` (`-count-baseline` = 141), `tools/declarationdiff` across all 4 move commits, all 4 gather commits, and all 3 handler-rename commits (with `-rename` for mocks and handlers), qualifier-stripped hunk purity on all 4 move commits (`03e67027`, `9e0842e5`, `bc4fae19`, `f7ca0610`), import- and qualifier-stripped line equality on `internal/infrastructure/script/**`, full struct-field/tag inspection of `ea50b139`, full diff inspection of test-split commits `55803e3e`, `5d625b8a`, and `26c7d858`, automated assertion/expectation-line normalization diff across all modified `*_test.go` files in both waves, automated policy/secret/SQL/float-money scan across all added production lines, `go test -list . ./cmd/... ./internal/...` and `git grep '^func (Test|Benchmark)'` before/after counts, `go list` import graphs, and `-race` tests on `internal/strategyscript`, `internal/indicator`, `internal/tradingstrategy`, `internal/pendingmessage`, `internal/controller/tests`, `internal/application/...`, `internal/domain/...`, `internal/job/tests`, `cmd/server` (import levels, route guards, route handlers, wire type names, shared objects, trusted proxies, request admission, background jobs), plus targeted script compartment tests in `internal/infrastructure/script/tests`. Storage tests, acceptance tests, full script memory-cap proofs, and full mock regeneration parity relied on PR #138 CI (`51920369642`) and static inspection.
+
+### Lead decisions respected
+
+1. **Rename proof for binary-embedded names:** `tools/declarationdiff` with `-rename` verifies mock and handler renames (`03e67027`, `ef782294`, `9e0842e5`, `054e452c`, `bc4fae19`, `37c17d59`, `f7ca0610`).
+2. **Owner-name column in `route_handlers.golden.txt`:** Only the owner-name column changes on handler rename commits (17 lines total across Waves 9 and 10); `route_guards.golden.txt` remains byte-identical.
+
+### Contract audit — Wave 9 (`f66c14a2..b0e3d679`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W9-1 | `f66c14a2..4dc5fce2` | `strategyscript` moves cleanly (`IClockProxy` → `now`, upward interfaces `IStrategyBotReferenceReader`/`ITradingStrategyNameReader`/`ISymbolScreeningProfileNameReader` using only own/stdlib types, shared `autoordertest`, test split preserving every assertion, S1016 struct conversions in `ea50b139`, pure 1-to-1 move, gather, controller → handler, `Register(router, Deps) Feature`), keeping script CRUD, usage switch, marketplace publish/withdraw/browse/adopt, resolution, and single shared `StrategyScriptService` unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/strategyscript/*_test.go` (pass under `-race`); `55803e3e` & `ea50b139` verified in full (below); `route_handlers.golden.txt` (exact 10 owner-name lines in `ef782294`); CI `TestStrategyScriptJourney`. **Code:** `internal/strategyscript/{delivery,repository,parameter_delivery,parameter_dto}.go`, `cmd/server/{strategy_script_registration,upward_services}.go`. `declarationdiff`: move `03e67027` = 5 differ (3 test helpers, `agreedExceptions`, `externalTestImports`; 0 prod decls); gather `75b51cf5` = 1 differ (`externalTestImports` file names); handlers `ef782294` = 1 differ (local var `marketplaceController` → `marketplaceHandler`; 0 prod decls). |
+| W9-2 | `1d931963..b0e3d679` | `indicator` moves cleanly (`now`, consumer interface `ITradingSymbolReader`, shared `kcandletest`/`contractkcandletest`/`strategyscripttest`, test split, pure 1-to-1 move, gather, handler rename, `Register(router, Deps) Feature`), keeping script proxy interfaces (`IIndicatorScriptProxy`, `IContractIndicatorScriptProxy`, `IReplayProgressSink`) in `indicator`, interactive script compartments apart from background work, shared summary flights and order flow, and the sensitive `internal/infrastructure/script` compartment logic untouched. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/indicator/*_test.go` (pass under `-race`); `route_handlers.golden.txt` (exact 2 owner-name lines in `054e452c`); `wire_type_names.golden.txt` (0 diff); `cmd/server/shared_objects_test.go:173-174`; CI `TestIndicatorJourney` + script memory-cap proofs. **Code:** `internal/indicator/{delivery,repository}.go`, `cmd/server/indicator_registration.go:22-41`. `declarationdiff`: move `9e0842e5` (with mock `-rename`s incl. `MockITradingSymbolReader` and `MockIReplayProgressSink`) = 8 differ (6 test helpers, `agreedExceptions`, `externalTestImports`; 0 prod decls); gather `751bb4f4` = **0 differ** (of 10,600); handler `054e452c` = 1 differ (`agreedExceptions`). |
+
+### Contract audit — Wave 10 (`96212fc7..65a6045c`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W10-1 | `96212fc7..025d7438` | `tradingstrategy` moves cleanly (upward interface `IStrategyBotReferenceReader` using own `TradingStrategyReferencesDto`, test split preserving every subtest and refusal text, pure 1-to-1 move, gather, handler rename, `Register(router, Deps) Feature`), keeping CRUD routes, guards, error mapping, and the single shared `TradingStrategyService` across routes, bots, replays, journal, and assistant unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/tradingstrategy/*_test.go` (pass under `-race`); `26c7d858` verified in full (below); `route_handlers.golden.txt` (exact 5 owner-name lines in `37c17d59`); CI `TestTradingStrategyJourney`. **Code:** `internal/tradingstrategy/{delivery,repository}.go`, `cmd/server/{trading_strategy_registration,upward_services}.go`. `declarationdiff`: move `bc4fae19` = 2 differ (`agreedExceptions`, `externalTestImports`; 0 prod decls); gather `04225f3c` = 1 differ (`externalTestImports` file names); handler `37c17d59` = **0 differ** (of 10,604). |
+| W10-2 | `8e8292c9..65a6045c` | `pendingmessage` moves cleanly (`now`, pure 1-to-1 move, gather; no routes so no step c), keeping enqueue, dispatch, periodic trim, claim/settle timestamps, concurrent delivery limit, bot halt/signal-forget interfaces, and single shared `PendingMessageService` unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/pendingmessage/*_test.go` (pass under `-race`); `cmd/server/shared_objects_test.go:195` (single `*pendingmessage.PendingMessageService`). **Code:** `internal/pendingmessage/{repository,usecase}.go`, `cmd/server/pending_message_registration.go:22-38`. `declarationdiff`: move `f7ca0610` = 4 differ (`isInsideTransaction` + `insideTransaction` test helpers, `agreedExceptions`, `externalTestImports`; 0 prod decls); gather `65a6045c` = **0 differ** (of 10,603). |
+
+**Orphans:** None in either wave.
+
+### Independent verification of key invariants
+
+1. **Pure moves (`tools/declarationdiff` and hunk purity):**
+   - All 4 move commits (`03e67027`, `9e0842e5`, `bc4fae19`, `f7ca0610`, run with mock `-rename`s) produced **0 production declaration diffs** (only moved `agreedExceptions` entries, `externalTestImports` entries, and copied test helpers).
+   - Qualifier-stripped `git diff -M` hunk comparison across all 95 moved production files (`strategyscript` 42, `indicator` 16, `tradingstrategy` 25, `pendingmessage` 12) confirmed **0 non-pure production files**.
+   - All 4 gather commits (`75b51cf5`, `751bb4f4`, `04225f3c`, `65a6045c`) produced **0 production declaration diffs** (`751bb4f4` and `65a6045c`: 0 differ; `75b51cf5` and `04225f3c`: 1 differ each, strictly file names in `externalTestImports`).
+   - All 3 handler-rename commits (`ef782294`, `054e452c`, `37c17d59`, run with handler `-rename`s) changed only handler/receiver/local names and 1 `agreedExceptions` entry.
+2. **Sensitive path `internal/infrastructure/script`:**
+   - All 11 touched production files (`indicator_script_compartment.go`, `indicator_script_compartment_slots.go`, `indicator_script_request.go`, `indicator_script_response.go`, `indicator_script_runner.go`, `indicator_script_shape.go`, `indicator_value_wire.go`, `indicator_values_wire.go`, `strategy_script_parameter_reader.go`, `yaegi_contract_indicator_script_proxy.go`, `yaegi_indicator_script_proxy.go`) have **0 differences** once imports and package qualifiers are stripped.
+   - All sandbox limits, timeouts, grace periods, compartment slot caps, refusal texts, and error texts are untouched.
+   - All 7 touched test files in `internal/infrastructure/script/tests/` differ solely in imports, package qualifiers, and `mocks.NewMockIReplayProgressSink` → `indicator.NewMockReplayProgressSink`.
+   - The other 2 Sensitive paths touched (`internal/domain/service/contract_auto_order_service.go`, `internal/infrastructure/persistence/schema_migrator.go`) contain mechanical package-qualifier updates only.
+3. **Struct conversions in `ea50b139` (lint S1016):**
+   - `StrategyScriptParameterRequest.ToWriteDto()` (`internal/strategyscript/parameter_delivery.go:3-12`) → `StrategyScriptParameterWriteDto` (`internal/strategyscript/parameter_dto.go:22-26`): exact 3 fields in identical order (`Name string`, `Kind string`, `DefaultValue float64`); request keeps its `json:"name"/"kind"/"defaultValue"` tags and the returned DTO keeps its `json:"Name"/"Kind"/"DefaultValue"` tags.
+   - `StrategyScriptParameterValueRequest.ToValueDto()` (`internal/strategyscript/parameter_delivery.go:15-22`) → `StrategyScriptParameterValueDto` (`internal/strategyscript/parameter_dto.go:15-18`): exact 2 fields in identical order with identical tags (`Name string \`json:"name"\``, `Value float64 \`json:"value"\``).
+   - Zero fields dropped, added, or reordered; runtime behaviour is identical to the previous field-by-field literals.
+4. **Disappeared test names (`55803e3e` and `26c7d858`) and zero edited expectations:**
+   - **`TestAnUnreadableStoredUsageIsRefusedWhereverItIsUsed` (`55803e3e`):** Both subtests are preserved verbatim as `TestAnUnreadableStoredUsageIsRefusedAsASignalSource` (`ErrTradingStrategyValidation`, `"用途不對"`, now in `internal/tradingstrategy/domain_test.go:392-401`) and `TestAnUnreadableStoredUsageIsRefusedForScreening` (`ErrSymbolScreeningValidation`, in `internal/domain/models/domains/tests/symbol_screening_profile_domain_test.go:136-143`). In addition, the 3 controller refusal rows moved out of `refusal_answers_test.go` and `shared_rule_refusal_status_test.go` are preserved word-for-word (status 400 + exact JSON bodies) in `TestStrategyScriptRouterRefusesWordForWord` and `TestTradingStrategyRouterRefusesAnotherKindOfMarketWordForWord`.
+   - **`TestMarketDataKindForTradingStrategiesAndBots` (`26c7d858`):** All 6 subtests are preserved verbatim across `TestMarketDataKindOfARewrittenTradingStrategy` (3 rewrite subtests, `"行情種類建立後不得更換"`, `internal/tradingstrategy/domain_test.go:509-535`), `TestABotFollowsATradingStrategyOfItsOwnKind` (3 bot-following subtests, `"這台機器人吃的是 K 線，那份交易策略吃的是合約行情"` and `"這台機器人吃的是合約行情，那份交易策略吃的是 K 線"`, `internal/domain/models/domains/tests/contract_strategy_bot_domain_test.go:524-548`), and `TestAScriptIsReplayableOnlyOverTheKindItEats` (`RequireReplayableAs`, `ErrStrategyScriptMarketDataKindMismatch`, `"吃的是合約行情"`, `internal/strategyscript/domain_test.go:449-458`). The companion split of `TestUnrecognisedKindsAndBrokenSourcesAreRefused` keeps all 8 backtest subtests in `contract_trading_strategy_backtest_domain_test.go` and both trading-strategy subtests in `TestATradingStrategyOfAnUnknownKindIsRefused` (`internal/tradingstrategy/domain_test.go:537-554`).
+   - **All `*_test.go` files across both waves:** Normalized multiset diff of every `assert.*`, `require.*`, `expected*`, status code, and `EXPECT()` line confirmed **0** edited expected values (only `clockProxy` mock removals, `tradingSymbolRepository` → `tradingSymbolReader`, `strategyBotOwnerID` → `tradingStrategyOwnerID`, `errBotStorageUnreachable` → `errBotLookupUnreachable`, `spotRefusesOrderFlow` inline constant expansion, helpers consolidated into `internal/testsupport/*`, and split test wrappers).
+   - **Test counts:** `go test -list . ./cmd/... ./internal/...` grew `3,189 → 3,195`; `git grep '^func (Test|Benchmark)'` grew `3,191 → 3,194` (Wave 9: -1 split, +4) `→ 3,197` (Wave 10: -1 split, +4). Nothing lost.
+5. **Route goldens and protected files:**
+   - `cmd/server/testdata/route_guards.golden.txt` is **byte-identical** to `c8891068` (0 diff).
+   - `cmd/server/testdata/route_handlers.golden.txt` changes **exactly 17 lines** (Wave 9: 10 in `ef782294`, 2 in `054e452c`; Wave 10: 5 in `37c17d59`), strictly in the owner-name column (`*Controller` → `*Handler`).
+   - `wire_type_names.golden.txt`, `schema.golden.txt`, `postman/`, `go.mod`, `go.sum`, `.github/`, `test/`, and `.sdd/REVIEW.md` are untouched.
+6. **Mocks, `singleuse`, `externalTestImports`, dead code, and commit hygiene:**
+   - Mocks regenerated and in sync (`CI/lint` `51920369642`: `mocks match the interfaces they are generated from: success`; all 4 moved packages have `//go:generate go tool mockgen` in `repository.go` and matching `repository_mock.go`).
+   - `singleuse` baseline: **141** before and after (`go run ./tools/singleuse -count-baseline tools/singleuse/exceptions.go` = 141; 11 entries moved to their new packages: 5 `strategyscript`, 2 `indicator`, 3 `tradingstrategy`, 1 `pendingmessage`; 0 new entries).
+   - `externalTestImports`: all 7 additions in `cmd/server/import_levels_test.go:44-62` are external `*_test` files and each is justified — `indicator/script_failure_delivery_test.go` exercises the real `infrastructure/script` compartment failure path; `strategyscript/authorship_domain_test.go` tests `domains.AssistantReadableReason` (unmoved `assistant`) and `indicator` errors (level 7); `strategyscript/{usecase,delivery}_test.go`, `tradingstrategy/{usecase,delivery}_test.go`, and `pendingmessage/usecase_test.go` wire higher-level `service.StrategyBotService` / `tradingstrategy.TradingStrategyService` / `service.SymbolScreeningProfileService` until those features move or switch to mocks in Waves 30–34. Enforced by `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower`.
+   - Dead code & import direction: zero production files belonging to `strategyscript`, `indicator`, `tradingstrategy`, or `pendingmessage` remain in `internal/{application,controller,domain}` (remaining matching files belong to unmoved `assistant` and `backtest`, plus one 7-line `orderFlowPriceStepParameter` test helper used by backtest domain tests). `go list` confirms strict lower-level-only production imports for all 4 packages.
+   - All 27 commits (`c8891068..dced743d`) have author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>`, 0 `Co-Authored-By`, and English Conventional Commits.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Wave 9 (`strategyscript`, `indicator`)
+
+- **Important:** None.
+- **Nit:** None.
+- **Pre-existing:** None noted in this diff.
+
+#### Wave 10 (`tradingstrategy`, `pendingmessage`)
+
+- **Important:** None.
+- **Nit:** None.
+- **Pre-existing:** None noted in this diff.
+
+- **Sensitive paths touched:** Mechanical package/qualifier updates only in `internal/infrastructure/script/**` (11 production files verified 0-diff after stripping imports and qualifiers), `internal/domain/service/contract_auto_order_service.go`, and `internal/infrastructure/persistence/schema_migrator.go`. Neither wave moves a Sensitive path, so `.sdd/REVIEW.md` stays unchanged.
+- **Secrets / security:** None (automated scan of all added production lines found 0 hardcoded secrets, 0 raw SQL additions, 0 floating-point money fields; auth guards on all 141 routes remain byte-identical; script sandbox isolation, compartment limits, timeouts, and foreign-script error attribution remain intact).
+
+### Next
+
+Wave 9 (`strategyscript`, `indicator`) **PASS** and Wave 10 (`tradingstrategy`, `pendingmessage`) **PASS** (0 Important, 0 Nit; CI green on `dced743d`). Ready to proceed to Wave 11 (`autoorder`).
+
+---
+
+## Wave 11 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `26b2f08c..522d0ca5`, 5 commits, the first included. The commit of these sections comes after them and changes this document only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `26b2f08c` | `refactor(auto-order): take the time from a function` | 16: the service and those who build it |
+| `7879e072` | `refactor(auto-order): ask of the strategy bots only what it writes to them` | 8: two small interfaces, the service, those who build it |
+| `c0666e6e` | `refactor(auto-order): declare the transaction it writes in` | 2: the added `ITransactionRepository`, and the mock in the tests |
+| `9425e4d5` | `refactor(auto-order): move it to its feature folder` | 5: three copied test helpers, `agreedExceptions`, `externalTestImports`; no production declaration |
+| `522d0ca5` | `refactor(auto-order): gather it into role files` | **0 differ** |
+
+`9425e4d5` is read with `-rename MockIXxx=MockXxx`, `-rename NewMockIXxx=NewMockXxx` and `-rename MockIXxxMockRecorder=MockXxxMockRecorder` for
+`AutoOrderBotReader`, `ContractAutoOrderRepository`, `ContractOrderProxy`, `StrategyBotPositionRecorder` and `StrategyBotAutoOrderDisabler`.
+
+### Every production line that changed by more than a package qualifier or a rename
+
+All of them are in the first three commits, in `contract_auto_order_service.go` (now `internal/autoorder/usecase.go`) and in its
+registration. `ContractAutoOrderDomain`, the message, the entity, the DTOs, the VOs, `run.go` and `step_outcome.go` have none.
+
+| Where | Before → after | Reason |
+|---|---|---|
+| Field, parameter and assignment | `clockProxy IClockProxy` → `now func() time.Time` | A feature may not import `domain/interface` |
+| 13 calls: `ExecuteDueAutoOrders`, `execute` (2), `open`, `recordEntryPlaced`, `followEntry`, `actOnEntry`, `resolveEntry`, `protect`, `refuseToSend`, `fail`, `reschedule`, `settle` | `clockProxy.Now()` → `now()` | The same. Every call is at the same place, so the clock is read as often and at the same moments |
+| Field, parameter and assignment | `strategyBotRepository IStrategyBotRepository` → `strategyBotPositionRecorder` and `strategyBotAutoOrderDisabler` | The whole repository belongs to a higher feature. The constructor has one parameter more |
+| `recordStep` | `strategyBotRepository.UpdateAutoOrderPosition(` → `strategyBotPositionRecorder.UpdateAutoOrderPosition(` | The same method of the same object, same arguments, same transaction |
+| `settle` | `strategyBotRepository.DisableAutoOrderByOwner(` → `strategyBotAutoOrderDisabler.DisableAutoOrderByOwner(` | The same |
+| `cmd/server/auto_order_registration.go` | `deps.clock` → `deps.clock.Now`; `deps.stored.strategyBot` is given twice | Fills the two changes above; one repository stands behind both interfaces |
+| New: `ITransactionRepository`, `IStrategyBotPositionRecorder`, `IStrategyBotAutoOrderDisabler` | Added in `repository.go`, method signatures and comments copied | Consumer-side interfaces. `ITransactionRepository` stays in `domain/interface` for those who have not moved |
+| `//go:generate` lines of the interfaces | New source, destination and mock names | The mocks are beside the interfaces |
+
+### Behaviour
+
+- **Orders:** no amount, quantity, price, rounding, exchange call, retry, client order id, claim, transaction, order of side effects or text changed.
+- **Goldens:** none changed. The feature has no route, so `route_handlers.golden.txt` is byte-identical too.
+
+### For the reviewer
+
+1. **No step c:** a job carries the orders out. `cmd/server/auto_order_registration.go` builds the service as before.
+2. **Two files stay behind for `strategybot`,** as the feature map says: `contract_auto_order_intent_domain.go` and `strategy_bot_auto_order_domain.go`.
+   So do the tests of the queueing round and of the history, which drive the strategy bots.
+3. **The three test files** are in `autoorder_test` and listed in `externalTestImports`: they build the service of the strategy bots.
+4. **Copied test helpers:** `insideTransaction` and `isInsideTransaction` in `helpers_test.go`; `assertFigure` stays with the bot tests that use it.
+5. **`bot_vo.go`** is not in the feature map: `AutoOrderBotVo` is younger than the map.
+6. **`.sdd/REVIEW.md`:** the row of the auto orders now names `internal/autoorder/**` only.
+
+## Wave 11 — checks
+
+- Every one of the 5 commits passed the whole gate by itself, checked out in a clone: build, vet (also with the tags), lint, `singleuse`, all mocks
+  deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped, in six parts on databases of
+  their own) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- `c0666e6e` and `9425e4d5` were red the first time, when both ran at once: the acceptance suites of the two clones reached each other's server
+  (a new person was answered with 409), and one linter refused to start beside the other. Each was green when run alone, on the same commit.
+- Golden lines changed: 0. `route_guards.golden.txt`, `route_handlers.golden.txt` and every other golden are byte-identical.
+- `postman/`, `go.mod`, `go.sum`, `.github/`, `test/` and `testdata/`: no change.
+- The changed lines of the 45 files of `9425e4d5` that are not mocks were compared with imports and package names taken out: the production files are equal
+  on both sides, apart from the `//go:generate` lines.
+- No expected value edited. In the tests, the clock mock became a function, the mocks have their new names, and the constructor gets one argument more.
+- Tests in `cmd` and `internal`: 3,195 before, 3,195 after, with the same names.
+- `singleuse` baseline: 141, as before; seven entries follow their package.
+
+---
+
+## Wave 11 — review
+
+- **Verdict:** **PASS** (0 Important, 0 Nit, 1 Pre-existing)
+- **Range reviewed:** `67c4df5c..3d324f45` (6 commits total; working tree clean before report)
+  - **Wave 11 (`autoorder`):** `26b2f08c..522d0ca5` (5 commits, 66 files changed outside ignored mocks and `.sdd/`, +1,101 / -1,102)
+  - **Docs:** `3d324f45` (1 commit: `.sdd/2026-12-25-conventional-code/REVIEW-REPORT.md`, +64)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51923990998`, head `3d324f45`):**
+  - `CI/lint`: PASS (`golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; `mocks match the interfaces they are generated from` PASS; `the script memory cap was proved rather than skipped` PASS with 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (`storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped)
+  - `CI/vulnerabilities`: PASS
+  - `CI/publish`, `CI/deploy`, `CI/prune`: skipped (main-only)
+- **Ceiling:** Manual line-by-line audit of every changed production line and every production file in `internal/autoorder/` (real-money path; no external skill scripts run) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md` and `DESIGN.md` Wave 11. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `golangci-lint run` (0 issues), `go run ./tools/singleuse` (`-count-baseline` = 141), `tools/declarationdiff` across all 5 code commits (with mock `-rename`s on `9425e4d5`), import- and qualifier-stripped line equality across all 45 production `.go` files touched in `9425e4d5`, full before/after diff of `contract_auto_order_service.go` → `internal/autoorder/usecase.go`, automated assertion/expectation-line normalization diff across all modified `*_test.go` files, automated policy/secret/SQL/float-money/`time.Now` scan across all added production lines, `go test -list . ./cmd/... ./internal/...` (3,195) and `git grep '^func (Test|Benchmark)'` exact name parity (3,197 before/after), `go list` import graph for `internal/autoorder`, and `-race` tests on `internal/autoorder`, `internal/infrastructure/exchange/tests`, `internal/domain/models/{domains,entities}/tests`, `internal/domain/service/tests`, `internal/application/tests`, `internal/job/tests`, and `cmd/server` (import levels, route guards, route handlers, wire type names, shared objects, trusted proxies, request admission, background jobs). Storage tests, acceptance tests, script memory-cap proofs, and full mock regeneration parity relied on PR #138 CI (`51923990998`) and static inspection.
+
+### Lead decisions respected
+
+1. **Rename proof for binary-embedded names:** `tools/declarationdiff` with mock `-rename`s verifies `9425e4d5` (0 production declaration diffs).
+2. **Real-money scope isolation:** Wave 11 moves `autoorder` alone (`26b2f08c..522d0ca5`) in step order `d → a → b` (no step c: `autoorder` has no HTTP routes), with no unrelated changes in the range.
+
+### Contract audit — Wave 11 (`autoorder`, `26b2f08c..522d0ca5`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W11-1 | `26b2f08c` | `ContractAutoOrderService` replaces `IClockProxy` with `now func() time.Time`; all 13 `clockProxy.Now()` call sites stay at the exact same locations and evaluation moments; registration injects `deps.clock.Now` (the same `SystemClockProxy`, not `time.Now`). | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/autoorder/usecase_test.go` passes `func() time.Time { return now }` capturing the exact mutable `now` variable used by the former `clockProxy.EXPECT().Now()` stub. **Code:** All 13 call sites audited line-by-line in `internal/autoorder/usecase.go` (lines 87, 131, 165, 313, 334, 346, 372, 403, 438, 456, 505, 540, 570); `cmd/server/auto_order_registration.go:35` passes `deps.clock.Now` (`systemClock` from `cmd/server/dependencies.go:50,77`); zero `time.Now()` calls added. |
+| W11-2 | `7879e072` | `strategyBotRepository` splits into two consumer-side interfaces (`IStrategyBotPositionRecorder` and `IStrategyBotAutoOrderDisabler`) using only own/stdlib types, with identical method signatures, arguments, ambient transaction participation, and side-effect order; the same `*persistence.StrategyBotRepository` is wired to both. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/autoorder/usecase_test.go` wires the same `strategyBotRepository` mock to both constructor parameters; `isInsideTransaction` assertions preserved. **Code:** `internal/autoorder/repository.go:113-125` matches `internal/domain/interface/i_strategy_bot_repository.go:52-58` verbatim; `usecase.go:534-535` (`recordStep`) and `usecase.go:586-590` (`settle`) keep exact transaction context (`transactionContext`), arguments, claim-loss guard, and side-effect order (`SaveProgress` → `DisableAutoOrderByOwner` → `pendingMessageRepository.Enqueue`); `cmd/server/auto_order_registration.go:26-27` passes `deps.stored.strategyBot` twice; `*persistence.StrategyBotRepository` uses `database.within(executionContext)` in both methods (`strategy_bot_repository.go:356-408`). |
+| W11-3 | `c0666e6e` | `autoorder` declares its own `ITransactionRepository` with identical `Atomically` signature and semantics; `deps.stored.transaction` (`*persistence.TransactionRepository`) remains injected with unchanged isolation and rollback on error. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/autoorder/usecase_test.go` switches to `autoorder.NewMockTransactionRepository` with identical `insideTransaction{}` context-marking `DoAndReturn`. **Code:** `internal/autoorder/repository.go:100-104` matches `internal/domain/interface/i_transaction_repository.go` byte-for-byte; `cmd/server/auto_order_registration.go:31` still passes `deps.stored.transaction` (`*persistence.TransactionRepository`, `transaction_repository.go:17-29`, joining ambient tx or running GORM `.Transaction` with rollback on error); `recordStep` and `settle` transaction boundaries untouched. |
+| W11-4 | `9425e4d5`, `522d0ca5` | Pure 1-to-1 move into `internal/autoorder` and role-file gather produce 0 production declaration changes and identical production lines once imports/qualifiers are stripped; order sizing, pricing, tick rounding, leverage, exchange calls, retries, client order IDs, claims/locks, and texts are untouched. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/autoorder/{usecase,edges_usecase,limit_entry_usecase}_test.go`, `internal/infrastructure/exchange/tests/binance_contract_order_proxy_test.go`, and `cmd/server/import_levels_test.go` pass locally under `-race`; CI `51923990998` passed all 485 storage and 21 acceptance tests. **Code:** `declarationdiff` `c0666e6e..9425e4d5` (with mock `-rename`s) = 5 differ (3 test helpers, `agreedExceptions`, `externalTestImports`; **0 production decls**); `9425e4d5..522d0ca5` = **0 differ** (of 10,605); import/qualifier-stripped comparison across all 45 production `.go` files in `9425e4d5` = **0 diffs**. |
+| W11-5 | `67c4df5c..3d324f45` | Goldens byte-identical, 0 expected values edited, 3,195 tests with identical names, mocks in sync, `singleuse` baseline stays 141, `.sdd/REVIEW.md` covers all moved sensitive files without dropping prior coverage. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** 0 changes to `*.golden*`, `testdata/`, `postman/`, `go.mod`, `go.sum`, `.github/`, `test/`; `go test -list` = **3,195** (`git grep '^func (Test|Benchmark)'` = 3,197 exact identical name set); 0 edited expected values; `singleuse` = **141** (7 moved, 0 added); CI `51923990998` mocks in sync. **Code:** `.sdd/REVIEW.md:67` replaces both old paths with `internal/autoorder/**`, covering all 4 previously covered files plus `domain.go`/`entity.go`/`repository.go` (see Pre-existing P-1 below). |
+
+**Orphans:** None. Every file in `internal/autoorder/` matches `FEATURE-MAP.csv` plus Wave 1a B3's `bot_vo.go` (`AutoOrderBotVo`) and `helpers_test.go`. Zero `autoorder` production files remain in `internal/{application,controller,domain}` (only `strategybot`-owned `contract_auto_order_intent_domain.go` and `strategy_bot_auto_order_domain.go` remain for Wave 13).
+
+### Independent verification of key invariants
+
+1. **Clock replacement (`26b2f08c`) — all 13 call sites verified:**
+   - Every single replacement in `internal/autoorder/usecase.go` was read in context: `ExecuteDueAutoOrders` (`:87`), `execute` (`:131`, `:165`), `open` (`:313`), `recordEntryPlaced` (`:334`), `followEntry` (`:346`), `actOnEntry` (`:372`), `resolveEntry` (`:403`), `protect` (`:438`, preserving short-circuit evaluation after `call.Failure == ContractOrderFailureUncertain`), `refuseToSend` (`:456`), `fail` (`:505`), `reschedule` (`:540`), and `settle` (`:570`).
+   - `cmd/server/auto_order_registration.go:35` injects `deps.clock.Now`, backed by `systemClock := clock.NewSystemClockProxy()` (`cmd/server/dependencies.go:50,77`) — the exact same clock instance as before.
+2. **Split bot-write interfaces (`7879e072`) and transaction repository (`c0666e6e`):**
+   - `IStrategyBotPositionRecorder.UpdateAutoOrderPosition` and `IStrategyBotAutoOrderDisabler.DisableAutoOrderByOwner` (`internal/autoorder/repository.go:113-125`) match `IStrategyBotRepository` verbatim, use zero `strategybot` types, and receive the single `deps.stored.strategyBot` (`*persistence.StrategyBotRepository`) at `cmd/server/auto_order_registration.go:26-27`.
+   - Neither `UpdateAutoOrderPosition` (`usecase.go:534-535` in `recordStep`) nor `DisableAutoOrderByOwner` (`usecase.go:586-590` in `settle`) moved inside or outside a transaction, and side-effect order is identical (`SaveProgress` → `!held` check → `UpdateAutoOrderPosition` in `recordStep`; `SaveProgress` → `!held` check → `DisableAutoOrderByOwner` → `pendingMessageRepository.Enqueue` in `settle`).
+   - `autoorder.ITransactionRepository` (`internal/autoorder/repository.go:100-104`) is byte-identical to `domaininterface.ITransactionRepository` and remains wired to `deps.stored.transaction` (`*persistence.TransactionRepository`, `transaction_repository.go:17-29`), preserving ambient transaction joining, isolation, and rollback on error.
+3. **Pure move (`9425e4d5`), gather (`522d0ca5`), and full real-money code read:**
+   - `tools/declarationdiff` confirmed **0 production declaration changes** on `9425e4d5` (5 test/tool diffs: `assertFigure` kept in `contract_auto_order_queue_application_test.go`, `insideTransaction`/`isInsideTransaction` in `helpers_test.go`, 7 moved `agreedExceptions` entries, 3 `externalTestImports` entries) and **0 differ, of 10,605 names** on `522d0ca5`.
+   - Import- and qualifier-stripped comparison of all 45 production `.go` files touched in `9425e4d5` (moved files plus `cmd/server/auto_order_registration.go`, `strategy_bot_service.go`, `binance_contract_order_proxy.go`, `contract_auto_order_repository.go`, `strategy_bot_repository.go`, `schema_migrator.go`, `contract_auto_order_execution_job.go`, entities, DTOs) confirmed **0 non-qualifier diffs** (apart from `//go:generate` directives).
+   - Full line-by-line read of `internal/autoorder/{usecase,domain,repository,entity,run,step_outcome,dto,position_dto,vo,position_vo,bot_vo,contract_order_vo}.go` confirmed zero changes to order quantity, limit price or tick-size rounding (`Floor` for long, `Ceil` for short, `Round(0)` for SL/TP), leverage, exchange call sequences, retry windows (`5s`/`5m`/`2m`), client order IDs (`gt-ao-%d-{close,open,sl,tp}`), idempotency lookups, replica claim/lock guards (`Claim`, `SaveProgress`, `errContractAutoOrderClaimLost`, `executionTimeout - 1s` call deadline, `WithoutCancel` write deadline), or refusal/Telegram texts.
+   - `go list` and `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` confirm `internal/autoorder` (level 7) imports only lower-level features (`market` 0, `tradingsymbol` 1, `binancetradingkey` 2, `position` 5, `pendingmessage` 6) and `utilities/nullabledecimal`, with zero old-layer or infrastructure imports.
+4. **Goldens, tests, expectations, mocks, `singleuse`, and commit hygiene:**
+   - Zero golden files (`route_guards.golden.txt`, `route_handlers.golden.txt`, `wire_type_names.golden.txt`, `schema.golden.txt`), `testdata/`, `postman/`, `go.mod`, `go.sum`, `.github/`, `test/`, or `README.md` touched across `67c4df5c..3d324f45`.
+   - Automated assertion/expectation normalization diff across all modified `*_test.go` files confirmed **0 edited expected values** (only removal of the `clockProxy.EXPECT().Now()` line and retention of the byte-identical `assertFigure` helper in `contract_auto_order_queue_application_test.go`).
+   - Test count: `go test -list . ./cmd/... ./internal/...` = **3,195**; `git grep '^func (Test|Benchmark)'` = **3,197 before and 3,197 after**, with the exact identical sorted list of test names.
+   - Mocks in sync (consolidated `//go:generate go tool mockgen` in `internal/autoorder/repository.go` → `repository_mock.go`, old `domain/interface/mocks/mock_i_*` deleted, CI `51923990998` clean); `singleuse` baseline = **141** (7 moved, 0 added).
+   - All 6 commits in `67c4df5c..3d324f45` have author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>`, 0 `Co-Authored-By`, and English Conventional Commits; `3d324f45` modifies only `REVIEW-REPORT.md`.
+5. **Sensitive paths coverage (`.sdd/REVIEW.md:67`):**
+   - Verified zero files previously matched by the two dropped entries (`internal/application/contract_auto_order_execution_application.go`, `internal/domain/service/contract_auto_order_*.go`) remain outside `internal/autoorder/**`. All 4 moved files are covered, and `internal/autoorder/**` additionally expands Sensitive coverage to `domain.go` (679 lines of pricing, rounding, SL/TP, and refusal rules), `entity.go`, `repository.go`, `dto.go`, and `vo.go`. `internal/infrastructure/exchange/**`, `internal/infrastructure/security/**`, and `internal/binancetradingkey/**` remain Sensitive. See Pre-existing P-1 below for adjacent files that were never listed prior to Wave 11.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security regressions found.
+
+- **Sensitive paths touched:** `internal/autoorder/**`, `internal/infrastructure/exchange/binance_contract_order_proxy.go` (qualifier-only), `internal/infrastructure/persistence/schema_migrator.go` (qualifier-only), `.sdd/REVIEW.md`.
+- **Secrets / policy:** None (0 hits for hardcoded secrets, `float32`/`float64` money, raw SQL, `any`/`interface{}` data polymorphism, or `time.Now()` across all added production lines).
+
+#### Nit
+
+None.
+
+#### Pre-existing
+
+1. **`.sdd/REVIEW.md:67`** — Real-money adjacent files outside `internal/autoorder/**` were never listed in `.sdd/REVIEW.md` Sensitive paths prior to Wave 11 and remain uncovered:
+   - `internal/domain/models/domains/contract_auto_order_intent_domain.go:13-92` and `internal/domain/models/domains/strategy_bot_auto_order_domain.go:10-38` (moving to `internal/strategybot/auto_order_domain.go` in Wave 13), which compute `OpenQuantity`/`Leverage`/`TargetPosition` for real-money orders and gate enabling auto-order (`RequireEnableable`);
+   - `internal/infrastructure/persistence/contract_auto_order_repository.go:79-133` (moving to `internal/infrastructure/postgres/contract_auto_order_repository.go` in Wave 16), which enforces the single-replica `Claim` and `SaveProgress` ownership checks preventing duplicate order execution across replicas;
+   - `cmd/server/auto_order_registration.go:20-42` (folding into `cmd/server/dependencies.go` in Wave 17), which wires `ContractAutoOrderService` (`deps.clock.Now`, `deps.stored.strategyBot`, `deps.stored.transaction`, `deps.outside.contractOrder`, timeouts).
+   - *Scenario:* A small future PR (≤300 lines) weakening an affordability/minimum-notional guard in `ContractAutoOrderIntentDomain.openQuantity`, dropping the `WHERE claimed_by = ?` ownership filter in `ContractAutoOrderRepository.SaveProgress`, or miswiring `auto_order_registration.go` would not match any Sensitive path in `.sdd/REVIEW.md` and would be classified `Low` risk by `/pr-prep` instead of `High`. (Not a regression of Wave 11 — none of these files matched the dropped `application`/`domain/service` rows either, matching all earlier moved Sensitive features; worth considering for `.sdd/REVIEW.md` in Waves 13/16/35.)
+
+### Lead decision on the Pre-existing finding
+
+The four files it names are Sensitive paths from now on, although no wave has moved them yet: `contract_auto_order_intent_domain.go`,
+`strategy_bot_auto_order_domain.go`, `contract_auto_order_repository.go` and `cmd/server/auto_order_registration.go`. The table of `.sdd/REVIEW.md`
+lists them with their places of today and after the move. The waves that move them (13, 16 and 17) delete the old path, as for every other row.
+
+### Next
+
+Wave 11 (`autoorder`) **PASS** (0 Important, 0 Nit, 1 Pre-existing; CI green on `3d324f45`). Ready to proceed to Wave 12 (`backtest`).
+
+---
+
+## Wave 12 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `b3dd4d2c..1266f748`, 13 commits, the first included. The commit of these sections comes after them and changes this document only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `b3dd4d2c` | `docs(review): count the auto order files outside its feature as sensitive` | documents only |
+| `8a8ab707` | `refactor(backtest): take the time and the wait from functions` | 74: four services, the runner's `end`, their registration, and the tests that build them |
+| `0cfdc8e2` | `refactor(backtest): declare the transaction its runs are written in` | 9: the added interface and its mock, and the tests that build the run service; the service's own type differs by its qualifier only |
+| `8a15a5c7` | `refactor(backtest): ask of the symbols only how one is registered` | 40: three services, two added interfaces with their mocks, tests |
+| `21f3119e` | `test(backtest): part its tests from the ones of what stands beside and above it` | 83: tests and `testsupport` only |
+| `8c10ee45` | `refactor(backtest): keep the name of its folder free inside the calculations` | 3: a local `backtest` is now `backtestDomain` |
+| `de87182f` | `refactor(backtest): move what its reports and requests carry into a folder of its own` | 1: `agreedExceptions` |
+| `ee321c1a` | `refactor(backtest): move the calculations and the runs that keep their results` | **0 differ** with the renames below |
+| `cb1f92f0` | `refactor(backtest): move the replays, the queue and the runner beside them` | 1: `agreedExceptions` |
+| `0ac828d3` | `refactor(backtest): move what submits and reads them over HTTP` | 1: `agreedExceptions` |
+| `ad51bacc` | `refactor(backtest): gather its files by role` | **0 differ** |
+| `c9fe6ebc` | `refactor(backtest): call what answers over HTTP a handler` | 1 with the renames below: a test whose local `strategyBacktestController` follows |
+| `1266f748` | `refactor(backtest): register its routes where it lives` | 17: `Deps`, `Feature`, `Register`, and the registrations in `cmd/server` that read the feature |
+
+- `ee321c1a` is read with `-rename MockIXxx=MockXxx`, `-rename NewMockIXxx=NewMockXxx` and `-rename MockIXxxMockRecorder=MockXxxMockRecorder` for
+  `BacktestRunRepository` and `BacktestRunResultRepository`.
+- `c9fe6ebc` is read with `-rename XxxController=XxxHandler`, `-rename NewXxxController=NewXxxHandler` and the same for the lower-case name, for
+  `Backtest`, `BacktestRun` and `TradingStrategyBacktest`.
+
+### Every production line that changed by more than a package qualifier or a rename
+
+| Where | Before → after | Reason |
+|---|---|---|
+| Fields, parameters and assignments of the spot, contract, walk-forward and run services | `clockProxy IClockProxy` → `now func() time.Time`; the run service also gets `sleep func(time.Duration)` | A feature may not import `domain/interface` |
+| Every call in those services and in `backtestRunner.end` | `clockProxy.Now()` → `now()`; `clockProxy.Sleep(…)` → `sleep(…)` | The same. Every call is at the same place |
+| Field, parameter and type of the run service | `domaininterface.ITransactionRepository` → the feature's own, method and comment copied | The original stays for those who have not moved |
+| Fields, parameters and types of the spot, portfolio and contract services | `ITradingSymbolRepository` and `IContractTradingSymbolRepository` → `ITradingSymbolReader` and `IContractTradingSymbolReader` | They call `FindBySymbol` only. The same repositories stand behind both |
+| `ToSleeve`, `NewContractBacktestDomain`, `NewTradingStrategyBacktestDomain` | local `backtest` → `backtestDomain` | The local would hide the package name |
+| `cmd/server/backtest_registration.go` → `Register` in `delivery.go` | The same constructions with the same arguments, then the same seven routes behind the same guard | Step c. `foundation` became the named fields of `Deps` |
+| `cmd/server`: assistant, screening, trade journal, replica, jobs, shutdown | `backtestFeature` → `backtest.Feature`, its fields exported; `signalSource` → `SignalSourceService` | The same objects |
+| `//go:generate` lines of the interfaces | New source, destination and mock names | The mocks are beside the interfaces |
+
+### Behaviour
+
+- **Results:** no line of a simulation, fill, fee, rounding, metric or their texts changed, apart from the local renamed in the three functions above.
+- **Goldens:** seven lines of `route_handlers.golden.txt`, in the owner-name column only, in `c9fe6ebc`. The two golden reports of the
+  spot replays moved with their test, byte for byte.
+
+### For the reviewer
+
+1. **Four move commits, not the five of the design.** The design parts them into spot, contract, recurring deposit and portfolio, sweep and
+   walk-forward, and runs. The compiler does not allow that: the spot replay uses the recurring deposits and the portfolio, and the contract
+   replays, the walk-forward validation and the runs use unexported names of the spot replay. Exporting them only to part the commits would have been
+   a change of its own. So they go by layer: data, calculations with the runs' model, services, HTTP.
+2. **`stored_json_golden_test.go` and its samples stay in `domain/models/dto/tests`.** One walker checks the stored JSON of several features, and an old
+   layer may import a moved feature.
+3. **`externalTestImports` has no new entry:** every moved test is in package `backtest`.
+4. **`21f3119e` turns three table cases into three tests** (an unknown sizing mode twice, a contract without a specification once), because their tables
+   also hold cases of the strategy bots. Inputs, statuses and texts are the same.
+5. **`signal_source_usecase.go`** is not in the feature map: the service is younger than the map.
+6. **Left for their own waves:** the two repositories in `persistence` and the two jobs.
+
+## Wave 12 — checks
+
+- Every one of the 13 commits passed the whole gate by itself, checked out in a clone, one gate at a time: build, vet (also with the tags), lint,
+  `singleuse`, all mocks deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped) and
+  acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- Two commits were red the first time and were amended before anything was pushed: the parted tests left an unused constant, and the first move
+  left one mock with an import line the generator writes differently.
+- Golden lines changed: 7, listed above. `route_guards.golden.txt` is byte-identical. `test/` and `postman/`: no change.
+- No expected value edited. Names of constants in the assertions changed, and three assertions on the length of the pauses replace the ones the
+  clock mock made.
+- Tests by name: none gone, three new. In `cmd` and `internal`: 3,195 before, 3,198 after.
+- `singleuse` baseline: 141, as before; three entries follow their package.
+
+---
+
+## Wave 12 — review
+
+- **Verdict:** **PASS** (0 Important, 0 Nit, 0 Pre-existing)
+- **Range reviewed:** `1681ddb2..b4a69bfb` (14 commits total; working tree clean before report)
+  - **Wave 12 (`backtest` + Wave 11 lead decision):** `b3dd4d2c..1266f748` (13 commits, 288 files changed outside ignored mocks and `.sdd/`, +17,362 / -18,447)
+  - **Docs:** `b4a69bfb` (1 commit: `.sdd/2026-12-25-conventional-code/REVIEW-REPORT.md`, +74)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51929540189`, head `b4a69bfb`):**
+  - `CI/lint`: PASS (`golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; `mocks match the interfaces they are generated from` PASS; `the script memory cap was proved rather than skipped` PASS with 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (`storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped)
+  - `CI/vulnerabilities`: PASS
+  - `CI/publish`, `CI/deploy`, `CI/prune`: skipped (main-only)
+- **Ceiling:** Manual line-by-line audit of every non-move production diff (`b3dd4d2c`, `8a8ab707`, `0cfdc8e2`, `8a15a5c7`, `8c10ee45`, `c9fe6ebc`, `1266f748`), full inspection of test-split commit `21f3119e`, and automated move-purity verification across `de87182f`, `ee321c1a`, `cb1f92f0`, `0ac828d3`, and `ad51bacc` (no external skill scripts run) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md` and `DESIGN.md` Wave 12. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `golangci-lint run` (0 issues), `go run ./tools/singleuse` (`-count-baseline` = 141), `tools/declarationdiff` across all 12 code commits (with mock `-rename`s on `ee321c1a` and handler `-rename`s on `c9fe6ebc`), full-file import- and qualifier-stripped production line equality across all 130 moved production files and 22 modified external production files in `8c10ee45..0ac828d3`, automated assertion/expectation-line normalization diff across all modified `*_test.go` files, automated policy/secret/SQL/float-money/`time.Now`/`time.Sleep` scan across all added non-move production lines, `go test -list . ./cmd/... ./internal/...` (3,198) and `git grep '^func (Test|Benchmark)'` exact name parity (3,197 → 3,200), `go list` import graph for `internal/backtest`, exhaustive listing of all 399 remaining files in `internal/{application,controller,domain}`, and `-race` tests on `internal/backtest`, `internal/controller/tests`, `internal/application/...`, `internal/domain/...`, `internal/job/tests`, and `cmd/server` guards (`TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower`, `TestEveryRouteButTheDeliberatelyOpenOnesRequiresSignIn`, `TestEveryRouteKeepsItsGuardsInOrder`, `TestEveryRouteReachesItsOwnHandler`, `TestAMalformedBodyIsAnsweredWithTheSameTypeNames`, `TestInvalidTrustedProxiesStopStartup`, plus shared-objects tests; loopback-binding `TestServerKeepsAStreamOpenPastTheReadTimeoutButDropsASlowBody`, storage tests, acceptance tests, script memory-cap proofs, and full mock regeneration parity relied on PR #138 CI `51929540189` and static inspection).
+
+### Lead decisions respected
+
+1. **Wave 11 Pre-existing finding (`b3dd4d2c`):** Recorded in `REVIEW-REPORT.md` under Wave 11 and applied to `.sdd/REVIEW.md:68-70` with all four real paths verified on disk (`internal/domain/models/domains/contract_auto_order_intent_domain.go`, `internal/domain/models/domains/strategy_bot_auto_order_domain.go`, `internal/infrastructure/persistence/contract_auto_order_repository.go`, `cmd/server/auto_order_registration.go`) and their post-move target paths (`internal/strategybot/auto_order_domain.go`, `internal/infrastructure/postgres/contract_auto_order_repository.go`, `cmd/server/dependencies.go`).
+2. **Rename proof for binary-embedded names:** `tools/declarationdiff` with `-rename` verifies mock renames in `ee321c1a` (0 differ) and handler renames in `c9fe6ebc` (1 test local var).
+3. **Owner-name column in `route_handlers.golden.txt`:** Only the owner-name column changes on `c9fe6ebc` (7 lines); `route_guards.golden.txt` remains byte-identical.
+4. **Four move commits by layer instead of DESIGN's five by sub-area:** Accepted as sound — spot, contract, recurring-deposit, portfolio, walk-forward, and run calculations share unexported internals (`backtestUnitCapital`, `positionTerms`, `fillTiming`, `dcaPlan`, `openTimesOf`, `tradeStartIndex`, `depositCalendarOver`, `pacedBy`, `requireOrderFlowReach`), so moving by layer (`de87182f` data → `ee321c1a` domain/entities/run repositories → `cb1f92f0` services/runner → `0ac828d3` HTTP delivery) avoids artificially exporting internals purely to split commits.
+
+### Contract audit — Wave 12 (`backtest`, `b3dd4d2c..1266f748`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W12-1 | `b3dd4d2c` | Wave 11 lead decision recorded in `REVIEW-REPORT.md`; all four auto-order adjacent files added to Sensitive paths of `.sdd/REVIEW.md` with their exact real paths today and after their moves. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Docs:** `REVIEW-REPORT.md` adds "Lead decision on the Pre-existing finding"; `.sdd/REVIEW.md:68-70` lists all four paths; `ls -la` confirmed all four files exist at those exact paths on disk. |
+| W12-2 | `8a8ab707` | Step d replaces `IClockProxy` with `now func() time.Time` (and `sleep func(time.Duration)` on `BacktestRunService`) at the exact same call sites; registration injects `deps.clock.Now` and `deps.clock.Sleep` from the single `SystemClockProxy`. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/backtest/{run_delivery,run_usecase}_test.go` replace `clockProxy.EXPECT().Sleep(time.Second)` in all 3 wait tests with explicit `time.Second` pause assertions and default to `testsupport.NeverSleeps(t)` / `testsupport.NeverReadsTime(t)`. **Code:** All 20 `clockProxy.Now()` → `now()` call sites (`BacktestRunService` 7, `backtestRunner.end` 1, `BacktestService` 4, `BacktestWalkForwardValidationService` 1, `ContractBacktestService` 7) and 1 `clockProxy.Sleep(backtestRunWaitPoll)` → `sleep(backtestRunWaitPoll)` audited line-by-line; `cmd/server/backtest_registration.go` (later `internal/backtest/delivery.go`) receives `deps.clock.Now` and `deps.clock.Sleep` from `systemClock := clock.NewSystemClockProxy()` (`cmd/server/dependencies.go:51,62,81`); zero `time.Now()` or `time.Sleep()` added. |
+| W12-3 | `0cfdc8e2`, `8a15a5c7` | `backtest` declares its own `ITransactionRepository`, `ITradingSymbolReader`, and `IContractTradingSymbolReader` with copied signatures; the same concrete persistence repositories are injected with identical transaction semantics. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `0cfdc8e2` assertion diff = `-0 / +0`; `8a15a5c7` assertion diff = strictly 15 mock field renames (`*TradingSymbolRepository` → `*TradingSymbolReader`). **Code:** `internal/backtest/repository.go:35-51` copies `Atomically` verbatim from `domaininterface.ITransactionRepository` and `FindBySymbol` verbatim from `tradingsymbol.{ITradingSymbolRepository,IContractTradingSymbolRepository}`; wired to `deps.stored.transaction` (`*persistence.TransactionRepository`), `deps.stored.tradingSymbol` (`*persistence.TradingSymbolRepository`), and `deps.stored.contractTradingSymbol` (`*persistence.ContractTradingSymbolRepository`) (`cmd/server/repositories.go:72,98,99`); transaction boundaries in `BacktestRunService` untouched. |
+| W12-4 | `8c10ee45` | Local variable `backtest` renamed to `backtestDomain` in `BacktestReplayDomain.ToSleeve`, `NewContractBacktestDomain`, and `NewTradingStrategyBacktestDomain` so the `backtest` package name is not shadowed; nothing else changes and no shadowing alters meaning. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Code:** `declarationdiff 21f3119e 8c10ee45` reports exactly those 3 declarations (3 differ, of 10,619); full function reads of `ToSleeve`, `NewContractBacktestDomain`, and `NewTradingStrategyBacktestDomain` confirm zero existing `backtestDomain` identifiers in scope, every reference updated, and zero other edits. |
+| W12-5 | `de87182f`, `ee321c1a`, `cb1f92f0`, `0ac828d3`, `ad51bacc` | Four-commit layer move and role-file gather produce 0 production declaration changes and identical production lines once imports and package qualifiers are stripped; simulation, fills, fees, rounding, metrics, and texts are untouched. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/backtest` passes under `-race` (`3.04s`); spot replay goldens (`single_position_close.golden.json`, `single_position_next_open_split.golden.json`) moved `R100` (byte-identical) into `internal/backtest/testdata/`; CI `51929540189` passed 485 storage + 21 acceptance tests. **Code:** `declarationdiff` = 1 (`agreedExceptions`) on `de87182f`, `cb1f92f0`, `0ac828d3`, **0 differ** on `ee321c1a` (with mock `-rename`s), and **0 differ** (of 10,619) on `ad51bacc`; full-file import- and qualifier-stripped comparison across `8c10ee45..0ac828d3` confirmed **0 non-identical** files among all 130 moved production files and all 22 modified external production files. |
+| W12-6 | `21f3119e` | Three backtest cases split out of tables shared with strategy-bot cases preserve every input, status, sentinel, and text verbatim; no expected value edited anywhere; test count grows 3,195 → 3,198 with 0 tests removed. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** All 3 split tests (`TestABacktestSizedByAnUnknownModeAnswersWithTheStatusOfABacktest` in `delivery_test.go`, `TestReplayingAContractWithoutATradingSpecificationIsRefusedInWords` in `contract_delivery_test.go`, `TestABacktestSizedByAnUnknownModeIsRefusedAsABacktest` in `domain_test.go`) match the removed rows in `shared_rule_refusal_status_test.go`, `refusal_answers_test.go`, and `wrapped_refusal_text_test.go` byte-for-byte (input, status 400, sentinel, `BacktestFieldName` check, exact JSON/text); `go test -list . ./cmd/... ./internal/...` = **3,198** (`git grep '^func (Test|Benchmark)'` = 3,197 → 3,200, 0 gone, exact 3 added); 0 expected values edited across all commits. |
+| W12-7 | `c9fe6ebc`, `1266f748`, `b4a69bfb` | Controllers renamed to handlers with only the 7 owner-name lines changing in `route_handlers.golden.txt`; `route_guards.golden.txt` byte-identical; `Register(router, Deps) Feature` preserves all wiring, routes, and guards; mocks in sync; `singleuse` = 141; no dead code left in old layers; `b4a69bfb` touches only `REVIEW-REPORT.md`. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `TestEveryRouteKeepsItsGuardsInOrder`, `TestEveryRouteReachesItsOwnHandler`, `TestAMalformedBodyIsAnsweredWithTheSameTypeNames`, `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` pass under `-race`; CI `51929540189` mocks in sync; `singleuse` = **141** (3 moved, 0 added). **Code:** `route_guards.golden.txt` 0 diff; `route_handlers.golden.txt` exact 7 owner-name lines in `c9fe6ebc`; `declarationdiff` on `c9fe6ebc` (with handler `-rename`s) = 1 local var in `submitted_decimal_refusal_test.go`; `internal/backtest/delivery.go:83-130` (`Register`) verified argument-by-argument against old `cmd/server/backtest_registration.go`; 0 stray backtest files in `internal/{application,controller,domain}` (only Wave 15 `assistantqueries`, shared `stored_json_golden_test.go`, Wave 16 `persistence` repositories, Wave 17 `job` runners remain); `b4a69bfb` modifies `REVIEW-REPORT.md` only. |
+
+**Orphans:** None. Every file in `internal/backtest/` corresponds to `FEATURE-MAP.csv` plus Wave 1a S1's `signal_source_usecase.go` and the two byte-identical golden JSONs under `internal/backtest/testdata/`.
+
+### Independent verification of key invariants
+
+1. **Auto-order Sensitive paths (`b3dd4d2c`):**
+   - Verified `.sdd/REVIEW.md:68-70` adds all four files with real paths present on disk and accurate target paths for Waves 13, 16, and 17, and `REVIEW-REPORT.md` records the lead decision under Wave 11.
+2. **Clock and sleep replacement (`8a8ab707`):**
+   - Audited all 20 `clockProxy.Now()` → `now()` call sites (`BacktestRunService`: `Submit`, `Get` x2, `Cancel`, `ClaimAndRun`, `FailInterruptedRuns`, `DeleteExpiredRuns`; `backtestRunner.end`: 1; `BacktestService`: `ValidateBacktest`, `ValidateTradingStrategyBacktest`, `replayScript`, `replayTradingStrategy`; `BacktestWalkForwardValidationService`: `ValidateWalkForwardValidation`; `ContractBacktestService`: `ValidateContractBacktest`, `ValidateContractTradingStrategyBacktest`, `ValidateContractBacktestBatch`, `ValidateContractTradingStrategyBacktestBatch`, `RunContractBacktest`, `RunContractBacktestOn`, `RunContractTradingStrategyBacktest`) and the 1 `clockProxy.Sleep(backtestRunWaitPoll)` → `sleep(backtestRunWaitPoll)` in `BacktestRunService.Get`.
+   - Registration passes `deps.clock.Now` and `deps.clock.Sleep` backed by the single `systemClock := clock.NewSystemClockProxy()` (`cmd/server/dependencies.go:51,62,81`).
+   - All 3 wait-polling tests (`TestGetBacktestRunEndpointWaitsUntilTheRunEnds`, `TestGetBacktestRunEndpointGivesUpWaitingAfterAMinuteAtMost`, `TestBacktestRunServiceAnswersAWaitingReadOnceWaitingIsStopped`) assert exact `time.Second` pauses and call counts equivalent to the former `clockProxy.EXPECT().Sleep(time.Second)` expectations.
+3. **Consumer interfaces (`0cfdc8e2`, `8a15a5c7`) and local rename (`8c10ee45`):**
+   - `backtest.ITransactionRepository`, `backtest.ITradingSymbolReader`, and `backtest.IContractTradingSymbolReader` (`internal/backtest/repository.go:35-51`) match the original signatures verbatim and stay wired to `*persistence.TransactionRepository`, `*persistence.TradingSymbolRepository`, and `*persistence.ContractTradingSymbolRepository` (`cmd/server/repositories.go:72,98,99`).
+   - `8c10ee45` changes only local `backtest` → `backtestDomain` in `ToSleeve`, `NewContractBacktestDomain`, and `NewTradingStrategyBacktestDomain` with zero shadowing changes and zero other edits (`declarationdiff` = 3 differ).
+4. **Move purity (`de87182f`, `ee321c1a`, `cb1f92f0`, `0ac828d3`) and gather (`ad51bacc`):**
+   - `tools/declarationdiff` confirmed **0 production declaration changes** on all 4 move commits (1 `agreedExceptions` entry each on `de87182f`, `cb1f92f0`, `0ac828d3`; **0 differ** on `ee321c1a` with mock `-rename`s) and **0 differ, of 10,619 names** on `ad51bacc`.
+   - Full-file comparison across `8c10ee45..0ac828d3` with package clauses, imports, `//go:generate` lines, and package qualifiers stripped confirmed **0 non-identical files** across all 130 moved production files and all 22 modified external production files (including `internal/infrastructure/persistence/schema_migrator.go`, the only Sensitive path touched in the wave).
+   - `go list` and `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` confirm `internal/backtest` (level 8) imports only lower-level features (`market` 0, `user` 0, `tradingsymbol` 1, `kcandle` 2, `contractmarketdata` 3, `contractkcandle` 4, `contractorderflow` 5, `position` 5, `strategyscript` 6, `indicator` 7, `tradingstrategy` 7) and `utilities/{submitteddecimal,wiretypename}`, with **0** new entries in `externalTestImports` (every test lives in package `backtest`).
+5. **Split tests (`21f3119e`), zero edited expectations, and test counts:**
+   - All 3 split table cases match their removed rows verbatim:
+     - `shared_rule_refusal_status_test.go` → `TestABacktestSizedByAnUnknownModeAnswersWithTheStatusOfABacktest` (`internal/backtest/delivery_test.go`): `"positionSizingMode":"martingale"`, HTTP 400, `{"message":"backtest validation failed: 每次開倉押多少只能是 allIn、percentage、fixedAmount 其中之一"}`.
+     - `refusal_answers_test.go` → `TestReplayingAContractWithoutATradingSpecificationIsRefusedInWords` (`internal/backtest/contract_delivery_test.go`): unregistered `"BTCUSDT"`, `POST /contract-backtests`, HTTP 400, `{"message": "backtest validation failed: 這個合約標的還沒有交易規格，說不出它的倉位什麼時候撐不住——請先把它加入合約追蹤名單，等規格刷新之後再重演"}`.
+     - `wrapped_refusal_text_test.go` → `TestABacktestSizedByAnUnknownModeIsRefusedAsABacktest` (`internal/backtest/domain_test.go`): `PositionSizingMode = "martingale"`, `ErrBacktestValidation`, exact message, and `BacktestFieldName` false check.
+   - Automated assertion/expectation normalization diff confirmed **0 edited expected values** across all commits (0 diff on all 4 moves, `0cfdc8e2`, `c9fe6ebc`, `1266f748`; mock/constant renames with identical values and `indicatortest.SignalsSaying` extraction on `8a15a5c7` and `21f3119e`; 3 pause assertions on `8a8ab707`).
+   - Test counts: `go test -list . ./cmd/... ./internal/...` = **3,198** (up from 3,195); `git grep '^func (Test|Benchmark)'` = **3,197 → 3,200** with **0 gone** and exactly those 3 new tests added.
+6. **Goldens, mocks, `singleuse`, dead code, and commit hygiene:**
+   - `route_guards.golden.txt`, `wire_type_names.golden.txt`, `schema.golden.txt`, `postman/`, `go.mod`, `go.sum`, `.github/`, and `test/` are untouched.
+   - `route_handlers.golden.txt` changes exactly 7 lines in `c9fe6ebc`, strictly in the owner-name column (`BacktestRunController` → `BacktestRunHandler` x3, `BacktestController` → `BacktestHandler` x2, `TradingStrategyBacktestController` → `TradingStrategyBacktestHandler` x2).
+   - Mocks regenerated into `internal/backtest/repository_mock.go` and verified in sync by CI (`51929540189`); `singleuse` baseline = **141** (3 entries moved to `internal/backtest`, 0 added).
+   - Exhaustive check of all 399 remaining files in `internal/{application,controller,domain}` confirmed zero stray backtest production or test files (only Wave 15 `assistantqueries/trading_strategy_backtest_assistant_query.go` + test and shared `domain/models/dto/tests/stored_json_golden_test.go` + samples remain; persistence repositories and jobs stay for Waves 16 and 17).
+   - All 14 commits in `1681ddb2..b4a69bfb` have author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>`, 0 `Co-Authored-By`, and English Conventional Commits.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security regressions found.
+
+- **Sensitive paths touched:** `.sdd/REVIEW.md` (`b3dd4d2c`, adds four real-money adjacent paths) and `internal/infrastructure/persistence/schema_migrator.go` (mechanical `entities.` → `backtest.` qualifier update only, 0 diff when stripped).
+- **Secrets / policy:** None (0 hits for hardcoded secrets, `float32`/`float64` money, raw SQL, `any`/`interface{}` data polymorphism, `time.Now()`, or `time.Sleep()` across all added non-move production lines; all 7 backtest HTTP routes keep `RequiresSignIn` and unchanged error-status/non-probing 404 semantics).
+
+#### Nit
+
+None.
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 12 (`backtest`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `b4a69bfb`). Ready to proceed to Wave 13 (`strategybot`).
+
+---
+
+## Wave 13 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `46c852e3..ffdb7491`, 11 commits, the first included. The commit of these sections comes after them and changes this document only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `46c852e3` | `refactor(strategy-bot): take the time from a function` | 27: the service, the round application, their registration, and the tests that build them |
+| `672f532c` | `refactor(strategy-bot): declare the transaction its rounds are written in` | 6: the added interface, and the tests that build the service; the service's own type differs by its qualifier only |
+| `49988803` | `refactor(strategy-bot): ask of the contracts only how one is registered` | 5: the added interface, the service's type and constructor, `PlanRoundPosition` and `settle` |
+| `901ac163` | `refactor(strategy-bot): ask for the journal link through an interface` | 5: the added interface, the round application's type and constructor, `composeRoundMessage`, one test fixture |
+| `8b539be8` | `test(strategy-bot): part what its tests share from the tests that stay` | 7: tests only |
+| `c65231ff` | `refactor(strategy-bot): move what a bot is and how it judges into a folder of its own` | 2: `agreedExceptions`, `externalTestImports` |
+| `7fceae2b` | `refactor(strategy-bot): move what keeps, claims and plays the bots beside them` | 2 with the renames below: `agreedExceptions`, `externalTestImports` |
+| `ed6a2821` | `refactor(strategy-bot): move what answers for them over HTTP` | **0 differ** |
+| `cf3166be` | `refactor(strategy-bot): gather its files by role` | 1: `externalTestImports`, a test file's new name |
+| `c1854a90` | `refactor(strategy-bot): call what answers over HTTP a handler` | **0 differ** with the renames below |
+| `ffdb7491` | `refactor(strategy-bot): register its routes where it lives` | 8: `Deps`, `Feature`, `Register`, and the registrations in `cmd/server` that read the feature |
+
+- `7fceae2b` is read with `-rename MockIXxx=MockXxx`, `-rename NewMockIXxx=NewMockXxx` and `-rename MockIXxxMockRecorder=MockXxxMockRecorder` for
+  `StrategyBotRepository`, `StrategyBotRunRecordRepository` and `JournalLinkOfferer`.
+- `c1854a90` is read with `-rename StrategyBotController=StrategyBotHandler`, `-rename NewStrategyBotController=NewStrategyBotHandler` and
+  `-rename strategyBotController=strategyBotHandler`.
+
+### Every production line that changed by more than a package qualifier or a rename
+
+| Where | Before → after | Reason |
+|---|---|---|
+| Field, parameter and assignment of `StrategyBotService` and `StrategyBotRunApplication` | `clockProxy IClockProxy` → `now func() time.Time` | A feature may not import `domain/interface` |
+| `StartStrategyBot`, `ClaimDueStrategyBots`, `ClaimStrategyBot`, `RequireCurrentMarket`, `RecordRound`, `readSignals` | `clockProxy.Now()` → `now()` | The same. Six calls, each at the same place |
+| Field, parameter and type of the service | `domaininterface.ITransactionRepository` → the feature's own, method and comment copied | The original stays for those who have not moved |
+| Field, parameter and assignment of the service; `PlanRoundPosition`, `settle` | `contractTradingSymbolRepository IContractTradingSymbolRepository` → `contractTradingSymbolReader IContractTradingSymbolReader` | It calls `FindBySymbol` only. The same repository stands behind it |
+| Field, parameter and assignment of the round application; `composeRoundMessage` | `tradeJournalLinkService *service.TradeJournalLinkService` → `journalLinkOfferer IJournalLinkOfferer` | The journal is on level 9 and has not moved. The same service stands behind it, called once at the same place |
+| `cmd/server/strategy_bot_registration.go` → `Register` in `delivery.go` | The same constructions with the same arguments, then the same eleven routes in the same order behind the same guards | Step c. `foundation` became the named fields of `Deps` |
+| `cmd/server`: `dependencies.go`, `background_jobs.go` | `strategyBotFeature` → `strategybot.Feature`; `run` → `Rounds` | The same object: the scan and the run-now route still share it |
+| `cmd/server`: `strategy_bot_registration.go`, `upward_services.go` | `clock` → `clock.Now` | The clock is a function now |
+| `//go:generate` lines of the interfaces | New source, destination and mock names | The mocks are beside the interfaces |
+
+### Behaviour
+
+- **State machine, claims, transactions, order of side effects, enable and disable rules:** no line changed apart from the six reads of the time.
+- **Guards:** switching auto orders on and off still needs a web sign-in (`RequiresWebSignIn`); the other nine routes need a sign-in.
+- **Goldens:** eleven lines of `route_handlers.golden.txt`, in the owner-name column only, in `c1854a90`.
+- **Type names in the answers to an unreadable body** still show `models.`, through `wiretypename`.
+
+### For the reviewer
+
+1. **Sensitive paths.** `.sdd/REVIEW.md` follows the two auto order files in each commit that moves them; both are now
+   `internal/strategybot/auto_order_domain.go`. **For the lead to decide:** `EnableAutoOrder`, `DisableAutoOrder` and the queueing in `RecordRound` are
+   in `usecase.go`, and the web sign-in guard is now in `delivery.go`. Neither was listed before and neither is now. `internal/strategybot/**`
+   would cover them.
+2. **The use case tests are in package `strategybot_test`,** the other tests in `strategybot`. The round tests build the real
+   `TradeJournalLinkService`, which imports `strategybot`, so they cannot be inside; the others share constants with them. One new entry in `externalTestImports`:
+   `round_usecase_test.go` with `domain/service`, until the journal moves. The entries of the lower features became shorter.
+3. **`IJournalLinkOfferer` was in `domain/interface` for three commits,** because it names a DTO that had not moved yet. It moved with the service.
+4. **One fixture changed what stands behind the link:** the HTTP tests get a mock nobody may call, where they had a real service nobody called.
+5. **Not in the feature map:** `strategy_bot_market_data_kind_domain.go`, now in `domain.go`.
+6. **Left for their own waves:** `TradeJournalLinkService` with its domain model and DTO (14), the two repositories (16), the scan job (17).
+
+## Wave 13 — checks
+
+- Every one of the 11 commits passed the whole gate by itself, checked out in a clone, one gate at a time: build, vet (also with the tags), lint,
+  `singleuse`, all mocks deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped) and
+  acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- Golden lines changed: 11, listed above. `route_guards.golden.txt` is byte-identical. `test/` and `postman/`: no change.
+- No expected value edited. All assertions, mock expectations and texts of the tests were compared before and after, with package names and the renames
+  taken out: what is left is the clock, two names of constants and `externalTestImports`.
+- Tests by name: none gone, none new. In `cmd` and `internal`: 3,198 before and after.
+- `singleuse` baseline: 141, as before; ten entries follow their package.
+
+
+---
+
+## Wave 13 — review
+
+- **Verdict:** **PASS** (0 Important, 0 Nit, 0 Pre-existing)
+- **Range reviewed:** `2c985162..da93a4f5` (12 commits total; working tree clean before report)
+  - **Wave 13 (`strategybot`):** `46c852e3..ffdb7491` (11 commits, 141 files changed outside ignored mocks and `.sdd/`, +7,314 / -7,774)
+  - **Docs:** `da93a4f5` (1 commit: `.sdd/2026-12-25-conventional-code/REVIEW-REPORT.md`, +72)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51935544209`, head `da93a4f5`):**
+  - `CI/lint`: PASS (`golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; `mocks match the interfaces they are generated from` PASS; `the script memory cap was proved rather than skipped` PASS with both proofs passing and 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (`storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped — including `TestStrategyBotJourney`)
+  - `CI/vulnerabilities`: PASS
+  - `CI/publish`, `CI/deploy`, `CI/prune`: skipped (main-only)
+- **Ceiling:** Manual line-by-line audit of every changed production line and full line-by-line read of the bot production logic (`internal/strategybot/{usecase,round_usecase,delivery,auto_order_domain,domain,round_domain,repository,entity}.go`, `cmd/server/{upward_services,strategy_bot_registration,dependencies,repositories}.go`, and `internal/domain/service/trade_journal_link_service.go`; no external skill scripts run) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md` and `DESIGN.md` Wave 13. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `golangci-lint run` (0 issues), `go run ./tools/singleuse` (`-count-baseline` = 141), `tools/declarationdiff` across all 11 code commits (with mock `-rename`s on `7fceae2b` and handler `-rename`s on `c1854a90`), full-file import- and qualifier-stripped production line equality across all 44 moved production files and 21 modified external production files in `8b539be8..ed6a2821`, full production line multiset equality across the gather commit `cf3166be`, automated assertion/expectation-line normalization diff across all modified `*_test.go` files, automated policy/secret/SQL/float-money/`time.Now`/`time.Sleep` scan across all added production lines, `go test -list . ./cmd/... ./internal/...` (3,198) and `git grep '^func (Test|Benchmark)'` exact name parity (3,200 before/after), `go list` import graph for `internal/strategybot`, exhaustive check for stray bot files in `internal/{application,controller,domain}`, and `-race` tests on `internal/strategybot`, `internal/autoorder`, `internal/pendingmessage`, `internal/tradingstrategy`, `internal/strategyscript`, `internal/job/tests`, `internal/application/...`, `internal/controller/...`, `internal/domain/...`, and `cmd/server` guard tests (`TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower`, `TestEveryRoute*`, `TestAMalformedBodyIsAnsweredWithTheSameTypeNames`, `TestInvalidTrustedProxiesStopStartup`, shared-objects and background-jobs tests). Storage tests, acceptance tests, script memory-cap proofs, and full mock regeneration parity relied on PR #138 CI (`51935544209`) and static inspection.
+
+### Lead decisions respected
+
+1. **Sensitive paths (`internal/strategybot/**`):** The lead has already decided that the `strategybot` Sensitive path in `.sdd/REVIEW.md` will be broadened to `internal/strategybot/**` in Wave 14 (covering `usecase.go` and `delivery.go` alongside `auto_order_domain.go`). Missing `usecase.go`/`delivery.go` coverage is therefore not raised as a finding here; this review verified that the existing `auto_order_domain.go` path was updated accurately and no other sensitive path was left uncovered.
+2. **Rename proof for binary-embedded names:** `tools/declarationdiff` with `-rename` verifies mock renames in `7fceae2b` (0 production decl diffs) and handler renames in `c1854a90` (0 differ).
+3. **Owner-name column in `route_handlers.golden.txt`:** Only the owner-name column changes on `c1854a90` (11 lines); `route_guards.golden.txt` remains byte-identical.
+
+### Contract audit — Wave 13 (`strategybot`, `46c852e3..ffdb7491`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W13-1 | `46c852e3` | Step d replaces `IClockProxy` with `now func() time.Time` across `StrategyBotService` and `StrategyBotRunApplication`; all six `clockProxy.Now()` call sites remain at the exact same places and evaluation moments; registration passes the same `SystemClockProxy.Now` function. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** All 12 modified test files replace `clockProxy` mocks with functions preserving identical timestamps; assertion multiset diff = 0. **Code:** All 6 call sites read line-by-line: `StartStrategyBot` (`usecase.go:322`), `ClaimDueStrategyBots` (`usecase.go:403`), `ClaimStrategyBot` (`usecase.go:430`), `RequireCurrentMarket` (`usecase.go:503`), `RecordRound` (`usecase.go:588`, inside `Atomically` after `FindOneLocked` + `NextRunAt == dueAt`), and `readSignals` (`round_usecase.go:379`); `cmd/server/upward_services.go:35` and `cmd/server/strategy_bot_registration.go:51` → `internal/strategybot/delivery.go:93` both inject `clock.Now` from the single `systemClock := clock.NewSystemClockProxy()` (`cmd/server/dependencies.go:51,81`); zero `time.Now()` calls added. |
+| W13-2 | `672f532c`, `49988803`, `901ac163` | `strategybot` declares `ITransactionRepository`, `IContractTradingSymbolReader`, and upward `IJournalLinkOfferer` with copied signatures; the same concrete repositories and `*service.TradeJournalLinkService` stay injected; no call moves inside or outside any transaction or guard. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `901ac163` replaces an unused concrete `TradeJournalLinkService` in `strategy_bot_controller_test.go` with `MockJournalLinkOfferer` (strictly tighter — fails on any unexpected call); all other tests update mocks without editing expectations. **Code:** `internal/strategybot/repository.go:93-109` copies `OfferJournalLink`, `FindBySymbol`, and `Atomically` verbatim; wired to `base.stored.transaction` (`*persistence.TransactionRepository`), `base.stored.contractTradingSymbol` (`*persistence.ContractTradingSymbolRepository`), and `deps.above.tradeJournalLink` (`*service.TradeJournalLinkService`, `upward_services.go:29,34,44-49`, `strategy_bot_registration.go:33`); calls stay at `usecase.go:536` (`PlanRoundPosition`), `usecase.go:777` (`settle`), and `round_usecase.go:482` (`composeRoundMessage`). |
+| W13-3 | `46c852e3..ffdb7491` | Bot state machine, `EnableAutoOrder`/`DisableAutoOrder` rules, auto-order queueing in `RecordRound`, claims, transactions, side-effect order, route guards (`RequiresWebSignIn` on auto-order toggles), and refusal/error texts remain unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/strategybot`, `internal/autoorder`, `internal/pendingmessage`, and `cmd/server` guard tests pass locally under `-race`; CI `51935544209` passed 485 storage + 21 acceptance tests (`TestStrategyBotJourney`). **Code:** Full line-by-line read of `usecase.go`, `round_usecase.go`, `delivery.go`, `auto_order_domain.go`, `domain.go`, `round_domain.go`, and `entity.go` confirmed every lock (`FindOneLocked`), `dueAt` token check, locked-row `AutoOrderEnabled && RunState == Running` check before `contractAutoOrderRepository.Enqueue`, `EnableAutoOrder`/`DisableAutoOrder` checks, `RequiresWebSignIn` guards (`delivery.go:121-122`), `wiretypename.Keep`, and refusal/error texts are untouched. |
+| W13-4 | `c65231ff`, `7fceae2b`, `ed6a2821`, `cf3166be`, `c1854a90`, `ffdb7491` | Layer moves (`c65231ff`, `7fceae2b`, `ed6a2821`), role-file gather (`cf3166be`), handler rename (`c1854a90`), and `Register(router, Deps) Feature` (`ffdb7491`) produce 0 unintended production declaration changes and identical production lines once imports/qualifiers are stripped. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Code:** `tools/declarationdiff` = 2 (`agreedExceptions`, `externalTestImports`) on `c65231ff`, 2 (`agreedExceptions`, `externalTestImports`) on `7fceae2b` (with mock `-rename`s), **0 differ** on `ed6a2821`, 1 (`externalTestImports`) on `cf3166be`, **0 differ** on `c1854a90` (with handler `-rename`s), and 8 wiring decls on `ffdb7491` (verified argument-by-argument against `2c985162:cmd/server/strategy_bot_registration.go`). Import- and qualifier-stripped comparison across `8b539be8..ed6a2821`: **0 non-identical** across 44 moved + 21 external prod files; gather `cf3166be` prod line bag diff = **0 before, 0 after**. |
+| W13-5 | `8b539be8..da93a4f5` | `route_guards.golden.txt` byte-identical; `route_handlers.golden.txt` changes only 11 owner-name lines in `c1854a90`; 0 expected values edited; 3,198 tests with identical names; mocks in sync; `singleuse` = 141; external `strategybot_test` + `externalTestImports` entry justified; `.sdd/REVIEW.md` updated cleanly; `da93a4f5` report only. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `route_guards.golden.txt` 0 diff; `route_handlers.golden.txt` exact 11 owner-name lines in `c1854a90`; assertion/expectation multiset diff across all `*_test.go` = **0 minus, 0 plus**; `go test -list` = **3,198** (`git grep '^func (Test|Benchmark)'` = **3,200** before/after, 0 removed, 0 added); `singleuse` = **141** (10 moved, 0 added); CI `51935544209` mocks in sync. **Code:** `round_usecase_test.go:299` is the sole old-layer import (`domain/service` for `service.NewTradeJournalLinkService`, removed in Wave 14); `.sdd/REVIEW.md:67` accurately updates to `internal/strategybot/auto_order_domain.go`; `da93a4f5` modifies `REVIEW-REPORT.md` only. |
+
+**Orphans:** None. Every file in `internal/strategybot/` matches `FEATURE-MAP.csv` plus Wave 1a M3's `strategy_bot_market_data_kind_domain.go` (gathered into `domain.go`). Zero `strategybot` production or test files remain in `internal/{application,controller,domain}` (only Wave 14 `trade_journal_link_*` / `journal_link_round_dto`, Wave 16 persistence repositories, and Wave 17 scan job remain).
+
+### Independent verification of key invariants
+
+1. **Clock replacement (`46c852e3`) — all 6 call sites verified:**
+   - `StrategyBotService.StartStrategyBot` (`internal/strategybot/usecase.go:322`): `runStateDomain.Start(strategyBotService.now())` — same position after `findOwnedBot`, `IsRunning()`, `CountRunningByOwner`, and `RequireStartable`.
+   - `StrategyBotService.ClaimDueStrategyBots` (`internal/strategybot/usecase.go:403`): `now := strategyBotService.now()` — same position before `ClaimDue`.
+   - `StrategyBotService.ClaimStrategyBot` (`internal/strategybot/usecase.go:430`): `now := strategyBotService.now()` — same position before `ClaimOne`.
+   - `StrategyBotService.RequireCurrentMarket` (`internal/strategybot/usecase.go:503`): `RequireCurrentMarket(newestCandleOpenTime, hasNewestCandle, strategyBotService.now())`.
+   - `StrategyBotService.RecordRound` (`internal/strategybot/usecase.go:588`): `ranAt := strategyBotService.now()` — same position inside `transactionRepository.Atomically`, after `FindOneLocked` and the `NextRunAt.UTC().Equal(dueAt.UTC())` token check.
+   - `StrategyBotRunApplication.readSignals` (`internal/strategybot/round_usecase.go:379`): `endTime := strategyBotRunApplication.now()` — same position before `startTime := endTime.Add(-strategyBotObservationWindowLength)`.
+   - Wiring passes `base.clock.Now` (`cmd/server/upward_services.go:35`) and `deps.clock.Now` (`cmd/server/strategy_bot_registration.go:51` → `internal/strategybot/delivery.go:88,91,93`), backed by the single `systemClock := clock.NewSystemClockProxy()` (`cmd/server/dependencies.go:51,81`).
+2. **Consumer interfaces (`672f532c`, `49988803`, `901ac163`):**
+   - `strategybot.ITransactionRepository` (`repository.go:105-109`), `strategybot.IContractTradingSymbolReader` (`repository.go:99-103`), and `strategybot.IJournalLinkOfferer` (`repository.go:93-97`) copy the original signatures verbatim.
+   - The exact same concrete implementations remain wired: `*persistence.TransactionRepository` (`upward_services.go:34`), `*persistence.ContractTradingSymbolRepository` (`upward_services.go:29`), and `*service.TradeJournalLinkService` (`upward_services.go:44-49`, `strategy_bot_registration.go:33`, `delivery.go:92`).
+   - No call moved: `contractTradingSymbolReader.FindBySymbol` remains in `PlanRoundPosition` (`usecase.go:536`) and `settle` (`usecase.go:777`); `journalLinkOfferer.OfferJournalLink` remains the final call of `composeRoundMessage` (`round_usecase.go:482`).
+3. **Real-money bot logic & HTTP delivery read (`usecase.go`, `round_usecase.go`, `delivery.go`, `auto_order_domain.go`, `domain.go`, `round_domain.go`, `entity.go`):**
+   - `EnableAutoOrder` (`usecase.go:356-380,971-982`, `auto_order_domain.go:25-39`): checks ownership (`findOwnedBot`), key configured and covering market (`RequireEnableable`), idempotent `IsEnabled()`, and atomic `EnableAutoOrder(ctx, id, ownerID, ConfiguredAt)` guarded against concurrent key changes.
+   - `DisableAutoOrder` (`usecase.go:383-398,984-988`): emergency brake checking ownership only.
+   - `RecordRound` (`usecase.go:569-679`): `Atomically` → `FindOneLocked` → `dueAt` token check → `UpdateRunState` → per-symbol `Append` → `pendingMessageRepository.Enqueue` (if `HasMessage`) → `contractAutoOrderRepository.Enqueue` (strictly on the **locked** row's `AutoOrderEnabled && RunState == Running` when `HasAutoOrderIntent`) → watched-symbol halt notice → bot halt notice → `ReleaseRoundClaim`.
+   - `UpdateStrategyBot` (`usecase.go:118-221`), `DeleteStrategyBot` (`usecase.go:224-241`), and `HaltForRefusedMessage` (`usecase.go:829-855`) preserve all locks, auto-order-on/unsettled/position/outstanding-entry guards, and refusal/error texts verbatim.
+   - `Register(router, Deps) Feature` (`delivery.go:80-125`) matches `2c985162:cmd/server/strategy_bot_registration.go` argument-by-argument, keeping all 11 routes in order with `RequiresSignIn` on 9 routes and `RequiresWebSignIn` on `POST`/`DELETE /strategy-bots/:id/auto-order`, and sharing the single `*StrategyBotRunApplication` (`Feature.Rounds`) between `POST /strategy-bots/:id/runs` and `StrategyBotScanJob` (`cmd/server/background_jobs.go:39`).
+4. **Move/gather/rename purity (`c65231ff..ffdb7491`):**
+   - `tools/declarationdiff` confirmed **0 production declaration diffs** on all three move commits (`c65231ff`: `agreedExceptions` + `externalTestImports`; `7fceae2b` with mock `-rename`s: `agreedExceptions` + `externalTestImports`; `ed6a2821`: 0 differ), the gather commit (`cf3166be`: `externalTestImports` file rename only), and the handler rename (`c1854a90` with handler `-rename`s: 0 differ).
+   - Import- and qualifier-stripped comparison across `8b539be8..ed6a2821` confirmed **0 non-identical files** across all 44 moved production files and all 21 modified external production files (including `schema_migrator.go`, `binance_trading_key_repository.go`, `strategy_bot_repository.go`, and `strategy_bot_run_record_repository.go`).
+   - Production line multiset comparison across `cf3166be` confirmed **0 lines lost, 0 lines added** across all production files in `internal/strategybot/`.
+5. **Goldens, expectations, test counts, external tests, mocks, `singleuse`, and commit hygiene:**
+   - `cmd/server/testdata/route_guards.golden.txt` and `cmd/server/route_guards_test.go` are **byte-identical** to `2c985162` (0 diff).
+   - `cmd/server/testdata/route_handlers.golden.txt` changes **exactly 11 lines** in `c1854a90`, strictly in the owner-name column (`StrategyBotController.*` → `StrategyBotHandler.*`).
+   - `wire_type_names.golden.txt`, `schema.golden.txt`, `testdata/`, `postman/`, `go.mod`, `go.sum`, `.github/`, `test/`, and `README.md` are untouched.
+   - Normalized assertion/expectation multiset diff across all modified `*_test.go` files in `2c985162..ffdb7491` confirmed **0 edited expected values** (0 minus, 0 plus).
+   - Test counts: `go test -list . ./cmd/... ./internal/...` = **3,198**; `git grep '^func (Test|Benchmark)'` = **3,200 before and 3,200 after** with **0 removed, 0 added**.
+   - External tests: 9 use-case test files + `helpers_test.go` live in `package strategybot_test`; only `round_usecase_test.go` imports `domain/service` (line 299, `service.NewTradeJournalLinkService`, which imports `strategybot`), justifying the single new `externalTestImports` entry until Wave 14 moves `tradejournal`, while shrinking `externalTestImports` for `autoorder`, `pendingmessage`, `strategyscript`, and `tradingstrategy`. `go list` and `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` confirm `internal/strategybot` (level 8) imports only levels 0–7 and `utilities/*`.
+   - Mocks in sync (consolidated `//go:generate` in `internal/strategybot/repository.go` → `repository_mock.go`, verified by CI `51935544209`); `singleuse` baseline = **141** (10 entries moved to `internal/strategybot`, 0 added).
+   - All 12 commits in `2c985162..da93a4f5` have author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>`, 0 `Co-Authored-By`, and English Conventional Commits; `da93a4f5` touches `REVIEW-REPORT.md` only.
+6. **Sensitive paths (`.sdd/REVIEW.md:67`):**
+   - Verified `.sdd/REVIEW.md:67` accurately updates the two moved auto-order domain files to `internal/strategybot/auto_order_domain.go` and every path in the table exists on disk. With the lead's decision to expand to `internal/strategybot/**` in Wave 14, no other sensitive file moved or modified by Wave 13 is left uncovered (touched persistence files `schema_migrator.go`, `binance_trading_key_repository.go`, `strategy_bot_repository.go`, `strategy_bot_run_record_repository.go` had qualifier-only edits and stay for Wave 16).
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security regressions found.
+
+- **Sensitive paths touched:** `internal/strategybot/auto_order_domain.go` (pure move/gather, 0 logic diffs), `internal/infrastructure/persistence/schema_migrator.go` (mechanical `entities.` → `strategybot.` qualifier update only, 0 diff when stripped), `internal/autoorder/*_test.go` (import/qualifier updates only), `.sdd/REVIEW.md`.
+- **Secrets / policy:** None (0 hits for hardcoded secrets, `float32`/`float64` money, raw SQL, `any`/`interface{}` data polymorphism, `time.Now()`, or `time.Sleep()` across all added production lines; web-only `RequiresWebSignIn` guards on `POST`/`DELETE /strategy-bots/:id/auto-order`, non-probing `findOwnedBot` 404 semantics, and all 141 route guards remain unchanged).
+
+#### Nit
+
+None.
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Lead decision on the Sensitive path of the strategy bots
+
+The whole feature is a Sensitive path from now on. `EnableAutoOrder`, `DisableAutoOrder` and the queueing of auto orders in `RecordRound` are in
+`usecase.go`, and the web sign-in guard is in `delivery.go`; neither file was covered. In the table of `.sdd/REVIEW.md`, `internal/strategybot/**`
+replaces `internal/strategybot/auto_order_domain.go`.
+
+### Next
+
+Wave 13 (`strategybot`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `51935544209`). Ready to proceed to Wave 14 (`tradejournal`, including broadening `.sdd/REVIEW.md` to `internal/strategybot/**` per lead decision).
+
+## Wave 14 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `50e218af..387efdc8`, 11 commits, the first included.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `50e218af` | `docs(review): count the whole strategy bot feature as sensitive` | **0 differ**: documents only |
+| `e8898109` | `refactor(trade-journal): take the time from a function` | 29: the three services, their registration, and the tests that build them |
+| `80a23868` | `refactor(trade-journal): ask of the symbols only how they are registered` | 10: the two added interfaces, the two services and the four methods that read a symbol |
+| `956016aa` | `test(trade-journal): give the moment of the journal's first buy a name of its own` | 9: tests only |
+| `4c77a526` | `refactor(trade-journal): move what a trade is and how it is judged into a folder of its own` | **0 differ** |
+| `2c138dbb` | `refactor(trade-journal): move what keeps, reads and compares the trades beside them` | 2 with the renames below: `agreedExceptions`, `externalTestImports` |
+| `3dd44bef` | `refactor(trade-journal): hand a review and a tag over as they were written` | 3: the three `ToWriteDto` in the table below |
+| `fd7c8a80` | `refactor(trade-journal): move what answers for them over HTTP` | **0 differ** |
+| `ad20f906` | `refactor(trade-journal): gather its files by role` | **0 differ** |
+| `07ad8bdc` | `refactor(trade-journal): call what answers over HTTP a handler` | **0 differ** with the renames below |
+| `387efdc8` | `refactor(trade-journal): register its routes where it lives` | 3: `Deps`, `Register`, and the registration that calls it |
+
+- `2c138dbb` is read with `-rename MockIXxx=MockXxx`, `-rename NewMockIXxx=NewMockXxx` and `-rename MockIXxxMockRecorder=MockXxxMockRecorder` for
+  `TradeTagRepository`, `SpotTradeRecordRepository`, `ContractTradeRecordRepository` and `TradeJournalSettingRepository`.
+- `07ad8bdc` is read with `XxxController=XxxHandler`, its constructor and its variables, for `ContractTradeRecord`, `SpotTradeRecord` and `TradeJournalSetting`.
+
+### Every production line that changed by more than a package qualifier or a rename
+
+| Where | Before → after | Reason |
+|---|---|---|
+| Field, parameter and assignment of the contract journal, spot journal and journal setting services, and each read of the time in them | `clockProxy IClockProxy`, `clockProxy.Now()` → `now func() time.Time`, `now()` | A feature may not import `domain/interface`. Each read is at the same place |
+| Field, parameter and assignment of the two journal services; `RecordTrade`, `PrepareJournalLink`, `contractSymbolsOf` | `ITradingSymbolRepository` → the feature's `ITradingSymbolReader` (`FindBySymbol`); `IContractTradingSymbolRepository` → `IContractTradingSymbolReader` (`FindBySymbol`, `FindBySymbols`) | They only read. The same repositories stand behind them |
+| `ToWriteDto` of `ContractTradeReviewRequest`, `SpotTradeReviewRequest` and `TradeTagRequest` (`3dd44bef`) | `XxxDto{A: request.A, …}` → `XxxDto(request)` | Once both types are in one package the linter (S1016) refuses the long form. Same fields, same order, same types: the compiler refuses the conversion otherwise |
+| `cmd/server/trade_journal_registration.go` → `Register` in `delivery.go` | The same constructions with the same arguments, then the same 36 routes in the same order behind the same guard | `foundation` became the named fields of `Deps` |
+| `//go:generate` lines of the interfaces | New source, destination and mock names | The mocks are beside the interfaces |
+
+### Behaviour
+
+- **Guards:** all 36 routes still need a sign-in. **Goldens:** 36 lines of `route_handlers.golden.txt`, owner-name column only, in `07ad8bdc`.
+- **Type names in the answers to an unreadable body** still show `models.`, through `wiretypename`.
+- `ContractTradeRecord`, `SpotTradeRecord` and `TradeTag` keep their names: the join tables take their columns from them.
+
+### For the reviewer
+
+1. **`externalTestImports` keeps an entry for `strategybot/round_usecase_test.go`.** `domain/service` is gone from it, `tradejournal` took its place:
+   the round tests build the real `TradeJournalLinkService`, which is on level 9, above `strategybot` on level 8. Only a mock of
+   `IJournalLinkOfferer` would remove the entry, and that would change what the test proves.
+2. **Sensitive path:** `schema_migrator.go` changed by qualifiers only.
+3. **The review conversions (`3dd44bef`) are a commit of their own, before the move,** so that the move itself shows no difference.
+4. **Left for wave 16:** the four journal repositories in `infrastructure/persistence`.
+
+## Wave 15 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `06e31c05..7b57808b`, 26 commits, the first included: `symbolscreening`, then `assistant`, then `replica`.
+  The commit of these sections comes after them and changes this document only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `06e31c05` | `refactor(symbol-screening): take the time and the wait from functions` | 20: the two services, the runner, their registration, and the tests that build them |
+| `a2178c4e` | `refactor(symbol-screening): declare the transaction its runs are written in` | 6: the added interface and tests; the service differs by its qualifier only |
+| `48e5fb03` | `test(symbol-screening): give the end of the judged days a name of its own` | 11: tests only |
+| `27af13ec` | `refactor(symbol-screening): move what a screening judges by into a folder of its own` | **0 differ** |
+| `aa43ef9f` | `refactor(symbol-screening): move what submits, runs and keeps a screening beside it` | 1 with the renames below: `externalTestImports` |
+| `815fb453` | `refactor(symbol-screening): move what answers for it over HTTP` | **0 differ** |
+| `bfb2db1c` | `refactor(symbol-screening): gather its files by role` | **0 differ** |
+| `2431b2b7` | `refactor(symbol-screening): call what answers over HTTP a handler` | **0 differ** with the renames below |
+| `63bb1318` | `refactor(symbol-screening): register its routes where it lives` | 11: `Deps`, `Feature`, `Register`, and `cmd/server` that reads the feature |
+| `49ec815b` | `refactor(assistant): take the time from a function` | 18: the two services, their registration, and the tests that build them |
+| `79ace864` | `test(assistant): give the revision a person answers over HTTP a name of its own` | 5: tests only |
+| `5d72e801` | `refactor(server): import what speaks to Claude under the name of its provider` | **0 differ**: an import alias |
+| `18ab953e` | `refactor(assistant): move what a conversation and a revision are into a folder of their own` | 1: `externalTestImports` |
+| `6f67c5ab` | `test(assistant): part its tests from the ones of the screening` | 1: one test fixture |
+| `a1091f32` | `refactor(assistant): move what answers, revises and asks for it beside them` | 2 with the renames below: `declaredArgumentTypes` (the folder a test reads), `agreedExceptions` |
+| `ac2ff186` | `test(server): find the compiled decimal beside what reads a submitted one` | 1: one guard test, the folder it reads |
+| `8cec1701` | `refactor(assistant): move what answers for it over HTTP` | 1: `agreedExceptions` |
+| `95038fff` | `refactor(assistant): gather its files by role` | **0 differ** |
+| `757f12cb` | `refactor(assistant): call what answers over HTTP a handler` | 1 with the renames below: `agreedExceptions` |
+| `a3a1efab` | `refactor(assistant): register its routes where it lives` | 12: `Deps`, `Feature`, `Register`, `queriesOffered`, `cmd/server` that reads the feature, the two tests of the offered list, `agreedExceptions` |
+| `489cfb78` | `refactor(replica): take the time from a function` | 21: the two services, their registration, and the tests that build them |
+| `0f0573b5` | `refactor(replica): let every kind of interrupted work be failed under one name` | **0 differ** with the renames below |
+| `f27c0660` | `refactor(replica): ask each kind of work to fail through one interface` | 4: the added interface; the type, the constructor and `failWorkOutside` of the application |
+| `13a7f9db` | `refactor(replica): move how several replicas share the work into a folder of its own` | 2 with the renames below: `agreedExceptions`, `externalTestImports` |
+| `99b4f676` | `refactor(replica): gather its files by role` | **0 differ** |
+| `7b57808b` | `docs: say where a feature keeps its data and its interfaces` | **0 differ**: `README.md` only |
+
+- The moves `aa43ef9f`, `a1091f32` and `13a7f9db` are read with `-rename MockIXxx=MockXxx` and `-rename NewMockIXxx=NewMockXxx` for the interfaces that moved in them.
+- `2431b2b7` and `757f12cb` are read with `XxxController=XxxHandler`, its constructor and its variables, for `SymbolScreening`, `AssistantConversation` and
+  `AssistantPendingRevision`.
+- `0f0573b5` is read with `FailInterruptedAnswers`, `FailInterruptedHistorySyncs` and `FailInterruptedRuns` renamed to `FailInterruptedWork`.
+
+### Every production line that changed by more than a package qualifier or a rename
+
+| Where | Before → after | Reason |
+|---|---|---|
+| `SymbolScreeningMarketDataService`, `SymbolScreeningRunService`, `symbolScreeningRunner`: field, parameter, assignment and calls | `clockProxy` → `now func() time.Time`, and `sleep func(time.Duration)` where it waits | A feature may not import `domain/interface`. Each call is at the same place |
+| `AssistantConversationService`, `AssistantRevisionService`, `JobLeadershipService`, `ReplicaPresenceService`: the same | `clockProxy` → `now func() time.Time` | The same |
+| Type of a field and parameter of the screening run service | `domaininterface.ITransactionRepository` → the feature's own, method and comment copied | The same |
+| `InterruptedWorkApplication`: five fields and parameters, `failWorkOutside` | Five concrete services → five `IInterruptedWorkFailer`; the three method names became `FailInterruptedWork` | `replica` is on level 0 and may not know them. The same five services, called in the same order, stopping at the first error with the same partial counts |
+| `cmd/server/symbol_screening_registration.go` → `Register` | The same constructions, then the same 9 routes in the same order behind the same administrator guard | Step c |
+| `cmd/server/assistant_registration.go` → `Register`; `assistantQueriesFor` → `Deps.queriesOffered` | The same constructions, the same 16 queries in the same order, the same 5 routes behind the same sign-in guard | Step c |
+| `cmd/server`: `dependencies.go`, `main.go`, `background_jobs.go`, `replica_registration.go` | `symbolScreeningFeature`, `assistantFeature` → `symbolscreening.Feature`, `assistant.Feature`; `clock` → `clock.Now` | The same objects: jobs and routes still share them |
+| `//go:generate` lines of the interfaces | New source, destination and mock names | The mocks are beside the interfaces |
+
+### Behaviour
+
+- **Assistant:** the prompt, the tool names and schemas, the token and round limits, the daily limit and every text are as they were.
+  `claude_assistant_proxy.go`, which holds the prompt, changed by qualifiers only. The API key is read and handed over in `cmd/server/proxies.go`,
+  where only the import alias `claude` changed.
+- **Replica:** it holds the heartbeat, the duty lease and the clean-up of interrupted work. It has no route, no order and no logic that copies trades.
+- **Goldens:** 9 lines in `2431b2b7` and 5 in `757f12cb`, owner-name column only.
+
+### For the reviewer
+
+1. **Please look at `failWorkOutside` first.** Five parameters now have the same type, so the compiler no longer notices two that are swapped in
+   `cmd/server/replica_registration.go`. A swap would put a count under the wrong name in the log. Order: answers, history syncs, contract history syncs,
+   backtest runs, screening runs. The application's own tests hold the order in which it calls them; nothing holds the order in the registration.
+2. **`replica` has no `delivery.go` and no `Register`:** it has no routes. `cmd/server/replica_registration.go` builds it until wave 17.
+3. **New entry in `externalTestImports`:** `replica/interrupted_work_usecase_test.go`. It builds the five real services, as before.
+4. **Tests about the assistant's list of queries moved** from `cmd/server` to `internal/assistant/delivery_test.go`, with the list. What they
+   expect did not change.
+5. **`6f67c5ab`:** a script test gets a generated mock that is never called, instead of one it shared with the screening tests.
+6. **`ac2ff186`:** the plain decimal guard reads the compiled type from `utilities/submitteddecimal`; `controller/models` is empty now.
+7. **For the lead:** no file of the assistant is a Sensitive path in `.sdd/REVIEW.md`, although `internal/infrastructure/assistant/**` calls Claude with the
+   API key. That was so before this wave.
+8. **For wave 17:** nothing but one mock in `pendingmessage/usecase_test.go` still uses `domain/interface.ITransactionRepository`. The jobs still use the
+   concrete `JobLeadershipApplication`; `IJobLeadershipReader` belongs there.
+9. **Left for wave 16:** the repositories of all three features, and the folder of the Claude proxy.
+10. **All 27 features have moved.** The migration status in the architecture rule and three sections of `README.md` say so.
+
+## Waves 14 and 15 — checks
+
+- Every one of the 37 commits passed the whole gate by itself, checked out in a clone, one gate at a time: build, vet (also with the tags), lint,
+  `singleuse`, all mocks deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped) and
+  acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- `fd7c8a80` was gated twice. The first time the linter refused to start, because another run of it was busy on the same machine; nothing was wrong in the code.
+- Golden lines changed: 50 (36, 9 and 5), all in `route_handlers.golden.txt`, owner-name column only. `route_guards.golden.txt` is byte-identical.
+  `test/` and `postman/`: no change.
+- No expected value edited. All assertions, mock expectations and texts of the tests were compared before and after, with package names and the renames
+  taken out: what is left is the clock, the names of two moments and one fixture, the one name for failing interrupted work, two folders that guards read,
+  and `externalTestImports`.
+- Tests by name: none gone, none new. In `cmd` and `internal`: 3,198 before and after.
+- `singleuse` baseline: 141 → 140. `cmd/server.assistantQueriesFor` needs no exception any more; the others follow their package.
+
+---
+
+## Waves 14 and 15 — review
+
+- **Verdict:**
+  - **Wave 14 (`tradejournal`):** **PASS** (0 Important, 0 Nit, 0 Pre-existing)
+  - **Wave 15 (`symbolscreening`, `assistant`, `replica`):** **PASS** (0 Important, 1 Nit, 0 Pre-existing)
+- **Range reviewed:** `76a43bef..cf8036c7` (38 commits total; working tree clean before this report)
+  - **Wave 14 (`tradejournal` + Wave 13 lead decision):** `50e218af..387efdc8` (11 commits, 139 files changed outside ignored mocks and `.sdd/`, +8,384 / -8,847)
+  - **Wave 15 (`symbolscreening`, `assistant`, `replica`, `README.md`):** `06e31c05..7b57808b` (26 commits, 253 files changed outside ignored mocks and `.sdd/`, +8,549 / -9,282)
+  - **Docs:** `cf8036c7` (1 commit: `.sdd/2026-12-25-conventional-code/REVIEW-REPORT.md`, +141)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51946686910`, head `cf8036c7`):**
+  - `CI/lint`: PASS (`golangci-lint` 0 issues; `go build` & `go vet` PASS; `no private function is used in one place only` PASS; `the singleuse baseline did not grow` PASS — 146 on `main` → 140 here; `mocks match the interfaces they are generated from` PASS; `the script memory cap was proved rather than skipped` PASS with 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (`storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped — including `TestTradeJournalJourney`, `TestSymbolScreeningJourney`, and `TestAssistantJourney`)
+  - `CI/vulnerabilities`: PASS
+  - `CI/publish`, `CI/deploy`, `CI/prune`: skipped (main-only)
+- **Ceiling:** Manual line-by-line audit of every non-move production diff across both waves (`50e218af`, `e8898109`, `80a23868`, `3dd44bef`, `387efdc8`, `06e31c05`, `a2178c4e`, `63bb1318`, `49ec815b`, `5d72e801`, `ac2ff186`, `a3a1efab`, `489cfb78`, `0f0573b5`, `f27c0660`, `7b57808b`), full visual comparison of `InterruptedWorkApplication` and `cmd/server/replica_registration.go` between `76a43bef` and `7b57808b`, full diff audit of `internal/infrastructure/assistant/**` and `internal/replica/**`, and automated purity/invariant checks (no external skill scripts run) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md` and `DESIGN.md` Waves 14 and 15. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `golangci-lint run` (0 issues), `go run ./tools/singleuse` (`-count-baseline` = 140), `tools/declarationdiff` across every move, gather, handler-rename, method-rename, and docs commit (with full mock/handler/method `-rename` flags), import- and qualifier-stripped production line equality across all Wave 14 and Wave 15 move and gather commits, programmatic owner-column verification of `route_handlers.golden.txt` and byte-identity of `route_guards.golden.txt`, automated assertion/expectation normalization diff across all modified `*_test.go` files, automated policy/secret/SQL/float-money/`time.Now`/`time.Sleep` scan across all non-move production commits, `go test -list . ./cmd/... ./internal/...` (3,198) and `git grep '^func (Test|Benchmark)'` exact name parity (3,200 before/after), `go list` import graphs for all 4 moved features, exhaustive listing of remaining files in `internal/{application,controller,domain}`, and `-race` tests on `internal/tradejournal`, `internal/symbolscreening`, `internal/assistant`, `internal/replica`, `internal/strategybot`, `internal/infrastructure/assistant/tests`, `internal/controller/...`, `internal/domain/...`, `internal/job/...`, and `cmd/server` guard/wiring tests. Storage tests, acceptance tests, script memory-cap proofs, and full mock regeneration parity relied on PR #138 CI (`51946686910`) and static inspection.
+
+### Lead decisions respected
+
+1. **Wave 13 Sensitive path (`50e218af`):** `.sdd/REVIEW.md:67` replaces `internal/strategybot/auto_order_domain.go` with `internal/strategybot/**` and `REVIEW-REPORT.md` records the decision under Wave 13.
+2. **Assistant Sensitive path (deferred to Wave 16):** Per lead decision already made, `internal/infrastructure/assistant/**` becomes a Sensitive path in Wave 16 and is not flagged here.
+3. **Rename proof for binary-embedded names:** `tools/declarationdiff` with `-rename` verifies mock renames (`2c138dbb`, `aa43ef9f`, `a1091f32`, `13a7f9db`), handler renames (`07ad8bdc`, `2431b2b7`, `757f12cb`), and the `FailInterruptedWork` method rename (`0f0573b5`).
+4. **Owner-name column in `route_handlers.golden.txt`:** Only the owner-name column changes on handler rename commits (50 lines total: 36 in Wave 14, 9 + 5 in Wave 15); `route_guards.golden.txt` stays byte-identical.
+
+### Contract audit — Wave 14 (`tradejournal`, `50e218af..387efdc8`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W14-1 | `50e218af` | Wave 13 lead decision recorded in `REVIEW-REPORT.md`; `.sdd/REVIEW.md` broadens `internal/strategybot/auto_order_domain.go` to `internal/strategybot/**`. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Docs:** `.sdd/REVIEW.md:67` updated verbatim; `REVIEW-REPORT.md` records lead rationale; `declarationdiff 76a43bef 50e218af` = **0 differ**. |
+| W14-2 | `e8898109`, `80a23868` | Step d replaces `IClockProxy` with `now func() time.Time` across all 3 journal services (same call sites, wired to `deps.clock.Now`), and replaces `ITradingSymbolRepository` / `IContractTradingSymbolRepository` with consumer-side `ITradingSymbolReader` / `IContractTradingSymbolReader` backed by the same concrete repositories. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** Wave 14 assertion/expectation diff = **-0 / +0**; `internal/tradejournal` passes under `-race`. **Code:** All 13 `clockProxy.Now()` → `now()` call sites audited line-by-line (`ContractTradeJournalService` 6, `SpotTradeJournalService` 6, `TradeJournalSettingService` 1); `ITradingSymbolReader.FindBySymbol` and `IContractTradingSymbolReader.{FindBySymbol,FindBySymbols}` (`internal/tradejournal/repository.go`) match `tradingsymbol` signatures verbatim and remain wired to `deps.stored.tradingSymbol` / `deps.stored.contractTradingSymbol`. |
+| W14-3 | `3dd44bef` | Three `ToWriteDto` struct literals (`ContractTradeReviewRequest`, `SpotTradeReviewRequest`, `TradeTagRequest`) become Go struct type conversions (lint S1016) with identical fields, types, and order; nothing dropped, added, or reordered, and request JSON tags stay intact. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Code:** Verified side-by-side: `ContractTradeReviewRequest` → `ContractTradeReviewWriteDto` (`WentWell string`, `WentWrong string`, `NextTime string`, `ExecutionScore int`, `MistakeTagIDs []uint`); `SpotTradeReviewRequest` → `SpotTradeReviewWriteDto` (same 5 fields); `TradeTagRequest` → `TradeTagWriteDto` (`Kind string`, `Name string`). Exact order and types; request structs retain all `json:` tags; `declarationdiff 2c138dbb 3dd44bef` = exact 3 methods. |
+| W14-4 | `956016aa`, `4c77a526`, `2c138dbb`, `fd7c8a80`, `ad20f906`, `07ad8bdc`, `387efdc8` | Pure moves, gather, handler renames, and `Register(router, Deps)` produce 0 unintended production declaration changes; `ContractTradeRecord`, `SpotTradeRecord`, and `TradeTag` keep their names and GORM tags; all 36 routes stay behind `RequiresSignIn`; `strategybot/round_usecase_test.go` `externalTestImports` entry justified. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/tradejournal`, `internal/strategybot`, and `cmd/server` guard tests pass under `-race`; `route_guards.golden.txt` 0 diff; `route_handlers.golden.txt` exact 36 owner-name lines in `07ad8bdc`; CI `51946686910` passed 485 storage + 21 acceptance (`TestTradeJournalJourney`). **Code:** `declarationdiff` = **0 differ** on `4c77a526`, `fd7c8a80`, `ad20f906`; 2 (`agreedExceptions`, `externalTestImports`) on `2c138dbb` with mock `-rename`s; 1 test func local var on `07ad8bdc` with handler `-rename`s; 3 wiring decls on `387efdc8` (all 36 routes verified 1-to-1). Stripped prod comparison: 88/88 files 0 diffs (`956016aa..2c138dbb`), 7/7 files 0 diffs (`3dd44bef..fd7c8a80`), gather bag `-0/+0`. Entity names & `many2many` tags untouched (`contract_entity.go:12,54`, `spot_entity.go:12,53`, `tag_entity.go:7`). |
+
+### Contract audit — Wave 15 (`symbolscreening`, `assistant`, `replica`, `06e31c05..7b57808b`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W15-1 | `06e31c05..63bb1318` | `symbolscreening` moves cleanly (`now` + `sleep`, own `ITransactionRepository`, constant rename `screeningPeriodEnd` → `lastFinishedDayEnd`, 3-layer pure move, gather, handler rename, `Register(router, Deps) Feature`), preserving all 9 routes behind `RequiresAdministrator` and the single `Feature.RunService` shared with replica cleanup and jobs. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/symbolscreening`, `cmd/server`, and `internal/job/tests` pass under `-race`; `route_handlers.golden.txt` exact 9 owner-name lines in `2431b2b7`; CI `51946686910` passed `TestSymbolScreeningJourney`. **Code:** All 11 `clockProxy.Now()` → `now()` and 1 `clockProxy.Sleep()` → `sleep()` sites audited; `symbolscreening.ITransactionRepository` copies `Atomically` verbatim; `declarationdiff` = 0 prod decl diffs on `27af13ec` (0), `aa43ef9f` (1: `externalTestImports`, with full mock `-rename`s), `815fb453` (0), `bfb2db1c` (0), `2431b2b7` (0, with handler `-rename`s); normalized prod line bag `48e5fb03..815fb453` = `-0/+0`, gather `bfb2db1c` = `-0/+0`; `Register` verified 1-to-1 with 9 `RequiresAdministrator` routes. |
+| W15-2 | `49ec815b..a3a1efab` | `assistant` moves cleanly (`now`, test helper rename, `claude` import alias in `cmd/server/proxies.go`, test split `6f67c5ab`, 3-layer pure move, plain-decimal guard path `ac2ff186`, gather, handler rename, `Register(router, Deps) Feature` + `Deps.queriesOffered`), leaving Claude prompt, limits, texts, API key handling, all 16 offered capabilities, and all 5 `RequiresSignIn` routes unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/assistant`, `internal/infrastructure/assistant/tests`, `internal/controller/tests` (`plain_decimal_guard_test.go`), and `cmd/server` pass under `-race`; `route_handlers.golden.txt` exact 5 owner-name lines in `757f12cb`; `TestTheAssistantIsOfferedNothingItMustNotDo` & `TestEveryOfferedCapabilityIsUsable` preserved verbatim in `internal/assistant/delivery_test.go`; CI `51946686910` passed `TestAssistantJourney`. **Code:** `claude_assistant_proxy.go` changed strictly by `vo.` → `assistant.` qualifiers; `cmd/server/proxies.go` (`5d72e801`) changed strictly by `claude` alias with identical `applicationConfig.Assistant.ApiKey` handoff; `declarationdiff` = 0 prod decl diffs on `5d72e801` (0), `18ab953e` (1: `externalTestImports`), `a1091f32` (2: `declaredArgumentTypes` dir + `agreedExceptions`, with full mock `-rename`s), `8cec1701` (1: `agreedExceptions`), `95038fff` (0), `757f12cb` (1 test var + `agreedExceptions`); normalized prod line bags = `-0/+0` on all 3 moves and gather; all 16 queries in `Deps.queriesOffered` and 5 routes in `Register` verified 1-to-1. |
+| W15-3 | `489cfb78..99b4f676` | `replica` moves cleanly (`now`, `FailInterruptedWork` unified method name across 5 providers, single `IInterruptedWorkFailer` interface, pure move, gather; no routes so no step c), preserving exact 5-provider argument/execution/partial-count order in `cmd/server/replica_registration.go` and `InterruptedWorkApplication`, with zero trade-copy logic. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/replica` and `internal/job/tests` pass under `-race`; `externalTestImports` entry for `replica/interrupted_work_usecase_test.go` justified (wires the 5 real higher-level services). **Code:** Visual audit of `cmd/server/replica_registration.go:34-39` and `internal/replica/interrupted_work_usecase.go:17-111` confirmed exact 1-to-1 match with `76a43bef` (details below); `declarationdiff` = 0 differ on `0f0573b5` (with method `-rename`s), 4 expected decls on `f27c0660`, 2 (`agreedExceptions`, `externalTestImports`) on `13a7f9db` (with full mock `-rename`s), 0 differ on `99b4f676`; normalized prod line bag `-0/+0` on move and gather; full read of `internal/replica/*.go` confirmed heartbeat/duty-lease/interrupted-work scope only. |
+| W15-4 | `7b57808b`, `76a43bef..cf8036c7` | `route_guards.golden.txt` byte-identical; `route_handlers.golden.txt` changes only 50 owner-name lines; 0 expected values edited; 3,198 tests with identical names; mocks in sync; `singleuse` 141 → 140 verified; `README.md` accurately describes new layout; all 27 features moved; `cf8036c7` report only. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `route_guards.golden.txt` 0 diff; `route_handlers.golden.txt` exact 50/141 owner-column lines (0 non-owner diffs); `go test -list` = **3,198** (`git grep '^func (Test|Benchmark)'` = **3,200** exact name parity); Wave 15 assertion diff = strictly 3 `screeningPeriodEnd` → `lastFinishedDayEnd` lines; `singleuse` = **140** (analyzed below); CI `51946686910` mocks in sync. **Code:** `README.md` tree/entity/interface updates (`7b57808b`) and `.claude/rules/architecture/go-package-by-feature.md` match on-disk layout (see Nit N-1 for two neighboring stale lines in the Assistant section); `internal/{application,controller,domain}` contain zero stray feature production files; `cf8036c7` touches `REVIEW-REPORT.md` only. |
+
+**Orphans:** None in either wave. Every production file in `internal/tradejournal/`, `internal/symbolscreening/`, `internal/assistant/`, and `internal/replica/` maps cleanly to `DESIGN.md` / `FEATURE-MAP.csv`. Zero feature production files remain in `internal/{application,controller,domain}` (only `cors_middleware.go`, 3 shared interfaces `i_background_job.go`/`i_clock_proxy.go`/`i_transaction_repository.go` + their mocks, cross-feature guard tests, and stored-JSON/refusal-text tests remain for Waves 16–17).
+
+### Independent verification of key invariants
+
+1. **Pure moves (`tools/declarationdiff` and stripped production line equality):**
+   - **Wave 14:** `declarationdiff` showed **0 production declaration changes** on `4c77a526` (0 differ), `2c138dbb` (2: `agreedExceptions`, `externalTestImports` with mock `-rename`s), `fd7c8a80` (0 differ), `ad20f906` (0 differ), and `07ad8bdc` (1 test local var in `submitted_decimal_refusal_test.go` with handler + receiver `-rename`s). Stripped production line comparison confirmed **0 diffs** across all 88 production files in `956016aa..2c138dbb`, **0 diffs** across all 7 production files in `3dd44bef..fd7c8a80`, and **-0 / +0** prod line bag on gather `fd7c8a80..ad20f906`.
+   - **Wave 15:** `declarationdiff` showed **0 production declaration changes** on `27af13ec` (0), `aa43ef9f` (1: `externalTestImports` with full mock `-rename`s), `815fb453` (0), `bfb2db1c` (0), `2431b2b7` (0 with handler `-rename`s), `5d72e801` (0), `18ab953e` (1: `externalTestImports`), `a1091f32` (2: `declaredArgumentTypes` dir path + `agreedExceptions` with full mock `-rename`s), `8cec1701` (1: `agreedExceptions`), `95038fff` (0), `757f12cb` (2: test helper var + `agreedExceptions` with handler `-rename`s), `0f0573b5` (0 with method `-rename`s), `13a7f9db` (2: `agreedExceptions`, `externalTestImports` with full mock `-rename`s), and `99b4f676` (0). Normalized import- and qualifier-stripped production line bags confirmed **-0 / +0** across all 5 Wave 15 move steps (`48e5fb03..815fb453`, `5d72e801..18ab953e`, `6f67c5ab..a1091f32`, `ac2ff186..8cec1701`, `f27c0660..13a7f9db`) and all 3 gather commits (`bfb2db1c`, `95038fff`, `99b4f676`).
+   - Every non-move production line listed in the implementer reports (`e8898109`, `80a23868`, `3dd44bef`, `387efdc8`, `06e31c05`, `a2178c4e`, `63bb1318`, `49ec815b`, `5d72e801`, `a3a1efab`, `489cfb78`, `0f0573b5`, `f27c0660`) was inspected directly in `git show` with zero unreported changes found.
+2. **`cmd/server/replica_registration.go` and `InterruptedWorkApplication` parameter order (checked by eye against `76a43bef`):**
+   - `internal/replica/interrupted_work_usecase.go:17-33` (`NewInterruptedWorkApplication`) declares and assigns the five `IInterruptedWorkFailer` parameters in order:
+     1. `answers` → `failWorkOutside` → `InterruptedWorkDto.Answers`
+     2. `historySyncs` → `failWorkOutside` → `InterruptedWorkDto.HistorySyncs`
+     3. `contractHistorySyncs` → `failWorkOutside` → `InterruptedWorkDto.ContractHistorySyncs`
+     4. `backtestRuns` → `failWorkOutside` → `InterruptedWorkDto.BacktestRuns`
+     5. `symbolScreeningRuns` → `failWorkOutside` → `InterruptedWorkDto.SymbolScreeningRuns`
+   - `cmd/server/replica_registration.go:34-39` passes:
+     1. `deps.assistants.ConversationService` (was `deps.assistants.conversationService` at `76a43bef:38`)
+     2. `deps.candles.IngestionService` (was `deps.candles.IngestionService` at `76a43bef:38`)
+     3. `deps.contractCandles.IngestionService` (was `deps.contractCandles.IngestionService` at `76a43bef:38`)
+     4. `deps.backtests.RunService` (was `deps.backtests.RunService` at `76a43bef:39`)
+     5. `deps.screenings.RunService` (was `deps.screenings.runService` at `76a43bef:39`)
+   - All five positions, call order, early-return partial `InterruptedWorkDto` structs, and concrete providers match `76a43bef` identically.
+3. **`3dd44bef` S1016 struct conversions (`ToWriteDto`):**
+   - `ContractTradeReviewRequest` → `ContractTradeReviewWriteDto` (`contract_dto.go:239-245`): 5 fields (`WentWell string`, `WentWrong string`, `NextTime string`, `ExecutionScore int`, `MistakeTagIDs []uint`), identical order/types.
+   - `SpotTradeReviewRequest` → `SpotTradeReviewWriteDto` (`spot_dto.go:213-219`): 5 fields (`WentWell string`, `WentWrong string`, `NextTime string`, `ExecutionScore int`, `MistakeTagIDs []uint`), identical order/types.
+   - `TradeTagRequest` → `TradeTagWriteDto` (`tag_dto.go:9-12`): 2 fields (`Kind string`, `Name string`), identical order/types.
+   - Nothing dropped, added, or reordered; JSON tags on the three request structs are unchanged.
+4. **Assistant (`claude_assistant_proxy.go`, `proxies.go`) and Replica (`internal/replica/**`):**
+   - `internal/infrastructure/assistant/claude_assistant_proxy.go`: `assistantSystemPrompt`, `requestTimeout`, tool-schema parsing, prompt caching breakpoints, token usage accounting, and error wrapping are byte-identical once `vo.` → `assistant.` qualifiers are stripped.
+   - `cmd/server/proxies.go` (`5d72e801`): `applicationConfig.Assistant.ApiKey` and all 6 constructor arguments to `NewClaudeAssistantProxy` are unchanged; only the import alias `claude` changed.
+   - `internal/replica/`: contains only heartbeat (`usecase.go`, `entity.go`), job leadership lease (`job_leadership_usecase.go`, `job_leadership_domain.go`, `job_leadership_entity.go`, `job_leadership_dto.go`), and interrupted-work cleanup (`interrupted_work_usecase.go`, `interrupted_work_dto.go`, `repository.go`); zero trade-copy logic exists or changed.
+5. **`strategybot/round_usecase_test.go` `externalTestImports` entry:**
+   - `internal/strategybot/round_usecase_test.go:30,299` imports `internal/tradejournal` (level 9, above `strategybot` level 8) solely to construct `tradejournal.NewTradeJournalLinkService(...)`, replacing the previous `domain/service` entry. Justified: replacing it with a mock would stop exercising the real `TradeJournalLinkService` integration inside the round tests.
+6. **Goldens, expectations, test counts, mocks, `singleuse` 141 → 140, `README.md`, import levels, and commit hygiene:**
+   - `cmd/server/testdata/route_guards.golden.txt`: **byte-identical** to `76a43bef` (0 diff).
+   - `cmd/server/testdata/route_handlers.golden.txt`: **exact 50 lines** changed (36 in `07ad8bdc`, 9 in `2431b2b7`, 5 in `757f12cb`), programmatically verified 0 non-owner-column diffs across all 141 lines.
+   - `wire_type_names.golden.txt`, `schema.golden.txt`, `testdata/`, `postman/`, `go.mod`, `go.sum`, `.github/`, and `test/`: untouched.
+   - Zero expected values edited: Wave 14 assertion/expectation normalization diff = **-0 / +0**; Wave 15 = **-3 / +3**, strictly the constant rename `screeningPeriodEnd` → `lastFinishedDayEnd` (`48e5fb03`, identical timestamp value). `956016aa` (`spotBoughtAt` → `journalBuyAt`) and `79ace864` (`aStoredPendingRevision` → `aWaitingStrategyScriptRevision`) preserve identical fixture values.
+   - Test counts: `go test -list . ./cmd/... ./internal/...` = **3,198**; `git grep '^func (Test|Benchmark)'` = **3,200** at `76a43bef`, **3,200** at `387efdc8`, **3,200** at `7b57808b` (0 removed, 0 added, identical name set).
+   - Mocks in sync (`CI/lint` `51946686910`: `mocks match the interfaces they are generated from: success`; consolidated `//go:generate go tool mockgen` verified in all 4 `repository.go` files).
+   - **`singleuse` baseline 141 → 140 (`cmd/server.assistantQueriesFor` → `internal/assistant.Deps.queriesOffered`):** Verified how the dropped entry cleared `tools/singleuse`: `assistantQueriesFor` (previously a 10-parameter free function in `cmd/server/assistant_registration.go` called once in `register` and twice in `assistant_queries_test.go`) moved to `internal/assistant/delivery.go:97` as `func (deps Deps) queriesOffered(assistantRevisionApplication *AssistantRevisionApplication) []IAssistantQuery`. It still has **one** production caller (`Register` at `internal/assistant/delivery.go:70`) plus two test callers (`internal/assistant/delivery_test.go:19,49`), and cleared `tools/singleuse` because `tools/singleuse/private_functions.go:52-55` exempts methods called from outside their own type (`.claude/rules/architecture.md:85`: 「由自己型別以外呼叫的 method」). Because `Deps` is the real feature dependency struct owning 9 of the 10 inputs — not a data-less wrapper invented to dodge the check — putting `queriesOffered` on `Deps` follows `.claude/rules/architecture.md:57-66` (collapsing 10 arguments to 1 while keeping the 16-capability pin tests directly callable) and matches the Wave 1b `<feature>Deps.register` precedent; no new exception was added and the remaining 11 moved entries (`tradejournal` 1, `assistant` 9, `replica` 1) follow their packages accurately.
+   - `README.md` (`a3a1efab`, `7b57808b`) and `.claude/rules/architecture/go-package-by-feature.md`: project tree, Code First entity steps, and mockable interface steps match the on-disk layout (see Nit N-1 below for two stale lines left in the Assistant section).
+   - `go list` and `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` confirm `tradejournal` (level 9), `symbolscreening` (level 9), `assistant` (level 9), and `replica` (level 0) import only strictly lower-level features and `utilities/*`, with zero old-layer or infrastructure production imports.
+   - All 38 commits in `76a43bef..cf8036c7` have author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>`, 0 `Co-Authored-By`, and English Conventional Commits.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Wave 14 (`tradejournal`)
+
+- **Important:** None.
+- **Nit:** None.
+- **Pre-existing:** None noted in this diff.
+
+#### Wave 15 (`symbolscreening`, `assistant`, `replica`)
+
+- **Important:** None.
+- **Nit:**
+  1. **`README.md:682,695`** — Two stale references remain in the Assistant section after `a3a1efab` updated the neighboring lines (`README.md:643-644,661`) to point to `internal/assistant/delivery.go` and `internal/assistant/delivery_test.go`: line 682 still names `domains.AssistantReadableReason` (now `assistant.AssistantReadableReason` in `internal/assistant/domain.go:53`) and line 695 still directs developers adding a new `IAssistantRevisionApplier` to add it to `cmd/server/assistant_registration.go` (the applier slice moved to `internal/assistant/delivery.go:59-62`).
+     - *Scenario:* A developer adding a new `IAssistantRevisionApplier` follows `README.md:695`, opens `cmd/server/assistant_registration.go`, and finds only a `Deps` forwarding call with no applier list. (Acceptable to sweep in Wave 35 alongside the remaining doc updates.)
+- **Pre-existing:** None noted in this diff.
+
+- **Sensitive paths touched:** `.sdd/REVIEW.md` (`50e218af`, broadens `strategybot` to `internal/strategybot/**`), `internal/infrastructure/persistence/schema_migrator.go` (qualifier-only updates in both waves, 0 logic diffs), `internal/strategybot/round_usecase_test.go` (import/qualifier update `service.` → `tradejournal.`), and `internal/infrastructure/assistant/claude_assistant_proxy.go` + test (qualifier-only `vo.` → `assistant.`; becoming Sensitive in Wave 16 per lead decision).
+- **Secrets / policy:** None (automated scan across all non-move production commits found 0 hardcoded secrets, 0 raw SQL additions, 0 floating-point money fields, 0 `any`/`interface{}` data polymorphism, and 0 `time.Now()`/`time.Sleep()` calls; all 141 route guards including `RequiresAdministrator` on screening and `RequiresSignIn` on journal/assistant remain byte-identical).
+
+### Lead decision on the Sensitive path of the assistant's proxy
+
+`internal/infrastructure/assistant/**` is a Sensitive path from now on: it calls Claude with the API key. The table of `.sdd/REVIEW.md` lists it with
+its place of today and after the move, `internal/infrastructure/claude/**`.
+
+### Next
+
+Wave 14 (`tradejournal`) **PASS** (0 Important, 0 Nit, 0 Pre-existing) and Wave 15 (`symbolscreening`, `assistant`, `replica`) **PASS** (0 Important, 1 Nit, 0 Pre-existing; CI green on `51946686910`). All 27 features have moved; ready to proceed to Wave 16 (infrastructure folders, including adding `internal/infrastructure/assistant/**` as Sensitive per lead decision).
+
+---
+
+## Wave 16 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `a4e857d2..4fe2fe01`, 23 commits, the first included. The commit of these sections comes after them and changes this document only.
+- **What moved:** `persistence` → `postgres`; `marketdata` and `exchange` → `binance`, `fugle`, `marketrouting` and `venuehttp`; `script` → `yaegi`;
+  `assistant` → `claude`; `messaging` → `telegram`. `security` stays. `clock` is gone. The tests stand beside the code, in the same package.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `a4e857d2` | `docs(review): count what speaks to Claude as sensitive` | **0 differ**: documents only |
+| `40fad71a` | `docs(readme): point at where the assistant's rules live now` | **0 differ**: `README.md` only |
+| `08481035` | `refactor(security): take the time from a function` | 8: the caching token proxy, its tests, the composition root |
+| `968efd4a` | `refactor(exchange): take the time from a function` | 18: the order and key check proxies, their tests, `newProxies` |
+| `b8992615` | `refactor(market-data): take the time from a function` | 34: the margin tier, contract symbol and Fugle proxies, their tests, `newProxies` |
+| `98d19812` | `refactor(server): tell the time with a function instead of a clock object` | 38: `cmd`, the clock that goes, three storage test helpers |
+| `bba26da2` | `refactor(telegram): name the folder that sends messages after its provider` | 1: `agreedExceptions` |
+| `2d4f1ade` | `refactor(claude): name the folder that speaks to Claude after its provider` | 1: `agreedExceptions` |
+| `846fc419` | `refactor(yaegi): name the folder that runs the scripts after its interpreter` | 2: `agreedExceptions`, `externalTestImports` |
+| `b6e424b0` | `refactor(market-data): let another package ask for the client the venues share` | 14: `newHttpClient` → `NewHttpClient` and its 12 callers |
+| `89ffb66e` | `refactor(market-data): let Fugle's live candles wait in a buffer of their own` | 2: the new constant and the method that uses it |
+| `7b81ee17` | `test(market-data): part the tests of Fugle and of the routing from Binance's` | 18: tests only |
+| `98708e20` | `refactor(venuehttp): give what every venue's client shares a folder of its own` | **0 differ** |
+| `f1fe3d92` | `refactor(marketrouting): give the choice of a venue by market a folder of its own` | **0 differ** |
+| `edc28cc8` | `refactor(fugle): give the Taiwan stock venue a folder of its own` | 1: `agreedExceptions` |
+| `2caa443d` | `refactor(market-data): pin the type name the live feed writes to the log` | 1: `binanceLiveStreamSocket.read` |
+| `40529454` | `refactor(binance): give the crypto venue a folder of its own` | 1: `agreedExceptions` |
+| `cfc4e8d0` | `refactor(binance): put orders and key checks beside the venue's market data` | 2: `agreedExceptions`, one of two equal `signedRequestWindow` |
+| `785245cc` | `test(postgres): tell the tests' stored figure from the one of production` | 5: tests only |
+| `48bd6dfd` | `refactor(postgres): name the folder that stores after its database` | 2: `agreedExceptions`, the relative path in `storedSampleText` |
+| `e7e3442b` | `test(security): put the tests beside what they test` | **0 differ** |
+| `9b395dff` | `docs(rules): say that the infrastructure folders have moved` | **0 differ**: documents only |
+| `4fe2fe01` | `test(binance): hold the type name the live feed writes to the log` | 1 added: the test |
+
+### Sensitive paths: entries changed in `.sdd/REVIEW.md`
+
+| Commit | Before | After |
+|---|---|---|
+| `a4e857d2` | not listed | `internal/infrastructure/assistant/**`, later `claude/**` (lead decision) |
+| `2d4f1ade` | `internal/infrastructure/assistant/**` | `internal/infrastructure/claude/**` |
+| `846fc419` | `internal/infrastructure/script/**` | `internal/infrastructure/yaegi/**` |
+| `cfc4e8d0` | `internal/infrastructure/exchange/**` | `internal/infrastructure/binance/binance_contract_order_*.go`, `internal/infrastructure/binance/binance_trading_key_*.go` |
+| `48bd6dfd` | `internal/infrastructure/persistence/contract_auto_order_repository.go` | `internal/infrastructure/postgres/contract_auto_order_repository.go` |
+| `48bd6dfd` | `internal/infrastructure/persistence/schema_migrator.go`, `…/database.go` | `internal/infrastructure/postgres/schema_migrator.go`, `…/database.go` |
+| `9b395dff` | `internal/infrastructure/security/**`, "Moves with: infrastructure" | the same path, "does not move" |
+
+### Every production line that changed by more than a package qualifier or a rename
+
+| Where | Before → after | Reason |
+|---|---|---|
+| Six proxies: order, key check, margin tier, contract symbol lookup, Fugle market data, caching token | `clockProxy` → `now func() time.Time`; `clockProxy.Now()` → `now()`, also in the `nil` checks of the symbol lookup | One way to tell the time. Each call is at the same place; the timestamp of a signed request is still that moment in milliseconds |
+| `cmd/server` and `cmd/migrate` | `SystemClockProxy` → `currentTime()`, still `time.Now().UTC()`; `clock.Sleep` → `time.Sleep`, which is all it did | Nothing in production needs the clock object any more |
+| `cmd/server/proxies.go` | `newProxies` lost its clock parameter; the import alias `claude` is gone | The folder has that name now |
+| `venuehttp.NewHttpClient` | Was `newHttpClient`; got a comment | Two packages use it. The pooled transport is still one object |
+| `FugleIntradayLiveMarketDataProxy.FollowKCandles` | `liveKCandleBufferSize` → `fugleLiveKCandleBufferSize`, both 16 | The constant stands with Binance |
+| `signedRequestWindow` in the margin tier proxy | Removed; the equal one (5 s) of the key check proxy is used | One package cannot declare it twice. It stands in a Sensitive file |
+| `binanceLiveStreamSocket.read` | The decode error goes through `wiretypename.Keep(…, wiretypename.MarketData)` | Its log line names a type with its package, so the move would have changed it |
+
+Nothing else changed in `internal/infrastructure`: in `postgres`, `telegram`, `claude` and `yaegi` no production line differs but the package clause.
+
+### Behaviour
+
+- **Database:** no SQL, name or tag changed. `schema.golden.txt` moved byte-identical.
+- **Orders:** signing, retries, limits and texts are as they were. The order and key check proxies differ by the clock only.
+- **Goldens:** no line changed in any of them.
+- **CI:** the memory-cap step runs `./internal/infrastructure/yaegi/...`, changed in the same commit as the move.
+
+### For the reviewer
+
+1. **Please look at `cfc4e8d0` and `968efd4a` first.** They touch what signs real orders.
+2. **`2caa443d` keeps a log line, not an answer.** `4fe2fe01` holds it; the test was seen failing without the pin, with `binance.` in the text.
+3. **`claude_assistant_proxy.go`, `toolsFor`:** its error would name `claude.toolSchema` instead of `assistant.toolSchema`. It is not pinned: the schemas
+   are constants of ours, and it fails only if one of them is no JSON object.
+4. **Three tests more, one less:** the Fugle rows of the type name test stand in a test of their own, the log line has one, and
+   `TestCurrentTimeIsNowInUtc` took the place of `TestSystemClockProxyNow`. No case was dropped.
+5. **For the lead, not changed here:** two files that hold a secret are not Sensitive, and were not before. `internal/infrastructure/telegram/**` puts the bot token
+   in the address it calls. `binance/binance_contract_maintenance_margin_tier_proxy.go` signs with the account's secret.
+6. **For wave 17:** `domain/interface.IClockProxy` and its mock are used by the tests of `internal/job` only.
+
+## Wave 16 — checks
+
+- Every one of the 23 commits passed the whole gate by itself, checked out in a clone, one gate at a time: build, vet (also with the tags), lint,
+  `singleuse`, all mocks deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped) and
+  acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- Golden lines changed: 0. All 22 golden files have the same content as at `d9dad65c`; `schema.golden.txt` only moved. `test/` and `postman/`: no change.
+- No expected value edited. All assertions and mock expectations of the tests were compared before and after, with package names taken out: what is left is
+  the clock's mock expectations, which are gone, and two assertions that are new.
+- Tests by name: gone `TestSystemClockProxyNow`; new `TestCurrentTimeIsNowInUtc`, `TestAnUnreadableFugleAnswerIsReportedWithTheSameTypeNames` and
+  `TestAMessageOfAnotherShapeIsLoggedWithTheSameTypeName`. In `cmd` and `internal`: 3,198 before, 3,200 after, and never fewer in between.
+- `singleuse` baseline: 140 → 140. The exceptions follow their package.
+- The memory cap of the script sandbox is proved on Linux only, so by CI and not by the local gate.
+
+---
+
+## Wave 16 — review
+
+- **Verdict:** **PASS** (0 Important, 0 Nit, 0 Pre-existing)
+- **Range reviewed:** `d9dad65c..bcd3dee7` (24 commits total; working tree clean before this report)
+  - **Wave 16 (infrastructure folders, clock removal, Wave 15 lead decision & nit):** `a4e857d2..4fe2fe01` (23 commits, 230 files changed outside ignored mocks and `.sdd/`, +1,743 / -1,807)
+  - **Docs:** `bcd3dee7` (1 commit: `.sdd/2026-12-25-conventional-code/REVIEW-REPORT.md`, +96)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-27
+- **PR #138 CI (run `51981132958`, head `bcd3dee7`):**
+  - `CI/lint`: PASS (1m9s; `golangci-lint` 0 issues; `no private function is used in one place only` PASS; `the singleuse baseline did not grow` PASS — 146 on `main` → 140 here; `mocks match the interfaces they are generated from` PASS; `the script memory cap was proved rather than skipped` PASS on `./internal/infrastructure/yaegi/...` — both `TestCompartmentStopsAScriptThatEatsPastTheMemoryCap` with all 4 subtests and `TestWorkerCapsItsMemoryBeforeServing` passed with 0 skips in 12.937s)
+  - `CI/unit`: PASS (3m22s; `internal/infrastructure/yaegi` ok in 117.514s)
+  - `CI/storage`: PASS (6m11s; `storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped)
+  - `CI/vulnerabilities`: PASS (2m20s)
+  - `CI/publish`, `CI/deploy`, `CI/prune`: skipped (main-only)
+- **Ceiling:** Manual line-by-line read of every signing/order production file (`binance_contract_order_proxy.go`, `binance_trading_key_verification_proxy.go`, `binance_contract_maintenance_margin_tier_proxy.go`, `binance_contract_order_wire.go`, `binance_trading_key_wire.go`), `venuehttp/http_client.go`, `postgres/stored_json_samples_test.go`, and every non-move production diff (`a4e857d2`, `40fad71a`, `08481035`, `968efd4a`, `b8992615`, `98d19812`, `b6e424b0`, `89ffb66e`, `2caa443d`, `4fe2fe01`, `9b395dff`) plus full automated purity/invariant checks (no external skill scripts run) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md` and `DESIGN.md` Wave 16. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `golangci-lint run` (0 issues), `go run ./tools/singleuse`, `go run ./tools/singleuse -count-baseline tools/singleuse/exceptions.go` (140), `tools/declarationdiff` across all 24 commits (including `-rename newHttpClient=NewHttpClient` on `b6e424b0` and `-rename storedFigure=aStoredFigure` on `785245cc`), full-file import- and qualifier-stripped production line equality across all 10 move commits (125 production `.go` files), SQL/GORM tag diff check across all `postgres` production files, git blob hash equality of `schema.golden.txt`, entry-by-entry comparison and on-disk glob check of `.sdd/REVIEW.md` Sensitive paths against `d9dad65c`, live-feed log line comparison against `main:internal/infrastructure/marketdata/binance_live_stream_socket.go`, automated assertion/expectation normalization diff across all modified `*_test.go` files, automated policy/secret/SQL/float-money/`time.Now`/`time.Sleep` scan across all non-move production commits, `go test -list . ./cmd/... ./internal/...` (3,200) and `git grep '^func (Test|Benchmark)'` exact name parity (3,200 → 3,202), `go list` import graphs for all 9 infrastructure packages, zero stray references to old infrastructure folder names outside `.sdd/2026-*`, and `-race` tests on all infrastructure packages with tests (`telegram`, `claude`, `fugle`, `binance`, `marketrouting`, `security`, `yaegi`), `cmd/server`, `internal/domain/models/dto/tests`, `internal/controller/tests`, and `internal/job/tests`. Storage tests, acceptance tests, Linux script memory-cap proofs, and full mock regeneration parity relied on PR #138 CI (`51981132958`) and static inspection.
+
+### Lead decisions respected
+
+1. **Deferred Sensitive paths (Wave 17):** Per lead decision already made, `internal/infrastructure/telegram/**` and `internal/infrastructure/binance/binance_contract_maintenance_margin_tier_proxy.go` become Sensitive in Wave 17 and are not flagged here.
+2. **Unreachable `claude.toolSchema` error text:** Per lead decision already made, `claude_assistant_proxy.go` `toolsFor` changing its unreachable schema-decode error text from `assistant.toolSchema` to `claude.toolSchema` (reachable only on a broken compile-time constant schema) is accepted and not flagged here.
+3. **`domain/interface.IClockProxy`:** Per lead decision already made, `IClockProxy` and its mock remain for Wave 17 (`internal/job` tests).
+4. **Wave 15 lead decision & nit (`a4e857d2`, `40fad71a`):** `internal/infrastructure/assistant/**` → `internal/infrastructure/claude/**` is added to `.sdd/REVIEW.md` Sensitive paths, and `README.md:686,697` fixes the two stale Assistant references noted in Wave 15 Nit N-1.
+
+### Contract audit — Wave 16 (infrastructure folders, `a4e857d2..4fe2fe01`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W16-1 | `968efd4a`, `cfc4e8d0` | Signing and order-execution code (`BinanceContractOrderProxy`, `BinanceTradingKeyVerificationProxy`, `BinanceContractMaintenanceMarginTierProxy`, wire types) keeps HMAC-SHA256 signing, query/header construction, `recvWindow` (`signedRequestWindow`), retries, limits, timeouts, error codes, and texts unchanged; only the time source and the duplicate 5 s constant differ, with every user reading the same `5 * time.Second` value. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/infrastructure/binance` passes locally under `-race` (`9.728s`); zero expected values edited in order/key/margin-tier tests. **Code:** Full line-by-line read of all 5 production files + `git diff -M d9dad65c..4fe2fe01` confirmed only `package exchange` → `package binance`, `clockProxy` → `now func() time.Time` (`:309` in `binance_contract_order_proxy.go`, `:47` in `binance_trading_key_verification_proxy.go`), and removal of the duplicate `const signedRequestWindow = 5 * time.Second` from `binance_contract_maintenance_margin_tier_proxy.go` (both former copies were `5 * time.Second`; all 3 callers now read `binance_trading_key_verification_proxy.go:21`). |
+| W16-2 | `08481035`, `968efd4a`, `b8992615`, `98d19812` | Every clock replacement keeps the exact same call sites and evaluation moments; `internal/infrastructure/clock` is removed; production wiring (`cmd/server`, `cmd/migrate`) passes real UTC system time (`time.Now().UTC()`, identical to `SystemClockProxy.Now`) and `time.Sleep` (identical to `SystemClockProxy.Sleep`), never a fixed or test clock. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `TestCurrentTimeIsNowInUtc` (`cmd/server/current_time_test.go:10-15`) preserves both assertions of the removed `TestSystemClockProxyNow` verbatim; `security`, `binance`, `fugle`, and `cmd/server` pass under `-race`. **Code:** Audited all 12 proxy call sites (`CachingAccessTokenProxy` 2, `BinanceContractOrderProxy` 1, `BinanceTradingKeyVerificationProxy` 1, `BinanceContractMaintenanceMarginTierProxy` 1, `BinanceContractSymbolLookupProxy` 4 `nil` checks + 4 reads, `FugleMarketDataProxy` 1), `cmd/server/current_time.go:6-8`, `cmd/migrate/main.go:26,67,107`, and every `cmd/server/*_registration.go` / `proxies.go` / `dependencies.go` / `upward_services.go` site. Zero stray `clock`/`SystemClockProxy` references outside `.sdd/2026-*`. |
+| W16-3 | `89ffb66e` | Fugle live candles receive their own buffer-size constant (`fugleLiveKCandleBufferSize`) equal to the former `liveKCandleBufferSize`, keeping buffer capacity and back-pressure unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/infrastructure/fugle` passes under `-race` (`2.036s`). **Code:** Before (`d9dad65c`), `binance_live_market_data_proxy.go:18` defined `liveKCandleBufferSize = 16` used at `fugle_intraday_live_market_data_proxy.go:61`; after (`89ffb66e`), `internal/infrastructure/fugle/fugle_intraday_live_market_data_proxy.go:18,65` declares `const fugleLiveKCandleBufferSize = 16` and passes it to `make(chan livefollow.LiveKCandleVo, fugleLiveKCandleBufferSize)`. |
+| W16-4 | `b6e424b0`, `98708e20` | Exporting `newHttpClient` → `venuehttp.NewHttpClient` keeps identical client config (per-venue `Timeout` and the single shared `marketDataTransport` pool) for all 12 callers. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `binance` and `fugle` pass under `-race`; `declarationdiff -rename newHttpClient=NewHttpClient b6e424b0~1 b6e424b0` = 1 differ (added doc comment only); `declarationdiff` on `98708e20` = **0 differ**. **Code:** `internal/infrastructure/venuehttp/http_client.go:16-34` preserves `marketDataTransport` (`MaxIdleConns=100`, `MaxIdleConnsPerHost=32`, `MaxConnsPerHost=64`, `IdleConnTimeout=90s`, `ResponseHeaderTimeout=0`) and all 12 caller files (13 call sites: 9 Binance proxies incl. 2 in `BinanceContractTradeHistoryProxy`, 3 Fugle proxies). |
+| W16-5 | `2caa443d`, `4fe2fe01` | The type name written to the log by the Binance live feed on a shape-mismatch JSON error is pinned to the old text (`marketdata.binanceLiveStreamMessage`) matching what `main` logs. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `TestAMessageOfAnotherShapeIsLoggedWithTheSameTypeName` (`internal/infrastructure/binance/binance_live_market_data_proxy_test.go:506-520`) passes under `-race` and asserts `"live market data: unreadable message from "+venue.url()+": json: cannot unmarshal array into Go value of type marketdata.binanceLiveStreamMessage\n"`. **Code:** Verified directly against `main:internal/infrastructure/marketdata/binance_live_stream_socket.go:104-106`, which logs `decodeError` from `json.Unmarshal(body, &message)` on `marketdata.binanceLiveStreamMessage`; `wiretypename.Keep(decodeError, wiretypename.MarketData)` reproduces the exact string. |
+| W16-6 | `bba26da2`, `2d4f1ade`, `846fc419`, `98708e20`, `f1fe3d92`, `edc28cc8`, `40529454`, `cfc4e8d0`, `48bd6dfd`, `e7e3442b` | Pure moves produce 0 unintended production declaration changes and identical production lines once imports/qualifiers are stripped; SQL, table/column names, GORM tags, schema/FK/stored-JSON goldens are unchanged; `48bd6dfd` `storedSampleText` still reads the same file; CI memory-cap path moves with `yaegi` and both proofs run. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `declarationdiff` shows 0 unintended prod decl diffs across all 10 move commits; stripped prod comparison across 125 prod `.go` files shows 0 non-identical files outside the deduplicated `signedRequestWindow` in `cfc4e8d0`; `schema.golden.txt` blob SHA identical (`dd93eed8960b8842cd1e4fa5784ce8c12f472413`); CI `51981132958` passed both memory-cap proofs on `./internal/infrastructure/yaegi/...` (0 skips), 485 storage tests (0 skips), and 21 acceptance tests (0 skips). **Code:** 0 SQL/GORM tag diffs in `postgres` (`schema_migrator.go` & `database.go` differ strictly in `package persistence` → `package postgres`); `storedSampleText` (`internal/infrastructure/postgres/stored_json_samples_test.go:19`) uses `filepath.Join("..", "..", "domain", "models", "dto", "tests", "testdata", "stored", fileName)`, resolving to the exact same `internal/domain/models/dto/tests/testdata/stored/<fileName>` path. |
+| W16-7 | `a4e857d2`, `2d4f1ade`, `846fc419`, `cfc4e8d0`, `48bd6dfd`, `9b395dff` | Every Sensitive path entry in `.sdd/REVIEW.md` is updated to the new infrastructure folders with none dropped and every listed path matching real files on disk. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Docs:** Entry-by-entry comparison against `d9dad65c:.sdd/REVIEW.md` confirmed 0 dropped entries, `claude/**` added per Wave 15 lead decision, `exchange/**` (6 files) replaced by `binance/binance_contract_order_*.go` + `binance/binance_trading_key_*.go` (exact 6 matching files), `script/**` → `yaegi/**` (28 files), `persistence/{contract_auto_order_repository,schema_migrator,database}.go` → `postgres/...` (3 files), `security/**` kept (13 files). Every row in the table resolves to ≥1 existing file on disk. |
+| W16-8 | `d9dad65c..bcd3dee7` | 0 golden lines changed; 0 expected values edited; tests 3,198 → 3,200 (`TestSystemClockProxyNow` replaced without assertion loss, Fugle type-name split preserves every row, log pin added); mocks in sync; `singleuse` = 140; commit hygiene clean; `bcd3dee7` report only. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** 0 diff across all 22 golden files, `postman/`, `go.mod`, `go.sum`, `test/`; assertion/expectation normalization diff = `-19` removed `clockProxy.EXPECT().Now()` lines and `+3` new-test lines; `go test -list . ./cmd/... ./internal/...` = **3,200** (`git grep '^func (Test|Benchmark)'` = 3,200 → 3,202: `-TestSystemClockProxyNow`, `+TestCurrentTimeIsNowInUtc`, `+TestAnUnreadableFugleAnswerIsReportedWithTheSameTypeNames`, `+TestAMessageOfAnotherShapeIsLoggedWithTheSameTypeName`); `singleuse` = **140**; CI `51981132958` mocks in sync. **Code:** All 3 Fugle rows moved verbatim in `7b81ee17`; all 24 commits authored/committed by `CodeMachine0121 <CodeMachine0121@gmail.com>` with 0 `Co-Authored-By`; `bcd3dee7` modifies `REVIEW-REPORT.md` only. |
+
+**Orphans:** None. `internal/infrastructure/` now contains exactly the 9 target packages (`binance`, `claude`, `fugle`, `marketrouting`, `postgres`, `security`, `telegram`, `venuehttp`, `yaegi`) with zero remaining `tests/` subdirectories and zero stray references to `persistence`, `marketdata`, `exchange`, `script`, `assistant`, `messaging`, or `clock` outside `.sdd/2026-*`.
+
+### Independent verification of key invariants
+
+1. **Signing & order execution (`968efd4a`, `cfc4e8d0`) — read line by line:**
+   - `internal/infrastructure/binance/binance_contract_order_proxy.go` (378 lines): HMAC-SHA256 signing in `send` (`:305-343`), `timestamp` (`contractOrderProxy.now().UnixMilli()`), `recvWindow` (`signedRequestWindow.Milliseconds()`), `X-MBX-APIKEY` header, URL building (`apiBaseUrl+path+"?"+signedQuery`), all 10 order/position/leverage/protective methods, `fillOf`, `stateOf`, `failureOf`, and all Traditional Chinese messages are byte-identical to `d9dad65c:internal/infrastructure/exchange/binance_contract_order_proxy.go`.
+   - `internal/infrastructure/binance/binance_trading_key_verification_proxy.go` (98 lines): `VerifyTradingKey` signing (`verificationProxy.now().UnixMilli()`, `signedRequestWindow.Milliseconds()`, HMAC-SHA256, `X-MBX-APIKEY`), timeout/network/HTTP/JSON error classification, and permission decoding are byte-identical to `d9dad65c:internal/infrastructure/exchange/binance_trading_key_verification_proxy.go`.
+   - `binance_contract_order_wire.go` and `binance_trading_key_wire.go`: `package exchange` → `package binance` only.
+   - `signedRequestWindow`: confirmed via `git grep` on `d9dad65c` and `4fe2fe01` that both former definitions (`exchange/binance_trading_key_verification_proxy.go:22` and `marketdata/binance_contract_maintenance_margin_tier_proxy.go:23`) equalled `5 * time.Second`; after `cfc4e8d0`, only `binance/binance_trading_key_verification_proxy.go:21` declares `const signedRequestWindow = 5 * time.Second` (in a Sensitive file), and all 3 callers (`binance_contract_order_proxy.go:310`, `binance_trading_key_verification_proxy.go:48`, `binance_contract_maintenance_margin_tier_proxy.go:76`) read it.
+2. **Clock replacements (`08481035`, `968efd4a`, `b8992615`, `98d19812`):**
+   - Verified every proxy call site stays at the exact same location and evaluation moment: `CachingAccessTokenProxy.ClaimsOf` (`caching_access_token_proxy.go:59,69`), `BinanceContractOrderProxy.send` (`:309`), `BinanceTradingKeyVerificationProxy.VerifyTradingKey` (`:47`), `BinanceContractMaintenanceMarginTierProxy.FetchMaintenanceMarginLadders` (`:75`), `BinanceContractSymbolLookupProxy` (`:222-223,275-278,302,310,330,338`), and `FugleMarketDataProxy.FetchKCandles` (`:58`).
+   - Verified production wiring: `cmd/server/current_time.go:6-8` (`func currentTime() time.Time { return time.Now().UTC() }`) and `cmd/migrate/main.go:26` (`currentTime := func() time.Time { return time.Now().UTC() }`) match the deleted `SystemClockProxy.Now()` identically; `time.Sleep` in `backtest_registration.go`, `contract_k_candle_registration.go`, `k_candle_registration.go`, and `symbol_screening_registration.go` matches `SystemClockProxy.Sleep` identically. No fixed or test clock is wired in production.
+3. **Fugle buffer (`89ffb66e`), `venuehttp.NewHttpClient` (`b6e424b0`), and live-feed log pin (`2caa443d` / `4fe2fe01`):**
+   - `fugleLiveKCandleBufferSize = 16` (`internal/infrastructure/fugle/fugle_intraday_live_market_data_proxy.go:18,65`) equals `liveKCandleBufferSize = 16` (`internal/infrastructure/binance/binance_live_market_data_proxy.go:18`).
+   - `venuehttp.NewHttpClient` (`internal/infrastructure/venuehttp/http_client.go:29-34`) preserves the single `marketDataTransport` pool and per-caller `Timeout` across all 12 caller files (13 call sites).
+   - `binanceLiveStreamSocket.read` (`2caa443d`) passes `decodeError` through `wiretypename.Keep(decodeError, wiretypename.MarketData)`; verified against `main:internal/infrastructure/marketdata/binance_live_stream_socket.go:104-106` that `4fe2fe01`'s pinned log line (`live market data: unreadable message from <url>: json: cannot unmarshal array into Go value of type marketdata.binanceLiveStreamMessage\n`) matches `main` byte-for-byte.
+4. **Pure moves, SQL/schema invariance, and `storedSampleText`:**
+   - `tools/declarationdiff` across all 24 commits matched the implementer table entry for entry, with **0** unintended production declaration changes on any move commit (`98708e20`, `f1fe3d92`, `e7e3442b`: 0 differ; `bba26da2`, `2d4f1ade`, `edc28cc8`, `40529454`: 1 `agreedExceptions`; `846fc419`: `agreedExceptions` + `externalTestImports`; `cfc4e8d0`: `agreedExceptions` + duplicate `signedRequestWindow`; `48bd6dfd`: `agreedExceptions` + `storedSampleText` relative path).
+   - Stripped production line comparison across all 125 production `.go` files in the 10 move commits confirmed **0 non-identical files** outside the removed duplicate `signedRequestWindow` constant in `cfc4e8d0`.
+   - `postgres` SQL/GORM tag diff across all 52 production files = 0 lines (`schema_migrator.go` and `database.go` change `package persistence` → `package postgres` only); `schema.golden.txt` git blob SHA is unchanged (`dd93eed8960b8842cd1e4fa5784ce8c12f472413`); `storedSampleText` (`internal/infrastructure/postgres/stored_json_samples_test.go:19`) points to the exact same `internal/domain/models/dto/tests/testdata/stored/<fileName>` file after collapsing `tests/`.
+   - `.github/workflows/ci.yml:126` moved to `./internal/infrastructure/yaegi/...` in the same commit as the `yaegi` move (`846fc419`), and CI `51981132958` proved both Linux memory-cap tests ran and passed with 0 skips.
+5. **Sensitive paths (`.sdd/REVIEW.md`), goldens, tests, mocks, `singleuse`, and commit hygiene:**
+   - Entry-by-entry comparison of `.sdd/REVIEW.md` against `d9dad65c`: 0 entries dropped, all 6 moved Sensitive rows accurately updated (`claude/**` added and moved, `yaegi/**`, `binance/binance_contract_order_*.go` + `binance/binance_trading_key_*.go` matching all 6 former `exchange/**` files, `postgres/{contract_auto_order_repository,schema_migrator,database}.go`, `security/**` marked `does not move`), and every listed path matches existing files on disk.
+   - Goldens: 0 lines changed across all 22 golden files.
+   - Tests & expectations: 0 expected values edited (normalized diff = `-19` removed `clockProxy.EXPECT().Now()` lines, `+3` new-test lines); `go test -list . ./cmd/... ./internal/...` = **3,200** (up from 3,198); `TestCurrentTimeIsNowInUtc` keeps both assertions of `TestSystemClockProxyNow` verbatim; `TestAnUnreadableFugleAnswerIsReportedWithTheSameTypeNames` keeps all 3 Taiwan-stock rows moved from `venue_answer_type_names_test.go` verbatim.
+   - Mocks in sync (CI `51981132958`); `singleuse` baseline = **140** (entries followed moved packages, 0 added); `golangci-lint run` = 0 issues; all 24 commits authored/committed by `CodeMachine0121 <CodeMachine0121@gmail.com>` with 0 `Co-Authored-By` and English Conventional Commits.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security regressions found.
+
+- **Sensitive paths touched:** `internal/infrastructure/binance/binance_contract_order_*.go`, `internal/infrastructure/binance/binance_trading_key_*.go`, `internal/infrastructure/claude/**`, `internal/infrastructure/yaegi/**`, `internal/infrastructure/security/**`, `internal/infrastructure/postgres/{contract_auto_order_repository,schema_migrator,database}.go`, `cmd/server/auto_order_registration.go`, `cmd/migrate/main.go`, `.github/workflows/ci.yml`, `.sdd/REVIEW.md`. Every signing, sealing, JWT-caching, sandbox memory-cap, migration, and repository ownership-guard behaviour is unchanged.
+- **Secrets / policy:** None (automated scan across all non-move production commits found 0 hardcoded secrets, 0 raw SQL additions, 0 floating-point money fields, 0 `any`/`interface{}` data polymorphism, and only the 2 intentional `time.Now().UTC()` composition-root definitions in `cmd/server/current_time.go` and `cmd/migrate/main.go`).
+
+#### Nit
+
+None.
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 16 (infrastructure folders) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `51981132958`). Ready to proceed to Wave 17 (`job`, `registerFeatures`, empty layers removal, and adding `internal/infrastructure/telegram/**` and `internal/infrastructure/binance/binance_contract_maintenance_margin_tier_proxy.go` to `.sdd/REVIEW.md` Sensitive paths per lead decision).
+
+

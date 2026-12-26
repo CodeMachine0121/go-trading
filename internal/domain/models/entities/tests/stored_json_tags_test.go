@@ -2,6 +2,7 @@ package entities_test
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -11,20 +12,23 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
+	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 const jsonSerializerSetting = "serializer:json"
 
 // entitiesHoldingJson are the entities with a column written by the JSON serializer; the test fails when one is missing.
 var entitiesHoldingJson = []any{
-	entities.BacktestRun{},
-	entities.BacktestRunResult{},
-	entities.ChartDrawingBoard{},
-	entities.ConnectorClient{},
-	entities.SymbolScreeningCandidate{},
-	entities.SymbolScreeningProfile{},
-	entities.SymbolScreeningRun{},
+	backtest.BacktestRun{},
+	backtest.BacktestRunResult{},
+	chartdrawing.ChartDrawingBoard{},
+	connectorauthorization.ConnectorClient{},
+	symbolscreening.SymbolScreeningCandidate{},
+	symbolscreening.SymbolScreeningProfile{},
+	symbolscreening.SymbolScreeningRun{},
 }
 
 // Without a tag the Go field name is the stored key, so renaming a field would leave its old rows unread.
@@ -45,18 +49,25 @@ func TestEverythingStoredAsJsonNamesItsKeys(t *testing.T) {
 	assert.NotEmpty(t, visited, "no stored type was recognised, so no key was checked")
 }
 
-// declaredJsonColumnCount reads the sources, because reflection cannot list the entities of a package.
+// declaredJsonColumnCount reads the sources, because reflection cannot list the entities of a package. It reads all of
+// internal, so an entity is counted in whichever folder it lives.
 func declaredJsonColumnCount(t *testing.T) int {
 	t.Helper()
-	sourcePaths, globError := filepath.Glob(filepath.Join("..", "*.go"))
-	require.NoError(t, globError)
-
 	count := 0
-	for _, sourcePath := range sourcePaths {
-		source, readError := os.ReadFile(sourcePath)
-		require.NoError(t, readError)
-		count += strings.Count(string(source), jsonSerializerSetting)
-	}
+	walkError := filepath.WalkDir(filepath.Join("..", "..", "..", ".."),
+		func(path string, entry fs.DirEntry, entryError error) error {
+			if entryError != nil {
+				return entryError
+			}
+			if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+			source, readError := os.ReadFile(path)
+			count += strings.Count(string(source), jsonSerializerSetting)
+
+			return readError
+		})
+	require.NoError(t, walkError)
 
 	return count
 }

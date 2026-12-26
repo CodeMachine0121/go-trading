@@ -5,16 +5,15 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"time"
 
 	"github.com/joho/godotenv"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketrouting"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/postgres"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // The migrate command syncs the schema and registers the built-in default markets.
@@ -24,10 +23,11 @@ func main() {
 	}
 
 	applicationConfig := config.Load()
+	currentTime := func() time.Time { return time.Now().UTC() }
 
-	database, databaseError := persistence.NewDatabaseWithPool(
+	database, databaseError := postgres.NewDatabaseWithPool(
 		applicationConfig.Database.DataSourceName(),
-		persistence.DatabasePoolSettings{
+		postgres.DatabasePoolSettings{
 			MaxOpenConns:    applicationConfig.Database.MaxOpenConns,
 			MaxIdleConns:    applicationConfig.Database.MaxIdleConns,
 			ConnMaxLifetime: applicationConfig.Database.ConnMaxLifetime,
@@ -45,7 +45,7 @@ func main() {
 	)
 
 	// Several replicas start together, each with its own migrate step, so they take turns rather than race on the same tables.
-	schemaMigrator := persistence.NewSchemaMigrator(database)
+	schemaMigrator := postgres.NewSchemaMigrator(database)
 	if migrationError := schemaMigrator.Exclusively(context.Background(), func() error {
 		migratedTables, migrateError := schemaMigrator.Migrate()
 		if migrateError != nil {
@@ -58,17 +58,15 @@ func main() {
 		)
 
 		// 建好結構之後才登錄：登錄是業務動作，走 domain，不塞進只管結構的 migrator。
-		tradingSymbolApplication := application.NewTradingSymbolApplication(
+		tradingSymbolApplication := tradingsymbol.NewTradingSymbolApplication(
 			// Default markets need no venue confirmation, so an empty router makes any lookup fail loudly.
-			service.NewTradingSymbolService(
-				persistence.NewTradingSymbolRepository(database),
-				persistence.NewKCandleRepository(database),
-				marketdata.NewMarketRoutedSymbolLookupProxy(nil),
-				clock.NewSystemClockProxy(),
-				domains.NewMarketCatalogDomain(applicationConfig.MarketRules),
+			tradingsymbol.NewTradingSymbolService(
+				postgres.NewTradingSymbolRepository(database),
+				postgres.NewKCandleRepository(database),
+				marketrouting.NewMarketRoutedSymbolLookupProxy(nil),
+				currentTime,
+				market.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			),
-			// No ingestion: registering defaults never touches the watchlist, and nil fails loudly if it does.
-			nil,
 		)
 
 		// Deliberately not interruptible: it is short and idempotent, and a half-applied run is worse.
@@ -101,17 +99,13 @@ func main() {
 			)
 		}
 
-		contractTradingSymbolApplication := application.NewContractTradingSymbolApplication(
-			service.NewContractTradingSymbolService(
-				persistence.NewContractTradingSymbolRepository(database),
-				persistence.NewKCandleContractRepository(database),
+		contractTradingSymbolApplication := tradingsymbol.NewContractTradingSymbolApplication(
+			tradingsymbol.NewContractTradingSymbolService(
+				postgres.NewContractTradingSymbolRepository(database),
+				postgres.NewKCandleContractRepository(database),
 				nil,
-				clock.NewSystemClockProxy(),
+				currentTime,
 			),
-			nil,
-			nil,
-			nil,
-			nil,
 		)
 		backfilledContracts, contractBackfillError := contractTradingSymbolApplication.
 			RegisterHeldContractTradingSymbols(context.Background())

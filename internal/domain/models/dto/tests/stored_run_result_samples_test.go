@@ -5,7 +5,8 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func storedRunResultSamples() []storedSample {
@@ -14,35 +15,35 @@ func storedRunResultSamples() []storedSample {
 		{fileName: "result_spot_accumulation_portfolio.json", value: sampleAccumulationPortfolioResult()},
 		{fileName: "result_contract.json", value: sampleContractResult()},
 		{fileName: "result_sweep_spot.json", value: sampleSweepResult(
-			dto.ParameterSweepSummaryDto{Spot: pointerTo(sampleSpotSummary())})},
+			backtest.ParameterSweepSummaryDto{Spot: pointerTo(sampleSpotSummary())})},
 		{fileName: "result_sweep_contract.json", value: sampleSweepResult(
-			dto.ParameterSweepSummaryDto{Contract: pointerTo(sampleContractSummary())})},
+			backtest.ParameterSweepSummaryDto{Contract: pointerTo(sampleContractSummary())})},
 		{fileName: "result_walk_forward.json", value: sampleWalkForwardResult()},
 	}
 }
 
-func sampleTradeStatistics() dto.BacktestTradeStatisticsDto {
-	return dto.BacktestTradeStatisticsDto{
+func sampleTradeStatistics() backtest.BacktestTradeStatisticsDto {
+	return backtest.BacktestTradeStatisticsDto{
 		ProfitFactor: pointerTo(1.8), Expectancy: decimal.NewNullDecimal(sampleAmount("42.5")),
 		AverageHoldingSeconds: pointerTo(int64(7200)), MaximumConsecutiveLossCount: 3,
 		CostToGrossProfitRatio: pointerTo(0.04),
 	}
 }
 
-func sampleRiskAdjustedReturn() dto.BacktestRiskAdjustedReturnDto {
-	return dto.BacktestRiskAdjustedReturnDto{
+func sampleRiskAdjustedReturn() backtest.BacktestRiskAdjustedReturnDto {
+	return backtest.BacktestRiskAdjustedReturnDto{
 		SharpeRatio: pointerTo(1.25), SortinoRatio: pointerTo(1.75), CalmarRatio: pointerTo(0.9),
 	}
 }
 
-func sampleBuyAndHoldBenchmark() dto.BacktestBuyAndHoldBenchmarkDto {
-	return dto.BacktestBuyAndHoldBenchmarkDto{
+func sampleBuyAndHoldBenchmark() backtest.BacktestBuyAndHoldBenchmarkDto {
+	return backtest.BacktestBuyAndHoldBenchmarkDto{
 		BuyAndHoldTotalReturnRate: pointerTo(0.08), BuyAndHoldMaximumDrawdown: pointerTo(0.3), ExcessReturn: pointerTo(0.04),
 	}
 }
 
-func sampleSpotSummary() dto.BacktestSummaryDto {
-	return dto.BacktestSummaryDto{
+func sampleSpotSummary() backtest.BacktestSummaryDto {
+	return backtest.BacktestSummaryDto{
 		BacktestTradeStatisticsDto:     sampleTradeStatistics(),
 		BacktestRiskAdjustedReturnDto:  sampleRiskAdjustedReturn(),
 		BacktestBuyAndHoldBenchmarkDto: sampleBuyAndHoldBenchmark(),
@@ -52,8 +53,8 @@ func sampleSpotSummary() dto.BacktestSummaryDto {
 	}
 }
 
-func sampleContractSummary() dto.ContractBacktestSummaryDto {
-	return dto.ContractBacktestSummaryDto{
+func sampleContractSummary() backtest.ContractBacktestSummaryDto {
+	return backtest.ContractBacktestSummaryDto{
 		BacktestTradeStatisticsDto:     sampleTradeStatistics(),
 		BacktestRiskAdjustedReturnDto:  sampleRiskAdjustedReturn(),
 		BacktestBuyAndHoldBenchmarkDto: sampleBuyAndHoldBenchmark(),
@@ -62,34 +63,34 @@ func sampleContractSummary() dto.ContractBacktestSummaryDto {
 		StopLossExitCount: 2, TakeProfitExitCount: 4, LiquidationExitCount: 1, TotalTransactionCost: sampleAmount("12.34"),
 		TotalFundingFee: sampleAmount("-3.21"), LongTradeCount: 6, LongWinRate: pointerTo(0.5),
 		ShortTradeCount: 4, ShortWinRate: pointerTo(0.75), BlockedOpeningCount: 5, ConflictedCandleCount: 7,
-		MaintenanceMarginBasis: dto.MaintenanceMarginBasisDto{
+		MaintenanceMarginBasis: position.MaintenanceMarginBasisDto{
 			Kind: "tiers", ConfirmedAt: pointerTo(sampleTime(time.March, 1)),
 		},
 	}
 }
 
-func sampleEquityCurve() []dto.EquityPointDto {
-	return []dto.EquityPointDto{{OpenTime: sampleTime(time.January, 1), Equity: sampleAmount("10000")}}
+func sampleEquityCurve() []backtest.EquityPointDto {
+	return []backtest.EquityPointDto{{OpenTime: sampleTime(time.January, 1), Equity: sampleAmount("10000")}}
 }
 
-func sampleSpotTrade(symbol string) dto.ClosedTradeDto {
-	return dto.ClosedTradeDto{
+func sampleSpotTrade(symbol string) position.ClosedTradeDto {
+	return position.ClosedTradeDto{
 		Symbol: symbol, Direction: "long", EntryTime: sampleTime(time.January, 2), EntryPrice: sampleAmount("100"),
 		ExitTime: sampleTime(time.January, 5), ExitPrice: sampleAmount("110"), Stake: sampleAmount("2500"),
 		EntryCost: sampleAmount("1.25"), ExitCost: sampleAmount("1.5"), Profit: sampleAmount("247.25"), ExitReason: "signal",
 	}
 }
 
-func sampleSpotResult() dto.BacktestResultDto {
-	split := func(startTime time.Time, endTime time.Time) *dto.BacktestResultDto {
-		return &dto.BacktestResultDto{
+func sampleSpotResult() backtest.BacktestResultDto {
+	split := func(startTime time.Time, endTime time.Time) *backtest.BacktestResultDto {
+		return &backtest.BacktestResultDto{
 			Symbol: "BTCUSDT", Interval: "1h", StartTime: startTime, EndTime: endTime, UsedCandleCount: 40,
-			Summary: sampleSpotSummary(), ClosedTrades: []dto.ClosedTradeDto{}, EquityCurve: sampleEquityCurve(),
+			Summary: sampleSpotSummary(), ClosedTrades: []position.ClosedTradeDto{}, EquityCurve: sampleEquityCurve(),
 			FillTiming: "nextOpen",
 		}
 	}
 	result := *split(sampleTime(time.January, 1), sampleTime(time.June, 30))
-	result.ClosedTrades = []dto.ClosedTradeDto{sampleSpotTrade("")}
+	result.ClosedTrades = []position.ClosedTradeDto{sampleSpotTrade("")}
 	result.ValidationStartTime = pointerTo(sampleTime(time.May, 1))
 	result.InSample = split(sampleTime(time.January, 1), sampleTime(time.April, 30))
 	result.Validation = split(sampleTime(time.May, 1), sampleTime(time.June, 30))
@@ -97,42 +98,42 @@ func sampleSpotResult() dto.BacktestResultDto {
 	return result
 }
 
-func sampleBaselineComparison() *dto.DcaBaselineComparisonDto {
-	return &dto.DcaBaselineComparisonDto{
+func sampleBaselineComparison() *backtest.DcaBaselineComparisonDto {
+	return &backtest.DcaBaselineComparisonDto{
 		BaselineAverageEntryPrice: decimal.NewNullDecimal(sampleAmount("101")),
 		StrategyAverageEntryPrice: decimal.NewNullDecimal(sampleAmount("99")),
 		CostReductionRate:         pointerTo(0.0198), ExcessShares: sampleAmount("1.5"),
 	}
 }
 
-func sampleAccumulationPortfolioResult() dto.BacktestResultDto {
-	return dto.BacktestResultDto{
+func sampleAccumulationPortfolioResult() backtest.BacktestResultDto {
+	return backtest.BacktestResultDto{
 		Symbol: "0050,2330", Interval: "1d", StartTime: sampleTime(time.January, 1), EndTime: sampleTime(time.June, 30),
-		UsedCandleCount: 120, Summary: sampleSpotSummary(), ClosedTrades: []dto.ClosedTradeDto{sampleSpotTrade("0050")},
+		UsedCandleCount: 120, Summary: sampleSpotSummary(), ClosedTrades: []position.ClosedTradeDto{sampleSpotTrade("0050")},
 		EquityCurve: sampleEquityCurve(), FillTiming: "close",
-		DcaReportDto: &dto.DcaReportDto{
+		DcaReportDto: &backtest.DcaReportDto{
 			TotalDepositedCapital: sampleAmount("3000"), TimeWeightedReturn: 0.11, MoneyWeightedReturn: pointerTo(0.13),
 			MonthlyWinRate: pointerTo(0.8), DcaBaselineComparison: sampleBaselineComparison(),
-			MonthlyStats: []dto.MonthlyStatDto{{
+			MonthlyStats: []backtest.MonthlyStatDto{{
 				Month: "2026-01", Deposited: sampleAmount("500"), Deployed: sampleAmount("400"),
 				AverageEntryPrice: decimal.NewNullDecimal(sampleAmount("99.5")), MonthEndEquity: sampleAmount("510"),
 				MonthlyReturnRate: 0.02,
 			}},
-			Deposits: []dto.DcaDepositDto{{
+			Deposits: []backtest.DcaDepositDto{{
 				Symbol: "0050", Time: sampleTime(time.January, 2), Amount: sampleAmount("500"),
 				CashBalance: sampleAmount("600"), RemainingBudget: sampleAmount("450"),
 				TotalDepositedCapital: sampleAmount("500"),
 			}},
-			Orders: []dto.DcaOrderDto{{
+			Orders: []backtest.DcaOrderDto{{
 				Symbol: "0050", Time: sampleTime(time.January, 3), Reason: "signal", Amount: sampleAmount("100"),
 				Price: sampleAmount("99.5"), Units: sampleAmount("1"), TransactionCost: sampleAmount("0.5"),
 				CashBalance: sampleAmount("500"), RemainingBudget: sampleAmount("350"), AverageEntryPrice: sampleAmount("100"),
 			}},
 		},
-		PortfolioReportDto: &dto.PortfolioReportDto{
+		PortfolioReportDto: &backtest.PortfolioReportDto{
 			TotalTradeCount: 11, Portfolio: *samplePortfolio(),
 			CorrelationMatrix: [][]*float64{{pointerTo(1.0), nil}, {nil, pointerTo(1.0)}},
-			SymbolResults: []dto.PortfolioSymbolResultDto{
+			SymbolResults: []backtest.PortfolioSymbolResultDto{
 				{
 					Symbol: "0050", Weight: sampleAmount("0.6"), Summary: sampleSpotSummary(),
 					DcaBaselineComparison: sampleBaselineComparison(),
@@ -143,16 +144,16 @@ func sampleAccumulationPortfolioResult() dto.BacktestResultDto {
 	}
 }
 
-func sampleContractResult() dto.ContractBacktestResultDto {
-	split := func(startTime time.Time, endTime time.Time) *dto.ContractBacktestResultDto {
-		return &dto.ContractBacktestResultDto{
+func sampleContractResult() backtest.ContractBacktestResultDto {
+	split := func(startTime time.Time, endTime time.Time) *backtest.ContractBacktestResultDto {
+		return &backtest.ContractBacktestResultDto{
 			Symbol: "BTCUSDT", Interval: "4h", TradingMode: "longShort", Leverage: sampleAmount("3"),
 			StartTime: startTime, EndTime: endTime, UsedCandleCount: 40, Summary: sampleContractSummary(),
-			ClosedTrades: []dto.ContractClosedTradeDto{}, EquityCurve: sampleEquityCurve(), FillTiming: "nextOpen",
+			ClosedTrades: []position.ContractClosedTradeDto{}, EquityCurve: sampleEquityCurve(), FillTiming: "nextOpen",
 		}
 	}
 	result := *split(sampleTime(time.January, 1), sampleTime(time.June, 30))
-	result.ClosedTrades = []dto.ContractClosedTradeDto{{
+	result.ClosedTrades = []position.ContractClosedTradeDto{{
 		Direction: "short", EntryTime: sampleTime(time.January, 2), EntryPrice: sampleAmount("100"),
 		ExitTime: sampleTime(time.January, 5), ExitPrice: sampleAmount("90"), Leverage: sampleAmount("3"),
 		Quantity: sampleAmount("75"), Margin: sampleAmount("2500"), EntryCost: sampleAmount("3.75"),
@@ -167,15 +168,15 @@ func sampleContractResult() dto.ContractBacktestResultDto {
 	return result
 }
 
-func sampleAxisResults() []dto.ParameterSweepAxisResultDto {
-	return []dto.ParameterSweepAxisResultDto{{
+func sampleAxisResults() []backtest.ParameterSweepAxisResultDto {
+	return []backtest.ParameterSweepAxisResultDto{{
 		Label: "A · period", Field: "strategyScriptParameter", StrategyScriptParameterName: "period", SignalSourceLabel: "A",
 		Values: []decimal.Decimal{sampleAmount("5"), sampleAmount("10")},
 	}}
 }
 
-func sampleSweepResult(summary dto.ParameterSweepSummaryDto) dto.ParameterSweepResultDto {
-	return dto.ParameterSweepResultDto{Axes: sampleAxisResults(), Cells: []dto.ParameterSweepCellDto{
+func sampleSweepResult(summary backtest.ParameterSweepSummaryDto) backtest.ParameterSweepResultDto {
+	return backtest.ParameterSweepResultDto{Axes: sampleAxisResults(), Cells: []backtest.ParameterSweepCellDto{
 		{
 			Values: []decimal.Decimal{sampleAmount("5")}, Summary: &summary,
 			InSampleSummary: &summary, ValidationSummary: &summary,
@@ -184,16 +185,16 @@ func sampleSweepResult(summary dto.ParameterSweepSummaryDto) dto.ParameterSweepR
 	}}
 }
 
-func sampleWalkForwardResult() dto.WalkForwardValidationResultDto {
-	return dto.WalkForwardValidationResultDto{
+func sampleWalkForwardResult() backtest.WalkForwardValidationResultDto {
+	return backtest.WalkForwardValidationResultDto{
 		SelectionMetric: "winRate", Axes: sampleAxisResults(),
-		Windows: []dto.WalkForwardWindowDto{
+		Windows: []backtest.WalkForwardWindowDto{
 			{
 				TuningStartTime: sampleTime(time.January, 1), TuningEndTime: sampleTime(time.March, 31),
 				ValidationStartTime: sampleTime(time.April, 1), ValidationEndTime: sampleTime(time.April, 30),
 				ChosenValues: []decimal.Decimal{sampleAmount("10")}, TuningSelectionFigure: pointerTo(0.6),
-				TuningSummary:     &dto.ParameterSweepSummaryDto{Spot: pointerTo(sampleSpotSummary())},
-				ValidationSummary: &dto.ParameterSweepSummaryDto{Contract: pointerTo(sampleContractSummary())},
+				TuningSummary:     &backtest.ParameterSweepSummaryDto{Spot: pointerTo(sampleSpotSummary())},
+				ValidationSummary: &backtest.ParameterSweepSummaryDto{Contract: pointerTo(sampleContractSummary())},
 			},
 			{
 				TuningStartTime: sampleTime(time.February, 1), TuningEndTime: sampleTime(time.April, 30),

@@ -1,0 +1,43 @@
+GET /chat/conversations as trader
+200 application/json; charset=utf-8
+[]
+
+POST /chat as trader
+> {"question":""}
+400 application/json; charset=utf-8
+{"message":"assistant ask is empty: 必須寫點什麼才問得起來"}
+
+POST /chat as trader
+> {"question":"Where did it close?"}
+202 application/json; charset=utf-8
+{"conversationId":1,"turnId":1,"status":"running"}
+
+GET /chat/conversations/1 as trader
+200 application/json; charset=utf-8
+{"id":1,"lastActiveAt":"{now}","messages":[{"role":"ask","content":"Where did it close?","createdAt":"{now}","status":"answered"},{"role":"answer","content":"It closed at 110.","createdAt":"{now}","status":"answered","queryCount":1,"usage":30}]}
+
+GET /chat/conversations as trader
+200 application/json; charset=utf-8
+[{"id":1,"lastActiveAt":"{now}","messageCount":2}]
+
+POST /chat as trader
+> {"conversationId":1,"question":"And now?"}
+202 application/json; charset=utf-8
+{"conversationId":1,"turnId":2,"status":"running"}
+
+GET /chat/conversations/1 as trader
+200 application/json; charset=utf-8
+{"id":1,"lastActiveAt":"{now}","messages":[{"role":"ask","content":"Where did it close?","createdAt":"{now}","status":"answered"},{"role":"answer","content":"It closed at 110.","createdAt":"{now}","status":"answered","queryCount":1,"usage":30},{"role":"ask","content":"And now?","createdAt":"{now}","status":"failed","failureReason":"assistant unavailable: 助手目前沒有回應，請稍後再試: ask assistant: POST \"{outside}/ASSISTANT_BASE_URL/v1/messages\": 400 Bad Request"}]}
+
+GET /chat/conversations/99 as trader
+404 application/json; charset=utf-8
+{"message":"conversation not found: 找不到識別碼為 99 的對話"}
+
+POST /chat/pending-revisions/99/confirm as trader
+404 application/json; charset=utf-8
+{"message":"assistant pending revision not found: 找不到識別碼為 99 的待確認修改"}
+
+POST /chat/pending-revisions/99/reject as trader
+404 application/json; charset=utf-8
+{"message":"assistant pending revision not found: 找不到識別碼為 99 的待確認修改"}
+

@@ -1,0 +1,79 @@
+GET /.well-known/oauth-authorization-server
+200 application/json; charset=utf-8
+{"issuer":"http://service.test","authorization_endpoint":"http://service.test/oauth/authorize","token_endpoint":"http://service.test/oauth/token","registration_endpoint":"http://service.test/oauth/register","introspection_endpoint":"http://service.test/oauth/introspection","response_types_supported":["code"],"grant_types_supported":["authorization_code","refresh_token"],"code_challenge_methods_supported":["S256"],"token_endpoint_auth_methods_supported":["none"]}
+
+POST /oauth/register
+> {"redirect_uris":["http://evil.example.com/callback"],"client_name":"Evil"}
+400 application/json; charset=utf-8
+{"error":"invalid_redirect_uri","error_description":"送回地址只能是本機的 http 位址"}
+
+POST /oauth/register
+> {"redirect_uris":["http://localhost:7777/callback"],"client_name":"Connector"}
+201 application/json; charset=utf-8
+{"client_id":"{client}","client_name":"Connector","redirect_uris":["http://localhost:7777/callback"],"grant_types":["authorization_code","refresh_token"],"response_types":["code"],"token_endpoint_auth_method":"none","client_id_issued_at":{now}}
+
+GET /oauth/authorize?response_type=code&client_id={client}&redirect_uri=http://localhost:7777/callback&code_challenge=_DrzJaTJGpaCQBCJopEJOiguS9UkhwIM_kE3EeF02Qo&code_challenge_method=S256&state=kept&resource=http://localhost:8080
+302 text/html; charset=utf-8
+Location: http://frontend.test/connector-authorization?request={denied}
+<a href="http://frontend.test/connector-authorization?request={denied}">Found</a>.
+
+
+GET /oauth/authorization-requests/{denied}
+200 application/json; charset=utf-8
+{"clientName":"Connector","expiresAt":"{now}"}
+
+POST /oauth/authorization-requests/{denied}/denial
+200 application/json; charset=utf-8
+{"redirectTo":"http://localhost:7777/callback?error=access_denied\u0026state=kept"}
+
+GET /oauth/authorization-requests/{denied}
+404 application/json; charset=utf-8
+{"message":"這筆外掛授權請求不存在、已過期或已經決定過"}
+
+GET /oauth/authorize?response_type=code&client_id={client}&redirect_uri=http://localhost:7777/callback&code_challenge=_DrzJaTJGpaCQBCJopEJOiguS9UkhwIM_kE3EeF02Qo&code_challenge_method=S256&state=kept&resource=http://localhost:8080
+302 text/html; charset=utf-8
+Location: http://frontend.test/connector-authorization?request={approved}
+<a href="http://frontend.test/connector-authorization?request={approved}">Found</a>.
+
+
+POST /oauth/authorization-requests/{approved}/approval
+401 application/json; charset=utf-8
+{"message":"請重新登入"}
+
+POST /oauth/authorization-requests/{approved}/approval as trader
+200 application/json; charset=utf-8
+{"redirectTo":"http://localhost:7777/callback?code={code}\u0026state=kept"}
+
+POST /oauth/token
+> grant_type=password
+400 application/json; charset=utf-8
+{"error":"unsupported_grant_type","error_description":"只支援 authorization_code 與 refresh_token"}
+
+POST /oauth/token
+> grant_type=authorization_code&code={code}&client_id={client}&redirect_uri=http://localhost:7777/callback&code_verifier=made-up-verifier-that-is-long-enough-for-the-rule-1234567890
+200 application/json; charset=utf-8
+{"access_token":"{access token}","token_type":"Bearer","expires_in":900,"refresh_token":"{connectorRefresh}"}
+
+POST /oauth/introspection
+> token={connector}
+200 application/json; charset=utf-8
+{"active":true,"sub":"1","aud":"http://localhost:8080","exp":{now}}
+
+POST /oauth/introspection
+> token=made-up
+200 application/json; charset=utf-8
+{"active":false}
+
+GET /users/me as connector
+200 application/json; charset=utf-8
+{"id":1,"email":"trader@example.com","isEnabled":true,"isAdmin":false}
+
+GET /users/me/binance-trading-key as connector
+401 application/json; charset=utf-8
+{"message":"請重新登入"}
+
+POST /oauth/token
+> grant_type=refresh_token&refresh_token={connectorRefresh}&client_id={client}
+200 application/json; charset=utf-8
+{"access_token":"{access token}","token_type":"Bearer","expires_in":900,"refresh_token":"{renewedRefresh}"}
+

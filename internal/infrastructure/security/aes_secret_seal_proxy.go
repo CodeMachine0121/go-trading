@@ -7,7 +7,7 @@ import (
 	"encoding/base64"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 )
 
 // secretSealKeyLength is the required decoded key length in bytes (AES-256), enforced so a short key fails at startup.
@@ -42,7 +42,7 @@ func NewAesSecretSealProxy(base64Key string) *AesSecretSealProxy {
 // Seal returns the nonce followed by the ciphertext as one encoded string, so the two cannot be stored apart.
 func (aesSecretSealProxy *AesSecretSealProxy) Seal(plaintext string) (string, error) {
 	if aesSecretSealProxy.aeadCipher == nil {
-		return "", domains.ErrSecretSealUnavailable
+		return "", domainerror.ErrSecretSealUnavailable
 	}
 
 	nonce := make([]byte, aesSecretSealProxy.aeadCipher.NonceSize())
@@ -58,7 +58,7 @@ func (aesSecretSealProxy *AesSecretSealProxy) Seal(plaintext string) (string, er
 // Unseal fails, rather than returning an empty string, on anything that does not open.
 func (aesSecretSealProxy *AesSecretSealProxy) Unseal(sealed string) (string, error) {
 	if aesSecretSealProxy.aeadCipher == nil {
-		return "", domains.ErrSecretSealUnavailable
+		return "", domainerror.ErrSecretSealUnavailable
 	}
 
 	sealedBytes, decodeError := base64.StdEncoding.DecodeString(sealed)

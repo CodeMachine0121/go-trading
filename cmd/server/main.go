@@ -11,16 +11,16 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/postgres"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/yaegi"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 func main() {
 	// Checked first: a script compartment serves one request and reads no settings or database.
-	if len(os.Args) > 1 && os.Args[1] == script.IndicatorScriptWorkerCommand {
-		os.Exit(script.NewIndicatorScriptWorker().Serve(os.Stdin, os.Stdout))
+	if len(os.Args) > 1 && os.Args[1] == yaegi.IndicatorScriptWorkerCommand {
+		os.Exit(yaegi.NewIndicatorScriptWorker().Serve(os.Stdin, os.Stdout))
 	}
 
 	if loadError := godotenv.Load(); loadError != nil {
@@ -29,9 +29,9 @@ func main() {
 
 	applicationConfig := config.Load()
 
-	database, databaseError := persistence.NewDatabaseWithPool(
+	database, databaseError := postgres.NewDatabaseWithPool(
 		applicationConfig.Database.DataSourceName(),
-		persistence.DatabasePoolSettings{
+		postgres.DatabasePoolSettings{
 			MaxOpenConns:    applicationConfig.Database.MaxOpenConns,
 			MaxIdleConns:    applicationConfig.Database.MaxIdleConns,
 			ConnMaxLifetime: applicationConfig.Database.ConnMaxLifetime,
@@ -43,20 +43,21 @@ func main() {
 	}
 
 	engine := gin.Default()
-	liveFollows, kCandleIngestionApplication, kCandleContractIngestionApplication, kCandleSummaryApplication,
-		strategyBotJobs, interruptedWorkApplication,
-		contractSeries, backgroundRuns := registerRoutes(engine, database, applicationConfig)
+	features, refusal := registerRoutes(engine, database, applicationConfig)
+	if refusal != nil {
+		log.Fatal(refusal)
+	}
 
 	// Said alive before sweeping, then whatever is still running without a live replica behind it is marked failed:
 	// a crash never reaches a shutdown hook, and other replicas' work in flight is left alone. A failure is logged, not fatal.
-	if beatError := interruptedWorkApplication.BeatHeartbeat(context.Background()); beatError != nil {
+	if beatError := features.replicas.interruptedWork.BeatHeartbeat(context.Background()); beatError != nil {
 		log.Printf("failed to record this replica's heartbeat at startup: %v", beatError)
 	}
-	interrupted, sweepError := interruptedWorkApplication.FailWorkLeftByLastRun(context.Background())
+	interrupted, sweepError := features.replicas.interruptedWork.FailWorkLeftByLastRun(context.Background())
 	if sweepError != nil {
 		log.Printf("failed to clear work interrupted by a vanished replica: %v", sweepError)
 	}
-	if interrupted != (dto.InterruptedWorkDto{}) {
+	if interrupted != (replica.InterruptedWorkDto{}) {
 		log.Printf("cleared work interrupted by a vanished replica: %d answer(s), %d history sync(s), "+
 			"%d contract history sync(s), %d backtest run(s), %d symbol screening run(s)", interrupted.Answers,
 			interrupted.HistorySyncs, interrupted.ContractHistorySyncs, interrupted.BacktestRuns,
@@ -81,25 +82,15 @@ func main() {
 	}
 
 	server := newServer(applicationConfig, engine)
-	server.RegisterOnShutdown(backgroundRuns.backtest.StopWaiting)
-	server.RegisterOnShutdown(backgroundRuns.symbolScreening.StopWaiting)
+	server.RegisterOnShutdown(features.backtests.Runs.StopWaiting)
+	server.RegisterOnShutdown(features.screenings.Application.StopWaiting)
 
 	serveError := serve(
 		shutdownSignalled,
 		server,
 		job.NewBackgroundJobManager(
-			backgroundJobsFor(
-				applicationConfig,
-				jobLeadershipApplication,
-				interruptedWorkApplication,
-				liveFollows.spot,
-				kCandleIngestionApplication,
-				kCandleContractIngestionApplication,
-				kCandleSummaryApplication,
-				strategyBotJobs,
-				contractSeries,
-				backgroundRuns)),
-		liveFollows.Stop,
+			backgroundJobsFor(applicationConfig, jobLeadershipApplication, features)),
+		features.follows.Stop,
 		dutyHolder,
 	)
 	stopListeningForSignals()

@@ -1,0 +1,63 @@
+POST /k-candles as trader
+> {"symbol":"BTCUSDT","openTime":"2026-01-05T00:00:00Z","open":"100","high":"110","low":"90","close":"105","volume":"12.5"}
+200 application/json; charset=utf-8
+{"symbol":"BTCUSDT","openTime":"2026-01-05T00:00:00Z","open":"100","high":"110","low":"90","close":"105","volume":"12.5","quoteVolume":null,"takerBuyBaseVolume":null,"takerBuyQuoteVolume":null}
+
+POST /k-candles as trader
+> {"symbol":"BTCUSDT","openTime":"2026-01-05T00:00:00Z","open":"100","high":"110","low":"90","close":"105","volume":"12.5"}
+200 application/json; charset=utf-8
+{"symbol":"BTCUSDT","openTime":"2026-01-05T00:00:00Z","open":"100","high":"110","low":"90","close":"105","volume":"12.5","quoteVolume":null,"takerBuyBaseVolume":null,"takerBuyQuoteVolume":null}
+
+POST /k-candles as trader
+> {"symbol":"BTCUSDT","openTime":"2026-01-05T00:01:00Z","open":"1e100000000"}
+400 application/json; charset=utf-8
+{"message":"數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間"}
+
+POST /k-candles as trader
+> {"symbol":"BTCUSDT","openTime":"2026-01-05T00:01:00Z","high":"1"}
+200 application/json; charset=utf-8
+{"symbol":"BTCUSDT","openTime":"2026-01-05T00:01:00Z","open":"0","high":"1","low":"0","close":"0","volume":"0","quoteVolume":null,"takerBuyBaseVolume":null,"takerBuyQuoteVolume":null}
+
+GET /k-candles/BTCUSDT/2026-01-05T00:00:00Z as trader
+200 application/json; charset=utf-8
+{"symbol":"BTCUSDT","openTime":"2026-01-05T00:00:00Z","open":"100","high":"110","low":"90","close":"105","volume":"12.5","quoteVolume":null,"takerBuyBaseVolume":null,"takerBuyQuoteVolume":null}
+
+PUT /k-candles/BTCUSDT/2026-01-05T00:00:00Z as trader
+> {"open":"100","high":"110","low":"90","close":"105","volume":"12.5","quoteVolume":"1300"}
+200 application/json; charset=utf-8
+{"symbol":"BTCUSDT","openTime":"2026-01-05T00:00:00Z","open":"100","high":"110","low":"90","close":"105","volume":"12.5","quoteVolume":"1300","takerBuyBaseVolume":null,"takerBuyQuoteVolume":null}
+
+DELETE /k-candles/BTCUSDT/2026-01-05T00:00:00Z as trader
+204 
+
+
+GET /k-candles/BTCUSDT/2026-01-05T00:00:00Z as trader
+404 application/json; charset=utf-8
+{"message":"k candle not found"}
+
+GET /k-candles?symbol=BTCUSDT&startTime=2026-01-01T00:00:00Z&endTime=2026-01-01T00:02:00Z as trader
+200 application/json; charset=utf-8
+[{"symbol":"BTCUSDT","openTime":"2026-01-01T00:00:00Z","open":"110","high":"110.05","low":"109.92","close":"109.97","volume":"100","quoteVolume":"11000","takerBuyBaseVolume":"50","takerBuyQuoteVolume":"5500"},{"symbol":"BTCUSDT","openTime":"2026-01-01T00:01:00Z","open":"109.97","high":"110.02","low":"109.89","close":"109.94","volume":"101","quoteVolume":"11106.97","takerBuyBaseVolume":"50.5","takerBuyQuoteVolume":"5553.485"},{"symbol":"BTCUSDT","openTime":"2026-01-01T00:02:00Z","open":"109.94","high":"109.99","low":"109.87","close":"109.92","volume":"102","quoteVolume":"11213.88","takerBuyBaseVolume":"51","takerBuyQuoteVolume":"5606.94"}]
+
+GET /k-candles/series?symbol=BTCUSDT&startTime=2026-01-01T00:00:00Z&endTime=2026-01-01T11:59:00Z&interval=4h as trader
+200 application/json; charset=utf-8
+{"symbol":"BTCUSDT","interval":"4h","kCandles":[{"symbol":"BTCUSDT","openTime":"2026-01-01T00:00:00Z","open":"110","high":"110.05","low":"103.28","close":"103.33","volume":"31080","quoteVolume":"3313631.8","takerBuyBaseVolume":"15540","takerBuyQuoteVolume":"1656815.9"},{"symbol":"BTCUSDT","openTime":"2026-01-01T04:00:00Z","open":"103.33","high":"103.38","low":"99.95","close":"103.33","volume":"31080","quoteVolume":"3159801.2","takerBuyBaseVolume":"15540","takerBuyQuoteVolume":"1579900.6"},{"symbol":"BTCUSDT","openTime":"2026-01-01T08:00:00Z","open":"103.33","high":"110.05","low":"103.28","close":"110","volume":"31080","quoteVolume":"3316767","takerBuyBaseVolume":"15540","takerBuyQuoteVolume":"1658383.5"}]}
+
+GET /k-candles/series?symbol=BTCUSDT&startTime=2026-01-01T00:00:00Z&endTime=2026-01-01T11:59:00Z&interval=7h as trader
+400 application/json; charset=utf-8
+{"message":"k candle validation failed: 彙總刻度只能是 1m、5m、15m、1h、4h、1d 其中之一"}
+
+POST /k-candles/backfill as trader
+> {"symbol":"NOSUCHUSDT"}
+404 application/json; charset=utf-8
+{"message":"trading symbol not registered: NOSUCHUSDT"}
+
+POST /k-candles/history as trader
+> {"symbol":"BTCUSDT","lookbackDays":0}
+400 application/json; charset=utf-8
+{"message":"k candle history lookback rejected: 回溯天數必須至少 1 天，收到 0"}
+
+GET /k-candles/history/99 as trader
+404 application/json; charset=utf-8
+{"message":"k candle history sync run not found"}
+

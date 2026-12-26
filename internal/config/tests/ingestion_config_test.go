@@ -7,8 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 func TestLoadAppliesIngestionDefaultsWhenNothingIsSet(t *testing.T) {
@@ -144,20 +143,20 @@ func TestLoadFallsBackWhenTheTimeZoneIsOneNobodyHasHeardOf(t *testing.T) {
 	applicationConfig := config.Load()
 
 	assert.Equal(t, "Asia/Taipei", applicationConfig.TaiwanStock.TimeZone.String())
-	assert.NotNil(t, applicationConfig.MarketRules[vo.MarketTaiwanStock].TradingSession.Location)
+	assert.NotNil(t, applicationConfig.MarketRules[market.MarketTaiwanStock].TradingSession.Location)
 }
 
 func TestTheRecognisedMarketsCarryTheirOwnRules(t *testing.T) {
 	applicationConfig := config.Load()
 
 	// The round-the-clock market is entirely the zero value: no zone, no ceiling, no roster.
-	assert.Nil(t, applicationConfig.MarketRules[vo.MarketCrypto].TradingSession.Location)
-	assert.False(t, applicationConfig.MarketRules[vo.MarketCrypto].FollowsFixedRoster)
-	assert.Equal(t, 0, applicationConfig.MarketRules[vo.MarketCrypto].SimultaneousChannelCeiling)
-	assert.Equal(t, 0, applicationConfig.MarketRules[vo.MarketCrypto].SymbolsPerLiveChannel)
+	assert.Nil(t, applicationConfig.MarketRules[market.MarketCrypto].TradingSession.Location)
+	assert.False(t, applicationConfig.MarketRules[market.MarketCrypto].FollowsFixedRoster)
+	assert.Equal(t, 0, applicationConfig.MarketRules[market.MarketCrypto].SimultaneousChannelCeiling)
+	assert.Equal(t, 0, applicationConfig.MarketRules[market.MarketCrypto].SymbolsPerLiveChannel)
 
 	// Taiwan follows an uncapped roster because the exchange sells no subscriptions.
-	taiwanStockRules := applicationConfig.MarketRules[vo.MarketTaiwanStock]
+	taiwanStockRules := applicationConfig.MarketRules[market.MarketTaiwanStock]
 	assert.True(t, taiwanStockRules.FollowsFixedRoster)
 	assert.Equal(t, 0, taiwanStockRules.SimultaneousChannelCeiling)
 	assert.Equal(t, 25, taiwanStockRules.SymbolsPerLiveChannel)
@@ -165,11 +164,11 @@ func TestTheRecognisedMarketsCarryTheirOwnRules(t *testing.T) {
 	assert.Len(t, taiwanStockRules.TradingSession.Weekdays, 5)
 
 	// Risk-adjusted returns annualise over trading days: a stock exchange's year, or every day of a round-the-clock one.
-	marketCatalog := domains.NewMarketCatalogDomain(applicationConfig.MarketRules)
-	assert.Equal(t, 252, marketCatalog.MarketOf(string(vo.MarketTaiwanStock)).TradingDaysPerYear())
-	assert.Equal(t, 365, marketCatalog.MarketOf(string(vo.MarketCrypto)).TradingDaysPerYear())
-	assert.Equal(t, "0.1", marketCatalog.MarketOf(string(vo.MarketTaiwanStock)).DailyPriceLimitRate().String())
-	assert.True(t, marketCatalog.MarketOf(string(vo.MarketCrypto)).DailyPriceLimitRate().IsZero())
+	marketCatalog := market.NewMarketCatalogDomain(applicationConfig.MarketRules)
+	assert.Equal(t, 252, marketCatalog.MarketOf(string(market.MarketTaiwanStock)).TradingDaysPerYear())
+	assert.Equal(t, 365, marketCatalog.MarketOf(string(market.MarketCrypto)).TradingDaysPerYear())
+	assert.Equal(t, "0.1", marketCatalog.MarketOf(string(market.MarketTaiwanStock)).DailyPriceLimitRate().String())
+	assert.True(t, marketCatalog.MarketOf(string(market.MarketCrypto)).DailyPriceLimitRate().IsZero())
 }
 
 func TestLoadBoundsHowFarBackOneHistorySyncMayReach(t *testing.T) {

@@ -9,15 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 // switchableDuty is a real leadership application over a mocked lease, so a test can put this replica on or off duty.
 type switchableDuty struct {
-	application *application.JobLeadershipApplication
+	application *replica.JobLeadershipApplication
 	held        *atomic.Bool
 	// clockReads ticks on every clock read, which every duty question makes, so a test can wait for real checks instead of sleeping.
 	clockReads chan struct{}
@@ -29,26 +26,25 @@ func newDuty(t *testing.T, onDuty bool) switchableDuty {
 	mockController := gomock.NewController(t)
 	held := &atomic.Bool{}
 	held.Store(onDuty)
-	leaseRepository := mocks.NewMockIJobLeadershipLeaseRepository(mockController)
+	leaseRepository := replica.NewMockJobLeadershipLeaseRepository(mockController)
 	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
 			return held.Load(), nil
 		}).AnyTimes()
 	clockReads := make(chan struct{}, 1024)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time {
+	now := func() time.Time {
 		select {
 		case clockReads <- struct{}{}:
 		default:
 		}
 
 		return currentTime
-	}).AnyTimes()
+	}
 
 	duty := switchableDuty{
 		clockReads: clockReads,
-		application: application.NewJobLeadershipApplication(service.NewJobLeadershipService(
-			leaseRepository, clockProxy, domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second),
+		application: replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
+			leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second),
 			"replica-under-test")),
 		held: held,
 	}
@@ -57,7 +53,7 @@ func newDuty(t *testing.T, onDuty bool) switchableDuty {
 	return duty
 }
 
-func onDuty(t *testing.T) *application.JobLeadershipApplication {
+func onDuty(t *testing.T) *replica.JobLeadershipApplication {
 	t.Helper()
 
 	return newDuty(t, true).application

@@ -9,7 +9,7 @@
 - 每個 feature 的規格與設計：`.sdd/{yyyy-MM-dd}-{feature-slug}/`
 - 審查政策與敏感路徑：[.sdd/REVIEW.md](.sdd/REVIEW.md)
 
-> **程式碼正要從分層搬到 Package-by-Feature，目前一個 feature 都還沒搬。** 規則寫的是目標。動手前先看架構檔的
+> **程式碼正在從分層搬到 Package-by-Feature，一次搬一個 feature。** 哪些已搬、還沒搬的照什麼規則，動手前先看架構檔的
 > [「遷移狀態」](.claude/rules/architecture/go-package-by-feature.md#遷移狀態)：檔案在舊的層資料夾裡，就照那一節的「未搬」欄放檔案、取後綴、寫測試。
 
 ## 動工前必讀
@@ -154,14 +154,12 @@ make mock                          # after an interface changed; commit the resu
 make test                          # go test ./... -race; storage tests SKIP without TEST_POSTGRES_DSN
 TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbname=go_trading_test sslmode=disable" \
   make test-storage                # the same suite with the storage tests; the database name must end in _test
-go test ./internal/infrastructure/script/tests/ -count=1   # script memory cap: proved only on Linux, without -race
+TEST_POSTGRES_DSN="…the same…" \
+  go test -tags acceptance ./test/acceptance/ -count=1     # the built server from outside, on a database of its own
+go run ./tools/declarationdiff origin/main HEAD            # what a move changed inside the declarations it moved
+go test ./internal/infrastructure/yaegi/ -count=1   # script memory cap: proved only on Linux, without -race
 ```
 
-A green `make test` alone does not cover storage. The README section 「資料庫測試」 starts a throw-away PostgreSQL. CI runs
-all of these on Linux and fails when a storage or memory-cap test skips.
-
-This one arrives with the refactor; run it as soon as its files are in the repository:
-
-```bash
-go test -tags acceptance ./test/acceptance/            # once test/acceptance exists
-```
+A green `make test` alone covers neither storage nor the acceptance tests. The README section 「資料庫測試」
+starts a throw-away PostgreSQL. CI runs all of these except `declarationdiff` on Linux, and fails when a storage, acceptance or
+memory-cap test skips.

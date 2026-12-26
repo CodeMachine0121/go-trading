@@ -5,8 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 // InterruptedWorkSweepInterval is long enough that a replica gone this long has missed several heartbeats.
@@ -18,8 +17,8 @@ type InterruptedWorkSweepJob struct {
 }
 
 func NewInterruptedWorkSweepJob(
-	interruptedWorkApplication *application.InterruptedWorkApplication,
-	jobLeadershipApplication *application.JobLeadershipApplication,
+	interruptedWorkApplication *replica.InterruptedWorkApplication,
+	jobLeadershipApplication *replica.JobLeadershipApplication,
 	interval time.Duration,
 ) *InterruptedWorkSweepJob {
 	return &InterruptedWorkSweepJob{repeatingRound: newRepeatingRound(interval,
@@ -34,7 +33,7 @@ func NewInterruptedWorkSweepJob(
 
 				return
 			}
-			if interrupted != (dto.InterruptedWorkDto{}) {
+			if interrupted != (replica.InterruptedWorkDto{}) {
 				log.Printf("swept work of vanished replicas: %d answer(s), %d history sync(s), "+
 					"%d contract history sync(s), %d backtest run(s), %d symbol screening run(s)", interrupted.Answers,
 					interrupted.HistorySyncs, interrupted.ContractHistorySyncs, interrupted.BacktestRuns,

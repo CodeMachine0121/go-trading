@@ -1,0 +1,75 @@
+GET /strategy-scripts as author
+200 application/json; charset=utf-8
+{"mine":[],"adopted":[]}
+
+POST /strategy-scripts as author
+> {"parameters":[1]}
+400 application/json; charset=utf-8
+{"message":"json: cannot unmarshal number into StrategyScriptRequest.parameters.0 of type models.StrategyScriptParameterRequest"}
+
+POST /strategy-scripts as author
+> {"name":"","script":"package main"}
+400 application/json; charset=utf-8
+{"message":"strategy script validation failed: 必須給策略腳本取一個名稱"}
+
+POST /strategy-scripts as author
+> {"name":"Below average","description":"Buys below the average","resultType":"signal","usage":"calculation","marketDataKind":"kCandle","parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}],"script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) indicator.Signal {\n\tif len(data) < indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close < average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n"}
+201 application/json; charset=utf-8
+{"id":1,"isAdoptedFromMarketplace":false,"name":"Below average","description":"Buys below the average","script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) indicator.Signal {\n\tif len(data) \u003c indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close \u003c average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"{now}","updatedAt":"{now}","published":false,"parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}]}
+
+POST /strategy-scripts as author
+> {"name":"Below average","description":"Buys below the average","resultType":"signal","usage":"calculation","marketDataKind":"kCandle","parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}],"script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) indicator.Signal {\n\tif len(data) < indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close < average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n"}
+409 application/json; charset=utf-8
+{"message":"strategy script name already in use: 策略腳本名稱「Below average」已被使用"}
+
+PUT /strategy-scripts/1 as author
+> {"name":"Under average","description":"Buys below the average","resultType":"signal","usage":"calculation","marketDataKind":"kCandle","parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}],"script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) indicator.Signal {\n\tif len(data) < indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close < average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n"}
+400 application/json; charset=utf-8
+{"message":"strategy script usage is switched, not rewritten: 改寫策略腳本時不能一併改用途，請改用切換用途","reason":"strategyScriptUsageNotRewritable"}
+
+PUT /strategy-scripts/1 as author
+> {"name":"Under average","description":"Buys below the average","resultType":"signal","marketDataKind":"kCandle","parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}],"script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) indicator.Signal {\n\tif len(data) < indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close < average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n"}
+200 application/json; charset=utf-8
+{"id":1,"isAdoptedFromMarketplace":false,"name":"Under average","description":"Buys below the average","script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) indicator.Signal {\n\tif len(data) \u003c indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close \u003c average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"{now}","updatedAt":"{now}","published":false,"parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}]}
+
+PUT /strategy-scripts/1/usage as author
+> {"usage":"chart"}
+200 application/json; charset=utf-8
+{"id":1,"isAdoptedFromMarketplace":false,"name":"Under average","description":"Buys below the average","script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) indicator.Signal {\n\tif len(data) \u003c indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close \u003c average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n","resultType":"signal","marketDataKind":"kCandle","usage":"chart","createdAt":"{now}","updatedAt":"{now}","published":false,"parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}]}
+
+GET /strategy-scripts/1 as reader
+404 application/json; charset=utf-8
+{"message":"strategy script not found: 找不到識別碼為 1 的策略腳本"}
+
+POST /strategy-scripts/1/publication as author
+204 
+
+
+GET /marketplace/strategy-scripts as reader
+200 application/json; charset=utf-8
+[{"id":1,"name":"Under average","description":"Buys below the average","resultType":"signal","marketDataKind":"kCandle","usage":"chart","publisherEmail":"author@example.com","publishedAt":"{now}","parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}]}]
+
+POST /marketplace/strategy-scripts/1/adoption as reader
+204 
+
+
+GET /strategy-scripts as reader
+200 application/json; charset=utf-8
+{"mine":[],"adopted":[{"id":3,"isAdoptedFromMarketplace":true,"name":"Under average","description":"Buys below the average","script":"","resultType":"signal","marketDataKind":"kCandle","usage":"chart","createdAt":"{now}","updatedAt":"{now}","published":false,"parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}]}]}
+
+DELETE /strategy-scripts/1/publication as author
+204 
+
+
+GET /marketplace/strategy-scripts as reader
+200 application/json; charset=utf-8
+[]
+
+DELETE /strategy-scripts/1 as author
+204 
+
+
+GET /strategy-scripts/1 as author
+404 application/json; charset=utf-8
+{"message":"strategy script not found: 找不到識別碼為 1 的策略腳本"}
+

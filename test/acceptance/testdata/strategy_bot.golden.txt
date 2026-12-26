@@ -1,0 +1,81 @@
+POST /strategy-scripts as trader
+> {"name":"Below average","description":"Buys below the average","resultType":"signal","usage":"calculation","marketDataKind":"kCandle","parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}],"script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) indicator.Signal {\n\tif len(data) < indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close < average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n"}
+201 application/json; charset=utf-8
+{"id":1,"isAdoptedFromMarketplace":false,"name":"Below average","description":"Buys below the average","script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) indicator.Signal {\n\tif len(data) \u003c indicator.LookbackCount(\"n\") {\n\t\treturn indicator.Hold\n\t}\n\ttotal := 0.0\n\tfor _, candle := range data {\n\t\ttotal += candle.Close\n\t}\n\taverage := total / float64(len(data))\n\tif data[len(data)-1].Close \u003c average {\n\t\treturn indicator.Buy\n\t}\n\treturn indicator.Sell\n}\n","resultType":"signal","marketDataKind":"kCandle","usage":"calculation","createdAt":"{now}","updatedAt":"{now}","published":false,"parameters":[{"name":"n","kind":"lookbackCount","defaultValue":5}]}
+
+POST /trading-strategies as trader
+> {"name":"Averages","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":1,"aggregationInterval":"1h","parameterValues":[{"name":"n","value":5}]}],"buyCondition":{"sourceLabel":"A","signal":"buy"},"sellCondition":{"sourceLabel":"A","signal":"sell"}}
+201 application/json; charset=utf-8
+{"id":1,"name":"Averages","marketDataKind":"kCandle","signalSources":[{"label":"A","strategyScriptId":1,"aggregationInterval":"1h","parameterValues":[{"name":"n","value":5}]}],"buyCondition":{"sourceLabel":"A","signal":"buy"},"sellCondition":{"sourceLabel":"A","signal":"sell"},"createdAt":"{now}","updatedAt":"{now}"}
+
+POST /strategy-bots as trader
+> {"name":"Watcher"}
+400 application/json; charset=utf-8
+{"message":"strategy bot validation failed: 必須指定這台機器人要盯哪些交易標的"}
+
+POST /strategy-bots as trader
+> {"name":"Watcher","symbols":["BTCUSDT"],"marketDataKind":"kCandle","tradingStrategyId":1,"triggerIntervalMinutes":60,"positionPlan":{"capital":"10000","sizingMode":"percentage","sizingValue":"10","stopLossPercentage":"5","takeProfitPercentage":"10"}}
+201 application/json; charset=utf-8
+{"id":1,"name":"Watcher","watchedSymbols":[{"symbol":"BTCUSDT","allocationPercentage":"100","conflicting":false}],"marketDataKind":"kCandle","triggerIntervalMinutes":60,"positionPlan":{"capital":"10000","sizingMode":"percentage","sizingValue":"10","stopLossPercentage":"5","takeProfitPercentage":"10"},"tradingStrategyId":1,"tradingStrategyName":"Averages","runState":"stopped","autoOrderEnabled":false,"autoOrderEntrySlippageTolerancePercentage":"0.1","notifications":{"buy":true,"sell":true,"hold":false},"createdAt":"{now}","updatedAt":"{now}"}
+
+POST /strategy-bots/1/power as trader
+400 application/json; charset=utf-8
+{"message":"strategy bot delivery not configured: 要先完成 Telegram 設定，這台機器人才送得出訊息"}
+
+PUT /users/me/telegram-delivery as trader
+> {"botToken":"123456:made-up-token","chatId":"42"}
+200 application/json; charset=utf-8
+{"configured":true,"chatId":"42","botTokenTail":"oken","configuredAt":"{now}"}
+
+PUT /strategy-bots/1 as trader
+> {"name":"Watchdog","symbols":["BTCUSDT"],"marketDataKind":"kCandle","tradingStrategyId":1,"triggerIntervalMinutes":60,"positionPlan":{"capital":"10000","sizingMode":"percentage","sizingValue":"10","stopLossPercentage":"5","takeProfitPercentage":"10"}}
+200 application/json; charset=utf-8
+{"id":1,"name":"Watchdog","watchedSymbols":[{"symbol":"BTCUSDT","allocationPercentage":"100","conflicting":false}],"marketDataKind":"kCandle","triggerIntervalMinutes":60,"positionPlan":{"capital":"10000","sizingMode":"percentage","sizingValue":"10","stopLossPercentage":"5","takeProfitPercentage":"10"},"tradingStrategyId":1,"tradingStrategyName":"Averages","runState":"stopped","autoOrderEnabled":false,"autoOrderEntrySlippageTolerancePercentage":"0.1","notifications":{"buy":true,"sell":true,"hold":false},"createdAt":"{now}","updatedAt":"{now}"}
+
+POST /strategy-bots/1/power as trader
+200 application/json; charset=utf-8
+{"id":1,"name":"Watchdog","watchedSymbols":[{"symbol":"BTCUSDT","allocationPercentage":"100","conflicting":false}],"marketDataKind":"kCandle","triggerIntervalMinutes":60,"positionPlan":{"capital":"10000","sizingMode":"percentage","sizingValue":"10","stopLossPercentage":"5","takeProfitPercentage":"10"},"tradingStrategyId":1,"tradingStrategyName":"Averages","runState":"running","autoOrderEnabled":false,"autoOrderEntrySlippageTolerancePercentage":"0.1","notifications":{"buy":true,"sell":true,"hold":false},"createdAt":"{now}","updatedAt":"{now}"}
+
+DELETE /strategy-bots/1/power as trader
+200 application/json; charset=utf-8
+{"id":1,"name":"Watchdog","watchedSymbols":[{"symbol":"BTCUSDT","allocationPercentage":"100","conflicting":false}],"marketDataKind":"kCandle","triggerIntervalMinutes":60,"positionPlan":{"capital":"10000","sizingMode":"percentage","sizingValue":"10","stopLossPercentage":"5","takeProfitPercentage":"10"},"tradingStrategyId":1,"tradingStrategyName":"Averages","runState":"stopped","autoOrderEnabled":false,"autoOrderEntrySlippageTolerancePercentage":"0.1","notifications":{"buy":true,"sell":true,"hold":false},"createdAt":"{now}","updatedAt":"{now}"}
+
+POST /strategy-bots/1/auto-order as trader
+409 application/json; charset=utf-8
+{"message":"strategy bot auto order needs a binance trading key: 請先完成幣安交易金鑰設定，才能打開自動下單","reason":"binanceTradingKeyNotConfigured"}
+
+PUT /users/me/binance-trading-key as trader
+> {"apiKey":"made-up-api-key-made-up-api-key-1234","secretKey":"made-up-secret-key-made-up-secret-5678"}
+200 application/json; charset=utf-8
+{"configured":true,"apiKeyTail":"1234","tradableMarkets":["spot","contract"],"configuredAt":"{now}"}
+
+POST /strategy-bots/1/auto-order as trader
+200 application/json; charset=utf-8
+{"id":1,"name":"Watchdog","watchedSymbols":[{"symbol":"BTCUSDT","allocationPercentage":"100","conflicting":false}],"marketDataKind":"kCandle","triggerIntervalMinutes":60,"positionPlan":{"capital":"10000","sizingMode":"percentage","sizingValue":"10","stopLossPercentage":"5","takeProfitPercentage":"10"},"tradingStrategyId":1,"tradingStrategyName":"Averages","runState":"stopped","autoOrderEnabled":true,"autoOrderEntrySlippageTolerancePercentage":"0.1","notifications":{"buy":true,"sell":true,"hold":false},"createdAt":"{now}","updatedAt":"{now}"}
+
+DELETE /strategy-bots/1/auto-order as trader
+200 application/json; charset=utf-8
+{"id":1,"name":"Watchdog","watchedSymbols":[{"symbol":"BTCUSDT","allocationPercentage":"100","conflicting":false}],"marketDataKind":"kCandle","triggerIntervalMinutes":60,"positionPlan":{"capital":"10000","sizingMode":"percentage","sizingValue":"10","stopLossPercentage":"5","takeProfitPercentage":"10"},"tradingStrategyId":1,"tradingStrategyName":"Averages","runState":"stopped","autoOrderEnabled":false,"autoOrderEntrySlippageTolerancePercentage":"0.1","notifications":{"buy":true,"sell":true,"hold":false},"createdAt":"{now}","updatedAt":"{now}"}
+
+GET /strategy-bots/1/runs as trader
+200 application/json; charset=utf-8
+[]
+
+GET /strategy-bots as trader
+200 application/json; charset=utf-8
+[{"id":1,"name":"Watchdog","watchedSymbols":[{"symbol":"BTCUSDT","allocationPercentage":"100","conflicting":false}],"marketDataKind":"kCandle","triggerIntervalMinutes":60,"positionPlan":{"capital":"10000","sizingMode":"percentage","sizingValue":"10","stopLossPercentage":"5","takeProfitPercentage":"10"},"tradingStrategyId":1,"tradingStrategyName":"Averages","runState":"stopped","autoOrderEnabled":false,"autoOrderEntrySlippageTolerancePercentage":"0.1","notifications":{"buy":true,"sell":true,"hold":false},"createdAt":"{now}","updatedAt":"{now}"}]
+
+sent over Telegram: ["bot123456:made-up-token/sendMessage 42: 【已啟動】Watchdog · BTCUSDT\n它開始盯這一檔了。訊號變了才會再傳訊息給你。" "bot123456:made-up-token/sendMessage 42: 【已停止】Watchdog · BTCUSDT\n它不再盯這一檔了。"]
+
+DELETE /trading-strategies/1 as trader
+409 application/json; charset=utf-8
+{"message":"trading strategy is still in use: 還有 1 台機器人正在用它，請先改掉或刪掉那幾台"}
+
+DELETE /strategy-bots/1 as trader
+204 
+
+
+GET /strategy-bots/1 as trader
+404 application/json; charset=utf-8
+{"message":"strategy bot not found: 找不到識別碼為 1 的策略機器人"}
+

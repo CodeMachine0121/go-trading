@@ -11,9 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
+	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 const testSigningKey = "market-data-sign-in-test-key"
@@ -26,21 +25,21 @@ func newMountedEngine(t *testing.T) *gin.Engine {
 	engine := gin.New()
 	engine.Use(gin.Recovery())
 
-	registerRoutes(engine, nil, config.Load())
+	mountProgram(t, engine)
 
 	return engine
 }
 
 func expiredAccessToken(t *testing.T) string {
 	accessToken, issueError := security.NewJwtAccessTokenProxy(testSigningKey).
-		Issue(vo.AccessTokenClaimsVo{UserID: 1, ExpiresAt: time.Now().Add(-time.Minute)})
+		Issue(user.AccessTokenClaimsVo{UserID: 1, ExpiresAt: time.Now().Add(-time.Minute)})
 	require.NoError(t, issueError)
 
 	return "Bearer " + accessToken.AccessToken
 }
 
 func connectorAccessToken(t *testing.T) string {
-	accessToken, issueError := security.NewJwtAccessTokenProxy(testSigningKey).Issue(vo.AccessTokenClaimsVo{
+	accessToken, issueError := security.NewJwtAccessTokenProxy(testSigningKey).Issue(user.AccessTokenClaimsVo{
 		UserID: 1, Audience: "https://mcp.example.com", ExpiresAt: time.Now().Add(time.Minute),
 	})
 	require.NoError(t, issueError)
@@ -49,7 +48,7 @@ func connectorAccessToken(t *testing.T) string {
 }
 
 func audiencelessConnectorAccessToken(t *testing.T) string {
-	accessToken, issueError := security.NewJwtAccessTokenProxy(testSigningKey).Issue(vo.AccessTokenClaimsVo{
+	accessToken, issueError := security.NewJwtAccessTokenProxy(testSigningKey).Issue(user.AccessTokenClaimsVo{
 		UserID: 1, ConnectorClientIdentifier: "client-A", ExpiresAt: time.Now().Add(time.Minute),
 	})
 	require.NoError(t, issueError)

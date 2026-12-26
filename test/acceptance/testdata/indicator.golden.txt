@@ -1,0 +1,25 @@
+POST /indicator-calculations as trader
+> {"symbol":"BTCUSDT","aggregationInterval":"4h","startTime":"2026-01-01T00:00:00Z","endTime":"2026-01-01T11:59:00Z","resultType":"floatList","script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) map[string][]float64 {\n\tcloses := []float64{}\n\tfor _, candle := range data {\n\t\tcloses = append(closes, candle.Close)\n\t}\n\treturn map[string][]float64{\"close\": closes}\n}\n"}
+200 application/json; charset=utf-8
+{"symbol":"BTCUSDT","interval":"4h","requiredCandleCount":2,"usedCandleCount":2,"openTimes":["2026-01-01T00:00:00Z","2026-01-01T04:00:00Z"],"resultType":"floatList","values":{"close":[103.33,103.33]}}
+
+POST /contract-indicator-calculations as trader
+> {"symbol":"BTCUSDT","aggregationInterval":"4h","startTime":"2026-01-01T00:00:00Z","endTime":"2026-01-01T11:59:00Z","script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.ContractKCandle) map[string]float64 {\n\treturn map[string]float64{\"mark\": data[len(data)-1].Mark.Close}\n}\n"}
+200 application/json; charset=utf-8
+{"symbol":"BTCUSDT","interval":"4h","requiredCandleCount":2,"usedCandleCount":2,"openTimes":["2026-01-01T00:00:00Z","2026-01-01T04:00:00Z"],"resultType":"float","values":{"mark":103.33}}
+
+POST /indicator-calculations as trader
+> {"symbol":"BTCUSDT","aggregationInterval":"4h","startTime":"2026-01-01T00:00:00Z","endTime":"2026-01-01T11:59:00Z","script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) map[string]float64 {\n\treturn map[string]float64{\"close\": data[0]}\n}\n"}
+422 application/json; charset=utf-8
+{"message":"indicator script failed: 算式無法解讀：6:37: cannot use type vo.KCandleVo as type float64 in map literal"}
+
+POST /indicator-calculations as trader
+> {"symbol":"BTCUSDT","aggregationInterval":"4h","startTime":"2026-01-01T00:00:00Z","endTime":"2026-01-01T11:59:00Z","script":"package main\n\nimport \"indicator\"\n\nfunc Calculate(data []indicator.KCandle) map[string]float64 {\n\treturn map[string]float64{\"close\": data[1000].Close}\n}\n"}
+422 application/json; charset=utf-8
+{"message":"indicator script failed: 算式執行失敗：reflect: slice index out of range"}
+
+POST /indicator-calculations as trader
+> {"symbol":"BTCUSDT","aggregationInterval":"4h","startTime":"2026-01-01T00:00:00Z","endTime":"2026-01-01T11:59:00Z","strategyScriptId":99}
+404 application/json; charset=utf-8
+{"message":"strategy script not found: 找不到識別碼為 99 的策略腳本"}
+

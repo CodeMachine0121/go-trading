@@ -6,12 +6,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 // StrategyBotScanJob periodically runs due bots, reading state from the store each scan so restarts cost at most one interval instead of stopping bots.
 type StrategyBotScanJob struct {
-	strategyBotRunApplication *application.StrategyBotRunApplication
+	strategyBotRunApplication *strategybot.StrategyBotRunApplication
 	interval                  time.Duration
 	done                      chan struct{}
 	// finished closes when the job's goroutine has returned, in-flight round included.
@@ -20,7 +20,7 @@ type StrategyBotScanJob struct {
 }
 
 func NewStrategyBotScanJob(
-	strategyBotRunApplication *application.StrategyBotRunApplication,
+	strategyBotRunApplication *strategybot.StrategyBotRunApplication,
 	interval time.Duration,
 ) *StrategyBotScanJob {
 	done := make(chan struct{})

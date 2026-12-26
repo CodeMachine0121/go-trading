@@ -6,8 +6,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
-
-	"github.com/CodeMachine0121/go-trading/internal/config"
 )
 
 // TestMountedRoutesAreExactlyTheOnesIntended pins the whole reachable surface so widening it is a
@@ -17,7 +15,7 @@ func TestMountedRoutesAreExactlyTheOnesIntended(t *testing.T) {
 	t.Setenv("BACKGROUND_JOBS_ENABLED", "true")
 	engine := gin.New()
 
-	registerRoutes(engine, nil, config.Load())
+	mountProgram(t, engine)
 
 	mountedRoutes := make([]string, 0)
 	for _, route := range engine.Routes() {
