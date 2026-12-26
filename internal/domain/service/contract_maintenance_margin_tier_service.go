@@ -18,14 +18,14 @@ import (
 // ContractMaintenanceMarginTierService keeps every contract's maintenance margin ladder current; without an account the refresh returns ErrContractAccountCredentialsMissing, which is not a failure.
 type ContractMaintenanceMarginTierService struct {
 	tierRepository                  domaininterface.IContractMaintenanceMarginTierRepository
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
+	contractTradingSymbolRepository domaininterface.IContractTradingSymbolReader
 	tierProxy                       domaininterface.IContractMaintenanceMarginTierProxy
 	now                             func() time.Time
 }
 
 func NewContractMaintenanceMarginTierService(
 	tierRepository domaininterface.IContractMaintenanceMarginTierRepository,
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
+	contractTradingSymbolRepository domaininterface.IContractTradingSymbolReader,
 	tierProxy domaininterface.IContractMaintenanceMarginTierProxy,
 	now func() time.Time,
 ) *ContractMaintenanceMarginTierService {

@@ -19,7 +19,7 @@ import (
 // ContractFundingRateService keeps every watched contract's funding settlements complete via one catch-up path (after the last held settlement, or from the first) used by every trigger.
 type ContractFundingRateService struct {
 	settlementRepository            domaininterface.IContractFundingRateSettlementRepository
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
+	contractTradingSymbolRepository domaininterface.IContractTradingSymbolReader
 	fundingRateProxy                domaininterface.IContractFundingRateProxy
 	now                             func() time.Time
 	queryMaxResults                 int
@@ -27,7 +27,7 @@ type ContractFundingRateService struct {
 
 func NewContractFundingRateService(
 	settlementRepository domaininterface.IContractFundingRateSettlementRepository,
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
+	contractTradingSymbolRepository domaininterface.IContractTradingSymbolReader,
 	fundingRateProxy domaininterface.IContractFundingRateProxy,
 	now func() time.Time,
 	queryMaxResults int,

@@ -19,7 +19,7 @@ import (
 // ContractPositionStatisticService records every watched contract's five-minute position statistics, since the venue keeps only thirty days; every trigger fetches from an hour before the last held statistic.
 type ContractPositionStatisticService struct {
 	statisticRepository             domaininterface.IContractPositionStatisticRepository
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
+	contractTradingSymbolRepository domaininterface.IContractTradingSymbolReader
 	positionStatisticProxy          domaininterface.IContractPositionStatisticProxy
 	// positionStatisticArchiveProxy reads the venue's multi-year archive; only contract history syncs use it.
 	positionStatisticArchiveProxy domaininterface.IContractPositionStatisticArchiveProxy
@@ -29,7 +29,7 @@ type ContractPositionStatisticService struct {
 
 func NewContractPositionStatisticService(
 	statisticRepository domaininterface.IContractPositionStatisticRepository,
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
+	contractTradingSymbolRepository domaininterface.IContractTradingSymbolReader,
 	positionStatisticProxy domaininterface.IContractPositionStatisticProxy,
 	positionStatisticArchiveProxy domaininterface.IContractPositionStatisticArchiveProxy,
 	now func() time.Time,
