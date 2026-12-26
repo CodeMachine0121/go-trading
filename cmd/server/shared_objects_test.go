@@ -52,7 +52,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*controller.ContractTradeRecordController](),
 	reflect.TypeFor[*tradingsymbol.ContractTradingSymbolHandler](),
 	reflect.TypeFor[*watchlist.ContractWatchlistHandler](),
-	reflect.TypeFor[*indicator.IndicatorCalculationController](),
+	reflect.TypeFor[*indicator.IndicatorCalculationHandler](),
 	reflect.TypeFor[*kcandle.KCandleBackfillHandler](),
 	reflect.TypeFor[*contractkcandle.KCandleContractBackfillHandler](),
 	reflect.TypeFor[*contractkcandle.KCandleContractHandler](),

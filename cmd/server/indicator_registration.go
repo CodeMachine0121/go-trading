@@ -55,10 +55,10 @@ func (deps indicatorDeps) register(engine gin.IRouter) indicatorFeature {
 		contractIndicatorCalculationService,
 	)
 
-	indicatorCalculationController := indicator.NewIndicatorCalculationController(indicatorCalculationApplication)
-	engine.POST("/indicator-calculations", deps.requiresSignIn, indicatorCalculationController.CalculateIndicator)
+	indicatorCalculationHandler := indicator.NewIndicatorCalculationHandler(indicatorCalculationApplication)
+	engine.POST("/indicator-calculations", deps.requiresSignIn, indicatorCalculationHandler.CalculateIndicator)
 	engine.POST("/contract-indicator-calculations", deps.requiresSignIn,
-		indicatorCalculationController.CalculateContractIndicator)
+		indicatorCalculationHandler.CalculateContractIndicator)
 
 	return indicatorFeature{
 		application: indicatorCalculationApplication,

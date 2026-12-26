@@ -57,34 +57,34 @@ func (indicatorCalculationRequest IndicatorCalculationRequest) parameterValueDto
 	return parameterValueDtos
 }
 
-type IndicatorCalculationController struct {
+type IndicatorCalculationHandler struct {
 	indicatorCalculationApplication *IndicatorCalculationApplication
 }
 
-func NewIndicatorCalculationController(
+func NewIndicatorCalculationHandler(
 	indicatorCalculationApplication *IndicatorCalculationApplication,
-) *IndicatorCalculationController {
-	return &IndicatorCalculationController{
+) *IndicatorCalculationHandler {
+	return &IndicatorCalculationHandler{
 		indicatorCalculationApplication: indicatorCalculationApplication,
 	}
 }
 
 // CalculateIndicator handles POST /indicator-calculations.
-func (indicatorCalculationController *IndicatorCalculationController) CalculateIndicator(
+func (indicatorCalculationHandler *IndicatorCalculationHandler) CalculateIndicator(
 	ginContext *gin.Context,
 ) {
-	indicatorCalculationController.calculate(ginContext, indicatorCalculationController.indicatorCalculationApplication.CalculateIndicator)
+	indicatorCalculationHandler.calculate(ginContext, indicatorCalculationHandler.indicatorCalculationApplication.CalculateIndicator)
 }
 
 // CalculateContractIndicator handles POST /contract-indicator-calculations with the same body and answers as the spot route, over contract bars.
-func (indicatorCalculationController *IndicatorCalculationController) CalculateContractIndicator(
+func (indicatorCalculationHandler *IndicatorCalculationHandler) CalculateContractIndicator(
 	ginContext *gin.Context,
 ) {
-	indicatorCalculationController.calculate(
-		ginContext, indicatorCalculationController.indicatorCalculationApplication.CalculateContractIndicator)
+	indicatorCalculationHandler.calculate(
+		ginContext, indicatorCalculationHandler.indicatorCalculationApplication.CalculateContractIndicator)
 }
 
-func (indicatorCalculationController *IndicatorCalculationController) calculate(
+func (indicatorCalculationHandler *IndicatorCalculationHandler) calculate(
 	ginContext *gin.Context,
 	runCalculation func(
 		executionContext context.Context,
@@ -114,7 +114,7 @@ func (indicatorCalculationController *IndicatorCalculationController) calculate(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), runSubjectDomain,
 		indicatorCalculationRequest.ToRequestDto())
 	if err != nil {
-		indicatorCalculationController.respondWithError(ginContext, err)
+		indicatorCalculationHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -122,7 +122,7 @@ func (indicatorCalculationController *IndicatorCalculationController) calculate(
 }
 
 // respondWithError must check each specific failure before the general validation one, since they all wrap it and would otherwise lose their actionable values.
-func (indicatorCalculationController *IndicatorCalculationController) respondWithError(
+func (indicatorCalculationHandler *IndicatorCalculationHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	// Missing, foreign and unpublished scripts all answer 404 so callers cannot probe which identifiers exist.

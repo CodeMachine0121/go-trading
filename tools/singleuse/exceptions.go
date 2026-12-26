@@ -69,7 +69,7 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/domain/service.PendingMessageService.isTrimDue", reason: baseline},
 	{function: "internal/domain/service.SpotTradeJournalService.holdingEndOf", reason: baseline},
 	{function: "internal/domain/service.backtestRunner.watchForCancellation", reason: baseline},
-	{function: "internal/indicator.IndicatorCalculationController.respondWithError", reason: baseline},
+	{function: "internal/indicator.IndicatorCalculationHandler.respondWithError", reason: baseline},
 	{function: "internal/indicator.IndicatorCalculationRequest.parameterValueDtos", reason: baseline},
 	{function: "internal/infrastructure/assistant.ClaudeAssistantProxy.messagesFor", reason: baseline},
 	{function: "internal/infrastructure/assistant.ClaudeAssistantProxy.replyOf", reason: baseline},

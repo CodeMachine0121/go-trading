@@ -73,7 +73,7 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 	indicatorScriptProxy := NewMockIndicatorScriptProxy(mockController)
 	now := func() time.Time { return indicatorRouterNow }
 
-	indicatorCalculationController := NewIndicatorCalculationController(
+	indicatorCalculationHandler := NewIndicatorCalculationHandler(
 		NewIndicatorCalculationApplication(
 			indicatorRouterStrategyScriptStore(mockController, declaredResultType),
 			NewIndicatorCalculationService(
@@ -86,7 +86,7 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 
 	engine := gin.New()
 	engine.POST("/indicator-calculations",
-		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationController.CalculateIndicator)
+		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.CalculateIndicator)
 
 	return indicatorRouterUnderTest{
 		engine: engine, kCandleRepository: kCandleRepository, kCandleSummaryDayRepository: kCandleSummaryDayRepository,
@@ -416,7 +416,7 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 		Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
 	now := func() time.Time { return time.Date(2026, 9, 14, 0, 0, 0, 0, time.UTC) }
 
-	indicatorCalculationController := NewIndicatorCalculationController(
+	indicatorCalculationHandler := NewIndicatorCalculationHandler(
 		NewIndicatorCalculationApplication(
 			indicatorRouterStrategyScriptStore(mockController, ""),
 			NewIndicatorCalculationService(
@@ -440,7 +440,7 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 
 	engine := gin.New()
 	engine.POST("/indicator-calculations",
-		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationController.CalculateIndicator)
+		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.CalculateIndicator)
 
 	// 2026-09-12 是週六，整天都沒有交易。
 	request := httptest.NewRequest(http.MethodPost, "/indicator-calculations", strings.NewReader(

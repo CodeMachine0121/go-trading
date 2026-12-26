@@ -36,7 +36,7 @@ func TestCalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testi
 	tradingSymbolReader := indicator.NewMockTradingSymbolReader(mockController)
 	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil)
-	indicatorCalculationController := indicator.NewIndicatorCalculationController(
+	indicatorCalculationHandler := indicator.NewIndicatorCalculationHandler(
 		indicator.NewIndicatorCalculationApplication(
 			strategyscript.NewStrategyScriptService(strategyscript.NewMockStrategyScriptRepository(mockController),
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController)),
@@ -52,7 +52,7 @@ func TestCalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testi
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.POST("/indicator-calculations",
-		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationController.CalculateIndicator)
+		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.CalculateIndicator)
 	request := httptest.NewRequest(http.MethodPost, "/indicator-calculations", strings.NewReader(
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","script":"the script","resultType":"float"}`))
 	request.Header.Set("Authorization", testsupport.SignedInProof)

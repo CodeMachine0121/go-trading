@@ -65,7 +65,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 	contractIndicatorScriptProxy := NewMockContractIndicatorScriptProxy(mockController)
 	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(mockController)
 
-	indicatorCalculationController := NewIndicatorCalculationController(
+	indicatorCalculationHandler := NewIndicatorCalculationHandler(
 		NewIndicatorCalculationApplication(
 			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			// Nothing here calculates over spot candles.
@@ -80,7 +80,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 
 	engine := gin.New()
 	engine.POST("/contract-indicator-calculations",
-		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationController.CalculateContractIndicator)
+		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationHandler.CalculateContractIndicator)
 
 	return contractIndicatorRouterUnderTest{
 		engine:                              engine,
