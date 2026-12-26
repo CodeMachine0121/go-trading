@@ -340,3 +340,58 @@ func TestPositionStatisticRoundAsksAgainAboutAMomentSkippedBehindOnesThatWereSto
 	require.NoError(t, roundError)
 	assert.Equal(t, 1, report.SymbolReports[0].StoredCount)
 }
+
+func TestContractPositionStatisticApplicationRecordsContractsThroughToStorage(t *testing.T) {
+	roundTime := time.Date(2026, 9, 23, 10, 0, 30, 0, time.UTC)
+	share := func(value string) decimal.NullDecimal {
+		return decimal.NewNullDecimal(decimal.RequireFromString(value))
+	}
+	statistic := ContractPositionStatisticVo{
+		Symbol: "BTCUSDT", StatisticTime: time.Date(2026, 9, 23, 10, 0, 0, 0, time.UTC),
+		OpenInterest: decimal.RequireFromString("100"), OpenInterestValue: decimal.RequireFromString("8700000"),
+		AccountLongShare: share("0.5"), AccountShortShare: share("0.5"), AccountLongShortRatio: share("1"),
+		TopTraderPositionLongShare: share("0.5"), TopTraderPositionShortShare: share("0.5"),
+		TopTraderPositionLongShortRatio: share("1"),
+	}
+	testCases := []struct {
+		name string
+		act  func(statisticApplication *ContractPositionStatisticApplication) (int, error)
+	}{
+		{name: "名單上每一檔", act: func(statisticApplication *ContractPositionStatisticApplication) (int, error) {
+			report, roundError := statisticApplication.RunRound(t.Context())
+			if roundError != nil {
+				return 0, roundError
+			}
+			require.Len(t, report.SymbolReports, 1)
+
+			return report.SymbolReports[0].StoredCount, nil
+		}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			mockController := gomock.NewController(t)
+			statisticRepository := NewMockContractPositionStatisticRepository(mockController)
+			symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+			statisticProxy := NewMockContractPositionStatisticProxy(mockController)
+			now := func() time.Time { return roundTime }
+			watched := tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}
+			symbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]tradingsymbol.ContractTradingSymbol{watched}, nil).AnyTimes()
+			symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(watched, true, nil).AnyTimes()
+			statisticRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
+				Return(ContractPositionStatistic{}, false, nil)
+			statisticProxy.EXPECT().FetchPositionStatistics(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
+				Return([]ContractPositionStatisticVo{statistic}, nil)
+			statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil)
+			statisticApplication := NewContractPositionStatisticApplication(
+				NewContractPositionStatisticService(
+					statisticRepository, symbolRepository, statisticProxy,
+					NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000))
+
+			storedCount, actError := testCase.act(statisticApplication)
+
+			require.NoError(t, actError)
+			assert.Equal(t, 1, storedCount)
+		})
+	}
+}

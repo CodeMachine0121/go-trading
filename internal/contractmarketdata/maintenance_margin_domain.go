@@ -2,6 +2,7 @@ package contractmarketdata
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -10,6 +11,15 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
+
+// ErrContractAccountCredentialsMissing is not a failure: the system runs without account keys and callers simply skip account-only data.
+var ErrContractAccountCredentialsMissing = errors.New("contract account credentials are not configured")
+
+// ErrContractAccountCredentialsRefused covers a wrong, expired or under-permissioned key.
+var ErrContractAccountCredentialsRefused = errors.New("contract account credentials were refused")
+
+// ErrContractMaintenanceMarginTierValidation marks a failed ladder or ladder query rule; the wrapped message names it.
+var ErrContractMaintenanceMarginTierValidation = errors.New("contract maintenance margin tier validation failed")
 
 // ContractMaintenanceMarginLadderDomain is a validated whole ladder (at least one tier, ordered, no overlaps), since a gap or overlap would silently place positions on no tier or two.
 type ContractMaintenanceMarginLadderDomain struct {
