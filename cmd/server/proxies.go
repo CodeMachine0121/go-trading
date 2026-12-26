@@ -9,9 +9,9 @@ import (
 	claude "github.com/CodeMachine0121/go-trading/internal/infrastructure/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/messaging"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/telegram"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -48,7 +48,7 @@ type proxies struct {
 	// strategyBotScripts shares the non-interactive allowance and waits ahead of on-demand and background calculations.
 	strategyBotScripts indicatorScriptProxies
 
-	telegramMessage        *messaging.TelegramMessageDeliveryProxy
+	telegramMessage        *telegram.TelegramMessageDeliveryProxy
 	tradingKeyVerification *exchange.BinanceTradingKeyVerificationProxy
 	contractOrder          *exchange.BinanceContractOrderProxy
 	assistant              *claude.ClaudeAssistantProxy
@@ -191,7 +191,7 @@ func newProxies(
 			scriptIsolation, script.BackgroundBatchIndicatorScriptWorkload),
 		strategyBotScripts: newIndicatorScriptProxies(scriptIsolation, script.StrategyBotIndicatorScriptWorkload),
 
-		telegramMessage: messaging.NewTelegramMessageDeliveryProxy(
+		telegramMessage: telegram.NewTelegramMessageDeliveryProxy(
 			applicationConfig.Telegram.ApiBaseUrl,
 			&http.Client{Timeout: applicationConfig.Telegram.RequestTimeout, Transport: outboundTransport},
 		),

@@ -1,4 +1,4 @@
-package messaging_test
+package telegram
 
 import (
 	"context"
@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/messaging"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
@@ -24,7 +23,7 @@ var aCredential = telegramdelivery.MessageDeliveryCredentialVo{
 
 func telegramAnswering(
 	t *testing.T, statusCode int, body string,
-) *messaging.TelegramMessageDeliveryProxy {
+) *TelegramMessageDeliveryProxy {
 	server := httptest.NewServer(http.HandlerFunc(
 		func(writer http.ResponseWriter, request *http.Request) {
 			writer.WriteHeader(statusCode)
@@ -32,7 +31,7 @@ func telegramAnswering(
 		}))
 	t.Cleanup(server.Close)
 
-	return messaging.NewTelegramMessageDeliveryProxy(server.URL, server.Client())
+	return NewTelegramMessageDeliveryProxy(server.URL, server.Client())
 }
 
 func TestTelegramMessageDeliveryProxyReportsAMessageThatWentThrough(t *testing.T) {
@@ -56,7 +55,7 @@ func TestTelegramMessageDeliveryProxySendsAsTheBotIntoTheChat(t *testing.T) {
 		}))
 	t.Cleanup(server.Close)
 
-	proxy := messaging.NewTelegramMessageDeliveryProxy(server.URL+"/", server.Client())
+	proxy := NewTelegramMessageDeliveryProxy(server.URL+"/", server.Client())
 
 	_, err := proxy.Deliver(t.Context(), aCredential, "哈囉")
 
@@ -170,7 +169,7 @@ func TestTelegramMessageDeliveryProxyTellsRunningOutOfTimeApartFromNotBeingThere
 	t.Run("an answer that never comes in time", func(t *testing.T) {
 		server := slowTelegram(t)
 
-		proxy := messaging.NewTelegramMessageDeliveryProxy(
+		proxy := NewTelegramMessageDeliveryProxy(
 			server.URL, &http.Client{Timeout: 30 * time.Millisecond})
 
 		result, err := proxy.Deliver(t.Context(), aCredential, "哈囉")
@@ -182,7 +181,7 @@ func TestTelegramMessageDeliveryProxyTellsRunningOutOfTimeApartFromNotBeingThere
 	t.Run("a caller who gave up before the answer came", func(t *testing.T) {
 		server := slowTelegram(t)
 
-		proxy := messaging.NewTelegramMessageDeliveryProxy(server.URL, server.Client())
+		proxy := NewTelegramMessageDeliveryProxy(server.URL, server.Client())
 		executionContext, cancel := context.WithTimeout(t.Context(), 30*time.Millisecond)
 		defer cancel()
 
@@ -198,7 +197,7 @@ func TestTelegramMessageDeliveryProxyTellsRunningOutOfTimeApartFromNotBeingThere
 		address := server.URL
 		server.Close()
 
-		proxy := messaging.NewTelegramMessageDeliveryProxy(
+		proxy := NewTelegramMessageDeliveryProxy(
 			address, &http.Client{Timeout: time.Second})
 
 		result, err := proxy.Deliver(t.Context(), aCredential, "哈囉")
@@ -209,7 +208,7 @@ func TestTelegramMessageDeliveryProxyTellsRunningOutOfTimeApartFromNotBeingThere
 }
 
 func TestTelegramMessageDeliveryProxyNeverPutsTheAddressInWhatItReturns(t *testing.T) {
-	proxy := messaging.NewTelegramMessageDeliveryProxy(
+	proxy := NewTelegramMessageDeliveryProxy(
 		"http://127.0.0.1:1/never-listening", &http.Client{Timeout: 200 * time.Millisecond})
 
 	result, err := proxy.Deliver(t.Context(), aCredential, "哈囉")
@@ -220,7 +219,7 @@ func TestTelegramMessageDeliveryProxyNeverPutsTheAddressInWhatItReturns(t *testi
 }
 
 func TestTelegramMessageDeliveryProxyReportsItsOwnFailureWithoutTheToken(t *testing.T) {
-	proxy := messaging.NewTelegramMessageDeliveryProxy("://not-an-address", http.DefaultClient)
+	proxy := NewTelegramMessageDeliveryProxy("://not-an-address", http.DefaultClient)
 
 	result, err := proxy.Deliver(t.Context(), aCredential, "哈囉")
 
