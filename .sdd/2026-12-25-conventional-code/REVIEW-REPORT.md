@@ -1570,3 +1570,67 @@ Wave 7 (`contractmarketdata`, `contractkcandle`, `kcandlesummary`) **PASS** and 
 ### Next
 
 Wave 9 (`strategyscript`, `indicator`) **PASS** and Wave 10 (`tradingstrategy`, `pendingmessage`) **PASS** (0 Important, 0 Nit; CI green on `dced743d`). Ready to proceed to Wave 11 (`autoorder`).
+
+---
+
+## Wave 11 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `26b2f08c..522d0ca5`, 5 commits, the first included. The commit of these sections comes after them and changes this document only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `26b2f08c` | `refactor(auto-order): take the time from a function` | 16: the service and those who build it |
+| `7879e072` | `refactor(auto-order): ask of the strategy bots only what it writes to them` | 8: two small interfaces, the service, those who build it |
+| `c0666e6e` | `refactor(auto-order): declare the transaction it writes in` | 2: the added `ITransactionRepository`, and the mock in the tests |
+| `9425e4d5` | `refactor(auto-order): move it to its feature folder` | 5: three copied test helpers, `agreedExceptions`, `externalTestImports`; no production declaration |
+| `522d0ca5` | `refactor(auto-order): gather it into role files` | **0 differ** |
+
+`9425e4d5` is read with `-rename MockIXxx=MockXxx`, `-rename NewMockIXxx=NewMockXxx` and `-rename MockIXxxMockRecorder=MockXxxMockRecorder` for
+`AutoOrderBotReader`, `ContractAutoOrderRepository`, `ContractOrderProxy`, `StrategyBotPositionRecorder` and `StrategyBotAutoOrderDisabler`.
+
+### Every production line that changed by more than a package qualifier or a rename
+
+All of them are in the first three commits, in `contract_auto_order_service.go` (now `internal/autoorder/usecase.go`) and in its
+registration. `ContractAutoOrderDomain`, the message, the entity, the DTOs, the VOs, `run.go` and `step_outcome.go` have none.
+
+| Where | Before → after | Reason |
+|---|---|---|
+| Field, parameter and assignment | `clockProxy IClockProxy` → `now func() time.Time` | A feature may not import `domain/interface` |
+| 13 calls: `ExecuteDueAutoOrders`, `execute` (2), `open`, `recordEntryPlaced`, `followEntry`, `actOnEntry`, `resolveEntry`, `protect`, `refuseToSend`, `fail`, `reschedule`, `settle` | `clockProxy.Now()` → `now()` | The same. Every call is at the same place, so the clock is read as often and at the same moments |
+| Field, parameter and assignment | `strategyBotRepository IStrategyBotRepository` → `strategyBotPositionRecorder` and `strategyBotAutoOrderDisabler` | The whole repository belongs to a higher feature. The constructor has one parameter more |
+| `recordStep` | `strategyBotRepository.UpdateAutoOrderPosition(` → `strategyBotPositionRecorder.UpdateAutoOrderPosition(` | The same method of the same object, same arguments, same transaction |
+| `settle` | `strategyBotRepository.DisableAutoOrderByOwner(` → `strategyBotAutoOrderDisabler.DisableAutoOrderByOwner(` | The same |
+| `cmd/server/auto_order_registration.go` | `deps.clock` → `deps.clock.Now`; `deps.stored.strategyBot` is given twice | Fills the two changes above; one repository stands behind both interfaces |
+| New: `ITransactionRepository`, `IStrategyBotPositionRecorder`, `IStrategyBotAutoOrderDisabler` | Added in `repository.go`, method signatures and comments copied | Consumer-side interfaces. `ITransactionRepository` stays in `domain/interface` for those who have not moved |
+| `//go:generate` lines of the interfaces | New source, destination and mock names | The mocks are beside the interfaces |
+
+### Behaviour
+
+- **Orders:** no amount, quantity, price, rounding, exchange call, retry, client order id, claim, transaction, order of side effects or text changed.
+- **Goldens:** none changed. The feature has no route, so `route_handlers.golden.txt` is byte-identical too.
+
+### For the reviewer
+
+1. **No step c:** a job carries the orders out. `cmd/server/auto_order_registration.go` builds the service as before.
+2. **Two files stay behind for `strategybot`,** as the feature map says: `contract_auto_order_intent_domain.go` and `strategy_bot_auto_order_domain.go`.
+   So do the tests of the queueing round and of the history, which drive the strategy bots.
+3. **The three test files** are in `autoorder_test` and listed in `externalTestImports`: they build the service of the strategy bots.
+4. **Copied test helpers:** `insideTransaction` and `isInsideTransaction` in `helpers_test.go`; `assertFigure` stays with the bot tests that use it.
+5. **`bot_vo.go`** is not in the feature map: `AutoOrderBotVo` is younger than the map.
+6. **`.sdd/REVIEW.md`:** the row of the auto orders now names `internal/autoorder/**` only.
+
+## Wave 11 — checks
+
+- Every one of the 5 commits passed the whole gate by itself, checked out in a clone: build, vet (also with the tags), lint, `singleuse`, all mocks
+  deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped, in six parts on databases of
+  their own) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- `c0666e6e` and `9425e4d5` were red the first time, when both ran at once: the acceptance suites of the two clones reached each other's server
+  (a new person was answered with 409), and one linter refused to start beside the other. Each was green when run alone, on the same commit.
+- Golden lines changed: 0. `route_guards.golden.txt`, `route_handlers.golden.txt` and every other golden are byte-identical.
+- `postman/`, `go.mod`, `go.sum`, `.github/`, `test/` and `testdata/`: no change.
+- The changed lines of the 45 files of `9425e4d5` that are not mocks were compared with imports and package names taken out: the production files are equal
+  on both sides, apart from the `//go:generate` lines.
+- No expected value edited. In the tests, the clock mock became a function, the mocks have their new names, and the constructor gets one argument more.
+- Tests in `cmd` and `internal`: 3,195 before, 3,195 after, with the same names.
+- `singleuse` baseline: 141, as before; seven entries follow their package.
