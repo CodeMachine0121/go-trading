@@ -81,7 +81,7 @@ type followRouterUnderTest struct {
 }
 
 func newFollowRouterUnderTest(
-	t *testing.T, followError error, options ...KCandleFollowControllerOption,
+	t *testing.T, followError error, options ...KCandleFollowHandlerOption,
 ) followRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)

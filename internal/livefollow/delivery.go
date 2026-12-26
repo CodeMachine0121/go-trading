@@ -86,11 +86,11 @@ type KCandleFollowHandler struct {
 	heartbeatInterval                time.Duration
 }
 
-// KCandleFollowControllerOption adjusts the controller; only tests need one.
-type KCandleFollowControllerOption func(*KCandleFollowHandler)
+// KCandleFollowHandlerOption adjusts the handler; only tests need one.
+type KCandleFollowHandlerOption func(*KCandleFollowHandler)
 
 // WithHeartbeatInterval sets how long a stream may stay silent before a ping; zero or less keeps the default.
-func WithHeartbeatInterval(heartbeatInterval time.Duration) KCandleFollowControllerOption {
+func WithHeartbeatInterval(heartbeatInterval time.Duration) KCandleFollowHandlerOption {
 	return func(kCandleFollowHandler *KCandleFollowHandler) {
 		if heartbeatInterval > 0 {
 			kCandleFollowHandler.heartbeatInterval = heartbeatInterval
@@ -101,7 +101,7 @@ func WithHeartbeatInterval(heartbeatInterval time.Duration) KCandleFollowControl
 func NewKCandleFollowHandler(
 	kCandleFollowApplication *KCandleFollowApplication,
 	kCandleContractFollowApplication *KCandleContractFollowApplication,
-	options ...KCandleFollowControllerOption,
+	options ...KCandleFollowHandlerOption,
 ) *KCandleFollowHandler {
 	kCandleFollowHandler := &KCandleFollowHandler{
 		kCandleFollowApplication:         kCandleFollowApplication,
