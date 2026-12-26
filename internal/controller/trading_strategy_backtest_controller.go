@@ -9,8 +9,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -110,7 +110,7 @@ func (controller *TradingStrategyBacktestController) respondWithError(
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
-	if ownerActiveLimit, limitReached := domains.BacktestRunOwnerLimit(err); limitReached {
+	if ownerActiveLimit, limitReached := backtest.BacktestRunOwnerLimit(err); limitReached {
 		ginContext.JSON(http.StatusTooManyRequests, gin.H{
 			"message":          err.Error(),
 			"ownerActiveLimit": ownerActiveLimit,
@@ -118,16 +118,16 @@ func (controller *TradingStrategyBacktestController) respondWithError(
 		return
 	}
 	// The field name travels as a value so callers need not parse the message.
-	if fieldName, namesField := domains.BacktestFieldName(err); namesField {
+	if fieldName, namesField := backtest.BacktestFieldName(err); namesField {
 		ginContext.JSON(http.StatusBadRequest, gin.H{
 			"message": err.Error(),
 			"field":   fieldName,
 		})
 		return
 	}
-	if errors.Is(err, domains.ErrBacktestValidation) ||
-		errors.Is(err, domains.ErrParameterSweepInvalid) ||
-		errors.Is(err, domains.ErrWalkForwardValidationInvalid) ||
+	if errors.Is(err, backtest.ErrBacktestValidation) ||
+		errors.Is(err, backtest.ErrParameterSweepInvalid) ||
+		errors.Is(err, backtest.ErrWalkForwardValidationInvalid) ||
 		errors.Is(err, strategyscript.ErrStrategyScriptNotYours) ||
 		errors.Is(err, strategyscript.ErrStrategyScriptUsageNotCalculation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})

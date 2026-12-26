@@ -12,9 +12,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -25,7 +22,7 @@ import (
 
 type backtestRunWorkersUnderTest struct {
 	backtestRunApplication *application.BacktestRunApplication
-	runRepository          *mocks.MockIBacktestRunRepository
+	runRepository          *backtest.MockBacktestRunRepository
 	// finishOne lets exactly one replay in flight end.
 	finishOne chan struct{}
 }
@@ -52,7 +49,7 @@ func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWo
 				return nil, executionContext.Err()
 			}
 		}).AnyTimes()
-	runRepository := mocks.NewMockIBacktestRunRepository(controller)
+	runRepository := backtest.NewMockBacktestRunRepository(controller)
 	runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).Return(true, nil).AnyTimes()
 	transactionRepository := backtest.NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
@@ -63,8 +60,8 @@ func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWo
 
 	return backtestRunWorkersUnderTest{
 		backtestRunApplication: application.NewBacktestRunApplication(service.NewBacktestRunService(
-			runRepository, mocks.NewMockIBacktestRunResultRepository(controller), transactionRepository, now, testsupport.NeverSleeps(t),
-			backtestService, nil, nil, nil, nil, domains.NewBacktestRunAdmissionDomain(3), "replica-a", time.Minute, 0, 100, time.Minute),
+			runRepository, backtest.NewMockBacktestRunResultRepository(controller), transactionRepository, now, testsupport.NeverSleeps(t),
+			backtestService, nil, nil, nil, nil, backtest.NewBacktestRunAdmissionDomain(3), "replica-a", time.Minute, 0, 100, time.Minute),
 			workerCount, 30*24*time.Hour),
 		runRepository: runRepository,
 		finishOne:     finishOne,
@@ -75,13 +72,13 @@ func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWo
 func (underTest backtestRunWorkersUnderTest) queueHoldsRuns(runCount int) {
 	nextID := uint(0)
 	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-		DoAndReturn(func(context.Context) (entities.BacktestRun, bool, error) {
+		DoAndReturn(func(context.Context) (backtest.BacktestRun, bool, error) {
 			if int(nextID) == runCount {
-				return entities.BacktestRun{}, false, nil
+				return backtest.BacktestRun{}, false, nil
 			}
 			nextID++
 			requestDto := replayRequestDto()
-			return entities.BacktestRun{
+			return backtest.BacktestRun{
 				ID: nextID, Kind: string(backtest.BacktestRunSpotScript), Status: string(backtest.BacktestRunQueued),
 				Request: backtest.BacktestRunRequestDto{SpotScript: &requestDto},
 			}, true, nil
@@ -112,7 +109,7 @@ func TestRunClaimedBacktestsFillsOnlyTheFreeWorkerPlaces(t *testing.T) {
 func TestRunClaimedBacktestsPassesOnAQueueThatCannotBeRead(t *testing.T) {
 	underTest := newBacktestRunWorkersUnderTest(t, 2)
 	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-		Return(entities.BacktestRun{}, false, errors.New("storage unavailable"))
+		Return(backtest.BacktestRun{}, false, errors.New("storage unavailable"))
 
 	started, err := underTest.backtestRunApplication.RunClaimedBacktests(t.Context())
 

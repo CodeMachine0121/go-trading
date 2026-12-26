@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 )
 
 type BacktestRunResultRepository struct {
@@ -20,7 +20,7 @@ func NewBacktestRunResultRepository(database *gorm.DB) *BacktestRunResultReposit
 }
 
 func (backtestRunResultRepository *BacktestRunResultRepository) Save(
-	executionContext context.Context, result entities.BacktestRunResult,
+	executionContext context.Context, result backtest.BacktestRunResult,
 ) error {
 	saved := backtestRunResultRepository.database.within(executionContext).
 		Clauses(clause.OnConflict{UpdateAll: true}).
@@ -34,16 +34,16 @@ func (backtestRunResultRepository *BacktestRunResultRepository) Save(
 
 func (backtestRunResultRepository *BacktestRunResultRepository) FindOne(
 	executionContext context.Context, backtestRunID uint,
-) (entities.BacktestRunResult, bool, error) {
-	result := entities.BacktestRunResult{}
+) (backtest.BacktestRunResult, bool, error) {
+	result := backtest.BacktestRunResult{}
 	found := backtestRunResultRepository.database.within(executionContext).
 		Where(clause.Eq{Column: "backtest_run_id", Value: backtestRunID}).
 		First(&result)
 	if errors.Is(found.Error, gorm.ErrRecordNotFound) {
-		return entities.BacktestRunResult{}, false, nil
+		return backtest.BacktestRunResult{}, false, nil
 	}
 	if found.Error != nil {
-		return entities.BacktestRunResult{}, false, fmt.Errorf("find backtest run result: %w", found.Error)
+		return backtest.BacktestRunResult{}, false, fmt.Errorf("find backtest run result: %w", found.Error)
 	}
 
 	return result, true, nil

@@ -8,9 +8,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
@@ -23,8 +20,8 @@ const (
 // routerBacktestRuns is the real run service over mocked storage; a submit that should leave nothing behind simply never expects a save.
 type routerBacktestRuns struct {
 	backtestRunService *service.BacktestRunService
-	runRepository      *mocks.MockIBacktestRunRepository
-	resultRepository   *mocks.MockIBacktestRunResultRepository
+	runRepository      *backtest.MockBacktestRunRepository
+	resultRepository   *backtest.MockBacktestRunResultRepository
 }
 
 func newRouterBacktestRuns(
@@ -36,8 +33,8 @@ func newRouterBacktestRuns(
 	contractBacktestService *service.ContractBacktestService,
 ) routerBacktestRuns {
 	t.Helper()
-	runRepository := mocks.NewMockIBacktestRunRepository(mockController)
-	resultRepository := mocks.NewMockIBacktestRunResultRepository(mockController)
+	runRepository := backtest.NewMockBacktestRunRepository(mockController)
+	resultRepository := backtest.NewMockBacktestRunResultRepository(mockController)
 	transactionRepository := backtest.NewMockTransactionRepository(mockController)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
@@ -48,7 +45,7 @@ func newRouterBacktestRuns(
 		backtestRunService: service.NewBacktestRunService(
 			runRepository, resultRepository, transactionRepository, now, sleep,
 			backtestService, contractBacktestService, nil,
-			nil, nil, domains.NewBacktestRunAdmissionDomain(routerBacktestRunOwnerActiveLimit),
+			nil, nil, backtest.NewBacktestRunAdmissionDomain(routerBacktestRunOwnerActiveLimit),
 			"replica-a", 30*time.Minute, 0, 100, time.Minute),
 		runRepository:    runRepository,
 		resultRepository: resultRepository,
@@ -62,11 +59,11 @@ func (runs routerBacktestRuns) ownerHasActive(activeCount int) {
 }
 
 // expectQueued accepts exactly one save and hands back what was saved.
-func (runs routerBacktestRuns) expectQueued() *entities.BacktestRun {
+func (runs routerBacktestRuns) expectQueued() *backtest.BacktestRun {
 	runs.ownerHasActive(0)
-	saved := &entities.BacktestRun{}
+	saved := &backtest.BacktestRun{}
 	runs.runRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, backtestRun entities.BacktestRun) (entities.BacktestRun, error) {
+		DoAndReturn(func(_ context.Context, backtestRun backtest.BacktestRun) (backtest.BacktestRun, error) {
 			backtestRun.ID = queuedBacktestRunID
 			*saved = backtestRun
 

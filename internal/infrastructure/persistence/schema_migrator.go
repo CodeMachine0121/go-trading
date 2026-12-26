@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
@@ -147,8 +148,8 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&autoorder.ContractAutoOrder{},
 		&entities.ReplicaHeartbeat{},
 		&livefollow.LiveKCandleSnapshot{},
-		&entities.BacktestRun{},
-		&entities.BacktestRunResult{},
+		&backtest.BacktestRun{},
+		&backtest.BacktestRunResult{},
 		&entities.SymbolScreeningProfile{},
 		&entities.SymbolScreeningRun{},
 		&entities.SymbolScreeningCandidate{},

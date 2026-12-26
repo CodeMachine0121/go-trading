@@ -14,7 +14,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
@@ -120,7 +119,7 @@ func TestGetBacktestRunEndpointAnswersAWalkForwardValidationsWindows(t *testing.
 	}
 	walkingRun.CombinedValidationReturnRate, walkingRun.WalkForwardEfficiency = &combined, &efficiency
 	fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(walkingRun, true, nil)
-	fixture.runs.resultRepository.EXPECT().FindOne(gomock.Any(), uint(12)).Return(entities.BacktestRunResult{
+	fixture.runs.resultRepository.EXPECT().FindOne(gomock.Any(), uint(12)).Return(backtest.BacktestRunResult{
 		BacktestRunID: 12, WalkForwardValidationResult: &backtest.WalkForwardValidationResultDto{
 			SelectionMetric:              "totalReturnRate",
 			Windows:                      []backtest.WalkForwardWindowDto{{NoSelectableValues: true}, {NoSelectableValues: true}},

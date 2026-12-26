@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -49,7 +50,7 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 
 		return refusal
 	}
-	_, missingSpecification := domains.NewReplayContractTradingRulesDomain(tradingsymbol.ContractTradingSymbol{}, false, nil)
+	_, missingSpecification := backtest.NewReplayContractTradingRulesDomain(tradingsymbol.ContractTradingSymbol{}, false, nil)
 	enablingAutoOrderWithoutMarkets := func(botMarketDataKind string) error {
 		return domains.NewStrategyBotAutoOrderDomain(entities.StrategyBot{MarketDataKind: botMarketDataKind}).
 			RequireEnableable(binancetradingkey.BinanceTradingKeyStatusDto{Configured: true})
@@ -149,7 +150,7 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 		{
 			name: "a contract without a trading specification", refusal: missingSpecification,
 			expectedText:     "backtest validation failed: 這個合約標的還沒有交易規格，說不出它的倉位什麼時候撐不住——請先把它加入合約追蹤名單，等規格刷新之後再重演",
-			expectedSentinel: domains.ErrBacktestValidation,
+			expectedSentinel: backtest.ErrBacktestValidation,
 		},
 		{
 			name: "a contract bot on a key without contract trading", refusal: enablingAutoOrderWithoutMarkets("contractKCandle"),

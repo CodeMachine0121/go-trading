@@ -15,7 +15,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -210,7 +209,7 @@ func TestContractBacktestServiceRefusals(t *testing.T) {
 
 		_, err := newContractBacktestServiceUnderTest(t, noFailure).RunContractBacktest(context.Background(), requestDto, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestValidation)
+		require.ErrorIs(t, err, backtest.ErrBacktestValidation)
 	})
 
 	t.Run("a trading strategy on a symbol without a specification is refused", func(t *testing.T) {
@@ -222,7 +221,7 @@ func TestContractBacktestServiceRefusals(t *testing.T) {
 		_, err := contractBacktestService.RunContractTradingStrategyBacktest(
 			context.Background(), contractTradingStrategyBacktestServiceRequest(), nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestValidation)
+		require.ErrorIs(t, err, backtest.ErrBacktestValidation)
 	})
 
 	t.Run("a stretch too short for two bars is refused", func(t *testing.T) {
@@ -233,7 +232,7 @@ func TestContractBacktestServiceRefusals(t *testing.T) {
 
 		_, err := contractBacktestService.RunContractBacktest(context.Background(), contractBacktestServiceRequest(), nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestValidation)
+		require.ErrorIs(t, err, backtest.ErrBacktestValidation)
 	})
 
 	t.Run("a trading strategy replay refused by its own rules reads nothing", func(t *testing.T) {
@@ -243,7 +242,7 @@ func TestContractBacktestServiceRefusals(t *testing.T) {
 		_, err := newContractBacktestServiceUnderTest(t, noFailure).RunContractTradingStrategyBacktest(
 			context.Background(), requestDto, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestValidation)
+		require.ErrorIs(t, err, backtest.ErrBacktestValidation)
 	})
 
 	t.Run("the funding in force before the stretch is lined up for the script but never paid", func(t *testing.T) {
@@ -399,9 +398,9 @@ func TestAContractReplayReachingPastThirtyOneDaysOfOrderFlowIsRefusedWhenSubmitt
 	scriptError := contractBacktestService.ValidateContractBacktest(context.Background(), longScriptRequest)
 	strategyError := contractBacktestService.ValidateContractTradingStrategyBacktest(context.Background(), longStrategyRequest)
 
-	require.ErrorIs(t, scriptError, domains.ErrBacktestValidation)
+	require.ErrorIs(t, scriptError, backtest.ErrBacktestValidation)
 	assert.Contains(t, scriptError.Error(), "訂單流一次至多涵蓋 31 天")
-	require.ErrorIs(t, strategyError, domains.ErrBacktestValidation)
+	require.ErrorIs(t, strategyError, backtest.ErrBacktestValidation)
 	assert.Contains(t, strategyError.Error(), "訂單流一次至多涵蓋 31 天")
 	assert.NoError(t, contractBacktestService.ValidateContractBacktest(context.Background(), shortScriptRequest))
 	assert.NoError(t, contractBacktestService.ValidateContractBacktest(context.Background(), noOrderFlowRequest),
@@ -421,9 +420,9 @@ func TestTheUpFrontOrderFlowCheckCountsTheDefaultWarmUpTheReplayWillAdd(t *testi
 	scriptError := warmingUp.ValidateContractBacktest(context.Background(), requestDto)
 	strategyError := warmingUp.ValidateContractTradingStrategyBacktest(context.Background(), strategyRequest)
 
-	require.ErrorIs(t, scriptError, domains.ErrBacktestValidation)
+	require.ErrorIs(t, scriptError, backtest.ErrBacktestValidation)
 	assert.Contains(t, scriptError.Error(), "訂單流一次至多涵蓋 31 天")
-	require.ErrorIs(t, strategyError, domains.ErrBacktestValidation)
+	require.ErrorIs(t, strategyError, backtest.ErrBacktestValidation)
 	assert.Contains(t, strategyError.Error(), "訂單流一次至多涵蓋 31 天")
 }
 
@@ -530,7 +529,7 @@ func TestAContractTradingStrategyRefusesACoarseLookbackBeyondOneReplay(t *testin
 	_, err := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}).RunContractTradingStrategyBacktest(
 		context.Background(), requestDto, nil)
 
-	require.ErrorIs(t, err, domains.ErrBacktestValidation)
+	require.ErrorIs(t, err, backtest.ErrBacktestValidation)
 	assert.ErrorContains(t, err, "要 1200 根")
 	assert.ErrorContains(t, err, "最多 1000 根")
 }

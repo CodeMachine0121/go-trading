@@ -11,7 +11,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -90,11 +89,11 @@ func (backtestRunController *BacktestRunController) readID(ginContext *gin.Conte
 
 // respondWithError answers a missing or foreign run the same way, so callers cannot probe which identifiers exist.
 func (backtestRunController *BacktestRunController) respondWithError(ginContext *gin.Context, err error) {
-	if errors.Is(err, domains.ErrBacktestRunNotFound) {
+	if errors.Is(err, backtest.ErrBacktestRunNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrBacktestRunAlreadyEnded) {
+	if errors.Is(err, backtest.ErrBacktestRunAlreadyEnded) {
 		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 		return
 	}

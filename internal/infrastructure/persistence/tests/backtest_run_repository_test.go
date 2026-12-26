@@ -13,8 +13,6 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -39,10 +37,10 @@ func newBacktestRunTestDatabase(t *testing.T) *gorm.DB {
 	return database
 }
 
-func aQueuedBacktestRun(ownerID uint, minutesAfter int) entities.BacktestRun {
+func aQueuedBacktestRun(ownerID uint, minutesAfter int) backtest.BacktestRun {
 	requestDto := backtest.BacktestRequestDto{Symbol: "BTCUSDT", AggregationInterval: "1h", Script: "the script"}
 
-	return entities.BacktestRun{
+	return backtest.BacktestRun{
 		OwnerID:     ownerID,
 		Kind:        string(backtest.BacktestRunSpotScript),
 		Symbol:      "BTCUSDT",
@@ -57,9 +55,9 @@ func aQueuedBacktestRun(ownerID uint, minutesAfter int) entities.BacktestRun {
 
 // savedBacktestRunIn stores a run already moved to the given status, as a run with a history would be.
 func savedBacktestRunIn(
-	t *testing.T, repository *persistence.BacktestRunRepository, backtestRun entities.BacktestRun,
+	t *testing.T, repository *persistence.BacktestRunRepository, backtestRun backtest.BacktestRun,
 	status backtest.BacktestRunStatusVo, replicaName string, finishedAt *time.Time,
-) entities.BacktestRun {
+) backtest.BacktestRun {
 	backtestRun.Status = string(status)
 	backtestRun.ReplicaName = replicaName
 	backtestRun.FinishedAt = finishedAt
@@ -72,9 +70,9 @@ func savedBacktestRunIn(
 // claimOldestQueued claims as a replica does: lock the oldest queued run, move it to running, save the claim, in one transaction.
 func claimOldestQueued(
 	t *testing.T, database *gorm.DB, replicaName string, startedAt time.Time,
-) (entities.BacktestRun, bool, error) {
+) (backtest.BacktestRun, bool, error) {
 	repository := persistence.NewBacktestRunRepository(database)
-	claimed := entities.BacktestRun{}
+	claimed := backtest.BacktestRun{}
 	wasClaimed := false
 	claimError := persistence.NewTransactionRepository(database).Atomically(t.Context(),
 		func(transactionContext context.Context) error {
@@ -82,7 +80,7 @@ func claimOldestQueued(
 			if lockError != nil || !found {
 				return lockError
 			}
-			claimed = domains.NewBacktestRunDomain(queued).Claimed(replicaName, startedAt).ToEntity()
+			claimed = backtest.NewBacktestRunDomain(queued).Claimed(replicaName, startedAt).ToEntity()
 			wasClaimed = true
 
 			return repository.SaveClaim(transactionContext, claimed)
@@ -433,7 +431,7 @@ func TestBacktestRunRepositoryDeletesRunsEndedBeforeTheCutoffWithTheirReports(t 
 	recently := now.AddDate(0, 0, -29)
 	expired := savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 0),
 		backtest.BacktestRunSucceeded, "replica-a", &longAgo)
-	require.NoError(t, resultRepository.Save(t.Context(), entities.BacktestRunResult{
+	require.NoError(t, resultRepository.Save(t.Context(), backtest.BacktestRunResult{
 		BacktestRunID: expired.ID, SpotResult: &backtest.BacktestResultDto{Symbol: "BTCUSDT"},
 	}))
 	kept := savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 1),
@@ -478,13 +476,13 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 	winRate := 0.5
 	testCases := []struct {
 		name   string
-		result func(backtestRunID uint) entities.BacktestRunResult
-		check  func(t *testing.T, found entities.BacktestRunResult)
+		result func(backtestRunID uint) backtest.BacktestRunResult
+		check  func(t *testing.T, found backtest.BacktestRunResult)
 	}{
 		{
 			name: "a spot report",
-			result: func(backtestRunID uint) entities.BacktestRunResult {
-				return entities.BacktestRunResult{BacktestRunID: backtestRunID, SpotResult: &backtest.BacktestResultDto{
+			result: func(backtestRunID uint) backtest.BacktestRunResult {
+				return backtest.BacktestRunResult{BacktestRunID: backtestRunID, SpotResult: &backtest.BacktestResultDto{
 					Symbol: "BTCUSDT", UsedCandleCount: 35000,
 					Summary:     backtest.BacktestSummaryDto{FinalEquity: decimal.RequireFromString("12550.5"), WinRate: &winRate},
 					EquityCurve: []backtest.EquityPointDto{{Equity: decimal.RequireFromString("10000")}},
@@ -492,7 +490,7 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 					Validation:  &backtest.BacktestResultDto{UsedCandleCount: 7000},
 				}}
 			},
-			check: func(t *testing.T, found entities.BacktestRunResult) {
+			check: func(t *testing.T, found backtest.BacktestRunResult) {
 				require.NotNil(t, found.SpotResult)
 				assert.Nil(t, found.ContractResult)
 				assert.Equal(t, 35000, found.SpotResult.UsedCandleCount)
@@ -506,12 +504,12 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 		},
 		{
 			name: "a contract report",
-			result: func(backtestRunID uint) entities.BacktestRunResult {
-				return entities.BacktestRunResult{BacktestRunID: backtestRunID, ContractResult: &backtest.ContractBacktestResultDto{
+			result: func(backtestRunID uint) backtest.BacktestRunResult {
+				return backtest.BacktestRunResult{BacktestRunID: backtestRunID, ContractResult: &backtest.ContractBacktestResultDto{
 					Symbol: "BTCUSDT", TradingMode: "longShort", Leverage: decimal.NewFromInt(5),
 				}}
 			},
-			check: func(t *testing.T, found entities.BacktestRunResult) {
+			check: func(t *testing.T, found backtest.BacktestRunResult) {
 				require.NotNil(t, found.ContractResult)
 				assert.Nil(t, found.SpotResult)
 				assert.Equal(t, "longShort", found.ContractResult.TradingMode)
@@ -520,8 +518,8 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 		},
 		{
 			name: "a parameter sweep's matrix",
-			result: func(backtestRunID uint) entities.BacktestRunResult {
-				return entities.BacktestRunResult{BacktestRunID: backtestRunID, ParameterSweepResult: &backtest.ParameterSweepResultDto{
+			result: func(backtestRunID uint) backtest.BacktestRunResult {
+				return backtest.BacktestRunResult{BacktestRunID: backtestRunID, ParameterSweepResult: &backtest.ParameterSweepResultDto{
 					Axes: []backtest.ParameterSweepAxisResultDto{{Label: "槓桿", Field: "leverage",
 						Values: []decimal.Decimal{decimal.NewFromInt(2), decimal.NewFromInt(3)}}},
 					Cells: []backtest.ParameterSweepCellDto{
@@ -531,7 +529,7 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 					},
 				}}
 			},
-			check: func(t *testing.T, found entities.BacktestRunResult) {
+			check: func(t *testing.T, found backtest.BacktestRunResult) {
 				assert.Nil(t, found.SpotResult)
 				assert.Nil(t, found.ContractResult)
 				require.NotNil(t, found.ParameterSweepResult)
@@ -549,9 +547,9 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 		},
 		{
 			name: "a walk-forward validation's windows",
-			result: func(backtestRunID uint) entities.BacktestRunResult {
+			result: func(backtestRunID uint) backtest.BacktestRunResult {
 				combined := 0.045
-				return entities.BacktestRunResult{BacktestRunID: backtestRunID, WalkForwardValidationResult: &backtest.WalkForwardValidationResultDto{
+				return backtest.BacktestRunResult{BacktestRunID: backtestRunID, WalkForwardValidationResult: &backtest.WalkForwardValidationResultDto{
 					SelectionMetric: "maximumDrawdown",
 					Axes:            []backtest.ParameterSweepAxisResultDto{{Label: "槓桿", Field: "leverage", Values: []decimal.Decimal{decimal.NewFromInt(2)}}},
 					Windows: []backtest.WalkForwardWindowDto{
@@ -563,7 +561,7 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 					CombinedValidationReturnRate: &combined,
 				}}
 			},
-			check: func(t *testing.T, found entities.BacktestRunResult) {
+			check: func(t *testing.T, found backtest.BacktestRunResult) {
 				assert.Nil(t, found.ParameterSweepResult)
 				require.NotNil(t, found.WalkForwardValidationResult)
 				assert.Equal(t, "maximumDrawdown", found.WalkForwardValidationResult.SelectionMetric)

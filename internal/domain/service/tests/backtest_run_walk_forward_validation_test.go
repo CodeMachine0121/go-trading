@@ -12,8 +12,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -49,9 +47,9 @@ func walkForwardRun(dayCount int) backtest.BacktestRunRequestDto {
 func TestBacktestRunnerStoresAWalkForwardValidationsWindowsInPlaceOfAReport(t *testing.T) {
 	fixture := newBacktestRunServiceReading(t, time.Minute, time.Minute, time.Minute, 100, buyingThenSelling, everyHourOfTheRead)
 	fixture.queueHolds(backtest.BacktestRunSpotScript, walkForwardRun(3))
-	stored := entities.BacktestRunResult{}
+	stored := backtest.BacktestRunResult{}
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, result entities.BacktestRunResult) error {
+		DoAndReturn(func(_ context.Context, result backtest.BacktestRunResult) error {
 			stored = result
 			return nil
 		})
@@ -70,7 +68,7 @@ func TestBacktestRunnerStoresAWalkForwardValidationsWindowsInPlaceOfAReport(t *t
 	require.NotNil(t, stored.WalkForwardValidationResult.WalkForwardEfficiency)
 	require.NotNil(t, ending.WalkForwardEfficiency)
 	assert.Equal(t, *stored.WalkForwardValidationResult.WalkForwardEfficiency, *ending.WalkForwardEfficiency)
-	assert.Equal(t, 100, domains.NewBacktestRunDomain(ending).ProgressPercent())
+	assert.Equal(t, 100, backtest.NewBacktestRunDomain(ending).ProgressPercent())
 }
 
 func TestBacktestRunnerCompletesAWalkForwardValidationWithNothingToChoose(t *testing.T) {
@@ -85,9 +83,9 @@ func TestBacktestRunnerCompletesAWalkForwardValidationWithNothingToChoose(t *tes
 	}
 	fixture := newBacktestRunServiceReading(t, time.Minute, time.Minute, time.Minute, 100, holdingThroughout, everyHourOfTheRead)
 	fixture.queueHolds(backtest.BacktestRunSpotScript, walkForwardRun(4))
-	stored := entities.BacktestRunResult{}
+	stored := backtest.BacktestRunResult{}
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, result entities.BacktestRunResult) error {
+		DoAndReturn(func(_ context.Context, result backtest.BacktestRunResult) error {
 			stored = result
 			return nil
 		})
@@ -102,7 +100,7 @@ func TestBacktestRunnerCompletesAWalkForwardValidationWithNothingToChoose(t *tes
 	}
 	assert.Nil(t, ending.CombinedValidationReturnRate)
 	assert.Nil(t, ending.WalkForwardEfficiency)
-	assert.Nil(t, domains.NewBacktestRunDomain(ending).ToDto().WalkForwardValidation.WalkForwardEfficiency)
+	assert.Nil(t, backtest.NewBacktestRunDomain(ending).ToDto().WalkForwardValidation.WalkForwardEfficiency)
 }
 
 func TestBacktestRunnerWritesProgressByFinishedWindows(t *testing.T) {
@@ -125,7 +123,7 @@ func TestBacktestRunnerWritesProgressByFinishedWindows(t *testing.T) {
 	require.Eventually(t, func() bool { return replayed.Load() == 7 }, 5*time.Second, 5*time.Millisecond)
 	writes := fixture.writtenSoFar()
 	require.NotEmpty(t, writes)
-	assert.Equal(t, 50, domains.NewBacktestRunDomain(writes[len(writes)-1]).ProgressPercent())
+	assert.Equal(t, 50, backtest.NewBacktestRunDomain(writes[len(writes)-1]).ProgressPercent())
 	close(released)
 	require.Eventually(t, fixture.runnerHasEnded, 5*time.Second, 5*time.Millisecond)
 	assert.Equal(t, "succeeded", fixture.lastWrite(t).Status)
@@ -156,7 +154,7 @@ func TestBacktestRunnerFailsAWalkForwardValidationPastTheSweepAllowance(t *testi
 func TestBacktestRunnerStoresNothingForACancelledWalkForwardValidation(t *testing.T) {
 	fixture := newBacktestRunServiceReading(t, time.Minute, time.Minute, time.Minute, 1, buyingThenSelling, everyHourOfTheRead)
 	// The first window's progress write finds the run cancelled, so the second window never finishes.
-	fixture.stillRunning = func(entities.BacktestRun) bool { return false }
+	fixture.stillRunning = func(backtest.BacktestRun) bool { return false }
 	fixture.queueHolds(backtest.BacktestRunSpotScript, walkForwardRun(3))
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 

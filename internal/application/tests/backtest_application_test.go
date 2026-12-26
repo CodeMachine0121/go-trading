@@ -13,7 +13,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -167,7 +166,7 @@ func TestSubmitBacktest(t *testing.T) {
 		_, err := fixture.backtestApplication.SubmitBacktest(
 			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), requestDto, nil, nil, nil)
 
-		assert.ErrorIs(t, err, domains.ErrBacktestValidation)
+		assert.ErrorIs(t, err, backtest.ErrBacktestValidation)
 	})
 
 	t.Run("starting capital of zero is refused and nothing is queued", func(t *testing.T) {
@@ -179,7 +178,7 @@ func TestSubmitBacktest(t *testing.T) {
 		_, err := fixture.backtestApplication.SubmitBacktest(
 			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), requestDto, nil, nil, nil)
 
-		assert.ErrorIs(t, err, domains.ErrBacktestValidation)
+		assert.ErrorIs(t, err, backtest.ErrBacktestValidation)
 	})
 
 	t.Run("a knob nobody declared is refused by name and nothing is queued", func(t *testing.T) {
@@ -191,7 +190,7 @@ func TestSubmitBacktest(t *testing.T) {
 		_, err := fixture.backtestApplication.SubmitBacktest(
 			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), requestDto, nil, nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestValidation)
+		require.ErrorIs(t, err, backtest.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "不存在的旋鈕")
 	})
 
@@ -202,8 +201,8 @@ func TestSubmitBacktest(t *testing.T) {
 		_, err := fixture.backtestApplication.SubmitBacktest(
 			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil, nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestRunOwnerLimitReached)
-		limit, limitReached := domains.BacktestRunOwnerLimit(err)
+		require.ErrorIs(t, err, backtest.ErrBacktestRunOwnerLimitReached)
+		limit, limitReached := backtest.BacktestRunOwnerLimit(err)
 		assert.True(t, limitReached)
 		assert.Equal(t, backtestRunOwnerActiveLimit, limit)
 		assert.Contains(t, err.Error(), "你同時最多 3 筆回測在排隊或進行中，等其中一筆結束再送")
@@ -213,8 +212,8 @@ func TestSubmitBacktest(t *testing.T) {
 		_, invalidError := fixture.backtestApplication.SubmitBacktest(
 			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), invalid, nil, nil, nil)
 
-		assert.ErrorIs(t, invalidError, domains.ErrBacktestValidation)
-		assert.NotErrorIs(t, invalidError, domains.ErrBacktestRunOwnerLimitReached)
+		assert.ErrorIs(t, invalidError, backtest.ErrBacktestValidation)
+		assert.NotErrorIs(t, invalidError, backtest.ErrBacktestRunOwnerLimitReached)
 	})
 
 	t.Run("one below the limit is still queued", func(t *testing.T) {
@@ -345,7 +344,7 @@ func TestRunBacktest(t *testing.T) {
 
 		_, err := fixture.backtestService.RunBacktest(t.Context(), replayRequestDto(), nil)
 
-		assert.ErrorIs(t, err, domains.ErrBacktestValidation)
+		assert.ErrorIs(t, err, backtest.ErrBacktestValidation)
 	})
 
 	t.Run("a stretch holding nothing is refused", func(t *testing.T) {
@@ -355,7 +354,7 @@ func TestRunBacktest(t *testing.T) {
 
 		_, err := fixture.backtestService.RunBacktest(t.Context(), replayRequestDto(), nil)
 
-		assert.ErrorIs(t, err, domains.ErrBacktestValidation)
+		assert.ErrorIs(t, err, backtest.ErrBacktestValidation)
 	})
 
 	t.Run("a script that could not run brings the replay down", func(t *testing.T) {

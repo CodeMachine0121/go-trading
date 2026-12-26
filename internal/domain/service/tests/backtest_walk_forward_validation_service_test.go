@@ -13,7 +13,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -332,7 +331,7 @@ func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 			cancelled, walkForwardRequest(walkForwardSpotScript(10, 20)), nil)
 
 		require.ErrorIs(t, err, context.Canceled)
-		assert.NotErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
+		assert.NotErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 		assert.Nil(t, resultDto.Windows)
 	})
 	t.Run("the allowance running out", func(t *testing.T) {
@@ -342,7 +341,7 @@ func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 
 		resultDto, err := fixture.walkForwardService.RunWalkForwardValidation(t.Context(), requestDto, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 		assert.Nil(t, resultDto.Windows)
 	})
 	t.Run("the allowance running out on a validation stretch", func(t *testing.T) {
@@ -360,7 +359,7 @@ func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 
 		_, err := fixture.walkForwardService.RunWalkForwardValidation(t.Context(), requestDto, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 		assert.Less(t, time.Since(started), 5*time.Second)
 	})
 }
@@ -375,8 +374,8 @@ func TestWalkForwardValidationRefusesAStoredRequestItCannotRun(t *testing.T) {
 		request       backtest.BacktestRunRequestDto
 		expectedError error
 	}{
-		{name: "an unreadable walk-forward validation", request: withoutWalkForward, expectedError: domains.ErrWalkForwardValidationInvalid},
-		{name: "an unreadable sweep axis", request: withUnreadableAxis, expectedError: domains.ErrParameterSweepInvalid},
+		{name: "an unreadable walk-forward validation", request: withoutWalkForward, expectedError: backtest.ErrWalkForwardValidationInvalid},
+		{name: "an unreadable sweep axis", request: withUnreadableAxis, expectedError: backtest.ErrParameterSweepInvalid},
 	}
 
 	for _, testCase := range testCases {
@@ -412,12 +411,12 @@ func TestWalkForwardValidationIsJudgedAtSubmit(t *testing.T) {
 		expectedPart  string
 	}{
 		{name: "accepted", request: walkForwardSpotScript(10, 20)},
-		{name: "no sweep", request: withoutSweep, expectedError: domains.ErrWalkForwardValidationInvalid, expectedPart: "掃描軸"},
-		{name: "an unreadable axis", request: withUnreadableAxis, expectedError: domains.ErrParameterSweepInvalid},
+		{name: "no sweep", request: withoutSweep, expectedError: backtest.ErrWalkForwardValidationInvalid, expectedPart: "掃描軸"},
+		{name: "an unreadable axis", request: withUnreadableAxis, expectedError: backtest.ErrParameterSweepInvalid},
 		{name: "more trials than the sweep's cell cap", request: tooManyTrials,
-			expectedError: domains.ErrWalkForwardValidationInvalid, expectedPart: "這次是 102 次"},
+			expectedError: backtest.ErrWalkForwardValidationInvalid, expectedPart: "這次是 102 次"},
 		{name: "a stretch that ends in the future", request: endingTomorrow,
-			expectedError: domains.ErrWalkForwardValidationInvalid, expectedPart: "放不下任何一個窗格"},
+			expectedError: backtest.ErrWalkForwardValidationInvalid, expectedPart: "放不下任何一個窗格"},
 	}
 
 	for _, testCase := range testCases {

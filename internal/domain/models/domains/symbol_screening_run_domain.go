@@ -4,6 +4,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -109,7 +110,7 @@ func (runDomain SymbolScreeningRunDomain) FailedFor(
 	switch {
 	case interrupted:
 		reason = SymbolScreeningInterruptedReason
-	case errors.Is(screeningError, ErrBacktestTimeAllowanceSpent):
+	case errors.Is(screeningError, backtest.ErrBacktestTimeAllowanceSpent):
 		reason = symbolScreeningOverAllowanceReason
 	case screeningError != nil && !errors.Is(screeningError, ErrSymbolScreeningBrokeDown):
 		reason = screeningError.Error()

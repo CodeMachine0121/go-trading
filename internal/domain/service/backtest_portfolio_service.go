@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -33,7 +32,7 @@ func NewBacktestPortfolioService(
 func (portfolioService *BacktestPortfolioService) ValidatePortfolioBacktest(
 	executionContext context.Context, request backtest.BacktestRunRequestDto,
 ) error {
-	portfolio, portfolioError := domains.NewBacktestPortfolioDomain(request)
+	portfolio, portfolioError := backtest.NewBacktestPortfolioDomain(request)
 	if portfolioError != nil {
 		return portfolioError
 	}
@@ -71,21 +70,21 @@ func (portfolioService *BacktestPortfolioService) RunPortfolioBacktest(
 	requestDto backtest.BacktestPortfolioRequestDto,
 	progress indicator.IReplayProgressSink,
 ) (backtest.BacktestResultDto, error) {
-	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
+	allowance := backtest.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	portfolioContext, stopReplaying := allowance.Bound(executionContext)
 	defer stopReplaying()
 
-	portfolio, portfolioError := domains.NewBacktestPortfolioDomain(requestDto.Request)
+	portfolio, portfolioError := backtest.NewBacktestPortfolioDomain(requestDto.Request)
 	if portfolioError != nil {
 		return backtest.BacktestResultDto{}, portfolioError
 	}
 
 	symbols := portfolio.Symbols()
-	sleeves := make([]domains.BacktestSleeveDomain, 0, len(symbols))
+	sleeves := make([]backtest.BacktestSleeveDomain, 0, len(symbols))
 	for symbolIndex, symbol := range symbols {
 		sleeveRequest := portfolio.SleeveRequest(symbolIndex)
 		sleeveProgress := newSweepProgressSink(progress, symbolIndex, len(symbols))
-		var sleeve domains.BacktestSleeveDomain
+		var sleeve backtest.BacktestSleeveDomain
 		var sleeveError error
 		if sleeveRequest.SpotScript != nil {
 			sleeve, sleeveError = portfolioService.backtestService.RunBacktestSleeve(

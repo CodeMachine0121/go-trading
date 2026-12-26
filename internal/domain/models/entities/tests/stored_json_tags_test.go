@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -21,8 +22,8 @@ const jsonSerializerSetting = "serializer:json"
 
 // entitiesHoldingJson are the entities with a column written by the JSON serializer; the test fails when one is missing.
 var entitiesHoldingJson = []any{
-	entities.BacktestRun{},
-	entities.BacktestRunResult{},
+	backtest.BacktestRun{},
+	backtest.BacktestRunResult{},
 	chartdrawing.ChartDrawingBoard{},
 	connectorauthorization.ConnectorClient{},
 	entities.SymbolScreeningCandidate{},

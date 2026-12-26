@@ -7,8 +7,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
@@ -84,22 +84,22 @@ func (backtestController *BacktestController) respondWithError(ginContext *gin.C
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
-	if ownerActiveLimit, limitReached := domains.BacktestRunOwnerLimit(err); limitReached {
+	if ownerActiveLimit, limitReached := backtest.BacktestRunOwnerLimit(err); limitReached {
 		ginContext.JSON(http.StatusTooManyRequests, gin.H{
 			"message":          err.Error(),
 			"ownerActiveLimit": ownerActiveLimit,
 		})
 		return
 	}
-	if fieldName, namesField := domains.BacktestFieldName(err); namesField {
+	if fieldName, namesField := backtest.BacktestFieldName(err); namesField {
 		ginContext.JSON(http.StatusBadRequest, gin.H{
 			"message": err.Error(),
 			"field":   fieldName,
 		})
 		return
 	}
-	if errors.Is(err, domains.ErrBacktestValidation) || errors.Is(err, domains.ErrParameterSweepInvalid) ||
-		errors.Is(err, domains.ErrWalkForwardValidationInvalid) {
+	if errors.Is(err, backtest.ErrBacktestValidation) || errors.Is(err, backtest.ErrParameterSweepInvalid) ||
+		errors.Is(err, backtest.ErrWalkForwardValidationInvalid) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}

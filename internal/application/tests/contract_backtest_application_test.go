@@ -14,7 +14,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -276,7 +275,7 @@ func TestRunContractBacktest(t *testing.T) {
 		_, err := fixture.backtestApplication.SubmitContractBacktest(context.Background(), backtestViewerID,
 			namingStrategyScript(t, contractReplayScriptID), contractBacktestRequestDto(), nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestValidation)
+		require.ErrorIs(t, err, backtest.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "還沒有交易規格")
 	})
 
@@ -390,7 +389,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 			context.Background(), backtestViewerID, contractReplayTradingStrategyID,
 			contractTradingStrategyBacktestRequestDto(), nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestValidation)
+		require.ErrorIs(t, err, backtest.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "吃的是 K 線")
 	})
 
@@ -404,7 +403,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 			context.Background(), backtestViewerID, contractReplayTradingStrategyID,
 			tradingStrategyBacktestRequestDto(), nil, nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestValidation)
+		require.ErrorIs(t, err, backtest.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "吃的是合約行情")
 	})
 }

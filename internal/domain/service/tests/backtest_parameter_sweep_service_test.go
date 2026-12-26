@@ -15,7 +15,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -280,7 +279,7 @@ func TestParameterSweepServiceRefusesASweepItCannotRead(t *testing.T) {
 		Kind: "spotScript", Request: backtest.BacktestRunRequestDto{SpotScript: &requestDto},
 	}, nil)
 
-	assert.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+	assert.ErrorIs(t, err, backtest.ErrParameterSweepInvalid)
 }
 
 func TestParameterSweepServiceReplaysOneCellAtATime(t *testing.T) {
@@ -355,7 +354,7 @@ func TestParameterSweepServiceEndsWithNoMatrixWhenStopped(t *testing.T) {
 			TimeAllowance: 20 * time.Millisecond,
 		}, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 		assert.Empty(t, resultDto.Cells)
 	})
 
@@ -372,7 +371,7 @@ func TestParameterSweepServiceEndsWithNoMatrixWhenStopped(t *testing.T) {
 		}, nil)
 
 		require.ErrorIs(t, err, context.Canceled)
-		assert.NotErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
+		assert.NotErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 		assert.Empty(t, resultDto.Cells)
 	})
 }
@@ -433,7 +432,7 @@ func TestParameterSweepServiceJudgesEveryValueAtSubmit(t *testing.T) {
 			err := fixture.sweepService.ValidateSweep(t.Context(), testCase.kind, testCase.request,
 				backtest.ParameterSweepDto{Axes: testCase.axes})
 
-			require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+			require.ErrorIs(t, err, backtest.ErrParameterSweepInvalid)
 			for _, expectedReason := range testCase.expectedReasons {
 				assert.Contains(t, err.Error(), expectedReason)
 			}
@@ -450,7 +449,7 @@ func TestParameterSweepServiceJudgesEveryValueAtSubmit(t *testing.T) {
 				{Field: "stopLossPercentage", From: axisBound("1"), To: axisBound("10"), Step: axisBound("1")},
 			}})
 
-		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		require.ErrorIs(t, err, backtest.ErrParameterSweepInvalid)
 		assert.Contains(t, err.Error(), "均線週期 的 0 不合法（搭配 回測止損距離 1）")
 		assert.NotContains(t, err.Error(), "110")
 	})
@@ -497,7 +496,7 @@ func TestParameterSweepServicePassesOnAFailureToReadTheVenueRules(t *testing.T) 
 				}})
 
 			require.ErrorIs(t, err, errStorageUnavailable)
-			assert.NotErrorIs(t, err, domains.ErrParameterSweepInvalid)
+			assert.NotErrorIs(t, err, backtest.ErrParameterSweepInvalid)
 		})
 	}
 }

@@ -12,9 +12,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -24,7 +21,7 @@ import (
 // endedPortfolioRun claims one queued portfolio run and reports how it ended and what it stored.
 func endedPortfolioRun(
 	t *testing.T, request backtest.BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
-) (entities.BacktestRun, *entities.BacktestRunResult) {
+) (backtest.BacktestRun, *backtest.BacktestRunResult) {
 	t.Helper()
 	writes, stored := portfolioRunWrites(t, request, closes, timeAllowance, replay)
 
@@ -34,7 +31,7 @@ func endedPortfolioRun(
 // portfolioRunWrites is endedPortfolioRun with every write along the way, the ending last; progress is written every 100 bars.
 func portfolioRunWrites(
 	t *testing.T, request backtest.BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
-) ([]entities.BacktestRun, *entities.BacktestRunResult) {
+) ([]backtest.BacktestRun, *backtest.BacktestRunResult) {
 	t.Helper()
 	controller := gomock.NewController(t)
 	now := func() time.Time { return backtestRunServiceNow }
@@ -44,27 +41,27 @@ func portfolioRunWrites(
 			return work(executionContext)
 		}).AnyTimes()
 	queued := claimedBacktestRun(backtest.BacktestRunSpotScript, request, backtest.BacktestRunQueued)
-	runRepository := mocks.NewMockIBacktestRunRepository(controller)
+	runRepository := backtest.NewMockBacktestRunRepository(controller)
 	runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(queued, true, nil)
 	runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
-	writesMutex, writes := sync.Mutex{}, make([]entities.BacktestRun, 0)
+	writesMutex, writes := sync.Mutex{}, make([]backtest.BacktestRun, 0)
 	runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, write entities.BacktestRun) (bool, error) {
+		DoAndReturn(func(_ context.Context, write backtest.BacktestRun) (bool, error) {
 			writesMutex.Lock()
 			defer writesMutex.Unlock()
 			writes = append(writes, write)
 			return true, nil
 		}).AnyTimes()
-	var stored *entities.BacktestRunResult
-	resultRepository := mocks.NewMockIBacktestRunResultRepository(controller)
+	var stored *backtest.BacktestRunResult
+	resultRepository := backtest.NewMockBacktestRunResultRepository(controller)
 	resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, result entities.BacktestRunResult) error {
+		DoAndReturn(func(_ context.Context, result backtest.BacktestRunResult) error {
 			stored = &result
 			return nil
 		}).AnyTimes()
 	portfolioService := newPortfolioService(t, closes, portfolioSymbolReader(t, nil, nil), replay)
 	backtestRunService := service.NewBacktestRunService(runRepository, resultRepository, transactionRepository, now, testsupport.NeverSleeps(t),
-		nil, nil, nil, nil, portfolioService, domains.NewBacktestRunAdmissionDomain(3), "replica-a",
+		nil, nil, nil, nil, portfolioService, backtest.NewBacktestRunAdmissionDomain(3), "replica-a",
 		timeAllowance, timeAllowance, 100, time.Minute)
 
 	claimed, claimError := backtestRunService.ClaimAndRun(t.Context())

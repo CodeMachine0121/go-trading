@@ -4,8 +4,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -79,7 +79,7 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 		backtestParameterSweepService,
 		backtestWalkForwardValidationService,
 		backtestPortfolioService,
-		domains.NewBacktestRunAdmissionDomain(deps.settings.BacktestRun.OwnerActiveLimit),
+		backtest.NewBacktestRunAdmissionDomain(deps.settings.BacktestRun.OwnerActiveLimit),
 		deps.settings.Replica.Name,
 		deps.settings.BacktestRun.TimeAllowance,
 		deps.settings.BacktestRun.ParameterSweepTimeAllowance,

@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -46,7 +45,7 @@ func NewBacktestService(
 
 // ValidateBacktest judges a request exactly as a replay would before reading any candle, so nothing invalid is ever queued.
 func (backtestService *BacktestService) ValidateBacktest(requestDto backtest.BacktestRequestDto) error {
-	backtestDomain, validationError := domains.NewBacktestDomain(
+	backtestDomain, validationError := backtest.NewBacktestDomain(
 		requestDto, backtestService.maxCandleCount, backtestService.now())
 	if validationError != nil {
 		return validationError
@@ -58,7 +57,7 @@ func (backtestService *BacktestService) ValidateBacktest(requestDto backtest.Bac
 func (backtestService *BacktestService) ValidateTradingStrategyBacktest(
 	requestDto backtest.TradingStrategyBacktestRequestDto,
 ) error {
-	_, validationError := domains.NewTradingStrategyBacktestDomain(
+	_, validationError := backtest.NewTradingStrategyBacktestDomain(
 		requestDto, backtestService.maxCandleCount, backtestService.now())
 
 	return validationError
@@ -83,10 +82,10 @@ func (backtestService *BacktestService) RunBacktestSleeve(
 	executionContext context.Context,
 	requestDto backtest.BacktestRequestDto,
 	progress indicator.IReplayProgressSink,
-) (domains.BacktestSleeveDomain, error) {
+) (backtest.BacktestSleeveDomain, error) {
 	replay, replayError := backtestService.replayScript(executionContext, requestDto, progress)
 	if replayError != nil {
-		return domains.BacktestSleeveDomain{}, replayError
+		return backtest.BacktestSleeveDomain{}, replayError
 	}
 
 	return replay.ToSleeve(), nil
@@ -111,10 +110,10 @@ func (backtestService *BacktestService) RunTradingStrategyBacktestSleeve(
 	executionContext context.Context,
 	requestDto backtest.TradingStrategyBacktestRequestDto,
 	progress indicator.IReplayProgressSink,
-) (domains.BacktestSleeveDomain, error) {
+) (backtest.BacktestSleeveDomain, error) {
 	replay, replayError := backtestService.replayTradingStrategy(executionContext, requestDto, progress)
 	if replayError != nil {
-		return domains.BacktestSleeveDomain{}, replayError
+		return backtest.BacktestSleeveDomain{}, replayError
 	}
 
 	return replay.ToSleeve(), nil
@@ -124,32 +123,32 @@ func (backtestService *BacktestService) replayScript(
 	executionContext context.Context,
 	requestDto backtest.BacktestRequestDto,
 	progress indicator.IReplayProgressSink,
-) (domains.BacktestReplayDomain, error) {
-	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
+) (backtest.BacktestReplayDomain, error) {
+	allowance := backtest.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	replayContext, stopReplaying := allowance.Bound(executionContext)
 	defer stopReplaying()
 
 	if requestDto.DefaultWarmupBarCount == 0 {
 		requestDto.DefaultWarmupBarCount = backtestService.defaultWarmupBarCount
 	}
-	backtestDomain, validationError := domains.NewBacktestDomain(
+	backtestDomain, validationError := backtest.NewBacktestDomain(
 		requestDto, backtestService.maxCandleCount, backtestService.now())
 	if validationError != nil {
-		return domains.BacktestReplayDomain{}, validationError
+		return backtest.BacktestReplayDomain{}, validationError
 	}
 	if kindError := backtestDomain.RequireSpotParameters(); kindError != nil {
-		return domains.BacktestReplayDomain{}, kindError
+		return backtest.BacktestReplayDomain{}, kindError
 	}
 
 	market, marketError := backtestService.marketOf(replayContext, backtestDomain.Symbol())
 	if marketError != nil {
-		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, marketError)
+		return backtest.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, marketError)
 	}
 
 	kCandles, findError := backtestService.kCandleRepository.FindInRange(
 		replayContext, backtestDomain.KCandleQuery(), backtestDomain.SourceCandleLimit())
 	if findError != nil {
-		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, findError)
+		return backtest.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, findError)
 	}
 
 	// Adjusted once, before anything reads them, so signals, fills and the benchmark all see one series.
@@ -157,7 +156,7 @@ func (backtestService *BacktestService) replayScript(
 
 	inputKCandles, selectionError := backtestDomain.SelectInputCandles(kCandles)
 	if selectionError != nil {
-		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, selectionError)
+		return backtest.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, selectionError)
 	}
 
 	perCandleIndicatorValues, executionError := backtestService.indicatorScriptProxy.ExecuteForEachCandle(
@@ -168,7 +167,7 @@ func (backtestService *BacktestService) replayScript(
 		backtestDomain.Parameters(),
 		progress)
 	if executionError != nil {
-		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, executionError)
+		return backtest.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, executionError)
 	}
 
 	return backtestDomain.ReadyToReplay(
@@ -179,23 +178,23 @@ func (backtestService *BacktestService) replayTradingStrategy(
 	executionContext context.Context,
 	requestDto backtest.TradingStrategyBacktestRequestDto,
 	progress indicator.IReplayProgressSink,
-) (domains.BacktestReplayDomain, error) {
-	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
+) (backtest.BacktestReplayDomain, error) {
+	allowance := backtest.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	replayContext, stopReplaying := allowance.Bound(executionContext)
 	defer stopReplaying()
 
 	if requestDto.DefaultWarmupBarCount == 0 {
 		requestDto.DefaultWarmupBarCount = backtestService.defaultWarmupBarCount
 	}
-	tradingStrategyBacktestDomain, validationError := domains.NewTradingStrategyBacktestDomain(
+	tradingStrategyBacktestDomain, validationError := backtest.NewTradingStrategyBacktestDomain(
 		requestDto, backtestService.maxCandleCount, backtestService.now())
 	if validationError != nil {
-		return domains.BacktestReplayDomain{}, validationError
+		return backtest.BacktestReplayDomain{}, validationError
 	}
 
 	market, marketError := backtestService.marketOf(replayContext, tradingStrategyBacktestDomain.Symbol())
 	if marketError != nil {
-		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, marketError)
+		return backtest.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, marketError)
 	}
 
 	kCandles, findError := backtestService.kCandleRepository.FindInRange(
@@ -203,7 +202,7 @@ func (backtestService *BacktestService) replayTradingStrategy(
 		tradingStrategyBacktestDomain.KCandleQuery(),
 		tradingStrategyBacktestDomain.SourceCandleLimit())
 	if findError != nil {
-		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, findError)
+		return backtest.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, findError)
 	}
 
 	// Adjusted once, before anything reads them, so signals, fills and the benchmark all see one series.
@@ -211,7 +210,7 @@ func (backtestService *BacktestService) replayTradingStrategy(
 
 	inputKCandles, selectionError := tradingStrategyBacktestDomain.SelectInputCandles(kCandles)
 	if selectionError != nil {
-		return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, selectionError)
+		return backtest.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, selectionError)
 	}
 
 	sourceCount := tradingStrategyBacktestDomain.SourceCount()
@@ -237,7 +236,7 @@ func (backtestService *BacktestService) replayTradingStrategy(
 			newSourceReplayProgress(progress, sourceIndex, sourceCount))
 		// One failing source ends the replay; missing signals would silently make conditions false.
 		if executionError != nil {
-			return domains.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, executionError)
+			return backtest.BacktestReplayDomain{}, allowance.RefusalFor(replayContext, executionError)
 		}
 
 		sourceSignals := signalsOf(perCandleIndicatorValues)

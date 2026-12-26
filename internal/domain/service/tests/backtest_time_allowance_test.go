@@ -15,7 +15,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -72,7 +71,7 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 			TimeAllowance: replayTimeAllowanceUnderTest,
 		}, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 		assert.Contains(t, err.Error(), "0.02 秒")
 	})
 
@@ -89,7 +88,7 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 			TimeAllowance:  replayTimeAllowanceUnderTest,
 		}, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 	})
 
 	t.Run("whoever asked giving up is not the allowance running out", func(t *testing.T) {
@@ -104,7 +103,7 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 		}, nil)
 
 		require.Error(t, err)
-		assert.NotErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
+		assert.NotErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 	})
 }
 
@@ -122,7 +121,7 @@ func TestContractReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 
 		_, err := contractBacktestService.RunContractBacktest(context.Background(), requestDto, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 		assert.Contains(t, err.Error(), "0.02 秒")
 	})
 
@@ -133,7 +132,7 @@ func TestContractReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 
 		_, err := contractBacktestService.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 	})
 }
 
@@ -173,7 +172,7 @@ func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 
 		_, err := contractBacktestService.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
 
-		require.ErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 	})
 }
 
@@ -217,7 +216,7 @@ func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 		TimeAllowance: replayTimeAllowanceUnderTest,
 	}, nil)
 
-	require.ErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
+	require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 }
 
 func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
@@ -235,7 +234,7 @@ func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 
 	_, err := newContractBacktestServiceUnderTest(t, readsSlowly).RunContractBacktest(context.Background(), requestDto, nil)
 
-	require.ErrorIs(t, err, domains.ErrBacktestTimeAllowanceSpent)
+	require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
 }
 
 // neverGivenACompartment waits out the allowance for a compartment slot, as the script proxy does when every slot stays taken.
@@ -298,13 +297,13 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 		unexpected    error
 	}{
 		{name: "a spot replay that waits out its allowance", replay: spotReplay, caller: callerWaiting,
-			expectedError: domains.ErrBacktestTimeAllowanceSpent, unexpected: indicator.ErrIndicatorScriptCompartmentsBusy},
+			expectedError: backtest.ErrBacktestTimeAllowanceSpent, unexpected: indicator.ErrIndicatorScriptCompartmentsBusy},
 		{name: "a contract replay that waits out its allowance", replay: contractReplay, caller: callerWaiting,
-			expectedError: domains.ErrBacktestTimeAllowanceSpent, unexpected: indicator.ErrIndicatorScriptCompartmentsBusy},
+			expectedError: backtest.ErrBacktestTimeAllowanceSpent, unexpected: indicator.ErrIndicatorScriptCompartmentsBusy},
 		{name: "a spot replay whose caller gives up waiting", replay: spotReplay, caller: callerGivingUpFirst,
-			expectedError: indicator.ErrIndicatorScriptCompartmentsBusy, unexpected: domains.ErrBacktestTimeAllowanceSpent},
+			expectedError: indicator.ErrIndicatorScriptCompartmentsBusy, unexpected: backtest.ErrBacktestTimeAllowanceSpent},
 		{name: "a contract replay whose caller gives up waiting", replay: contractReplay, caller: callerGivingUpFirst,
-			expectedError: indicator.ErrIndicatorScriptCompartmentsBusy, unexpected: domains.ErrBacktestTimeAllowanceSpent},
+			expectedError: indicator.ErrIndicatorScriptCompartmentsBusy, unexpected: backtest.ErrBacktestTimeAllowanceSpent},
 	}
 
 	for _, testCase := range testCases {

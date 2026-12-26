@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
@@ -77,16 +78,16 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 	symbol string,
 	period domains.SymbolScreeningPeriodDomain,
 	marginTiers []contractmarketdata.ContractMaintenanceMarginTierVo,
-) (tradingsymbol.ContractSymbolListingVo, []contractkcandle.KCandleContract, domains.ContractReplayInputDomain, error) {
+) (tradingsymbol.ContractSymbolListingVo, []contractkcandle.KCandleContract, backtest.ContractReplayInputDomain, error) {
 	listing, lookUpError := marketDataService.contractSymbolLookupProxy.LookUpSymbol(executionContext, symbol)
 	if lookUpError != nil {
-		return tradingsymbol.ContractSymbolListingVo{}, nil, domains.ContractReplayInputDomain{}, fmt.Errorf("行情取不到：%w", lookUpError)
+		return tradingsymbol.ContractSymbolListingVo{}, nil, backtest.ContractReplayInputDomain{}, fmt.Errorf("行情取不到：%w", lookUpError)
 	}
 	if !listing.IsListed {
-		return listing, nil, domains.ContractReplayInputDomain{}, nil
+		return listing, nil, backtest.ContractReplayInputDomain{}, nil
 	}
 	if listing.Specification.Symbol == "" {
-		return listing, nil, domains.ContractReplayInputDomain{}, errors.New("幣安沒有提供這個合約的交易規格")
+		return listing, nil, backtest.ContractReplayInputDomain{}, errors.New("幣安沒有提供這個合約的交易規格")
 	}
 
 	now := marketDataService.clockProxy.Now()
@@ -94,7 +95,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 	stored, findError := marketDataService.kCandleRepository.FindInRange(
 		executionContext, symbol, window.Interval, window.StartTime, period.EndTime())
 	if findError != nil {
-		return listing, nil, domains.ContractReplayInputDomain{}, findError
+		return listing, nil, backtest.ContractReplayInputDomain{}, findError
 	}
 
 	isContinuous := len(stored) > 0 && !stored[0].OpenTime.After(window.StartTime) &&
@@ -107,7 +108,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 		window.StartTime = missingFrom
 		fetched, fetchError := marketDataService.contractMarketDataProxy.FetchAggregatedKCandles(executionContext, window)
 		if fetchError != nil {
-			return listing, nil, domains.ContractReplayInputDomain{}, fmt.Errorf("行情取不到：%w", fetchError)
+			return listing, nil, backtest.ContractReplayInputDomain{}, fmt.Errorf("行情取不到：%w", fetchError)
 		}
 		kept := make([]entities.SymbolScreeningKCandle, 0, len(fetched))
 		for _, kCandle := range fetched {
@@ -128,7 +129,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 			})
 		}
 		if saveError := marketDataService.kCandleRepository.SaveAll(executionContext, kept); saveError != nil {
-			return listing, nil, domains.ContractReplayInputDomain{}, saveError
+			return listing, nil, backtest.ContractReplayInputDomain{}, saveError
 		}
 		if !isContinuous {
 			stored = nil
@@ -140,7 +141,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 	storedSettlements, findSettlementsError := marketDataService.settlementRepository.FindInRange(
 		executionContext, symbol, settlementStart, period.EndTime())
 	if findSettlementsError != nil {
-		return listing, nil, domains.ContractReplayInputDomain{}, findSettlementsError
+		return listing, nil, backtest.ContractReplayInputDomain{}, findSettlementsError
 	}
 	// Kept settlements are reused only when they reach back to the period's lead-in; otherwise all are asked for again.
 	reachesBack := len(storedSettlements) > 0 &&
@@ -153,7 +154,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 		fetchedSettlements, fetchError := marketDataService.contractFundingRateProxy.FetchFundingRateSettlements(
 			executionContext, symbol, settlementsAfter)
 		if fetchError != nil {
-			return listing, nil, domains.ContractReplayInputDomain{}, fmt.Errorf("資金費率取不到：%w", fetchError)
+			return listing, nil, backtest.ContractReplayInputDomain{}, fmt.Errorf("資金費率取不到：%w", fetchError)
 		}
 		keptSettlements := make([]entities.SymbolScreeningFundingRateSettlement, 0, len(fetchedSettlements))
 		for _, settlement := range fetchedSettlements {
@@ -166,7 +167,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 			})
 		}
 		if saveError := marketDataService.settlementRepository.SaveAll(executionContext, keptSettlements); saveError != nil {
-			return listing, nil, domains.ContractReplayInputDomain{}, saveError
+			return listing, nil, backtest.ContractReplayInputDomain{}, saveError
 		}
 		if !reachesBack {
 			storedSettlements = nil
@@ -183,7 +184,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 		settlements = append(settlements, settlement.ToContractFundingRateSettlement())
 	}
 
-	return listing, kCandleContracts, domains.NewContractReplayInputDomain(
+	return listing, kCandleContracts, backtest.NewContractReplayInputDomain(
 		symbol, listing.Specification, marginTiers, kCandleContracts, settlements, now), nil
 }
 

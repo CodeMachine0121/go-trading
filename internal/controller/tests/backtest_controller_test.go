@@ -14,8 +14,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -267,7 +267,7 @@ func TestSubmitBacktestEndpointWhenTheRunCannotBeRecorded(t *testing.T) {
 	fixture := newBacktestRouterUnderTest(t)
 	fixture.runs.ownerHasActive(0)
 	fixture.runs.runRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(entities.BacktestRun{}, assert.AnError)
+		Return(backtest.BacktestRun{}, assert.AnError)
 
 	response := fixture.post(backtestBody)
 

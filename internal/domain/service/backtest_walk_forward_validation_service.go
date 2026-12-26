@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 )
 
@@ -36,13 +35,13 @@ func (walkForwardService *BacktestWalkForwardValidationService) ValidateWalkForw
 	runKind := backtest.NewBacktestRunKindVo(kind)
 	cellCount := 0
 	if request.ParameterSweep != nil {
-		sweepDomain, sweepError := domains.NewParameterSweepDomain(runKind, request, *request.ParameterSweep, 0)
+		sweepDomain, sweepError := backtest.NewParameterSweepDomain(runKind, request, *request.ParameterSweep, 0)
 		if sweepError != nil {
 			return sweepError
 		}
 		cellCount = sweepDomain.CellCount()
 	}
-	_, walkForwardError := domains.NewWalkForwardValidationDomain(
+	_, walkForwardError := backtest.NewWalkForwardValidationDomain(
 		runKind, request, cellCount, walkForwardService.maximumTrialCount, walkForwardService.now())
 
 	return walkForwardError
@@ -54,18 +53,18 @@ func (walkForwardService *BacktestWalkForwardValidationService) RunWalkForwardVa
 	requestDto backtest.WalkForwardValidationRequestDto,
 	progress indicator.IReplayProgressSink,
 ) (backtest.WalkForwardValidationResultDto, error) {
-	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
+	allowance := backtest.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	walkForwardContext, stopValidating := allowance.Bound(executionContext)
 	defer stopValidating()
 
 	runKind := backtest.NewBacktestRunKindVo(requestDto.Kind)
 	// Judged against the caps when submitted, so the trial count is not read again: one already queued runs even if a cap is lowered meanwhile. The walk-forward validation is judged first, since it refuses a request without a sweep.
-	walkForwardDomain, walkForwardError := domains.NewWalkForwardValidationDomain(
+	walkForwardDomain, walkForwardError := backtest.NewWalkForwardValidationDomain(
 		runKind, requestDto.Request, 0, 0, requestDto.SubmittedAt)
 	if walkForwardError != nil {
 		return backtest.WalkForwardValidationResultDto{}, walkForwardError
 	}
-	sweepDomain, sweepError := domains.NewParameterSweepDomain(runKind, requestDto.Request, *requestDto.Request.ParameterSweep, 0)
+	sweepDomain, sweepError := backtest.NewParameterSweepDomain(runKind, requestDto.Request, *requestDto.Request.ParameterSweep, 0)
 	if sweepError != nil {
 		return backtest.WalkForwardValidationResultDto{}, sweepError
 	}
@@ -79,7 +78,7 @@ func (walkForwardService *BacktestWalkForwardValidationService) RunWalkForwardVa
 			return backtest.WalkForwardValidationResultDto{}, allowance.RefusalFor(walkForwardContext, tuningError)
 		}
 
-		tuningDomain := domains.NewWalkForwardTuningDomain(tuningResult, walkForwardDomain.SelectionMetric())
+		tuningDomain := backtest.NewWalkForwardTuningDomain(tuningResult, walkForwardDomain.SelectionMetric())
 		validationCell := backtest.ParameterSweepCellDto{}
 		if chosenCell, isChosen := tuningDomain.ChosenCell(); isChosen {
 			validationResult, validationError := walkForwardService.parameterSweepService.RunSweep(

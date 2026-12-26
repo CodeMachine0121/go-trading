@@ -15,6 +15,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -274,7 +275,7 @@ func TestTradingStrategyBacktestAssistantQueryIsCutOffByTheOnDemandAllowance(t *
 
 	_, runError := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, aReplayArgument)
 
-	require.ErrorIs(t, runError, domains.ErrBacktestTimeAllowanceSpent)
+	require.ErrorIs(t, runError, backtest.ErrBacktestTimeAllowanceSpent)
 }
 
 func TestTradingStrategyBacktestAssistantQueryAnswersSomebodyElsesAsNotFound(t *testing.T) {
@@ -469,7 +470,7 @@ func TestTradingStrategyBacktestAssistantQueryChargesWhatTheAssistantSaysItCosts
 }`)
 
 		require.Error(t, runError)
-		assert.ErrorIs(t, runError, domains.ErrBacktestValidation)
+		assert.ErrorIs(t, runError, backtest.ErrBacktestValidation)
 		assert.Empty(t, outcome)
 	})
 }

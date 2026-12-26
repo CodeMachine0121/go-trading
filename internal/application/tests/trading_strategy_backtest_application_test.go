@@ -12,7 +12,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -373,7 +372,7 @@ func TestTradingStrategyBacktestRefusesAStretchWithTooFewCandles(t *testing.T) {
 
 	_, err := fixture.run()
 
-	require.ErrorIs(t, err, domains.ErrBacktestValidation)
+	require.ErrorIs(t, err, backtest.ErrBacktestValidation)
 }
 
 // The assistant waits on this replay, so it runs under the on-demand allowance and nobody listens for progress.

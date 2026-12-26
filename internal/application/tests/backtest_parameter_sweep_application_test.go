@@ -11,7 +11,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -113,7 +112,7 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
 			backtestRequestDto(), sweeping(sweepingValues("stopLossPercentage", 1, 2)), nil, nil)
 
-		ownerActiveLimit, limitReached := domains.BacktestRunOwnerLimit(err)
+		ownerActiveLimit, limitReached := backtest.BacktestRunOwnerLimit(err)
 		require.True(t, limitReached)
 		assert.Equal(t, backtestRunOwnerActiveLimit, ownerActiveLimit)
 	})
@@ -144,7 +143,7 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 			_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
 				refusal.requestDto(), refusal.sweep, nil, nil)
 
-			require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+			require.ErrorIs(t, err, backtest.ErrParameterSweepInvalid)
 			for _, expectedReason := range refusal.expectedReasons {
 				assert.Contains(t, err.Error(), expectedReason)
 			}
@@ -160,10 +159,10 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 		_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
 			requestDto, sweeping(sweepingRange("stopLossPercentage", "", 30, 10, 1)), nil, nil)
 
-		fieldName, namesField := domains.BacktestFieldName(err)
+		fieldName, namesField := backtest.BacktestFieldName(err)
 		require.True(t, namesField)
-		assert.Equal(t, domains.BacktestTimeRangeField, fieldName)
-		assert.NotErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		assert.Equal(t, backtest.BacktestTimeRangeField, fieldName)
+		assert.NotErrorIs(t, err, backtest.ErrParameterSweepInvalid)
 	})
 }
 
@@ -195,7 +194,7 @@ func TestSubmitContractBacktestWithAParameterSweep(t *testing.T) {
 			namingStrategyScript(t, contractReplayScriptID), contractBacktestRequestDto(),
 			sweeping(sweepingValues("leverage", 2, 2)), nil)
 
-		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		require.ErrorIs(t, err, backtest.ErrParameterSweepInvalid)
 		assert.Contains(t, err.Error(), "重複")
 	})
 }
@@ -220,7 +219,7 @@ func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testin
 		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID,
 			namingStrategyScript(t, contractReplayScriptID), stakingNinetyPercent(), leverageAgainstEntryCost(), nil)
 
-		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		require.ErrorIs(t, err, backtest.ErrParameterSweepInvalid)
 		assert.Contains(t, err.Error(), "槓桿 20 × 進場成本率 1 這一格 不合法")
 	})
 
@@ -235,8 +234,8 @@ func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testin
 			namingStrategyScript(t, contractReplayScriptID), stakingNinetyPercent(), leverageAgainstEntryCost(), nil)
 
 		require.ErrorIs(t, err, errSymbolsUnreadable)
-		assert.NotErrorIs(t, err, domains.ErrParameterSweepInvalid)
-		assert.NotErrorIs(t, err, domains.ErrBacktestValidation)
+		assert.NotErrorIs(t, err, backtest.ErrParameterSweepInvalid)
+		assert.NotErrorIs(t, err, backtest.ErrBacktestValidation)
 	})
 }
 
@@ -259,7 +258,7 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 			t.Context(), backtestViewerID, contractReplayTradingStrategyID, stakingNinetyPercent,
 			leverageAgainstEntryCost(), nil)
 
-		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		require.ErrorIs(t, err, backtest.ErrParameterSweepInvalid)
 		assert.Contains(t, err.Error(), "槓桿 20 × 進場成本率 1 這一格 不合法")
 	})
 
@@ -277,7 +276,7 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 			leverageAgainstEntryCost(), nil)
 
 		require.ErrorIs(t, err, errSymbolsUnreadable)
-		assert.NotErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		assert.NotErrorIs(t, err, backtest.ErrParameterSweepInvalid)
 	})
 }
 
@@ -310,7 +309,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 			t.Context(), backtestViewerID, contractReplayTradingStrategyID, contractTradingStrategyBacktestRequestDto(),
 			sweeping(sweepingRange("strategyScriptParameter", "均線週期", 10, 20, 10)), nil)
 
-		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		require.ErrorIs(t, err, backtest.ErrParameterSweepInvalid)
 		assert.Contains(t, err.Error(), "要指明是哪一個信號來源")
 	})
 
@@ -354,7 +353,7 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 			t.Context(), backtestViewerID, contractReplayTradingStrategyID, tradingStrategyBacktestRequestDto(),
 			sweeping(sweepingValues("leverage", 2, 3)), nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
+		require.ErrorIs(t, err, backtest.ErrParameterSweepInvalid)
 		assert.Contains(t, err.Error(), "現貨回測不能掃槓桿")
 	})
 }

@@ -15,7 +15,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -33,7 +32,7 @@ type interruptedWorkUnderTest struct {
 	conversationRepository        *mocks.MockIConversationRepository
 	historySyncRunRepository      *kcandle.MockKCandleHistorySyncRunRepository
 	contractHistorySyncRepository *contractkcandle.MockKCandleContractHistorySyncRunRepository
-	backtestRunRepository         *mocks.MockIBacktestRunRepository
+	backtestRunRepository         *backtest.MockBacktestRunRepository
 	screeningRunRepository        *mocks.MockISymbolScreeningRunRepository
 	screeningCandidateRepository  *mocks.MockISymbolScreeningCandidateRepository
 }
@@ -44,7 +43,7 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 	conversationRepository := mocks.NewMockIConversationRepository(controller)
 	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(controller)
 	contractHistorySyncRepository := contractkcandle.NewMockKCandleContractHistorySyncRunRepository(controller)
-	backtestRunRepository := mocks.NewMockIBacktestRunRepository(controller)
+	backtestRunRepository := backtest.NewMockBacktestRunRepository(controller)
 	screeningRunRepository := mocks.NewMockISymbolScreeningRunRepository(controller)
 	screeningCandidateRepository := mocks.NewMockISymbolScreeningCandidateRepository(controller)
 	screeningTransactionRepository := mocks.NewMockITransactionRepository(controller)
@@ -69,9 +68,9 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 				contractkcandle.NewMockContractMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep, catalog, 5, 24*time.Hour, nil, 2,
 				thisSweepingReplica),
 			service.NewBacktestRunService(
-				backtestRunRepository, mocks.NewMockIBacktestRunResultRepository(controller),
+				backtestRunRepository, backtest.NewMockBacktestRunResultRepository(controller),
 				backtest.NewMockTransactionRepository(controller), clockProxy.Now, clockProxy.Sleep, nil, nil, nil,
-				nil, nil, domains.NewBacktestRunAdmissionDomain(3), thisSweepingReplica, 30*time.Minute, 0, 100, time.Minute),
+				nil, nil, backtest.NewBacktestRunAdmissionDomain(3), thisSweepingReplica, 30*time.Minute, 0, 100, time.Minute),
 			service.NewSymbolScreeningRunService(screeningRunRepository, screeningCandidateRepository,
 				screeningTransactionRepository, clockProxy, nil, nil, thisSweepingReplica, 20,
 				2*time.Hour, 200)),

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
@@ -30,7 +30,7 @@ func TestASpotBacktestOfAnAlgorithmDeclaringOrderFlowIsRefusedBeforeItIsQueued(t
 	_, err := fixture.backtestApplication.SubmitBacktest(
 		t.Context(), backtestViewerID, carryingWithOrderFlow(t), backtestRequestDto(), nil, nil, nil)
 
-	require.ErrorIs(t, err, domains.ErrBacktestValidation)
+	require.ErrorIs(t, err, backtest.ErrBacktestValidation)
 	assert.Contains(t, err.Error(), spotRefusesOrderFlow)
 }
 
@@ -41,6 +41,6 @@ func TestASpotReplayDeclaringOrderFlowIsRefusedBeforeReadingAnything(t *testing.
 
 	_, err := fixture.backtestService.RunBacktest(t.Context(), requestDto, nil)
 
-	require.ErrorIs(t, err, domains.ErrBacktestValidation)
+	require.ErrorIs(t, err, backtest.ErrBacktestValidation)
 	assert.Contains(t, err.Error(), spotRefusesOrderFlow)
 }

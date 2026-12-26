@@ -159,7 +159,7 @@ func TestContractReplayInputFiltersWhatAReplayReads(t *testing.T) {
 	settlements := []contractmarketdata.ContractFundingRateSettlement{
 		{SettlementTime: start.Add(-8 * time.Hour)}, {SettlementTime: start}, {SettlementTime: start.Add(8 * time.Hour)},
 	}
-	replayInput := domains.NewContractReplayInputDomain(
+	replayInput := backtest.NewContractReplayInputDomain(
 		"LINKUSDT", screeningSpecificationFor("LINKUSDT"), nil, kCandles, settlements, screeningNow)
 	query, queryError := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{
 		Symbol: "LINKUSDT", StartTime: start.Add(time.Hour), EndTime: start.Add(8 * time.Hour),
@@ -186,14 +186,14 @@ func screeningSpecificationFor(symbol string) tradingsymbol.ContractTradingSpeci
 func TestContractReplayInputTradingRules(t *testing.T) {
 	brokenSpecification := screeningSpecificationFor("LINKUSDT")
 	brokenSpecification.TickSize = decimal.Zero
-	_, brokenError := domains.NewContractReplayInputDomain(
+	_, brokenError := backtest.NewContractReplayInputDomain(
 		"LINKUSDT", brokenSpecification, nil, nil, nil, screeningNow).TradingRules()
 
-	ladderRules, ladderError := domains.NewContractReplayInputDomain("LINKUSDT", screeningSpecificationFor("LINKUSDT"),
+	ladderRules, ladderError := backtest.NewContractReplayInputDomain("LINKUSDT", screeningSpecificationFor("LINKUSDT"),
 		[]contractmarketdata.ContractMaintenanceMarginTierVo{{Tier: 1, NotionalCap: decimal.NewFromInt(50_000),
 			MaintenanceMarginRate: decimal.RequireFromString("0.01"), MaximumLeverage: 20}},
 		nil, nil, screeningNow).TradingRules()
-	unreadableLadderRules, unreadableLadderError := domains.NewContractReplayInputDomain("LINKUSDT",
+	unreadableLadderRules, unreadableLadderError := backtest.NewContractReplayInputDomain("LINKUSDT",
 		screeningSpecificationFor("LINKUSDT"), []contractmarketdata.ContractMaintenanceMarginTierVo{{Tier: 0}}, nil, nil, screeningNow).
 		TradingRules()
 

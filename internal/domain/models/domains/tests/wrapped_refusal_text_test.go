@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -94,7 +95,7 @@ func TestSharedRulesRefuseInTheirOwnWordsUnderTheAskingFeaturesSentinel(t *testi
 
 			require.ErrorIs(t, refusal, testCase.expectedSentinel)
 			assert.Equal(t, testCase.expectedText, refusal.Error())
-			_, namesField := domains.BacktestFieldName(refusal)
+			_, namesField := backtest.BacktestFieldName(refusal)
 			assert.False(t, namesField)
 		})
 	}

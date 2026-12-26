@@ -14,9 +14,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/job"
@@ -28,10 +25,10 @@ import (
 
 type backtestRunJobsUnderTest struct {
 	backtestRunApplication *application.BacktestRunApplication
-	runRepository          *mocks.MockIBacktestRunRepository
+	runRepository          *backtest.MockBacktestRunRepository
 	replaying              chan struct{}
 	endingsMutex           *sync.Mutex
-	endings                *[]entities.BacktestRun
+	endings                *[]backtest.BacktestRun
 }
 
 // newBacktestRunJobsUnderTest replays runs whose scripts run until their replay is cut off.
@@ -65,10 +62,10 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 			return nil, errors.New("cut off")
 		}).AnyTimes()
 	endingsMutex := &sync.Mutex{}
-	endings := &[]entities.BacktestRun{}
-	runRepository := mocks.NewMockIBacktestRunRepository(controller)
+	endings := &[]backtest.BacktestRun{}
+	runRepository := backtest.NewMockBacktestRunRepository(controller)
 	runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, write entities.BacktestRun) (bool, error) {
+		DoAndReturn(func(_ context.Context, write backtest.BacktestRun) (bool, error) {
 			endingsMutex.Lock()
 			defer endingsMutex.Unlock()
 			*endings = append(*endings, write)
@@ -82,9 +79,9 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 
 	return backtestRunJobsUnderTest{
 		backtestRunApplication: application.NewBacktestRunApplication(service.NewBacktestRunService(
-			runRepository, mocks.NewMockIBacktestRunResultRepository(controller), transactionRepository, now, testsupport.NeverSleeps(t),
+			runRepository, backtest.NewMockBacktestRunResultRepository(controller), transactionRepository, now, testsupport.NeverSleeps(t),
 			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), nil, nil,
-			nil, nil, domains.NewBacktestRunAdmissionDomain(3), "replica-a", time.Minute, 0, 100, time.Minute), 2, 30*24*time.Hour),
+			nil, nil, backtest.NewBacktestRunAdmissionDomain(3), "replica-a", time.Minute, 0, 100, time.Minute), 2, 30*24*time.Hour),
 		runRepository: runRepository,
 		replaying:     replaying,
 		endingsMutex:  endingsMutex,
@@ -99,16 +96,16 @@ func (underTest backtestRunJobsUnderTest) queueHoldsOneRun() {
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
 	}
 	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-		Return(entities.BacktestRun{
+		Return(backtest.BacktestRun{
 			ID: 27, Kind: string(backtest.BacktestRunSpotScript), Status: string(backtest.BacktestRunQueued),
 			Request: backtest.BacktestRunRequestDto{SpotScript: &requestDto},
 		}, true, nil)
 	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-		Return(entities.BacktestRun{}, false, nil).AnyTimes()
+		Return(backtest.BacktestRun{}, false, nil).AnyTimes()
 	underTest.runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
 }
 
-func (underTest backtestRunJobsUnderTest) lastEnding(t *testing.T) entities.BacktestRun {
+func (underTest backtestRunJobsUnderTest) lastEnding(t *testing.T) backtest.BacktestRun {
 	t.Helper()
 	underTest.endingsMutex.Lock()
 	defer underTest.endingsMutex.Unlock()

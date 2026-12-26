@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 )
 
@@ -35,7 +34,7 @@ func (sweepService *BacktestParameterSweepService) ValidateSweep(
 	executionContext context.Context, kind string, request backtest.BacktestRunRequestDto, sweepDto backtest.ParameterSweepDto,
 ) error {
 	runKind := backtest.NewBacktestRunKindVo(kind)
-	sweepDomain, sweepError := domains.NewParameterSweepDomain(runKind, request, sweepDto, sweepService.maximumCellCount)
+	sweepDomain, sweepError := backtest.NewParameterSweepDomain(runKind, request, sweepDto, sweepService.maximumCellCount)
 	if sweepError != nil {
 		return sweepError
 	}
@@ -105,10 +104,10 @@ func (sweepService *BacktestParameterSweepService) ValidateSweep(
 			executionContext, request.ContractTradingStrategy.Symbol, contractRequests)
 	}
 	if validationError != nil {
-		if refusedIndex < 0 || !errors.Is(validationError, domains.ErrBacktestValidation) {
+		if refusedIndex < 0 || !errors.Is(validationError, backtest.ErrBacktestValidation) {
 			return validationError
 		}
-		return fmt.Errorf("%w: %s——%w", domains.ErrParameterSweepInvalid, refusals[refusedIndex], validationError)
+		return fmt.Errorf("%w: %s——%w", backtest.ErrParameterSweepInvalid, refusals[refusedIndex], validationError)
 	}
 
 	return cellCountError
@@ -118,13 +117,13 @@ func (sweepService *BacktestParameterSweepService) ValidateSweep(
 func (sweepService *BacktestParameterSweepService) RunSweep(
 	executionContext context.Context, requestDto backtest.ParameterSweepRequestDto, progress indicator.IReplayProgressSink,
 ) (backtest.ParameterSweepResultDto, error) {
-	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
+	allowance := backtest.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	sweepContext, stopSweeping := allowance.Bound(executionContext)
 	defer stopSweeping()
 
 	runKind := backtest.NewBacktestRunKindVo(requestDto.Kind)
 	// A sweep is judged against the cell cap when submitted; one already queued runs even if the cap is lowered meanwhile.
-	sweepDomain, sweepError := domains.NewParameterSweepDomain(runKind, requestDto.Request, requestDto.Sweep, 0)
+	sweepDomain, sweepError := backtest.NewParameterSweepDomain(runKind, requestDto.Request, requestDto.Sweep, 0)
 	if sweepError != nil {
 		return backtest.ParameterSweepResultDto{}, sweepError
 	}

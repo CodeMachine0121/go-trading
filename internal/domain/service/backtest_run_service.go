@@ -7,9 +7,6 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 const (
@@ -21,8 +18,8 @@ const (
 )
 
 type BacktestRunService struct {
-	backtestRunRepository        domaininterface.IBacktestRunRepository
-	backtestRunResultRepository  domaininterface.IBacktestRunResultRepository
+	backtestRunRepository        backtest.IBacktestRunRepository
+	backtestRunResultRepository  backtest.IBacktestRunResultRepository
 	transactionRepository        backtest.ITransactionRepository
 	now                          func() time.Time
 	sleep                        func(time.Duration)
@@ -31,7 +28,7 @@ type BacktestRunService struct {
 	parameterSweepService        *BacktestParameterSweepService
 	walkForwardValidationService *BacktestWalkForwardValidationService
 	portfolioService             *BacktestPortfolioService
-	admission                    domains.BacktestRunAdmissionDomain
+	admission                    backtest.BacktestRunAdmissionDomain
 	replicaName                  string
 	timeAllowance                time.Duration
 	parameterSweepTimeAllowance  time.Duration
@@ -46,8 +43,8 @@ type BacktestRunService struct {
 }
 
 func NewBacktestRunService(
-	backtestRunRepository domaininterface.IBacktestRunRepository,
-	backtestRunResultRepository domaininterface.IBacktestRunResultRepository,
+	backtestRunRepository backtest.IBacktestRunRepository,
+	backtestRunResultRepository backtest.IBacktestRunResultRepository,
 	transactionRepository backtest.ITransactionRepository,
 	now func() time.Time,
 	sleep func(time.Duration),
@@ -56,7 +53,7 @@ func NewBacktestRunService(
 	parameterSweepService *BacktestParameterSweepService,
 	walkForwardValidationService *BacktestWalkForwardValidationService,
 	portfolioService *BacktestPortfolioService,
-	admission domains.BacktestRunAdmissionDomain,
+	admission backtest.BacktestRunAdmissionDomain,
 	replicaName string,
 	timeAllowance time.Duration,
 	parameterSweepTimeAllowance time.Duration,
@@ -89,7 +86,7 @@ func NewBacktestRunService(
 
 // ValidateComposition refuses a request whose parts cannot be replayed together, before any of them is judged on its own.
 func (backtestRunService *BacktestRunService) ValidateComposition(request backtest.BacktestRunRequestDto) error {
-	_, compositionError := domains.NewBacktestRunCompositionDomain(request)
+	_, compositionError := backtest.NewBacktestRunCompositionDomain(request)
 
 	return compositionError
 }
@@ -97,13 +94,13 @@ func (backtestRunService *BacktestRunService) ValidateComposition(request backte
 func (backtestRunService *BacktestRunService) Submit(
 	executionContext context.Context, ownerID uint, submission backtest.BacktestRunSubmissionDto,
 ) (backtest.BacktestRunDto, error) {
-	submitted, describeError := domains.NewSubmittedBacktestRunDomain(
+	submitted, describeError := backtest.NewSubmittedBacktestRunDomain(
 		ownerID, submission, backtestRunService.now())
 	if describeError != nil {
 		return backtest.BacktestRunDto{}, describeError
 	}
 
-	saved := entities.BacktestRun{}
+	saved := backtest.BacktestRun{}
 	transactionError := backtestRunService.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
 			activeCount, countError := backtestRunService.backtestRunRepository.CountActiveByOwner(
@@ -125,7 +122,7 @@ func (backtestRunService *BacktestRunService) Submit(
 		return backtest.BacktestRunDto{}, transactionError
 	}
 
-	return domains.NewBacktestRunDomain(saved).ToDto(), nil
+	return backtest.NewBacktestRunDomain(saved).ToDto(), nil
 }
 
 func (backtestRunService *BacktestRunService) List(
@@ -144,7 +141,7 @@ func (backtestRunService *BacktestRunService) List(
 
 	runDtos := make([]backtest.BacktestRunDto, 0, len(backtestRuns))
 	for _, backtestRun := range backtestRuns {
-		runDtos = append(runDtos, domains.NewBacktestRunDomain(backtestRun).ToDto())
+		runDtos = append(runDtos, backtest.NewBacktestRunDomain(backtestRun).ToDto())
 	}
 
 	return backtest.BacktestRunPageDto{Runs: runDtos, TotalCount: totalCount}, nil
@@ -163,10 +160,10 @@ func (backtestRunService *BacktestRunService) Get(
 			return backtest.BacktestRunDetailDto{}, findError
 		}
 		if !found {
-			return backtest.BacktestRunDetailDto{}, domains.ErrBacktestRunNotFound
+			return backtest.BacktestRunDetailDto{}, backtest.ErrBacktestRunNotFound
 		}
 
-		runDomain := domains.NewBacktestRunDomain(backtestRun)
+		runDomain := backtest.NewBacktestRunDomain(backtestRun)
 		if runDomain.IsActive() && backtestRunService.now().Before(deadline) &&
 			executionContext.Err() == nil && backtestRunService.waitingEnded.Err() == nil {
 			backtestRunService.sleep(backtestRunWaitPoll)
@@ -201,10 +198,10 @@ func (backtestRunService *BacktestRunService) Cancel(
 		return backtest.BacktestRunDto{}, findError
 	}
 	if !found {
-		return backtest.BacktestRunDto{}, domains.ErrBacktestRunNotFound
+		return backtest.BacktestRunDto{}, backtest.ErrBacktestRunNotFound
 	}
 
-	cancelled, cancelError := domains.NewBacktestRunDomain(backtestRun).Cancelled(
+	cancelled, cancelError := backtest.NewBacktestRunDomain(backtestRun).Cancelled(
 		backtestRunService.now())
 	if cancelError != nil {
 		return backtest.BacktestRunDto{}, cancelError
@@ -217,7 +214,7 @@ func (backtestRunService *BacktestRunService) Cancel(
 	}
 	// Ended between the read and the write, which is the same refusal as reading it ended.
 	if !wasActive {
-		return backtest.BacktestRunDto{}, domains.ErrBacktestRunAlreadyEnded
+		return backtest.BacktestRunDto{}, backtest.ErrBacktestRunAlreadyEnded
 	}
 	if runner, isRunningHere := backtestRunService.runners.Load(id); isRunningHere {
 		runner.(*backtestRunner).cancel()
@@ -227,7 +224,7 @@ func (backtestRunService *BacktestRunService) Cancel(
 }
 
 func (backtestRunService *BacktestRunService) ClaimAndRun(executionContext context.Context) (bool, error) {
-	claimed := domains.BacktestRunDomain{}
+	claimed := backtest.BacktestRunDomain{}
 	wasClaimed := false
 	claimError := backtestRunService.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
@@ -236,7 +233,7 @@ func (backtestRunService *BacktestRunService) ClaimAndRun(executionContext conte
 				return lockError
 			}
 
-			claimed = domains.NewBacktestRunDomain(queued).Claimed(
+			claimed = backtest.NewBacktestRunDomain(queued).Claimed(
 				backtestRunService.replicaName, backtestRunService.now())
 			wasClaimed = true
 
@@ -278,7 +275,7 @@ func (backtestRunService *BacktestRunService) FailInterruptedRuns(
 	executionContext context.Context, liveReplicaNames []string,
 ) (int, error) {
 	return backtestRunService.backtestRunRepository.FailRunningOutside(
-		executionContext, liveReplicaNames, domains.BacktestRunInterruptedReason,
+		executionContext, liveReplicaNames, backtest.BacktestRunInterruptedReason,
 		backtestRunService.now())
 }
 

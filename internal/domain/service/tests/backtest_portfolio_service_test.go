@@ -12,7 +12,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -182,8 +181,8 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 				}
 				return buyingAndHolding(t.Context(), kCandles, nil)
 			}, scriptFailure, "投資組合裡的 2454 重演不了：算式執行失敗：除以零"},
-		{"a setting no replay takes", unknownFillTiming, portfolioCloses, buyingAndHolding, domains.ErrBacktestValidation, "0050"},
-		{"the portfolio itself", scriptPortfolioRun(), portfolioCloses, buyingAndHolding, domains.ErrBacktestValidation, "至少"},
+		{"a setting no replay takes", unknownFillTiming, portfolioCloses, buyingAndHolding, backtest.ErrBacktestValidation, "0050"},
+		{"the portfolio itself", scriptPortfolioRun(), portfolioCloses, buyingAndHolding, backtest.ErrBacktestValidation, "至少"},
 	}
 
 	for _, testCase := range testCases {
@@ -238,11 +237,11 @@ func TestValidatePortfolioBacktest(t *testing.T) {
 		{"a script over one market", scriptPortfolioRun("0050", "2330"), taiwanStocks, nil, nil, ""},
 		{"a trading strategy over one market", strategyPortfolioRun("0050", "2330"), taiwanStocks, nil, nil, ""},
 		{"an unregistered symbol is a crypto pair", scriptPortfolioRun("0050", "BTCUSDT"), taiwanStocks, nil,
-			domains.ErrBacktestValidation, "portfolio.symbols"},
-		{"no symbol", scriptPortfolioRun(), nil, nil, domains.ErrBacktestValidation, "portfolio.symbols"},
-		{"a setting no replay takes", unknownFillTiming, taiwanStocks, nil, domains.ErrBacktestValidation, "fillTiming"},
+			backtest.ErrBacktestValidation, "portfolio.symbols"},
+		{"no symbol", scriptPortfolioRun(), nil, nil, backtest.ErrBacktestValidation, "portfolio.symbols"},
+		{"a setting no replay takes", unknownFillTiming, taiwanStocks, nil, backtest.ErrBacktestValidation, "fillTiming"},
 		{"a trading strategy without capital", strategyWithoutCapital, taiwanStocks, nil,
-			domains.ErrBacktestValidation, "initialCapital"},
+			backtest.ErrBacktestValidation, "initialCapital"},
 		{"symbols that cannot be looked up", scriptPortfolioRun("0050"), taiwanStocks, storageFailure, storageFailure, ""},
 	}
 
@@ -254,7 +253,7 @@ func TestValidatePortfolioBacktest(t *testing.T) {
 			validationError := portfolioService.ValidatePortfolioBacktest(t.Context(), testCase.request)
 
 			require.ErrorIs(t, validationError, testCase.expectedError)
-			field, _ := domains.BacktestFieldName(validationError)
+			field, _ := backtest.BacktestFieldName(validationError)
 			assert.Equal(t, testCase.expectedField, field)
 		})
 	}

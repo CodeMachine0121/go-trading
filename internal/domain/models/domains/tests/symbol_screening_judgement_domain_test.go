@@ -275,7 +275,7 @@ func TestSymbolScreeningRunWordsWhyItFailed(t *testing.T) {
 		interrupted    bool
 		expectedReason string
 	}{
-		{name: "time allowance spent", failure: domains.ErrBacktestTimeAllowanceSpent, expectedReason: "超過時間上限"},
+		{name: "time allowance spent", failure: backtest.ErrBacktestTimeAllowanceSpent, expectedReason: "超過時間上限"},
 		{name: "restart", interrupted: true, expectedReason: "被重新啟動打斷"},
 	}
 

@@ -10,7 +10,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 var walkForwardStretchStart = time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -80,7 +79,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 		_, err := fixture.backtestApplication.SubmitBacktest(t.Context(), backtestViewerID, carryingALookback(t),
 			dailyBacktestRequestDto(365), sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkingForward(180, 30, ""), nil)
 
-		ownerActiveLimit, limitReached := domains.BacktestRunOwnerLimit(err)
+		ownerActiveLimit, limitReached := backtest.BacktestRunOwnerLimit(err)
 		require.True(t, limitReached)
 		assert.Equal(t, backtestRunOwnerActiveLimit, ownerActiveLimit)
 	})
@@ -99,31 +98,31 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 	}{
 		{name: "no window fits", requestDto: dailyBacktestRequestDto(200),
 			sweep: sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkForward: walkingForward(180, 30, ""),
-			expectedError: domains.ErrWalkForwardValidationInvalid, expectedReasons: []string{"放不下任何一個窗格"}},
+			expectedError: backtest.ErrWalkForwardValidationInvalid, expectedReasons: []string{"放不下任何一個窗格"}},
 		{name: "a validation stretch of zero days", requestDto: dailyBacktestRequestDto(365),
 			sweep: sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkForward: walkingForward(180, 0, ""),
-			expectedError: domains.ErrWalkForwardValidationInvalid, expectedReasons: []string{"驗證段長度要是正整數天"}},
+			expectedError: backtest.ErrWalkForwardValidationInvalid, expectedReasons: []string{"驗證段長度要是正整數天"}},
 		{name: "a validation start as well", requestDto: withValidationStart,
 			sweep: sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkForward: walkingForward(180, 30, ""),
-			expectedError: domains.ErrWalkForwardValidationInvalid, expectedReasons: []string{"不能再指定驗證起點"}},
+			expectedError: backtest.ErrWalkForwardValidationInvalid, expectedReasons: []string{"不能再指定驗證起點"}},
 		{name: "a selection metric not on the list", requestDto: dailyBacktestRequestDto(365),
 			sweep: sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkForward: walkingForward(180, 30, "sharpeRatio"),
-			expectedError:   domains.ErrWalkForwardValidationInvalid,
+			expectedError:   backtest.ErrWalkForwardValidationInvalid,
 			expectedReasons: []string{"totalReturnRate", "maximumDrawdown", "winRate"}},
 		{name: "no sweep", requestDto: dailyBacktestRequestDto(365), walkForward: walkingForward(180, 30, ""),
-			expectedError: domains.ErrWalkForwardValidationInvalid, expectedReasons: []string{"掃描軸"}},
+			expectedError: backtest.ErrWalkForwardValidationInvalid, expectedReasons: []string{"掃描軸"}},
 		{name: "25 windows", requestDto: dailyBacktestRequestDto(26),
 			sweep: sweeping(sweepingValues("stopLossPercentage", 1, 2, 3, 4)), walkForward: walkingForward(1, 1, ""),
-			expectedError: domains.ErrWalkForwardValidationInvalid, expectedReasons: []string{"最多 24 個窗格", "這次是 25 個"}},
+			expectedError: backtest.ErrWalkForwardValidationInvalid, expectedReasons: []string{"最多 24 個窗格", "這次是 25 個"}},
 		{name: "more trials than one full sweep", requestDto: dailyBacktestRequestDto(6),
 			sweep: sweeping(sweepingRange("stopLossPercentage", "", 1, 25, 1)), walkForward: walkingForward(1, 1, ""),
-			expectedError: domains.ErrWalkForwardValidationInvalid, expectedReasons: []string{"試算最多 100 次", "這次是 125 次"}},
+			expectedError: backtest.ErrWalkForwardValidationInvalid, expectedReasons: []string{"試算最多 100 次", "這次是 125 次"}},
 		{name: "a stretch ending before it starts is the plain backtest refusal", requestDto: endingBeforeItStarts,
 			sweep: sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkForward: walkingForward(180, 30, ""),
-			expectedError: domains.ErrBacktestValidation},
+			expectedError: backtest.ErrBacktestValidation},
 		{name: "a bad sweep is the sweep's refusal", requestDto: dailyBacktestRequestDto(365),
 			sweep: sweeping(sweepingRange("stopLossPercentage", "", 30, 10, 1)), walkForward: walkingForward(180, 30, ""),
-			expectedError: domains.ErrParameterSweepInvalid, expectedReasons: []string{"起點不能大於終點"}},
+			expectedError: backtest.ErrParameterSweepInvalid, expectedReasons: []string{"起點不能大於終點"}},
 	}
 	for _, refusal := range refusals {
 		t.Run("refused and nothing queued: "+refusal.name, func(t *testing.T) {
@@ -134,8 +133,8 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 				refusal.requestDto, refusal.sweep, refusal.walkForward, nil)
 
 			require.ErrorIs(t, err, refusal.expectedError)
-			if !errors.Is(refusal.expectedError, domains.ErrWalkForwardValidationInvalid) {
-				assert.NotErrorIs(t, err, domains.ErrWalkForwardValidationInvalid)
+			if !errors.Is(refusal.expectedError, backtest.ErrWalkForwardValidationInvalid) {
+				assert.NotErrorIs(t, err, backtest.ErrWalkForwardValidationInvalid)
 			}
 			for _, expectedReason := range refusal.expectedReasons {
 				assert.Contains(t, err.Error(), expectedReason)
@@ -185,7 +184,7 @@ func TestSubmitContractBacktestWithAWalkForwardValidation(t *testing.T) {
 			namingStrategyScript(t, contractReplayScriptID), dailyContractRequestDto(200),
 			sweeping(sweepingValues("leverage", 2, 3)), walkingForward(180, 30, ""))
 
-		require.ErrorIs(t, err, domains.ErrWalkForwardValidationInvalid)
+		require.ErrorIs(t, err, backtest.ErrWalkForwardValidationInvalid)
 	})
 }
 
@@ -231,7 +230,7 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 			t.Context(), backtestViewerID, contractReplayTradingStrategyID, contractRequest,
 			sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkingForward(3, 1, ""))
 
-		require.ErrorIs(t, err, domains.ErrWalkForwardValidationInvalid)
+		require.ErrorIs(t, err, backtest.ErrWalkForwardValidationInvalid)
 		assert.Contains(t, err.Error(), "放不下任何一個窗格")
 	})
 
@@ -261,6 +260,6 @@ func TestSubmitTradingStrategyBacktestWithAWalkForwardValidation(t *testing.T) {
 			t.Context(), backtestViewerID, contractReplayTradingStrategyID, spotRequest,
 			sweeping(sweepingValues("stopLossPercentage", 1, 2)), walkingForward(1, 1, "sharpeRatio"), nil)
 
-		require.ErrorIs(t, err, domains.ErrWalkForwardValidationInvalid)
+		require.ErrorIs(t, err, backtest.ErrWalkForwardValidationInvalid)
 	})
 }

@@ -12,7 +12,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
@@ -29,9 +28,9 @@ func sweptSpotScriptRun(stopLossPercentages ...int64) backtest.BacktestRunReques
 func TestBacktestRunnerStoresASweepsMatrixInPlaceOfAReport(t *testing.T) {
 	fixture := newBacktestRunServiceUnderTest(t, time.Minute, 1, buyingThenSelling)
 	fixture.queueHolds(backtest.BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
-	stored := entities.BacktestRunResult{}
+	stored := backtest.BacktestRunResult{}
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, result entities.BacktestRunResult) error {
+		DoAndReturn(func(_ context.Context, result backtest.BacktestRunResult) error {
 			stored = result
 			return nil
 		})
@@ -69,7 +68,7 @@ func TestBacktestRunnerFailsASweepPastItsAllowanceWithNoMatrix(t *testing.T) {
 func TestBacktestRunnerStoresNoMatrixForACancelledSweep(t *testing.T) {
 	started := make(chan struct{})
 	fixture := newBacktestRunServiceUnderTest(t, time.Minute, 1, waitingForTheEnd(started))
-	fixture.stillRunning = func(entities.BacktestRun) bool { return false }
+	fixture.stillRunning = func(backtest.BacktestRun) bool { return false }
 	fixture.queueHolds(backtest.BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
@@ -119,9 +118,9 @@ func TestBacktestRunnerCompletesASweepWhoseCellsFail(t *testing.T) {
 				return buyingThenSelling(executionContext, kCandles, progress)
 			})
 			fixture.queueHolds(backtest.BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
-			stored := entities.BacktestRunResult{}
+			stored := backtest.BacktestRunResult{}
 			fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, result entities.BacktestRunResult) error {
+				DoAndReturn(func(_ context.Context, result backtest.BacktestRunResult) error {
 					stored = result
 					return nil
 				})

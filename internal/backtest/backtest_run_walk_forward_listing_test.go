@@ -1,0 +1,45 @@
+package backtest
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestBacktestRunListsAWalkForwardValidationWithItsFigures(t *testing.T) {
+	yearRequest := walkForwardSpotRequest(walkForwardDate(2025, 1, 1), walkForwardDayEnd(2025, 12, 31),
+		WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30})
+	unreadableRequest := walkForwardSpotRequest(walkForwardDate(2025, 1, 1), walkForwardDayEnd(2025, 12, 31),
+		WalkForwardValidationDto{TuningStretchDays: 0, ValidationStretchDays: 30})
+	submitted := NewBacktestRunDomain(BacktestRun{
+		Kind: "spotScript", Status: "running", Request: yearRequest, SubmittedAt: walkForwardCutAt,
+	})
+	combined, efficiency := 0.045, 0.5
+
+	finished := submitted.Succeeded(BacktestRunSummaryDto{
+		CombinedValidationReturnRate: &combined, WalkForwardEfficiency: &efficiency,
+	}, walkForwardCutAt.Add(time.Hour))
+	listed := finished.ToDto()
+	unreadable := NewBacktestRunDomain(BacktestRun{
+		Kind: "spotScript", Status: "queued", Request: unreadableRequest, SubmittedAt: walkForwardCutAt,
+	}).ToDto()
+
+	assert.Equal(t, &combined, finished.ToEntity().CombinedValidationReturnRate)
+	assert.Equal(t, &efficiency, finished.ToEntity().WalkForwardEfficiency)
+	require.NotNil(t, listed.WalkForwardValidation)
+	assert.Equal(t, WalkForwardValidationDescriptionDto{
+		TuningStretchDays: 180, ValidationStretchDays: 30, SelectionMetric: "totalReturnRate", WindowCount: 6,
+		WalkForwardEfficiency: &efficiency, CombinedValidationReturnRate: &combined,
+	}, *listed.WalkForwardValidation)
+	require.NotNil(t, listed.ParameterSweep)
+	assert.Equal(t, 2, listed.ParameterSweep.CellCount)
+	assert.Nil(t, listed.TotalReturnRate)
+	assert.Nil(t, listed.MaximumDrawdown)
+	assert.Nil(t, listed.TradeCount)
+	assert.Nil(t, submitted.ToDto().WalkForwardValidation.WalkForwardEfficiency)
+
+	assert.Nil(t, unreadable.WalkForwardValidation)
+	assert.NotNil(t, unreadable.ParameterSweep)
+}

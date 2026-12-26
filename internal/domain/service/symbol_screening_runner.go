@@ -40,7 +40,7 @@ func newSymbolScreeningRunner(
 	screeningContext, cancelTimed := baseContext, context.CancelFunc(func() {})
 	if runService.timeAllowance > 0 {
 		screeningContext, cancelTimed = context.WithTimeoutCause(
-			baseContext, runService.timeAllowance, domains.ErrBacktestTimeAllowanceSpent)
+			baseContext, runService.timeAllowance, backtest.ErrBacktestTimeAllowanceSpent)
 	}
 
 	return &symbolScreeningRunner{
@@ -72,7 +72,7 @@ func (runner *symbolScreeningRunner) run() {
 		if screeningContext.Err() == nil {
 			return nil
 		}
-		if cause := context.Cause(screeningContext); errors.Is(cause, domains.ErrBacktestTimeAllowanceSpent) {
+		if cause := context.Cause(screeningContext); errors.Is(cause, backtest.ErrBacktestTimeAllowanceSpent) {
 			return cause
 		}
 
@@ -86,7 +86,7 @@ func (runner *symbolScreeningRunner) run() {
 	}
 
 	// replayedTrades replays every segment of one symbol; a replay error that is not the run stopping is that symbol's own failure.
-	replayedTrades := func(symbol string, replayInput domains.ContractReplayInputDomain) ([]backtest.ContractBacktestResultDto, error) {
+	replayedTrades := func(symbol string, replayInput backtest.ContractReplayInputDomain) ([]backtest.ContractBacktestResultDto, error) {
 		results := []backtest.ContractBacktestResultDto{}
 		for _, request := range period.ReplayRequests(symbol) {
 			result, replayError := service.contractBacktestService.RunContractBacktestOn(
