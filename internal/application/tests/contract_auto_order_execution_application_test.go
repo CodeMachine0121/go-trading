@@ -89,8 +89,6 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	controller := gomock.NewController(t)
 
 	now := autoOrderRoundRanAt.Add(10 * time.Second)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time { return now }).AnyTimes()
 
 	queue := []entities.ContractAutoOrder{}
 	claimed := true
@@ -216,7 +214,7 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 			service.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, nil, nil),
 			strategyBotRepository, binanceTradingKeyRepository,
 			contractTradingSymbolRepository, pendingMessageRepository, transactionRepository, secretSealProxy,
-			contractOrderProxy, verificationProxy, clockProxy, autoOrderReplica, 2*time.Minute, 4)),
+			contractOrderProxy, verificationProxy, func() time.Time { return now }, autoOrderReplica, 2*time.Minute, 4)),
 		contractOrderProxy:    contractOrderProxy,
 		verificationProxy:     verificationProxy,
 		strategyBotRepository: strategyBotRepository,

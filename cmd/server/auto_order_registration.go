@@ -31,7 +31,7 @@ func (deps autoOrderDeps) register() autoOrderFeature {
 			deps.outside.secretSeal,
 			deps.outside.contractOrder,
 			deps.outside.tradingKeyVerification,
-			deps.clock,
+			deps.clock.Now,
 			deps.settings.Replica.Name,
 			deps.settings.AutoOrder.ExecutionTimeout,
 			deps.settings.AutoOrder.MaxConcurrentExecutions,

@@ -35,7 +35,7 @@ type ContractAutoOrderService struct {
 	secretSealProxy                 binancetradingkey.ISecretSealProxy
 	contractOrderProxy              domaininterface.IContractOrderProxy
 	tradingKeyVerificationProxy     binancetradingkey.ITradingKeyVerificationProxy
-	clockProxy                      domaininterface.IClockProxy
+	now                             func() time.Time
 	replicaName                     string
 	// executionTimeout is how long a replica holds an order it is carrying out; past it, another replica resumes it.
 	executionTimeout        time.Duration
@@ -53,7 +53,7 @@ func NewContractAutoOrderService(
 	secretSealProxy binancetradingkey.ISecretSealProxy,
 	contractOrderProxy domaininterface.IContractOrderProxy,
 	tradingKeyVerificationProxy binancetradingkey.ITradingKeyVerificationProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	replicaName string,
 	executionTimeout time.Duration,
 	maxConcurrentExecutions int,
@@ -69,7 +69,7 @@ func NewContractAutoOrderService(
 		secretSealProxy:                 secretSealProxy,
 		contractOrderProxy:              contractOrderProxy,
 		tradingKeyVerificationProxy:     tradingKeyVerificationProxy,
-		clockProxy:                      clockProxy,
+		now:                             now,
 		replicaName:                     replicaName,
 		executionTimeout:                executionTimeout,
 		maxConcurrentExecutions:         max(maxConcurrentExecutions, 1),
@@ -87,7 +87,7 @@ func (contractAutoOrderService *ContractAutoOrderService) ExecuteDueAutoOrders(
 		return 0, findError
 	}
 
-	lookedAt := contractAutoOrderService.clockProxy.Now()
+	lookedAt := contractAutoOrderService.now()
 	settledCount := 0
 	settledMutex := sync.Mutex{}
 	waitGroup := sync.WaitGroup{}
@@ -131,7 +131,7 @@ func (contractAutoOrderService *ContractAutoOrderService) ExecuteDueAutoOrders(
 func (contractAutoOrderService *ContractAutoOrderService) execute(
 	executionContext context.Context, order domains.ContractAutoOrderDomain,
 ) (bool, error) {
-	claimedAt := contractAutoOrderService.clockProxy.Now()
+	claimedAt := contractAutoOrderService.now()
 	claimedUntil := claimedAt.Add(contractAutoOrderService.executionTimeout)
 
 	claimed, claimError := contractAutoOrderService.contractAutoOrderRepository.Claim(
@@ -165,7 +165,7 @@ func (contractAutoOrderService *ContractAutoOrderService) execute(
 			outcome, stepError = contractAutoOrderService.protect(callContext, &run)
 		default:
 			stepError = contractAutoOrderService.settle(executionContext, run,
-				run.order.Settled(run.position, contractAutoOrderService.clockProxy.Now()), nil, false)
+				run.order.Settled(run.position, contractAutoOrderService.now()), nil, false)
 		}
 
 		if stepError != nil || outcome != stepContinues {
@@ -313,7 +313,7 @@ func (contractAutoOrderService *ContractAutoOrderService) open(
 	}
 	if !hasTickSize {
 		return stepSettled, contractAutoOrderService.settle(callContext, *run,
-			run.order.SettledWithoutTickSize(contractAutoOrderService.clockProxy.Now()), nil, false)
+			run.order.SettledWithoutTickSize(contractAutoOrderService.now()), nil, false)
 	}
 
 	prepareCall := contractAutoOrderService.contractOrderProxy.PrepareIsolatedLeverage(
@@ -334,7 +334,7 @@ func (contractAutoOrderService *ContractAutoOrderService) open(
 func (contractAutoOrderService *ContractAutoOrderService) recordEntryPlaced(
 	callContext context.Context, run *orderRun, entryOrder vo.ContractLimitOrderVo, state vo.ContractOrderStateVo,
 ) (contractAutoOrderStepOutcome, error) {
-	run.order = run.order.AfterEntryPlaced(entryOrder, state, contractAutoOrderService.clockProxy.Now())
+	run.order = run.order.AfterEntryPlaced(entryOrder, state, contractAutoOrderService.now())
 	if saveError := contractAutoOrderService.saveProgress(callContext, run.order); saveError != nil {
 		return stepWaits, saveError
 	}
@@ -346,7 +346,7 @@ func (contractAutoOrderService *ContractAutoOrderService) recordEntryPlaced(
 func (contractAutoOrderService *ContractAutoOrderService) followEntry(
 	callContext context.Context, run *orderRun,
 ) (contractAutoOrderStepOutcome, error) {
-	now := contractAutoOrderService.clockProxy.Now()
+	now := contractAutoOrderService.now()
 	if run.unsealable {
 		return stepSettled, contractAutoOrderService.settle(callContext, *run, run.order.SettledUnsealable(now), nil, false)
 	}
@@ -372,7 +372,7 @@ func (contractAutoOrderService *ContractAutoOrderService) actOnEntry(
 		return contractAutoOrderService.resolveEntry(callContext, run, state)
 	}
 
-	now := contractAutoOrderService.clockProxy.Now()
+	now := contractAutoOrderService.now()
 	laterOrderQueued, laterError := contractAutoOrderService.contractAutoOrderRepository.ExistsUnsettledAfter(
 		callContext, run.order.StrategyBotID(), run.order.Symbol(), run.order.ID())
 	if laterError != nil {
@@ -403,7 +403,7 @@ func (contractAutoOrderService *ContractAutoOrderService) resolveEntry(
 	callContext context.Context, run *orderRun, state vo.ContractOrderStateVo,
 ) (contractAutoOrderStepOutcome, error) {
 	resolvedOrder, resolvedPosition, settled := run.order.ResolveEntry(
-		run.position, state, run.tickSize, contractAutoOrderService.clockProxy.Now())
+		run.position, state, run.tickSize, contractAutoOrderService.now())
 	if settled {
 		return stepSettled, contractAutoOrderService.settle(callContext, *run, resolvedOrder, nil, false)
 	}
@@ -438,7 +438,7 @@ func (contractAutoOrderService *ContractAutoOrderService) protect(
 		case call.Failure == vo.ContractOrderFailureNone:
 			placed[protectiveOrder.Kind] = true
 		case call.Failure == vo.ContractOrderFailureUncertain &&
-			run.order.MayKeepTryingProtectionAt(contractAutoOrderService.clockProxy.Now()):
+			run.order.MayKeepTryingProtectionAt(contractAutoOrderService.now()):
 			return stepWaits, contractAutoOrderService.reschedule(callContext, *run)
 		default:
 			unconfirmed[protectiveOrder.Kind] = call.Failure == vo.ContractOrderFailureUncertain
@@ -456,7 +456,7 @@ func (contractAutoOrderService *ContractAutoOrderService) protect(
 func (contractAutoOrderService *ContractAutoOrderService) refuseToSend(
 	callContext context.Context, run *orderRun,
 ) (contractAutoOrderStepOutcome, error) {
-	now := contractAutoOrderService.clockProxy.Now()
+	now := contractAutoOrderService.now()
 	if run.unsealable {
 		return stepSettled, contractAutoOrderService.settle(callContext, *run, run.order.SettledUnsealable(now), nil, false)
 	}
@@ -505,7 +505,7 @@ func (contractAutoOrderService *ContractAutoOrderService) fail(
 		}
 	}
 
-	settledOrder, switchOffKinds, switchesOff := run.order.SettledByFailure(call, contractAutoOrderService.clockProxy.Now())
+	settledOrder, switchOffKinds, switchesOff := run.order.SettledByFailure(call, contractAutoOrderService.now())
 
 	return stepSettled, contractAutoOrderService.settle(callContext, run, settledOrder, switchOffKinds, switchesOff)
 }
@@ -540,7 +540,7 @@ func (contractAutoOrderService *ContractAutoOrderService) reschedule(
 	callContext context.Context, run orderRun,
 ) error {
 	return contractAutoOrderService.saveProgress(callContext,
-		run.order.Rescheduled(contractAutoOrderService.clockProxy.Now()))
+		run.order.Rescheduled(contractAutoOrderService.now()))
 }
 
 // saveProgress writes the order alone under its own deadline, so progress decided at the end of the calls' time is still written.
@@ -570,7 +570,7 @@ func (contractAutoOrderService *ContractAutoOrderService) settle(
 	writeContext, endWrite := context.WithTimeout(context.WithoutCancel(callContext), contractAutoOrderService.executionTimeout)
 	defer endWrite()
 
-	now := contractAutoOrderService.clockProxy.Now()
+	now := contractAutoOrderService.now()
 
 	return contractAutoOrderService.transactionRepository.Atomically(writeContext,
 		func(transactionContext context.Context) error {
