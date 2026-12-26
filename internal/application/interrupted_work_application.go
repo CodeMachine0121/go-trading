@@ -3,40 +3,36 @@ package application
 import (
 	"context"
 
-	"github.com/CodeMachine0121/go-trading/internal/assistant"
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/CodeMachine0121/go-trading/internal/kcandle"
-	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 // InterruptedWorkApplication marks as failed what a vanished replica was in the middle of: assistant answers and history syncs live only in the replica that started them.
 type InterruptedWorkApplication struct {
-	replicaPresenceService          *service.ReplicaPresenceService
-	assistantConversationService    *assistant.AssistantConversationService
-	kCandleIngestionService         *kcandle.KCandleIngestionService
-	contractKCandleIngestionService *contractkcandle.ContractKCandleIngestionService
-	backtestRunService              *backtest.BacktestRunService
-	symbolScreeningRunService       *symbolscreening.SymbolScreeningRunService
+	replicaPresenceService *service.ReplicaPresenceService
+	answers                replica.IInterruptedWorkFailer
+	historySyncs           replica.IInterruptedWorkFailer
+	contractHistorySyncs   replica.IInterruptedWorkFailer
+	backtestRuns           replica.IInterruptedWorkFailer
+	symbolScreeningRuns    replica.IInterruptedWorkFailer
 }
 
 func NewInterruptedWorkApplication(
 	replicaPresenceService *service.ReplicaPresenceService,
-	assistantConversationService *assistant.AssistantConversationService,
-	kCandleIngestionService *kcandle.KCandleIngestionService,
-	contractKCandleIngestionService *contractkcandle.ContractKCandleIngestionService,
-	backtestRunService *backtest.BacktestRunService,
-	symbolScreeningRunService *symbolscreening.SymbolScreeningRunService,
+	answers replica.IInterruptedWorkFailer,
+	historySyncs replica.IInterruptedWorkFailer,
+	contractHistorySyncs replica.IInterruptedWorkFailer,
+	backtestRuns replica.IInterruptedWorkFailer,
+	symbolScreeningRuns replica.IInterruptedWorkFailer,
 ) *InterruptedWorkApplication {
 	return &InterruptedWorkApplication{
-		replicaPresenceService:          replicaPresenceService,
-		assistantConversationService:    assistantConversationService,
-		kCandleIngestionService:         kCandleIngestionService,
-		contractKCandleIngestionService: contractKCandleIngestionService,
-		backtestRunService:              backtestRunService,
-		symbolScreeningRunService:       symbolScreeningRunService,
+		replicaPresenceService: replicaPresenceService,
+		answers:                answers,
+		historySyncs:           historySyncs,
+		contractHistorySyncs:   contractHistorySyncs,
+		backtestRuns:           backtestRuns,
+		symbolScreeningRuns:    symbolScreeningRuns,
 	}
 }
 
@@ -77,25 +73,25 @@ func (interruptedWorkApplication *InterruptedWorkApplication) FailWorkOfVanished
 func (interruptedWorkApplication *InterruptedWorkApplication) failWorkOutside(
 	executionContext context.Context, liveReplicaNames []string,
 ) (dto.InterruptedWorkDto, error) {
-	answerCount, answerError := interruptedWorkApplication.assistantConversationService.
+	answerCount, answerError := interruptedWorkApplication.answers.
 		FailInterruptedWork(executionContext, liveReplicaNames)
 	if answerError != nil {
 		return dto.InterruptedWorkDto{}, answerError
 	}
 
-	historySyncCount, historySyncError := interruptedWorkApplication.kCandleIngestionService.
+	historySyncCount, historySyncError := interruptedWorkApplication.historySyncs.
 		FailInterruptedWork(executionContext, liveReplicaNames)
 	if historySyncError != nil {
 		return dto.InterruptedWorkDto{Answers: answerCount}, historySyncError
 	}
 
-	contractHistorySyncCount, contractHistorySyncError := interruptedWorkApplication.contractKCandleIngestionService.
+	contractHistorySyncCount, contractHistorySyncError := interruptedWorkApplication.contractHistorySyncs.
 		FailInterruptedWork(executionContext, liveReplicaNames)
 	if contractHistorySyncError != nil {
 		return dto.InterruptedWorkDto{Answers: answerCount, HistorySyncs: historySyncCount}, contractHistorySyncError
 	}
 
-	backtestRunCount, backtestRunError := interruptedWorkApplication.backtestRunService.FailInterruptedWork(
+	backtestRunCount, backtestRunError := interruptedWorkApplication.backtestRuns.FailInterruptedWork(
 		executionContext, liveReplicaNames)
 	if backtestRunError != nil {
 		return dto.InterruptedWorkDto{
@@ -103,7 +99,7 @@ func (interruptedWorkApplication *InterruptedWorkApplication) failWorkOutside(
 		}, backtestRunError
 	}
 
-	symbolScreeningRunCount, symbolScreeningRunError := interruptedWorkApplication.symbolScreeningRunService.
+	symbolScreeningRunCount, symbolScreeningRunError := interruptedWorkApplication.symbolScreeningRuns.
 		FailInterruptedWork(executionContext, liveReplicaNames)
 
 	return dto.InterruptedWorkDto{
