@@ -74,7 +74,7 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 		dispatchApplication: application.NewPendingMessageDispatchApplication(service.NewPendingMessageService(
 			pendingMessageRepository, strategyBotService, strategyBotService,
 			telegramdelivery.NewTelegramDeliveryService(telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy),
-			clockProxy, dispatchReplica, 2*time.Minute, 8)),
+			clockProxy.Now, dispatchReplica, 2*time.Minute, 8)),
 		pendingMessageRepository:   pendingMessageRepository,
 		strategyBotRepository:      strategyBotRepository,
 		telegramDeliveryRepository: telegramDeliveryRepository,
@@ -396,11 +396,10 @@ func TestPendingMessageDispatchReportsATrimItCannotDo(t *testing.T) {
 	controller := gomock.NewController(t)
 	pendingMessageRepository := mocks.NewMockIPendingMessageRepository(controller)
 	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).Return(errDispatchStorage)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(dispatchNow).AnyTimes()
+	now := func() time.Time { return dispatchNow }
 	dispatchApplication := application.NewPendingMessageDispatchApplication(service.NewPendingMessageService(
 		pendingMessageRepository, mocks.NewMockIStrategyBotHalter(controller),
-		mocks.NewMockISentSignalForgetter(controller), nil, clockProxy, dispatchReplica, 2*time.Minute, 8))
+		mocks.NewMockISentSignalForgetter(controller), nil, now, dispatchReplica, 2*time.Minute, 8))
 
 	_, dispatchError := dispatchApplication.DispatchPendingMessages(t.Context())
 
@@ -524,18 +523,17 @@ func sequencedDispatch(
 
 			return nil
 		}).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(controller)
 	readCount := 0
-	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time {
+	now := func() time.Time {
 		moment := moments[min(readCount, len(moments)-1)]
 		readCount++
 
 		return moment
-	}).AnyTimes()
+	}
 
 	return application.NewPendingMessageDispatchApplication(service.NewPendingMessageService(
 			pendingMessageRepository, mocks.NewMockIStrategyBotHalter(controller),
-			mocks.NewMockISentSignalForgetter(controller), nil, clockProxy, dispatchReplica, 2*time.Minute, 8)),
+			mocks.NewMockISentSignalForgetter(controller), nil, now, dispatchReplica, 2*time.Minute, 8)),
 		pendingMessageRepository, &trimmedBefore
 }
 

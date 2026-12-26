@@ -24,7 +24,7 @@ type PendingMessageService struct {
 	strategyBotHalter        domaininterface.IStrategyBotHalter
 	sentSignalForgetter      domaininterface.ISentSignalForgetter
 	telegramDeliveryService  *telegramdelivery.TelegramDeliveryService
-	clockProxy               domaininterface.IClockProxy
+	now                      func() time.Time
 	replicaName              string
 	// sendTimeout is how long a replica holds a message it is sending; past it, another replica sends it again.
 	sendTimeout             time.Duration
@@ -39,7 +39,7 @@ func NewPendingMessageService(
 	strategyBotHalter domaininterface.IStrategyBotHalter,
 	sentSignalForgetter domaininterface.ISentSignalForgetter,
 	telegramDeliveryService *telegramdelivery.TelegramDeliveryService,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	replicaName string,
 	sendTimeout time.Duration,
 	maxConcurrentDeliveries int,
@@ -49,7 +49,7 @@ func NewPendingMessageService(
 		strategyBotHalter:        strategyBotHalter,
 		sentSignalForgetter:      sentSignalForgetter,
 		telegramDeliveryService:  telegramDeliveryService,
-		clockProxy:               clockProxy,
+		now:                      now,
 		replicaName:              replicaName,
 		sendTimeout:              sendTimeout,
 		maxConcurrentDeliveries:  max(maxConcurrentDeliveries, 1),
@@ -62,7 +62,7 @@ func (pendingMessageService *PendingMessageService) EnqueueLifecycleMessage(
 ) error {
 	return pendingMessageService.pendingMessageRepository.Enqueue(executionContext,
 		domains.NewLifecyclePendingMessageDomain(
-			strategyBotID, recipientUserID, text, pendingMessageService.clockProxy.Now()).ToEntity())
+			strategyBotID, recipientUserID, text, pendingMessageService.now()).ToEntity())
 }
 
 // DispatchPendingMessages sends each person's oldest due message and reports how many arrived.
@@ -71,7 +71,7 @@ func (pendingMessageService *PendingMessageService) EnqueueLifecycleMessage(
 func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 	executionContext context.Context,
 ) (int, error) {
-	lookedAt := pendingMessageService.clockProxy.Now()
+	lookedAt := pendingMessageService.now()
 
 	// Trimmed here rather than by its own schedule, so there is no second job that could stop running.
 	if pendingMessageService.isTrimDue(lookedAt) {
@@ -102,7 +102,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 			defer waitGroup.Done()
 			defer func() { <-deliverySlots }()
 
-			claimedAt := pendingMessageService.clockProxy.Now()
+			claimedAt := pendingMessageService.now()
 			replicaName := pendingMessageService.replicaName
 
 			claimed, claimError := pendingMessageService.pendingMessageRepository.Claim(
@@ -149,7 +149,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 
 			deliveryResult, deliverError := pendingMessageService.telegramDeliveryService.DeliverPendingMessage(
 				executionContext, dueMessage.RecipientUserID(), dueMessage.Text())
-			settledAt := pendingMessageService.clockProxy.Now()
+			settledAt := pendingMessageService.now()
 			outcome := dueMessage.AfterAttempt(deliveryResult, deliverError, settledAt)
 
 			switch outcome.Kind {
