@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
@@ -46,7 +45,7 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 	controller := gomock.NewController(t)
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
-	transactionRepository := mocks.NewMockITransactionRepository(controller)
+	transactionRepository := strategybot.NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(context.WithValue(executionContext, insideTransaction{}, true))
