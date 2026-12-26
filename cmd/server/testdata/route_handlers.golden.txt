@@ -38,8 +38,8 @@ PUT /contract-trade-records/:id/setup-tags | ContractTradeRecordController.Assig
 GET /contract-trade-records/journal-links/:identifier | ContractTradeRecordController.PrepareJournalLink
 GET /contract-trade-records/statistics | ContractTradeRecordController.GetStatistics
 GET /contract-trading-symbols | ContractTradingSymbolHandler.ListContractTradingSymbols
-POST /contract-watchlist | ContractWatchlistController.AddToWatchlist
-DELETE /contract-watchlist/:symbol | ContractWatchlistController.RemoveFromWatchlist
+POST /contract-watchlist | ContractWatchlistHandler.AddToWatchlist
+DELETE /contract-watchlist/:symbol | ContractWatchlistHandler.RemoveFromWatchlist
 GET /health | registerRoutes.func1
 POST /indicator-calculations | IndicatorCalculationController.CalculateIndicator
 GET /k-candles | KCandleHandler.GetKCandlesInRange
@@ -137,5 +137,5 @@ GET /users/me/trade-tags | TradeJournalSettingController.ListTags
 POST /users/me/trade-tags | TradeJournalSettingController.CreateTag
 DELETE /users/me/trade-tags/:id | TradeJournalSettingController.DeleteTag
 PUT /users/me/trade-tags/:id | TradeJournalSettingController.RenameTag
-POST /watchlist | WatchlistController.AddToWatchlist
-DELETE /watchlist/:symbol | WatchlistController.RemoveFromWatchlist
+POST /watchlist | WatchlistHandler.AddToWatchlist
+DELETE /watchlist/:symbol | WatchlistHandler.RemoveFromWatchlist

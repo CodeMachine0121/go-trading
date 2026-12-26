@@ -34,7 +34,7 @@ func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 	symbolLookupProxy := tradingsymbol.NewMockSymbolLookupProxy(mockController)
 	marketDataProxy := kcandle.NewMockMarketDataProxy(mockController)
 
-	watchlistController := NewWatchlistController(
+	watchlistHandler := NewWatchlistHandler(
 		NewWatchlistApplication(
 			tradingsymbol.NewTradingSymbolService(
 				tradingSymbolRepository, kCandleRepository,
@@ -46,8 +46,8 @@ func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
-	engine.POST("/watchlist", requiresSignIn, watchlistController.AddToWatchlist)
-	engine.DELETE("/watchlist/:symbol", requiresSignIn, watchlistController.RemoveFromWatchlist)
+	engine.POST("/watchlist", requiresSignIn, watchlistHandler.AddToWatchlist)
+	engine.DELETE("/watchlist/:symbol", requiresSignIn, watchlistHandler.RemoveFromWatchlist)
 
 	return watchlistRouterUnderTest{
 		engine:                  engine,

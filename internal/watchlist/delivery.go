@@ -10,18 +10,18 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-type WatchlistController struct {
+type WatchlistHandler struct {
 	watchlistApplication *WatchlistApplication
 }
 
-func NewWatchlistController(
+func NewWatchlistHandler(
 	watchlistApplication *WatchlistApplication,
-) *WatchlistController {
-	return &WatchlistController{watchlistApplication: watchlistApplication}
+) *WatchlistHandler {
+	return &WatchlistHandler{watchlistApplication: watchlistApplication}
 }
 
 // AddToWatchlist handles POST /watchlist; invalid names and unknown codes are the caller's to fix, while an unreachable market means retry later.
-func (watchlistController *WatchlistController) AddToWatchlist(ginContext *gin.Context) {
+func (watchlistHandler *WatchlistHandler) AddToWatchlist(ginContext *gin.Context) {
 	var watchlistEntryRequest WatchlistEntryRequest
 	if bindError := ginContext.ShouldBindJSON(&watchlistEntryRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
@@ -29,10 +29,10 @@ func (watchlistController *WatchlistController) AddToWatchlist(ginContext *gin.C
 		return
 	}
 
-	addError := watchlistController.watchlistApplication.AddToWatchlist(
+	addError := watchlistHandler.watchlistApplication.AddToWatchlist(
 		ginContext.Request.Context(), watchlistEntryRequest.ToDto())
 	if addError != nil {
-		watchlistController.reportWatchlistFailure(ginContext, addError)
+		watchlistHandler.reportWatchlistFailure(ginContext, addError)
 
 		return
 	}
@@ -42,11 +42,11 @@ func (watchlistController *WatchlistController) AddToWatchlist(ginContext *gin.C
 
 // RemoveFromWatchlist handles DELETE /watchlist/:symbol.
 // Removing a symbol that was not watched succeeds, since the requested state holds either way.
-func (watchlistController *WatchlistController) RemoveFromWatchlist(ginContext *gin.Context) {
-	removeError := watchlistController.watchlistApplication.RemoveFromWatchlist(
+func (watchlistHandler *WatchlistHandler) RemoveFromWatchlist(ginContext *gin.Context) {
+	removeError := watchlistHandler.watchlistApplication.RemoveFromWatchlist(
 		ginContext.Request.Context(), ginContext.Param("symbol"))
 	if removeError != nil {
-		watchlistController.reportWatchlistFailure(ginContext, removeError)
+		watchlistHandler.reportWatchlistFailure(ginContext, removeError)
 
 		return
 	}
@@ -54,7 +54,7 @@ func (watchlistController *WatchlistController) RemoveFromWatchlist(ginContext *
 	ginContext.Status(http.StatusNoContent)
 }
 
-func (watchlistController *WatchlistController) reportWatchlistFailure(
+func (watchlistHandler *WatchlistHandler) reportWatchlistFailure(
 	ginContext *gin.Context, watchlistError error,
 ) {
 	isCallersFault := errors.Is(watchlistError, tradingsymbol.ErrWatchlistEntryValidation) ||

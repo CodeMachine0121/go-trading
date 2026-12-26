@@ -52,9 +52,9 @@ func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUn
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
 	symbolService := tradingsymbol.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, now)
-	symbolController := tradingsymbol.NewContractTradingSymbolHandler(
+	symbolHandler := tradingsymbol.NewContractTradingSymbolHandler(
 		tradingsymbol.NewContractTradingSymbolApplication(symbolService))
-	watchlistController := NewContractWatchlistController(
+	watchlistHandler := NewContractWatchlistHandler(
 		NewContractWatchlistApplication(
 			symbolService,
 			ingestionService,
@@ -80,9 +80,9 @@ func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUn
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
-	engine.GET("/contract-trading-symbols", symbolController.ListContractTradingSymbols)
-	engine.POST("/contract-watchlist", requiresSignIn, watchlistController.AddToWatchlist)
-	engine.DELETE("/contract-watchlist/:symbol", requiresSignIn, watchlistController.RemoveFromWatchlist)
+	engine.GET("/contract-trading-symbols", symbolHandler.ListContractTradingSymbols)
+	engine.POST("/contract-watchlist", requiresSignIn, watchlistHandler.AddToWatchlist)
+	engine.DELETE("/contract-watchlist/:symbol", requiresSignIn, watchlistHandler.RemoveFromWatchlist)
 
 	return contractWatchlistRouterUnderTest{
 		engine:           engine,

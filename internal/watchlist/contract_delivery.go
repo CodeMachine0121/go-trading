@@ -10,21 +10,21 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-// ContractWatchlistController changes a list separate from the spot one, so the same code can be followed on both venues.
-type ContractWatchlistController struct {
+// ContractWatchlistHandler changes a list separate from the spot one, so the same code can be followed on both venues.
+type ContractWatchlistHandler struct {
 	contractWatchlistApplication *ContractWatchlistApplication
 }
 
-func NewContractWatchlistController(
+func NewContractWatchlistHandler(
 	contractWatchlistApplication *ContractWatchlistApplication,
-) *ContractWatchlistController {
-	return &ContractWatchlistController{
+) *ContractWatchlistHandler {
+	return &ContractWatchlistHandler{
 		contractWatchlistApplication: contractWatchlistApplication,
 	}
 }
 
 // AddToWatchlist handles POST /contract-watchlist; invalid names and unknown codes are the caller's to fix, while an unreachable venue means retry later.
-func (contractWatchlistController *ContractWatchlistController) AddToWatchlist(
+func (contractWatchlistHandler *ContractWatchlistHandler) AddToWatchlist(
 	ginContext *gin.Context,
 ) {
 	var watchlistEntryRequest ContractWatchlistEntryRequest
@@ -34,10 +34,10 @@ func (contractWatchlistController *ContractWatchlistController) AddToWatchlist(
 		return
 	}
 
-	addError := contractWatchlistController.contractWatchlistApplication.AddToWatchlist(
+	addError := contractWatchlistHandler.contractWatchlistApplication.AddToWatchlist(
 		ginContext.Request.Context(), watchlistEntryRequest.Symbol)
 	if addError != nil {
-		contractWatchlistController.reportWatchlistFailure(ginContext, addError)
+		contractWatchlistHandler.reportWatchlistFailure(ginContext, addError)
 
 		return
 	}
@@ -47,13 +47,13 @@ func (contractWatchlistController *ContractWatchlistController) AddToWatchlist(
 
 // RemoveFromWatchlist handles DELETE /contract-watchlist/:symbol.
 // Removing a contract that was not followed succeeds, since the requested state holds either way.
-func (contractWatchlistController *ContractWatchlistController) RemoveFromWatchlist(
+func (contractWatchlistHandler *ContractWatchlistHandler) RemoveFromWatchlist(
 	ginContext *gin.Context,
 ) {
-	removeError := contractWatchlistController.contractWatchlistApplication.
+	removeError := contractWatchlistHandler.contractWatchlistApplication.
 		RemoveFromWatchlist(ginContext.Request.Context(), ginContext.Param("symbol"))
 	if removeError != nil {
-		contractWatchlistController.reportWatchlistFailure(ginContext, removeError)
+		contractWatchlistHandler.reportWatchlistFailure(ginContext, removeError)
 
 		return
 	}
@@ -61,7 +61,7 @@ func (contractWatchlistController *ContractWatchlistController) RemoveFromWatchl
 	ginContext.Status(http.StatusNoContent)
 }
 
-func (contractWatchlistController *ContractWatchlistController) reportWatchlistFailure(
+func (contractWatchlistHandler *ContractWatchlistHandler) reportWatchlistFailure(
 	ginContext *gin.Context, watchlistError error,
 ) {
 	switch {

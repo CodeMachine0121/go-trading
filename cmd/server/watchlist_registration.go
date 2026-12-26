@@ -21,15 +21,15 @@ type watchlistDeps struct {
 }
 
 func (deps watchlistDeps) register(engine gin.IRouter) {
-	watchlistController := watchlist.NewWatchlistController(watchlist.NewWatchlistApplication(
+	watchlistHandler := watchlist.NewWatchlistHandler(watchlist.NewWatchlistApplication(
 		deps.symbols.Service,
 		deps.candles.IngestionService,
 	))
 
-	engine.POST("/watchlist", deps.requiresSignIn, watchlistController.AddToWatchlist)
-	engine.DELETE("/watchlist/:symbol", deps.requiresSignIn, watchlistController.RemoveFromWatchlist)
+	engine.POST("/watchlist", deps.requiresSignIn, watchlistHandler.AddToWatchlist)
+	engine.DELETE("/watchlist/:symbol", deps.requiresSignIn, watchlistHandler.RemoveFromWatchlist)
 
-	contractWatchlistController := watchlist.NewContractWatchlistController(watchlist.NewContractWatchlistApplication(
+	contractWatchlistHandler := watchlist.NewContractWatchlistHandler(watchlist.NewContractWatchlistApplication(
 		deps.symbols.ContractService,
 		deps.contractCandles.IngestionService,
 		deps.contractMarketData.FundingRateService,
@@ -37,6 +37,6 @@ func (deps watchlistDeps) register(engine gin.IRouter) {
 		deps.contractMarketData.MaintenanceMarginTierService,
 	))
 
-	engine.POST("/contract-watchlist", deps.requiresSignIn, contractWatchlistController.AddToWatchlist)
-	engine.DELETE("/contract-watchlist/:symbol", deps.requiresSignIn, contractWatchlistController.RemoveFromWatchlist)
+	engine.POST("/contract-watchlist", deps.requiresSignIn, contractWatchlistHandler.AddToWatchlist)
+	engine.DELETE("/contract-watchlist/:symbol", deps.requiresSignIn, contractWatchlistHandler.RemoveFromWatchlist)
 }
