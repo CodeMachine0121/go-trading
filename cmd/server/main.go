@@ -43,17 +43,17 @@ func main() {
 	}
 
 	engine := gin.Default()
-	features, refusal := registerRoutes(engine, database, applicationConfig)
+	features, refusal := registerFeatures(engine, database, applicationConfig)
 	if refusal != nil {
 		log.Fatal(refusal)
 	}
 
 	// Said alive before sweeping, then whatever is still running without a live replica behind it is marked failed:
 	// a crash never reaches a shutdown hook, and other replicas' work in flight is left alone. A failure is logged, not fatal.
-	if beatError := features.replicas.interruptedWork.BeatHeartbeat(context.Background()); beatError != nil {
+	if beatError := features.interruptedWork.BeatHeartbeat(context.Background()); beatError != nil {
 		log.Printf("failed to record this replica's heartbeat at startup: %v", beatError)
 	}
-	interrupted, sweepError := features.replicas.interruptedWork.FailWorkLeftByLastRun(context.Background())
+	interrupted, sweepError := features.interruptedWork.FailWorkLeftByLastRun(context.Background())
 	if sweepError != nil {
 		log.Printf("failed to clear work interrupted by a vanished replica: %v", sweepError)
 	}

@@ -34,7 +34,7 @@ type mountedProgram struct {
 func mountProgram(t *testing.T, engine *gin.Engine) mountedProgram {
 	t.Helper()
 	applicationConfig := config.Load()
-	features, refusal := registerRoutes(engine, nil, applicationConfig)
+	features, refusal := registerFeatures(engine, nil, applicationConfig)
 	require.NoError(t, refusal)
 
 	return mountedProgram{
@@ -44,8 +44,8 @@ func mountProgram(t *testing.T, engine *gin.Engine) mountedProgram {
 		backtestRuns:    features.backtests.Runs,
 		screenings:      features.screenings.Application,
 		botRounds:       features.bots.Rounds,
-		pendingMessages: features.pendingMessages.dispatch,
-		autoOrders:      features.autoOrders.contractExecution,
-		interrupted:     features.replicas.interruptedWork,
+		pendingMessages: features.pendingMessages,
+		autoOrders:      features.autoOrders,
+		interrupted:     features.interruptedWork,
 	}
 }

@@ -743,8 +743,7 @@ curl -X POST localhost:8080/chat/pending-revisions/70/reject    # 409 這筆修�
 cmd/
 ├── server/
 │   ├── main.go          進入點：載入設定、開 DB、啟動 Gin
-│   ├── dependencies.go  組裝根：由下往上註冊每個 feature
-│   └── *_registration.go  一個 feature 一檔：手動 DI 與路由註冊
+│   └── dependencies.go  組裝根：由下往上註冊每個 feature
 └── migrate/
     └── main.go          migration 指令：把 entity 定義同步進資料庫
 

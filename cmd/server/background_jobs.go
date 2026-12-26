@@ -1,7 +1,10 @@
 package main
 
 import (
+	"gorm.io/gorm"
+
 	"github.com/CodeMachine0121/go-trading/internal/config"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/postgres"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
@@ -14,7 +17,7 @@ func backgroundJobsFor(
 ) []job.IBackgroundJob {
 	// The one job the switch does not turn off: a replica serving requests is alive whether or not it does background work.
 	replicaHeartbeatJob := job.NewReplicaHeartbeatJob(
-		features.replicas.interruptedWork, applicationConfig.Replica.HeartbeatInterval)
+		features.interruptedWork, applicationConfig.Replica.HeartbeatInterval)
 	if !applicationConfig.BackgroundJobsEnabled {
 		return []job.IBackgroundJob{replicaHeartbeatJob}
 	}
@@ -39,11 +42,11 @@ func backgroundJobsFor(
 
 	// On every replica, beside the scans that queue the messages.
 	pendingMessageDispatchJob := job.NewPendingMessageDispatchJob(
-		features.pendingMessages.dispatch, applicationConfig.PendingMessage.DispatchInterval)
+		features.pendingMessages, applicationConfig.PendingMessage.DispatchInterval)
 
 	// On every replica too, beside the scans that queue the orders.
 	contractAutoOrderExecutionJob := job.NewContractAutoOrderExecutionJob(
-		features.autoOrders.contractExecution, applicationConfig.AutoOrder.DispatchInterval)
+		features.autoOrders, applicationConfig.AutoOrder.DispatchInterval)
 
 	// First, so the duty is being kept fresh before any job asks about it.
 	jobLeadershipLeaseJob := job.NewJobLeadershipLeaseJob(
@@ -51,7 +54,7 @@ func backgroundJobsFor(
 
 	// On duty, so what a vanished replica left running is marked failed without waiting for a restart.
 	interruptedWorkSweepJob := job.NewInterruptedWorkSweepJob(
-		features.replicas.interruptedWork, jobLeadershipApplication, job.InterruptedWorkSweepInterval)
+		features.interruptedWork, jobLeadershipApplication, job.InterruptedWorkSweepInterval)
 
 	// On every replica: each takes queued replays up to its own worker count.
 	backtestRunWorkerJob := job.NewBacktestRunWorkerJob(
@@ -77,7 +80,7 @@ func backgroundJobsFor(
 
 	if applicationConfig.KCandleSummaryInterval > 0 {
 		backgroundJobs = append(backgroundJobs, job.NewKCandleSummaryJob(
-			features.summaries.application, jobLeadershipApplication, applicationConfig.KCandleSummaryInterval))
+			features.summaries, jobLeadershipApplication, applicationConfig.KCandleSummaryInterval))
 	}
 
 	// Each contract series is its own job so a slow one cannot hold up the others; each can be switched off alone.
@@ -102,4 +105,16 @@ func backgroundJobsFor(
 	}
 
 	return backgroundJobs
+}
+
+// jobLeadershipApplicationFor decides which replica runs the once-per-system jobs.
+func jobLeadershipApplicationFor(
+	database *gorm.DB, applicationConfig config.ApplicationConfig,
+) *replica.JobLeadershipApplication {
+	return replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
+		postgres.NewJobLeadershipLeaseRepository(database),
+		currentTime,
+		replica.NewJobLeadershipTermDomain(
+			applicationConfig.JobLeadership.LeaseDuration, applicationConfig.JobLeadership.SafetyMargin),
+		applicationConfig.Replica.Name))
 }

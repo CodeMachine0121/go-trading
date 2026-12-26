@@ -62,13 +62,7 @@ func TestClientAddressIsBelievedOnlyFromTrustedProxies(t *testing.T) {
 			t.Setenv("TRUSTED_PROXY_CIDRS", testCase.trustedProxies)
 			t.Setenv("CLIENT_IP_HEADERS", testCase.clientIpHeaders)
 			engine := gin.New()
-			applicationConfig := config.Load()
-			_, refusal := requestAdmissionDeps{
-				settings:     applicationConfig.RequestLimit,
-				now:          currentTime,
-				accessTokens: security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey),
-			}.register(engine)
-			require.NoError(t, refusal)
+			mountProgram(t, engine)
 			engine.GET("/client-address", func(ginContext *gin.Context) {
 				ginContext.String(http.StatusOK, ginContext.ClientIP())
 			})
@@ -281,7 +275,7 @@ func TestInvalidTrustedProxiesStopStartup(t *testing.T) {
 	t.Setenv("TRUSTED_PROXY_CIDRS", "not-a-range")
 	gin.SetMode(gin.TestMode)
 
-	_, refusal := registerRoutes(gin.New(), nil, config.Load())
+	_, refusal := registerFeatures(gin.New(), nil, config.Load())
 
 	assert.EqualError(t, refusal, "invalid TRUSTED_PROXY_CIDRS: invalid IP address: not-a-range")
 }

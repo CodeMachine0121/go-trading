@@ -66,7 +66,7 @@ arrives there.
 | `cmd/server/cors_middleware.go` | the same path | has moved |
 | `internal/user/**`<br>`internal/requestadmission/**`<br>`internal/connectorauthorization/**`<br>`internal/telegramdelivery/**`<br>`internal/binancetradingkey/**`<br>`internal/autoorder/**`<br>`internal/strategybot/**` | the same path | has moved |
 | `internal/infrastructure/postgres/contract_auto_order_repository.go` | the same path | has moved |
-| `cmd/server/auto_order_registration.go` | `cmd/server/dependencies.go` | the composition root |
+| `cmd/server/dependencies.go` | the same path | has moved |
 | `internal/infrastructure/binance/binance_contract_order_*.go`<br>`internal/infrastructure/binance/binance_trading_key_*.go`<br>`internal/infrastructure/binance/binance_contract_maintenance_margin_tier_proxy.go` | the same paths | has moved |
 | `internal/infrastructure/claude/**` | the same path | has moved |
 | `internal/infrastructure/telegram/**` | the same path | has moved |

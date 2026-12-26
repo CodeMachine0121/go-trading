@@ -40,7 +40,7 @@ GET /contract-trade-records/statistics | ContractTradeRecordHandler.GetStatistic
 GET /contract-trading-symbols | ContractTradingSymbolHandler.ListContractTradingSymbols
 POST /contract-watchlist | ContractWatchlistHandler.AddToWatchlist
 DELETE /contract-watchlist/:symbol | ContractWatchlistHandler.RemoveFromWatchlist
-GET /health | registerRoutes.func1
+GET /health | registerFeatures.func1
 POST /indicator-calculations | IndicatorCalculationHandler.CalculateIndicator
 GET /k-candles | KCandleHandler.GetKCandlesInRange
 POST /k-candles | KCandleHandler.CreateKCandle
