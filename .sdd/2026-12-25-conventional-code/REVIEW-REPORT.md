@@ -2058,3 +2058,144 @@ replaces `internal/strategybot/auto_order_domain.go`.
 ### Next
 
 Wave 13 (`strategybot`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `51935544209`). Ready to proceed to Wave 14 (`tradejournal`, including broadening `.sdd/REVIEW.md` to `internal/strategybot/**` per lead decision).
+
+## Wave 14 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `50e218af..387efdc8`, 11 commits, the first included.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `50e218af` | `docs(review): count the whole strategy bot feature as sensitive` | **0 differ**: documents only |
+| `e8898109` | `refactor(trade-journal): take the time from a function` | 29: the three services, their registration, and the tests that build them |
+| `80a23868` | `refactor(trade-journal): ask of the symbols only how they are registered` | 10: the two added interfaces, the two services and the four methods that read a symbol |
+| `956016aa` | `test(trade-journal): give the moment of the journal's first buy a name of its own` | 9: tests only |
+| `4c77a526` | `refactor(trade-journal): move what a trade is and how it is judged into a folder of its own` | **0 differ** |
+| `2c138dbb` | `refactor(trade-journal): move what keeps, reads and compares the trades beside them` | 2 with the renames below: `agreedExceptions`, `externalTestImports` |
+| `3dd44bef` | `refactor(trade-journal): hand a review and a tag over as they were written` | 3: the three `ToWriteDto` in the table below |
+| `fd7c8a80` | `refactor(trade-journal): move what answers for them over HTTP` | **0 differ** |
+| `ad20f906` | `refactor(trade-journal): gather its files by role` | **0 differ** |
+| `07ad8bdc` | `refactor(trade-journal): call what answers over HTTP a handler` | **0 differ** with the renames below |
+| `387efdc8` | `refactor(trade-journal): register its routes where it lives` | 3: `Deps`, `Register`, and the registration that calls it |
+
+- `2c138dbb` is read with `-rename MockIXxx=MockXxx`, `-rename NewMockIXxx=NewMockXxx` and `-rename MockIXxxMockRecorder=MockXxxMockRecorder` for
+  `TradeTagRepository`, `SpotTradeRecordRepository`, `ContractTradeRecordRepository` and `TradeJournalSettingRepository`.
+- `07ad8bdc` is read with `XxxController=XxxHandler`, its constructor and its variables, for `ContractTradeRecord`, `SpotTradeRecord` and `TradeJournalSetting`.
+
+### Every production line that changed by more than a package qualifier or a rename
+
+| Where | Before → after | Reason |
+|---|---|---|
+| Field, parameter and assignment of the contract journal, spot journal and journal setting services, and each read of the time in them | `clockProxy IClockProxy`, `clockProxy.Now()` → `now func() time.Time`, `now()` | A feature may not import `domain/interface`. Each read is at the same place |
+| Field, parameter and assignment of the two journal services; `RecordTrade`, `PrepareJournalLink`, `contractSymbolsOf` | `ITradingSymbolRepository` → the feature's `ITradingSymbolReader` (`FindBySymbol`); `IContractTradingSymbolRepository` → `IContractTradingSymbolReader` (`FindBySymbol`, `FindBySymbols`) | They only read. The same repositories stand behind them |
+| `ToWriteDto` of `ContractTradeReviewRequest`, `SpotTradeReviewRequest` and `TradeTagRequest` (`3dd44bef`) | `XxxDto{A: request.A, …}` → `XxxDto(request)` | Once both types are in one package the linter (S1016) refuses the long form. Same fields, same order, same types: the compiler refuses the conversion otherwise |
+| `cmd/server/trade_journal_registration.go` → `Register` in `delivery.go` | The same constructions with the same arguments, then the same 36 routes in the same order behind the same guard | `foundation` became the named fields of `Deps` |
+| `//go:generate` lines of the interfaces | New source, destination and mock names | The mocks are beside the interfaces |
+
+### Behaviour
+
+- **Guards:** all 36 routes still need a sign-in. **Goldens:** 36 lines of `route_handlers.golden.txt`, owner-name column only, in `07ad8bdc`.
+- **Type names in the answers to an unreadable body** still show `models.`, through `wiretypename`.
+- `ContractTradeRecord`, `SpotTradeRecord` and `TradeTag` keep their names: the join tables take their columns from them.
+
+### For the reviewer
+
+1. **`externalTestImports` keeps an entry for `strategybot/round_usecase_test.go`.** `domain/service` is gone from it, `tradejournal` took its place:
+   the round tests build the real `TradeJournalLinkService`, which is on level 9, above `strategybot` on level 8. Only a mock of
+   `IJournalLinkOfferer` would remove the entry, and that would change what the test proves.
+2. **Sensitive path:** `schema_migrator.go` changed by qualifiers only.
+3. **The review conversions (`3dd44bef`) are a commit of their own, before the move,** so that the move itself shows no difference.
+4. **Left for wave 16:** the four journal repositories in `infrastructure/persistence`.
+
+## Wave 15 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `06e31c05..7b57808b`, 26 commits, the first included: `symbolscreening`, then `assistant`, then `replica`.
+  The commit of these sections comes after them and changes this document only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `06e31c05` | `refactor(symbol-screening): take the time and the wait from functions` | 20: the two services, the runner, their registration, and the tests that build them |
+| `a2178c4e` | `refactor(symbol-screening): declare the transaction its runs are written in` | 6: the added interface and tests; the service differs by its qualifier only |
+| `48e5fb03` | `test(symbol-screening): give the end of the judged days a name of its own` | 11: tests only |
+| `27af13ec` | `refactor(symbol-screening): move what a screening judges by into a folder of its own` | **0 differ** |
+| `aa43ef9f` | `refactor(symbol-screening): move what submits, runs and keeps a screening beside it` | 1 with the renames below: `externalTestImports` |
+| `815fb453` | `refactor(symbol-screening): move what answers for it over HTTP` | **0 differ** |
+| `bfb2db1c` | `refactor(symbol-screening): gather its files by role` | **0 differ** |
+| `2431b2b7` | `refactor(symbol-screening): call what answers over HTTP a handler` | **0 differ** with the renames below |
+| `63bb1318` | `refactor(symbol-screening): register its routes where it lives` | 11: `Deps`, `Feature`, `Register`, and `cmd/server` that reads the feature |
+| `49ec815b` | `refactor(assistant): take the time from a function` | 18: the two services, their registration, and the tests that build them |
+| `79ace864` | `test(assistant): give the revision a person answers over HTTP a name of its own` | 5: tests only |
+| `5d72e801` | `refactor(server): import what speaks to Claude under the name of its provider` | **0 differ**: an import alias |
+| `18ab953e` | `refactor(assistant): move what a conversation and a revision are into a folder of their own` | 1: `externalTestImports` |
+| `6f67c5ab` | `test(assistant): part its tests from the ones of the screening` | 1: one test fixture |
+| `a1091f32` | `refactor(assistant): move what answers, revises and asks for it beside them` | 2 with the renames below: `declaredArgumentTypes` (the folder a test reads), `agreedExceptions` |
+| `ac2ff186` | `test(server): find the compiled decimal beside what reads a submitted one` | 1: one guard test, the folder it reads |
+| `8cec1701` | `refactor(assistant): move what answers for it over HTTP` | 1: `agreedExceptions` |
+| `95038fff` | `refactor(assistant): gather its files by role` | **0 differ** |
+| `757f12cb` | `refactor(assistant): call what answers over HTTP a handler` | 1 with the renames below: `agreedExceptions` |
+| `a3a1efab` | `refactor(assistant): register its routes where it lives` | 12: `Deps`, `Feature`, `Register`, `queriesOffered`, `cmd/server` that reads the feature, the two tests of the offered list, `agreedExceptions` |
+| `489cfb78` | `refactor(replica): take the time from a function` | 21: the two services, their registration, and the tests that build them |
+| `0f0573b5` | `refactor(replica): let every kind of interrupted work be failed under one name` | **0 differ** with the renames below |
+| `f27c0660` | `refactor(replica): ask each kind of work to fail through one interface` | 4: the added interface; the type, the constructor and `failWorkOutside` of the application |
+| `13a7f9db` | `refactor(replica): move how several replicas share the work into a folder of its own` | 2 with the renames below: `agreedExceptions`, `externalTestImports` |
+| `99b4f676` | `refactor(replica): gather its files by role` | **0 differ** |
+| `7b57808b` | `docs: say where a feature keeps its data and its interfaces` | **0 differ**: `README.md` only |
+
+- The moves `aa43ef9f`, `a1091f32` and `13a7f9db` are read with `-rename MockIXxx=MockXxx` and `-rename NewMockIXxx=NewMockXxx` for the interfaces that moved in them.
+- `2431b2b7` and `757f12cb` are read with `XxxController=XxxHandler`, its constructor and its variables, for `SymbolScreening`, `AssistantConversation` and
+  `AssistantPendingRevision`.
+- `0f0573b5` is read with `FailInterruptedAnswers`, `FailInterruptedHistorySyncs` and `FailInterruptedRuns` renamed to `FailInterruptedWork`.
+
+### Every production line that changed by more than a package qualifier or a rename
+
+| Where | Before → after | Reason |
+|---|---|---|
+| `SymbolScreeningMarketDataService`, `SymbolScreeningRunService`, `symbolScreeningRunner`: field, parameter, assignment and calls | `clockProxy` → `now func() time.Time`, and `sleep func(time.Duration)` where it waits | A feature may not import `domain/interface`. Each call is at the same place |
+| `AssistantConversationService`, `AssistantRevisionService`, `JobLeadershipService`, `ReplicaPresenceService`: the same | `clockProxy` → `now func() time.Time` | The same |
+| Type of a field and parameter of the screening run service | `domaininterface.ITransactionRepository` → the feature's own, method and comment copied | The same |
+| `InterruptedWorkApplication`: five fields and parameters, `failWorkOutside` | Five concrete services → five `IInterruptedWorkFailer`; the three method names became `FailInterruptedWork` | `replica` is on level 0 and may not know them. The same five services, called in the same order, stopping at the first error with the same partial counts |
+| `cmd/server/symbol_screening_registration.go` → `Register` | The same constructions, then the same 9 routes in the same order behind the same administrator guard | Step c |
+| `cmd/server/assistant_registration.go` → `Register`; `assistantQueriesFor` → `Deps.queriesOffered` | The same constructions, the same 16 queries in the same order, the same 5 routes behind the same sign-in guard | Step c |
+| `cmd/server`: `dependencies.go`, `main.go`, `background_jobs.go`, `replica_registration.go` | `symbolScreeningFeature`, `assistantFeature` → `symbolscreening.Feature`, `assistant.Feature`; `clock` → `clock.Now` | The same objects: jobs and routes still share them |
+| `//go:generate` lines of the interfaces | New source, destination and mock names | The mocks are beside the interfaces |
+
+### Behaviour
+
+- **Assistant:** the prompt, the tool names and schemas, the token and round limits, the daily limit and every text are as they were.
+  `claude_assistant_proxy.go`, which holds the prompt, changed by qualifiers only. The API key is read and handed over in `cmd/server/proxies.go`,
+  where only the import alias `claude` changed.
+- **Replica:** it holds the heartbeat, the duty lease and the clean-up of interrupted work. It has no route, no order and no logic that copies trades.
+- **Goldens:** 9 lines in `2431b2b7` and 5 in `757f12cb`, owner-name column only.
+
+### For the reviewer
+
+1. **Please look at `failWorkOutside` first.** Five parameters now have the same type, so the compiler no longer notices two that are swapped in
+   `cmd/server/replica_registration.go`. A swap would put a count under the wrong name in the log. Order: answers, history syncs, contract history syncs,
+   backtest runs, screening runs. The application's own tests hold the order in which it calls them; nothing holds the order in the registration.
+2. **`replica` has no `delivery.go` and no `Register`:** it has no routes. `cmd/server/replica_registration.go` builds it until wave 17.
+3. **New entry in `externalTestImports`:** `replica/interrupted_work_usecase_test.go`. It builds the five real services, as before.
+4. **Tests about the assistant's list of queries moved** from `cmd/server` to `internal/assistant/delivery_test.go`, with the list. What they
+   expect did not change.
+5. **`6f67c5ab`:** a script test gets a generated mock that is never called, instead of one it shared with the screening tests.
+6. **`ac2ff186`:** the plain decimal guard reads the compiled type from `utilities/submitteddecimal`; `controller/models` is empty now.
+7. **For the lead:** no file of the assistant is a Sensitive path in `.sdd/REVIEW.md`, although `internal/infrastructure/assistant/**` calls Claude with the
+   API key. That was so before this wave.
+8. **For wave 17:** nothing but one mock in `pendingmessage/usecase_test.go` still uses `domain/interface.ITransactionRepository`. The jobs still use the
+   concrete `JobLeadershipApplication`; `IJobLeadershipReader` belongs there.
+9. **Left for wave 16:** the repositories of all three features, and the folder of the Claude proxy.
+10. **All 27 features have moved.** The migration status in the architecture rule and three sections of `README.md` say so.
+
+## Waves 14 and 15 — checks
+
+- Every one of the 37 commits passed the whole gate by itself, checked out in a clone, one gate at a time: build, vet (also with the tags), lint,
+  `singleuse`, all mocks deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped) and
+  acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- `fd7c8a80` was gated twice. The first time the linter refused to start, because another run of it was busy on the same machine; nothing was wrong in the code.
+- Golden lines changed: 50 (36, 9 and 5), all in `route_handlers.golden.txt`, owner-name column only. `route_guards.golden.txt` is byte-identical.
+  `test/` and `postman/`: no change.
+- No expected value edited. All assertions, mock expectations and texts of the tests were compared before and after, with package names and the renames
+  taken out: what is left is the clock, the names of two moments and one fixture, the one name for failing interrupted work, two folders that guards read,
+  and `externalTestImports`.
+- Tests by name: none gone, none new. In `cmd` and `internal`: 3,198 before and after.
+- `singleuse` baseline: 141 → 140. `cmd/server.assistantQueriesFor` needs no exception any more; the others follow their package.
