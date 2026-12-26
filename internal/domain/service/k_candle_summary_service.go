@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -22,7 +21,7 @@ type KCandleSummaryService struct {
 	contractSummarizedSeriesReader  contractkcandle.KCandleContractSummarizedSeriesReader
 	tradingSymbolRepository         tradingsymbol.ITradingSymbolRepository
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
-	clockProxy                      domaininterface.IClockProxy
+	now                             func() time.Time
 	marketCatalogDomain             market.MarketCatalogDomain
 }
 
@@ -33,7 +32,7 @@ func NewKCandleSummaryService(
 	kCandleContractSummaryDayRepository contractkcandle.IKCandleContractSummaryDayRepository,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 	spotSummaryFlight *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay],
 	contractSummaryFlight *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay],
@@ -45,14 +44,14 @@ func NewKCandleSummaryService(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, contractSummaryFlight),
 		tradingSymbolRepository:         tradingSymbolRepository,
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
-		clockProxy:                      clockProxy,
+		now:                             now,
 		marketCatalogDomain:             marketCatalogDomain,
 	}
 }
 
 // SummarizeRecentDays keeps going past a symbol that fails, so one unreadable symbol does not starve the rest, and reports every failure together.
 func (kCandleSummaryService *KCandleSummaryService) SummarizeRecentDays(executionContext context.Context) error {
-	todayStart := kCandleSummaryService.clockProxy.Now().UTC().Truncate(kcandle.KCandleSummaryDayLength)
+	todayStart := kCandleSummaryService.now().UTC().Truncate(kcandle.KCandleSummaryDayLength)
 	recentDays := kcandle.KCandleSeriesQueryDto{
 		StartTime: todayStart.Add(-recentSummaryWindow),
 		EndTime:   todayStart,

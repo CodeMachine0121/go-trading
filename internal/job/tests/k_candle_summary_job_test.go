@@ -11,7 +11,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -36,15 +35,14 @@ func newSummaryJobUnderTest(
 		}).AnyTimes()
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	contractTradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(nil, nil).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+	now := func() time.Time { return currentTime }
 
 	summaryJob := job.NewKCandleSummaryJob(
 		application.NewKCandleSummaryApplication(service.NewKCandleSummaryService(
 			kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController),
 			contractkcandle.NewMockKCandleContractRepository(mockController),
 			contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
-			tradingSymbolRepository, contractTradingSymbolRepository, clockProxy,
+			tradingSymbolRepository, contractTradingSymbolRepository, now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), nil, nil)),
 		jobLeadershipApplication, testInterval)
 	t.Cleanup(summaryJob.Stop)

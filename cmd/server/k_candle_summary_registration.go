@@ -25,7 +25,7 @@ func (deps kCandleSummaryDeps) register() kCandleSummaryFeature {
 		deps.stored.kCandle, deps.stored.kCandleSummaryDay,
 		deps.stored.kCandleContract, deps.stored.kCandleContractSummaryDay,
 		deps.stored.tradingSymbol, deps.stored.contractTradingSymbol,
-		deps.clock, deps.markets,
+		deps.clock.Now, deps.markets,
 		deps.candles.SummaryFlight, deps.contractCandles.SummaryFlight))
 
 	return kCandleSummaryFeature{

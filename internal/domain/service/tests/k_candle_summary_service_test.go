@@ -11,7 +11,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -36,8 +35,7 @@ func newSummaryServiceUnderTest(
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watchedSymbols, nil)
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	contractTradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watchedContracts, nil)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(summarizedSeriesNow).AnyTimes()
+	now := func() time.Time { return summarizedSeriesNow }
 	underTest := summaryServiceUnderTest{
 		kCandleRepository:            kcandle.NewMockKCandleRepository(mockController),
 		summaryDayRepository:         kcandle.NewMockKCandleSummaryDayRepository(mockController),
@@ -47,7 +45,7 @@ func newSummaryServiceUnderTest(
 	underTest.service = service.NewKCandleSummaryService(
 		underTest.kCandleRepository, underTest.summaryDayRepository,
 		underTest.kCandleContractRepository, underTest.contractSummaryDayRepository,
-		tradingSymbolRepository, contractTradingSymbolRepository, clockProxy,
+		tradingSymbolRepository, contractTradingSymbolRepository, now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), nil, nil)
 
 	return underTest
@@ -145,12 +143,11 @@ func TestBackgroundRoundReportsAnUnreadableWatchlist(t *testing.T) {
 			contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 			contractTradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).
 				Return(nil, testCase.contractsError).MaxTimes(1)
-			clockProxy := mocks.NewMockIClockProxy(mockController)
-			clockProxy.EXPECT().Now().Return(summarizedSeriesNow).AnyTimes()
+			now := func() time.Time { return summarizedSeriesNow }
 			summaryService := service.NewKCandleSummaryService(
 				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController),
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
-				tradingSymbolRepository, contractTradingSymbolRepository, clockProxy,
+				tradingSymbolRepository, contractTradingSymbolRepository, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), nil, nil)
 
 			roundError := summaryService.SummarizeRecentDays(t.Context())
