@@ -21,22 +21,14 @@ type watchlistDeps struct {
 }
 
 func (deps watchlistDeps) register(engine gin.IRouter) {
-	watchlistHandler := watchlist.NewWatchlistHandler(watchlist.NewWatchlistApplication(
-		deps.symbols.Service,
-		deps.candles.IngestionService,
-	))
-
-	engine.POST("/watchlist", deps.requiresSignIn, watchlistHandler.AddToWatchlist)
-	engine.DELETE("/watchlist/:symbol", deps.requiresSignIn, watchlistHandler.RemoveFromWatchlist)
-
-	contractWatchlistHandler := watchlist.NewContractWatchlistHandler(watchlist.NewContractWatchlistApplication(
-		deps.symbols.ContractService,
-		deps.contractCandles.IngestionService,
-		deps.contractMarketData.FundingRateService,
-		deps.contractMarketData.PositionStatisticService,
-		deps.contractMarketData.MaintenanceMarginTierService,
-	))
-
-	engine.POST("/contract-watchlist", deps.requiresSignIn, contractWatchlistHandler.AddToWatchlist)
-	engine.DELETE("/contract-watchlist/:symbol", deps.requiresSignIn, contractWatchlistHandler.RemoveFromWatchlist)
+	watchlist.Register(engine, watchlist.Deps{
+		TradingSymbols:     deps.symbols.Service,
+		KCandleIngestion:   deps.candles.IngestionService,
+		ContractSymbols:    deps.symbols.ContractService,
+		ContractIngestion:  deps.contractCandles.IngestionService,
+		FundingRates:       deps.contractMarketData.FundingRateService,
+		PositionStatistics: deps.contractMarketData.PositionStatisticService,
+		MarginTiers:        deps.contractMarketData.MaintenanceMarginTierService,
+		RequiresSignIn:     deps.requiresSignIn,
+	})
 }

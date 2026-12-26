@@ -6,9 +6,38 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
+
+// Deps is what the watchlist feature needs of the rest of the program: the services that follow a symbol and those that
+// catch it up.
+type Deps struct {
+	TradingSymbols     *tradingsymbol.TradingSymbolService
+	KCandleIngestion   *kcandle.KCandleIngestionService
+	ContractSymbols    *tradingsymbol.ContractTradingSymbolService
+	ContractIngestion  *contractkcandle.ContractKCandleIngestionService
+	FundingRates       *contractmarketdata.ContractFundingRateService
+	PositionStatistics *contractmarketdata.ContractPositionStatisticService
+	MarginTiers        *contractmarketdata.ContractMaintenanceMarginTierService
+
+	RequiresSignIn gin.HandlerFunc
+}
+
+// Register registers the routes of the feature. It offers nothing to the others.
+func Register(router gin.IRouter, deps Deps) {
+	watchlistHandler := NewWatchlistHandler(NewWatchlistApplication(deps.TradingSymbols, deps.KCandleIngestion))
+	router.POST("/watchlist", deps.RequiresSignIn, watchlistHandler.AddToWatchlist)
+	router.DELETE("/watchlist/:symbol", deps.RequiresSignIn, watchlistHandler.RemoveFromWatchlist)
+
+	contractWatchlistHandler := NewContractWatchlistHandler(NewContractWatchlistApplication(deps.ContractSymbols,
+		deps.ContractIngestion, deps.FundingRates, deps.PositionStatistics, deps.MarginTiers))
+	router.POST("/contract-watchlist", deps.RequiresSignIn, contractWatchlistHandler.AddToWatchlist)
+	router.DELETE("/contract-watchlist/:symbol", deps.RequiresSignIn, contractWatchlistHandler.RemoveFromWatchlist)
+}
 
 type WatchlistHandler struct {
 	watchlistApplication *WatchlistApplication
