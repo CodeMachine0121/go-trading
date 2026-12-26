@@ -1,4 +1,4 @@
-package controller
+package assistant
 
 import (
 	"errors"
@@ -8,18 +8,16 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/assistant"
-	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type AssistantConversationController struct {
-	assistantConversationApplication *assistant.AssistantConversationApplication
+	assistantConversationApplication *AssistantConversationApplication
 }
 
 func NewAssistantConversationController(
-	assistantConversationApplication *assistant.AssistantConversationApplication,
+	assistantConversationApplication *AssistantConversationApplication,
 ) *AssistantConversationController {
 	return &AssistantConversationController{
 		assistantConversationApplication: assistantConversationApplication,
@@ -28,7 +26,7 @@ func NewAssistantConversationController(
 
 // Ask handles POST /chat, answering 202 because the answer is only reserved, not yet written.
 func (assistantConversationController *AssistantConversationController) Ask(ginContext *gin.Context) {
-	var assistantAskRequest models.AssistantAskRequest
+	var assistantAskRequest AssistantAskRequest
 
 	if bindError := ginContext.ShouldBindJSON(&assistantAskRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
@@ -91,19 +89,19 @@ func (assistantConversationController *AssistantConversationController) readID(
 func (assistantConversationController *AssistantConversationController) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
-	if errors.Is(err, assistant.ErrAssistantAskEmpty) {
+	if errors.Is(err, ErrAssistantAskEmpty) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, assistant.ErrConversationNotFound) {
+	if errors.Is(err, ErrConversationNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, assistant.ErrDailyUsageAllowanceExhausted) {
+	if errors.Is(err, ErrDailyUsageAllowanceExhausted) {
 		ginContext.JSON(http.StatusTooManyRequests, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, assistant.ErrAssistantAnswerInProgress) {
+	if errors.Is(err, ErrAssistantAnswerInProgress) {
 		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 		return
 	}

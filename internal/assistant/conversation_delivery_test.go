@@ -1,4 +1,4 @@
-package controller_test
+package assistant
 
 import (
 	"context"
@@ -15,8 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/assistant"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
@@ -24,34 +22,34 @@ var chatAskedAt = time.Date(2026, 9, 4, 13, 45, 10, 0, time.UTC)
 
 type chatRouterUnderTest struct {
 	engine                 *gin.Engine
-	conversationRepository *assistant.MockConversationRepository
-	assistantProxy         *assistant.MockAssistantProxy
+	conversationRepository *MockConversationRepository
+	assistantProxy         *MockAssistantProxy
 	// completedTurns receives the turn written back asynchronously; cases that let the answer start must wait for it before teardown.
-	completedTurns chan assistant.AssistantTurn
+	completedTurns chan AssistantTurn
 }
 
 // newChatRouterUnderTest wires real services, mocking only storage, the assistant and the clock.
 func newChatRouterUnderTest(t *testing.T) chatRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	conversationRepository := assistant.NewMockConversationRepository(mockController)
-	assistantProxy := assistant.NewMockAssistantProxy(mockController)
+	conversationRepository := NewMockConversationRepository(mockController)
+	assistantProxy := NewMockAssistantProxy(mockController)
 	now := func() time.Time { return chatAskedAt }
 
-	completedTurns := make(chan assistant.AssistantTurn, 1)
+	completedTurns := make(chan AssistantTurn, 1)
 	conversationRepository.EXPECT().CompleteTurn(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, turn assistant.AssistantTurn) error {
+		DoAndReturn(func(_ context.Context, turn AssistantTurn) error {
 			completedTurns <- turn
 
 			return nil
 		}).AnyTimes()
 
-	assistantConversationController := controller.NewAssistantConversationController(
-		assistant.NewAssistantConversationApplication(
-			assistant.NewAssistantConversationService(
+	assistantConversationController := NewAssistantConversationController(
+		NewAssistantConversationApplication(
+			NewAssistantConversationService(
 				conversationRepository,
 				assistantProxy,
-				[]assistant.IAssistantQuery{},
+				[]IAssistantQuery{},
 				now,
 				20, 8, 300000, 2000, "replica-under-test",
 			)))
@@ -73,7 +71,7 @@ func newChatRouterUnderTest(t *testing.T) chatRouterUnderTest {
 }
 
 // awaitCompletedTurn waits for the answer, which is written back off the request.
-func (fixture chatRouterUnderTest) awaitCompletedTurn(t *testing.T) assistant.AssistantTurn {
+func (fixture chatRouterUnderTest) awaitCompletedTurn(t *testing.T) AssistantTurn {
 	t.Helper()
 
 	select {
@@ -82,7 +80,7 @@ func (fixture chatRouterUnderTest) awaitCompletedTurn(t *testing.T) assistant.As
 	case <-time.After(2 * time.Second):
 		t.Fatal("答案沒有被寫回那一列——它應該在請求結束之後才補上")
 
-		return assistant.AssistantTurn{}
+		return AssistantTurn{}
 	}
 }
 
@@ -109,11 +107,11 @@ func TestChatAskAcceptsTheQuestionAndSaysWhereTheAnswerWillAppear(t *testing.T) 
 	fixture := newChatRouterUnderTest(t)
 	fixture.expectUsageToday(0)
 	fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-		Return(assistant.AssistantReplyVo{Answer: "最近在盤整", Usage: 500}, nil)
+		Return(AssistantReplyVo{Answer: "最近在盤整", Usage: 500}, nil)
 	fixture.conversationRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, conversation assistant.Conversation,
-		) (assistant.Conversation, error) {
+			_ context.Context, conversation Conversation,
+		) (Conversation, error) {
 			conversation.ID = 42
 			conversation.Turns[0].ID = 77
 
@@ -164,7 +162,7 @@ func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 			arrange: func(fixture chatRouterUnderTest) {
 				fixture.expectUsageToday(0)
 				fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(99)).
-					Return(assistant.Conversation{}, assistant.ConversationNotFound(99))
+					Return(Conversation{}, ConversationNotFound(99))
 			},
 		},
 		{
@@ -184,9 +182,9 @@ func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 			arrange: func(fixture chatRouterUnderTest) {
 				fixture.expectUsageToday(0)
 				fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-					Return(assistant.Conversation{
+					Return(Conversation{
 						ID: 7, OwnerID: testsupport.SignedInViewerID,
-						Turns: []assistant.AssistantTurn{
+						Turns: []AssistantTurn{
 							{ID: 1, Ask: "前一句", Status: "running", CreatedAt: chatAskedAt},
 						},
 					}, nil)
@@ -220,7 +218,7 @@ func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 func TestChatListConversationsAnswersWhateverIsThere(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
 	fixture.conversationRepository.EXPECT().FindAllOwnedBy(gomock.Any(), testsupport.SignedInViewerID).
-		Return([]assistant.Conversation{
+		Return([]Conversation{
 			{ID: 2, LastActiveAt: chatAskedAt},
 			{ID: 1, LastActiveAt: chatAskedAt.Add(-time.Hour)},
 		}, nil)
@@ -239,7 +237,7 @@ func TestChatListConversationsAnswersWhateverIsThere(t *testing.T) {
 func TestChatListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
 	fixture.conversationRepository.EXPECT().FindAllOwnedBy(gomock.Any(), testsupport.SignedInViewerID).
-		Return([]assistant.Conversation{}, nil)
+		Return([]Conversation{}, nil)
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations", "")
 
@@ -260,9 +258,9 @@ func TestChatListConversationsReportsAFailureToRead(t *testing.T) {
 func TestChatGetConversationHandsBackEveryMessage(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-		Return(assistant.Conversation{
+		Return(Conversation{
 			ID: 7, OwnerID: testsupport.SignedInViewerID, LastActiveAt: chatAskedAt,
-			Turns: []assistant.AssistantTurn{{Ask: "問 1", Answer: "答 1", CreatedAt: chatAskedAt}},
+			Turns: []AssistantTurn{{Ask: "問 1", Answer: "答 1", CreatedAt: chatAskedAt}},
 		}, nil)
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations/7", "")
@@ -299,9 +297,9 @@ func TestChatGetConversationAnswersSomebodyElsesAsNotFound(t *testing.T) {
 	// Same status as a nonexistent conversation, so identifiers don't reveal which ones exist.
 	fixture := newChatRouterUnderTest(t)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-		Return(assistant.Conversation{
+		Return(Conversation{
 			ID: 7, OwnerID: testsupport.SignedInViewerID + 1, LastActiveAt: chatAskedAt,
-			Turns: []assistant.AssistantTurn{{Ask: "別人問的", Answer: "別人的答案", CreatedAt: chatAskedAt}},
+			Turns: []AssistantTurn{{Ask: "別人問的", Answer: "別人的答案", CreatedAt: chatAskedAt}},
 		}, nil)
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations/7", "")
@@ -340,7 +338,7 @@ func TestChatRefusesEveryRouteWithoutAProof(t *testing.T) {
 func TestChatGetConversationReportsOneThatIsNotThere(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(99)).
-		Return(assistant.Conversation{}, assistant.ConversationNotFound(99))
+		Return(Conversation{}, ConversationNotFound(99))
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations/99", "")
 

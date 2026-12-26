@@ -6,7 +6,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -69,7 +68,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 	)
 	assistantConversationApplication := assistant.NewAssistantConversationApplication(assistantConversationService)
 
-	assistantConversationController := controller.NewAssistantConversationController(
+	assistantConversationController := assistant.NewAssistantConversationController(
 		assistantConversationApplication)
 
 	// Behind sign-in because the assistant acts as the caller, so every script it saves has an owner.
@@ -77,7 +76,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 	engine.GET("/chat/conversations", deps.requiresSignIn, assistantConversationController.ListConversations)
 	engine.GET("/chat/conversations/:id", deps.requiresSignIn, assistantConversationController.GetConversation)
 
-	assistantPendingRevisionController := controller.NewAssistantPendingRevisionController(
+	assistantPendingRevisionController := assistant.NewAssistantPendingRevisionController(
 		assistantRevisionApplication)
 	engine.POST("/chat/pending-revisions/:id/confirm", deps.requiresSignIn,
 		assistantPendingRevisionController.ConfirmPendingRevision)

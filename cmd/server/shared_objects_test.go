@@ -20,7 +20,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
@@ -44,8 +43,8 @@ import (
 // handlerOwners are the types whose methods answer or guard a route. A handler only shows the name of its owner, so the
 // owner's type has to be known here; a type that is missing fails the test.
 var handlerOwners = []reflect.Type{
-	reflect.TypeFor[*controller.AssistantConversationController](),
-	reflect.TypeFor[*controller.AssistantPendingRevisionController](),
+	reflect.TypeFor[*assistant.AssistantConversationController](),
+	reflect.TypeFor[*assistant.AssistantPendingRevisionController](),
 	reflect.TypeFor[*backtest.BacktestHandler](),
 	reflect.TypeFor[*backtest.BacktestRunHandler](),
 	reflect.TypeFor[*binancetradingkey.BinanceTradingKeyHandler](),
