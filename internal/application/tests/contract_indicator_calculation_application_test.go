@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -163,7 +164,7 @@ func TestContractIndicatorCalculationRunsANamedContractScriptOverContractBars(t 
 		Return(storedContractCandlesAt(at(9, 14), at(9, 13)), nil)
 	fixture.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), "the contract script", gomock.Any(), gomock.Len(2), gomock.Any()).
-		Return(map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: vo.SignalSell}}, nil)
+		Return(map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalSell}}, nil)
 
 	resultDto, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, namingStrategyScript(t, ownContractStrategyScriptID), indicatorRequest(2))

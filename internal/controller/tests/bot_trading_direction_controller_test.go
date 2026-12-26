@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -71,7 +72,7 @@ func TestStrategyBotRouterNamesWhyABotCannotTurnAround(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectTheContractBotCanBeSaved()
 	stored := aStoredContractStrategyBotRow()
-	stored.ContractTradingMode = string(vo.ContractTradingModeLongOnly)
+	stored.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	stored.AutoOrderEnabled = true
 	fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(stored, nil).AnyTimes()
 	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)

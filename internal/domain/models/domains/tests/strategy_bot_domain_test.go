@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // aBotWriteDto passes every rule, so each test changes only the field under test.
@@ -180,7 +181,7 @@ func aPositionPlannedBotWriteDto() dto.StrategyBotWriteDto {
 	writeDto := aBotWriteDto()
 	writeDto.PositionPlan = dto.PositionPlanSettingsDto{
 		Capital:              decimal.NewFromInt(50000),
-		SizingMode:           string(vo.PositionSizingModePercentage),
+		SizingMode:           string(position.PositionSizingModePercentage),
 		SizingValue:          decimal.NewFromInt(10),
 		StopLossPercentage:   decimal.NewFromInt(3),
 		TakeProfitPercentage: decimal.NewFromInt(5),
@@ -197,7 +198,7 @@ func TestNewStrategyBotDomainKeepsThePositionPlanItWasGiven(t *testing.T) {
 
 	assert.Equal(t, "50000", botEntity.PositionPlanCapital.String())
 	assert.Equal(t,
-		string(vo.PositionSizingModePercentage), botEntity.PositionPlanSizingMode)
+		string(position.PositionSizingModePercentage), botEntity.PositionPlanSizingMode)
 	assert.Equal(t, "10", botEntity.PositionPlanSizingValue.String())
 	assert.Equal(t, "3", botEntity.PositionPlanStopLossPercentage.String())
 	assert.Equal(t, "5", botEntity.PositionPlanTakeProfitPercentage.String())

@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 const symbolScreeningWriteTimeout = 10 * time.Second
@@ -104,7 +105,7 @@ func (runner *symbolScreeningRunner) run() {
 		return
 	}
 
-	closedTradesBySymbol := map[string][]dto.ContractClosedTradeDto{}
+	closedTradesBySymbol := map[string][]position.ContractClosedTradeDto{}
 	for index, storedCandidate := range candidates {
 		candidate := domains.NewSymbolScreeningCandidateDomain(storedCandidate).Processing()
 		symbol := storedCandidate.Symbol

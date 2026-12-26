@@ -5,6 +5,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // Watched symbol round outcome kinds as carried on the application-layer DTO.
@@ -21,8 +22,8 @@ type StrategyBotWatchedSymbolRoundOutcomeDomain struct {
 	kind        string
 	haltReason  vo.StrategyBotHaltReasonVo
 	verdict     vo.StrategyBotVerdictVo
-	sentSignal  vo.SignalVo
-	opinion     vo.SignalVo
+	sentSignal  position.SignalVo
+	opinion     position.SignalVo
 	conflicting bool
 }
 
@@ -41,8 +42,8 @@ func NewStrategyBotWatchedSymbolRoundOutcomeDomain(
 	case strategyBotRoundConcluded:
 		outcome.kind = strategyBotRoundConcluded
 		outcome.verdict = vo.StrategyBotVerdictVo(outcomeDto.Verdict)
-		outcome.sentSignal = vo.SignalVo(outcomeDto.SentSignal)
-		outcome.opinion = vo.SignalVo(outcomeDto.Opinion)
+		outcome.sentSignal = position.SignalVo(outcomeDto.SentSignal)
+		outcome.opinion = position.SignalVo(outcomeDto.Opinion)
 		outcome.conflicting = outcomeDto.Conflicting
 	}
 
@@ -98,9 +99,9 @@ func (outcome StrategyBotWatchedSymbolRoundOutcomeDomain) ApplyTo(
 }
 
 // MessageSignal is what a queued round message speaks of: the decided signal, or hold for a return to holding.
-func (outcome StrategyBotWatchedSymbolRoundOutcomeDomain) MessageSignal() vo.SignalVo {
-	if outcome.sentSignal == "" && outcome.opinion == vo.SignalHold {
-		return vo.SignalHold
+func (outcome StrategyBotWatchedSymbolRoundOutcomeDomain) MessageSignal() position.SignalVo {
+	if outcome.sentSignal == "" && outcome.opinion == position.SignalHold {
+		return position.SignalHold
 	}
 
 	return outcome.sentSignal

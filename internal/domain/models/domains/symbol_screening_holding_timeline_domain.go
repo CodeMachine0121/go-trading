@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // SymbolScreeningHoldingTimelineDomain is when a set of symbols held a position during the screened period, merged so overlaps count once.
@@ -16,7 +17,7 @@ type SymbolScreeningHoldingTimelineDomain struct {
 }
 
 func NewSymbolScreeningHoldingTimelineDomain(
-	closedTrades []dto.ContractClosedTradeDto, startTime time.Time, endTime time.Time,
+	closedTrades []position.ContractClosedTradeDto, startTime time.Time, endTime time.Time,
 ) SymbolScreeningHoldingTimelineDomain {
 	holdings := make([]vo.SymbolScreeningHoldingVo, 0, len(closedTrades))
 	for _, closedTrade := range closedTrades {
@@ -54,10 +55,10 @@ func NewSymbolScreeningHoldingTimelineDomain(
 func (timelineDomain SymbolScreeningHoldingTimelineDomain) ContributionAgainst(
 	baseline SymbolScreeningHoldingTimelineDomain,
 ) dto.SymbolScreeningContributionDto {
-	combinedTrades := []dto.ContractClosedTradeDto{}
+	combinedTrades := []position.ContractClosedTradeDto{}
 	overlap := time.Duration(0)
 	for _, holding := range slices.Concat(timelineDomain.holdings, baseline.holdings) {
-		combinedTrades = append(combinedTrades, dto.ContractClosedTradeDto{EntryTime: holding.StartTime, ExitTime: holding.EndTime})
+		combinedTrades = append(combinedTrades, position.ContractClosedTradeDto{EntryTime: holding.StartTime, ExitTime: holding.EndTime})
 	}
 	for _, own := range timelineDomain.holdings {
 		for _, other := range baseline.holdings {

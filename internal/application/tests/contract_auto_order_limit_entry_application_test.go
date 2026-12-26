@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // workingEntry is an entry order still resting at the venue with this much filled.
@@ -141,7 +142,7 @@ func TestAnEntryOrderFilledAtOnceIsGuardedAndReportedWithItsSlippage(t *testing.
 	assert.Equal(t, string(vo.ContractAutoOrderFilled), settled.Outcome)
 	assert.Equal(t, string(vo.ContractEntryFilled), settled.EntryStatus)
 	botPosition := underTest.lastPosition(t)
-	assert.Equal(t, vo.TargetPositionLong, botPosition.Direction)
+	assert.Equal(t, position.TargetPositionLong, botPosition.Direction)
 	assert.True(t, botPosition.Quantity.Equal(decimal.RequireFromString("0.002")))
 	text := underTest.onlyMessage(t).Text
 	assert.Contains(t, text, "✅ 成交 0.002 @ 84180")
@@ -272,7 +273,7 @@ func TestAnEntryOrderThatMustComeDownIsCancelledAndResolvedByWhatItFilled(t *tes
 			assert.Equal(t, string(vo.ContractAutoOrderFilled), settled.Outcome)
 			assert.Equal(t, string(vo.ContractEntryPartiallyFilled), settled.EntryStatus)
 			botPosition := underTest.lastPosition(t)
-			assert.Equal(t, vo.TargetPositionLong, botPosition.Direction)
+			assert.Equal(t, position.TargetPositionLong, botPosition.Direction)
 			assert.True(t, botPosition.Quantity.Equal(decimal.RequireFromString("0.001")))
 			assert.Contains(t, underTest.onlyMessage(t).Text, "⚠️ 部分成交 0.001／0.002，其餘已撤單")
 		})
@@ -363,9 +364,9 @@ func TestAnEntryOrderWhoseCancelIsUnclearIsTriedAgain(t *testing.T) {
 func TestAReverseWhoseEntryFilledNothingSaysItClosedButDidNotOpen(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
 	order := aPlacedEntryOrder("0")
-	order.TargetPosition = string(vo.TargetPositionShort)
+	order.TargetPosition = string(position.TargetPositionShort)
 	order.CloseDone = true
-	order.ClosedDirection = string(vo.TargetPositionLong)
+	order.ClosedDirection = string(position.TargetPositionLong)
 	order.ClosedQuantity = decimal.NewNullDecimal(decimal.RequireFromString("0.002"))
 	order.CloseAveragePrice = decimal.NewNullDecimal(decimal.NewFromInt(84000))
 	underTest.queues(order)

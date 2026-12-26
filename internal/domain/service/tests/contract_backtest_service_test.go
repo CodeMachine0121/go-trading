@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -97,8 +98,8 @@ func newContractBacktestServiceWarmingUp(
 	boundaries.contractIndicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]map[string]vo.IndicatorValueVo{
-			{vo.SignalIndicatorKey: {Signal: vo.SignalBuy}},
-			{vo.SignalIndicatorKey: {Signal: vo.SignalHold}},
+			{position.SignalIndicatorKey: {Signal: position.SignalBuy}},
+			{position.SignalIndicatorKey: {Signal: position.SignalHold}},
 		}, nil).AnyTimes()
 
 	clockProxy := mocks.NewMockIClockProxy(controller)
@@ -287,7 +288,7 @@ func TestAContractReplayHandsEveryBarItsFootprint(t *testing.T) {
 				replayedBars = bars
 
 				return []map[string]vo.IndicatorValueVo{
-					{vo.SignalIndicatorKey: {Signal: vo.SignalHold}}, {vo.SignalIndicatorKey: {Signal: vo.SignalHold}},
+					{position.SignalIndicatorKey: {Signal: position.SignalHold}}, {position.SignalIndicatorKey: {Signal: position.SignalHold}},
 				}, nil
 			})
 	})
@@ -316,7 +317,7 @@ func replayingWith(captured *[][]contractkcandle.ContractKCandleVo) func(context
 		*captured = append(*captured, bars)
 
 		return []map[string]vo.IndicatorValueVo{
-			{vo.SignalIndicatorKey: {Signal: vo.SignalHold}}, {vo.SignalIndicatorKey: {Signal: vo.SignalHold}},
+			{position.SignalIndicatorKey: {Signal: position.SignalHold}}, {position.SignalIndicatorKey: {Signal: position.SignalHold}},
 		}, nil
 	}
 }
@@ -438,9 +439,9 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})
 	}
-	answers := [][]vo.SignalVo{
-		{vo.SignalBuy, vo.SignalBuy, vo.SignalBuy, vo.SignalBuy, vo.SignalBuy, vo.SignalBuy, vo.SignalBuy, vo.SignalSell},
-		{vo.SignalBuy, vo.SignalSell},
+	answers := [][]position.SignalVo{
+		{position.SignalBuy, position.SignalBuy, position.SignalBuy, position.SignalBuy, position.SignalBuy, position.SignalBuy, position.SignalBuy, position.SignalSell},
+		{position.SignalBuy, position.SignalSell},
 	}
 	barCountsBySource := []int{}
 	contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
@@ -456,7 +457,7 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 				perBarIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(answer))
 				for _, signal := range answer {
 					perBarIndicatorValues = append(perBarIndicatorValues, map[string]vo.IndicatorValueVo{
-						vo.SignalIndicatorKey: {Signal: signal},
+						position.SignalIndicatorKey: {Signal: signal},
 					})
 				}
 
@@ -479,7 +480,7 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 	assert.Equal(t, "1h", resultDto.Interval)
 	assert.Equal(t, []int{8, 2}, barCountsBySource)
 	require.NotEmpty(t, resultDto.ClosedTrades)
-	assert.Equal(t, string(vo.PositionDirectionLong), resultDto.ClosedTrades[0].Direction)
+	assert.Equal(t, string(position.PositionDirectionLong), resultDto.ClosedTrades[0].Direction)
 	assert.Equal(t, contractBacktestServiceStart.Add(3*time.Hour), resultDto.ClosedTrades[0].EntryTime)
 	assert.True(t, decimal.NewFromInt(130).Equal(resultDto.ClosedTrades[0].EntryPrice))
 }
@@ -496,7 +497,7 @@ func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.
 				executedBarCounts = append(executedBarCounts, len(bars))
 
 				return []map[string]vo.IndicatorValueVo{
-					{vo.SignalIndicatorKey: {Signal: vo.SignalBuy}}, {vo.SignalIndicatorKey: {Signal: vo.SignalBuy}},
+					{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, {position.SignalIndicatorKey: {Signal: position.SignalBuy}},
 				}, nil
 			}).Times(1)
 	})
@@ -560,7 +561,7 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 				perBarIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(bars))
 				for range bars {
 					perBarIndicatorValues = append(perBarIndicatorValues, map[string]vo.IndicatorValueVo{
-						vo.SignalIndicatorKey: {Signal: vo.SignalHold},
+						position.SignalIndicatorKey: {Signal: position.SignalHold},
 					})
 				}
 
@@ -618,12 +619,12 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 				barCountsBySource = append(barCountsBySource, len(bars))
 				perBarIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(bars))
 				for barIndex := range bars {
-					signal := vo.SignalBuy
+					signal := position.SignalBuy
 					if isPaceSource && barIndex == len(bars)-1 {
-						signal = vo.SignalSell
+						signal = position.SignalSell
 					}
 					perBarIndicatorValues = append(perBarIndicatorValues, map[string]vo.IndicatorValueVo{
-						vo.SignalIndicatorKey: {Signal: signal},
+						position.SignalIndicatorKey: {Signal: signal},
 					})
 				}
 

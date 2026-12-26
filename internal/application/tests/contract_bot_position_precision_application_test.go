@@ -12,7 +12,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -20,7 +20,7 @@ import (
 func TestStrategyBotRunApplicationRemembersTheRoundedContractStop(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
-	underTest.expectContractSources(vo.SignalBuy, vo.SignalBuy)
+	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
 	underTest.expectTheContractsLatestCandle("100")
 	coarseTicks := aContractSpecification()
 	coarseTicks.TickSize = decimal.NewNullDecimal(decimal.RequireFromString("0.1"))
@@ -50,12 +50,12 @@ func TestStrategyBotRunApplicationRemembersTheRoundedContractStop(t *testing.T) 
 func TestStrategyBotRunApplicationReadsNoVenueForAStakeItCannotPutDown(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
-	underTest.expectContractSources(vo.SignalBuy, vo.SignalBuy)
+	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
 	underTest.expectTheContractsLatestCandle("100")
 
 	dueBot := aDueContractBot("")
 	dueBot.PositionPlanCapital = decimal.NewFromInt(1000)
-	dueBot.PositionPlanSizingMode = string(vo.PositionSizingModeFixedAmount)
+	dueBot.PositionPlanSizingMode = string(position.PositionSizingModeFixedAmount)
 	dueBot.PositionPlanSizingValue = decimal.NewFromInt(2000)
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]entities.StrategyBot{dueBot}, nil)
@@ -76,7 +76,7 @@ func TestStrategyBotRunApplicationReadsNoVenueForAStakeItCannotPutDown(t *testin
 func TestStrategyBotRunApplicationStillSuggestsWhenTheVenueCannotBeRead(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
-	underTest.expectContractSources(vo.SignalBuy, vo.SignalBuy)
+	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
 	underTest.expectTheContractsLatestCandle("100")
 	storageFailure := errors.New("the database went away")
 	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").

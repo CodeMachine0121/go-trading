@@ -5,13 +5,13 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // ContractStrategyBotVenueDomain holds the venue's trading rules and latest funding rate for a bot suggestion; either may be missing, which degrades the suggestion rather than failing it.
 type ContractStrategyBotVenueDomain struct {
-	tradingRules    ContractTradingRulesDomain
+	tradingRules    position.ContractTradingRulesDomain
 	hasTradingRules bool
 	fundingRate     decimal.Decimal
 	hasFundingRate  bool
@@ -27,7 +27,7 @@ func NewContractStrategyBotVenueDomain(
 	hasSettlement bool,
 ) ContractStrategyBotVenueDomain {
 	// A missing specification only means the rules cannot be applied yet, reported via hasTradingRules.
-	tradingRules, rulesError := NewContractTradingRulesDomain(
+	tradingRules, rulesError := position.NewContractTradingRulesDomain(
 		contractTradingSymbol, isRegistered, maintenanceMarginTiers)
 
 	fundingIntervalHours := 0
@@ -44,7 +44,7 @@ func NewContractStrategyBotVenueDomain(
 	}
 }
 
-func (venueDomain ContractStrategyBotVenueDomain) TradingRules() (ContractTradingRulesDomain, bool) {
+func (venueDomain ContractStrategyBotVenueDomain) TradingRules() (position.ContractTradingRulesDomain, bool) {
 	return venueDomain.tradingRules, venueDomain.hasTradingRules
 }
 
@@ -59,7 +59,7 @@ func (venueDomain ContractStrategyBotVenueDomain) WithFundingEstimate(
 	}
 
 	fundingPayment := positionPlanDto.Notional.Mul(venueDomain.fundingRate)
-	if positionPlanDto.Direction == string(vo.PositionDirectionShort) {
+	if positionPlanDto.Direction == string(position.PositionDirectionShort) {
 		fundingPayment = fundingPayment.Neg()
 	}
 

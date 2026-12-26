@@ -2,8 +2,8 @@ package domains
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 const (
@@ -14,12 +14,12 @@ const (
 // TradeExcursionDomain measures how far the market ran against and for the trade while it was held, on the whole entered quantity.
 type TradeExcursionDomain struct {
 	ledger      TradeLedgerDomain
-	direction   vo.PositionDirectionVo
+	direction   position.PositionDirectionVo
 	plannedRisk PlannedRiskDomain
 }
 
 func NewTradeExcursionDomain(
-	ledger TradeLedgerDomain, direction vo.PositionDirectionVo, plannedRisk PlannedRiskDomain,
+	ledger TradeLedgerDomain, direction position.PositionDirectionVo, plannedRisk PlannedRiskDomain,
 ) TradeExcursionDomain {
 	return TradeExcursionDomain{ledger: ledger, direction: direction, plannedRisk: plannedRisk}
 }
@@ -37,7 +37,7 @@ func (excursionDomain TradeExcursionDomain) ExcursionFor(
 
 	adversePrice := priceExtremes.LowestPrice
 	favorablePrice := priceExtremes.HighestPrice
-	if excursionDomain.direction == vo.PositionDirectionShort {
+	if excursionDomain.direction == position.PositionDirectionShort {
 		adversePrice, favorablePrice = favorablePrice, adversePrice
 	}
 

@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // riskAdjustedReturnMonday is a Monday at UTC midnight, so day offsets name weekdays.
@@ -246,7 +247,7 @@ func riskAdjustedSpotBars() []shortTermBar {
 				bar.close = dailyClose
 			}
 			if hour == 0 && (day == 0 || day == 2) {
-				bar.signal = vo.SignalBuy
+				bar.signal = position.SignalBuy
 			}
 			bars = append(bars, bar)
 		}
@@ -311,7 +312,7 @@ func riskAdjustedContractBars() []contractReplayBar {
 				bar.close = 100
 			}
 			if day == 0 && hour == 0 {
-				bar.signal = vo.SignalBuy
+				bar.signal = position.SignalBuy
 			}
 			bars = append(bars, bar)
 		}
@@ -346,16 +347,16 @@ func TestContractReplaysAlwaysAnnualiseOverAFullYear(t *testing.T) {
 		require.NoError(t, err)
 		alignment, err := strategyBacktest.ContractBacktest().SelectInput(contractReplayCandles("1h", bars))
 		require.NoError(t, err)
-		sourceSignals := make([]domains.SignalDomain, 0, len(bars))
+		sourceSignals := make([]position.SignalDomain, 0, len(bars))
 		for _, bar := range bars {
 			signal := bar.signal
 			if signal == "" {
-				signal = vo.SignalHold
+				signal = position.SignalHold
 			}
-			sourceSignals = append(sourceSignals, domains.NewSignalDomain(signal))
+			sourceSignals = append(sourceSignals, position.NewSignalDomain(signal))
 		}
 
-		resultDto := strategyBacktest.ReplayOver(alignment, [][]domains.SignalDomain{sourceSignals}, nil)
+		resultDto := strategyBacktest.ReplayOver(alignment, [][]position.SignalDomain{sourceSignals}, nil)
 
 		assertRatio(t, "sharpe", roundsTo(5.52), resultDto.Summary.SharpeRatio)
 		assertRatio(t, "sortino", roundsTo(11.03), resultDto.Summary.SortinoRatio)

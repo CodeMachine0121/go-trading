@@ -10,9 +10,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 var (
@@ -58,14 +58,14 @@ func fourHourlyCandlesAround(barCountBefore int) []kcandle.KCandle {
 }
 
 // signalsAt says hold everywhere except the given positions.
-func signalsAt(length int, saying map[int]vo.SignalVo) []domains.SignalDomain {
-	signals := make([]domains.SignalDomain, 0, length)
+func signalsAt(length int, saying map[int]position.SignalVo) []position.SignalDomain {
+	signals := make([]position.SignalDomain, 0, length)
 	for index := range length {
 		signal, isSaid := saying[index]
 		if !isSaid {
-			signal = vo.SignalHold
+			signal = position.SignalHold
 		}
-		signals = append(signals, domains.NewSignalDomain(signal))
+		signals = append(signals, position.NewSignalDomain(signal))
 	}
 
 	return signals
@@ -114,7 +114,7 @@ func TestBacktestTradesFromTheStretchStartOnceWarmedUp(t *testing.T) {
 	require.Len(t, inputKCandles, 1500+warmupStretchBarCount)
 
 	result := backtestDomain.ReplayOver(inputKCandles,
-		signalsAt(len(inputKCandles), map[int]vo.SignalVo{1500: vo.SignalBuy, 1501: vo.SignalSell}), nil, market.MarketDomain{})
+		signalsAt(len(inputKCandles), map[int]position.SignalVo{1500: position.SignalBuy, 1501: position.SignalSell}), nil, market.MarketDomain{})
 
 	require.Len(t, result.ClosedTrades, 1)
 	assert.Equal(t, warmupStretchStart, result.ClosedTrades[0].EntryTime.Truncate(24*time.Hour))
@@ -144,7 +144,7 @@ func TestBacktestNeverTradesTheWarmUp(t *testing.T) {
 	require.NoError(t, selectionError)
 
 	result := backtestDomain.ReplayOver(inputKCandles,
-		signalsAt(len(inputKCandles), map[int]vo.SignalVo{100: vo.SignalBuy, 200: vo.SignalSell, 250: vo.SignalBuy}), nil, market.MarketDomain{})
+		signalsAt(len(inputKCandles), map[int]position.SignalVo{100: position.SignalBuy, 200: position.SignalSell, 250: position.SignalBuy}), nil, market.MarketDomain{})
 
 	assert.Empty(t, result.ClosedTrades)
 	assert.Equal(t, 0, result.Summary.PositionOpenCount)
@@ -178,18 +178,18 @@ func TestContractBacktestNeverTradesTheWarmUpAndReportsFromTheStretch(t *testing
 	assert.Equal(t, contractReplayStart, contractBacktestDomain.KCandleQuery().StartTime())
 
 	bars := []contractReplayBar{
-		{close: 100, signal: vo.SignalBuy}, {close: 120, signal: vo.SignalSell}, {close: 90},
+		{close: 100, signal: position.SignalBuy}, {close: 120, signal: position.SignalSell}, {close: 90},
 		{close: 100}, {close: 100}, {close: 100}, {close: 100}, {close: 100},
 	}
 	alignment, selectionError := contractBacktestDomain.SelectInput(contractReplayCandles("1h", bars))
 	require.NoError(t, selectionError)
-	signals := make([]domains.SignalDomain, 0, len(bars))
+	signals := make([]position.SignalDomain, 0, len(bars))
 	for _, bar := range bars {
 		signal := bar.signal
 		if signal == "" {
-			signal = vo.SignalHold
+			signal = position.SignalHold
 		}
-		signals = append(signals, domains.NewSignalDomain(signal))
+		signals = append(signals, position.NewSignalDomain(signal))
 	}
 
 	result := contractBacktestDomain.ReplayOver(alignment, signals, nil, nil)
@@ -223,7 +223,7 @@ func TestBacktestSplitForValidationStartsEachPartAfterTheWarmUp(t *testing.T) {
 			require.NoError(t, selectionError)
 
 			result := backtestDomain.ReplayOver(inputKCandles,
-				signalsAt(len(inputKCandles), map[int]vo.SignalVo{100: vo.SignalBuy, 200: vo.SignalSell}), nil, market.MarketDomain{})
+				signalsAt(len(inputKCandles), map[int]position.SignalVo{100: position.SignalBuy, 200: position.SignalSell}), nil, market.MarketDomain{})
 
 			require.NotNil(t, result.InSample)
 			require.NotNil(t, result.Validation)
@@ -272,18 +272,18 @@ func TestContractBacktestSplitForValidationStartsEachPartAfterTheWarmUp(t *testi
 			require.NoError(t, err)
 			require.Equal(t, contractReplayStart, contractBacktestDomain.KCandleQuery().StartTime())
 			bars := []contractReplayBar{
-				{close: 100, signal: vo.SignalBuy}, {close: 120, signal: vo.SignalSell}, {close: 90},
+				{close: 100, signal: position.SignalBuy}, {close: 120, signal: position.SignalSell}, {close: 90},
 				{close: 100}, {close: 100}, {close: 100}, {close: 100}, {close: 100},
 			}
 			alignment, selectionError := contractBacktestDomain.SelectInput(contractReplayCandles("1h", bars))
 			require.NoError(t, selectionError)
-			signals := make([]domains.SignalDomain, 0, len(bars))
+			signals := make([]position.SignalDomain, 0, len(bars))
 			for _, bar := range bars {
 				signal := bar.signal
 				if signal == "" {
-					signal = vo.SignalHold
+					signal = position.SignalHold
 				}
-				signals = append(signals, domains.NewSignalDomain(signal))
+				signals = append(signals, position.NewSignalDomain(signal))
 			}
 
 			result := contractBacktestDomain.ReplayOver(alignment, signals, nil, nil)

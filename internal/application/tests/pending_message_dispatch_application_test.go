@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
@@ -94,7 +95,7 @@ func aDueRoundMessage() entities.PendingMessage {
 	return entities.PendingMessage{
 		RoundDueAt: &roundDueAt,
 		ID:         queuedMessageID, StrategyBotID: queuedBotID, Symbol: queuedRoundSymbol, RecipientUserID: queuedRecipient,
-		Kind: string(vo.PendingMessageRound), Signal: string(vo.SignalBuy), Text: queuedRoundText,
+		Kind: string(vo.PendingMessageRound), Signal: string(position.SignalBuy), Text: queuedRoundText,
 		Status: string(vo.PendingMessageReady), NextAttemptAt: dispatchNow,
 		ExpiresAt: dispatchNow.Add(5 * time.Minute),
 	}
@@ -124,7 +125,7 @@ func aBotThatIs(runState vo.StrategyBotRunStateVo) entities.StrategyBot {
 	return entities.StrategyBot{ID: queuedBotID, OwnerID: queuedRecipient, RunState: string(runState),
 		TriggerIntervalMinutes: 5,
 		WatchedSymbols: []entities.StrategyBotWatchedSymbol{
-			{StrategyBotID: queuedBotID, Symbol: queuedRoundSymbol, LastSentSignal: string(vo.SignalBuy)},
+			{StrategyBotID: queuedBotID, Symbol: queuedRoundSymbol, LastSentSignal: string(position.SignalBuy)},
 		}}
 }
 
@@ -301,7 +302,7 @@ func TestPendingMessageDispatchGivesUpAMessageThatCameTooLate(t *testing.T) {
 		expectsForget bool
 	}{
 		{name: "a round's message makes its bot forget the signal", kind: vo.PendingMessageRound,
-			signal: string(vo.SignalBuy), expectsForget: true},
+			signal: string(position.SignalBuy), expectsForget: true},
 		{name: "a bot's message about itself forgets nothing", kind: vo.PendingMessageLifecycle,
 			expectsForget: false},
 	}

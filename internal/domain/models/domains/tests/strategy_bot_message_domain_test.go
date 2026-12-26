@@ -10,21 +10,21 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func aBotRound() dto.StrategyBotRoundDto {
 	return dto.StrategyBotRoundDto{
 		BotName:        "早盤突破",
 		Symbol:         "BTCUSDT",
-		Verdict:        string(vo.SignalSell),
+		Verdict:        string(position.SignalSell),
 		ReferencePrice: decimal.RequireFromString("64180.50"),
 		ReferenceTime:  time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC),
 		HasReference:   true,
 		SourceSignals: []dto.StrategyBotSourceSignalDto{
-			{Label: "均線黃金交叉", AggregationInterval: "1h", Signal: string(vo.SignalSell)},
-			{Label: "動能背離", AggregationInterval: "5m", Signal: string(vo.SignalSell)},
-			{Label: "量能異常", AggregationInterval: "5m", Signal: string(vo.SignalHold)},
+			{Label: "均線黃金交叉", AggregationInterval: "1h", Signal: string(position.SignalSell)},
+			{Label: "動能背離", AggregationInterval: "5m", Signal: string(position.SignalSell)},
+			{Label: "量能異常", AggregationInterval: "5m", Signal: string(position.SignalHold)},
 		},
 	}
 }
@@ -43,9 +43,9 @@ func TestStrategyBotMessageMarksTheDirectionWithoutRelyingOnTheMark(t *testing.T
 		verdict           string
 		expectedFirstLine string
 	}{
-		{verdict: string(vo.SignalBuy), expectedFirstLine: "🟢【買入】早盤突破 · BTCUSDT"},
-		{verdict: string(vo.SignalSell), expectedFirstLine: "🔴【出場】早盤突破 · BTCUSDT"},
-		{verdict: string(vo.SignalHold), expectedFirstLine: "⚪【持有】早盤突破 · BTCUSDT"},
+		{verdict: string(position.SignalBuy), expectedFirstLine: "🟢【買入】早盤突破 · BTCUSDT"},
+		{verdict: string(position.SignalSell), expectedFirstLine: "🔴【出場】早盤突破 · BTCUSDT"},
+		{verdict: string(position.SignalHold), expectedFirstLine: "⚪【持有】早盤突破 · BTCUSDT"},
 		// Unrecognised verdicts get no colour.
 		{verdict: "shrug", expectedFirstLine: "⚪【shrug】早盤突破 · BTCUSDT"},
 	}
@@ -66,9 +66,9 @@ func TestStrategyBotMessageMarksTheDirectionWithoutRelyingOnTheMark(t *testing.T
 // mistaken for the answer.
 func TestStrategyBotMessageSaysOutLoudThatTheSourceLinesAreTheWorking(t *testing.T) {
 	botRound := aBotRound()
-	botRound.Verdict = string(vo.SignalBuy)
+	botRound.Verdict = string(position.SignalBuy)
 	botRound.SourceSignals = []dto.StrategyBotSourceSignalDto{
-		{Label: "A", AggregationInterval: "1m", Signal: string(vo.SignalHold)},
+		{Label: "A", AggregationInterval: "1m", Signal: string(position.SignalHold)},
 	}
 
 	message := domains.NewStrategyBotMessageDomain(botRound).Text()
@@ -120,9 +120,9 @@ func TestStrategyBotMessageWritesEachSignalTheWayAPersonReadsIt(t *testing.T) {
 		verdict      string
 		expectedWord string
 	}{
-		{verdict: string(vo.SignalBuy), expectedWord: "【買入】"},
-		{verdict: string(vo.SignalSell), expectedWord: "【出場】"},
-		{verdict: string(vo.SignalHold), expectedWord: "【持有】"},
+		{verdict: string(position.SignalBuy), expectedWord: "【買入】"},
+		{verdict: string(position.SignalSell), expectedWord: "【出場】"},
+		{verdict: string(position.SignalHold), expectedWord: "【持有】"},
 	}
 
 	for _, testCase := range testCases {
@@ -169,7 +169,7 @@ func aSuggestedPosition() dto.PositionPlanDto {
 
 func suggestingBotRound() dto.StrategyBotRoundDto {
 	botRound := aBotRound()
-	botRound.Verdict = string(vo.SignalBuy)
+	botRound.Verdict = string(position.SignalBuy)
 	botRound.PositionPlan = aSuggestedPosition()
 	botRound.HasPositionPlan = true
 
@@ -312,7 +312,7 @@ func TestStrategyBotMessageDomainEndsWithTheRoundsNumber(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			text := domains.NewStrategyBotMessageDomain(dto.StrategyBotRoundDto{
-				BotName: "早盤突破", Symbol: "BTCUSDT", Verdict: string(vo.SignalBuy), RunNumber: testCase.runNumber,
+				BotName: "早盤突破", Symbol: "BTCUSDT", Verdict: string(position.SignalBuy), RunNumber: testCase.runNumber,
 			}).Text()
 
 			assert.Equal(t, testCase.expectSuffix, strings.HasSuffix(text, "\n\n🔖 Run 52"), text)

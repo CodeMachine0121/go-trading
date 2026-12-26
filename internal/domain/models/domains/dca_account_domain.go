@@ -7,13 +7,14 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // DcaAccountDomain starts empty, takes deposits and only ever buys; the first-day baseline is another of these that spends each deposit at once, so both pay by the same rules.
 type DcaAccountDomain struct {
 	symbol        string
 	plan          DcaPlanDomain
-	positionTerms BacktestPositionTermsDomain
+	positionTerms position.BacktestPositionTermsDomain
 	cash          decimal.Decimal
 	// remainingBudget is what is left of the current deposit; older unspent cash is no longer part of it.
 	remainingBudget  decimal.Decimal
@@ -26,7 +27,7 @@ type DcaAccountDomain struct {
 }
 
 func NewDcaAccountDomain(
-	symbol string, plan DcaPlanDomain, positionTerms BacktestPositionTermsDomain,
+	symbol string, plan DcaPlanDomain, positionTerms position.BacktestPositionTermsDomain,
 ) *DcaAccountDomain {
 	return &DcaAccountDomain{
 		symbol:        symbol,
@@ -57,9 +58,9 @@ func (accountDomain *DcaAccountDomain) Deposit(depositTime time.Time) decimal.De
 
 // BuyOnSignal ignores every signal but a buy, since an accumulating account never sells.
 func (accountDomain *DcaAccountDomain) BuyOnSignal(
-	signal SignalDomain, fillTime time.Time, fillPrice decimal.Decimal,
+	signal position.SignalDomain, fillTime time.Time, fillPrice decimal.Decimal,
 ) {
-	if signal.TargetPosition() != vo.TargetPositionLong {
+	if signal.TargetPosition() != position.TargetPositionLong {
 		return
 	}
 	if accountDomain.units.IsPositive() && !accountDomain.plan.allowsScaleIn {

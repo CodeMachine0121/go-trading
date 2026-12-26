@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -23,7 +24,7 @@ import (
 func aStoppedBotWatchingBitcoinAndEthereum(ethereumPosition string) entities.StrategyBot {
 	bot := storedBot(vo.StrategyBotStopped)
 	bot.WatchedSymbols = []entities.StrategyBotWatchedSymbol{
-		{StrategyBotID: strategyBotID, Symbol: "BTCUSDT", LastSentSignal: string(vo.SignalBuy)},
+		{StrategyBotID: strategyBotID, Symbol: "BTCUSDT", LastSentSignal: string(position.SignalBuy)},
 		{StrategyBotID: strategyBotID, Symbol: "ETHUSDT", AutoOrderPositionDirection: ethereumPosition},
 	}
 

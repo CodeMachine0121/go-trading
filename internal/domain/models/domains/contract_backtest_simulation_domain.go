@@ -10,31 +10,32 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // ContractBacktestSimulationDomain replays a contract account bar by bar as pure arithmetic, kept separate from the spot simulation because it follows venue rules.
 type ContractBacktestSimulationDomain struct {
 	initialCapital decimal.Decimal
-	positionTerms  ContractPositionTermsDomain
-	tradingMode    ContractTradingModeDomain
+	positionTerms  position.ContractPositionTermsDomain
+	tradingMode    position.ContractTradingModeDomain
 	fillTiming     BacktestFillTimingDomain
-	tradingRules   ContractTradingRulesDomain
+	tradingRules   position.ContractTradingRulesDomain
 	interval       market.AggregationIntervalDomain
 	buckets        []contractkcandle.KCandleContractDto
 	// signals holds exactly one opinion per bar.
-	signals     []SignalDomain
+	signals     []position.SignalDomain
 	settlements []contractmarketdata.ContractFundingRateSettlement
 }
 
 func NewContractBacktestSimulationDomain(
 	initialCapital decimal.Decimal,
-	positionTerms ContractPositionTermsDomain,
-	tradingMode ContractTradingModeDomain,
+	positionTerms position.ContractPositionTermsDomain,
+	tradingMode position.ContractTradingModeDomain,
 	fillTiming BacktestFillTimingDomain,
-	tradingRules ContractTradingRulesDomain,
+	tradingRules position.ContractTradingRulesDomain,
 	interval market.AggregationIntervalDomain,
 	buckets []contractkcandle.KCandleContractDto,
-	signals []SignalDomain,
+	signals []position.SignalDomain,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 ) ContractBacktestSimulationDomain {
 	return ContractBacktestSimulationDomain{

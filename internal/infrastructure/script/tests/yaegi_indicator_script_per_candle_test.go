@@ -9,7 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // candleCountScript distinguishes a growing window from the same window repeated.
@@ -302,9 +302,9 @@ func Calculate(data []indicator.KCandle) indicator.Signal {
 
 		require.NoError(t, err)
 		require.Len(t, perCandleIndicatorValues, 3)
-		assert.Equal(t, vo.SignalHold, perCandleIndicatorValues[0][vo.SignalIndicatorKey].Signal)
-		assert.Equal(t, vo.SignalHold, perCandleIndicatorValues[1][vo.SignalIndicatorKey].Signal)
-		assert.Equal(t, vo.SignalBuy, perCandleIndicatorValues[2][vo.SignalIndicatorKey].Signal)
+		assert.Equal(t, position.SignalHold, perCandleIndicatorValues[0][position.SignalIndicatorKey].Signal)
+		assert.Equal(t, position.SignalHold, perCandleIndicatorValues[1][position.SignalIndicatorKey].Signal)
+		assert.Equal(t, position.SignalBuy, perCandleIndicatorValues[2][position.SignalIndicatorKey].Signal)
 	})
 
 	t.Run("a number-emitting script is refused under the signal kind", func(t *testing.T) {

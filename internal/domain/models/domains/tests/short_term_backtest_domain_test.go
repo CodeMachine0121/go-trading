@@ -10,9 +10,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // shortTermBar is an hourly spot bar, flat at its close unless open, high or low are given.
@@ -21,12 +21,12 @@ type shortTermBar struct {
 	high   float64
 	low    float64
 	close  float64
-	signal vo.SignalVo
+	signal position.SignalVo
 }
 
-func shortTermCandles(bars []shortTermBar) ([]kcandle.KCandleVo, []domains.SignalDomain) {
+func shortTermCandles(bars []shortTermBar) ([]kcandle.KCandleVo, []position.SignalDomain) {
 	candles := make([]kcandle.KCandleVo, 0, len(bars))
-	signals := make([]domains.SignalDomain, 0, len(bars))
+	signals := make([]position.SignalDomain, 0, len(bars))
 	for barIndex, bar := range bars {
 		open, high, low := bar.open, bar.high, bar.low
 		if open == 0 {
@@ -40,7 +40,7 @@ func shortTermCandles(bars []shortTermBar) ([]kcandle.KCandleVo, []domains.Signa
 		}
 		signal := bar.signal
 		if signal == "" {
-			signal = vo.SignalHold
+			signal = position.SignalHold
 		}
 
 		candles = append(candles, kcandle.KCandleVo{
@@ -51,7 +51,7 @@ func shortTermCandles(bars []shortTermBar) ([]kcandle.KCandleVo, []domains.Signa
 			Low:                 low,
 			Close:               bar.close,
 		})
-		signals = append(signals, domains.NewSignalDomain(signal))
+		signals = append(signals, position.NewSignalDomain(signal))
 	}
 
 	return candles, signals
@@ -83,7 +83,7 @@ func TestSpotReplayFillTiming(t *testing.T) {
 		requestDto.EndTime = backtestStart.Add(24 * time.Hour)
 
 		resultDto := replaySpotBars(t, requestDto, []shortTermBar{
-			{close: 100, signal: vo.SignalBuy}, {open: 101, close: 102, signal: vo.SignalSell}})
+			{close: 100, signal: position.SignalBuy}, {open: 101, close: 102, signal: position.SignalSell}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assertDecimalEqual(t, "100", resultDto.ClosedTrades[0].EntryPrice)
@@ -92,7 +92,7 @@ func TestSpotReplayFillTiming(t *testing.T) {
 
 	t.Run("filling at the next open waits for the next bar", func(t *testing.T) {
 		resultDto := replaySpotBars(t, nextOpenRequest(), []shortTermBar{
-			{close: 100, signal: vo.SignalBuy}, {open: 101, close: 102, signal: vo.SignalSell}, {open: 103, close: 108}})
+			{close: 100, signal: position.SignalBuy}, {open: 101, close: 102, signal: position.SignalSell}, {open: 103, close: 108}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assertDecimalEqual(t, "101", resultDto.ClosedTrades[0].EntryPrice)
@@ -103,7 +103,7 @@ func TestSpotReplayFillTiming(t *testing.T) {
 
 	t.Run("the last bar's signal is never filled", func(t *testing.T) {
 		resultDto := replaySpotBars(t, nextOpenRequest(), []shortTermBar{
-			{close: 100}, {close: 100, signal: vo.SignalBuy}})
+			{close: 100}, {close: 100, signal: position.SignalBuy}})
 
 		assert.Equal(t, 0, resultDto.Summary.PositionOpenCount)
 	})
@@ -113,7 +113,7 @@ func TestSpotReplayFillTiming(t *testing.T) {
 		requestDto.StopLossPercentage = decimal.NewFromInt(2)
 
 		resultDto := replaySpotBars(t, requestDto, []shortTermBar{
-			{close: 99, signal: vo.SignalBuy}, {open: 100, low: 97, close: 99}})
+			{close: 99, signal: position.SignalBuy}, {open: 100, low: 97, close: 99}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assert.Equal(t, "stopLoss", resultDto.ClosedTrades[0].ExitReason)
@@ -147,7 +147,7 @@ func TestContractReplayFillTiming(t *testing.T) {
 
 	t.Run("a settlement at the fill bar's open is not paid by the position it opens", func(t *testing.T) {
 		resultDto := replayContract(t, nextOpenContractRequest(), contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100}},
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}},
 			contractSettlementAt(contractReplayStart.Add(time.Hour), "0.0001", "100"))
 
 		assert.Equal(t, 1, resultDto.Summary.PositionOpenCount)
@@ -162,7 +162,7 @@ func TestContractReplayFillTiming(t *testing.T) {
 
 		// Opened at the second day's open with 500 units: the midnight settlement precedes the fill, the 08:00 one follows it.
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100}},
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}},
 			contractSettlementAt(secondDay, "0.0001", "100"),
 			contractSettlementAt(secondDay.Add(8*time.Hour), "0.0001", "100"))
 
@@ -171,7 +171,7 @@ func TestContractReplayFillTiming(t *testing.T) {
 
 	t.Run("a position carried into the bar pays the settlement at its open", func(t *testing.T) {
 		resultDto := replayContract(t, nextOpenContractRequest(), contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100}, {close: 100}},
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}, {close: 100}},
 			contractSettlementAt(contractReplayStart.Add(2*time.Hour), "0.0001", "100"))
 
 		assertDecimalEqual(t, "5", resultDto.Summary.TotalFundingFee)
@@ -182,7 +182,7 @@ func TestContractReplayFillTiming(t *testing.T) {
 		requestDto.SlippagePercentage = decimal.RequireFromString("0.1")
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 99, signal: vo.SignalBuy}, {open: 100, close: 104, signal: vo.SignalSell}, {close: 104}})
+			[]contractReplayBar{{close: 99, signal: position.SignalBuy}, {open: 100, close: 104, signal: position.SignalSell}, {close: 104}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		// Filled at the second bar's open of 100, not its close of 104.
@@ -191,8 +191,8 @@ func TestContractReplayFillTiming(t *testing.T) {
 	})
 }
 
-func outcomeOf(netProfit string) vo.TradeOutcomeVo {
-	return vo.TradeOutcomeVo{
+func outcomeOf(netProfit string) position.TradeOutcomeVo {
+	return position.TradeOutcomeVo{
 		NetProfit:   decimal.RequireFromString(netProfit),
 		GrossProfit: decimal.RequireFromString(netProfit),
 		EntryTime:   backtestStart,
@@ -202,7 +202,7 @@ func outcomeOf(netProfit string) vo.TradeOutcomeVo {
 
 func TestBacktestTradeStatistics(t *testing.T) {
 	t.Run("winners over losers, profit per trade and the longest losing run", func(t *testing.T) {
-		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]vo.TradeOutcomeVo{
+		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]position.TradeOutcomeVo{
 			outcomeOf("300"), outcomeOf("-100"), outcomeOf("200"), outcomeOf("-100"),
 		}).ToDto()
 
@@ -214,7 +214,7 @@ func TestBacktestTradeStatistics(t *testing.T) {
 	})
 
 	t.Run("nothing lost leaves the profit factor inapplicable", func(t *testing.T) {
-		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]vo.TradeOutcomeVo{
+		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]position.TradeOutcomeVo{
 			outcomeOf("100"), outcomeOf("50"),
 		}).ToDto()
 
@@ -233,7 +233,7 @@ func TestBacktestTradeStatistics(t *testing.T) {
 	})
 
 	t.Run("breaking even ends a losing run", func(t *testing.T) {
-		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]vo.TradeOutcomeVo{
+		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]position.TradeOutcomeVo{
 			outcomeOf("-10"), outcomeOf("-20"), outcomeOf("0"), outcomeOf("-5"),
 		}).ToDto()
 
@@ -241,19 +241,19 @@ func TestBacktestTradeStatistics(t *testing.T) {
 	})
 
 	t.Run("the charges over what the trades made before them", func(t *testing.T) {
-		costly := vo.TradeOutcomeVo{
+		costly := position.TradeOutcomeVo{
 			NetProfit: decimal.NewFromInt(75), GrossProfit: decimal.NewFromInt(100),
 			TransactionCost: decimal.NewFromInt(25), EntryTime: backtestStart, ExitTime: backtestStart.Add(time.Hour),
 		}
 
-		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]vo.TradeOutcomeVo{costly, costly}).ToDto()
+		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]position.TradeOutcomeVo{costly, costly}).ToDto()
 
 		require.NotNil(t, statisticsDto.CostToGrossProfitRatio)
 		assert.InDelta(t, 0.25, *statisticsDto.CostToGrossProfitRatio, 1e-9)
 	})
 
 	t.Run("nothing made before the charges leaves the cost share inapplicable", func(t *testing.T) {
-		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]vo.TradeOutcomeVo{{
+		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]position.TradeOutcomeVo{{
 			NetProfit: decimal.NewFromInt(-50), GrossProfit: decimal.NewFromInt(-40),
 			TransactionCost: decimal.NewFromInt(10), EntryTime: backtestStart, ExitTime: backtestStart,
 		}}).ToDto()
@@ -266,14 +266,14 @@ func TestBacktestTradeStatistics(t *testing.T) {
 		threeHours := outcomeOf("10")
 		threeHours.ExitTime = backtestStart.Add(3 * time.Hour)
 
-		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]vo.TradeOutcomeVo{oneHour, threeHours}).ToDto()
+		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]position.TradeOutcomeVo{oneHour, threeHours}).ToDto()
 
 		require.NotNil(t, statisticsDto.AverageHoldingSeconds)
 		assert.Equal(t, int64(2*60*60), *statisticsDto.AverageHoldingSeconds)
 	})
 
 	t.Run("a spot trade's charges are what it paid before its net profit", func(t *testing.T) {
-		outcome := vo.ClosedTradeVo{
+		outcome := position.ClosedTradeVo{
 			Profit: decimal.NewFromInt(80), EntryCost: decimal.NewFromInt(10), ExitCost: decimal.NewFromInt(10),
 		}.ToOutcomeVo()
 
@@ -282,7 +282,7 @@ func TestBacktestTradeStatistics(t *testing.T) {
 	})
 
 	t.Run("a contract trade's funding is put back but is not a charge", func(t *testing.T) {
-		outcome := vo.ContractClosedTradeVo{
+		outcome := position.ContractClosedTradeVo{
 			Profit: decimal.NewFromInt(75), EntryCost: decimal.NewFromInt(10), ExitCost: decimal.NewFromInt(10),
 			FundingFee: decimal.NewFromInt(5),
 		}.ToOutcomeVo()
@@ -297,8 +297,8 @@ func TestBacktestTradeStatistics(t *testing.T) {
 
 		// One round trip of +100, then a position still open at the end.
 		resultDto := replaySpotBars(t, requestDto, []shortTermBar{
-			{close: 100, signal: vo.SignalBuy}, {close: 101, signal: vo.SignalSell},
-			{close: 101, signal: vo.SignalBuy}, {close: 50}})
+			{close: 100, signal: position.SignalBuy}, {close: 101, signal: position.SignalSell},
+			{close: 101, signal: position.SignalBuy}, {close: 50}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assertDecimalEqual(t, "100", resultDto.Summary.Expectancy.Decimal)
@@ -310,7 +310,7 @@ func TestBacktestTradeStatistics(t *testing.T) {
 		requestDto.TradingMode = "longOnly"
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 110, signal: vo.SignalSell}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 110, signal: position.SignalSell}})
 
 		require.True(t, resultDto.Summary.Expectancy.Valid)
 		assertDecimalEqual(t, "1000", resultDto.Summary.Expectancy.Decimal)
@@ -328,8 +328,8 @@ func splitRequest(validationStartHour int) dto.BacktestRequestDto {
 
 func TestSpotReplayValidationSplit(t *testing.T) {
 	sixBars := []shortTermBar{
-		{close: 100, signal: vo.SignalBuy}, {close: 110}, {close: 120},
-		{close: 120, signal: vo.SignalBuy}, {close: 130, signal: vo.SignalSell}, {close: 130},
+		{close: 100, signal: position.SignalBuy}, {close: 110}, {close: 120},
+		{close: 120, signal: position.SignalBuy}, {close: 130, signal: position.SignalSell}, {close: 130},
 	}
 
 	t.Run("a split replay hands back the whole and both parts", func(t *testing.T) {
@@ -428,8 +428,8 @@ func TestContractReplayValidationSplit(t *testing.T) {
 
 	resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
 		[]contractReplayBar{
-			{close: 100, signal: vo.SignalBuy}, {close: 110},
-			{close: 110, signal: vo.SignalBuy}, {close: 120, signal: vo.SignalSell},
+			{close: 100, signal: position.SignalBuy}, {close: 110},
+			{close: 110, signal: position.SignalBuy}, {close: 120, signal: position.SignalSell},
 		})
 
 	require.NotNil(t, resultDto.InSample)
@@ -498,7 +498,7 @@ func TestValidationSplitEdges(t *testing.T) {
 		require.NoError(t, err)
 
 		resultDto := splitDomain.ReplayOver(alignment,
-			[]domains.SignalDomain{domains.NewSignalDomain(vo.SignalHold), domains.NewSignalDomain(vo.SignalHold)}, nil, nil)
+			[]position.SignalDomain{position.NewSignalDomain(position.SignalHold), position.NewSignalDomain(position.SignalHold)}, nil, nil)
 
 		assert.Nil(t, resultDto.Validation)
 		assert.Equal(t, 2, resultDto.UsedCandleCount)
@@ -533,7 +533,7 @@ func TestContractNextOpenFillBarReachesItsOwnExitLevels(t *testing.T) {
 
 	// Filled at the second bar's open of 100; its low of 97 hits the 98 stop and the curve records the bar's close.
 	resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-		[]contractReplayBar{{close: 99, signal: vo.SignalBuy}, {open: 100, low: 97, close: 99}})
+		[]contractReplayBar{{close: 99, signal: position.SignalBuy}, {open: 100, low: 97, close: 99}})
 
 	require.Len(t, resultDto.ClosedTrades, 1)
 	assert.Equal(t, "stopLoss", resultDto.ClosedTrades[0].ExitReason)

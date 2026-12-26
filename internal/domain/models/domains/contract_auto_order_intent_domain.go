@@ -6,7 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // ContractAutoOrderIntentDomain is what a contract round would do with real money, read off the same position plan its message shows, so the order never disagrees with what the owner was told.
@@ -25,8 +25,8 @@ func (intentDomain ContractAutoOrderIntentDomain) ToDto() (dto.ContractAutoOrder
 		return dto.ContractAutoOrderIntentDto{}, false
 	}
 
-	target := market.TargetFor(NewSignalDomain(vo.SignalVo(intentDomain.round.Verdict)))
-	if target != vo.TargetPositionLong && target != vo.TargetPositionShort && target != vo.TargetPositionFlat {
+	target := market.TargetFor(position.NewSignalDomain(position.SignalVo(intentDomain.round.Verdict)))
+	if target != position.TargetPositionLong && target != position.TargetPositionShort && target != position.TargetPositionFlat {
 		return dto.ContractAutoOrderIntentDto{}, false
 	}
 
@@ -43,7 +43,7 @@ func (intentDomain ContractAutoOrderIntentDomain) ToDto() (dto.ContractAutoOrder
 		TakeProfitPercentage: settings.TakeProfitPercentage,
 		ReferencePrice:       intentDomain.round.ReferencePrice,
 	}
-	if target == vo.TargetPositionFlat {
+	if target == position.TargetPositionFlat {
 		return intent, true
 	}
 
@@ -71,11 +71,11 @@ func (intentDomain ContractAutoOrderIntentDomain) openQuantity() (decimal.Decima
 	if positionPlan.HasVenueRefusal {
 		refusal := positionPlan.VenueRefusal
 
-		switch vo.ContractOrderRefusalReasonVo(refusal.Reason) {
-		case vo.ContractOrderRefusalBelowMinimumQuantity:
+		switch position.ContractOrderRefusalReasonVo(refusal.Reason) {
+		case position.ContractOrderRefusalBelowMinimumQuantity:
 			return decimal.Zero, false, fmt.Sprintf("交易所不收這一筆：數量 %s 低於最小下單量 %s",
 				refusal.Quantity.String(), refusal.MinimumQuantity.String())
-		case vo.ContractOrderRefusalBelowMinimumNotional:
+		case position.ContractOrderRefusalBelowMinimumNotional:
 			return decimal.Zero, false, fmt.Sprintf("交易所不收這一筆：名目 %s 低於最小名目 %s",
 				refusal.Notional.String(), refusal.MinimumNotional.String())
 		}

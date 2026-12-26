@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // StrategyBotMarketDataKindDomain is the kind of market data a strategy bot reads every round, refusing in the bot's own words.
@@ -43,7 +44,7 @@ func (kindDomain StrategyBotMarketDataKindDomain) Leverage(
 	declaredLeverage decimal.Decimal,
 ) (decimal.Decimal, error) {
 	if !kindDomain.marketDataKind.IsContract() {
-		if _, borrowingRefusal := NewSpotOnlyReplayDomain(
+		if _, borrowingRefusal := position.NewSpotOnlyReplayDomain(
 			"", declaredLeverage, decimal.Zero); borrowingRefusal != nil {
 			return decimal.Zero, fmt.Errorf("%w: %w", ErrStrategyBotValidation, borrowingRefusal)
 		}
@@ -57,7 +58,7 @@ func (kindDomain StrategyBotMarketDataKindDomain) Leverage(
 
 	if declaredLeverage.LessThan(smallestStrategyBotLeverage) {
 		return decimal.Zero, fmt.Errorf(
-			"%w: %w", ErrStrategyBotValidation, ErrLeverageMultiplierBelowOne)
+			"%w: %w", ErrStrategyBotValidation, position.ErrLeverageMultiplierBelowOne)
 	}
 
 	return declaredLeverage, nil

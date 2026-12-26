@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -210,14 +211,14 @@ func buyingThenSelling(
 ) ([]map[string]vo.IndicatorValueVo, error) {
 	perBar := make([]map[string]vo.IndicatorValueVo, 0, len(kCandles))
 	for barIndex := range kCandles {
-		signal := vo.SignalHold
+		signal := position.SignalHold
 		switch barIndex {
 		case 0:
-			signal = vo.SignalBuy
+			signal = position.SignalBuy
 		case 1:
-			signal = vo.SignalSell
+			signal = position.SignalSell
 		}
-		perBar = append(perBar, map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: signal}})
+		perBar = append(perBar, map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}})
 		if progress != nil {
 			progress.ReplayAdvanced(barIndex+1, len(kCandles))
 		}

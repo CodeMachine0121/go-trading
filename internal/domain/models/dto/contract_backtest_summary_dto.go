@@ -1,6 +1,10 @@
 package dto
 
-import "github.com/shopspring/decimal"
+import (
+	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/position"
+)
 
 type ContractBacktestSummaryDto struct {
 	BacktestTradeStatisticsDto
@@ -25,7 +29,7 @@ type ContractBacktestSummaryDto struct {
 	ShortWinRate    *float64 `json:"shortWinRate"`
 	// BlockedOpeningCount counts openings refused by venue rules (minimum quantity, minimum
 	// notional, tier leverage), not ones the cash could not afford.
-	BlockedOpeningCount    int                       `json:"blockedOpeningCount"`
-	ConflictedCandleCount  int                       `json:"conflictedCandleCount"`
-	MaintenanceMarginBasis MaintenanceMarginBasisDto `json:"maintenanceMarginBasis"`
+	BlockedOpeningCount    int                                `json:"blockedOpeningCount"`
+	ConflictedCandleCount  int                                `json:"conflictedCandleCount"`
+	MaintenanceMarginBasis position.MaintenanceMarginBasisDto `json:"maintenanceMarginBasis"`
 }

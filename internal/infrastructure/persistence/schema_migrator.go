@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -1030,9 +1031,9 @@ func (schemaMigrator *SchemaMigrator) moveTradingModesOntoBots() error {
 		}
 
 		for _, bot := range bots {
-			tradingMode, modeError := domains.NewContractTradingModeDomain(modeByTradingStrategy[bot.TradingStrategyID])
+			tradingMode, modeError := position.NewContractTradingModeDomain(modeByTradingStrategy[bot.TradingStrategyID])
 			if modeError != nil {
-				tradingMode = domains.NewContractTradingModeDomainFacing(true, true)
+				tradingMode = position.NewContractTradingModeDomainFacing(true, true)
 			}
 
 			if updateError := transaction.Model(&entities.StrategyBot{}).

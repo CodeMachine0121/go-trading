@@ -4,8 +4,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // ReplayPaceDomain is the finest interval among a trading strategy's sources; coarser sources
@@ -66,10 +66,10 @@ func (replayPaceDomain ReplayPaceDomain) MixesIntervals() bool {
 func (replayPaceDomain ReplayPaceDomain) SignalsAtPace(
 	sourceInterval market.AggregationIntervalDomain,
 	sourceBarOpenTimes []time.Time,
-	sourceSignals []SignalDomain,
+	sourceSignals []position.SignalDomain,
 	paceBarOpenTimes []time.Time,
-) []SignalDomain {
-	signalsAtPace := make([]SignalDomain, 0, len(paceBarOpenTimes))
+) []position.SignalDomain {
+	signalsAtPace := make([]position.SignalDomain, 0, len(paceBarOpenTimes))
 	for _, paceBarOpenTime := range paceBarOpenTimes {
 		paceBarCloseTime := paceBarOpenTime.Add(replayPaceDomain.interval.Duration())
 		closedSourceBarCount := sort.Search(len(sourceBarOpenTimes), func(sourceIndex int) bool {
@@ -77,7 +77,7 @@ func (replayPaceDomain ReplayPaceDomain) SignalsAtPace(
 		})
 
 		if closedSourceBarCount == 0 {
-			signalsAtPace = append(signalsAtPace, NewSignalDomain(vo.SignalHold))
+			signalsAtPace = append(signalsAtPace, position.NewSignalDomain(position.SignalHold))
 
 			continue
 		}

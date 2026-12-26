@@ -29,6 +29,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -873,7 +874,7 @@ func TestStrategyBotRouterTakesAListOfSymbolsAndShowsEachOnesState(t *testing.T)
 			storedBot := aStoredStrategyBotRow(vo.StrategyBotStopped)
 			storedBot.MarketDataKind = string(market.MarketDataKindKCandle)
 			storedBot.WatchedSymbols = []entities.StrategyBotWatchedSymbol{
-				{Symbol: "BTCUSDT", AllocationPercentage: decimal.NewFromInt(50), LastSentSignal: string(vo.SignalBuy)},
+				{Symbol: "BTCUSDT", AllocationPercentage: decimal.NewFromInt(50), LastSentSignal: string(position.SignalBuy)},
 				{Symbol: "ETHUSDT", AllocationPercentage: decimal.NewFromInt(50), Conflicting: true, HaltReason: string(vo.StrategyBotHaltScriptFailed)},
 			}
 

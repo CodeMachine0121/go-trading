@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -490,7 +491,7 @@ func (journalService *ContractTradeJournalService) detailOf(
 		maintenanceMarginTiers, tierError := journalService.contractMaintenanceMarginTierRepository.FindBySymbol(
 			executionContext, record.Symbol)
 		contractTradingSymbol, isRegistered := contractSymbols[record.Symbol]
-		tradingRules, rulesError := domains.NewContractTradingRulesDomain(
+		tradingRules, rulesError := position.NewContractTradingRulesDomain(
 			contractTradingSymbol, isRegistered, maintenanceMarginTiers)
 		outcomeDomain = outcomeDomain.WithTradingRules(
 			tradingRules, symbolsError == nil && tierError == nil && rulesError == nil)

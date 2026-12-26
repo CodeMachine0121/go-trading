@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // ContractTradingStrategyBacktestDomain combines TradingStrategyReplaySourcesDomain for signals with ContractBacktestDomain for the account, requiring contract-bar sources and the strategy's own trading mode.
@@ -18,7 +19,7 @@ type ContractTradingStrategyBacktestDomain struct {
 
 func NewContractTradingStrategyBacktestDomain(
 	requestDto dto.ContractTradingStrategyBacktestRequestDto,
-	tradingRules ContractTradingRulesDomain,
+	tradingRules position.ContractTradingRulesDomain,
 	maxCandleCount int,
 	now time.Time,
 ) (ContractTradingStrategyBacktestDomain, error) {
@@ -96,9 +97,9 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceAlignm
 func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SignalsAtPace(
 	index int,
 	sourceAlignment ContractKCandleAlignmentDomain,
-	sourceSignals []SignalDomain,
+	sourceSignals []position.SignalDomain,
 	paceAlignment ContractKCandleAlignmentDomain,
-) []SignalDomain {
+) []position.SignalDomain {
 	return strategyBacktestDomain.sources.Pace().SignalsAtPace(
 		strategyBacktestDomain.sources.SourceInterval(index),
 		sourceAlignment.OpenTimes(),
@@ -109,7 +110,7 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SignalsAtPac
 // ReplayOver combines each bar's source signals into one verdict and replays the contract account over them, recording conflicted bars.
 func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) ReplayOver(
 	alignment ContractKCandleAlignmentDomain,
-	signalsBySource [][]SignalDomain,
+	signalsBySource [][]position.SignalDomain,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 ) dto.ContractBacktestResultDto {
 	verdicts, conflictedFlags := strategyBacktestDomain.sources.Combine(

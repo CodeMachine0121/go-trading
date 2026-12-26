@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 const (
@@ -95,13 +96,13 @@ func (periodDomain SymbolScreeningPeriodDomain) Segments() []vo.SymbolScreeningS
 // ClosedTradesOf gathers the trades of one replay per segment, a position still held at a segment's end counted as closed there so holding time is not lost at the edge.
 func (periodDomain SymbolScreeningPeriodDomain) ClosedTradesOf(
 	segmentResults []dto.ContractBacktestResultDto,
-) []dto.ContractClosedTradeDto {
+) []position.ContractClosedTradeDto {
 	segments := periodDomain.Segments()
-	trades := []dto.ContractClosedTradeDto{}
+	trades := []position.ContractClosedTradeDto{}
 	for segmentIndex, result := range segmentResults {
 		trades = append(trades, result.ClosedTrades...)
 		if result.OpenPositionEntryTime != nil && segmentIndex < len(segments) {
-			trades = append(trades, dto.ContractClosedTradeDto{
+			trades = append(trades, position.ContractClosedTradeDto{
 				EntryTime: *result.OpenPositionEntryTime, ExitTime: segments[segmentIndex].EndTime,
 			})
 		}
@@ -125,7 +126,7 @@ func (periodDomain SymbolScreeningPeriodDomain) ReplayRequests(symbol string) []
 			Parameters:            snapshot.Parameters,
 			ParameterValues:       snapshot.ParameterValues,
 			InitialCapital:        SymbolScreeningInitialCapital,
-			PositionSizingMode:    string(vo.PositionSizingModeAllIn),
+			PositionSizingMode:    string(position.PositionSizingModeAllIn),
 			EntryCostPercentage:   snapshot.EntryCostPercentage,
 			ExitCostPercentage:    snapshot.EntryCostPercentage,
 			FillTiming:            string(vo.FillTimingNextOpen),

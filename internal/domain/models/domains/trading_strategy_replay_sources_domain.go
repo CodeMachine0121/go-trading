@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // TradingStrategyReplaySourcesDomain is shared by spot and contract replays and judges
@@ -141,13 +141,13 @@ func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceParameters(
 // Combine returns each bar's signal and whether both trees held; conflicted bars are holds,
 // reported per bar so each part of a split replay counts its own.
 func (replaySourcesDomain TradingStrategyReplaySourcesDomain) Combine(
-	candleCount int, signalsBySource [][]SignalDomain,
-) ([]SignalDomain, []bool) {
-	verdicts := make([]SignalDomain, 0, candleCount)
+	candleCount int, signalsBySource [][]position.SignalDomain,
+) ([]position.SignalDomain, []bool) {
+	verdicts := make([]position.SignalDomain, 0, candleCount)
 	conflictedFlags := make([]bool, 0, candleCount)
 
 	for candleIndex := range candleCount {
-		signalsByLabel := make(map[string]vo.SignalVo, len(replaySourcesDomain.sources))
+		signalsByLabel := make(map[string]position.SignalVo, len(replaySourcesDomain.sources))
 		for sourceIndex, source := range replaySourcesDomain.sources {
 			signalsByLabel[source.label] = signalsBySource[sourceIndex][candleIndex].Value()
 		}
@@ -161,10 +161,10 @@ func (replaySourcesDomain TradingStrategyReplaySourcesDomain) Combine(
 
 		signal, hasSignal := verdictDomain.Signal()
 		if !hasSignal {
-			signal = vo.SignalHold
+			signal = position.SignalHold
 		}
 
-		verdicts = append(verdicts, NewSignalDomain(signal))
+		verdicts = append(verdicts, position.NewSignalDomain(signal))
 	}
 
 	return verdicts, conflictedFlags

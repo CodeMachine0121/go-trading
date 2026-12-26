@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
@@ -39,7 +40,7 @@ func NewPendingMessageDomain(message entities.PendingMessage) PendingMessageDoma
 
 // NewRoundPendingMessageDomain queues one watched symbol's round message, giving up after the bot's own interval but never within five minutes, since a signal speaks about now.
 func NewRoundPendingMessageDomain(
-	strategyBotID uint, recipientUserID uint, symbol string, roundDueAt time.Time, signal vo.SignalVo,
+	strategyBotID uint, recipientUserID uint, symbol string, roundDueAt time.Time, signal position.SignalVo,
 	text string, triggerInterval time.Duration, now time.Time,
 ) PendingMessageDomain {
 	deadline := max(triggerInterval, pendingMessageShortestRoundDeadline)
@@ -137,10 +138,10 @@ func (pendingMessageDomain PendingMessageDomain) IsBeingSentAgain() bool {
 
 // ForgetsSignalWhenAbandoned is true only for a round's buy or sell message: its bot must not go on believing the owner heard a signal that never arrived. A return to holding decided no signal, so it has none to forget.
 func (pendingMessageDomain PendingMessageDomain) ForgetsSignalWhenAbandoned() bool {
-	signal := vo.SignalVo(pendingMessageDomain.message.Signal)
+	signal := position.SignalVo(pendingMessageDomain.message.Signal)
 
 	return vo.PendingMessageKindVo(pendingMessageDomain.message.Kind) == vo.PendingMessageRound &&
-		(signal == vo.SignalBuy || signal == vo.SignalSell) && pendingMessageDomain.message.RoundDueAt != nil
+		(signal == position.SignalBuy || signal == position.SignalSell) && pendingMessageDomain.message.RoundDueAt != nil
 }
 
 // AfterAttempt halts only on failures the owner must fix: a token or chat Telegram refused, or a delivery setting the owner removed.

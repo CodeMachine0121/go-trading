@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 var contractCalculationNow = time.Date(2026, 8, 29, 23, 0, 0, 0, time.UTC)
@@ -627,7 +628,7 @@ func TestContractCalculationAnswersInTheSpotCalculationsShape(t *testing.T) {
 		fixture.holdStatistics(nil)
 		fixture.contractIndicatorScriptProxy.EXPECT().
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: vo.SignalBuy}}, nil)
+			Return(map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, nil)
 		requestDto := hourlyRequest(8, 11)
 		requestDto.ResultType = "signal"
 

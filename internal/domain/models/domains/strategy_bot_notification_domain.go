@@ -2,7 +2,7 @@ package domains
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // StrategyBotNotificationDomain decides which conclusions send their round message; it only decides whether to speak, never what the bot concludes or does.
@@ -37,11 +37,11 @@ func NewStrategyBotNotificationDomainSettling(
 }
 
 // NotifiesSignal answers for a buy or sell the round decided to send.
-func (notificationDomain StrategyBotNotificationDomain) NotifiesSignal(signal vo.SignalVo) bool {
+func (notificationDomain StrategyBotNotificationDomain) NotifiesSignal(signal position.SignalVo) bool {
 	switch signal {
-	case vo.SignalBuy:
+	case position.SignalBuy:
 		return notificationDomain.notifications.Buy
-	case vo.SignalSell:
+	case position.SignalSell:
 		return notificationDomain.notifications.Sell
 	default:
 		return false

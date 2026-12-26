@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // strategyBotContractSymbolSuffix keeps a contract message from being mistaken for the same-named spot market.
@@ -19,7 +19,7 @@ const contractMarketStalenessAllowance = 5 * time.Minute
 type StrategyBotMarketDomain struct {
 	isContract bool
 	// hasTradingMode is false when the stored mode is unreadable (the save gate prevents this); such a bot then names no act.
-	tradingMode    ContractTradingModeDomain
+	tradingMode    position.ContractTradingModeDomain
 	hasTradingMode bool
 }
 
@@ -30,7 +30,7 @@ func NewStrategyBotMarketDomain(
 		return StrategyBotMarketDomain{}
 	}
 
-	tradingMode, tradingModeError := NewContractTradingModeDomain(contractTradingMode)
+	tradingMode, tradingModeError := position.NewContractTradingModeDomain(contractTradingMode)
 
 	return StrategyBotMarketDomain{
 		isContract:     true,
@@ -44,31 +44,31 @@ func (strategyBotMarketDomain StrategyBotMarketDomain) IsContract() bool {
 }
 
 // TargetFor defers to the signal for spot and to the trading mode for contracts.
-func (strategyBotMarketDomain StrategyBotMarketDomain) TargetFor(signal SignalDomain) vo.TargetPositionVo {
+func (strategyBotMarketDomain StrategyBotMarketDomain) TargetFor(signal position.SignalDomain) position.TargetPositionVo {
 	if !strategyBotMarketDomain.isContract {
 		return signal.TargetPosition()
 	}
 
 	if !strategyBotMarketDomain.hasTradingMode {
-		return vo.TargetPositionUnchanged
+		return position.TargetPositionUnchanged
 	}
 
 	return strategyBotMarketDomain.tradingMode.TargetFor(signal)
 }
 
 // HeadlineVerb names which side a contract close applies to so a holder of the other side doesn't act on it.
-func (strategyBotMarketDomain StrategyBotMarketDomain) HeadlineVerb(signal SignalDomain) string {
+func (strategyBotMarketDomain StrategyBotMarketDomain) HeadlineVerb(signal position.SignalDomain) string {
 	if !strategyBotMarketDomain.isContract {
 		return signal.HeadlineVerb()
 	}
 
 	switch strategyBotMarketDomain.TargetFor(signal) {
-	case vo.TargetPositionLong:
+	case position.TargetPositionLong:
 		return "做多"
-	case vo.TargetPositionShort:
+	case position.TargetPositionShort:
 		return "做空"
-	case vo.TargetPositionFlat:
-		if strategyBotMarketDomain.tradingMode.Value() == vo.ContractTradingModeShortOnly {
+	case position.TargetPositionFlat:
+		if strategyBotMarketDomain.tradingMode.Value() == position.ContractTradingModeShortOnly {
 			return "平空"
 		}
 
@@ -79,12 +79,12 @@ func (strategyBotMarketDomain StrategyBotMarketDomain) HeadlineVerb(signal Signa
 }
 
 // HeadlineMark uses the neutral mark for closes and unrecognised values rather than guessing a direction.
-func (strategyBotMarketDomain StrategyBotMarketDomain) HeadlineMark(signal SignalDomain) string {
+func (strategyBotMarketDomain StrategyBotMarketDomain) HeadlineMark(signal position.SignalDomain) string {
 	if !strategyBotMarketDomain.isContract {
 		switch signal.Value() {
-		case vo.SignalBuy:
+		case position.SignalBuy:
 			return "🟢"
-		case vo.SignalSell:
+		case position.SignalSell:
 			return "🔴"
 		}
 
@@ -92,9 +92,9 @@ func (strategyBotMarketDomain StrategyBotMarketDomain) HeadlineMark(signal Signa
 	}
 
 	switch strategyBotMarketDomain.TargetFor(signal) {
-	case vo.TargetPositionLong:
+	case position.TargetPositionLong:
 		return "🟢"
-	case vo.TargetPositionShort:
+	case position.TargetPositionShort:
 		return "🔴"
 	}
 
@@ -150,9 +150,9 @@ func (strategyBotMarketDomain StrategyBotMarketDomain) TradingModeInWords() stri
 	}
 
 	switch strategyBotMarketDomain.tradingMode.Value() {
-	case vo.ContractTradingModeLongOnly:
+	case position.ContractTradingModeLongOnly:
 		return "只做多"
-	case vo.ContractTradingModeShortOnly:
+	case position.ContractTradingModeShortOnly:
 		return "只做空"
 	}
 

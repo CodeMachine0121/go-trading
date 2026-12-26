@@ -10,8 +10,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // bar carries a real high and low because exit levels are judged against them; an open left at zero falls back to the close.
@@ -28,14 +28,14 @@ func replayWithExitsOf(
 	stopLossPercentage int64,
 	takeProfitPercentage int64,
 	bars []bar,
-	signals ...vo.SignalVo,
+	signals ...position.SignalVo,
 ) dto.BacktestResultDto {
 	t.Helper()
 
-	positionSizing, sizingError := domains.NewPositionSizingDomain("allIn", decimal.Zero)
+	positionSizing, sizingError := position.NewPositionSizingDomain("allIn", decimal.Zero)
 	require.NoError(t, sizingError)
 
-	exitLevels, exitLevelsError := domains.NewBacktestExitLevelsDomain(
+	exitLevels, exitLevelsError := position.NewBacktestExitLevelsDomain(
 		decimal.NewFromInt(stopLossPercentage), decimal.NewFromInt(takeProfitPercentage))
 	require.NoError(t, exitLevelsError)
 
@@ -57,8 +57,8 @@ func replayWithExitsOf(
 
 	return domains.NewBacktestSimulationDomain(
 		decimal.NewFromInt(10000),
-		domains.NewBacktestPositionTermsDomain(positionSizing, exitLevels,
-			domains.BacktestTransactionCostsDomain{}, domains.BacktestSlippageDomain{}),
+		position.NewBacktestPositionTermsDomain(positionSizing, exitLevels,
+			position.BacktestTransactionCostsDomain{}, position.BacktestSlippageDomain{}),
 		domains.BacktestFillTimingDomain{},
 		inputKCandles, signalDomainsSaying(signals...), 0).ToDto()
 }
@@ -77,7 +77,7 @@ func TestBacktestSimulationClosesALongAtItsStop(t *testing.T) {
 	closedTrade := result.ClosedTrades[0]
 	assert.Equal(t, "98", closedTrade.ExitPrice.String())
 	assert.Equal(t, "-200", closedTrade.Profit.String())
-	assert.Equal(t, string(vo.TradeExitReasonStopLoss), closedTrade.ExitReason)
+	assert.Equal(t, string(position.TradeExitReasonStopLoss), closedTrade.ExitReason)
 	assert.Equal(t, "9800", result.Summary.FinalEquity.String())
 	assert.Equal(t, 1, result.Summary.StopLossExitCount)
 	assert.Equal(t, 0, result.Summary.TakeProfitExitCount)
@@ -140,7 +140,7 @@ func TestBacktestSimulationClosesALongAtItsTarget(t *testing.T) {
 
 	require.Len(t, result.ClosedTrades, 1)
 	assert.Equal(t, "105", result.ClosedTrades[0].ExitPrice.String())
-	assert.Equal(t, string(vo.TradeExitReasonTakeProfit), result.ClosedTrades[0].ExitReason)
+	assert.Equal(t, string(position.TradeExitReasonTakeProfit), result.ClosedTrades[0].ExitReason)
 	assert.Equal(t, "10500", result.Summary.FinalEquity.String())
 	assert.Equal(t, 1, result.Summary.TakeProfitExitCount)
 }
@@ -153,7 +153,7 @@ func TestBacktestSimulationCountsACandleReachingBothLevelsAsAStop(t *testing.T) 
 
 	require.Len(t, result.ClosedTrades, 1)
 	assert.Equal(t, "98", result.ClosedTrades[0].ExitPrice.String())
-	assert.Equal(t, string(vo.TradeExitReasonStopLoss), result.ClosedTrades[0].ExitReason)
+	assert.Equal(t, string(position.TradeExitReasonStopLoss), result.ClosedTrades[0].ExitReason)
 	assert.Equal(t, "9800", result.Summary.FinalEquity.String())
 }
 
@@ -191,7 +191,7 @@ func TestBacktestSimulationStillAppliesTheSignalOnTheCandleThatStoppedItOut(t *t
 		buySignal, buySignal, holdSignal)
 
 	require.Len(t, result.ClosedTrades, 1)
-	assert.Equal(t, string(vo.TradeExitReasonStopLoss), result.ClosedTrades[0].ExitReason)
+	assert.Equal(t, string(position.TradeExitReasonStopLoss), result.ClosedTrades[0].ExitReason)
 	assert.Equal(t, 2, result.Summary.PositionOpenCount)
 	// 9,800 buys 9800/101 units at 101, worth 10,770.30 at 111; rounded because the exact figure recurs.
 	assert.Equal(t, "10770.3", result.Summary.FinalEquity.Round(2).String())
@@ -223,7 +223,7 @@ func TestBacktestSimulationCallsEverySignalledExitWhatItIs(t *testing.T) {
 		buySignal, sellSignal)
 
 	require.Len(t, result.ClosedTrades, 1)
-	assert.Equal(t, string(vo.TradeExitReasonSignal), result.ClosedTrades[0].ExitReason)
+	assert.Equal(t, string(position.TradeExitReasonSignal), result.ClosedTrades[0].ExitReason)
 	assert.Equal(t, 0, result.Summary.StopLossExitCount)
 	assert.Equal(t, 0, result.Summary.TakeProfitExitCount)
 }
@@ -245,17 +245,17 @@ func TestBacktestSimulationEndsEveryTradeOneOfThreeWays(t *testing.T) {
 	exitReasons := make([]string, 0, len(result.ClosedTrades))
 	for _, closedTrade := range result.ClosedTrades {
 		assert.Contains(t, []string{
-			string(vo.TradeExitReasonSignal),
-			string(vo.TradeExitReasonStopLoss),
-			string(vo.TradeExitReasonTakeProfit),
+			string(position.TradeExitReasonSignal),
+			string(position.TradeExitReasonStopLoss),
+			string(position.TradeExitReasonTakeProfit),
 		}, closedTrade.ExitReason)
 		exitReasons = append(exitReasons, closedTrade.ExitReason)
 	}
 
 	// All three exits actually occurred in this walk.
 	assert.ElementsMatch(t, []string{
-		string(vo.TradeExitReasonStopLoss),
-		string(vo.TradeExitReasonTakeProfit),
-		string(vo.TradeExitReasonSignal),
+		string(position.TradeExitReasonStopLoss),
+		string(position.TradeExitReasonTakeProfit),
+		string(position.TradeExitReasonSignal),
 	}, exitReasons)
 }

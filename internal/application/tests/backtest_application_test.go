@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -110,12 +111,12 @@ func storedHourlyCandle(hour int, closePrice string) kcandle.KCandle {
 
 // signalsSaying builds one signal per candle, filed under the well-known key, as a signal-kind
 // script would.
-func signalsSaying(signals ...vo.SignalVo) []map[string]vo.IndicatorValueVo {
+func signalsSaying(signals ...position.SignalVo) []map[string]vo.IndicatorValueVo {
 	perCandleIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(signals))
 	for _, signal := range signals {
 		perCandleIndicatorValues = append(perCandleIndicatorValues,
 			map[string]vo.IndicatorValueVo{
-				vo.SignalIndicatorKey: {Signal: signal},
+				position.SignalIndicatorKey: {Signal: signal},
 			})
 	}
 
@@ -262,7 +263,7 @@ func TestRunBacktest(t *testing.T) {
 			})
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(signalsSaying(vo.SignalHold, vo.SignalHold), nil)
+			Return(signalsSaying(position.SignalHold, position.SignalHold), nil)
 
 		_, err := fixture.backtestService.RunBacktest(t.Context(), replayRequestDto(), nil)
 
@@ -293,7 +294,7 @@ func TestRunBacktest(t *testing.T) {
 				assert.Equal(t, backtestStart.Unix(), kCandleVos[0].OpenTimeUnixSeconds)
 				assert.Equal(t, 100.0, kCandleVos[0].Close)
 				assert.Equal(t, 120.0, kCandleVos[2].Close)
-				return signalsSaying(vo.SignalHold, vo.SignalHold, vo.SignalHold), nil
+				return signalsSaying(position.SignalHold, position.SignalHold, position.SignalHold), nil
 			})
 
 		_, err := fixture.backtestService.RunBacktest(t.Context(), replayRequestDto(), nil)
@@ -311,7 +312,7 @@ func TestRunBacktest(t *testing.T) {
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(signalsSaying(vo.SignalBuy, vo.SignalSell, vo.SignalHold), nil)
+			Return(signalsSaying(position.SignalBuy, position.SignalSell, position.SignalHold), nil)
 
 		result, err := fixture.backtestService.RunBacktest(t.Context(), replayRequestDto(), nil)
 
@@ -341,7 +342,7 @@ func TestRunBacktest(t *testing.T) {
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(signalsSaying(vo.SignalHold, vo.SignalHold), nil)
+			Return(signalsSaying(position.SignalHold, position.SignalHold), nil)
 
 		result, err := fixture.backtestService.RunBacktest(t.Context(), replayRequestDto(), nil)
 

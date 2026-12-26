@@ -1,10 +1,14 @@
 package vo
 
-import "github.com/shopspring/decimal"
+import (
+	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/position"
+)
 
 // AutoOrderPositionVo is the part of a contract position a bot opened itself and has not closed; an empty Direction is flat.
 type AutoOrderPositionVo struct {
-	Direction TargetPositionVo
+	Direction position.TargetPositionVo
 	Quantity  decimal.Decimal
 	// StopLossClientID and TakeProfitClientID name the protective orders guarding it, empty when none was placed.
 	StopLossClientID   string

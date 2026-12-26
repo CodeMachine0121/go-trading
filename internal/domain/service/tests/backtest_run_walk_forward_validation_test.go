@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // walkForwardRunFirstDay starts a stretch of whole days well before the fixture's now.
@@ -79,7 +80,7 @@ func TestBacktestRunnerCompletesAWalkForwardValidationWithNothingToChoose(t *tes
 	) ([]map[string]vo.IndicatorValueVo, error) {
 		perBar := make([]map[string]vo.IndicatorValueVo, 0, len(kCandles))
 		for range kCandles {
-			perBar = append(perBar, map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: vo.SignalHold}})
+			perBar = append(perBar, map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalHold}})
 		}
 		return perBar, nil
 	}

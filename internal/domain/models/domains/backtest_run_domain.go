@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 const (
@@ -70,7 +71,7 @@ func NewSubmittedBacktestRunDomain(
 		if request.Leverage.IsZero() {
 			backtestRun.Leverage = decimal.NewNullDecimal(smallestBacktestLeverage)
 		}
-		tradingMode, tradingModeError := NewContractTradingModeDomain(request.TradingMode)
+		tradingMode, tradingModeError := position.NewContractTradingModeDomain(request.TradingMode)
 		if tradingModeError != nil {
 			return BacktestRunDomain{}, BacktestValidationFailure(BacktestTradingModeField, tradingModeError.Error())
 		}
@@ -93,7 +94,7 @@ func NewSubmittedBacktestRunDomain(
 		if request.Leverage.IsZero() {
 			backtestRun.Leverage = decimal.NewNullDecimal(smallestBacktestLeverage)
 		}
-		tradingMode, tradingModeError := NewContractTradingModeDomain(request.TradingMode)
+		tradingMode, tradingModeError := position.NewContractTradingModeDomain(request.TradingMode)
 		if tradingModeError != nil {
 			return BacktestRunDomain{}, BacktestValidationFailure(BacktestTradingModeField, tradingModeError.Error())
 		}

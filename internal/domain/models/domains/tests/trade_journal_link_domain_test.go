@@ -7,14 +7,14 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func aRoundSuggestingALong() dto.StrategyBotRoundDto {
 	return dto.StrategyBotRoundDto{
 		BotName: "BTC 趨勢跟隨", Symbol: "BTCUSDT", MarketDataKind: string(market.MarketDataKindContractKCandle),
-		Verdict: string(vo.SignalBuy), HasPositionPlan: true,
+		Verdict: string(position.SignalBuy), HasPositionPlan: true,
 		PositionPlan: dto.PositionPlanDto{Affordable: true, Direction: "long", ForContract: true},
 	}
 }
@@ -39,12 +39,12 @@ func TestTradeJournalLinkDomainOffersALinkForAContractPositionOrASpotBuyOrExit(t
 		}, expectedOffer: true},
 		{name: "a spot exit", shape: func(round *dto.StrategyBotRoundDto) {
 			round.MarketDataKind = string(market.MarketDataKindKCandle)
-			round.Verdict = string(vo.SignalSell)
+			round.Verdict = string(position.SignalSell)
 			round.HasPositionPlan = false
 		}, expectedOffer: true},
 		{name: "a spot round saying hold", shape: func(round *dto.StrategyBotRoundDto) {
 			round.MarketDataKind = string(market.MarketDataKindKCandle)
-			round.Verdict = string(vo.SignalHold)
+			round.Verdict = string(position.SignalHold)
 		}},
 		{name: "a close with no suggestion", shape: func(round *dto.StrategyBotRoundDto) {
 			round.HasPositionPlan = false

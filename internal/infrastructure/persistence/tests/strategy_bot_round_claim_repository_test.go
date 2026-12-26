@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 var claimNow = time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)
@@ -215,7 +216,7 @@ func TestStrategyBotRepositoryForgetSentSignal(t *testing.T) {
 	}{
 		{name: "the round whose message is given up is forgotten", forgottenRound: roundSaidIt, expectedSignal: ""},
 		{name: "a later round that said the signal again is kept", forgottenRound: roundSaidIt.Add(-5 * time.Minute),
-			expectedSignal: string(vo.SignalBuy)},
+			expectedSignal: string(position.SignalBuy)},
 	}
 
 	for _, testCase := range testCases {
@@ -223,7 +224,7 @@ func TestStrategyBotRepositoryForgetSentSignal(t *testing.T) {
 			database := newStrategyBotTestDatabase(t)
 			repository := persistence.NewStrategyBotRepository(database)
 			bot := aDueRunningBot(t, repository, "X")
-			bot.WatchedSymbols[0].LastSentSignal = string(vo.SignalBuy)
+			bot.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 			bot.WatchedSymbols[0].LastSentRoundDueAt = &roundSaidIt
 			require.NoError(t, repository.UpdateRunState(t.Context(), bot))
 

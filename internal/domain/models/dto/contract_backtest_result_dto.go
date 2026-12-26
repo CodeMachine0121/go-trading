@@ -4,20 +4,22 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // ContractBacktestResultDto is never stored.
 type ContractBacktestResultDto struct {
-	Symbol          string                     `json:"symbol"`
-	Interval        string                     `json:"interval"`
-	TradingMode     string                     `json:"tradingMode"`
-	Leverage        decimal.Decimal            `json:"leverage"`
-	StartTime       time.Time                  `json:"startTime"`
-	EndTime         time.Time                  `json:"endTime"`
-	UsedCandleCount int                        `json:"usedCandleCount"`
-	Summary         ContractBacktestSummaryDto `json:"summary"`
-	ClosedTrades    []ContractClosedTradeDto   `json:"closedTrades"`
-	EquityCurve     []EquityPointDto           `json:"equityCurve"`
+	Symbol          string                            `json:"symbol"`
+	Interval        string                            `json:"interval"`
+	TradingMode     string                            `json:"tradingMode"`
+	Leverage        decimal.Decimal                   `json:"leverage"`
+	StartTime       time.Time                         `json:"startTime"`
+	EndTime         time.Time                         `json:"endTime"`
+	UsedCandleCount int                               `json:"usedCandleCount"`
+	Summary         ContractBacktestSummaryDto        `json:"summary"`
+	ClosedTrades    []position.ContractClosedTradeDto `json:"closedTrades"`
+	EquityCurve     []EquityPointDto                  `json:"equityCurve"`
 	// OpenPositionEntryTime is set only when a position is still held when the replay ends.
 	OpenPositionEntryTime *time.Time `json:"openPositionEntryTime,omitempty"`
 	// FillTiming is close or nextOpen.

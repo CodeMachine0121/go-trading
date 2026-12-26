@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func spotBuyRound() dto.JournalLinkRoundDto {
@@ -149,7 +150,7 @@ func TestSpotTradeLiveComparisonDomain(t *testing.T) {
 		rows := domains.NewSpotTradeLiveComparisonDomain(nil).Compose(plan.Groups, []dto.SpotTradeBacktestAttemptDto{
 			{FailureReason: "K 線不夠"},
 			{Result: dto.BacktestResultDto{Summary: dto.BacktestSummaryDto{WinRate: &winRate},
-				ClosedTrades: []dto.ClosedTradeDto{{}, {}, {}}}},
+				ClosedTrades: []position.ClosedTradeDto{{}, {}, {}}}},
 		})
 
 		require.Len(t, rows, 2)

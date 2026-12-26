@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
@@ -23,7 +24,7 @@ func facing(directions ...string) *[]string {
 }
 
 // aStoredContractBotFacing is a stopped contract bot already holding this direction.
-func aStoredContractBotFacing(mode vo.ContractTradingModeVo) entities.StrategyBot {
+func aStoredContractBotFacing(mode position.ContractTradingModeVo) entities.StrategyBot {
 	bot := storedContractBot(vo.StrategyBotStopped)
 	bot.ContractTradingMode = string(mode)
 
@@ -163,11 +164,11 @@ func TestStrategyBotApplicationTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 		expectedMode       string
 	}{
 		{name: "stopped, auto orders off and flat: turned around",
-			stored:             func() entities.StrategyBot { return aStoredContractBotFacing(vo.ContractTradingModeLongOnly) },
+			stored:             func() entities.StrategyBot { return aStoredContractBotFacing(position.ContractTradingModeLongOnly) },
 			declaredDirections: facing("short"), expectedMode: "shortOnly"},
 		{name: "auto orders on: refused",
 			stored: func() entities.StrategyBot {
-				bot := aStoredContractBotFacing(vo.ContractTradingModeLongOnly)
+				bot := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
 				bot.AutoOrderEnabled = true
 				return bot
 			},
@@ -175,20 +176,20 @@ func TestStrategyBotApplicationTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 			expectedError:      domains.ErrStrategyBotTradingDirectionAutoOrderOn, expectedMessage: "請先到網頁上這台機器人的詳細頁關掉自動下單"},
 		{name: "a watched symbol holding a position: refused",
 			stored: func() entities.StrategyBot {
-				bot := aStoredContractBotFacing(vo.ContractTradingModeLongOnly)
+				bot := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
 				bot.WatchedSymbols[0].AutoOrderPositionDirection = "long"
 				return bot
 			},
 			declaredDirections: facing("short"),
 			expectedError:      domains.ErrStrategyBotWatchedSymbolHoldsPosition, expectedMessage: "BTCUSDT 還有機器人持倉"},
 		{name: "a watched symbol with an auto order not yet done: refused",
-			stored:             func() entities.StrategyBot { return aStoredContractBotFacing(vo.ContractTradingModeLongOnly) },
+			stored:             func() entities.StrategyBot { return aStoredContractBotFacing(position.ContractTradingModeLongOnly) },
 			unsettledSymbol:    "BTCUSDT",
 			declaredDirections: facing("short"),
 			expectedError:      domains.ErrStrategyBotWatchedSymbolAutoOrderOutstanding, expectedMessage: "BTCUSDT 還有沒做完的自動下單"},
 		{name: "auto orders on, direction unchanged: saved",
 			stored: func() entities.StrategyBot {
-				bot := aStoredContractBotFacing(vo.ContractTradingModeLongOnly)
+				bot := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
 				bot.AutoOrderEnabled = true
 				bot.WatchedSymbols[0].AutoOrderPositionDirection = "long"
 				return bot
@@ -196,7 +197,7 @@ func TestStrategyBotApplicationTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 			declaredDirections: facing("long"), expectedMode: "longOnly"},
 		{name: "auto orders on, direction left out: kept and saved",
 			stored: func() entities.StrategyBot {
-				bot := aStoredContractBotFacing(vo.ContractTradingModeShortOnly)
+				bot := aStoredContractBotFacing(position.ContractTradingModeShortOnly)
 				bot.AutoOrderEnabled = true
 				return bot
 			},
@@ -249,7 +250,7 @@ func TestStrategyBotApplicationReportsAnAutoOrderItCouldNotReadWhenTurningABotAr
 	underTest := newStrategyBotApplicationUnderTest(t)
 	readFailure := errors.New("storage unreachable")
 	*underTest.autoOrderReadFailure = readFailure
-	saved := underTest.expectsTheRewrite(aStoredContractBotFacing(vo.ContractTradingModeLongOnly))
+	saved := underTest.expectsTheRewrite(aStoredContractBotFacing(position.ContractTradingModeLongOnly))
 	writeDto := aContractBotRewrite()
 	writeDto.TradingDirections = facing("short")
 
@@ -277,7 +278,7 @@ func TestStrategyBotApplicationRefusesToTurnOrSilenceARunningBot(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newStrategyBotApplicationUnderTest(t)
-			running := aStoredContractBotFacing(vo.ContractTradingModeLongOnly)
+			running := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
 			running.RunState = string(vo.StrategyBotRunning)
 			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), botsTradingStrategyID).
 				Return(entities.TradingStrategy{
@@ -299,7 +300,7 @@ func TestStrategyBotApplicationRefusesToTurnOrSilenceARunningBot(t *testing.T) {
 // Auto orders are asked about first: switching them off is the one fix that must come before anything else.
 func TestStrategyBotApplicationNamesAutoOrdersBeforePositionsWhenTurningABotAround(t *testing.T) {
 	underTest := newStrategyBotApplicationUnderTest(t)
-	stored := aStoredContractBotFacing(vo.ContractTradingModeLongOnly)
+	stored := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
 	stored.AutoOrderEnabled = true
 	stored.WatchedSymbols[0].AutoOrderPositionDirection = "long"
 	underTest.expectsTheRewrite(stored)

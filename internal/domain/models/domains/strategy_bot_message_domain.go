@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // strategyBotMessageTimeLayout names UTC explicitly because readers are in other timezones.
@@ -29,7 +29,7 @@ func (strategyBotMessageDomain StrategyBotMessageDomain) Text() string {
 		return strategyBotMessageDomain.returnToHoldText()
 	}
 
-	verdict := NewSignalDomain(vo.SignalVo(strategyBotMessageDomain.round.Verdict))
+	verdict := position.NewSignalDomain(position.SignalVo(strategyBotMessageDomain.round.Verdict))
 
 	market := strategyBotMessageDomain.market
 
@@ -78,7 +78,7 @@ func (strategyBotMessageDomain StrategyBotMessageDomain) Text() string {
 func (strategyBotMessageDomain StrategyBotMessageDomain) returnToHoldText() string {
 	lines := []string{
 		fmt.Sprintf("%s【回到持有】%s · %s",
-			strategyBotMessageDomain.market.HeadlineMark(NewSignalDomain(vo.SignalHold)),
+			strategyBotMessageDomain.market.HeadlineMark(position.NewSignalDomain(position.SignalHold)),
 			strategyBotMessageDomain.round.BotName,
 			strategyBotMessageDomain.market.SymbolLabel(strategyBotMessageDomain.round.Symbol)),
 		"",
@@ -99,7 +99,7 @@ func (strategyBotMessageDomain StrategyBotMessageDomain) sourceLines() []string 
 		lines = append(lines, fmt.Sprintf("　・%s（%s）：%s",
 			sourceSignal.Label,
 			sourceSignal.AggregationInterval,
-			NewSignalDomain(vo.SignalVo(sourceSignal.Signal)).InWords()))
+			position.NewSignalDomain(position.SignalVo(sourceSignal.Signal)).InWords()))
 	}
 
 	return lines
@@ -153,11 +153,11 @@ func (strategyBotMessageDomain StrategyBotMessageDomain) positionPlanLines() []s
 	if positionPlan.HasVenueRefusal {
 		refusal := positionPlan.VenueRefusal
 
-		switch vo.ContractOrderRefusalReasonVo(refusal.Reason) {
-		case vo.ContractOrderRefusalBelowMinimumQuantity:
+		switch position.ContractOrderRefusalReasonVo(refusal.Reason) {
+		case position.ContractOrderRefusalBelowMinimumQuantity:
 			return append(lines, fmt.Sprintf("　・交易所不收這一筆：數量 %s 低於最小下單量 %s",
 				refusal.Quantity.String(), refusal.MinimumQuantity.String()))
-		case vo.ContractOrderRefusalBelowMinimumNotional:
+		case position.ContractOrderRefusalBelowMinimumNotional:
 			return append(lines, fmt.Sprintf("　・交易所不收這一筆：名目 %s 低於最小名目 %s",
 				refusal.Notional.String(), refusal.MinimumNotional.String()))
 		}
@@ -172,7 +172,7 @@ func (strategyBotMessageDomain StrategyBotMessageDomain) positionPlanLines() []s
 
 	// Exit sides are spelled out because a bare price doesn't say which side it's on, and shorts swap them.
 	stopSide, targetSide := "往下", "往上"
-	if positionPlan.Direction == string(vo.PositionDirectionShort) {
+	if positionPlan.Direction == string(position.PositionDirectionShort) {
 		stopSide, targetSide = "往上", "往下"
 	}
 

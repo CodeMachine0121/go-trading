@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -267,14 +268,14 @@ func (underTest symbolScreeningUnderTest) scriptTradesEveryTenBars() {
 			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 			_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
-			signals := make([]vo.SignalVo, 0, len(bars))
+			signals := make([]position.SignalVo, 0, len(bars))
 			for index := range bars {
-				signal := vo.SignalHold
+				signal := position.SignalHold
 				switch index % 10 {
 				case 0:
-					signal = vo.SignalBuy
+					signal = position.SignalBuy
 				case 5:
-					signal = vo.SignalSell
+					signal = position.SignalSell
 				}
 				signals = append(signals, signal)
 			}

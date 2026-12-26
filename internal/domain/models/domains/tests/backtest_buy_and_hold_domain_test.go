@@ -12,22 +12,22 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // spotTermsCosting builds all-in spot terms with the given entry, exit and slippage percentages.
-func spotTermsCosting(t *testing.T, entryCost string, exitCost string, slippage string) domains.BacktestPositionTermsDomain {
+func spotTermsCosting(t *testing.T, entryCost string, exitCost string, slippage string) position.BacktestPositionTermsDomain {
 	t.Helper()
 
-	sizing, err := domains.NewPositionSizingDomain("allIn", decimal.Zero)
+	sizing, err := position.NewPositionSizingDomain("allIn", decimal.Zero)
 	require.NoError(t, err)
-	transactionCosts, err := domains.NewBacktestTransactionCostsDomain(
+	transactionCosts, err := position.NewBacktestTransactionCostsDomain(
 		decimal.RequireFromString(entryCost), decimal.RequireFromString(exitCost))
 	require.NoError(t, err)
-	slippageDomain, err := domains.NewBacktestSlippageDomain(decimal.RequireFromString(slippage))
+	slippageDomain, err := position.NewBacktestSlippageDomain(decimal.RequireFromString(slippage))
 	require.NoError(t, err)
 
-	return domains.NewBacktestPositionTermsDomain(sizing, domains.BacktestExitLevelsDomain{}, transactionCosts, slippageDomain)
+	return position.NewBacktestPositionTermsDomain(sizing, position.BacktestExitLevelsDomain{}, transactionCosts, slippageDomain)
 }
 
 // buyAndHoldCosting is the benchmark of a replay under the spot terms with those percentages.
@@ -187,7 +187,7 @@ func TestSpotReplaysCarryTheBuyAndHoldBenchmark(t *testing.T) {
 		requestDto.PositionSizingValue = decimal.NewFromInt(10)
 
 		resultDto := replaySpotBars(t, requestDto, []shortTermBar{
-			{close: 100, signal: vo.SignalBuy}, {close: 120}})
+			{close: 100, signal: position.SignalBuy}, {close: 120}})
 
 		assert.Equal(t, 0.20, roundedTo(t, resultDto.Summary.BuyAndHoldTotalReturnRate, 6))
 		// The strategy made 2%, eighteen points behind.
@@ -244,7 +244,7 @@ func TestContractReplaysCarryAOneTimesLongBuyAndHoldBenchmark(t *testing.T) {
 		{
 			name:            "a short-only strategy's benchmark still goes long",
 			requestDto:      hourly(func(requestDto *dto.ContractBacktestRequestDto) { requestDto.TradingMode = "shortOnly" }),
-			bars:            []contractReplayBar{{close: 100, signal: vo.SignalSell}, {close: 120}},
+			bars:            []contractReplayBar{{close: 100, signal: position.SignalSell}, {close: 120}},
 			wantTotalReturn: 0.20,
 		},
 		{
@@ -290,7 +290,7 @@ func TestContractReplaysCarryAOneTimesLongBuyAndHoldBenchmark(t *testing.T) {
 		})
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 110}, {close: 120}},
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 110}, {close: 120}},
 			contractSettlementAt(contractReplayStart.Add(time.Hour), "0.001", "110"))
 
 		assert.False(t, resultDto.Summary.TotalFundingFee.IsZero())

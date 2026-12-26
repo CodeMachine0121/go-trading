@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func TestTradesOfEverySymbolAreMeasuredInTheOrderTheyClosed(t *testing.T) {
@@ -16,12 +16,12 @@ func TestTradesOfEverySymbolAreMeasuredInTheOrderTheyClosed(t *testing.T) {
 	assert.Nil(t, trades.WinRate())
 	assert.Empty(t, trades.ToDtos())
 
-	closing := func(exit string, profit string) dto.ClosedTradeDto {
-		return dto.ClosedTradeDto{EntryTime: dcaMoment(t, "2025-01-01"), ExitTime: dcaMoment(t, exit),
+	closing := func(exit string, profit string) position.ClosedTradeDto {
+		return position.ClosedTradeDto{EntryTime: dcaMoment(t, "2025-01-01"), ExitTime: dcaMoment(t, exit),
 			Profit: weightsOf(profit)[0], EntryCost: weightsOf("1")[0], ExitCost: weightsOf("2")[0]}
 	}
-	trades.Add("0050", []dto.ClosedTradeDto{closing("2025-01-02", "-10"), closing("2025-01-05", "-10")})
-	trades.Add("2330", []dto.ClosedTradeDto{closing("2025-01-03", "0"), closing("2025-01-04", "38")})
+	trades.Add("0050", []position.ClosedTradeDto{closing("2025-01-02", "-10"), closing("2025-01-05", "-10")})
+	trades.Add("2330", []position.ClosedTradeDto{closing("2025-01-03", "0"), closing("2025-01-04", "38")})
 
 	symbols := make([]string, 0)
 	for _, closedTrade := range trades.ToDtos() {

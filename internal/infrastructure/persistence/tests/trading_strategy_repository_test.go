@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -48,12 +49,12 @@ func aTradingStrategyRow(name string) entities.TradingStrategy {
 				Operator: string(vo.ConditionOperatorAnd),
 				Children: []entities.TradingStrategyConditionNode{
 					{Side: string(vo.TradingStrategyConditionSideBuy), Position: 0,
-						SourceLabel: "A", ExpectedSignal: string(vo.SignalBuy)},
+						SourceLabel: "A", ExpectedSignal: string(position.SignalBuy)},
 					{Side: string(vo.TradingStrategyConditionSideBuy), Position: 1,
-						SourceLabel: "B", ExpectedSignal: string(vo.SignalBuy)},
+						SourceLabel: "B", ExpectedSignal: string(position.SignalBuy)},
 				}},
 			{Side: string(vo.TradingStrategyConditionSideSell), Position: 0,
-				SourceLabel: "A", ExpectedSignal: string(vo.SignalSell)},
+				SourceLabel: "A", ExpectedSignal: string(position.SignalSell)},
 		},
 	}
 }
@@ -79,7 +80,7 @@ func TestTradingStrategyRepositorySaveAndReadBackAWholeOne(t *testing.T) {
 	assert.Equal(t, "A", tradingStrategyDto.BuyCondition.Conditions[0].SourceLabel)
 	assert.Equal(t, "B", tradingStrategyDto.BuyCondition.Conditions[1].SourceLabel)
 	assert.Equal(t, "A", tradingStrategyDto.SellCondition.SourceLabel)
-	assert.Equal(t, string(vo.SignalSell), tradingStrategyDto.SellCondition.Signal)
+	assert.Equal(t, string(position.SignalSell), tradingStrategyDto.SellCondition.Signal)
 
 	sourceValues := map[string][]float64{}
 	for _, signalSource := range tradingStrategyDto.SignalSources {
@@ -106,9 +107,9 @@ func TestTradingStrategyRepositorySaveReplacesTheSourcesAndTreesItHadBefore(t *t
 	}
 	rewritten.ConditionNodes = []entities.TradingStrategyConditionNode{
 		{Side: string(vo.TradingStrategyConditionSideBuy), Position: 0,
-			SourceLabel: "C", ExpectedSignal: string(vo.SignalBuy)},
+			SourceLabel: "C", ExpectedSignal: string(position.SignalBuy)},
 		{Side: string(vo.TradingStrategyConditionSideSell), Position: 0,
-			SourceLabel: "C", ExpectedSignal: string(vo.SignalSell)},
+			SourceLabel: "C", ExpectedSignal: string(position.SignalSell)},
 	}
 
 	rewrittenRow, rewriteError := repository.Save(t.Context(), rewritten)

@@ -11,8 +11,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func contractSourceNamed(label string, strategyScriptID uint) dto.TradingStrategySignalSourceWriteDto {
@@ -222,8 +222,8 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 
 	t.Run("a single source whose conditions are its own opinion replays exactly as the script", func(t *testing.T) {
 		bars := []contractReplayBar{
-			{close: 100, signal: vo.SignalBuy}, {close: 110, signal: vo.SignalSell},
-			{close: 105, signal: vo.SignalSell}, {close: 120, signal: vo.SignalBuy},
+			{close: 100, signal: position.SignalBuy}, {close: 110, signal: position.SignalSell},
+			{close: 105, signal: position.SignalSell}, {close: 120, signal: position.SignalBuy},
 		}
 		tradingRules := contractReplayRules(t, contractReplaySpecification())
 		strategyBacktest, err := domains.NewContractTradingStrategyBacktestDomain(
@@ -232,12 +232,12 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 
 		alignment, err := strategyBacktest.ContractBacktest().SelectInput(contractReplayCandles("1m", bars))
 		require.NoError(t, err)
-		sourceSignals := make([]domains.SignalDomain, 0, len(bars))
+		sourceSignals := make([]position.SignalDomain, 0, len(bars))
 		for _, bar := range bars {
-			sourceSignals = append(sourceSignals, domains.NewSignalDomain(bar.signal))
+			sourceSignals = append(sourceSignals, position.NewSignalDomain(bar.signal))
 		}
 
-		strategyResult := strategyBacktest.ReplayOver(alignment, [][]domains.SignalDomain{sourceSignals}, nil)
+		strategyResult := strategyBacktest.ReplayOver(alignment, [][]position.SignalDomain{sourceSignals}, nil)
 
 		scriptRequest := contractReplayRequest()
 		scriptRequest.Leverage = decimal.NewFromInt(5)
@@ -262,15 +262,15 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 		for _, testCase := range testCases {
 			requestDto := contractTradingStrategyReplayRequest()
 			requestDto.TradingMode = testCase.declaredMode
-			bars := []contractReplayBar{{close: 100, signal: vo.SignalSell}, {close: 90, signal: vo.SignalBuy}}
+			bars := []contractReplayBar{{close: 100, signal: position.SignalSell}, {close: 90, signal: position.SignalBuy}}
 			tradingRules := contractReplayRules(t, contractReplaySpecification())
 			strategyBacktest, err := domains.NewContractTradingStrategyBacktestDomain(requestDto, tradingRules, 100000, now)
 			require.NoError(t, err)
 			alignment, err := strategyBacktest.ContractBacktest().SelectInput(contractReplayCandles("1m", bars))
 			require.NoError(t, err)
 
-			resultDto := strategyBacktest.ReplayOver(alignment, [][]domains.SignalDomain{{
-				domains.NewSignalDomain(vo.SignalSell), domains.NewSignalDomain(vo.SignalBuy),
+			resultDto := strategyBacktest.ReplayOver(alignment, [][]position.SignalDomain{{
+				position.NewSignalDomain(position.SignalSell), position.NewSignalDomain(position.SignalBuy),
 			}}, nil)
 
 			assert.Equal(t, testCase.wantMode, resultDto.TradingMode)
@@ -292,9 +292,9 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 		alignment, err := strategyBacktest.ContractBacktest().SelectInput(contractReplayCandles("1m", bars))
 		require.NoError(t, err)
 
-		resultDto := strategyBacktest.ReplayOver(alignment, [][]domains.SignalDomain{
-			{domains.NewSignalDomain(vo.SignalBuy), domains.NewSignalDomain(vo.SignalHold)},
-			{domains.NewSignalDomain(vo.SignalSell), domains.NewSignalDomain(vo.SignalHold)},
+		resultDto := strategyBacktest.ReplayOver(alignment, [][]position.SignalDomain{
+			{position.NewSignalDomain(position.SignalBuy), position.NewSignalDomain(position.SignalHold)},
+			{position.NewSignalDomain(position.SignalSell), position.NewSignalDomain(position.SignalHold)},
 		}, nil)
 
 		assert.Equal(t, 1, resultDto.Summary.ConflictedCandleCount)
@@ -352,7 +352,7 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 
 func TestUnrecognisedKindsAndBrokenSourcesAreRefused(t *testing.T) {
 	now := contractReplayStart.Add(30 * 24 * time.Hour)
-	tradingRules := func(t *testing.T) domains.ContractTradingRulesDomain {
+	tradingRules := func(t *testing.T) position.ContractTradingRulesDomain {
 		return contractReplayRules(t, contractReplaySpecification())
 	}
 

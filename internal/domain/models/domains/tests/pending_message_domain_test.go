@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
@@ -22,7 +23,7 @@ func aQueuedMessage(status vo.PendingMessageStatusVo, attemptCount int) entities
 	return entities.PendingMessage{
 		RoundDueAt: &roundDueAt,
 		ID:         1, StrategyBotID: 3, RecipientUserID: 7, Kind: string(vo.PendingMessageRound),
-		Signal: string(vo.SignalBuy), Text: "🔖 Run 52", Status: string(status), AttemptCount: attemptCount,
+		Signal: string(position.SignalBuy), Text: "🔖 Run 52", Status: string(status), AttemptCount: attemptCount,
 		NextAttemptAt: attemptedAt, ExpiresAt: time.Date(2026, 10, 2, 8, 5, 0, 0, time.UTC),
 	}
 }
@@ -209,7 +210,7 @@ func TestNewRoundPendingMessageDomainGivesUpAfterTheIntervalButNeverWithinFiveMi
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			queued := domains.NewRoundPendingMessageDomain(
-				3, 7, "ETHUSDT", attemptedAt.Add(-time.Minute), vo.SignalBuy, "🔖 Run 52", testCase.triggerInterval,
+				3, 7, "ETHUSDT", attemptedAt.Add(-time.Minute), position.SignalBuy, "🔖 Run 52", testCase.triggerInterval,
 				attemptedAt).ToEntity()
 
 			assert.Equal(t, testCase.expectedExpiresAt, queued.ExpiresAt)
@@ -284,7 +285,7 @@ func TestPendingMessageQueueDomainSendsEachPersonsOldestMessageFirst(t *testing.
 // A return to holding decided no signal, so giving its message up leaves the bot's last signal alone.
 func TestPendingMessageDomainAReturnToHoldingForgetsNothing(t *testing.T) {
 	holdMessage := aQueuedMessage(vo.PendingMessageReady, 0)
-	holdMessage.Signal = string(vo.SignalHold)
+	holdMessage.Signal = string(position.SignalHold)
 
 	assert.False(t, domains.NewPendingMessageDomain(holdMessage).ForgetsSignalWhenAbandoned())
 }

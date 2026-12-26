@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -766,7 +767,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 				Low: decimal.NewFromInt(110), Close: decimal.NewFromInt(110), Volume: decimal.NewFromInt(1)},
 		}, nil).AnyTimes()
 		indicatorScriptProxy.EXPECT().ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any(), nil).
-			Return(signalsSaying(vo.SignalBuy, vo.SignalSell), nil).AnyTimes()
+			Return(signalsSaying(position.SignalBuy, position.SignalSell), nil).AnyTimes()
 
 		comparison, err := comparisonApplication.CompareWithBacktest(context.Background(), backtestViewerID, spotTradingStrategyID)
 

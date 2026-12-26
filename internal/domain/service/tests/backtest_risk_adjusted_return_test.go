@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -52,12 +53,12 @@ func buyingFirstThenHolding(
 ) ([]map[string]vo.IndicatorValueVo, error) {
 	perCandleIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(kCandles))
 	for candleIndex := range kCandles {
-		signal := vo.SignalHold
+		signal := position.SignalHold
 		if candleIndex == 0 {
-			signal = vo.SignalBuy
+			signal = position.SignalBuy
 		}
 		perCandleIndicatorValues = append(perCandleIndicatorValues,
-			map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: signal}})
+			map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}})
 	}
 
 	return perCandleIndicatorValues, nil

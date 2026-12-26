@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // Every spot case buys 100 units at 100 from 10,000.
@@ -88,13 +88,13 @@ func TestSpotStopGappedThroughWhenFillingAtTheNextOpen(t *testing.T) {
 	}{
 		{
 			name:          "the bar opening the position cannot gap through its own stop",
-			bars:          []shortTermBar{{close: 99, signal: vo.SignalBuy}, {open: 100, low: 97, close: 99}},
+			bars:          []shortTermBar{{close: 99, signal: position.SignalBuy}, {open: 100, low: 97, close: 99}},
 			wantExitPrice: "98",
 			wantProfit:    "-200",
 		},
 		{
 			name:          "a later bar opening below the stop fills at its open",
-			bars:          []shortTermBar{{close: 99, signal: vo.SignalBuy}, {open: 100, close: 100}, {open: 95, low: 94, close: 96}},
+			bars:          []shortTermBar{{close: 99, signal: position.SignalBuy}, {open: 100, close: 100}, {open: 95, low: 94, close: 96}},
 			wantExitPrice: "95",
 			wantProfit:    "-500",
 		},
@@ -130,21 +130,21 @@ func TestContractStopGappedThroughAtTheOpenFillsAtTheOpen(t *testing.T) {
 		{
 			name:          "a long opening below its stop fills at the open",
 			tradingMode:   "longOnly",
-			bars:          []contractReplayBar{{close: 100, signal: vo.SignalBuy}, {open: 90, high: 91, low: 88, close: 89}},
+			bars:          []contractReplayBar{{close: 100, signal: position.SignalBuy}, {open: 90, high: 91, low: 88, close: 89}},
 			wantExitPrice: "90",
 			wantProfit:    "-1000",
 		},
 		{
 			name:          "a short opening above its stop fills at the open",
 			tradingMode:   "shortOnly",
-			bars:          []contractReplayBar{{close: 100, signal: vo.SignalSell}, {open: 110, high: 112, low: 109, close: 111}},
+			bars:          []contractReplayBar{{close: 100, signal: position.SignalSell}, {open: 110, high: 112, low: 109, close: 111}},
 			wantExitPrice: "110",
 			wantProfit:    "-1000",
 		},
 		{
 			name:          "a short reaching its stop only within the bar fills at the stop",
 			tradingMode:   "shortOnly",
-			bars:          []contractReplayBar{{close: 100, signal: vo.SignalSell}, {open: 104, high: 106, low: 103, close: 104}},
+			bars:          []contractReplayBar{{close: 100, signal: position.SignalSell}, {open: 104, high: 106, low: 103, close: 104}},
 			wantExitPrice: "105",
 			wantProfit:    "-500",
 		},
@@ -152,7 +152,7 @@ func TestContractStopGappedThroughAtTheOpenFillsAtTheOpen(t *testing.T) {
 			name:          "a gapped fill at the next open is the open too",
 			tradingMode:   "longOnly",
 			fillTiming:    "nextOpen",
-			bars:          []contractReplayBar{{close: 99, signal: vo.SignalBuy}, {open: 100, close: 100}, {open: 90, low: 88, close: 89}},
+			bars:          []contractReplayBar{{close: 99, signal: position.SignalBuy}, {open: 100, close: 100}, {open: 90, low: 88, close: 89}},
 			wantExitPrice: "90",
 			wantProfit:    "-1000",
 		},
@@ -181,7 +181,7 @@ func TestContractStopGappedThroughAtTheOpenFillsAtTheOpen(t *testing.T) {
 		requestDto.SlippagePercentage = decimal.RequireFromString("0.1")
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {open: 90, high: 91, low: 88, close: 89}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {open: 90, high: 91, low: 88, close: 89}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		// 90 less 0.1%.
@@ -197,7 +197,7 @@ func TestContractStopGappedThroughAtTheOpenFillsAtTheOpen(t *testing.T) {
 
 		// Bought at 101 on an open of 100, so the stop near 100.5 sits above that open; selling there pays 1% too.
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 99, signal: vo.SignalBuy}, {open: 100, high: 102, low: 99, close: 101}})
+			[]contractReplayBar{{close: 99, signal: position.SignalBuy}, {open: 100, high: 102, low: 99, close: 101}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assert.Equal(t, "stopLoss", resultDto.ClosedTrades[0].ExitReason)
@@ -262,7 +262,7 @@ func TestContractOpenGappingPastTheStopAndTheLiquidationPrice(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			resultDto := replayContract(t, tenTimesWithStop(testCase.stopLoss),
 				contractReplayRules(t, contractReplaySpecification()),
-				[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, testCase.secondBar})
+				[]contractReplayBar{{close: 100, signal: position.SignalBuy}, testCase.secondBar})
 
 			require.Len(t, resultDto.ClosedTrades, 1)
 			assert.Equal(t, testCase.wantExitReason, resultDto.ClosedTrades[0].ExitReason)
@@ -280,7 +280,7 @@ func TestContractOpenGappingPastTheStopAndTheLiquidationPrice(t *testing.T) {
 
 		// (100,000 + 10,000) ÷ (1,000 × 1.005) puts the short's liquidation price near 109.45.
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalSell}, {open: 112, close: 112}})
+			[]contractReplayBar{{close: 100, signal: position.SignalSell}, {open: 112, close: 112}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assert.Equal(t, "liquidation", resultDto.ClosedTrades[0].ExitReason)

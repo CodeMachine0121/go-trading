@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
@@ -28,9 +28,9 @@ func TestAPortfolioIsMeasuredAsOneAccount(t *testing.T) {
 	request := portfolioRequest(t, []string{"0050", "2330", "2454"}, "0.5", "0.3", "0.2")
 
 	resultDto := replayPortfolio(t, request, testsupport.TaiwanStockMarket(),
-		[]dcaBar{{at: "2025-01-02", close: 100, signal: vo.SignalBuy}, {at: "2025-01-03", close: 80}, {at: "2025-01-06", close: 100}},
-		[]dcaBar{{at: "2025-01-02", close: 100, signal: vo.SignalBuy}, {at: "2025-01-03", close: 100}, {at: "2025-01-06", close: 120}},
-		[]dcaBar{{at: "2025-01-02", close: 100}, {at: "2025-01-03", close: 100, signal: vo.SignalBuy}, {at: "2025-01-06", close: 130}})
+		[]dcaBar{{at: "2025-01-02", close: 100, signal: position.SignalBuy}, {at: "2025-01-03", close: 80}, {at: "2025-01-06", close: 100}},
+		[]dcaBar{{at: "2025-01-02", close: 100, signal: position.SignalBuy}, {at: "2025-01-03", close: 100}, {at: "2025-01-06", close: 120}},
+		[]dcaBar{{at: "2025-01-02", close: 100}, {at: "2025-01-03", close: 100, signal: position.SignalBuy}, {at: "2025-01-06", close: 130}})
 
 	assert.Equal(t, "0050,2330,2454", resultDto.Symbol)
 	assert.Equal(t, "1d", resultDto.Interval)
@@ -79,12 +79,12 @@ func TestAPortfolioCountsEveryTradeOfEverySymbol(t *testing.T) {
 
 	resultDto := replayPortfolio(t, request, testsupport.TaiwanStockMarket(),
 		// A gain sold on the 6th, then a loss stopped out on the 8th.
-		[]dcaBar{{at: "2025-01-02", close: 100, signal: vo.SignalBuy}, {at: "2025-01-03", close: 110},
-			{at: "2025-01-06", close: 120, signal: vo.SignalSell}, {at: "2025-01-07", close: 100, signal: vo.SignalBuy},
+		[]dcaBar{{at: "2025-01-02", close: 100, signal: position.SignalBuy}, {at: "2025-01-03", close: 110},
+			{at: "2025-01-06", close: 120, signal: position.SignalSell}, {at: "2025-01-07", close: 100, signal: position.SignalBuy},
 			{at: "2025-01-08", close: 80}},
 		// A loss sold on the 3rd, then a profit taken on the 7th.
-		[]dcaBar{{at: "2025-01-02", close: 100, signal: vo.SignalBuy}, {at: "2025-01-03", close: 95, signal: vo.SignalSell},
-			{at: "2025-01-06", close: 100, signal: vo.SignalBuy}, {at: "2025-01-07", close: 160}, {at: "2025-01-08", close: 160}})
+		[]dcaBar{{at: "2025-01-02", close: 100, signal: position.SignalBuy}, {at: "2025-01-03", close: 95, signal: position.SignalSell},
+			{at: "2025-01-06", close: 100, signal: position.SignalBuy}, {at: "2025-01-07", close: 160}, {at: "2025-01-08", close: 160}})
 
 	exits := make([][2]string, 0)
 	for _, closedTrade := range resultDto.ClosedTrades {
@@ -119,10 +119,10 @@ func TestASymbolWithoutACandleKeepsItsLastValue(t *testing.T) {
 	request := portfolioRequest(t, []string{"0050", "2330"}, "0.5", "0.5")
 
 	resultDto := replayPortfolio(t, request, testsupport.TaiwanStockMarket(),
-		[]dcaBar{{at: "2025-01-02", close: 100, signal: vo.SignalBuy}, {at: "2025-01-03", close: 120},
+		[]dcaBar{{at: "2025-01-02", close: 100, signal: position.SignalBuy}, {at: "2025-01-03", close: 120},
 			{at: "2025-01-06", close: 140}, {at: "2025-01-07", close: 160}},
 		// Listed a day later, and halted on the 6th.
-		[]dcaBar{{at: "2025-01-03", close: 100, signal: vo.SignalBuy}, {at: "2025-01-07", close: 80}})
+		[]dcaBar{{at: "2025-01-03", close: 100, signal: position.SignalBuy}, {at: "2025-01-07", close: 80}})
 
 	assert.Equal(t, [][2]string{
 		{"2025-01-02", "100000"}, {"2025-01-03", "110000"}, {"2025-01-06", "120000"}, {"2025-01-07", "120000"},
@@ -256,11 +256,11 @@ func TestCorrelationIsOfDailyClosesOnTheMarketsOwnDates(t *testing.T) {
 
 func TestAnAccumulatingPortfolio(t *testing.T) {
 	request := accumulatingPortfolioRequest(t, "2025-03-01", []string{"0050", "2330"}, "0.6", "0.4")
-	january, february := dcaBar{at: "2025-01-02", close: 100, signal: vo.SignalBuy}, dcaBar{at: "2025-02-27", close: 120}
+	january, february := dcaBar{at: "2025-01-02", close: 100, signal: position.SignalBuy}, dcaBar{at: "2025-02-27", close: 120}
 
 	resultDto := replayPortfolio(t, request, testsupport.TaiwanStockMarket(),
 		weekdayBars(t, "2025-01-01", "2025-02-28", january, february, dcaBar{at: "2025-02-28", close: 120}),
-		weekdayBars(t, "2025-01-02", "2025-02-28", dcaBar{at: "2025-01-03", close: 100, signal: vo.SignalBuy}))
+		weekdayBars(t, "2025-01-02", "2025-02-28", dcaBar{at: "2025-01-03", close: 100, signal: position.SignalBuy}))
 
 	require.NotNil(t, resultDto.DcaReportDto)
 	deposits := make([][3]string, 0)
@@ -315,10 +315,10 @@ func TestMonthsOfAPortfolioCoverEverySymbol(t *testing.T) {
 		first, second []dcaBar
 	}{
 		{"the first symbol moves after the second stops",
-			weekdayBars(t, "2025-01-01", "2025-02-28", dcaBar{at: "2025-01-06", close: 100, signal: vo.SignalBuy}, dcaBar{at: "2025-02-28", close: 150}),
+			weekdayBars(t, "2025-01-01", "2025-02-28", dcaBar{at: "2025-01-06", close: 100, signal: position.SignalBuy}, dcaBar{at: "2025-02-28", close: 150}),
 			weekdayBars(t, "2025-01-03", "2025-02-26")},
 		{"the second symbol moves after the first stops", weekdayBars(t, "2025-01-03", "2025-02-26"),
-			weekdayBars(t, "2025-01-01", "2025-02-28", dcaBar{at: "2025-01-06", close: 100, signal: vo.SignalBuy}, dcaBar{at: "2025-02-28", close: 150})},
+			weekdayBars(t, "2025-01-01", "2025-02-28", dcaBar{at: "2025-01-06", close: 100, signal: position.SignalBuy}, dcaBar{at: "2025-02-28", close: 150})},
 		{"the first symbol trades longest", weekdayBars(t, "2025-01-01", "2025-02-28"), weekdayBars(t, "2025-01-03", "2025-02-26")},
 		{"the second symbol trades longest", weekdayBars(t, "2025-01-03", "2025-02-26"), weekdayBars(t, "2025-01-01", "2025-02-28")},
 		{"the first symbol misses a month", weekdayBars(t, "2025-02-03", "2025-02-28"), weekdayBars(t, "2025-01-01", "2025-02-28")},
@@ -365,9 +365,9 @@ func TestAPortfolioOfOneSymbolReportsWhatTheSymbolAloneDoes(t *testing.T) {
 	bars := []dcaBar{
 		// Read before the start only so the script can look back.
 		{at: "2024-12-30", close: 40}, {at: "2024-12-31", close: 50},
-		{at: "2025-01-02", close: 100, signal: vo.SignalBuy}, {at: "2025-01-03", close: 110},
-		{at: "2025-01-06", close: 190, signal: vo.SignalSell}, {at: "2025-01-07", close: 100, signal: vo.SignalBuy},
-		{at: "2025-01-08", close: 100, signal: vo.SignalSell}, {at: "2025-01-09", close: 100, signal: vo.SignalBuy},
+		{at: "2025-01-02", close: 100, signal: position.SignalBuy}, {at: "2025-01-03", close: 110},
+		{at: "2025-01-06", close: 190, signal: position.SignalSell}, {at: "2025-01-07", close: 100, signal: position.SignalBuy},
+		{at: "2025-01-08", close: 100, signal: position.SignalSell}, {at: "2025-01-09", close: 100, signal: position.SignalBuy},
 		{at: "2025-01-10", close: 80}, {at: "2025-01-13", close: 90},
 	}
 	for name, costPercentage := range map[string]string{"with costs": "1", "without costs, where one trade breaks even": "0"} {

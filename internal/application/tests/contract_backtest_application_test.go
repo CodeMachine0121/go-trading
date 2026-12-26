@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -201,11 +202,11 @@ func TestSubmitContractBacktest(t *testing.T) {
 func TestRunContractBacktestSaysWhenAPositionIsStillHeldAtTheEnd(t *testing.T) {
 	testCases := []struct {
 		name           string
-		signals        []vo.SignalVo
+		signals        []position.SignalVo
 		expectsHolding bool
 	}{
-		{name: "bought and never sold", signals: []vo.SignalVo{vo.SignalBuy, vo.SignalHold}, expectsHolding: true},
-		{name: "bought and sold", signals: []vo.SignalVo{vo.SignalBuy, vo.SignalSell}},
+		{name: "bought and never sold", signals: []position.SignalVo{position.SignalBuy, position.SignalHold}, expectsHolding: true},
+		{name: "bought and sold", signals: []position.SignalVo{position.SignalBuy, position.SignalSell}},
 	}
 
 	for _, testCase := range testCases {
@@ -239,7 +240,7 @@ func TestRunContractBacktest(t *testing.T) {
 		fixture.expectHourlyContractBars("100", "110")
 		fixture.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), gomock.Any()).
-			Return(signalsSaying(vo.SignalBuy, vo.SignalSell), nil)
+			Return(signalsSaying(position.SignalBuy, position.SignalSell), nil)
 
 		resultDto, err := fixture.contractBacktestService.RunContractBacktest(
 			context.Background(), contractReplayRequestDto(), nil)
@@ -328,7 +329,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 		fixture.expectHourlyContractBars("100", "90")
 		fixture.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), gomock.Any()).
-			Return(signalsSaying(vo.SignalSell, vo.SignalBuy), nil)
+			Return(signalsSaying(position.SignalSell, position.SignalBuy), nil)
 
 		fixture.expectTheSymbolIsSpecified()
 		queued := fixture.runQueue.acceptsOneRun(0)

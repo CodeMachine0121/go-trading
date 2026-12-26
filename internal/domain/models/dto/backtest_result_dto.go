@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // BacktestResultDto is never stored, and reports the stretch actually replayed since it can
@@ -17,8 +19,8 @@ type BacktestResultDto struct {
 	Summary         BacktestSummaryDto `json:"summary"`
 	// ClosedTrades holds only finished round trips, earliest first, and is empty rather than
 	// nil when nothing traded.
-	ClosedTrades []ClosedTradeDto `json:"closedTrades"`
-	EquityCurve  []EquityPointDto `json:"equityCurve"`
+	ClosedTrades []position.ClosedTradeDto `json:"closedTrades"`
+	EquityCurve  []EquityPointDto          `json:"equityCurve"`
 	// FillTiming is close or nextOpen.
 	FillTiming string `json:"fillTiming"`
 	// ValidationStartTime is nil when the replay was not split.

@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -213,9 +214,9 @@ func openBitcoinLong() entities.ContractTradeRecord {
 	}
 }
 
-func bitcoinTradingRules(t *testing.T) domains.ContractTradingRulesDomain {
+func bitcoinTradingRules(t *testing.T) position.ContractTradingRulesDomain {
 	specifiedAt := ledgerNow
-	tradingRules, err := domains.NewContractTradingRulesDomain(tradingsymbol.ContractTradingSymbol{
+	tradingRules, err := position.NewContractTradingRulesDomain(tradingsymbol.ContractTradingSymbol{
 		Symbol: "BTCUSDT", TickSize: price("0.1"), MaintenanceMarginRate: price("0.005"),
 		SpecificationUpdatedAt: &specifiedAt,
 	}, true, nil)
@@ -278,7 +279,7 @@ func TestContractTradeOutcomeDomainOpenPosition(t *testing.T) {
 
 	t.Run("no specification means no estimate", func(t *testing.T) {
 		outcome := journalOutcomeOf(openBitcoinLong(), vo.ContractTradeMarketFactsVo{}).
-			WithTradingRules(domains.ContractTradingRulesDomain{}, false).Outcome()
+			WithTradingRules(position.ContractTradingRulesDomain{}, false).Outcome()
 
 		assert.Equal(t, "noTradingSpecification", outcome.LiquidationPrice.UnavailableReason)
 	})

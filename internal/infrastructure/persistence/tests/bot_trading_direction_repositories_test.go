@@ -10,9 +10,9 @@ import (
 	"gorm.io/gorm/clause"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // asTheShapeBeforeBotsChoseTheirDirection gives trading strategies back the mode column they held, holding each mode given.
@@ -110,7 +110,7 @@ func TestStrategyBotRepositoryStoresTheDirectionAndNotificationsItIsGiven(t *tes
 	repository := persistence.NewStrategyBotRepository(database)
 	bot := aBotRow("合約")
 	bot.MarketDataKind = string(market.MarketDataKindContractKCandle)
-	bot.ContractTradingMode = string(vo.ContractTradingModeShortOnly)
+	bot.ContractTradingMode = string(position.ContractTradingModeShortOnly)
 	bot.MutesBuyNotification = true
 	bot.SendsHoldNotification = true
 
@@ -123,7 +123,7 @@ func TestStrategyBotRepositoryStoresTheDirectionAndNotificationsItIsGiven(t *tes
 	assert.Equal(t, true, created.ToDto().Notifications.Hold)
 
 	rewrite := created
-	rewrite.ContractTradingMode = string(vo.ContractTradingModeLongShort)
+	rewrite.ContractTradingMode = string(position.ContractTradingModeLongShort)
 	rewrite.MutesBuyNotification = false
 	rewrite.MutesSellNotification = true
 	rewrite.SendsHoldNotification = false
@@ -145,7 +145,7 @@ func TestStrategyBotRepositoryKeepsEachWatchedSymbolsLastOpinion(t *testing.T) {
 	stored, findError := repository.FindOne(t.Context(), saved.ID)
 	require.NoError(t, findError)
 
-	stored.WatchedSymbols[0].LastOpinion = string(vo.SignalHold)
+	stored.WatchedSymbols[0].LastOpinion = string(position.SignalHold)
 	require.NoError(t, repository.UpdateRunState(t.Context(), stored))
 
 	updated, findError := repository.FindOne(t.Context(), saved.ID)
@@ -179,9 +179,9 @@ func TestStrategyBotRepositoryKeepsTheSignalWhenAHoldMessageIsGivenUp(t *testing
 	require.NoError(t, findError)
 	buyRound := time.Date(2026, 11, 11, 1, 0, 0, 0, time.UTC)
 	holdRound := buyRound.Add(15 * time.Minute)
-	stored.WatchedSymbols[0].LastSentSignal = string(vo.SignalBuy)
+	stored.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 	stored.WatchedSymbols[0].LastSentRoundDueAt = &buyRound
-	stored.WatchedSymbols[0].LastOpinion = string(vo.SignalHold)
+	stored.WatchedSymbols[0].LastOpinion = string(position.SignalHold)
 	require.NoError(t, repository.UpdateRunState(t.Context(), stored))
 
 	require.NoError(t, repository.ForgetSentSignal(t.Context(), saved.ID, "BTCUSDT", holdRound))

@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // indicatorScriptShape maps a declared value kind to the entry-point signature and result reading, keeping reflection out of the domain.
@@ -19,7 +20,7 @@ func (indicatorScriptShape indicatorScriptShape) entryPointType() reflect.Type {
 	if indicatorScriptShape.resultType.IsSignal() {
 		return reflect.FuncOf(
 			[]reflect.Type{indicatorScriptShape.inputSliceType},
-			[]reflect.Type{reflect.TypeOf(vo.SignalVo(""))},
+			[]reflect.Type{reflect.TypeOf(position.SignalVo(""))},
 			false)
 	}
 
@@ -66,11 +67,11 @@ func (indicatorScriptShape indicatorScriptShape) readValues(
 func (indicatorScriptShape indicatorScriptShape) readSignal(
 	calculated reflect.Value,
 ) (map[string]vo.IndicatorValueVo, error) {
-	signal := vo.SignalVo(reflect.ValueOf(calculated.Interface()).String())
+	signal := position.SignalVo(reflect.ValueOf(calculated.Interface()).String())
 
 	switch signal {
-	case vo.SignalBuy, vo.SignalSell, vo.SignalHold:
-		return map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: signal}}, nil
+	case position.SignalBuy, position.SignalSell, position.SignalHold:
+		return map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}}, nil
 	case "":
 		return nil, fmt.Errorf(
 			"%w: 算式產出了信號，但沒有設定方向——必須是 indicator.Buy、indicator.Sell 或 indicator.Hold 其中一個",

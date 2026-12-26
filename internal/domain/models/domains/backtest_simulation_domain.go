@@ -6,18 +6,18 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // BacktestSimulationDomain replays a strategy script candle by candle as pure arithmetic (no storage, clock or interpreter), so trading rules are table-testable.
 type BacktestSimulationDomain struct {
 	initialCapital decimal.Decimal
-	positionTerms  BacktestPositionTermsDomain
+	positionTerms  position.BacktestPositionTermsDomain
 	fillTiming     BacktestFillTimingDomain
 	inputKCandles  []kcandle.KCandleVo
 	// signals holds exactly one opinion per candle; the script runner guarantees equal length.
-	signals []SignalDomain
+	signals []position.SignalDomain
 	// tradingDaysPerYear belongs to the replayed symbol's market and only annualises the risk-adjusted returns.
 	tradingDaysPerYear int
 }
@@ -25,10 +25,10 @@ type BacktestSimulationDomain struct {
 // NewBacktestSimulationDomain expects signals[n] to be the opinion produced on inputKCandles[n].
 func NewBacktestSimulationDomain(
 	initialCapital decimal.Decimal,
-	positionTerms BacktestPositionTermsDomain,
+	positionTerms position.BacktestPositionTermsDomain,
 	fillTiming BacktestFillTimingDomain,
 	inputKCandles []kcandle.KCandleVo,
-	signals []SignalDomain,
+	signals []position.SignalDomain,
 	tradingDaysPerYear int,
 ) BacktestSimulationDomain {
 	return BacktestSimulationDomain{
@@ -85,8 +85,8 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() dto.BacktestRes
 		TotalReturnRate:            equityCurve.TotalReturnRate(),
 		MaximumDrawdown:            equityCurve.MaximumDrawdown(),
 		PositionOpenCount:          account.PositionOpenCount(),
-		StopLossExitCount:          account.ExitCountFor(vo.TradeExitReasonStopLoss),
-		TakeProfitExitCount:        account.ExitCountFor(vo.TradeExitReasonTakeProfit),
+		StopLossExitCount:          account.ExitCountFor(position.TradeExitReasonStopLoss),
+		TakeProfitExitCount:        account.ExitCountFor(position.TradeExitReasonTakeProfit),
 		TotalTransactionCost:       account.TotalTransactionCost(),
 		BacktestTradeStatisticsDto: account.TradeStatisticsDto(),
 		BacktestRiskAdjustedReturnDto: equityCurve.RiskAdjustedReturnDto(

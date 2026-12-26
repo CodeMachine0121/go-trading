@@ -3,6 +3,7 @@ package domains
 import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // ContractTradeResultsDomain hands closed contract trades to the shared win tally.
@@ -21,7 +22,7 @@ func (resultsDomain ContractTradeResultsDomain) Tally() TradeWinTallyDomain {
 			NetProfit:               trade.Outcome.NetProfit,
 			RMultiple:               trade.Outcome.RMultiple,
 			EntrySlippagePercentage: trade.Outcome.EntrySlippagePercentage,
-			Direction:               vo.PositionDirectionVo(trade.Direction),
+			Direction:               position.PositionDirectionVo(trade.Direction),
 			FollowsTradingStrategy:  trade.TradingStrategyID != nil,
 		})
 	}

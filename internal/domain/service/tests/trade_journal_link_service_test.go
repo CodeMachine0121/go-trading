@@ -15,9 +15,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -57,7 +57,7 @@ func TestTradeJournalLinkServiceOfferJournalLink(t *testing.T) {
 		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
 		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "s9"}, nil)
 		spotExit := dto.StrategyBotRoundDto{
-			Symbol: "2330", MarketDataKind: string(market.MarketDataKindKCandle), Verdict: string(vo.SignalSell),
+			Symbol: "2330", MarketDataKind: string(market.MarketDataKindKCandle), Verdict: string(position.SignalSell),
 		}
 
 		round := service.NewTradeJournalLinkService(

@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -52,14 +53,14 @@ func goldenReportService(t *testing.T) *service.BacktestService {
 			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, replayedKCandles []kcandle.KCandleVo,
 			_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
-			signals := []vo.SignalVo{
-				vo.SignalBuy, vo.SignalHold, vo.SignalSell, vo.SignalHold,
-				vo.SignalBuy, vo.SignalBuy, vo.SignalHold, vo.SignalHold,
+			signals := []position.SignalVo{
+				position.SignalBuy, position.SignalHold, position.SignalSell, position.SignalHold,
+				position.SignalBuy, position.SignalBuy, position.SignalHold, position.SignalHold,
 			}
 			perCandleIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(replayedKCandles))
 			for candleIndex := range replayedKCandles {
 				perCandleIndicatorValues = append(perCandleIndicatorValues,
-					map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: signals[candleIndex]}})
+					map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signals[candleIndex]}})
 			}
 
 			return perCandleIndicatorValues, nil

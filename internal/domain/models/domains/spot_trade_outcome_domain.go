@@ -4,6 +4,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // SpotTradeOutcomeDomain puts a spot trade's buys, sells, plan and market facts together into what it came to; spot is only ever long.
@@ -19,7 +20,7 @@ func NewSpotTradeOutcomeDomain(recordDomain SpotTradeRecordDomain, facts vo.Spot
 
 func (outcomeDomain SpotTradeOutcomeDomain) Outcome() dto.SpotTradeOutcomeDto {
 	ledger := outcomeDomain.ledger
-	grossProfit := ledger.GrossProfit(vo.PositionDirectionLong)
+	grossProfit := ledger.GrossProfit(position.PositionDirectionLong)
 	totalFee := ledger.TotalFee()
 	netProfit := grossProfit.Sub(totalFee)
 	buyCost := ledger.EntryValue()
@@ -35,7 +36,7 @@ func (outcomeDomain SpotTradeOutcomeDomain) Outcome() dto.SpotTradeOutcomeDto {
 		floatingProfit = dto.TradeFloatingDto{
 			Available: true,
 			Price:     outcomeDomain.facts.LatestPrice,
-			Amount:    ledger.OpenProfitAt(vo.PositionDirectionLong, outcomeDomain.facts.LatestPrice),
+			Amount:    ledger.OpenProfitAt(position.PositionDirectionLong, outcomeDomain.facts.LatestPrice),
 		}
 	}
 
@@ -55,7 +56,7 @@ func (outcomeDomain SpotTradeOutcomeDomain) Outcome() dto.SpotTradeOutcomeDto {
 		BuyCost:     buyCost,
 		PlannedRisk: plannedRisk.Value(),
 		RMultiple:   plannedRisk.RMultipleOf(netProfit),
-		Excursion: NewTradeExcursionDomain(ledger, vo.PositionDirectionLong, plannedRisk).
+		Excursion: NewTradeExcursionDomain(ledger, position.PositionDirectionLong, plannedRisk).
 			ExcursionFor(outcomeDomain.facts.ExtremesRequested, outcomeDomain.facts.PriceExtremes),
 		FloatingProfit:          floatingProfit,
 		EntrySlippagePercentage: entrySlippagePercentage,

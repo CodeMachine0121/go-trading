@@ -8,27 +8,27 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // ContractBacktestAccountDomain holds a contract replay's free cash, at most one isolated position, finished round trips and the count of openings the venue's rules blocked.
 type ContractBacktestAccountDomain struct {
-	positionTerms       ContractPositionTermsDomain
+	positionTerms       position.ContractPositionTermsDomain
 	availableCash       decimal.Decimal
-	openPosition        ContractBacktestPositionDomain
+	openPosition        position.ContractBacktestPositionDomain
 	hasOpenPosition     bool
 	positionOpenCount   int
 	blockedOpeningCount int
-	closedTrades        []vo.ContractClosedTradeVo
+	closedTrades        []position.ContractClosedTradeVo
 }
 
 func NewContractBacktestAccountDomain(
-	initialCapital decimal.Decimal, positionTerms ContractPositionTermsDomain,
+	initialCapital decimal.Decimal, positionTerms position.ContractPositionTermsDomain,
 ) *ContractBacktestAccountDomain {
 	return &ContractBacktestAccountDomain{
 		positionTerms: positionTerms,
 		availableCash: initialCapital,
-		closedTrades:  make([]vo.ContractClosedTradeVo, 0),
+		closedTrades:  make([]position.ContractClosedTradeVo, 0),
 	}
 }
 
@@ -68,17 +68,17 @@ func (accountDomain *ContractBacktestAccountDomain) ApplyExitLevels(
 
 // Apply keeps a position already facing the target way, otherwise closes it first and opens from the resulting cash, so an unaffordable reversal leaves the account flat.
 func (accountDomain *ContractBacktestAccountDomain) Apply(
-	targetPosition vo.TargetPositionVo, candleTime time.Time, closePrice decimal.Decimal,
+	targetPosition position.TargetPositionVo, candleTime time.Time, closePrice decimal.Decimal,
 ) {
-	if targetPosition == vo.TargetPositionUnchanged {
+	if targetPosition == position.TargetPositionUnchanged {
 		return
 	}
 
-	targetDirection := vo.PositionDirectionLong
-	if targetPosition == vo.TargetPositionShort {
-		targetDirection = vo.PositionDirectionShort
+	targetDirection := position.PositionDirectionLong
+	if targetPosition == position.TargetPositionShort {
+		targetDirection = position.PositionDirectionShort
 	}
-	wantsPosition := targetPosition != vo.TargetPositionFlat
+	wantsPosition := targetPosition != position.TargetPositionFlat
 
 	if accountDomain.hasOpenPosition {
 		if wantsPosition && accountDomain.openPosition.Direction() == targetDirection {
@@ -95,10 +95,10 @@ func (accountDomain *ContractBacktestAccountDomain) Apply(
 
 	openedPosition, openingOutcome := accountDomain.positionTerms.OpenFor(
 		targetDirection, candleTime, closePrice, accountDomain.availableCash)
-	if openingOutcome == vo.ContractOpeningBlockedByTradingRules {
+	if openingOutcome == position.ContractOpeningBlockedByTradingRules {
 		accountDomain.blockedOpeningCount++
 	}
-	if openingOutcome != vo.ContractOpeningOpened {
+	if openingOutcome != position.ContractOpeningOpened {
 		return
 	}
 
@@ -111,7 +111,7 @@ func (accountDomain *ContractBacktestAccountDomain) Apply(
 
 // settleOpenPosition is shared by level exits and signal exits.
 func (accountDomain *ContractBacktestAccountDomain) settleOpenPosition(
-	closedTrade vo.ContractClosedTradeVo,
+	closedTrade position.ContractClosedTradeVo,
 ) {
 	accountDomain.closedTrades = append(accountDomain.closedTrades, closedTrade)
 	accountDomain.availableCash = accountDomain.availableCash.
@@ -133,8 +133,8 @@ func (accountDomain *ContractBacktestAccountDomain) OpenPositionEntryTime() (tim
 }
 
 // ClosedTradeDtos returns finished round trips earliest first.
-func (accountDomain *ContractBacktestAccountDomain) ClosedTradeDtos() []dto.ContractClosedTradeDto {
-	closedTradeDtos := make([]dto.ContractClosedTradeDto, 0, len(accountDomain.closedTrades))
+func (accountDomain *ContractBacktestAccountDomain) ClosedTradeDtos() []position.ContractClosedTradeDto {
+	closedTradeDtos := make([]position.ContractClosedTradeDto, 0, len(accountDomain.closedTrades))
 	for _, closedTrade := range accountDomain.closedTrades {
 		closedTradeDtos = append(closedTradeDtos, closedTrade.ToDto())
 	}
@@ -151,8 +151,8 @@ func (accountDomain *ContractBacktestAccountDomain) SummaryDto() dto.ContractBac
 		TotalFundingFee:      decimal.Zero,
 	}
 
-	winCountByDirection := map[vo.PositionDirectionVo]int{}
-	outcomes := make([]vo.TradeOutcomeVo, 0, len(accountDomain.closedTrades))
+	winCountByDirection := map[position.PositionDirectionVo]int{}
+	outcomes := make([]position.TradeOutcomeVo, 0, len(accountDomain.closedTrades))
 	for _, closedTrade := range accountDomain.closedTrades {
 		outcomes = append(outcomes, closedTrade.ToOutcomeVo())
 		summaryDto.TotalTransactionCost = summaryDto.TotalTransactionCost.
@@ -160,15 +160,15 @@ func (accountDomain *ContractBacktestAccountDomain) SummaryDto() dto.ContractBac
 		summaryDto.TotalFundingFee = summaryDto.TotalFundingFee.Add(closedTrade.FundingFee)
 
 		switch closedTrade.ExitReason {
-		case vo.TradeExitReasonStopLoss:
+		case position.TradeExitReasonStopLoss:
 			summaryDto.StopLossExitCount++
-		case vo.TradeExitReasonTakeProfit:
+		case position.TradeExitReasonTakeProfit:
 			summaryDto.TakeProfitExitCount++
-		case vo.TradeExitReasonLiquidation:
+		case position.TradeExitReasonLiquidation:
 			summaryDto.LiquidationExitCount++
 		}
 
-		if closedTrade.Direction == vo.PositionDirectionShort {
+		if closedTrade.Direction == position.PositionDirectionShort {
 			summaryDto.ShortTradeCount++
 		} else {
 			summaryDto.LongTradeCount++
@@ -199,12 +199,12 @@ func (accountDomain *ContractBacktestAccountDomain) SummaryDto() dto.ContractBac
 	}
 
 	summaryDto.WinRate = shareOf(
-		winCountByDirection[vo.PositionDirectionLong]+winCountByDirection[vo.PositionDirectionShort],
+		winCountByDirection[position.PositionDirectionLong]+winCountByDirection[position.PositionDirectionShort],
 		len(accountDomain.closedTrades))
 	summaryDto.LongWinRate = shareOf(
-		winCountByDirection[vo.PositionDirectionLong], summaryDto.LongTradeCount)
+		winCountByDirection[position.PositionDirectionLong], summaryDto.LongTradeCount)
 	summaryDto.ShortWinRate = shareOf(
-		winCountByDirection[vo.PositionDirectionShort], summaryDto.ShortTradeCount)
+		winCountByDirection[position.PositionDirectionShort], summaryDto.ShortTradeCount)
 
 	return summaryDto
 }

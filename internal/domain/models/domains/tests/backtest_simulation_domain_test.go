@@ -9,17 +9,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // replayStart begins every replay; candles are one hour apart.
 var replayStart = time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
 
 const (
-	holdSignal = vo.SignalHold
-	buySignal  = vo.SignalBuy
-	sellSignal = vo.SignalSell
+	holdSignal = position.SignalHold
+	buySignal  = position.SignalBuy
+	sellSignal = position.SignalSell
 )
 
 func replayedCandleAt(candleIndex int, closePrice float64) kcandle.KCandleVo {
@@ -37,11 +37,11 @@ func replayOf(
 	sizingMode string,
 	sizingValue int64,
 	closePrices []float64,
-	signals ...vo.SignalVo,
+	signals ...position.SignalVo,
 ) domains.BacktestSimulationDomain {
 	t.Helper()
 
-	positionSizing, err := domains.NewPositionSizingDomain(
+	positionSizing, err := position.NewPositionSizingDomain(
 		sizingMode, decimal.NewFromInt(sizingValue))
 	require.NoError(t, err)
 
@@ -52,9 +52,9 @@ func replayOf(
 
 	return domains.NewBacktestSimulationDomain(
 		decimal.NewFromInt(initialCapital),
-		domains.NewBacktestPositionTermsDomain(positionSizing,
-			domains.BacktestExitLevelsDomain{},
-			domains.BacktestTransactionCostsDomain{}, domains.BacktestSlippageDomain{}),
+		position.NewBacktestPositionTermsDomain(positionSizing,
+			position.BacktestExitLevelsDomain{},
+			position.BacktestTransactionCostsDomain{}, position.BacktestSlippageDomain{}),
 		domains.BacktestFillTimingDomain{},
 		inputKCandles, signalDomainsSaying(signals...), 0)
 }
@@ -102,7 +102,7 @@ func TestBacktestSimulationHoldsOnePositionAtATime(t *testing.T) {
 			buySignal, sellSignal, holdSignal).ToDto()
 
 		require.Len(t, result.ClosedTrades, 1)
-		assert.Equal(t, string(vo.PositionDirectionLong), result.ClosedTrades[0].Direction)
+		assert.Equal(t, string(position.PositionDirectionLong), result.ClosedTrades[0].Direction)
 		assert.True(t, decimal.NewFromInt(100).Equal(result.ClosedTrades[0].ExitPrice))
 		// The sale went to cash, so the fall to 90 didn't matter.
 		assert.Equal(t, 1, result.Summary.PositionOpenCount)
@@ -296,7 +296,7 @@ func TestBacktestSimulationReportCard(t *testing.T) {
 
 		require.Len(t, result.ClosedTrades, 1)
 		closedTrade := result.ClosedTrades[0]
-		assert.Equal(t, string(vo.PositionDirectionLong), closedTrade.Direction)
+		assert.Equal(t, string(position.PositionDirectionLong), closedTrade.Direction)
 		assert.Equal(t, replayStart, closedTrade.EntryTime)
 		assert.True(t, decimal.NewFromInt(100).Equal(closedTrade.EntryPrice))
 		assert.Equal(t, replayStart.Add(time.Hour), closedTrade.ExitTime)
@@ -323,7 +323,7 @@ func TestBacktestSimulationSitsInCashAfterSelling(t *testing.T) {
 		"final equity was %s", result.Summary.FinalEquity)
 	assert.Equal(t, 1, result.Summary.PositionOpenCount)
 	require.Len(t, result.ClosedTrades, 1)
-	assert.Equal(t, string(vo.PositionDirectionLong), result.ClosedTrades[0].Direction)
+	assert.Equal(t, string(position.PositionDirectionLong), result.ClosedTrades[0].Direction)
 	assert.True(t, decimal.NewFromInt(2000).Equal(result.ClosedTrades[0].Profit))
 	// The last point is flat because the account holds cash.
 	require.Len(t, result.EquityCurve, 3)

@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -99,8 +100,8 @@ func aTradingStrategyWrite() dto.TradingStrategyWriteDto {
 		SignalSources: []dto.TradingStrategySignalSourceWriteDto{
 			{Label: "A", StrategyScriptID: 9, AggregationInterval: "1h"},
 		},
-		BuyCondition:  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: string(vo.SignalBuy)},
-		SellCondition: dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: string(vo.SignalSell)},
+		BuyCondition:  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: string(position.SignalBuy)},
+		SellCondition: dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: string(position.SignalSell)},
 	}
 }
 
@@ -113,9 +114,9 @@ func storedTradingStrategy() entities.TradingStrategy {
 		},
 		ConditionNodes: []entities.TradingStrategyConditionNode{
 			{ID: 10, TradingStrategyID: tradingStrategyID, Side: "buy",
-				SourceLabel: "A", ExpectedSignal: string(vo.SignalBuy)},
+				SourceLabel: "A", ExpectedSignal: string(position.SignalBuy)},
 			{ID: 11, TradingStrategyID: tradingStrategyID, Side: "sell",
-				SourceLabel: "A", ExpectedSignal: string(vo.SignalSell)},
+				SourceLabel: "A", ExpectedSignal: string(position.SignalSell)},
 		},
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -202,7 +203,7 @@ func TestStrategyBotRepositoryUpdateRunStateTouchesOnlyABotsLife(t *testing.T) {
 	dueAt := time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC)
 	savedBot.RunState = string(vo.StrategyBotRunning)
 	savedBot.NextRunAt = dueAt
-	savedBot.WatchedSymbols[0].LastSentSignal = string(vo.SignalBuy)
+	savedBot.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 	savedBot.HaltReason = string(vo.StrategyBotHaltScriptFailed)
 	savedBot.WatchedSymbols[0].Conflicting = true
 	// A round must not rewrite configuration, so this change must be ignored.
@@ -215,7 +216,7 @@ func TestStrategyBotRepositoryUpdateRunStateTouchesOnlyABotsLife(t *testing.T) {
 
 	assert.Equal(t, string(vo.StrategyBotRunning), readBot.RunState)
 	assert.Equal(t, dueAt, readBot.NextRunAt.UTC())
-	assert.Equal(t, string(vo.SignalBuy), readBot.WatchedSymbols[0].LastSentSignal)
+	assert.Equal(t, string(position.SignalBuy), readBot.WatchedSymbols[0].LastSentSignal)
 	assert.Equal(t, string(vo.StrategyBotHaltScriptFailed), readBot.HaltReason)
 	assert.True(t, readBot.WatchedSymbols[0].Conflicting)
 	assert.Equal(t, "早盤突破", readBot.Name)
@@ -247,7 +248,7 @@ func TestStrategyBotRepositoryUpdateRunStateClearsRatherThanSkippingEmptyValues(
 	savedBot, saveError := repository.Save(t.Context(), aBotRow("早盤突破"))
 	require.NoError(t, saveError)
 
-	savedBot.WatchedSymbols[0].LastSentSignal = string(vo.SignalBuy)
+	savedBot.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 	savedBot.HaltReason = string(vo.StrategyBotHaltScriptFailed)
 	savedBot.WatchedSymbols[0].Conflicting = true
 	require.NoError(t, repository.UpdateRunState(t.Context(), savedBot))
@@ -407,7 +408,7 @@ func TestStrategyBotRepositorySaveKeepsAndRewritesThePositionPlan(t *testing.T) 
 
 	plannedBot := aBotRow("早盤突破")
 	plannedBot.PositionPlanCapital = decimal.NewFromInt(50000)
-	plannedBot.PositionPlanSizingMode = string(vo.PositionSizingModePercentage)
+	plannedBot.PositionPlanSizingMode = string(position.PositionSizingModePercentage)
 	plannedBot.PositionPlanSizingValue = decimal.NewFromInt(10)
 	plannedBot.PositionPlanStopLossPercentage = decimal.NewFromInt(3)
 	plannedBot.PositionPlanTakeProfitPercentage = decimal.NewFromInt(5)
@@ -425,7 +426,7 @@ func TestStrategyBotRepositorySaveKeepsAndRewritesThePositionPlan(t *testing.T) 
 	rewritten := aBotRow("早盤突破")
 	rewritten.ID = saved.ID
 	rewritten.PositionPlanCapital = decimal.NewFromInt(80000)
-	rewritten.PositionPlanSizingMode = string(vo.PositionSizingModeFixedAmount)
+	rewritten.PositionPlanSizingMode = string(position.PositionSizingModeFixedAmount)
 	rewritten.PositionPlanSizingValue = decimal.NewFromInt(8000)
 	rewritten.PositionPlanStopLossPercentage = decimal.NewFromInt(2)
 
@@ -436,7 +437,7 @@ func TestStrategyBotRepositorySaveKeepsAndRewritesThePositionPlan(t *testing.T) 
 	require.NoError(t, findRewrittenError)
 	assert.Equal(t, "80000", rewrittenRow.PositionPlanCapital.String())
 	assert.Equal(t,
-		string(vo.PositionSizingModeFixedAmount), rewrittenRow.PositionPlanSizingMode)
+		string(position.PositionSizingModeFixedAmount), rewrittenRow.PositionPlanSizingMode)
 	assert.Equal(t, "8000", rewrittenRow.PositionPlanSizingValue.String())
 	assert.Equal(t, "2", rewrittenRow.PositionPlanStopLossPercentage.String())
 	assert.True(t, rewrittenRow.PositionPlanTakeProfitPercentage.IsZero())

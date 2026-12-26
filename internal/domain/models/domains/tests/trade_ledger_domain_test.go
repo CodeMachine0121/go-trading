@@ -11,6 +11,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 var (
@@ -151,7 +152,7 @@ func TestTradeLedgerDomainProfits(t *testing.T) {
 			ledgerEntry(2, firstEntryAt.Add(8*time.Minute), "97960", "0.021"),
 			ledgerExit(3, firstEntryAt.Add(26*time.Hour), "100420", "0.051"))
 
-		assert.Equal(t, "127.11", ledger.GrossProfit(vo.PositionDirectionLong).StringFixed(2))
+		assert.Equal(t, "127.11", ledger.GrossProfit(position.PositionDirectionLong).StringFixed(2))
 		averageExitPrice, hasExited := ledger.AverageExitPrice()
 		assert.True(t, hasExited)
 		assert.Equal(t, "100420", averageExitPrice.String())
@@ -160,7 +161,7 @@ func TestTradeLedgerDomainProfits(t *testing.T) {
 	t.Run("a short loses when the price rises", func(t *testing.T) {
 		ledger := ledgerOf(ledgerEntry(1, firstEntryAt, "3500", "1"), ledgerExit(2, firstEntryAt.Add(time.Hour), "3550", "1"))
 
-		assert.Equal(t, "-50", ledger.GrossProfit(vo.PositionDirectionShort).String())
+		assert.Equal(t, "-50", ledger.GrossProfit(position.PositionDirectionShort).String())
 	})
 
 	t.Run("nothing sold back has no realised profit and no exit average", func(t *testing.T) {
@@ -168,7 +169,7 @@ func TestTradeLedgerDomainProfits(t *testing.T) {
 
 		_, hasExited := ledger.AverageExitPrice()
 		assert.False(t, hasExited)
-		assert.True(t, ledger.GrossProfit(vo.PositionDirectionLong).IsZero())
+		assert.True(t, ledger.GrossProfit(position.PositionDirectionLong).IsZero())
 	})
 
 	t.Run("an add after a partial exit leaves what was sold back as it was", func(t *testing.T) {
@@ -176,18 +177,18 @@ func TestTradeLedgerDomainProfits(t *testing.T) {
 		addedLater := ledgerOf(ledgerEntry(1, firstEntryAt, "100", "1"), ledgerExit(2, firstEntryAt.Add(time.Hour), "120", "0.5"),
 			ledgerEntry(3, firstEntryAt.Add(2*time.Hour), "200", "1"))
 
-		assert.Equal(t, "10", soldHalf.GrossProfit(vo.PositionDirectionLong).String())
-		assert.Equal(t, "10", addedLater.GrossProfit(vo.PositionDirectionLong).String())
-		assert.Equal(t, "-10", addedLater.GrossProfit(vo.PositionDirectionShort).String())
-		assert.Equal(t, "50", addedLater.OpenProfitAt(vo.PositionDirectionLong, decimal.RequireFromString("200")).String())
+		assert.Equal(t, "10", soldHalf.GrossProfit(position.PositionDirectionLong).String())
+		assert.Equal(t, "10", addedLater.GrossProfit(position.PositionDirectionLong).String())
+		assert.Equal(t, "-10", addedLater.GrossProfit(position.PositionDirectionShort).String())
+		assert.Equal(t, "50", addedLater.OpenProfitAt(position.PositionDirectionLong, decimal.RequireFromString("200")).String())
 	})
 
 	t.Run("an open short gains as the price falls", func(t *testing.T) {
 		ledger := ledgerOf(ledgerEntry(1, firstEntryAt, "3500", "2"))
 
-		assert.Equal(t, "20", ledger.OpenProfitAt(vo.PositionDirectionShort, decimal.RequireFromString("3490")).String())
-		assert.Equal(t, "20", ledger.ProfitAt(vo.PositionDirectionShort, decimal.RequireFromString("3490")).String())
-		assert.Equal(t, "-20", ledger.OpenProfitAt(vo.PositionDirectionLong, decimal.RequireFromString("3490")).String())
+		assert.Equal(t, "20", ledger.OpenProfitAt(position.PositionDirectionShort, decimal.RequireFromString("3490")).String())
+		assert.Equal(t, "20", ledger.ProfitAt(position.PositionDirectionShort, decimal.RequireFromString("3490")).String())
+		assert.Equal(t, "-20", ledger.OpenProfitAt(position.PositionDirectionLong, decimal.RequireFromString("3490")).String())
 	})
 }
 

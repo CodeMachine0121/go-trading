@@ -10,8 +10,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func declaring(directions ...string) *[]string {
@@ -113,16 +113,16 @@ func TestContractTradingModeFacingTranslatesDirectionsOnce(t *testing.T) {
 	testCases := []struct {
 		facesLong    bool
 		facesShort   bool
-		expectedMode vo.ContractTradingModeVo
+		expectedMode position.ContractTradingModeVo
 	}{
-		{facesLong: true, facesShort: false, expectedMode: vo.ContractTradingModeLongOnly},
-		{facesLong: false, facesShort: true, expectedMode: vo.ContractTradingModeShortOnly},
-		{facesLong: true, facesShort: true, expectedMode: vo.ContractTradingModeLongShort},
-		{facesLong: false, facesShort: false, expectedMode: vo.ContractTradingModeLongShort},
+		{facesLong: true, facesShort: false, expectedMode: position.ContractTradingModeLongOnly},
+		{facesLong: false, facesShort: true, expectedMode: position.ContractTradingModeShortOnly},
+		{facesLong: true, facesShort: true, expectedMode: position.ContractTradingModeLongShort},
+		{facesLong: false, facesShort: false, expectedMode: position.ContractTradingModeLongShort},
 	}
 
 	for _, testCase := range testCases {
-		tradingMode := domains.NewContractTradingModeDomainFacing(testCase.facesLong, testCase.facesShort)
+		tradingMode := position.NewContractTradingModeDomainFacing(testCase.facesLong, testCase.facesShort)
 
 		assert.Equal(t, testCase.expectedMode, tradingMode.Value())
 	}
@@ -151,10 +151,10 @@ func TestStrategyBotNotificationsSettleOverTheDefaults(t *testing.T) {
 			notifications := domains.NewStrategyBotNotificationDomainSettling(testCase.declared, nil)
 
 			assert.Equal(t, testCase.expected, notifications.ToDto())
-			assert.Equal(t, testCase.expected.Buy, notifications.NotifiesSignal(vo.SignalBuy))
-			assert.Equal(t, testCase.expected.Sell, notifications.NotifiesSignal(vo.SignalSell))
+			assert.Equal(t, testCase.expected.Buy, notifications.NotifiesSignal(position.SignalBuy))
+			assert.Equal(t, testCase.expected.Sell, notifications.NotifiesSignal(position.SignalSell))
 			assert.Equal(t, testCase.expected.Hold, notifications.NotifiesHold())
-			assert.False(t, notifications.NotifiesSignal(vo.SignalHold), "hold is never a signal to send")
+			assert.False(t, notifications.NotifiesSignal(position.SignalHold), "hold is never a signal to send")
 		})
 	}
 }
@@ -165,14 +165,14 @@ func TestStrategyBotVerdictTellsAReturnToHolding(t *testing.T) {
 		buyHolds        bool
 		sellHolds       bool
 		lastOpinion     string
-		expectedOpinion vo.SignalVo
+		expectedOpinion position.SignalVo
 		expectReturn    bool
 	}{
-		{name: "a hold after a buy", lastOpinion: "buy", expectedOpinion: vo.SignalHold, expectReturn: true},
-		{name: "a hold after a sell", lastOpinion: "sell", expectedOpinion: vo.SignalHold, expectReturn: true},
-		{name: "a hold after a hold", lastOpinion: "hold", expectedOpinion: vo.SignalHold, expectReturn: false},
-		{name: "a hold just after a start", lastOpinion: "", expectedOpinion: vo.SignalHold, expectReturn: true},
-		{name: "a buy is no return to holding", buyHolds: true, lastOpinion: "hold", expectedOpinion: vo.SignalBuy},
+		{name: "a hold after a buy", lastOpinion: "buy", expectedOpinion: position.SignalHold, expectReturn: true},
+		{name: "a hold after a sell", lastOpinion: "sell", expectedOpinion: position.SignalHold, expectReturn: true},
+		{name: "a hold after a hold", lastOpinion: "hold", expectedOpinion: position.SignalHold, expectReturn: false},
+		{name: "a hold just after a start", lastOpinion: "", expectedOpinion: position.SignalHold, expectReturn: true},
+		{name: "a buy is no return to holding", buyHolds: true, lastOpinion: "hold", expectedOpinion: position.SignalBuy},
 		{name: "a conflict has no opinion", buyHolds: true, sellHolds: true, lastOpinion: "buy", expectedOpinion: ""},
 	}
 
@@ -191,10 +191,10 @@ func TestStrategyBotWatchedSymbolRemembersItsLastOpinion(t *testing.T) {
 	testCases := []struct {
 		name                string
 		lastOpinion         string
-		opinion             vo.SignalVo
+		opinion             position.SignalVo
 		expectedLastOpinion string
 	}{
-		{name: "a hold is remembered", lastOpinion: "buy", opinion: vo.SignalHold, expectedLastOpinion: "hold"},
+		{name: "a hold is remembered", lastOpinion: "buy", opinion: position.SignalHold, expectedLastOpinion: "hold"},
 		{name: "a conflict leaves a run of holds alone", lastOpinion: "hold", opinion: "", expectedLastOpinion: "hold"},
 	}
 
@@ -272,10 +272,10 @@ func TestStrategyBotRoundOutcomeQueuesItsMessageUnderTheSignalItSpeaksOf(t *test
 		name           string
 		sentSignal     string
 		opinion        string
-		expectedSignal vo.SignalVo
+		expectedSignal position.SignalVo
 	}{
-		{name: "a decided buy", sentSignal: "buy", opinion: "buy", expectedSignal: vo.SignalBuy},
-		{name: "a return to holding", sentSignal: "", opinion: "hold", expectedSignal: vo.SignalHold},
+		{name: "a decided buy", sentSignal: "buy", opinion: "buy", expectedSignal: position.SignalBuy},
+		{name: "a return to holding", sentSignal: "", opinion: "hold", expectedSignal: position.SignalHold},
 	}
 
 	for _, testCase := range testCases {

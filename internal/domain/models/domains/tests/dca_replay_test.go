@@ -11,9 +11,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
@@ -22,7 +22,7 @@ type dcaBar struct {
 	at     string
 	open   float64
 	close  float64
-	signal vo.SignalVo
+	signal position.SignalVo
 }
 
 // weekdayBars is a daily candle at 100 for every weekday, both ends included, with the given bars standing in for their own dates.
@@ -70,19 +70,19 @@ func replayDca(
 		requestDto, 10000, time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC))
 	require.NoError(t, validationError)
 	candles := make([]kcandle.KCandleVo, 0, len(bars))
-	signals := make([]domains.SignalDomain, 0, len(bars))
+	signals := make([]position.SignalDomain, 0, len(bars))
 	for _, bar := range bars {
 		if bar.open == 0 {
 			bar.open = bar.close
 		}
 		if bar.signal == "" {
-			bar.signal = vo.SignalHold
+			bar.signal = position.SignalHold
 		}
 		candles = append(candles, kcandle.KCandleVo{
 			Symbol: "2330", OpenTimeUnixSeconds: dcaMoment(t, bar.at).Unix(),
 			Open: bar.open, High: max(bar.open, bar.close), Low: min(bar.open, bar.close), Close: bar.close,
 		})
-		signals = append(signals, domains.NewSignalDomain(bar.signal))
+		signals = append(signals, position.NewSignalDomain(bar.signal))
 	}
 
 	return backtestDomain.ReplayOver(candles, signals, nil, market)
@@ -139,7 +139,7 @@ func TestDcaDepositsLandOnThePeriodsFirstReplayedDay(t *testing.T) {
 			request: func(requestDto *dto.BacktestRequestDto) {
 				requestDto.Execution.OrderSizing.Value = decimal.NewFromInt(7000)
 			},
-			bars: []dcaBar{{at: "2025-01-16", close: 100, signal: vo.SignalBuy}},
+			bars: []dcaBar{{at: "2025-01-16", close: 100, signal: position.SignalBuy}},
 			expected: []expectedDeposit{
 				{"2025-01-15", "10000", "10000", "10000", "10000"},
 				{"2025-02-03", "10000", "10000", "13000", "20000"}},
@@ -227,7 +227,7 @@ func TestDcaPurchases(t *testing.T) {
 	withoutScaleIn := func(requestDto *dto.BacktestRequestDto) {
 		requestDto.Execution.AllowScaleIn = new(false)
 	}
-	buyingOn := func(date string) dcaBar { return dcaBar{at: date, close: 100, signal: vo.SignalBuy} }
+	buyingOn := func(date string) dcaBar { return dcaBar{at: date, close: 100, signal: position.SignalBuy} }
 
 	testCases := []struct {
 		name     string
@@ -269,12 +269,12 @@ func TestDcaPurchases(t *testing.T) {
 		},
 		{
 			name: "a sell signal does nothing", to: "2025-01-31", request: func(*dto.BacktestRequestDto) {},
-			bars:     []dcaBar{buyingOn("2025-01-02"), {at: "2025-01-06", close: 100, signal: vo.SignalSell}},
+			bars:     []dcaBar{buyingOn("2025-01-02"), {at: "2025-01-06", close: 100, signal: position.SignalSell}},
 			expected: []expectedOrder{{"2025-01-03", "signal", "5000", "100", "5000", "5000"}},
 		},
 		{
 			name: "filling at the close", to: "2025-01-31", request: atTheClose(),
-			bars:     []dcaBar{{at: "2025-01-06", open: 80, close: 125, signal: vo.SignalBuy}},
+			bars:     []dcaBar{{at: "2025-01-06", open: 80, close: 125, signal: position.SignalBuy}},
 			expected: []expectedOrder{{"2025-01-06", "signal", "5000", "125", "5000", "5000"}},
 		},
 		{
@@ -344,7 +344,7 @@ func TestDcaPurchases(t *testing.T) {
 		},
 		{
 			name: "a price of zero buys nothing", to: "2025-01-31", request: atTheClose(),
-			bars:     []dcaBar{{at: "2025-01-06", open: 100, close: 0, signal: vo.SignalBuy}},
+			bars:     []dcaBar{{at: "2025-01-06", open: 100, close: 0, signal: position.SignalBuy}},
 			expected: []expectedOrder{},
 		},
 	}
@@ -369,9 +369,9 @@ func TestDcaScalingInRecalculatesTheAverageCost(t *testing.T) {
 	requestDto.SlippagePercentage = decimal.RequireFromString("0.05")
 
 	resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), weekdayBars(t, "2025-01-02", "2025-01-31",
-		dcaBar{at: "2025-01-02", close: 100, signal: vo.SignalBuy},
+		dcaBar{at: "2025-01-02", close: 100, signal: position.SignalBuy},
 		// The month's 10th trading day.
-		dcaBar{at: "2025-01-15", close: 100, signal: vo.SignalBuy},
+		dcaBar{at: "2025-01-15", close: 100, signal: position.SignalBuy},
 		dcaBar{at: "2025-01-16", open: 80, close: 90}))
 
 	require.Len(t, resultDto.Orders, 2)
@@ -434,7 +434,7 @@ func TestDcaCostsComeOutOfTheAmountSpent(t *testing.T) {
 	requestDto.Execution.OrderSizing.Value = decimal.NewFromInt(10000)
 
 	resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), weekdayBars(t, "2025-01-02", "2025-01-31",
-		dcaBar{at: "2025-01-06", close: 100, signal: vo.SignalBuy}))
+		dcaBar{at: "2025-01-06", close: 100, signal: position.SignalBuy}))
 
 	require.Len(t, resultDto.Orders, 1)
 	order := resultDto.Orders[0]
@@ -452,8 +452,8 @@ func TestDcaBaselineComparison(t *testing.T) {
 		requestDto.FillTiming = "close"
 
 		resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), weekdayBars(t, "2025-01-02", "2025-01-31",
-			dcaBar{at: "2025-01-02", close: 100, signal: vo.SignalBuy},
-			dcaBar{at: "2025-01-06", close: 80, signal: vo.SignalBuy}))
+			dcaBar{at: "2025-01-02", close: 100, signal: position.SignalBuy},
+			dcaBar{at: "2025-01-06", close: 80, signal: position.SignalBuy}))
 
 		comparison := resultDto.DcaBaselineComparison
 		require.NotNil(t, comparison)
@@ -520,7 +520,7 @@ func TestDcaMonthlyLines(t *testing.T) {
 		requestDto := dcaRequest(t, "2025-01-02", "2025-04-30")
 		requestDto.StartTime = dcaMoment(t, "2025-01-01")
 		requestDto.FillTiming = "close"
-		bars := weekdayBars(t, "2025-01-02", "2025-04-30", dcaBar{at: "2025-01-02", close: 100, signal: vo.SignalBuy})
+		bars := weekdayBars(t, "2025-01-02", "2025-04-30", dcaBar{at: "2025-01-02", close: 100, signal: position.SignalBuy})
 		// 100 all January, then 110, 121 and 99 from each month's first day; January itself stays flat until its last day.
 		for barIndex := range bars {
 			switch bars[barIndex].at[:7] {
@@ -554,7 +554,7 @@ func TestDcaMonthlyLines(t *testing.T) {
 
 	t.Run("a flat month is not a gain", func(t *testing.T) {
 		resultDto := replayDca(t, dcaRequest(t, "2025-01-01", "2025-01-31"), testsupport.TaiwanStockMarket(),
-			weekdayBars(t, "2025-01-01", "2025-01-31", dcaBar{at: "2025-01-02", close: 100, signal: vo.SignalBuy}))
+			weekdayBars(t, "2025-01-01", "2025-01-31", dcaBar{at: "2025-01-02", close: 100, signal: position.SignalBuy}))
 
 		require.NotNil(t, resultDto.MonthlyWinRate)
 		assert.Zero(t, *resultDto.MonthlyWinRate)
@@ -566,7 +566,7 @@ func TestDcaSummaryMeasuresGrowthWithoutDeposits(t *testing.T) {
 	requestDto.FillTiming = "close"
 	requestDto.Execution.OrderSizing.Value = decimal.NewFromInt(10000)
 	bars := weekdayBars(t, "2025-01-01", "2025-02-28",
-		dcaBar{at: "2025-01-01", close: 100, signal: vo.SignalBuy}, dcaBar{at: "2025-02-28", close: 120})
+		dcaBar{at: "2025-01-01", close: 100, signal: position.SignalBuy}, dcaBar{at: "2025-02-28", close: 120})
 
 	resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), bars)
 
@@ -585,7 +585,7 @@ func TestDcaSummaryMeasuresGrowthWithoutDeposits(t *testing.T) {
 	assert.NotNil(t, summary.SharpeRatio)
 	assert.InDelta(t, 0.2, *summary.BuyAndHoldTotalReturnRate, 1e-12)
 	assert.InDelta(t, -0.1, *summary.ExcessReturn, 1e-12)
-	assert.Equal(t, []dto.ClosedTradeDto{}, resultDto.ClosedTrades)
+	assert.Equal(t, []position.ClosedTradeDto{}, resultDto.ClosedTrades)
 	assert.Equal(t, "close", resultDto.FillTiming)
 	assert.Equal(t, "2330", resultDto.Symbol)
 	assert.Equal(t, len(bars), resultDto.UsedCandleCount)
@@ -601,7 +601,7 @@ func TestDcaFillsAtTheNextOpenUnlessToldOtherwise(t *testing.T) {
 func TestDcaReportJsonNames(t *testing.T) {
 	requestDto := dcaRequest(t, "2025-01-01", "2025-01-31")
 	resultDto := replayDca(t, requestDto, testsupport.TaiwanStockMarket(), weekdayBars(t, "2025-01-01", "2025-01-31",
-		dcaBar{at: "2025-01-02", close: 100, signal: vo.SignalBuy}))
+		dcaBar{at: "2025-01-02", close: 100, signal: position.SignalBuy}))
 
 	encoded, encodeError := json.Marshal(resultDto)
 	require.NoError(t, encodeError)

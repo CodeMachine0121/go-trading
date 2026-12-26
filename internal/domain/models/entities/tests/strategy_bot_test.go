@@ -11,6 +11,7 @@ import (
 	. "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func TestStrategyBotToDtoCarriesWhatTheListIsReadFor(t *testing.T) {
@@ -98,7 +99,7 @@ func TestStrategyBotToDtoShowsEachWatchedSymbolInTheBotsOrder(t *testing.T) {
 				MarketDataKind: testCase.marketDataKind,
 				WatchedSymbols: []StrategyBotWatchedSymbol{
 					{
-						Symbol: "BTCUSDT", LastSentSignal: string(vo.SignalBuy),
+						Symbol: "BTCUSDT", LastSentSignal: string(position.SignalBuy),
 						AutoOrderPositionDirection: "long", AutoOrderPositionQuantity: decimal.RequireFromString("0.01"),
 					},
 					{Symbol: "ETHUSDT", HaltReason: string(vo.StrategyBotHaltScriptFailed), Conflicting: true},
@@ -108,7 +109,7 @@ func TestStrategyBotToDtoShowsEachWatchedSymbolInTheBotsOrder(t *testing.T) {
 			botDto := strategyBot.ToDto()
 
 			assert.Equal(t, []dto.StrategyBotWatchedSymbolDto{
-				{Symbol: "BTCUSDT", LastSentSignal: string(vo.SignalBuy), AutoOrderPosition: testCase.expectedAutoOrderPosition},
+				{Symbol: "BTCUSDT", LastSentSignal: string(position.SignalBuy), AutoOrderPosition: testCase.expectedAutoOrderPosition},
 				{
 					Symbol: "ETHUSDT", HaltReason: string(vo.StrategyBotHaltScriptFailed), Conflicting: true,
 					AutoOrderPosition: emptyPositionFor(testCase.expectedAutoOrderPosition),

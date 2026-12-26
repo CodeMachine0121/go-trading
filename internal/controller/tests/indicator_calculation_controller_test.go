@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -380,7 +381,7 @@ func TestCalculateIndicatorReportsTheDeclaredResultType(t *testing.T) {
 		fixture.expectTwoUsableCandles()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: vo.SignalBuy}}, nil)
+			Return(map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, nil)
 
 		recorder := fixture.post(indicatorBody)
 

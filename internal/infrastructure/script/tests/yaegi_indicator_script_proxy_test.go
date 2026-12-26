@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func candlesWithClosePrices(closePrices ...float64) []kcandle.KCandleVo {
@@ -694,11 +695,11 @@ func Calculate(data []indicator.KCandle) indicator.Signal {
 
 	testCases := []struct {
 		pick           string
-		expectedSignal vo.SignalVo
+		expectedSignal position.SignalVo
 	}{
-		{pick: "Buy", expectedSignal: vo.SignalBuy},
-		{pick: "Sell", expectedSignal: vo.SignalSell},
-		{pick: "Hold", expectedSignal: vo.SignalHold},
+		{pick: "Buy", expectedSignal: position.SignalBuy},
+		{pick: "Sell", expectedSignal: position.SignalSell},
+		{pick: "Hold", expectedSignal: position.SignalHold},
 	}
 
 	for _, testCase := range testCases {
@@ -709,7 +710,7 @@ func Calculate(data []indicator.KCandle) indicator.Signal {
 
 			require.NoError(t, err)
 			require.Len(t, indicatorValues, 1)
-			assert.Equal(t, testCase.expectedSignal, indicatorValues[vo.SignalIndicatorKey].Signal)
+			assert.Equal(t, testCase.expectedSignal, indicatorValues[position.SignalIndicatorKey].Signal)
 		})
 	}
 
@@ -731,7 +732,7 @@ func Calculate(data []indicator.KCandle) indicator.Signal {
 				candlesWithClosePrices(100, 90), noStrategyScriptParameters(t))
 
 		require.NoError(t, err)
-		assert.Equal(t, vo.SignalSell, indicatorValues[vo.SignalIndicatorKey].Signal)
+		assert.Equal(t, position.SignalSell, indicatorValues[position.SignalIndicatorKey].Signal)
 	})
 }
 

@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -499,7 +500,7 @@ func TestSchemaMigratorMovesEachBotsSymbolOntoItsWatchedSymbol(t *testing.T) {
 		watchedSymbol := movedBot.WatchedSymbols[0]
 		assert.Equal(t, "BTCUSDT", watchedSymbol.Symbol)
 		assert.Equal(t, "100", watchedSymbol.AllocationPercentage.String(), "a bot watching one symbol keeps using the whole capital")
-		assert.Equal(t, string(vo.SignalBuy), watchedSymbol.LastSentSignal)
+		assert.Equal(t, string(position.SignalBuy), watchedSymbol.LastSentSignal)
 		require.NotNil(t, watchedSymbol.LastSentRoundDueAt)
 		assert.True(t, lastSentRoundDueAt.Equal(*watchedSymbol.LastSentRoundDueAt))
 		assert.True(t, watchedSymbol.Conflicting)
@@ -592,7 +593,7 @@ func TestSchemaMigratorMovesABotFromBeforeAutoOrdersExisted(t *testing.T) {
 	require.NoError(t, findError)
 	require.Len(t, movedBot.WatchedSymbols, 1)
 	assert.Equal(t, "ETHUSDT", movedBot.WatchedSymbols[0].Symbol)
-	assert.Equal(t, string(vo.SignalSell), movedBot.WatchedSymbols[0].LastSentSignal)
+	assert.Equal(t, string(position.SignalSell), movedBot.WatchedSymbols[0].LastSentSignal)
 	assert.Empty(t, movedBot.WatchedSymbols[0].AutoOrderPositionDirection)
 }
 

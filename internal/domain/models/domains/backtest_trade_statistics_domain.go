@@ -4,15 +4,15 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // BacktestTradeStatisticsDomain derives short-term statistics (profit factor, expectancy, holding time, loss streak, cost ratio) from finished round trips only.
 type BacktestTradeStatisticsDomain struct {
-	outcomes []vo.TradeOutcomeVo
+	outcomes []position.TradeOutcomeVo
 }
 
-func NewBacktestTradeStatisticsDomain(outcomes []vo.TradeOutcomeVo) BacktestTradeStatisticsDomain {
+func NewBacktestTradeStatisticsDomain(outcomes []position.TradeOutcomeVo) BacktestTradeStatisticsDomain {
 	return BacktestTradeStatisticsDomain{outcomes: outcomes}
 }
 

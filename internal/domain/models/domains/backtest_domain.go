@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // minimumBacktestKCandleCount is two because a single candle gives a decision no later price to be judged at.
@@ -24,7 +25,7 @@ type BacktestDomain struct {
 	interval       market.AggregationIntervalDomain
 	parameters     StrategyScriptParametersDomain
 	initialCapital decimal.Decimal
-	positionTerms  BacktestPositionTermsDomain
+	positionTerms  position.BacktestPositionTermsDomain
 	// dcaPlan is what replaces the single position when the replay accumulates.
 	dcaPlan    DcaPlanDomain
 	fillTiming BacktestFillTimingDomain
@@ -59,11 +60,11 @@ func NewBacktestDomain(
 	}
 
 	// Spot-only is checked first because it refuses a different kind of replay entirely.
-	if _, spotOnlyRefusal := NewSpotOnlyReplayDomain(
+	if _, spotOnlyRefusal := position.NewSpotOnlyReplayDomain(
 		requestDto.TradingMode, requestDto.Leverage,
 		requestDto.MaintenanceMarginRate); spotOnlyRefusal != nil {
 		refusedField := BacktestLeverageField
-		if errors.Is(spotOnlyRefusal, ErrSpotOnlyTradingMode) {
+		if errors.Is(spotOnlyRefusal, position.ErrSpotOnlyTradingMode) {
 			refusedField = BacktestTradingModeField
 		}
 
@@ -90,11 +91,11 @@ func NewBacktestDomain(
 			BacktestInitialCapitalField, "初始資金必須大於零")
 	}
 
-	positionSizing, positionSizingError := NewPositionSizingDomain(
+	positionSizing, positionSizingError := position.NewPositionSizingDomain(
 		requestDto.PositionSizingMode, requestDto.PositionSizingValue)
 	if positionSizingError != nil {
 		// Only a bad figure names a field; an unknown mode is answered by listing the valid modes.
-		if PositionSizingFailureAboutFigure(positionSizingError) {
+		if position.PositionSizingFailureAboutFigure(positionSizingError) {
 			return BacktestDomain{}, BacktestValidationFailure(
 				BacktestPositionSizingValueField, positionSizingError.Error())
 		}
@@ -103,28 +104,28 @@ func NewBacktestDomain(
 			"%w: %w", ErrBacktestValidation, positionSizingError)
 	}
 
-	exitLevels, exitLevelsError := NewBacktestExitLevelsDomain(
+	exitLevels, exitLevelsError := position.NewBacktestExitLevelsDomain(
 		requestDto.StopLossPercentage, requestDto.TakeProfitPercentage)
 	if exitLevelsError != nil {
 		return BacktestDomain{}, BacktestValidationFailure(
 			BacktestExitLevelsField, exitLevelsError.Error())
 	}
 
-	transactionCosts, transactionCostsError := NewBacktestTransactionCostsDomain(
+	transactionCosts, transactionCostsError := position.NewBacktestTransactionCostsDomain(
 		requestDto.EntryCostPercentage, requestDto.ExitCostPercentage)
 	if transactionCostsError != nil {
 		return BacktestDomain{}, BacktestValidationFailure(
 			BacktestTransactionCostsField, transactionCostsError.Error())
 	}
 
-	slippage, slippageError := NewBacktestSlippageDomain(requestDto.SlippagePercentage)
+	slippage, slippageError := position.NewBacktestSlippageDomain(requestDto.SlippagePercentage)
 	if slippageError != nil {
 		return BacktestDomain{}, BacktestValidationFailure(
 			BacktestSlippageField, slippageError.Error())
 	}
 
 	// A percentage whose entry cost is unaffordable would never open a trade, so refuse it on the sizing field rather than return an empty report.
-	positionTerms := NewBacktestPositionTermsDomain(
+	positionTerms := position.NewBacktestPositionTermsDomain(
 		positionSizing, exitLevels, transactionCosts, slippage)
 
 	if positionTerms.NeverOpensAnything() {
@@ -378,7 +379,7 @@ func (backtestDomain BacktestDomain) openTimesOf(kCandles []kcandle.KCandleVo) [
 
 // ReadyToReplay brings the request together with what was read for it; see ReplayOver for what each part means.
 func (backtestDomain BacktestDomain) ReadyToReplay(
-	inputKCandles []kcandle.KCandleVo, signals []SignalDomain, conflictedFlags []bool, market market.MarketDomain,
+	inputKCandles []kcandle.KCandleVo, signals []position.SignalDomain, conflictedFlags []bool, market market.MarketDomain,
 ) BacktestReplayDomain {
 	return BacktestReplayDomain{
 		backtest:        backtestDomain,
@@ -400,7 +401,7 @@ func (backtestDomain BacktestDomain) depositCalendarOver(
 // conflictedFlags marks candles where both of a trading strategy's trees held; strategy script replays pass nil.
 // market supplies the trading days per year, so each part annualises its own risk-adjusted returns the same way.
 func (backtestDomain BacktestDomain) ReplayOver(
-	inputKCandles []kcandle.KCandleVo, signals []SignalDomain, conflictedFlags []bool, market market.MarketDomain,
+	inputKCandles []kcandle.KCandleVo, signals []position.SignalDomain, conflictedFlags []bool, market market.MarketDomain,
 ) dto.BacktestResultDto {
 	if conflictedFlags == nil {
 		conflictedFlags = make([]bool, len(inputKCandles))
@@ -413,7 +414,7 @@ func (backtestDomain BacktestDomain) ReplayOver(
 	conflictedFlags = conflictedFlags[tradeStartIndex:]
 
 	replayed := func(
-		partKCandles []kcandle.KCandleVo, partSignals []SignalDomain, partConflictedFlags []bool,
+		partKCandles []kcandle.KCandleVo, partSignals []position.SignalDomain, partConflictedFlags []bool,
 	) dto.BacktestResultDto {
 		simulate := NewBacktestSimulationDomain(
 			backtestDomain.initialCapital,

@@ -8,13 +8,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // A zero reference price yields a plan without quantity or liquidation price rather than dividing by zero.
 func TestPositionPlanDomainSuggestsWithoutTheVenueAtAReferencePriceOfNothing(t *testing.T) {
 	require.NotPanics(t, func() {
-		positionPlanDto := planOnVenue(t, aPrecisionPlan(5, "2", "4"), vo.TargetPositionLong, "0",
+		positionPlanDto := planOnVenue(t, aPrecisionPlan(5, "2", "4"), position.TargetPositionLong, "0",
 			aVenue(aSpecifiedContract("0.01"), nil, "0.0001"))
 
 		assert.True(t, positionPlanDto.ForContract)
@@ -29,16 +29,16 @@ func TestPositionPlanDomainSuggestsWithoutTheVenueAtAReferencePriceOfNothing(t *
 func TestPositionPlanDomainWarnsOfACloseOutOnlyWhereTheReplayWouldCloseOut(t *testing.T) {
 	testCases := []struct {
 		name          string
-		target        vo.TargetPositionVo
+		target        position.TargetPositionVo
 		stopLoss      string
 		expectedStop  string
 		expectedWarns bool
 	}{
-		{name: "a short stop on the printed estimate but inside the raw one", target: vo.TargetPositionShort,
+		{name: "a short stop on the printed estimate but inside the raw one", target: position.TargetPositionShort,
 			stopLoss: "19.4", expectedStop: "119.4", expectedWarns: false},
-		{name: "a short stop past the raw estimate", target: vo.TargetPositionShort,
+		{name: "a short stop past the raw estimate", target: position.TargetPositionShort,
 			stopLoss: "19.41", expectedStop: "119.41", expectedWarns: true},
-		{name: "a long stop just below the raw estimate", target: vo.TargetPositionLong,
+		{name: "a long stop just below the raw estimate", target: position.TargetPositionLong,
 			stopLoss: "19.6", expectedStop: "80.4", expectedWarns: true},
 	}
 
@@ -60,7 +60,7 @@ func TestPositionPlanDomainNeverPrintsALiquidationPriceOfNothing(t *testing.T) {
 	settings := aPrecisionPlan(1, "50", "0")
 	settings.Leverage = decimal.RequireFromString("1.001")
 
-	positionPlanDto := planOnVenue(t, settings, vo.TargetPositionLong, "100",
+	positionPlanDto := planOnVenue(t, settings, position.TargetPositionLong, "100",
 		aVenue(aSpecifiedContract("1"), nil, ""))
 
 	assert.True(t, positionPlanDto.CannotBeLiquidated)

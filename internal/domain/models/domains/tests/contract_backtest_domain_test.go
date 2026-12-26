@@ -12,7 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -28,7 +28,7 @@ type contractReplayBar struct {
 	markHigh  float64
 	markLow   float64
 	markClose float64
-	signal    vo.SignalVo
+	signal    position.SignalVo
 }
 
 func contractReplaySpecification() tradingsymbol.ContractTradingSymbol {
@@ -66,10 +66,10 @@ func contractReplayRules(
 	t *testing.T,
 	specification tradingsymbol.ContractTradingSymbol,
 	tiers ...contractmarketdata.ContractMaintenanceMarginTier,
-) domains.ContractTradingRulesDomain {
+) position.ContractTradingRulesDomain {
 	t.Helper()
 
-	tradingRules, err := domains.NewContractTradingRulesDomain(specification, true, tiers)
+	tradingRules, err := position.NewContractTradingRulesDomain(specification, true, tiers)
 	require.NoError(t, err)
 
 	return tradingRules
@@ -89,7 +89,7 @@ func contractReplayRequest() dto.ContractBacktestRequestDto {
 func replayContract(
 	t *testing.T,
 	requestDto dto.ContractBacktestRequestDto,
-	tradingRules domains.ContractTradingRulesDomain,
+	tradingRules position.ContractTradingRulesDomain,
 	bars []contractReplayBar,
 	settlements ...contractmarketdata.ContractFundingRateSettlement,
 ) dto.ContractBacktestResultDto {
@@ -102,13 +102,13 @@ func replayContract(
 	alignment, err := contractBacktestDomain.SelectInput(contractReplayCandles(requestDto.AggregationInterval, bars))
 	require.NoError(t, err)
 
-	signals := make([]domains.SignalDomain, 0, len(bars))
+	signals := make([]position.SignalDomain, 0, len(bars))
 	for _, bar := range bars {
 		signal := bar.signal
 		if signal == "" {
-			signal = vo.SignalHold
+			signal = position.SignalHold
 		}
-		signals = append(signals, domains.NewSignalDomain(signal))
+		signals = append(signals, position.NewSignalDomain(signal))
 	}
 
 	return contractBacktestDomain.ReplayOver(alignment, signals, settlements, nil)
@@ -190,7 +190,7 @@ func assertDecimalEqual(t *testing.T, expected string, actual decimal.Decimal) {
 }
 
 func contractReplayRefusal(
-	t *testing.T, requestDto dto.ContractBacktestRequestDto, tradingRules domains.ContractTradingRulesDomain,
+	t *testing.T, requestDto dto.ContractBacktestRequestDto, tradingRules position.ContractTradingRulesDomain,
 ) (string, string) {
 	t.Helper()
 
@@ -209,7 +209,7 @@ func TestContractBacktestMarginAndLeverage(t *testing.T) {
 		requestDto.Leverage = decimal.NewFromInt(5)
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 110, signal: vo.SignalSell}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 110, signal: position.SignalSell}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		closedTrade := resultDto.ClosedTrades[0]
@@ -225,7 +225,7 @@ func TestContractBacktestMarginAndLeverage(t *testing.T) {
 
 	t.Run("leverage left blank is one times", func(t *testing.T) {
 		resultDto := replayContract(t, contractReplayRequest(), contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 110, signal: vo.SignalSell}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 110, signal: position.SignalSell}})
 
 		require.NotEmpty(t, resultDto.ClosedTrades)
 		assertDecimalEqual(t, "100", resultDto.ClosedTrades[0].Quantity)
@@ -262,7 +262,7 @@ func TestContractBacktestMarginAndLeverage(t *testing.T) {
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification(),
 			contractReplayTier(1, "0", "50000", "0.004", 125),
 			contractReplayTier(2, "50000", "250000", "0.005", 10)),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}})
 
 		assert.Equal(t, 0, resultDto.Summary.PositionOpenCount)
 		assert.Equal(t, 1, resultDto.Summary.BlockedOpeningCount)
@@ -289,49 +289,49 @@ func TestContractBacktestTradingModes(t *testing.T) {
 		{
 			name:           "long and short opens a short on a sell while flat",
 			tradingMode:    "longShort",
-			bars:           []contractReplayBar{{close: 100, signal: vo.SignalSell}, {close: 90, signal: vo.SignalBuy}},
+			bars:           []contractReplayBar{{close: 100, signal: position.SignalSell}, {close: 90, signal: position.SignalBuy}},
 			wantOpenCount:  2,
 			wantDirections: []string{"short"},
 		},
 		{
 			name:           "long only ignores a sell while flat",
 			tradingMode:    "longOnly",
-			bars:           []contractReplayBar{{close: 100, signal: vo.SignalSell}, {close: 90}},
+			bars:           []contractReplayBar{{close: 100, signal: position.SignalSell}, {close: 90}},
 			wantOpenCount:  0,
 			wantDirections: []string{},
 		},
 		{
 			name:           "long only closes a long on a sell and stays flat",
 			tradingMode:    "longOnly",
-			bars:           []contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 110, signal: vo.SignalSell}},
+			bars:           []contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 110, signal: position.SignalSell}},
 			wantOpenCount:  1,
 			wantDirections: []string{"long"},
 		},
 		{
 			name:           "short only opens a short on a sell while flat",
 			tradingMode:    "shortOnly",
-			bars:           []contractReplayBar{{close: 100, signal: vo.SignalSell}, {close: 90}},
+			bars:           []contractReplayBar{{close: 100, signal: position.SignalSell}, {close: 90}},
 			wantOpenCount:  1,
 			wantDirections: []string{},
 		},
 		{
 			name:           "short only ignores a buy while flat",
 			tradingMode:    "shortOnly",
-			bars:           []contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 90}},
+			bars:           []contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 90}},
 			wantOpenCount:  0,
 			wantDirections: []string{},
 		},
 		{
 			name:           "short only closes a short on a buy and stays flat",
 			tradingMode:    "shortOnly",
-			bars:           []contractReplayBar{{close: 100, signal: vo.SignalSell}, {close: 90, signal: vo.SignalBuy}},
+			bars:           []contractReplayBar{{close: 100, signal: position.SignalSell}, {close: 90, signal: position.SignalBuy}},
 			wantOpenCount:  1,
 			wantDirections: []string{"short"},
 		},
 		{
 			name:           "a blank trading mode is long and short",
 			tradingMode:    "",
-			bars:           []contractReplayBar{{close: 100, signal: vo.SignalSell}, {close: 90}},
+			bars:           []contractReplayBar{{close: 100, signal: position.SignalSell}, {close: 90}},
 			wantOpenCount:  1,
 			wantDirections: []string{},
 		},
@@ -377,7 +377,7 @@ func TestContractBacktestTradingModes(t *testing.T) {
 
 		// The long loses half, so the 10,000 the short would need is not there.
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 50, signal: vo.SignalSell}, {close: 50}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 50, signal: position.SignalSell}, {close: 50}})
 
 		assert.Equal(t, 1, resultDto.Summary.PositionOpenCount)
 		require.Len(t, resultDto.ClosedTrades, 1)
@@ -392,7 +392,7 @@ func TestContractBacktestTradingRules(t *testing.T) {
 		requestDto.TradingMode = "longOnly"
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 810, signal: vo.SignalBuy}, {close: 810, signal: vo.SignalSell}})
+			[]contractReplayBar{{close: 810, signal: position.SignalBuy}, {close: 810, signal: position.SignalSell}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assertDecimalEqual(t, "1.234", resultDto.ClosedTrades[0].Quantity)
@@ -407,7 +407,7 @@ func TestContractBacktestTradingRules(t *testing.T) {
 		requestDto.PositionSizingValue = decimal.NewFromInt(3)
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}})
 
 		assert.Equal(t, 0, resultDto.Summary.PositionOpenCount)
 		assert.Equal(t, 1, resultDto.Summary.BlockedOpeningCount)
@@ -421,7 +421,7 @@ func TestContractBacktestTradingRules(t *testing.T) {
 
 		// 97.97 unrounded would not be reached by a low of 98.0; 98.0 on the tick is.
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, specification),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 99, low: 98.0}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 99, low: 98.0}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assert.Equal(t, "stopLoss", resultDto.ClosedTrades[0].ExitReason)
@@ -447,21 +447,21 @@ func TestContractBacktestSlippageAndCosts(t *testing.T) {
 	testCases := []struct {
 		name           string
 		slippage       string
-		signal         vo.SignalVo
+		signal         position.SignalVo
 		wantEntryPrice string
 	}{
-		{name: "a buy fills dearer", slippage: "0.1", signal: vo.SignalBuy, wantEntryPrice: "100.1"},
-		{name: "a sell fills cheaper", slippage: "0.1", signal: vo.SignalSell, wantEntryPrice: "99.9"},
-		{name: "no slippage fills at the close", slippage: "0", signal: vo.SignalBuy, wantEntryPrice: "100"},
+		{name: "a buy fills dearer", slippage: "0.1", signal: position.SignalBuy, wantEntryPrice: "100.1"},
+		{name: "a sell fills cheaper", slippage: "0.1", signal: position.SignalSell, wantEntryPrice: "99.9"},
+		{name: "no slippage fills at the close", slippage: "0", signal: position.SignalBuy, wantEntryPrice: "100"},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			requestDto := contractReplayRequest()
 			requestDto.SlippagePercentage = decimal.RequireFromString(testCase.slippage)
-			closingSignal := vo.SignalSell
-			if testCase.signal == vo.SignalSell {
-				closingSignal = vo.SignalBuy
+			closingSignal := position.SignalSell
+			if testCase.signal == position.SignalSell {
+				closingSignal = position.SignalBuy
 			}
 
 			resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
@@ -491,7 +491,7 @@ func TestContractBacktestSlippageAndCosts(t *testing.T) {
 
 		// 10,025 ÷ (1 + 5 × 0.05%) = 10,000 of margin; its 25 charge is the rest.
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100, signal: vo.SignalSell}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100, signal: position.SignalSell}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assertDecimalEqual(t, "10000", resultDto.ClosedTrades[0].Margin)
@@ -508,7 +508,7 @@ func TestContractBacktestSlippageAndCosts(t *testing.T) {
 		requestDto.TradingMode = "longOnly"
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}})
 
 		assert.Empty(t, resultDto.ClosedTrades)
 		// 50,000 of notional at 0.05%.
@@ -527,7 +527,7 @@ func TestContractBacktestLiquidation(t *testing.T) {
 
 	t.Run("a traded low through the liquidation price does not liquidate when the mark price holds", func(t *testing.T) {
 		resultDto := replayContract(t, tenTimesLong(), contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 95, low: 90, markLow: 91}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 95, low: 90, markLow: 91}})
 
 		assert.Empty(t, resultDto.ClosedTrades)
 		assert.Equal(t, 0, resultDto.Summary.LiquidationExitCount)
@@ -536,7 +536,7 @@ func TestContractBacktestLiquidation(t *testing.T) {
 	t.Run("the mark price reaching the liquidation price loses the whole margin", func(t *testing.T) {
 		// 10,000 of margin on 1,000 units at 100: the liquidation price is about 90.45.
 		resultDto := replayContract(t, tenTimesLong(), contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 95, low: 90.4, markLow: 90.4}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 95, low: 90.4, markLow: 90.4}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assert.Equal(t, "liquidation", resultDto.ClosedTrades[0].ExitReason)
@@ -553,7 +553,7 @@ func TestContractBacktestLiquidation(t *testing.T) {
 		requestDto.EntryCostPercentage = decimal.RequireFromString("0.05")
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 95, markLow: 80}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 95, markLow: 80}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		// 10,000 of margin and 50 charged on 100,000 of notional.
@@ -563,7 +563,7 @@ func TestContractBacktestLiquidation(t *testing.T) {
 
 	t.Run("a mark price just above the liquidation price holds", func(t *testing.T) {
 		resultDto := replayContract(t, tenTimesLong(), contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 95, markLow: 90.46}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 95, markLow: 90.46}})
 
 		assert.Empty(t, resultDto.ClosedTrades)
 	})
@@ -575,9 +575,9 @@ func TestContractBacktestLiquidation(t *testing.T) {
 
 		// (100,000 + 10,000) ÷ (1,000 × 1.005) ≈ 109.45.
 		held := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalSell}, {close: 105, markHigh: 109.4}})
+			[]contractReplayBar{{close: 100, signal: position.SignalSell}, {close: 105, markHigh: 109.4}})
 		liquidated := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalSell}, {close: 105, markHigh: 109.5}})
+			[]contractReplayBar{{close: 100, signal: position.SignalSell}, {close: 105, markHigh: 109.5}})
 
 		assert.Empty(t, held.ClosedTrades)
 		require.Len(t, liquidated.ClosedTrades, 1)
@@ -586,7 +586,7 @@ func TestContractBacktestLiquidation(t *testing.T) {
 
 	t.Run("a price gapping far past the liquidation price still loses only the margin", func(t *testing.T) {
 		resultDto := replayContract(t, tenTimesLong(), contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 10, markLow: 10}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 10, markLow: 10}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assertDecimalEqual(t, "0", resultDto.Summary.FinalEquity)
@@ -607,7 +607,7 @@ func TestContractBacktestLiquidation(t *testing.T) {
 			contractReplayTier(2, "50000", "250000", "0.02", 20))
 
 		resultDto := replayContract(t, tenTimesLong(), tradingRules,
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 95, markLow: 91.5}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 95, markLow: 91.5}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assert.Equal(t, "liquidation", resultDto.ClosedTrades[0].ExitReason)
@@ -661,7 +661,7 @@ func TestContractBacktestStopAgainstLiquidation(t *testing.T) {
 			}
 
 			resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-				[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, testCase.bar})
+				[]contractReplayBar{{close: 100, signal: position.SignalBuy}, testCase.bar})
 
 			require.Len(t, resultDto.ClosedTrades, 1)
 			assert.Equal(t, testCase.wantExitReason, resultDto.ClosedTrades[0].ExitReason)
@@ -687,13 +687,13 @@ func TestContractBacktestFunding(t *testing.T) {
 	testCases := []struct {
 		name         string
 		tradingMode  string
-		signal       vo.SignalVo
+		signal       position.SignalVo
 		rate         string
 		wantTotalFee string
 	}{
-		{name: "a long pays a positive rate", tradingMode: "longOnly", signal: vo.SignalBuy, rate: "0.0001", wantTotalFee: "5"},
-		{name: "a short receives a positive rate", tradingMode: "shortOnly", signal: vo.SignalSell, rate: "0.0001", wantTotalFee: "-5"},
-		{name: "a long receives a negative rate", tradingMode: "longOnly", signal: vo.SignalBuy, rate: "-0.0001", wantTotalFee: "-5"},
+		{name: "a long pays a positive rate", tradingMode: "longOnly", signal: position.SignalBuy, rate: "0.0001", wantTotalFee: "5"},
+		{name: "a short receives a positive rate", tradingMode: "shortOnly", signal: position.SignalSell, rate: "0.0001", wantTotalFee: "-5"},
+		{name: "a long receives a negative rate", tradingMode: "longOnly", signal: position.SignalBuy, rate: "-0.0001", wantTotalFee: "-5"},
 	}
 
 	for _, testCase := range testCases {
@@ -711,7 +711,7 @@ func TestContractBacktestFunding(t *testing.T) {
 	t.Run("paying funding moves the margin and so the equity", func(t *testing.T) {
 		resultDto := replayContract(t, fiveTimesHourly("longOnly"),
 			contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100}},
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}},
 			contractSettlementAt(secondBarOpen, "0.0001", "100"))
 
 		assertDecimalEqual(t, "9995", resultDto.Summary.FinalEquity)
@@ -721,7 +721,7 @@ func TestContractBacktestFunding(t *testing.T) {
 		// Opened at the close of the 01:00 bar; the 01:00 settlement came before it.
 		resultDto := replayContract(t, fiveTimesHourly("longOnly"),
 			contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100}, {close: 100, signal: vo.SignalBuy}, {close: 100}},
+			[]contractReplayBar{{close: 100}, {close: 100, signal: position.SignalBuy}, {close: 100}},
 			contractSettlementAt(secondBarOpen, "0.0001", "100"))
 
 		assertDecimalEqual(t, "0", resultDto.Summary.TotalFundingFee)
@@ -734,7 +734,7 @@ func TestContractBacktestFunding(t *testing.T) {
 		secondDay := contractReplayStart.Add(24 * time.Hour)
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100}},
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}},
 			contractSettlementAt(secondDay, "0.0001", "100"),
 			contractSettlementAt(secondDay.Add(8*time.Hour), "0.0001", "100"),
 			contractSettlementAt(secondDay.Add(16*time.Hour), "0.0001", "100"))
@@ -745,7 +745,7 @@ func TestContractBacktestFunding(t *testing.T) {
 	t.Run("a settlement recorded without a mark price is valued at the bar's mark close", func(t *testing.T) {
 		resultDto := replayContract(t, fiveTimesHourly("longOnly"),
 			contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100, markClose: 120}},
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100, markClose: 120}},
 			contractSettlementAt(secondBarOpen, "0.0001", ""))
 
 		// 500 × 120 × 0.0001.
@@ -756,7 +756,7 @@ func TestContractBacktestFunding(t *testing.T) {
 		// No 02:00 bar exists, so the 02:00 settlement is never paid.
 		resultDto := replayContract(t, fiveTimesHourly("longOnly"),
 			contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100}},
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}},
 			contractSettlementAt(contractReplayStart.Add(2*time.Hour), "0.0001", "100"))
 
 		assertDecimalEqual(t, "0", resultDto.Summary.TotalFundingFee)
@@ -765,7 +765,7 @@ func TestContractBacktestFunding(t *testing.T) {
 	t.Run("the total is what was paid net of what was received", func(t *testing.T) {
 		resultDto := replayContract(t, fiveTimesHourly("longOnly"),
 			contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100}, {close: 100}},
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}, {close: 100}},
 			contractSettlementAt(secondBarOpen, "0.0006", "100"),
 			contractSettlementAt(secondBarOpen.Add(time.Hour), "-0.00024", "100"))
 
@@ -780,7 +780,7 @@ func TestContractBacktestFunding(t *testing.T) {
 		requestDto.TradingMode = "longOnly"
 		// 1,000 units: a 1% rate on a mark of 100 takes 1,000 out of the 10,000 margin,
 		// and the liquidation price climbs from about 90.45 to about 91.46.
-		bars := []contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 95, markLow: 91}}
+		bars := []contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 95, markLow: 91}}
 
 		withoutFunding := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()), bars)
 		withFunding := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()), bars,
@@ -798,12 +798,12 @@ func TestContractBacktestReportCard(t *testing.T) {
 		// Long +10, short −10, long +10, short −10, long −10; the last short stays open.
 		resultDto := replayContract(t, contractReplayRequest(), contractReplayRules(t, contractReplaySpecification()),
 			[]contractReplayBar{
-				{close: 100, signal: vo.SignalBuy},
-				{close: 110, signal: vo.SignalSell},
-				{close: 120, signal: vo.SignalBuy},
-				{close: 130, signal: vo.SignalSell},
-				{close: 140, signal: vo.SignalBuy},
-				{close: 130, signal: vo.SignalSell},
+				{close: 100, signal: position.SignalBuy},
+				{close: 110, signal: position.SignalSell},
+				{close: 120, signal: position.SignalBuy},
+				{close: 130, signal: position.SignalSell},
+				{close: 140, signal: position.SignalBuy},
+				{close: 130, signal: position.SignalSell},
 			})
 
 		assert.Equal(t, 3, resultDto.Summary.LongTradeCount)
@@ -819,7 +819,7 @@ func TestContractBacktestReportCard(t *testing.T) {
 		requestDto.TradingMode = "longOnly"
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 110, signal: vo.SignalSell}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 110, signal: position.SignalSell}})
 
 		assert.Equal(t, 0, resultDto.Summary.ShortTradeCount)
 		assert.Nil(t, resultDto.Summary.ShortWinRate)
@@ -850,7 +850,7 @@ func TestContractBacktestShortExitsAndRemainingRules(t *testing.T) {
 
 	t.Run("a short is stopped above its entry", func(t *testing.T) {
 		resultDto := replayContract(t, shortOnly(), contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalSell}, {close: 102, high: 106}})
+			[]contractReplayBar{{close: 100, signal: position.SignalSell}, {close: 102, high: 106}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assert.Equal(t, "stopLoss", resultDto.ClosedTrades[0].ExitReason)
@@ -859,7 +859,7 @@ func TestContractBacktestShortExitsAndRemainingRules(t *testing.T) {
 
 	t.Run("a short takes its profit below its entry", func(t *testing.T) {
 		resultDto := replayContract(t, shortOnly(), contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalSell}, {close: 98, low: 94}})
+			[]contractReplayBar{{close: 100, signal: position.SignalSell}, {close: 98, low: 94}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assert.Equal(t, "takeProfit", resultDto.ClosedTrades[0].ExitReason)
@@ -872,7 +872,7 @@ func TestContractBacktestShortExitsAndRemainingRules(t *testing.T) {
 		requestDto.TradingMode = "longOnly"
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 102, high: 106}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 102, high: 106}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assert.Equal(t, "takeProfit", resultDto.ClosedTrades[0].ExitReason)
@@ -881,7 +881,7 @@ func TestContractBacktestShortExitsAndRemainingRules(t *testing.T) {
 
 	t.Run("hearing the side already held changes nothing", func(t *testing.T) {
 		resultDto := replayContract(t, contractReplayRequest(), contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 110, signal: vo.SignalBuy}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 110, signal: position.SignalBuy}})
 
 		assert.Equal(t, 1, resultDto.Summary.PositionOpenCount)
 		assert.Empty(t, resultDto.ClosedTrades)
@@ -892,7 +892,7 @@ func TestContractBacktestShortExitsAndRemainingRules(t *testing.T) {
 		requestDto.AggregationInterval = "1h"
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100}},
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}},
 			contractSettlementAt(contractReplayStart.Add(-8*time.Hour), "0.01", "100"))
 
 		assertDecimalEqual(t, "0", resultDto.Summary.TotalFundingFee)
@@ -906,7 +906,7 @@ func TestContractBacktestShortExitsAndRemainingRules(t *testing.T) {
 		requestDto.TradingMode = "longOnly"
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, specification),
-			[]contractReplayBar{{close: 800, signal: vo.SignalBuy}, {close: 800, signal: vo.SignalSell}})
+			[]contractReplayBar{{close: 800, signal: position.SignalBuy}, {close: 800, signal: position.SignalSell}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assertDecimalEqual(t, "1.25", resultDto.ClosedTrades[0].Quantity)
@@ -919,7 +919,7 @@ func TestContractBacktestShortExitsAndRemainingRules(t *testing.T) {
 		requestDto.InitialCapital = decimal.NewFromInt(50)
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, specification),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}})
 
 		assert.Equal(t, 1, resultDto.Summary.BlockedOpeningCount)
 	})
@@ -975,7 +975,7 @@ func TestContractBacktestContractFollowUps(t *testing.T) {
 		requestDto.TradingMode = "longOnly"
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 110, signal: vo.SignalSell}, {close: 120}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 110, signal: position.SignalSell}, {close: 120}})
 
 		// Flat after the sell: the rise to 120 no longer moves the account.
 		assertDecimalEqual(t, "11000", resultDto.Summary.FinalEquity)
@@ -992,9 +992,9 @@ func TestContractBacktestContractFollowUps(t *testing.T) {
 
 		// (100,000 − 10,000 − 500) ÷ (1,000 × 0.98) ≈ 91.33; without the amount it would be 91.84.
 		held := replayContract(t, requestDto, tradingRules,
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 95, markLow: 91.4}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 95, markLow: 91.4}})
 		liquidated := replayContract(t, requestDto, tradingRules,
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 95, markLow: 91.3}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 95, markLow: 91.3}})
 
 		assert.Empty(t, held.ClosedTrades)
 		require.Len(t, liquidated.ClosedTrades, 1)
@@ -1008,7 +1008,7 @@ func TestContractBacktestContractFollowUps(t *testing.T) {
 		requestDto.StopLossPercentage = decimal.NewFromInt(15)
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 90, low: 84, markLow: 84}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 90, low: 84, markLow: 84}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assert.Equal(t, "liquidation", resultDto.ClosedTrades[0].ExitReason)
@@ -1021,7 +1021,7 @@ func TestContractBacktestContractFollowUps(t *testing.T) {
 		requestDto.ExitCostPercentage = decimal.RequireFromString("0.1")
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 110, signal: vo.SignalSell}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 110, signal: position.SignalSell}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		// 100 units × 110 × 0.1%.
@@ -1040,7 +1040,7 @@ func TestContractBacktestContractFollowUps(t *testing.T) {
 		requestDto.EntryCostPercentage = decimal.RequireFromString("0.05")
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 110, signal: vo.SignalSell}},
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 110, signal: position.SignalSell}},
 			contractSettlementAt(contractReplayStart.Add(time.Hour), "0.0001", "100"))
 
 		require.Len(t, resultDto.ClosedTrades, 1)
@@ -1060,18 +1060,18 @@ func TestContractBacktestContractFollowUps(t *testing.T) {
 	}{
 		{
 			name: "a long closed by a signal sells a little cheaper", tradingMode: "longOnly", stake: 10100,
-			bars:          []contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 110, signal: vo.SignalSell}},
+			bars:          []contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 110, signal: position.SignalSell}},
 			wantExitPrice: "108.9",
 		},
 		{
 			name: "a short closed by a signal buys back a little dearer", tradingMode: "shortOnly", stake: 9900,
-			bars:          []contractReplayBar{{close: 100, signal: vo.SignalSell}, {close: 90, signal: vo.SignalBuy}},
+			bars:          []contractReplayBar{{close: 100, signal: position.SignalSell}, {close: 90, signal: position.SignalBuy}},
 			wantExitPrice: "90.9",
 		},
 		{
 			// Entered at 101, stopped at 95.95, filled 1% below it.
 			name: "a stop fills on the wrong side of its price", tradingMode: "longOnly", stake: 10100, stopLoss: 5,
-			bars:          []contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 96, low: 95}},
+			bars:          []contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 96, low: 95}},
 			wantExitPrice: "94.9905",
 		},
 	}
@@ -1100,7 +1100,7 @@ func TestContractBacktestContractFollowUps(t *testing.T) {
 
 		// The opening bar's low of 90 happened before the close it was entered at.
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, low: 90, signal: vo.SignalBuy}, {close: 100}})
+			[]contractReplayBar{{close: 100, low: 90, signal: position.SignalBuy}, {close: 100}})
 
 		assert.Empty(t, resultDto.ClosedTrades)
 		assert.Equal(t, 1, resultDto.Summary.PositionOpenCount)
@@ -1120,7 +1120,7 @@ func TestContractBacktestContractFollowUps(t *testing.T) {
 		requestDto.Leverage = decimal.Zero
 
 		resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-			[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 100}})
+			[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 100}})
 
 		assertDecimalEqual(t, "1", resultDto.Leverage)
 	})
@@ -1133,7 +1133,7 @@ func TestContractBacktestLossNeverExceedsWhatThePositionHeld(t *testing.T) {
 
 	// The traded close falls to 85 without the mark reaching liquidation, so the signal closes a position worth less than nothing and returns zero.
 	resultDto := replayContract(t, requestDto, contractReplayRules(t, contractReplaySpecification()),
-		[]contractReplayBar{{close: 100, signal: vo.SignalBuy}, {close: 85, markOpen: 91, markLow: 91, markClose: 91, signal: vo.SignalSell}})
+		[]contractReplayBar{{close: 100, signal: position.SignalBuy}, {close: 85, markOpen: 91, markLow: 91, markClose: 91, signal: position.SignalSell}})
 
 	require.Len(t, resultDto.ClosedTrades, 1)
 	assert.Equal(t, "signal", resultDto.ClosedTrades[0].ExitReason)

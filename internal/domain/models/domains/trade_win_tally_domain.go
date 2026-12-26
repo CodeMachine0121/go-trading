@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // TradeWinTallyDomain is the one place a closed trade of either journal counts as a win: net profit above zero, as a replay's summary counts it.
@@ -69,7 +70,7 @@ func (tallyDomain TradeWinTallyDomain) AverageEntrySlippagePercentage() *float64
 	return tallyDomain.averageOf(func(result vo.TradeResultVo) *float64 { return result.EntrySlippagePercentage })
 }
 
-func (tallyDomain TradeWinTallyDomain) OfDirection(direction vo.PositionDirectionVo) TradeWinTallyDomain {
+func (tallyDomain TradeWinTallyDomain) OfDirection(direction position.PositionDirectionVo) TradeWinTallyDomain {
 	return tallyDomain.where(func(result vo.TradeResultVo) bool {
 		return result.Direction == direction
 	})

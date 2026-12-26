@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // StrategyBotTradingDirectionDomain is a bot's settled trading direction: the directions a contract bot faces, translated once into the contract trading mode its rounds and auto orders read; spot bots have none.
 type StrategyBotTradingDirectionDomain struct {
 	isContract  bool
-	tradingMode ContractTradingModeDomain
+	tradingMode position.ContractTradingModeDomain
 }
 
 // NewStrategyBotTradingDirectionDomain settles what was declared; nil means nothing was said, which keeps the retained mode on a rewrite and is long and short otherwise.
@@ -29,9 +29,9 @@ func NewStrategyBotTradingDirectionDomain(
 
 	if declared == nil {
 		// A retained mode no one can read falls back to long and short, as it always read.
-		retainedTradingMode, retainedError := NewContractTradingModeDomain(retainedContractTradingMode)
+		retainedTradingMode, retainedError := position.NewContractTradingModeDomain(retainedContractTradingMode)
 		if retainedError != nil {
-			retainedTradingMode = NewContractTradingModeDomainFacing(true, true)
+			retainedTradingMode = position.NewContractTradingModeDomainFacing(true, true)
 		}
 
 		return StrategyBotTradingDirectionDomain{isContract: true, tradingMode: retainedTradingMode}, nil
@@ -40,25 +40,25 @@ func NewStrategyBotTradingDirectionDomain(
 	if len(*declared) == 0 {
 		return StrategyBotTradingDirectionDomain{}, fmt.Errorf(
 			"%w: 至少要選一個交易方向（%s、%s）",
-			ErrStrategyBotValidation, vo.TradingDirectionLong, vo.TradingDirectionShort)
+			ErrStrategyBotValidation, position.TradingDirectionLong, position.TradingDirectionShort)
 	}
 
 	facesLong, facesShort := false, false
 	for _, declaredDirection := range *declared {
 		switch {
-		case strings.EqualFold(strings.TrimSpace(declaredDirection), string(vo.TradingDirectionLong)):
+		case strings.EqualFold(strings.TrimSpace(declaredDirection), string(position.TradingDirectionLong)):
 			facesLong = true
-		case strings.EqualFold(strings.TrimSpace(declaredDirection), string(vo.TradingDirectionShort)):
+		case strings.EqualFold(strings.TrimSpace(declaredDirection), string(position.TradingDirectionShort)):
 			facesShort = true
 		default:
 			return StrategyBotTradingDirectionDomain{}, fmt.Errorf(
 				"%w: 交易方向只能是 %s 或 %s（做多、做空），不認得 %q",
-				ErrStrategyBotValidation, vo.TradingDirectionLong, vo.TradingDirectionShort, declaredDirection)
+				ErrStrategyBotValidation, position.TradingDirectionLong, position.TradingDirectionShort, declaredDirection)
 		}
 	}
 
 	return StrategyBotTradingDirectionDomain{
-		isContract: true, tradingMode: NewContractTradingModeDomainFacing(facesLong, facesShort),
+		isContract: true, tradingMode: position.NewContractTradingModeDomainFacing(facesLong, facesShort),
 	}, nil
 }
 
@@ -77,7 +77,7 @@ func (tradingDirectionDomain StrategyBotTradingDirectionDomain) Differs(storedCo
 		return false
 	}
 
-	storedTradingMode, storedError := NewContractTradingModeDomain(storedContractTradingMode)
+	storedTradingMode, storedError := position.NewContractTradingModeDomain(storedContractTradingMode)
 	if storedError != nil {
 		return true
 	}

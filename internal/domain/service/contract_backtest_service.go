@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -268,7 +269,7 @@ func (contractBacktestService *ContractBacktestService) RunContractTradingStrate
 	}
 
 	sourceCount := strategyBacktestDomain.SourceCount()
-	signalsBySource := make([][]domains.SignalDomain, 0, sourceCount)
+	signalsBySource := make([][]position.SignalDomain, 0, sourceCount)
 	for sourceIndex := range sourceCount {
 		sourceAlignment, sourceKCandles := alignment, contractKCandles
 		if !strategyBacktestDomain.SourceIsAtPace(sourceIndex) {
@@ -319,23 +320,23 @@ func (contractBacktestService *ContractBacktestService) RunContractTradingStrate
 // readTradingRules reads the symbol's specification and margin ladder first, since the allowed leverage depends on them.
 func (contractBacktestService *ContractBacktestService) readTradingRules(
 	executionContext context.Context, declaredSymbol string,
-) (domains.ContractTradingRulesDomain, error) {
+) (position.ContractTradingRulesDomain, error) {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(declaredSymbol)
 	if symbolError != nil {
-		return domains.ContractTradingRulesDomain{}, fmt.Errorf(
+		return position.ContractTradingRulesDomain{}, fmt.Errorf(
 			"%w: %w", domains.ErrBacktestValidation, symbolError)
 	}
 
 	contractTradingSymbol, isRegistered, findSymbolError := contractBacktestService.
 		contractTradingSymbolRepository.FindBySymbol(executionContext, contractSymbol.Value())
 	if findSymbolError != nil {
-		return domains.ContractTradingRulesDomain{}, findSymbolError
+		return position.ContractTradingRulesDomain{}, findSymbolError
 	}
 
 	maintenanceMarginTiers, findTiersError := contractBacktestService.
 		contractMaintenanceMarginTierRepository.FindBySymbol(executionContext, contractSymbol.Value())
 	if findTiersError != nil {
-		return domains.ContractTradingRulesDomain{}, findTiersError
+		return position.ContractTradingRulesDomain{}, findTiersError
 	}
 
 	return domains.NewReplayContractTradingRulesDomain(contractTradingSymbol, isRegistered, maintenanceMarginTiers)

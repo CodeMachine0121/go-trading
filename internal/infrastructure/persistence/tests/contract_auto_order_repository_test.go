@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 var autoOrderQueuedAt = time.Date(2026, 10, 4, 6, 30, 0, 0, time.UTC)
@@ -193,7 +194,7 @@ func TestStrategyBotRepositoryWritesOnlyTheBotsOwnPosition(t *testing.T) {
 	repository := persistence.NewStrategyBotRepository(testBed.database)
 
 	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", vo.AutoOrderPositionVo{
-		Direction: vo.TargetPositionLong, Quantity: decimal.RequireFromString("0.002"),
+		Direction: position.TargetPositionLong, Quantity: decimal.RequireFromString("0.002"),
 		StopLossClientID: "gt-ao-41-sl", TakeProfitClientID: "gt-ao-41-tp",
 	}))
 	held, _ := repository.FindOne(t.Context(), testBed.botID)
@@ -214,7 +215,7 @@ func TestARewriteOfTheBotLeavesItsOwnPositionAlone(t *testing.T) {
 	testBed := newContractAutoOrderTestBed(t)
 	repository := persistence.NewStrategyBotRepository(testBed.database)
 	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", vo.AutoOrderPositionVo{
-		Direction: vo.TargetPositionShort, Quantity: decimal.RequireFromString("0.003"),
+		Direction: position.TargetPositionShort, Quantity: decimal.RequireFromString("0.003"),
 	}))
 	bot, _ := repository.FindOne(t.Context(), testBed.botID)
 
@@ -301,7 +302,7 @@ func TestAFlatPositionIsStoredWithoutADirection(t *testing.T) {
 	repository := persistence.NewStrategyBotRepository(testBed.database)
 
 	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", vo.AutoOrderPositionVo{
-		Direction: vo.TargetPositionFlat, Quantity: decimal.Zero,
+		Direction: position.TargetPositionFlat, Quantity: decimal.Zero,
 	}))
 
 	stored, _ := repository.FindOne(t.Context(), testBed.botID)
@@ -313,7 +314,7 @@ func TestSwitchingAutoOrderOffLeavesTheBotsOwnPositionAlone(t *testing.T) {
 	testBed := newContractAutoOrderTestBed(t)
 	repository := persistence.NewStrategyBotRepository(testBed.database)
 	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", vo.AutoOrderPositionVo{
-		Direction: vo.TargetPositionLong, Quantity: decimal.RequireFromString("0.002"),
+		Direction: position.TargetPositionLong, Quantity: decimal.RequireFromString("0.002"),
 		StopLossClientID: "gt-ao-41-sl", TakeProfitClientID: "gt-ao-41-tp",
 	}))
 

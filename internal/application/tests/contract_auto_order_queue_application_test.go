@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -34,8 +35,8 @@ func anAutoOrderingContractBot(lastSentSignal string) entities.StrategyBot {
 // runsAContractRound runs one scheduled round of this bot at 85000, its conclusion set by the
 // two sources, and expects it to say something.
 func (underTest strategyBotRunUnderTest) runsAContractRound(
-	t *testing.T, bot entities.StrategyBot, tradingMode vo.ContractTradingModeVo,
-	firstSourceSignal vo.SignalVo, secondSourceSignal vo.SignalVo,
+	t *testing.T, bot entities.StrategyBot, tradingMode position.ContractTradingModeVo,
+	firstSourceSignal position.SignalVo, secondSourceSignal position.SignalVo,
 ) {
 	underTest.makeTheRulesContract()
 	bot.ContractTradingMode = string(tradingMode)
@@ -56,10 +57,10 @@ func TestARoundThatChangesItsConclusionQueuesAnAutoOrderFromItsOwnPlan(t *testin
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 
-	bot := anAutoOrderingContractBot(string(vo.SignalSell))
+	bot := anAutoOrderingContractBot(string(position.SignalSell))
 	bot.AutoOrderEntrySlippageTolerancePercentage = decimal.RequireFromString("0.2")
 
-	underTest.runsAContractRound(t, bot, vo.ContractTradingModeLongOnly, vo.SignalBuy, vo.SignalBuy)
+	underTest.runsAContractRound(t, bot, position.ContractTradingModeLongOnly, position.SignalBuy, position.SignalBuy)
 
 	require.Len(t, *underTest.queuedAutoOrders, 1)
 	queued := (*underTest.queuedAutoOrders)[0]
@@ -84,10 +85,10 @@ func TestARoundThatChangesItsConclusionQueuesAnAutoOrderFromItsOwnPlan(t *testin
 func TestARoundThatRepeatsItsConclusionQueuesNoAutoOrder(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
-	underTest.expectContractSources(vo.SignalBuy, vo.SignalBuy)
+	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
 	underTest.expectTheContractsLatestCandle("85000")
-	bot := anAutoOrderingContractBot(string(vo.SignalBuy))
-	bot.ContractTradingMode = string(vo.ContractTradingModeLongOnly)
+	bot := anAutoOrderingContractBot(string(position.SignalBuy))
+	bot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]entities.StrategyBot{bot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(bot, nil).AnyTimes()
@@ -103,10 +104,10 @@ func TestARoundThatRepeatsItsConclusionQueuesNoAutoOrder(t *testing.T) {
 func TestABotWithAutoOrderOffOnlySpeaks(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
-	bot := anAutoOrderingContractBot(string(vo.SignalSell))
+	bot := anAutoOrderingContractBot(string(position.SignalSell))
 	bot.AutoOrderEnabled = false
 
-	underTest.runsAContractRound(t, bot, vo.ContractTradingModeLongOnly, vo.SignalBuy, vo.SignalBuy)
+	underTest.runsAContractRound(t, bot, position.ContractTradingModeLongOnly, position.SignalBuy, position.SignalBuy)
 
 	assert.Len(t, underTest.queuedMessages(), 1)
 	assert.Empty(t, *underTest.queuedAutoOrders)
@@ -115,11 +116,11 @@ func TestABotWithAutoOrderOffOnlySpeaks(t *testing.T) {
 func TestAStoppedBotRunByHandNeverOrders(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
-	underTest.expectContractSources(vo.SignalBuy, vo.SignalBuy)
+	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
 	underTest.expectTheContractsLatestCandle("85000")
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
-	stoppedBot := anAutoOrderingContractBot(string(vo.SignalSell))
-	stoppedBot.ContractTradingMode = string(vo.ContractTradingModeLongOnly)
+	stoppedBot := anAutoOrderingContractBot(string(position.SignalSell))
+	stoppedBot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	stoppedBot.RunState = string(vo.StrategyBotStopped)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stoppedBot, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
@@ -135,11 +136,11 @@ func TestAStoppedBotRunByHandNeverOrders(t *testing.T) {
 func TestARunningBotRunByHandOrdersLikeAScheduledRound(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
-	underTest.expectContractSources(vo.SignalBuy, vo.SignalBuy)
+	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
 	underTest.expectTheContractsLatestCandle("85000")
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
-	runningBot := anAutoOrderingContractBot(string(vo.SignalSell))
-	runningBot.ContractTradingMode = string(vo.ContractTradingModeLongOnly)
+	runningBot := anAutoOrderingContractBot(string(position.SignalSell))
+	runningBot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(runningBot, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.expectQueuedMessage(func(string) {})
@@ -156,10 +157,10 @@ func TestARunningBotRunByHandOrdersLikeAScheduledRound(t *testing.T) {
 
 func TestABotWithoutAPositionPlanQueuesAnOrderThatOpensNothing(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
-	bot := anAutoOrderingContractBot(string(vo.SignalSell))
+	bot := anAutoOrderingContractBot(string(position.SignalSell))
 	bot.PositionPlanCapital = decimal.Zero
 
-	underTest.runsAContractRound(t, bot, vo.ContractTradingModeLongOnly, vo.SignalBuy, vo.SignalBuy)
+	underTest.runsAContractRound(t, bot, position.ContractTradingModeLongOnly, position.SignalBuy, position.SignalBuy)
 
 	require.Len(t, *underTest.queuedAutoOrders, 1)
 	queued := (*underTest.queuedAutoOrders)[0]
@@ -171,11 +172,11 @@ func TestABotWithoutAPositionPlanQueuesAnOrderThatOpensNothing(t *testing.T) {
 func TestARoundTheVenueWouldRefuseQueuesAnOrderThatOpensNothing(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
-	bot := anAutoOrderingContractBot(string(vo.SignalSell))
+	bot := anAutoOrderingContractBot(string(position.SignalSell))
 	bot.PositionPlanCapital = decimal.NewFromInt(1)
 	bot.PositionPlanLeverage = decimal.NewFromInt(1)
 
-	underTest.runsAContractRound(t, bot, vo.ContractTradingModeLongOnly, vo.SignalBuy, vo.SignalBuy)
+	underTest.runsAContractRound(t, bot, position.ContractTradingModeLongOnly, position.SignalBuy, position.SignalBuy)
 
 	require.Len(t, *underTest.queuedAutoOrders, 1)
 	queued := (*underTest.queuedAutoOrders)[0]
@@ -186,16 +187,16 @@ func TestARoundTheVenueWouldRefuseQueuesAnOrderThatOpensNothing(t *testing.T) {
 func TestTheTargetOfAQueuedOrderFollowsTheTradingMode(t *testing.T) {
 	testCases := []struct {
 		name           string
-		tradingMode    vo.ContractTradingModeVo
-		lastSent       vo.SignalVo
+		tradingMode    position.ContractTradingModeVo
+		lastSent       position.SignalVo
 		expectedTarget string
 		opensSomething bool
 	}{
-		{name: "只做多時賣出是平多", tradingMode: vo.ContractTradingModeLongOnly, lastSent: vo.SignalBuy,
+		{name: "只做多時賣出是平多", tradingMode: position.ContractTradingModeLongOnly, lastSent: position.SignalBuy,
 			expectedTarget: "flat"},
-		{name: "只做空時賣出是做空", tradingMode: vo.ContractTradingModeShortOnly, lastSent: vo.SignalBuy,
+		{name: "只做空時賣出是做空", tradingMode: position.ContractTradingModeShortOnly, lastSent: position.SignalBuy,
 			expectedTarget: "short", opensSomething: true},
-		{name: "多空反手時賣出是做空", tradingMode: vo.ContractTradingModeLongShort, lastSent: vo.SignalBuy,
+		{name: "多空反手時賣出是做空", tradingMode: position.ContractTradingModeLongShort, lastSent: position.SignalBuy,
 			expectedTarget: "short", opensSomething: true},
 	}
 
@@ -207,7 +208,7 @@ func TestTheTargetOfAQueuedOrderFollowsTheTradingMode(t *testing.T) {
 			}
 
 			underTest.runsAContractRound(t, anAutoOrderingContractBot(string(testCase.lastSent)),
-				testCase.tradingMode, vo.SignalSell, vo.SignalSell)
+				testCase.tradingMode, position.SignalSell, position.SignalSell)
 
 			require.Len(t, *underTest.queuedAutoOrders, 1)
 			queued := (*underTest.queuedAutoOrders)[0]
@@ -223,19 +224,19 @@ func TestTheTargetOfAQueuedOrderFollowsTheTradingMode(t *testing.T) {
 func TestARoundWhoseTradingModeCannotBeReadQueuesNoAutoOrder(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
-	underTest.runsAContractRound(t, anAutoOrderingContractBot(string(vo.SignalSell)),
-		vo.ContractTradingModeVo("sideways"), vo.SignalBuy, vo.SignalBuy)
+	underTest.runsAContractRound(t, anAutoOrderingContractBot(string(position.SignalSell)),
+		position.ContractTradingModeVo("sideways"), position.SignalBuy, position.SignalBuy)
 
 	assert.Empty(t, *underTest.queuedAutoOrders)
 }
 
 func TestABotLeftAtNoLeverageQueuesOrdersAtOneTimes(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
-	bot := anAutoOrderingContractBot(string(vo.SignalSell))
+	bot := anAutoOrderingContractBot(string(position.SignalSell))
 	bot.PositionPlanCapital = decimal.Zero
 	bot.PositionPlanLeverage = decimal.Zero
 
-	underTest.runsAContractRound(t, bot, vo.ContractTradingModeLongOnly, vo.SignalBuy, vo.SignalBuy)
+	underTest.runsAContractRound(t, bot, position.ContractTradingModeLongOnly, position.SignalBuy, position.SignalBuy)
 
 	require.Len(t, *underTest.queuedAutoOrders, 1)
 	assert.True(t, (*underTest.queuedAutoOrders)[0].Leverage.Equal(decimal.NewFromInt(1)))
@@ -260,7 +261,7 @@ func TestARoundThatCannotOpenSaysWhyInTheMessagesWords(t *testing.T) {
 			venue: func(strategyBotRunUnderTest) {},
 			shapeTheBot: func(bot *entities.StrategyBot) {
 				bot.PositionPlanCapital = decimal.NewFromInt(1000)
-				bot.PositionPlanSizingMode = string(vo.PositionSizingModeFixedAmount)
+				bot.PositionPlanSizingMode = string(position.PositionSizingModeFixedAmount)
 				bot.PositionPlanSizingValue = decimal.NewFromInt(2000)
 			},
 			expectedReason: "部位資金不足，押不下 2000，不下單"},
@@ -294,10 +295,10 @@ func TestARoundThatCannotOpenSaysWhyInTheMessagesWords(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newStrategyBotRunUnderTest(t)
 			testCase.venue(underTest)
-			bot := anAutoOrderingContractBot(string(vo.SignalSell))
+			bot := anAutoOrderingContractBot(string(position.SignalSell))
 			testCase.shapeTheBot(&bot)
 
-			underTest.runsAContractRound(t, bot, vo.ContractTradingModeLongOnly, vo.SignalBuy, vo.SignalBuy)
+			underTest.runsAContractRound(t, bot, position.ContractTradingModeLongOnly, position.SignalBuy, position.SignalBuy)
 
 			require.Len(t, *underTest.queuedAutoOrders, 1)
 			queued := (*underTest.queuedAutoOrders)[0]

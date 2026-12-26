@@ -12,7 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -59,7 +59,7 @@ func aPrecisionPlan(leverage int64, stopLoss string, takeProfit string) dto.Posi
 }
 
 func planOnVenue(
-	t *testing.T, settings dto.PositionPlanSettingsDto, target vo.TargetPositionVo,
+	t *testing.T, settings dto.PositionPlanSettingsDto, target position.TargetPositionVo,
 	referencePrice string, venue domains.ContractStrategyBotVenueDomain,
 ) dto.PositionPlanDto {
 	t.Helper()
@@ -98,7 +98,7 @@ func TestPositionPlanDomainStepsAContractSuggestionToTheVenue(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			positionPlanDto := planOnVenue(t, testCase.settings, vo.TargetPositionLong, testCase.referencePrice,
+			positionPlanDto := planOnVenue(t, testCase.settings, position.TargetPositionLong, testCase.referencePrice,
 				aVenue(aSpecifiedContract(testCase.tickSize), nil, ""))
 
 			require.True(t, positionPlanDto.HasQuantity)
@@ -115,7 +115,7 @@ func TestPositionPlanDomainStepsAContractSuggestionToTheVenue(t *testing.T) {
 
 func TestPositionPlanDomainSaysWhyTheVenueWouldRefuseASuggestion(t *testing.T) {
 	fixedThree := aPrecisionPlan(1, "2", "4")
-	fixedThree.SizingMode = string(vo.PositionSizingModeFixedAmount)
+	fixedThree.SizingMode = string(position.PositionSizingModeFixedAmount)
 	fixedThree.SizingValue = decimal.NewFromInt(3)
 
 	largeMinimum := aSpecifiedContract("0.01")
@@ -150,7 +150,7 @@ func TestPositionPlanDomainSaysWhyTheVenueWouldRefuseASuggestion(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			positionPlanDto := planOnVenue(t, testCase.settings, vo.TargetPositionLong, "100", testCase.venue)
+			positionPlanDto := planOnVenue(t, testCase.settings, position.TargetPositionLong, "100", testCase.venue)
 
 			require.True(t, positionPlanDto.HasVenueRefusal)
 			assert.Equal(t, testCase.expectedReason, positionPlanDto.VenueRefusal.Reason)
@@ -170,13 +170,13 @@ func TestPositionPlanDomainSaysWhyTheVenueWouldRefuseASuggestion(t *testing.T) {
 func TestPositionPlanDomainEstimatesWhereAContractSuggestionWouldBeClosedOut(t *testing.T) {
 	testCases := []struct {
 		name              string
-		target            vo.TargetPositionVo
+		target            position.TargetPositionVo
 		expectedPrice     string
 		expectedWordsSide string
 	}{
-		{name: "a long one below", target: vo.TargetPositionLong, expectedPrice: "80.4",
+		{name: "a long one below", target: position.TargetPositionLong, expectedPrice: "80.4",
 			expectedWordsSide: "　・預估強平價 80.4（往下，用最小那一級估算）"},
-		{name: "a short one above", target: vo.TargetPositionShort, expectedPrice: "119.4",
+		{name: "a short one above", target: position.TargetPositionShort, expectedPrice: "119.4",
 			expectedWordsSide: "　・預估強平價 119.4（往上，用最小那一級估算）"},
 	}
 
@@ -198,7 +198,7 @@ func TestPositionPlanDomainEstimatesWhereAContractSuggestionWouldBeClosedOut(t *
 
 // With the full ladder the estimate uses the notional's own tier.
 func TestPositionPlanDomainEstimatesFromTheNotionalsOwnTier(t *testing.T) {
-	positionPlanDto := planOnVenue(t, aPrecisionPlan(5, "0", "0"), vo.TargetPositionLong, "100",
+	positionPlanDto := planOnVenue(t, aPrecisionPlan(5, "0", "0"), position.TargetPositionLong, "100",
 		aVenue(aSpecifiedContract("0.01"), []contractmarketdata.ContractMaintenanceMarginTier{
 			{Tier: 1, NotionalCap: decimal.NewFromInt(50000), MaintenanceMarginRate: decimal.RequireFromString("0.005"),
 				MaximumLeverage: 125},
@@ -221,7 +221,7 @@ func TestPositionPlanDomainWarnsOfAStopBeyondTheEstimatedLiquidation(t *testing.
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			positionPlanDto := planOnVenue(t, aPrecisionPlan(10, testCase.stopLoss, "0"), vo.TargetPositionLong, "100",
+			positionPlanDto := planOnVenue(t, aPrecisionPlan(10, testCase.stopLoss, "0"), position.TargetPositionLong, "100",
 				aVenue(aSpecifiedContract("0.01"), nil, ""))
 
 			assert.True(t, positionPlanDto.LiquidationPrice.Equal(decimal.RequireFromString("90.45")))
@@ -238,14 +238,14 @@ func TestPositionPlanDomainWarnsOfAStopBeyondTheEstimatedLiquidation(t *testing.
 }
 
 func TestPositionPlanDomainWarnsOfAShortStopBeyondTheEstimatedLiquidation(t *testing.T) {
-	positionPlanDto := planOnVenue(t, aPrecisionPlan(10, "15", "0"), vo.TargetPositionShort, "100",
+	positionPlanDto := planOnVenue(t, aPrecisionPlan(10, "15", "0"), position.TargetPositionShort, "100",
 		aVenue(aSpecifiedContract("0.01"), nil, ""))
 
 	assert.True(t, positionPlanDto.LiquidatesBeforeStop)
 }
 
 func TestPositionPlanDomainSaysALowLeverageLongCannotBeClosedOut(t *testing.T) {
-	positionPlanDto := planOnVenue(t, aPrecisionPlan(1, "50", "0"), vo.TargetPositionLong, "100",
+	positionPlanDto := planOnVenue(t, aPrecisionPlan(1, "50", "0"), position.TargetPositionLong, "100",
 		aVenue(aSpecifiedContract("0.01"), nil, ""))
 
 	assert.True(t, positionPlanDto.CannotBeLiquidated)
@@ -258,19 +258,19 @@ func TestPositionPlanDomainSaysALowLeverageLongCannotBeClosedOut(t *testing.T) {
 func TestPositionPlanDomainEstimatesWhatFundingCosts(t *testing.T) {
 	testCases := []struct {
 		name          string
-		target        vo.TargetPositionVo
+		target        position.TargetPositionVo
 		fundingRate   string
 		expectedWords string
 	}{
-		{name: "a positive rate is paid by a long", target: vo.TargetPositionLong, fundingRate: "0.0001",
+		{name: "a positive rate is paid by a long", target: position.TargetPositionLong, fundingRate: "0.0001",
 			expectedWords: "　・資金費率 0.01%（最近一次結算）：每 8 小時約付 0.5（估算）"},
-		{name: "a positive rate is received by a short", target: vo.TargetPositionShort, fundingRate: "0.0001",
+		{name: "a positive rate is received by a short", target: position.TargetPositionShort, fundingRate: "0.0001",
 			expectedWords: "　・資金費率 0.01%（最近一次結算）：每 8 小時約收 0.5（估算）"},
-		{name: "a negative rate is received by a long", target: vo.TargetPositionLong, fundingRate: "-0.0001",
+		{name: "a negative rate is received by a long", target: position.TargetPositionLong, fundingRate: "-0.0001",
 			expectedWords: "　・資金費率 -0.01%（最近一次結算）：每 8 小時約收 0.5（估算）"},
-		{name: "a zero rate costs nothing", target: vo.TargetPositionLong, fundingRate: "0",
+		{name: "a zero rate costs nothing", target: position.TargetPositionLong, fundingRate: "0",
 			expectedWords: "　・資金費率 0%（最近一次結算）：每 8 小時不付也不收（估算）"},
-		{name: "no settlement yet", target: vo.TargetPositionLong, fundingRate: "",
+		{name: "no settlement yet", target: position.TargetPositionLong, fundingRate: "",
 			expectedWords: "　・資金費率：還沒有資金費率紀錄"},
 	}
 
@@ -296,7 +296,7 @@ func TestPositionPlanDomainSuggestsOnAContractWithNoSpecificationYet(t *testing.
 		contractmarketdata.ContractFundingRateSettlement{FundingRate: decimal.RequireFromString("0.0001")}, true)
 
 	t.Run("figures, and the reason there are no more", func(t *testing.T) {
-		positionPlanDto := planOnVenue(t, aPrecisionPlan(5, "2", "4"), vo.TargetPositionLong, "100", unspecified)
+		positionPlanDto := planOnVenue(t, aPrecisionPlan(5, "2", "4"), position.TargetPositionLong, "100", unspecified)
 
 		assert.True(t, positionPlanDto.LacksTradingSpecification)
 		assert.Equal(t, "1000", positionPlanDto.Stake.String())
@@ -315,7 +315,7 @@ func TestPositionPlanDomainSuggestsOnAContractWithNoSpecificationYet(t *testing.
 	})
 
 	t.Run("the rough rule warns of a close-out", func(t *testing.T) {
-		positionPlanDto := planOnVenue(t, aPrecisionPlan(10, "10", "0"), vo.TargetPositionLong, "100", unspecified)
+		positionPlanDto := planOnVenue(t, aPrecisionPlan(10, "10", "0"), position.TargetPositionLong, "100", unspecified)
 
 		message := domains.NewStrategyBotMessageDomain(aPrecisionRound(positionPlanDto)).Text()
 		assert.Contains(t, message, "止損距離乘上槓桿已達 100%：還沒到止損就會先被強制平倉")
@@ -328,19 +328,19 @@ func TestPositionPlanDomainOnAContractVenueSuggestsNothingPlanForWouldNot(t *tes
 	venue := aVenue(aSpecifiedContract("0.01"), nil, "")
 
 	_, suggests := positionPlan.PlanOnContractVenue(
-		vo.TargetPositionFlat, decimal.NewFromInt(100), precisionReferenceTime, venue)
+		position.TargetPositionFlat, decimal.NewFromInt(100), precisionReferenceTime, venue)
 	assert.False(t, suggests)
-	assert.False(t, positionPlan.NeedsVenue(vo.TargetPositionFlat, true))
-	assert.False(t, positionPlan.NeedsVenue(vo.TargetPositionLong, false))
-	assert.True(t, positionPlan.NeedsVenue(vo.TargetPositionShort, true))
+	assert.False(t, positionPlan.NeedsVenue(position.TargetPositionFlat, true))
+	assert.False(t, positionPlan.NeedsVenue(position.TargetPositionLong, false))
+	assert.True(t, positionPlan.NeedsVenue(position.TargetPositionShort, true))
 
 	fixedTwoThousand := aPrecisionPlan(5, "2", "4")
-	fixedTwoThousand.SizingMode = string(vo.PositionSizingModeFixedAmount)
+	fixedTwoThousand.SizingMode = string(position.PositionSizingModeFixedAmount)
 	fixedTwoThousand.SizingValue = decimal.NewFromInt(2000)
-	unaffordable := planOnVenue(t, fixedTwoThousand, vo.TargetPositionLong, "100", venue)
+	unaffordable := planOnVenue(t, fixedTwoThousand, position.TargetPositionLong, "100", venue)
 	assert.False(t, unaffordable.Affordable)
 	unaffordablePlan, _ := domains.NewPositionPlanDomain(fixedTwoThousand)
-	assert.False(t, unaffordablePlan.NeedsVenue(vo.TargetPositionLong, true))
+	assert.False(t, unaffordablePlan.NeedsVenue(position.TargetPositionLong, true))
 }
 
 // aPrecisionRound is a long-and-short contract bot round that concluded buy.
@@ -348,7 +348,7 @@ func aPrecisionRound(positionPlanDto dto.PositionPlanDto) dto.StrategyBotRoundDt
 	return dto.StrategyBotRoundDto{
 		BotName: "合約突破", Symbol: "BTCUSDT",
 		MarketDataKind: "contractKCandle", ContractTradingMode: "longShort",
-		Verdict:        string(vo.SignalBuy),
+		Verdict:        string(position.SignalBuy),
 		ReferencePrice: decimal.NewFromInt(100), ReferenceTime: precisionReferenceTime, HasReference: true,
 		PositionPlan: positionPlanDto, HasPositionPlan: true,
 	}
@@ -358,7 +358,7 @@ func TestStrategyBotMessageKeepsASpotSuggestionAsItWas(t *testing.T) {
 	positionPlan, _ := domains.NewPositionPlanDomain(dto.PositionPlanSettingsDto{
 		Capital: decimal.NewFromInt(1000), StopLossPercentage: decimal.NewFromInt(2),
 	})
-	positionPlanDto, _ := positionPlan.PlanFor(vo.TargetPositionLong, decimal.NewFromInt(100), true)
+	positionPlanDto, _ := positionPlan.PlanFor(position.TargetPositionLong, decimal.NewFromInt(100), true)
 	round := aPrecisionRound(positionPlanDto)
 	round.MarketDataKind = "kCandle"
 	round.ContractTradingMode = ""

@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -379,7 +380,7 @@ func (strategyBotRepository *StrategyBotRepository) UpdateAutoOrderPosition(
 	executionContext context.Context, id uint, symbol string, botPosition vo.AutoOrderPositionVo,
 ) error {
 	direction := string(botPosition.Direction)
-	if direction == string(vo.TargetPositionFlat) {
+	if direction == string(position.TargetPositionFlat) {
 		direction = ""
 	}
 

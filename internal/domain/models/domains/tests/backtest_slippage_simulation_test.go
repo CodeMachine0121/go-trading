@@ -10,8 +10,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // slippedSpotRequest stakes everything from 10100 at one percent of slippage, so a first close of 100 buys 100 units at 101.
@@ -69,14 +69,14 @@ func TestSpotReplaySlipsEverySignalFillAgainstTheTrader(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			resultDto := replaySpotBars(t, slippedSpotRequest(testCase.slippage), []shortTermBar{
-				{close: 100, signal: vo.SignalBuy}, {close: 105}, {close: testCase.exitClose, signal: vo.SignalSell}})
+				{close: 100, signal: position.SignalBuy}, {close: 105}, {close: testCase.exitClose, signal: position.SignalSell}})
 
 			require.Len(t, resultDto.ClosedTrades, 1)
 			closedTrade := resultDto.ClosedTrades[0]
 			assertDecimalEqual(t, testCase.expectedEntryPrice, closedTrade.EntryPrice)
 			assertDecimalEqual(t, testCase.expectedExitPrice, closedTrade.ExitPrice)
 			assertDecimalEqual(t, testCase.expectedProfit, closedTrade.Profit)
-			assert.Equal(t, string(vo.TradeExitReasonSignal), closedTrade.ExitReason)
+			assert.Equal(t, string(position.TradeExitReasonSignal), closedTrade.ExitReason)
 			assertDecimalEqual(t, testCase.expectedFinal, resultDto.Summary.FinalEquity)
 			require.NotNil(t, resultDto.Summary.WinRate)
 			assert.InDelta(t, testCase.expectedWinRate, *resultDto.Summary.WinRate, 1e-9)
@@ -89,7 +89,7 @@ func TestSpotReplaySlipsTheNextOpenWhenFillingThere(t *testing.T) {
 	requestDto.FillTiming = "nextOpen"
 
 	resultDto := replaySpotBars(t, requestDto, []shortTermBar{
-		{close: 90, signal: vo.SignalBuy}, {open: 100, close: 102, signal: vo.SignalSell}, {open: 110, close: 111}})
+		{close: 90, signal: position.SignalBuy}, {open: 100, close: 102, signal: position.SignalSell}, {open: 110, close: 111}})
 
 	require.Len(t, resultDto.ClosedTrades, 1)
 	assertDecimalEqual(t, "101", resultDto.ClosedTrades[0].EntryPrice)
@@ -109,8 +109,8 @@ func TestSpotReplayMeasuresExitLevelsFromTheSlippedEntry(t *testing.T) {
 		{
 			name:               "the stop sits at 90.9, so a low of 90.91 leaves it alone",
 			stopLossPercentage: 10,
-			exitBar:            shortTermBar{open: 95, high: 95, low: 90.91, close: 95, signal: vo.SignalSell},
-			expectedExitReason: string(vo.TradeExitReasonSignal),
+			exitBar:            shortTermBar{open: 95, high: 95, low: 90.91, close: 95, signal: position.SignalSell},
+			expectedExitReason: string(position.TradeExitReasonSignal),
 			expectedExitPrice:  "94.05",
 			expectedProfit:     "-695",
 		},
@@ -118,7 +118,7 @@ func TestSpotReplayMeasuresExitLevelsFromTheSlippedEntry(t *testing.T) {
 			name:               "a stop touched inside the bar fills a percent under 90.9",
 			stopLossPercentage: 10,
 			exitBar:            shortTermBar{open: 95, high: 95, low: 85, close: 90},
-			expectedExitReason: string(vo.TradeExitReasonStopLoss),
+			expectedExitReason: string(position.TradeExitReasonStopLoss),
 			expectedExitPrice:  "89.991",
 			expectedProfit:     "-1100.9",
 		},
@@ -126,15 +126,15 @@ func TestSpotReplayMeasuresExitLevelsFromTheSlippedEntry(t *testing.T) {
 			name:               "a stop gapped through takes the open first, then slips it",
 			stopLossPercentage: 10,
 			exitBar:            shortTermBar{open: 80, high: 80, low: 75, close: 78},
-			expectedExitReason: string(vo.TradeExitReasonStopLoss),
+			expectedExitReason: string(position.TradeExitReasonStopLoss),
 			expectedExitPrice:  "79.2",
 			expectedProfit:     "-2180",
 		},
 		{
 			name:                 "the take profit sits at 111.1, so a high of 111.09 leaves it alone",
 			takeProfitPercentage: 10,
-			exitBar:              shortTermBar{open: 105, high: 111.09, low: 105, close: 110, signal: vo.SignalSell},
-			expectedExitReason:   string(vo.TradeExitReasonSignal),
+			exitBar:              shortTermBar{open: 105, high: 111.09, low: 105, close: 110, signal: position.SignalSell},
+			expectedExitReason:   string(position.TradeExitReasonSignal),
 			expectedExitPrice:    "108.9",
 			expectedProfit:       "790",
 		},
@@ -142,7 +142,7 @@ func TestSpotReplayMeasuresExitLevelsFromTheSlippedEntry(t *testing.T) {
 			name:                 "a take profit fills a percent under 111.1",
 			takeProfitPercentage: 10,
 			exitBar:              shortTermBar{open: 105, high: 115, low: 105, close: 112},
-			expectedExitReason:   string(vo.TradeExitReasonTakeProfit),
+			expectedExitReason:   string(position.TradeExitReasonTakeProfit),
 			expectedExitPrice:    "109.989",
 			expectedProfit:       "898.9",
 		},
@@ -155,7 +155,7 @@ func TestSpotReplayMeasuresExitLevelsFromTheSlippedEntry(t *testing.T) {
 			requestDto.TakeProfitPercentage = decimal.NewFromInt(testCase.takeProfitPercentage)
 
 			resultDto := replaySpotBars(t, requestDto, []shortTermBar{
-				{close: 100, signal: vo.SignalBuy}, testCase.exitBar})
+				{close: 100, signal: position.SignalBuy}, testCase.exitBar})
 
 			require.Len(t, resultDto.ClosedTrades, 1)
 			closedTrade := resultDto.ClosedTrades[0]
@@ -174,7 +174,7 @@ func TestSpotReplayChargesCostsAndSlippageEachOnItsOwnTerms(t *testing.T) {
 	requestDto.ExitCostPercentage = decimal.NewFromInt(1)
 
 	resultDto := replaySpotBars(t, requestDto, []shortTermBar{
-		{close: 100, signal: vo.SignalBuy}, {close: 105}, {close: 110, signal: vo.SignalSell}})
+		{close: 100, signal: position.SignalBuy}, {close: 105}, {close: 110, signal: position.SignalSell}})
 
 	require.Len(t, resultDto.ClosedTrades, 1)
 	closedTrade := resultDto.ClosedTrades[0]
@@ -192,7 +192,7 @@ func TestSpotReplayChargesCostsAndSlippageEachOnItsOwnTerms(t *testing.T) {
 
 func TestSpotReplayValuesAtPricesNotYetSlipped(t *testing.T) {
 	resultDto := replaySpotBars(t, slippedSpotRequest("1"), []shortTermBar{
-		{close: 100, signal: vo.SignalBuy}, {close: 110}})
+		{close: 100, signal: position.SignalBuy}, {close: 110}})
 
 	assert.Empty(t, resultDto.ClosedTrades)
 	require.NotEmpty(t, resultDto.EquityCurve)
@@ -217,7 +217,7 @@ func TestSpotReplayDeclaresSlippageAsContractReplaysDo(t *testing.T) {
 
 	t.Run("exactly a hundred still replays, buying at twice the close", func(t *testing.T) {
 		resultDto := replaySpotBars(t, slippedSpotRequest("100"), []shortTermBar{
-			{close: 100, signal: vo.SignalBuy}, {close: 100}})
+			{close: 100, signal: position.SignalBuy}, {close: 100}})
 
 		assert.Equal(t, 1, resultDto.Summary.PositionOpenCount)
 		require.NotEmpty(t, resultDto.EquityCurve)
@@ -227,7 +227,7 @@ func TestSpotReplayDeclaresSlippageAsContractReplaysDo(t *testing.T) {
 
 	t.Run("exactly a hundred sells at zero and loses the whole stake", func(t *testing.T) {
 		resultDto := replaySpotBars(t, slippedSpotRequest("100"), []shortTermBar{
-			{close: 100, signal: vo.SignalBuy}, {close: 100, signal: vo.SignalSell}})
+			{close: 100, signal: position.SignalBuy}, {close: 100, signal: position.SignalSell}})
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assertDecimalEqual(t, "200", resultDto.ClosedTrades[0].EntryPrice)
@@ -249,7 +249,7 @@ func TestSpotReplayDeclaresSlippageAsContractReplaysDo(t *testing.T) {
 }
 
 func TestSpotReplayOfATradingStrategyCarriesItsSlippage(t *testing.T) {
-	bars := []shortTermBar{{close: 100, signal: vo.SignalBuy}, {close: 105}, {close: 110, signal: vo.SignalSell}}
+	bars := []shortTermBar{{close: 100, signal: position.SignalBuy}, {close: 105}, {close: 110, signal: position.SignalSell}}
 	candles, signals := shortTermCandles(bars)
 
 	tradingStrategyRequest := tradingStrategyBacktestRequest()
@@ -264,7 +264,7 @@ func TestSpotReplayOfATradingStrategyCarriesItsSlippage(t *testing.T) {
 	require.NoError(t, buildError)
 
 	tradingStrategyResult := tradingStrategyBacktest.ReadyToReplay(
-		candles, [][]domains.SignalDomain{signals}, market.MarketDomain{}).ToDto()
+		candles, [][]position.SignalDomain{signals}, market.MarketDomain{}).ToDto()
 	scriptResult := replaySpotBars(t, slippedSpotRequest("1"), bars)
 
 	require.Len(t, tradingStrategyResult.ClosedTrades, 1)

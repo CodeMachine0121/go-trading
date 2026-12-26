@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // smallestBacktestLeverage borrows nothing.
@@ -19,14 +20,14 @@ var smallestBacktestLeverage = decimal.NewFromInt(1)
 // ContractBacktestDomain validates a contract replay; everything shared with spot is validated by BacktestDomain so both give identical messages, and only leverage, trading mode and venue rules are read here.
 type ContractBacktestDomain struct {
 	backtest      BacktestDomain
-	tradingMode   ContractTradingModeDomain
-	positionTerms ContractPositionTermsDomain
-	tradingRules  ContractTradingRulesDomain
+	tradingMode   position.ContractTradingModeDomain
+	positionTerms position.ContractPositionTermsDomain
+	tradingRules  position.ContractTradingRulesDomain
 }
 
 func NewContractBacktestDomain(
 	requestDto dto.ContractBacktestRequestDto,
-	tradingRules ContractTradingRulesDomain,
+	tradingRules position.ContractTradingRulesDomain,
 	maxCandleCount int,
 	now time.Time,
 ) (ContractBacktestDomain, error) {
@@ -49,7 +50,7 @@ func NewContractBacktestDomain(
 			"維持保證金率由這個合約標的的分級決定，重演時不能另外指定")
 	}
 
-	tradingMode, tradingModeError := NewContractTradingModeDomain(requestDto.TradingMode)
+	tradingMode, tradingModeError := position.NewContractTradingModeDomain(requestDto.TradingMode)
 	if tradingModeError != nil {
 		return ContractBacktestDomain{}, BacktestValidationFailure(
 			BacktestTradingModeField, tradingModeError.Error())
@@ -61,7 +62,7 @@ func NewContractBacktestDomain(
 	}
 	if leverage.LessThan(smallestBacktestLeverage) {
 		return ContractBacktestDomain{}, BacktestValidationFailure(
-			BacktestLeverageField, ErrLeverageMultiplierBelowOne.Error())
+			BacktestLeverageField, position.ErrLeverageMultiplierBelowOne.Error())
 	}
 	if maximumLeverage, isLimited := tradingRules.MaximumLeverage(); isLimited &&
 		leverage.GreaterThan(decimal.NewFromInt(int64(maximumLeverage))) {
@@ -69,7 +70,7 @@ func NewContractBacktestDomain(
 			"這個合約標的最高只能開 %d 倍槓桿", maximumLeverage))
 	}
 
-	positionTerms := NewContractPositionTermsDomain(backtest.positionTerms, leverage, tradingRules)
+	positionTerms := position.NewContractPositionTermsDomain(backtest.positionTerms, leverage, tradingRules)
 	if positionTerms.NeverOpensAnything() {
 		return ContractBacktestDomain{}, BacktestValidationFailure(
 			BacktestPositionSizingValueField,
@@ -183,7 +184,7 @@ func (contractBacktestDomain ContractBacktestDomain) openTimesOf(buckets []contr
 // conflictedFlags marks bars where both of a trading strategy's trees held; strategy script replays pass nil.
 func (contractBacktestDomain ContractBacktestDomain) ReplayOver(
 	alignment ContractKCandleAlignmentDomain,
-	signals []SignalDomain,
+	signals []position.SignalDomain,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 	conflictedFlags []bool,
 ) dto.ContractBacktestResultDto {
@@ -199,7 +200,7 @@ func (contractBacktestDomain ContractBacktestDomain) ReplayOver(
 	conflictedFlags = conflictedFlags[tradeStartIndex:]
 
 	replayed := func(
-		partBuckets []contractkcandle.KCandleContractDto, partSignals []SignalDomain, partConflictedFlags []bool,
+		partBuckets []contractkcandle.KCandleContractDto, partSignals []position.SignalDomain, partConflictedFlags []bool,
 	) dto.ContractBacktestResultDto {
 		resultDto := NewContractBacktestSimulationDomain(
 			contractBacktestDomain.backtest.initialCapital,

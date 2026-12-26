@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -83,7 +84,7 @@ func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() (dto.T
 
 // mostRecentClosedTrades keeps the last closedTradeLimit round trips, since recent behaviour
 // decides adjustments, plus a notice when trades were left out (empty when none were).
-func mostRecentClosedTrades(closedTrades []dto.ClosedTradeDto) ([]dto.ClosedTradeDto, string) {
+func mostRecentClosedTrades(closedTrades []position.ClosedTradeDto) ([]position.ClosedTradeDto, string) {
 	if len(closedTrades) <= closedTradeLimit {
 		return closedTrades, ""
 	}
@@ -109,8 +110,8 @@ type tradingStrategyBacktestReport struct {
 	Summary         dto.BacktestSummaryDto `json:"summary"`
 	// ClosedTradesTruncated says outright when older trades were dropped, since nothing in the list
 	// itself would reveal it.
-	ClosedTrades          []dto.ClosedTradeDto `json:"closedTrades"`
-	ClosedTradesTruncated string               `json:"closedTradesTruncated,omitempty"`
+	ClosedTrades          []position.ClosedTradeDto `json:"closedTrades"`
+	ClosedTradesTruncated string                    `json:"closedTradesTruncated,omitempty"`
 }
 
 // TradingStrategyBacktestAssistantQuery lets the assistant replay the rules it built and iterate

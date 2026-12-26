@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func TestReplayResultsBecomeACellOfSummariesOnly(t *testing.T) {
@@ -22,7 +23,7 @@ func TestReplayResultsBecomeACellOfSummariesOnly(t *testing.T) {
 	t.Run("a spot report, split for validation", func(t *testing.T) {
 		resultDto := dto.BacktestResultDto{
 			Summary:             spotSummary,
-			ClosedTrades:        []dto.ClosedTradeDto{{}},
+			ClosedTrades:        []position.ClosedTradeDto{{}},
 			EquityCurve:         []dto.EquityPointDto{{}},
 			ValidationStartTime: &validationStart,
 			InSample:            &dto.BacktestResultDto{Summary: dto.BacktestSummaryDto{TotalReturnRate: 0.2}},
@@ -76,7 +77,7 @@ func TestParameterSweepMatrixReadsAsAxesAndCellsOfWholeSummaries(t *testing.T) {
 		Axes: []dto.ParameterSweepAxisResultDto{{Label: "均線週期", Field: "strategyScriptParameter",
 			StrategyScriptParameterName: "均線週期", Values: []decimal.Decimal{decimal.NewFromInt(10)}}},
 		Cells: []dto.ParameterSweepCellDto{
-			dto.BacktestResultDto{Summary: spotSummary, ClosedTrades: []dto.ClosedTradeDto{{}},
+			dto.BacktestResultDto{Summary: spotSummary, ClosedTrades: []position.ClosedTradeDto{{}},
 				EquityCurve: []dto.EquityPointDto{{}}}.ToParameterSweepCellDto([]decimal.Decimal{decimal.NewFromInt(10)}),
 			{Values: []decimal.Decimal{decimal.NewFromInt(20)}, FailureReason: "腳本出錯"},
 		},

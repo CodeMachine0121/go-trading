@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -36,7 +37,7 @@ func aDueBotWatching(lastSentSignals ...[2]string) entities.StrategyBot {
 }
 
 // sourcesBySymbol is what sources A and B say on each symbol this round; a symbol given failsOn has its script fail.
-type sourcesBySymbol map[string][2]vo.SignalVo
+type sourcesBySymbol map[string][2]position.SignalVo
 
 // expectSourcesOn answers each symbol's candles with that symbol's own bars, so each symbol's sources speak for it alone.
 func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol, failingSymbols ...string) {
@@ -77,7 +78,7 @@ func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol
 			}
 
 			return map[string]vo.IndicatorValueVo{
-				vo.SignalIndicatorKey: {Signal: signals[symbol][sourceIndex]},
+				position.SignalIndicatorKey: {Signal: signals[symbol][sourceIndex]},
 			}, nil
 		}).AnyTimes()
 }
@@ -110,18 +111,18 @@ func lastSentSignalOf(bot entities.StrategyBot, symbol string) string {
 func TestAMultiSymbolBotSpeaksOnlyForTheSymbolWhoseSignalChanged(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
-		"BTCUSDT": {vo.SignalBuy, vo.SignalBuy},
-		"ETHUSDT": {vo.SignalSell, vo.SignalHold},
+		"BTCUSDT": {position.SignalBuy, position.SignalBuy},
+		"ETHUSDT": {position.SignalSell, position.SignalHold},
 	})
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "【出場】早盤突破 · ETHUSDT")
 	})
 
 	storedBot := underTest.runsTheBot(t, aDueBotWatching(
-		[2]string{"BTCUSDT", string(vo.SignalBuy)}, [2]string{"ETHUSDT", string(vo.SignalBuy)}))
+		[2]string{"BTCUSDT", string(position.SignalBuy)}, [2]string{"ETHUSDT", string(position.SignalBuy)}))
 
-	assert.Equal(t, string(vo.SignalBuy), lastSentSignalOf(storedBot, "BTCUSDT"))
-	assert.Equal(t, string(vo.SignalSell), lastSentSignalOf(storedBot, "ETHUSDT"))
+	assert.Equal(t, string(position.SignalBuy), lastSentSignalOf(storedBot, "BTCUSDT"))
+	assert.Equal(t, string(position.SignalSell), lastSentSignalOf(storedBot, "ETHUSDT"))
 	require.Len(t, *underTest.appendedRunRecords, 2)
 	assert.Equal(t, "BTCUSDT", (*underTest.appendedRunRecords)[0].Symbol)
 	assert.Equal(t, "buy", (*underTest.appendedRunRecords)[0].Result)
@@ -135,28 +136,28 @@ func TestAMultiSymbolBotSpeaksOnlyForTheSymbolWhoseSignalChanged(t *testing.T) {
 func TestAMultiSymbolBotSendsOneMessagePerSymbolThatConcludedAnew(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
-		"BTCUSDT": {vo.SignalBuy, vo.SignalBuy},
-		"ETHUSDT": {vo.SignalBuy, vo.SignalBuy},
+		"BTCUSDT": {position.SignalBuy, position.SignalBuy},
+		"ETHUSDT": {position.SignalBuy, position.SignalBuy},
 	})
 	underTest.expectQueuedMessage(func(message string) { assert.Contains(t, message, "【買入】早盤突破 · BTCUSDT") })
 	underTest.expectQueuedMessage(func(message string) { assert.Contains(t, message, "【買入】早盤突破 · ETHUSDT") })
 
 	storedBot := underTest.runsTheBot(t, aDueBotWatching([2]string{"BTCUSDT", ""}, [2]string{"ETHUSDT", ""}))
 
-	assert.Equal(t, string(vo.SignalBuy), lastSentSignalOf(storedBot, "BTCUSDT"))
-	assert.Equal(t, string(vo.SignalBuy), lastSentSignalOf(storedBot, "ETHUSDT"))
+	assert.Equal(t, string(position.SignalBuy), lastSentSignalOf(storedBot, "BTCUSDT"))
+	assert.Equal(t, string(position.SignalBuy), lastSentSignalOf(storedBot, "ETHUSDT"))
 }
 
 func TestAMultiSymbolBotMarksAConflictOnThatSymbolAlone(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	// Buy on B and sell on A, so a symbol where both hold conflicts.
 	underTest.tradingStrategy.ConditionNodes = []entities.TradingStrategyConditionNode{
-		{ID: 10, TradingStrategyID: botsTradingStrategyID, Side: "buy", SourceLabel: "B", ExpectedSignal: string(vo.SignalBuy)},
-		{ID: 13, TradingStrategyID: botsTradingStrategyID, Side: "sell", SourceLabel: "A", ExpectedSignal: string(vo.SignalSell)},
+		{ID: 10, TradingStrategyID: botsTradingStrategyID, Side: "buy", SourceLabel: "B", ExpectedSignal: string(position.SignalBuy)},
+		{ID: 13, TradingStrategyID: botsTradingStrategyID, Side: "sell", SourceLabel: "A", ExpectedSignal: string(position.SignalSell)},
 	}
 	underTest.expectSourcesOn(sourcesBySymbol{
-		"BTCUSDT": {vo.SignalSell, vo.SignalBuy},
-		"ETHUSDT": {vo.SignalHold, vo.SignalBuy},
+		"BTCUSDT": {position.SignalSell, position.SignalBuy},
+		"ETHUSDT": {position.SignalHold, position.SignalBuy},
 	})
 	underTest.expectQueuedMessage(func(message string) { assert.Contains(t, message, "【買入】早盤突破 · ETHUSDT") })
 
@@ -167,15 +168,15 @@ func TestAMultiSymbolBotMarksAConflictOnThatSymbolAlone(t *testing.T) {
 	assert.True(t, bitcoin.Conflicting)
 	assert.Empty(t, bitcoin.LastSentSignal)
 	assert.False(t, ethereum.Conflicting)
-	assert.Equal(t, string(vo.SignalBuy), ethereum.LastSentSignal)
+	assert.Equal(t, string(position.SignalBuy), ethereum.LastSentSignal)
 	assert.Equal(t, string(vo.StrategyBotRunning), storedBot.RunState)
 }
 
 func TestAMultiSymbolBotSizesEachSymbolWithinItsOwnShare(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
-		"BTCUSDT": {vo.SignalBuy, vo.SignalBuy},
-		"ETHUSDT": {vo.SignalBuy, vo.SignalBuy},
+		"BTCUSDT": {position.SignalBuy, position.SignalBuy},
+		"ETHUSDT": {position.SignalBuy, position.SignalBuy},
 	})
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "資金分配 40%：總金額 1000 中的 400")
@@ -189,7 +190,7 @@ func TestAMultiSymbolBotSizesEachSymbolWithinItsOwnShare(t *testing.T) {
 	bot.WatchedSymbols[0].AllocationPercentage = decimal.NewFromInt(40)
 	bot.WatchedSymbols[1].AllocationPercentage = decimal.NewFromInt(60)
 	bot.PositionPlanCapital = decimal.NewFromInt(1000)
-	bot.PositionPlanSizingMode = string(vo.PositionSizingModePercentage)
+	bot.PositionPlanSizingMode = string(position.PositionSizingModePercentage)
 	bot.PositionPlanSizingValue = decimal.NewFromInt(10)
 
 	underTest.runsTheBot(t, bot)
@@ -204,8 +205,8 @@ func TestAMultiSymbolBotSizesEachSymbolWithinItsOwnShare(t *testing.T) {
 func TestAMultiSymbolBotHaltsOnlyTheSymbolWhoseScriptWillNotRunOnIt(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
-		"BTCUSDT": {vo.SignalBuy, vo.SignalBuy},
-		"ETHUSDT": {vo.SignalBuy, vo.SignalBuy},
+		"BTCUSDT": {position.SignalBuy, position.SignalBuy},
+		"ETHUSDT": {position.SignalBuy, position.SignalBuy},
 	}, "ETHUSDT")
 	underTest.expectQueuedMessage(func(message string) { assert.Contains(t, message, "【買入】早盤突破 · BTCUSDT") })
 	underTest.expectQueuedMessage(func(message string) {
@@ -244,7 +245,7 @@ func TestABotHaltsOnceItsLastWatchedSymbolHalts(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newStrategyBotRunUnderTest(t)
 			// ETH's sources are deliberately absent: a halted symbol is never played.
-			underTest.expectSourcesOn(sourcesBySymbol{"BTCUSDT": {vo.SignalBuy, vo.SignalBuy}}, "BTCUSDT")
+			underTest.expectSourcesOn(sourcesBySymbol{"BTCUSDT": {position.SignalBuy, position.SignalBuy}}, "BTCUSDT")
 			underTest.expectQueuedMessage(func(message string) {
 				assert.Contains(t, message, "【已停擺】早盤突破")
 				assert.Contains(t, message, "原因：它用到的某一支策略腳本算不出來。")
@@ -283,7 +284,7 @@ func TestAMultiSymbolBotHaltsWholeWhenItsTradingStrategyIsGone(t *testing.T) {
 
 // expectContractSourcesOn answers each contract symbol with bars closing at its own price, which the sources read to speak for that symbol alone; a symbol whose newest candle is old is stale.
 func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
-	closePrices map[string]string, signalsByClosePrice map[string]vo.SignalVo, staleSymbols ...string,
+	closePrices map[string]string, signalsByClosePrice map[string]position.SignalVo, staleSymbols ...string,
 ) {
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
@@ -323,7 +324,7 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 			closePrice := decimal.NewFromFloat(bars[len(bars)-1].Close).String()
 
 			return map[string]vo.IndicatorValueVo{
-				vo.SignalIndicatorKey: {Signal: signalsByClosePrice[closePrice]},
+				position.SignalIndicatorKey: {Signal: signalsByClosePrice[closePrice]},
 			}, nil
 		}).AnyTimes()
 	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
@@ -344,11 +345,11 @@ func TestAMultiSymbolContractBotQueuesOneAutoOrderPerSymbol(t *testing.T) {
 	underTest.makeTheRulesContract()
 	underTest.expectContractSourcesOn(
 		map[string]string{"BTCUSDT": "85000", "ETHUSDT": "4000"},
-		map[string]vo.SignalVo{"85000": vo.SignalBuy, "4000": vo.SignalBuy})
+		map[string]position.SignalVo{"85000": position.SignalBuy, "4000": position.SignalBuy})
 	underTest.expectQueuedMessage(func(message string) { assert.Contains(t, message, "合約突破 · BTCUSDT 永續合約") })
 	underTest.expectQueuedMessage(func(message string) { assert.Contains(t, message, "合約突破 · ETHUSDT 永續合約") })
 	bot := anAutoOrderingContractBot("")
-	bot.ContractTradingMode = string(vo.ContractTradingModeLongOnly)
+	bot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	bot.WatchedSymbols = append(bot.WatchedSymbols,
 		entities.StrategyBotWatchedSymbol{StrategyBotID: strategyBotID, Symbol: "ETHUSDT"})
 
@@ -366,16 +367,16 @@ func TestAMultiSymbolContractBotSkipsOnlyTheSymbolWhoseMarketStopped(t *testing.
 	underTest.makeTheRulesContract()
 	underTest.expectContractSourcesOn(
 		map[string]string{"BTCUSDT": "85000", "ETHUSDT": "4000"},
-		map[string]vo.SignalVo{"85000": vo.SignalBuy, "4000": vo.SignalBuy}, "ETHUSDT")
+		map[string]position.SignalVo{"85000": position.SignalBuy, "4000": position.SignalBuy}, "ETHUSDT")
 	underTest.expectQueuedMessage(func(message string) { assert.Contains(t, message, "合約突破 · BTCUSDT 永續合約") })
 	bot := aDueContractBot("")
-	bot.ContractTradingMode = string(vo.ContractTradingModeLongOnly)
+	bot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	bot.WatchedSymbols = append(bot.WatchedSymbols,
 		entities.StrategyBotWatchedSymbol{StrategyBotID: strategyBotID, Symbol: "ETHUSDT"})
 
 	storedBot := underTest.runsTheBot(t, bot)
 
-	assert.Equal(t, string(vo.SignalBuy), lastSentSignalOf(storedBot, "BTCUSDT"))
+	assert.Equal(t, string(position.SignalBuy), lastSentSignalOf(storedBot, "BTCUSDT"))
 	assert.Empty(t, lastSentSignalOf(storedBot, "ETHUSDT"))
 	require.Len(t, *underTest.appendedRunRecords, 2)
 	assert.Equal(t, "ETHUSDT", (*underTest.appendedRunRecords)[1].Symbol)
@@ -386,8 +387,8 @@ func TestAMultiSymbolContractBotSkipsOnlyTheSymbolWhoseMarketStopped(t *testing.
 func TestAMultiSymbolBotBooksOnlyTheSymbolsItStillWatches(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
-		"BTCUSDT": {vo.SignalBuy, vo.SignalBuy},
-		"ETHUSDT": {vo.SignalBuy, vo.SignalBuy},
+		"BTCUSDT": {position.SignalBuy, position.SignalBuy},
+		"ETHUSDT": {position.SignalBuy, position.SignalBuy},
 	})
 	underTest.expectQueuedMessage(func(message string) { assert.Contains(t, message, "【買入】早盤突破 · BTCUSDT") })
 	claimedBot := aDueBotWatching([2]string{"BTCUSDT", ""}, [2]string{"ETHUSDT", ""})
@@ -408,8 +409,8 @@ func TestAMultiSymbolBotBooksOnlyTheSymbolsItStillWatches(t *testing.T) {
 func TestAMultiSymbolBotKeepsNothingOfARoundWhoseHaltNoticeCannotBeQueued(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
-		"BTCUSDT": {vo.SignalHold, vo.SignalHold},
-		"ETHUSDT": {vo.SignalBuy, vo.SignalBuy},
+		"BTCUSDT": {position.SignalHold, position.SignalHold},
+		"ETHUSDT": {position.SignalBuy, position.SignalBuy},
 	}, "ETHUSDT")
 	*underTest.enqueueFailure = errors.New("the database went away")
 	bot := aDueBotWatching([2]string{"BTCUSDT", ""}, [2]string{"ETHUSDT", ""})
@@ -430,8 +431,8 @@ func TestAMultiSymbolBotKeepsNothingOfARoundWhoseHaltNoticeCannotBeQueued(t *tes
 func TestARoundByHandOnAStoppedBotTriesEverySymbolAndTellsOfNoSymbolHalt(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
-		"BTCUSDT": {vo.SignalBuy, vo.SignalBuy},
-		"ETHUSDT": {vo.SignalBuy, vo.SignalBuy},
+		"BTCUSDT": {position.SignalBuy, position.SignalBuy},
+		"ETHUSDT": {position.SignalBuy, position.SignalBuy},
 	}, "BTCUSDT")
 	underTest.expectQueuedMessage(func(message string) { assert.Contains(t, message, "【買入】早盤突破 · ETHUSDT") })
 	stoppedBot := aDueBotWatching([2]string{"BTCUSDT", ""}, [2]string{"ETHUSDT", ""})
@@ -450,7 +451,7 @@ func TestARoundByHandOnAStoppedBotTriesEverySymbolAndTellsOfNoSymbolHalt(t *test
 
 	require.NoError(t, runError)
 	require.Len(t, *underTest.appendedRunRecords, 2)
-	assert.Equal(t, string(vo.SignalBuy), lastSentSignalOf(storedBot, "ETHUSDT"))
+	assert.Equal(t, string(position.SignalBuy), lastSentSignalOf(storedBot, "ETHUSDT"))
 	ethereum, _ := storedBot.WatchedSymbol("ETHUSDT")
 	assert.Empty(t, ethereum.HaltReason, "a symbol that concluded again is no longer halted")
 	bitcoin, _ := storedBot.WatchedSymbol("BTCUSDT")
@@ -478,9 +479,9 @@ func TestAMultiSymbolBotReadsEachScriptOnceARound(t *testing.T) {
 			}, nil
 		}).AnyTimes()
 	underTest.expectSourcesOn(sourcesBySymbol{
-		"BTCUSDT": {vo.SignalHold, vo.SignalHold},
-		"ETHUSDT": {vo.SignalHold, vo.SignalHold},
-		"SOLUSDT": {vo.SignalHold, vo.SignalHold},
+		"BTCUSDT": {position.SignalHold, position.SignalHold},
+		"ETHUSDT": {position.SignalHold, position.SignalHold},
+		"SOLUSDT": {position.SignalHold, position.SignalHold},
 	})
 
 	underTest.runsTheBot(t, aDueBotWatching([2]string{"BTCUSDT", ""}, [2]string{"ETHUSDT", ""}, [2]string{"SOLUSDT", ""}))

@@ -10,9 +10,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func aPacedReplayRequest(
@@ -23,10 +23,10 @@ func aPacedReplayRequest(
 		StartTime:                     replayStart,
 		EndTime:                       replayStart.Add(24 * time.Hour),
 		SignalSources:                 sources,
-		BuyCondition:                  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: string(vo.SignalBuy)},
-		SellCondition:                 dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: string(vo.SignalSell)},
+		BuyCondition:                  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: string(position.SignalBuy)},
+		SellCondition:                 dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: string(position.SignalSell)},
 		InitialCapital:                decimal.NewFromInt(10000),
-		PositionSizingMode:            string(vo.PositionSizingModeAllIn),
+		PositionSizingMode:            string(position.PositionSizingModeAllIn),
 		TradingStrategyMarketDataKind: string(market.MarketDataKindKCandle),
 	}
 }

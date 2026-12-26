@@ -1,11 +1,14 @@
 package domains
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
+)
 
 // StrategyBotVerdictDomain is one round's conclusion and whether to send it; comparing against the last signal sent (not concluded) means repeated conclusions send once and quiet rounds never displace it.
 type StrategyBotVerdictDomain struct {
 	verdict        vo.StrategyBotVerdictVo
-	lastSentSignal vo.SignalVo
+	lastSentSignal position.SignalVo
 }
 
 // NewStrategyBotVerdictDomain treats both conditions holding as a conflict rather than picking a side.
@@ -25,7 +28,7 @@ func NewStrategyBotVerdictDomain(
 
 	return StrategyBotVerdictDomain{
 		verdict:        verdict,
-		lastSentSignal: vo.SignalVo(lastSentSignal),
+		lastSentSignal: position.SignalVo(lastSentSignal),
 	}
 }
 
@@ -39,12 +42,12 @@ func (strategyBotVerdictDomain StrategyBotVerdictDomain) IsConflicting() bool {
 }
 
 // Signal reports no signal for conflict and quiet rounds.
-func (strategyBotVerdictDomain StrategyBotVerdictDomain) Signal() (vo.SignalVo, bool) {
+func (strategyBotVerdictDomain StrategyBotVerdictDomain) Signal() (position.SignalVo, bool) {
 	switch strategyBotVerdictDomain.verdict {
 	case vo.StrategyBotVerdictBuy:
-		return vo.SignalBuy, true
+		return position.SignalBuy, true
 	case vo.StrategyBotVerdictSell:
-		return vo.SignalSell, true
+		return position.SignalSell, true
 	default:
 		return "", false
 	}
@@ -58,14 +61,14 @@ func (strategyBotVerdictDomain StrategyBotVerdictDomain) ShouldSend() bool {
 }
 
 // Opinion is the buy, sell or hold this round concluded; a conflict has none, so it never breaks a run of holds.
-func (strategyBotVerdictDomain StrategyBotVerdictDomain) Opinion() vo.SignalVo {
+func (strategyBotVerdictDomain StrategyBotVerdictDomain) Opinion() position.SignalVo {
 	switch strategyBotVerdictDomain.verdict {
 	case vo.StrategyBotVerdictBuy:
-		return vo.SignalBuy
+		return position.SignalBuy
 	case vo.StrategyBotVerdictSell:
-		return vo.SignalSell
+		return position.SignalSell
 	case vo.StrategyBotVerdictNone:
-		return vo.SignalHold
+		return position.SignalHold
 	default:
 		return ""
 	}
@@ -73,5 +76,5 @@ func (strategyBotVerdictDomain StrategyBotVerdictDomain) Opinion() vo.SignalVo {
 
 // ReturnsToHoldFrom tells a hold that follows anything but a hold, including nothing at all since a start.
 func (strategyBotVerdictDomain StrategyBotVerdictDomain) ReturnsToHoldFrom(lastOpinion string) bool {
-	return strategyBotVerdictDomain.verdict == vo.StrategyBotVerdictNone && vo.SignalVo(lastOpinion) != vo.SignalHold
+	return strategyBotVerdictDomain.verdict == vo.StrategyBotVerdictNone && position.SignalVo(lastOpinion) != position.SignalHold
 }

@@ -1,6 +1,9 @@
 package script
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
+)
 
 // indicatorValueWire carries explicit presence flags because the encoding cannot tell an empty series from a missing one.
 type indicatorValueWire struct {
@@ -9,7 +12,7 @@ type indicatorValueWire struct {
 	HasNumbers  bool
 	Booleans    []bool
 	HasBooleans bool
-	Signal      vo.SignalVo
+	Signal      position.SignalVo
 }
 
 func newIndicatorValueWire(indicatorValue vo.IndicatorValueVo) indicatorValueWire {

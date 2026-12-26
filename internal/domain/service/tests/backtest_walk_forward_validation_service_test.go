@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -109,15 +110,15 @@ func holdingForThreshold(_ context.Context, threshold float64, kCandles []kcandl
 	perBar := make([]map[string]vo.IndicatorValueVo, 0, len(kCandles))
 	heldBarCount := int(threshold / 10)
 	for barIndex := range kCandles {
-		signal := vo.SignalHold
+		signal := position.SignalHold
 		switch {
 		case threshold >= 30:
 		case barIndex == walkForwardWarmupBarCount:
-			signal = vo.SignalBuy
+			signal = position.SignalBuy
 		case barIndex == walkForwardWarmupBarCount+heldBarCount:
-			signal = vo.SignalSell
+			signal = position.SignalSell
 		}
-		perBar = append(perBar, map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: signal}})
+		perBar = append(perBar, map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}})
 	}
 
 	return perBar, nil

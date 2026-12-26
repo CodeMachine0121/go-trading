@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // strategyBotConditionMaxDepth counts the outermost condition as level one; deeper logic
@@ -29,7 +30,7 @@ type TradingStrategyConditionDomain struct {
 	operator       vo.ConditionOperatorVo
 	children       []TradingStrategyConditionDomain
 	sourceLabel    string
-	expectedSignal vo.SignalVo
+	expectedSignal position.SignalVo
 }
 
 // NewTradingStrategyConditionDomain validates the whole tree recursively and refuses it if
@@ -53,10 +54,10 @@ func NewTradingStrategyConditionDomain(
 				"%w: 條件指到了一個沒有宣告的信號來源 %q", ErrTradingStrategyValidation, sourceLabel)
 		}
 
-		expectedSignal := vo.SignalVo(strings.TrimSpace(conditionDto.Signal))
-		if expectedSignal != vo.SignalBuy &&
-			expectedSignal != vo.SignalSell &&
-			expectedSignal != vo.SignalHold {
+		expectedSignal := position.SignalVo(strings.TrimSpace(conditionDto.Signal))
+		if expectedSignal != position.SignalBuy &&
+			expectedSignal != position.SignalSell &&
+			expectedSignal != position.SignalHold {
 			return TradingStrategyConditionDomain{}, fmt.Errorf(
 				"%w: 條件比對的信號只能是買入、賣出或持有，收到的是 %q",
 				ErrTradingStrategyValidation, conditionDto.Signal)
@@ -109,7 +110,7 @@ func NewTradingStrategyConditionDomain(
 // Holds treats a missing source signal as false, which is unreachable in practice because
 // rounds abandon before evaluating without every signal.
 func (tradingStrategyConditionDomain TradingStrategyConditionDomain) Holds(
-	signalsByLabel map[string]vo.SignalVo,
+	signalsByLabel map[string]position.SignalVo,
 ) bool {
 	if tradingStrategyConditionDomain.operator == "" {
 		return signalsByLabel[tradingStrategyConditionDomain.sourceLabel] ==

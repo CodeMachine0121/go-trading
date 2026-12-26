@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -461,7 +462,7 @@ func (strategyBotService *StrategyBotService) WatchedSymbolsToPlay(
 // DecideRound evaluates the buy and sell conditions against one watched symbol's signals this round, with no I/O, so it can be replayed over history.
 func (strategyBotService *StrategyBotService) DecideRound(
 	watchedSymbolDto dto.StrategyBotWatchedSymbolDto, tradingStrategyDto dto.TradingStrategyDto,
-	signalsByLabel map[string]vo.SignalVo, notifications dto.StrategyBotNotificationsDto,
+	signalsByLabel map[string]position.SignalVo, notifications dto.StrategyBotNotificationsDto,
 ) (dto.StrategyBotRoundDecisionDto, error) {
 	declaredLabels := make([]string, 0, len(tradingStrategyDto.SignalSources))
 	for _, signalSource := range tradingStrategyDto.SignalSources {
@@ -525,7 +526,7 @@ func (strategyBotService *StrategyBotService) PlanRoundPosition(
 
 	// The target holding depends on the account and, for contracts, the trading mode.
 	market := domains.NewStrategyBotMarketDomain(round.MarketDataKind, round.ContractTradingMode)
-	target := market.TargetFor(domains.NewSignalDomain(vo.SignalVo(round.Verdict)))
+	target := market.TargetFor(position.NewSignalDomain(position.SignalVo(round.Verdict)))
 
 	if !market.IsContract() || !positionPlan.NeedsVenue(target, round.HasReference) {
 		round.PositionPlan, round.HasPositionPlan = positionPlan.PlanFor(

@@ -1,6 +1,10 @@
 package vo
 
-import "github.com/shopspring/decimal"
+import (
+	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/position"
+)
 
 // TradeResultVo is what tallying wins needs from a closed trade of either journal.
 type TradeResultVo struct {
@@ -8,6 +12,6 @@ type TradeResultVo struct {
 	RMultiple               *float64
 	ReturnRate              *float64
 	EntrySlippagePercentage *float64
-	Direction               PositionDirectionVo
+	Direction               position.PositionDirectionVo
 	FollowsTradingStrategy  bool
 }

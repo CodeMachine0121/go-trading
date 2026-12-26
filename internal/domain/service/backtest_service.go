@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -215,7 +216,7 @@ func (backtestService *BacktestService) replayTradingStrategy(
 	}
 
 	sourceCount := tradingStrategyBacktestDomain.SourceCount()
-	signalsBySource := make([][]domains.SignalDomain, 0, sourceCount)
+	signalsBySource := make([][]position.SignalDomain, 0, sourceCount)
 	for sourceIndex := range sourceCount {
 		sourceKCandles := inputKCandles
 		if !tradingStrategyBacktestDomain.SourceIsAtPace(sourceIndex) {
@@ -265,10 +266,10 @@ func (backtestService *BacktestService) marketOf(
 	return backtestService.marketCatalogDomain.MarketOf(registeredSymbol.Market), nil
 }
 
-func signalsOf(perCandleIndicatorValues []map[string]vo.IndicatorValueVo) []domains.SignalDomain {
-	signals := make([]domains.SignalDomain, 0, len(perCandleIndicatorValues))
+func signalsOf(perCandleIndicatorValues []map[string]vo.IndicatorValueVo) []position.SignalDomain {
+	signals := make([]position.SignalDomain, 0, len(perCandleIndicatorValues))
 	for _, indicatorValues := range perCandleIndicatorValues {
-		signals = append(signals, domains.NewSignalDomain(indicatorValues[vo.SignalIndicatorKey].Signal))
+		signals = append(signals, position.NewSignalDomain(indicatorValues[position.SignalIndicatorKey].Signal))
 	}
 
 	return signals

@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -183,7 +184,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 			}, nil)
 		fixture.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), nil).
-			Return(signalsSaying(vo.SignalSell, vo.SignalBuy), nil)
+			Return(signalsSaying(position.SignalSell, position.SignalBuy), nil)
 
 		comparison, err := fixture.application.CompareWithBacktest(
 			context.Background(), backtestViewerID, contractReplayTradingStrategyID)

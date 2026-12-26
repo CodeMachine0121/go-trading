@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // StrategyBotWatchedSymbol is one symbol a bot applies its trading strategy to, with everything the bot remembers about that symbol alone.
@@ -41,7 +42,7 @@ func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) TableName() string {
 
 func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) ToAutoOrderPositionVo() vo.AutoOrderPositionVo {
 	return vo.AutoOrderPositionVo{
-		Direction:          vo.TargetPositionVo(strategyBotWatchedSymbol.AutoOrderPositionDirection),
+		Direction:          position.TargetPositionVo(strategyBotWatchedSymbol.AutoOrderPositionDirection),
 		Quantity:           strategyBotWatchedSymbol.AutoOrderPositionQuantity,
 		StopLossClientID:   strategyBotWatchedSymbol.AutoOrderStopLossClientID,
 		TakeProfitClientID: strategyBotWatchedSymbol.AutoOrderTakeProfitClientID,

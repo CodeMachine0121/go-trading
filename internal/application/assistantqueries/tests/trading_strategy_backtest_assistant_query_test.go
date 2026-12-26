@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -119,11 +120,11 @@ func replayedCandle(hour int, closePrice string) kcandle.KCandle {
 }
 
 // replaySignals is what one source's script said, one signal per candle.
-func replaySignals(signals ...vo.SignalVo) []map[string]vo.IndicatorValueVo {
+func replaySignals(signals ...position.SignalVo) []map[string]vo.IndicatorValueVo {
 	perCandleIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(signals))
 	for _, signal := range signals {
 		perCandleIndicatorValues = append(perCandleIndicatorValues,
-			map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: signal}})
+			map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: signal}})
 	}
 
 	return perCandleIndicatorValues
@@ -189,7 +190,7 @@ func TestTradingStrategyBacktestAssistantQueryHandsBackTheReportCard(t *testing.
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(replaySignals(vo.SignalBuy, vo.SignalHold, vo.SignalSell), nil)
+		Return(replaySignals(position.SignalBuy, position.SignalHold, position.SignalSell), nil)
 
 	report, _ := fixture.replay(t, aReplayArgument)
 
@@ -199,7 +200,7 @@ func TestTradingStrategyBacktestAssistantQueryHandsBackTheReportCard(t *testing.
 	// One opening: the sell closed to cash rather than reversing.
 	assert.Equal(t, 1, report.Summary.PositionOpenCount)
 	require.Len(t, report.ClosedTrades, 1)
-	assert.Equal(t, string(vo.PositionDirectionLong), report.ClosedTrades[0].Direction)
+	assert.Equal(t, string(position.PositionDirectionLong), report.ClosedTrades[0].Direction)
 }
 
 func TestTradingStrategyBacktestAssistantQueryLeavesTheEquityCurveOut(t *testing.T) {
@@ -214,7 +215,7 @@ func TestTradingStrategyBacktestAssistantQueryLeavesTheEquityCurveOut(t *testing
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(replaySignals(vo.SignalHold, vo.SignalHold), nil)
+		Return(replaySignals(position.SignalHold, position.SignalHold), nil)
 
 	_, outcome := fixture.replay(t, aReplayArgument)
 
@@ -233,7 +234,7 @@ func TestTradingStrategyBacktestAssistantQueryAlwaysReportsTheConflictCount(t *t
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(replaySignals(vo.SignalBuy, vo.SignalBuy, vo.SignalBuy), nil)
+		Return(replaySignals(position.SignalBuy, position.SignalBuy, position.SignalBuy), nil)
 
 	report, outcome := fixture.replay(t, aReplayArgument)
 
@@ -329,14 +330,14 @@ func TestTradingStrategyBacktestAssistantQueryCapsTheTradesItHandsOverAndSaysSo(
 	// Alternating buy and sell every candle maximises round trips.
 	candleCount := 260
 	candles := make([]kcandle.KCandle, 0, candleCount)
-	signals := make([]vo.SignalVo, 0, candleCount)
+	signals := make([]position.SignalVo, 0, candleCount)
 	for candleIndex := range candleCount {
 		candles = append(candles, replayedCandle(candleIndex, "100"))
 		if candleIndex%2 == 0 {
-			signals = append(signals, vo.SignalBuy)
+			signals = append(signals, position.SignalBuy)
 			continue
 		}
-		signals = append(signals, vo.SignalSell)
+		signals = append(signals, position.SignalSell)
 	}
 
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -371,7 +372,7 @@ func TestTradingStrategyBacktestAssistantQuerySaysNothingAboutTruncationWhenNoth
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(replaySignals(vo.SignalBuy, vo.SignalHold, vo.SignalSell), nil)
+		Return(replaySignals(position.SignalBuy, position.SignalHold, position.SignalSell), nil)
 
 	_, outcome := fixture.replay(t, aReplayArgument)
 
@@ -390,7 +391,7 @@ func TestTradingStrategyBacktestAssistantQueryReplaysSpot(t *testing.T) {
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(replaySignals(vo.SignalBuy, vo.SignalSell, vo.SignalHold), nil)
+		Return(replaySignals(position.SignalBuy, position.SignalSell, position.SignalHold), nil)
 
 	report, _ := fixture.replay(t, aReplayArgument)
 
@@ -398,7 +399,7 @@ func TestTradingStrategyBacktestAssistantQueryReplaysSpot(t *testing.T) {
 	assert.Equal(t, "12000", report.Summary.FinalEquity)
 	assert.Equal(t, 1, report.Summary.PositionOpenCount)
 	require.Len(t, report.ClosedTrades, 1)
-	assert.Equal(t, string(vo.PositionDirectionLong), report.ClosedTrades[0].Direction)
+	assert.Equal(t, string(position.PositionDirectionLong), report.ClosedTrades[0].Direction)
 }
 
 // Transaction costs and the two exit distances are the assistant's to set, matching the other replay entry points so report cards stay comparable.
@@ -416,7 +417,7 @@ func TestTradingStrategyBacktestAssistantQueryChargesWhatTheAssistantSaysItCosts
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(replaySignals(vo.SignalBuy, vo.SignalSell, vo.SignalHold), nil)
+			Return(replaySignals(position.SignalBuy, position.SignalSell, position.SignalHold), nil)
 
 		report, _ := fixture.replay(t, `{
   "tradingStrategyId": 11,
@@ -490,7 +491,7 @@ func TestTradingStrategyBacktestAssistantQuerySlipsEveryFillItWasToldTo(t *testi
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(replaySignals(vo.SignalBuy, vo.SignalSell, vo.SignalHold), nil)
+			Return(replaySignals(position.SignalBuy, position.SignalSell, position.SignalHold), nil)
 
 		report, _ := fixture.replay(t, `{
   "tradingStrategyId": 11,
@@ -540,7 +541,7 @@ func TestTradingStrategyBacktestAssistantQuerySimulatesTheExitDistancesItWasGive
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(replaySignals(vo.SignalBuy, vo.SignalHold, vo.SignalHold), nil)
+			Return(replaySignals(position.SignalBuy, position.SignalHold, position.SignalHold), nil)
 
 		report, _ := fixture.replay(t, `{
   "tradingStrategyId": 11,
@@ -559,7 +560,7 @@ func TestTradingStrategyBacktestAssistantQuerySimulatesTheExitDistancesItWasGive
   "stopLossPercentage": "2"`)
 
 		require.Len(t, report.ClosedTrades, 1)
-		assert.Equal(t, string(vo.TradeExitReasonStopLoss), report.ClosedTrades[0].ExitReason)
+		assert.Equal(t, string(position.TradeExitReasonStopLoss), report.ClosedTrades[0].ExitReason)
 		assert.Equal(t, 1, report.Summary.StopLossExitCount)
 		// 101 units bought at 100; the flat bar at 90 gaps through the 98 stop, so they come off at 90.
 		assert.Equal(t, "9090", report.Summary.FinalEquity)

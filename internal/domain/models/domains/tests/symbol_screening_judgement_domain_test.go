@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -89,7 +90,7 @@ func TestSymbolScreeningBasicConditionInOrder(t *testing.T) {
 func segmentResults(returnRates []float64, tradesPerSegment []int) []dto.ContractBacktestResultDto {
 	results := []dto.ContractBacktestResultDto{}
 	for index, returnRate := range returnRates {
-		closedTrades := make([]dto.ContractClosedTradeDto, tradesPerSegment[index])
+		closedTrades := make([]position.ContractClosedTradeDto, tradesPerSegment[index])
 		results = append(results, dto.ContractBacktestResultDto{
 			Summary: dto.ContractBacktestSummaryDto{TotalReturnRate: returnRate}, ClosedTrades: closedTrades,
 		})
@@ -169,10 +170,10 @@ func TestSymbolScreeningPeriodEndsAtTheLastFinishedDayAndCutsEqualSegments(t *te
 	}
 }
 
-func holdingsFrom(spans ...[2]int) []dto.ContractClosedTradeDto {
-	trades := []dto.ContractClosedTradeDto{}
+func holdingsFrom(spans ...[2]int) []position.ContractClosedTradeDto {
+	trades := []position.ContractClosedTradeDto{}
 	for _, span := range spans {
-		trades = append(trades, dto.ContractClosedTradeDto{
+		trades = append(trades, position.ContractClosedTradeDto{
 			EntryTime: screeningPeriodEnd.Add(-time.Duration(span[0]) * 24 * time.Hour),
 			ExitTime:  screeningPeriodEnd.Add(-time.Duration(span[1]) * 24 * time.Hour),
 		})

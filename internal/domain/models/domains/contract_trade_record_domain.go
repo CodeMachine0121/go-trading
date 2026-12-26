@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // maximumFillsPerSubmission bounds one submission, so a single request cannot carry an unbounded batch.
@@ -43,8 +44,8 @@ func NewOpeningContractTradeRecordDomain(
 	ownerID uint, symbol string, writeDto dto.ContractTradeRecordWriteDto,
 	firstEntryFill entities.ContractTradeFill, setupTags []entities.TradeTag, now time.Time,
 ) (ContractTradeRecordDomain, error) {
-	direction := vo.PositionDirectionVo(strings.TrimSpace(writeDto.Direction))
-	if direction != vo.PositionDirectionLong && direction != vo.PositionDirectionShort {
+	direction := position.PositionDirectionVo(strings.TrimSpace(writeDto.Direction))
+	if direction != position.PositionDirectionLong && direction != position.PositionDirectionShort {
 		return ContractTradeRecordDomain{}, fmt.Errorf(
 			"%w: 方向只有做多（long）與做空（short）", ErrContractTradeValidation)
 	}
@@ -92,12 +93,12 @@ func NewOpeningContractTradeRecordDomain(
 	return recordDomain, nil
 }
 
-func (recordDomain ContractTradeRecordDomain) Direction() vo.PositionDirectionVo {
-	return vo.PositionDirectionVo(recordDomain.record.Direction)
+func (recordDomain ContractTradeRecordDomain) Direction() position.PositionDirectionVo {
+	return position.PositionDirectionVo(recordDomain.record.Direction)
 }
 
 func (recordDomain ContractTradeRecordDomain) DirectionInWords() string {
-	if recordDomain.Direction() == vo.PositionDirectionShort {
+	if recordDomain.Direction() == position.PositionDirectionShort {
 		return "做空"
 	}
 
@@ -265,7 +266,7 @@ func (recordDomain ContractTradeRecordDomain) planFitsEntry(
 	plannedStopLossPrice decimal.NullDecimal, plannedTakeProfitPrice decimal.NullDecimal,
 	firstEntryPrice decimal.Decimal,
 ) error {
-	isShort := recordDomain.Direction() == vo.PositionDirectionShort
+	isShort := recordDomain.Direction() == position.PositionDirectionShort
 
 	if plannedStopLossPrice.Valid {
 		if plannedStopLossPrice.Decimal.IsNegative() {

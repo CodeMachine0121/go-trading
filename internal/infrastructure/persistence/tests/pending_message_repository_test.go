@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 var queuedAt = time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)
@@ -40,7 +41,7 @@ func newPendingMessageTestBed(t *testing.T) pendingMessageTestBed {
 func (testBed pendingMessageTestBed) aRoundMessage(roundDueAt time.Time, text string) entities.PendingMessage {
 	return entities.PendingMessage{
 		StrategyBotID: testBed.botID, RoundDueAt: &roundDueAt, RecipientUserID: botRowOwnerID,
-		Kind: string(vo.PendingMessageRound), Signal: string(vo.SignalBuy), Text: text,
+		Kind: string(vo.PendingMessageRound), Signal: string(position.SignalBuy), Text: text,
 		Status: string(vo.PendingMessageReady), NextAttemptAt: queuedAt, ExpiresAt: queuedAt.Add(5 * time.Minute),
 		CreatedAt: queuedAt,
 	}
@@ -315,7 +316,7 @@ func TestTransactionRepositoryRollsBackARoundsStateHistoryAndMessageTogether(t *
 	atomicError := transactionRepository.Atomically(t.Context(), func(transactionContext context.Context) error {
 		bot, findError := strategyBotRepository.FindOneLocked(transactionContext, testBed.botID)
 		require.NoError(t, findError)
-		bot.WatchedSymbols[0].LastSentSignal = string(vo.SignalBuy)
+		bot.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 		require.NoError(t, strategyBotRepository.UpdateRunState(transactionContext, bot))
 		_, appendError := strategyBotRunRecordRepository.Append(transactionContext, dto.StrategyBotRunRecordWriteDto{
 			StrategyBotID: testBed.botID, RanAt: queuedAt, Result: "buy"})

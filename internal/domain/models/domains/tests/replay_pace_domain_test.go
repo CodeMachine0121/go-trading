@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func intervalOf(t *testing.T, declared market.AggregationIntervalVo) market.AggregationIntervalDomain {
@@ -119,34 +119,34 @@ func TestReplayPaceHearsACoarserSourceOnlyFromItsFinishedBars(t *testing.T) {
 	marchSecond := time.Date(2026, 3, 2, 0, 0, 0, 0, time.UTC)
 	marchThird := time.Date(2026, 3, 3, 0, 0, 0, 0, time.UTC)
 	dailyOpenTimes := []time.Time{marchSecond, marchThird}
-	dailySignals := []domains.SignalDomain{
-		domains.NewSignalDomain(vo.SignalBuy), domains.NewSignalDomain(vo.SignalSell),
+	dailySignals := []position.SignalDomain{
+		position.NewSignalDomain(position.SignalBuy), position.NewSignalDomain(position.SignalSell),
 	}
 
 	testCases := []struct {
 		name           string
 		paceBarOpen    time.Time
-		expectedSignal vo.SignalVo
+		expectedSignal position.SignalVo
 	}{
 		{
 			name:           "the first quarter of a new day hears the day just finished",
 			paceBarOpen:    marchThird,
-			expectedSignal: vo.SignalBuy,
+			expectedSignal: position.SignalBuy,
 		},
 		{
 			name:           "the last quarter of a day closes that very day",
 			paceBarOpen:    marchThird.Add(23*time.Hour + 45*time.Minute),
-			expectedSignal: vo.SignalSell,
+			expectedSignal: position.SignalSell,
 		},
 		{
 			name:           "the quarter before the last still hears the day before",
 			paceBarOpen:    marchThird.Add(23*time.Hour + 30*time.Minute),
-			expectedSignal: vo.SignalBuy,
+			expectedSignal: position.SignalBuy,
 		},
 		{
 			name:           "before any daily bar has finished it holds",
 			paceBarOpen:    marchSecond.Add(23*time.Hour + 30*time.Minute),
-			expectedSignal: vo.SignalHold,
+			expectedSignal: position.SignalHold,
 		},
 	}
 

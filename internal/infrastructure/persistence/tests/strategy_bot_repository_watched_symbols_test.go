@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // aBotWatching saves a bot watching the given symbols, in that order.
@@ -40,18 +41,18 @@ func TestStrategyBotRepositoryRewriteKeepsTheSymbolsStillListedAsTheyWere(t *tes
 	require.Equal(t, []string{"BTCUSDT", "ETHUSDT"}, savedBot.Symbols())
 
 	roundDueAt := time.Date(2026, 10, 20, 6, 0, 0, 0, time.UTC)
-	savedBot.WatchedSymbols[0].LastSentSignal = string(vo.SignalBuy)
+	savedBot.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 	savedBot.WatchedSymbols[0].LastSentRoundDueAt = &roundDueAt
 	savedBot.WatchedSymbols[1].Conflicting = true
 	savedBot.WatchedSymbols[1].HaltReason = string(vo.StrategyBotHaltScriptFailed)
-	savedBot.WatchedSymbols[1].LastSentSignal = string(vo.SignalSell)
+	savedBot.WatchedSymbols[1].LastSentSignal = string(position.SignalSell)
 	savedBot.WatchedSymbols[1].LastSentRoundDueAt = &roundDueAt
 	require.NoError(t, repository.UpdateRunState(t.Context(), savedBot))
 	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), savedBot.ID, "ETHUSDT", vo.AutoOrderPositionVo{
-		Direction: vo.TargetPositionShort, Quantity: decimal.RequireFromString("0.5"),
+		Direction: position.TargetPositionShort, Quantity: decimal.RequireFromString("0.5"),
 	}))
 	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), savedBot.ID, "BTCUSDT", vo.AutoOrderPositionVo{
-		Direction: vo.TargetPositionLong, Quantity: decimal.RequireFromString("0.01"),
+		Direction: position.TargetPositionLong, Quantity: decimal.RequireFromString("0.01"),
 		StopLossClientID: "gt-ao-1-sl", TakeProfitClientID: "gt-ao-1-tp",
 	}))
 
@@ -64,7 +65,7 @@ func TestStrategyBotRepositoryRewriteKeepsTheSymbolsStillListedAsTheyWere(t *tes
 	// Read in the order they were added, so the kept symbol stays first.
 	assert.Equal(t, []string{"BTCUSDT", "SOLUSDT"}, rewrittenBot.Symbols())
 	bitcoin, _ := rewrittenBot.WatchedSymbol("BTCUSDT")
-	assert.Equal(t, string(vo.SignalBuy), bitcoin.LastSentSignal)
+	assert.Equal(t, string(position.SignalBuy), bitcoin.LastSentSignal)
 	require.NotNil(t, bitcoin.LastSentRoundDueAt)
 	assert.True(t, roundDueAt.Equal(*bitcoin.LastSentRoundDueAt))
 	assert.Equal(t, "long", bitcoin.AutoOrderPositionDirection)
@@ -115,12 +116,12 @@ func TestStrategyBotRepositoryWritesEachSymbolsRoundStateToThatSymbolAlone(t *te
 	savedBot := aBotWatching(t, database, "多標的", "BTCUSDT", "ETHUSDT")
 	roundDueAt := time.Date(2026, 10, 20, 6, 0, 0, 0, time.UTC)
 	for index := range savedBot.WatchedSymbols {
-		savedBot.WatchedSymbols[index].LastSentSignal = string(vo.SignalBuy)
+		savedBot.WatchedSymbols[index].LastSentSignal = string(position.SignalBuy)
 		savedBot.WatchedSymbols[index].LastSentRoundDueAt = &roundDueAt
 	}
 	require.NoError(t, repository.UpdateRunState(t.Context(), savedBot))
 	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), savedBot.ID, "ETHUSDT", vo.AutoOrderPositionVo{
-		Direction: vo.TargetPositionShort, Quantity: decimal.RequireFromString("0.5"),
+		Direction: position.TargetPositionShort, Quantity: decimal.RequireFromString("0.5"),
 	}))
 
 	require.NoError(t, repository.ForgetSentSignal(t.Context(), savedBot.ID, "ETHUSDT", roundDueAt))
@@ -129,7 +130,7 @@ func TestStrategyBotRepositoryWritesEachSymbolsRoundStateToThatSymbolAlone(t *te
 	require.NoError(t, findError)
 	bitcoin, _ := readBot.WatchedSymbol("BTCUSDT")
 	ethereum, _ := readBot.WatchedSymbol("ETHUSDT")
-	assert.Equal(t, string(vo.SignalBuy), bitcoin.LastSentSignal)
+	assert.Equal(t, string(position.SignalBuy), bitcoin.LastSentSignal)
 	assert.Empty(t, bitcoin.AutoOrderPositionDirection)
 	assert.Empty(t, ethereum.LastSentSignal)
 	assert.Nil(t, ethereum.LastSentRoundDueAt)
@@ -274,7 +275,7 @@ func TestStrategyBotRepositoryHoldsTheWatchedSymbolsWhileARoundIsBooked(t *testi
 	repository := persistence.NewStrategyBotRepository(database)
 	savedBot := aBotWatching(t, database, "多標的", "BTCUSDT")
 	roundDueAt := time.Date(2026, 10, 20, 6, 0, 0, 0, time.UTC)
-	savedBot.WatchedSymbols[0].LastSentSignal = string(vo.SignalBuy)
+	savedBot.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 	savedBot.WatchedSymbols[0].LastSentRoundDueAt = &roundDueAt
 	require.NoError(t, repository.UpdateRunState(t.Context(), savedBot))
 

@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 const (
@@ -49,9 +50,9 @@ func NewSymbolScreeningProfileDomain(
 
 	tradingModeDeclaration := writeDto.TradingMode
 	if strings.TrimSpace(tradingModeDeclaration) == "" {
-		tradingModeDeclaration = string(vo.ContractTradingModeLongOnly)
+		tradingModeDeclaration = string(position.ContractTradingModeLongOnly)
 	}
-	tradingMode, tradingModeError := NewContractTradingModeDomain(tradingModeDeclaration)
+	tradingMode, tradingModeError := position.NewContractTradingModeDomain(tradingModeDeclaration)
 	if tradingModeError != nil {
 		return SymbolScreeningProfileDomain{}, fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, tradingModeError)
 	}

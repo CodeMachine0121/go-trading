@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -357,7 +358,7 @@ func TestStrategyBotApplicationStartPutsTheBotToWorkDueImmediately(t *testing.T)
 	underTest := newStrategyBotApplicationUnderTest(t)
 
 	stopped := storedBot(vo.StrategyBotStopped)
-	stopped.WatchedSymbols[0].LastSentSignal = string(vo.SignalBuy)
+	stopped.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 	stopped.HaltReason = string(vo.StrategyBotHaltScriptFailed)
 
 	underTest.telegramDeliveryRepository.EXPECT().
@@ -388,7 +389,7 @@ func TestStrategyBotApplicationStartingAlreadyRunningChangesNothing(t *testing.T
 	underTest := newStrategyBotApplicationUnderTest(t)
 
 	running := storedBot(vo.StrategyBotRunning)
-	running.WatchedSymbols[0].LastSentSignal = string(vo.SignalBuy)
+	running.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 
 	underTest.telegramDeliveryRepository.EXPECT().
 		FindOneByUser(gomock.Any(), strategyBotOwnerID).
@@ -401,7 +402,7 @@ func TestStrategyBotApplicationStartingAlreadyRunningChangesNothing(t *testing.T
 	require.NoError(t, startError)
 	assert.Equal(t, string(vo.StrategyBotRunning), botDto.RunState)
 	// Starting again must not reset the last sent signal into a repeat message.
-	assert.Equal(t, string(vo.SignalBuy), botDto.WatchedSymbols[0].LastSentSignal)
+	assert.Equal(t, string(position.SignalBuy), botDto.WatchedSymbols[0].LastSentSignal)
 }
 
 func TestStrategyBotApplicationStoppingAnAlreadyStoppedBotIsNotAFailure(t *testing.T) {

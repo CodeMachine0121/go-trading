@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // errScriptAllowanceSpent is the deadline cause, distinguishing a timed-out script from a caller that went away.
@@ -121,10 +122,10 @@ func (runner indicatorScriptRunner[Input]) prepare(
 		"Number":        reflect.ValueOf(preparedScript.parameterReader.number),
 		"Boolean":       reflect.ValueOf(preparedScript.parameterReader.boolean),
 		// Signal has no constructor, so a signal-kind script can only return one of these three values.
-		"Signal": reflect.ValueOf((*vo.SignalVo)(nil)),
-		"Buy":    reflect.ValueOf(vo.SignalBuy),
-		"Sell":   reflect.ValueOf(vo.SignalSell),
-		"Hold":   reflect.ValueOf(vo.SignalHold),
+		"Signal": reflect.ValueOf((*position.SignalVo)(nil)),
+		"Buy":    reflect.ValueOf(position.SignalBuy),
+		"Sell":   reflect.ValueOf(position.SignalSell),
+		"Hold":   reflect.ValueOf(position.SignalHold),
 	}
 	for typeName, typeSymbol := range runner.input.types {
 		dataSymbols[typeName] = typeSymbol

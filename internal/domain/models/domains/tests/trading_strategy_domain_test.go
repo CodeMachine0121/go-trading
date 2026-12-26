@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // sourceNamed declares one parameter and names a signal-producing script.
@@ -33,8 +34,8 @@ func aTradingStrategyWriteDto() dto.TradingStrategyWriteDto {
 			sourceNamed("A", 1), sourceNamed("B", 2),
 		},
 		BuyCondition: joining(vo.ConditionOperatorAnd,
-			comparing("A", vo.SignalBuy), comparing("B", vo.SignalBuy)),
-		SellCondition: comparing("A", vo.SignalSell),
+			comparing("A", position.SignalBuy), comparing("B", position.SignalBuy)),
+		SellCondition: comparing("A", position.SignalSell),
 	}
 }
 
@@ -178,7 +179,7 @@ func TestNewTradingStrategyDomainRefusals(t *testing.T) {
 		{
 			name: "a condition naming a source this trading strategy never declared",
 			mutate: func(writeDto *dto.TradingStrategyWriteDto) {
-				writeDto.BuyCondition = comparing("D", vo.SignalBuy)
+				writeDto.BuyCondition = comparing("D", position.SignalBuy)
 			},
 			expectedMessage: "沒有宣告的信號來源 \"D\"",
 		},
@@ -283,8 +284,8 @@ func TestNewTradingStrategyDomainKeepsEachSourcesOwnInterval(t *testing.T) {
 				source.AggregationInterval = string(interval)
 				writeDto.SignalSources = append(writeDto.SignalSources, source)
 			}
-			writeDto.BuyCondition = comparing("A", vo.SignalBuy)
-			writeDto.SellCondition = comparing("A", vo.SignalSell)
+			writeDto.BuyCondition = comparing("A", position.SignalBuy)
+			writeDto.SellCondition = comparing("A", position.SignalSell)
 
 			tradingStrategyDomain, buildError := domains.NewTradingStrategyDomain(writeDto)
 
@@ -313,7 +314,7 @@ func TestNewTradingStrategyDomainAcceptsASingleSourceWhateverItReads(t *testing.
 	writeDto := aTradingStrategyWriteDto()
 	writeDto.SignalSources = []dto.TradingStrategySignalSourceWriteDto{sourceNamed("A", 1)}
 	writeDto.SignalSources[0].AggregationInterval = string(market.AggregationIntervalFiveMinutes)
-	writeDto.BuyCondition = comparing("A", vo.SignalBuy)
+	writeDto.BuyCondition = comparing("A", position.SignalBuy)
 
 	tradingStrategy, buildError := domains.NewTradingStrategyDomain(writeDto)
 

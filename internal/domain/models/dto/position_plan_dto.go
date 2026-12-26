@@ -1,6 +1,10 @@
 package dto
 
-import "github.com/shopspring/decimal"
+import (
+	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/position"
+)
 
 // PositionPlanSettingsDto is shared by save, read and round so the three cannot drift;
 // figures are decimals because they multiply into order prices.
@@ -59,7 +63,7 @@ type PositionPlanDto struct {
 	CannotBeLiquidated          bool
 	LiquidationFromSmallestTier bool
 	// When HasVenueRefusal is set the suggestion carries no exits, quantity or liquidation price.
-	VenueRefusal    ContractOrderRefusalDto
+	VenueRefusal    position.ContractOrderRefusalDto
 	HasVenueRefusal bool
 	// LacksTradingSpecification means figures are not rounded to the venue and no
 	// liquidation price is given.

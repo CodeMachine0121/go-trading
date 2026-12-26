@@ -9,8 +9,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // costedReplaySpec names a replay's inputs; most cases start from 10100 all-in at 1% rates, making the ceiling exactly 10000 so a first close of 100 buys 100 units.
@@ -21,18 +21,18 @@ type costedReplaySpec struct {
 	entryCostPercentage string
 	exitCostPercentage  string
 	closePrices         []float64
-	signals             []vo.SignalVo
+	signals             []position.SignalVo
 }
 
 func (costedReplaySpec costedReplaySpec) run(t *testing.T) dto.BacktestResultDto {
 	t.Helper()
 
-	positionSizing, sizingError := domains.NewPositionSizingDomain(
+	positionSizing, sizingError := position.NewPositionSizingDomain(
 		costedReplaySpec.sizingMode,
 		decimal.RequireFromString(costedReplaySpec.sizingValue))
 	require.NoError(t, sizingError)
 
-	transactionCosts, costsError := domains.NewBacktestTransactionCostsDomain(
+	transactionCosts, costsError := position.NewBacktestTransactionCostsDomain(
 		decimal.RequireFromString(costedReplaySpec.entryCostPercentage),
 		decimal.RequireFromString(costedReplaySpec.exitCostPercentage))
 	require.NoError(t, costsError)
@@ -44,8 +44,8 @@ func (costedReplaySpec costedReplaySpec) run(t *testing.T) dto.BacktestResultDto
 
 	return domains.NewBacktestSimulationDomain(
 		decimal.RequireFromString(costedReplaySpec.initialCapital),
-		domains.NewBacktestPositionTermsDomain(positionSizing,
-			domains.BacktestExitLevelsDomain{}, transactionCosts, domains.BacktestSlippageDomain{}),
+		position.NewBacktestPositionTermsDomain(positionSizing,
+			position.BacktestExitLevelsDomain{}, transactionCosts, position.BacktestSlippageDomain{}),
 		domains.BacktestFillTimingDomain{},
 		inputKCandles, signalDomainsSaying(costedReplaySpec.signals...), 0).ToDto()
 }
@@ -53,7 +53,7 @@ func (costedReplaySpec costedReplaySpec) run(t *testing.T) dto.BacktestResultDto
 // aStakedSpotReplay stakes everything from 10100.
 func aStakedSpotReplay(
 	entryCostPercentage string, exitCostPercentage string,
-	closePrices []float64, signals ...vo.SignalVo,
+	closePrices []float64, signals ...position.SignalVo,
 ) costedReplaySpec {
 	return costedReplaySpec{
 		initialCapital:      "10100",
@@ -68,7 +68,7 @@ func aStakedSpotReplay(
 
 func TestBacktestSimulationChargesBothEndsOfARoundTrip(t *testing.T) {
 	closePrices := []float64{100, 105, 110}
-	signals := []vo.SignalVo{buySignal, holdSignal, sellSignal}
+	signals := []position.SignalVo{buySignal, holdSignal, sellSignal}
 
 	t.Run("paying one percent at each end", func(t *testing.T) {
 		result := aStakedSpotReplay("1", "1", closePrices, signals...).run(t)
@@ -148,7 +148,7 @@ func TestBacktestSimulationSplitsTheCashBetweenTheStakeAndItsCharge(t *testing.T
 				entryCostPercentage: testCase.entryCostPercentage,
 				exitCostPercentage:  "0",
 				closePrices:         []float64{100, 100},
-				signals:             []vo.SignalVo{buySignal, holdSignal},
+				signals:             []position.SignalVo{buySignal, holdSignal},
 			}.run(t)
 
 			assert.Equal(t, 1, result.Summary.PositionOpenCount)
@@ -208,7 +208,7 @@ func TestBacktestSimulationSkipsAnOpeningThatCannotPayItsOwnCharge(t *testing.T)
 				entryCostPercentage: testCase.entryCostPercentage,
 				exitCostPercentage:  "0",
 				closePrices:         []float64{100, 100},
-				signals:             []vo.SignalVo{buySignal, holdSignal},
+				signals:             []position.SignalVo{buySignal, holdSignal},
 			}.run(t)
 
 			assert.Equal(t, testCase.expectedPositionOpenCount,
@@ -220,7 +220,7 @@ func TestBacktestSimulationSkipsAnOpeningThatCannotPayItsOwnCharge(t *testing.T)
 // Win rate counts only round trips whose gain beat their own charges.
 func TestBacktestSimulationWinRateCountsOnlyRoundTripsThatBeatTheirOwnCharges(t *testing.T) {
 	scalpingBars := []float64{100, 101, 100, 101, 100, 105}
-	scalpingSignals := []vo.SignalVo{
+	scalpingSignals := []position.SignalVo{
 		buySignal, sellSignal, buySignal, sellSignal, buySignal, sellSignal}
 
 	scalping := costedReplaySpec{
@@ -276,7 +276,7 @@ func TestBacktestSimulationNeverPreChargesAPositionStillOpen(t *testing.T) {
 // The entry charge hits the curve on the candle that paid it, deepening the drawdown.
 func TestBacktestSimulationDrawsTheEntryChargeOnTheCurveAtOnce(t *testing.T) {
 	closePrices := []float64{100, 110}
-	signals := []vo.SignalVo{buySignal, holdSignal}
+	signals := []position.SignalVo{buySignal, holdSignal}
 
 	costed := aStakedSpotReplay("1", "1", closePrices, signals...).run(t)
 	free := aStakedSpotReplay("0", "0", closePrices, signals...).run(t)
@@ -296,7 +296,7 @@ func TestBacktestSimulationChargesTaiwanRatesAsymmetrically(t *testing.T) {
 		entryCostPercentage: "0.0855",
 		exitCostPercentage:  "0.3855",
 		closePrices:         []float64{100, 100},
-		signals:             []vo.SignalVo{buySignal, sellSignal},
+		signals:             []position.SignalVo{buySignal, sellSignal},
 	}.run(t)
 
 	require.Len(t, result.ClosedTrades, 1)
@@ -324,7 +324,7 @@ func TestBacktestSimulationChargesTheEntryRateOnTheWayOutWhenNoneWasNamed(t *tes
 
 // No rates means no charges, preserving the pre-cost behaviour.
 func TestBacktestSimulationChargesNothingWhenNoRatesAreNamed(t *testing.T) {
-	transactionCosts, buildError := domains.NewBacktestTransactionCostsDomain(
+	transactionCosts, buildError := position.NewBacktestTransactionCostsDomain(
 		decimal.Zero, decimal.Zero)
 	require.NoError(t, buildError)
 

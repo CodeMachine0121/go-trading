@@ -9,9 +9,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
-func comparing(sourceLabel string, signal vo.SignalVo) dto.TradingStrategyConditionDto {
+func comparing(sourceLabel string, signal position.SignalVo) dto.TradingStrategyConditionDto {
 	return dto.TradingStrategyConditionDto{SourceLabel: sourceLabel, Signal: string(signal)}
 }
 
@@ -23,9 +24,9 @@ func joining(
 
 // nestedToDepth builds a condition nested exactly depth levels deep.
 func nestedToDepth(depth int) dto.TradingStrategyConditionDto {
-	condition := comparing("A", vo.SignalBuy)
+	condition := comparing("A", position.SignalBuy)
 	for level := 1; level < depth; level++ {
-		condition = joining(vo.ConditionOperatorAnd, condition, comparing("B", vo.SignalBuy))
+		condition = joining(vo.ConditionOperatorAnd, condition, comparing("B", position.SignalBuy))
 	}
 
 	return condition
@@ -35,57 +36,57 @@ func TestTradingStrategyConditionHolds(t *testing.T) {
 	testCases := []struct {
 		name           string
 		condition      dto.TradingStrategyConditionDto
-		signalsByLabel map[string]vo.SignalVo
+		signalsByLabel map[string]position.SignalVo
 		expectedToHold bool
 	}{
 		{
 			name:           "a comparison holds when that source said that signal",
-			condition:      comparing("A", vo.SignalBuy),
-			signalsByLabel: map[string]vo.SignalVo{"A": vo.SignalBuy},
+			condition:      comparing("A", position.SignalBuy),
+			signalsByLabel: map[string]position.SignalVo{"A": position.SignalBuy},
 			expectedToHold: true,
 		},
 		{
 			name:           "a comparison does not hold when that source said something else",
-			condition:      comparing("A", vo.SignalBuy),
-			signalsByLabel: map[string]vo.SignalVo{"A": vo.SignalSell},
+			condition:      comparing("A", position.SignalBuy),
+			signalsByLabel: map[string]position.SignalVo{"A": position.SignalSell},
 			expectedToHold: false,
 		},
 		{
 			// Hold is an ordinary signal value, not "nothing happened".
 			name:           "hold is a value a condition may compare against",
-			condition:      comparing("A", vo.SignalHold),
-			signalsByLabel: map[string]vo.SignalVo{"A": vo.SignalHold},
+			condition:      comparing("A", position.SignalHold),
+			signalsByLabel: map[string]position.SignalVo{"A": position.SignalHold},
 			expectedToHold: true,
 		},
 		{
 			name:      "and holds only when every condition inside holds",
-			condition: joining(vo.ConditionOperatorAnd, comparing("A", vo.SignalBuy), comparing("B", vo.SignalBuy)),
-			signalsByLabel: map[string]vo.SignalVo{
-				"A": vo.SignalBuy, "B": vo.SignalBuy,
+			condition: joining(vo.ConditionOperatorAnd, comparing("A", position.SignalBuy), comparing("B", position.SignalBuy)),
+			signalsByLabel: map[string]position.SignalVo{
+				"A": position.SignalBuy, "B": position.SignalBuy,
 			},
 			expectedToHold: true,
 		},
 		{
 			name:      "and does not hold when one of them does not",
-			condition: joining(vo.ConditionOperatorAnd, comparing("A", vo.SignalBuy), comparing("B", vo.SignalBuy)),
-			signalsByLabel: map[string]vo.SignalVo{
-				"A": vo.SignalBuy, "B": vo.SignalHold,
+			condition: joining(vo.ConditionOperatorAnd, comparing("A", position.SignalBuy), comparing("B", position.SignalBuy)),
+			signalsByLabel: map[string]position.SignalVo{
+				"A": position.SignalBuy, "B": position.SignalHold,
 			},
 			expectedToHold: false,
 		},
 		{
 			name:      "or holds as soon as one of them does",
-			condition: joining(vo.ConditionOperatorOr, comparing("A", vo.SignalBuy), comparing("B", vo.SignalBuy)),
-			signalsByLabel: map[string]vo.SignalVo{
-				"A": vo.SignalSell, "B": vo.SignalBuy,
+			condition: joining(vo.ConditionOperatorOr, comparing("A", position.SignalBuy), comparing("B", position.SignalBuy)),
+			signalsByLabel: map[string]position.SignalVo{
+				"A": position.SignalSell, "B": position.SignalBuy,
 			},
 			expectedToHold: true,
 		},
 		{
 			name:      "or does not hold when none of them does",
-			condition: joining(vo.ConditionOperatorOr, comparing("A", vo.SignalBuy), comparing("B", vo.SignalBuy)),
-			signalsByLabel: map[string]vo.SignalVo{
-				"A": vo.SignalSell, "B": vo.SignalHold,
+			condition: joining(vo.ConditionOperatorOr, comparing("A", position.SignalBuy), comparing("B", position.SignalBuy)),
+			signalsByLabel: map[string]position.SignalVo{
+				"A": position.SignalSell, "B": position.SignalHold,
 			},
 			expectedToHold: false,
 		},
@@ -93,10 +94,10 @@ func TestTradingStrategyConditionHolds(t *testing.T) {
 			// The bracketed half fails but the other side of the or still carries it.
 			name: "a nested group is read as the brackets say",
 			condition: joining(vo.ConditionOperatorOr,
-				joining(vo.ConditionOperatorAnd, comparing("A", vo.SignalBuy), comparing("B", vo.SignalBuy)),
-				comparing("C", vo.SignalBuy)),
-			signalsByLabel: map[string]vo.SignalVo{
-				"A": vo.SignalHold, "B": vo.SignalHold, "C": vo.SignalBuy,
+				joining(vo.ConditionOperatorAnd, comparing("A", position.SignalBuy), comparing("B", position.SignalBuy)),
+				comparing("C", position.SignalBuy)),
+			signalsByLabel: map[string]position.SignalVo{
+				"A": position.SignalHold, "B": position.SignalHold, "C": position.SignalBuy,
 			},
 			expectedToHold: true,
 		},
@@ -126,7 +127,7 @@ func TestNewTradingStrategyConditionDomainRefusals(t *testing.T) {
 		},
 		{
 			name:            "a comparison naming a source that was never declared",
-			condition:       comparing("D", vo.SignalBuy),
+			condition:       comparing("D", position.SignalBuy),
 			expectedMessage: "沒有宣告的信號來源",
 		},
 		{
@@ -136,13 +137,13 @@ func TestNewTradingStrategyConditionDomainRefusals(t *testing.T) {
 		},
 		{
 			name:            "an operator that is neither and nor or",
-			condition:       joining("xor", comparing("A", vo.SignalBuy), comparing("B", vo.SignalBuy)),
+			condition:       joining("xor", comparing("A", position.SignalBuy), comparing("B", position.SignalBuy)),
 			expectedMessage: "只能是「且」或「或」",
 		},
 		{
 			// A single-child group would allow endless spellings of one condition.
 			name:            "a group joining only one condition",
-			condition:       joining(vo.ConditionOperatorAnd, comparing("A", vo.SignalBuy)),
+			condition:       joining(vo.ConditionOperatorAnd, comparing("A", position.SignalBuy)),
 			expectedMessage: "至少要 2 個子條件",
 		},
 		{
@@ -180,7 +181,7 @@ func TestNewTradingStrategyConditionDomainRefusesATreeWithTooManyNodes(t *testin
 	// 32 comparisons in one group is 33 nodes: one over the ceiling at only two levels deep.
 	comparisons := make([]dto.TradingStrategyConditionDto, 0, 32)
 	for range 32 {
-		comparisons = append(comparisons, comparing("A", vo.SignalBuy))
+		comparisons = append(comparisons, comparing("A", position.SignalBuy))
 	}
 
 	_, buildError := domains.NewTradingStrategyConditionDomain(
@@ -193,8 +194,8 @@ func TestNewTradingStrategyConditionDomainRefusesATreeWithTooManyNodes(t *testin
 func TestTradingStrategyConditionNodeCountCountsEveryConditionIncludingItself(t *testing.T) {
 	condition, buildError := domains.NewTradingStrategyConditionDomain(
 		joining(vo.ConditionOperatorOr,
-			joining(vo.ConditionOperatorAnd, comparing("A", vo.SignalBuy), comparing("B", vo.SignalBuy)),
-			comparing("C", vo.SignalBuy)),
+			joining(vo.ConditionOperatorAnd, comparing("A", position.SignalBuy), comparing("B", position.SignalBuy)),
+			comparing("C", position.SignalBuy)),
 		[]string{"A", "B", "C"})
 	require.NoError(t, buildError)
 
@@ -203,7 +204,7 @@ func TestTradingStrategyConditionNodeCountCountsEveryConditionIncludingItself(t 
 
 func TestTradingStrategyConditionToEntityKeepsTheShapeAndTheOrder(t *testing.T) {
 	condition, buildError := domains.NewTradingStrategyConditionDomain(
-		joining(vo.ConditionOperatorOr, comparing("A", vo.SignalBuy), comparing("B", vo.SignalSell)),
+		joining(vo.ConditionOperatorOr, comparing("A", position.SignalBuy), comparing("B", position.SignalSell)),
 		[]string{"A", "B"})
 	require.NoError(t, buildError)
 
@@ -215,11 +216,11 @@ func TestTradingStrategyConditionToEntityKeepsTheShapeAndTheOrder(t *testing.T) 
 	require.Len(t, rootNode.Children, 2)
 
 	assert.Equal(t, "A", rootNode.Children[0].SourceLabel)
-	assert.Equal(t, string(vo.SignalBuy), rootNode.Children[0].ExpectedSignal)
+	assert.Equal(t, string(position.SignalBuy), rootNode.Children[0].ExpectedSignal)
 	assert.Equal(t, 0, rootNode.Children[0].Position)
 	assert.False(t, rootNode.Children[0].IsGroup())
 
 	assert.Equal(t, "B", rootNode.Children[1].SourceLabel)
-	assert.Equal(t, string(vo.SignalSell), rootNode.Children[1].ExpectedSignal)
+	assert.Equal(t, string(position.SignalSell), rootNode.Children[1].ExpectedSignal)
 	assert.Equal(t, 1, rootNode.Children[1].Position)
 }

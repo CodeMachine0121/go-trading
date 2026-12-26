@@ -12,8 +12,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -209,24 +209,24 @@ func TestContractStrategyBotMarketDomainAdmitsOnlyAFollowedContract(t *testing.T
 
 func TestStrategyBotMarketDomainNamesTheActOnAContractAccount(t *testing.T) {
 	testCases := []struct {
-		tradingMode    vo.ContractTradingModeVo
-		verdict        vo.SignalVo
+		tradingMode    position.ContractTradingModeVo
+		verdict        position.SignalVo
 		expectedVerb   string
 		expectedMark   string
-		expectedTarget vo.TargetPositionVo
+		expectedTarget position.TargetPositionVo
 	}{
-		{vo.ContractTradingModeLongShort, vo.SignalSell, "做空", "🔴", vo.TargetPositionShort},
-		{vo.ContractTradingModeLongShort, vo.SignalBuy, "做多", "🟢", vo.TargetPositionLong},
-		{vo.ContractTradingModeLongOnly, vo.SignalSell, "平多", "⚪", vo.TargetPositionFlat},
-		{vo.ContractTradingModeLongOnly, vo.SignalBuy, "做多", "🟢", vo.TargetPositionLong},
-		{vo.ContractTradingModeShortOnly, vo.SignalBuy, "平空", "⚪", vo.TargetPositionFlat},
-		{vo.ContractTradingModeShortOnly, vo.SignalSell, "做空", "🔴", vo.TargetPositionShort},
+		{position.ContractTradingModeLongShort, position.SignalSell, "做空", "🔴", position.TargetPositionShort},
+		{position.ContractTradingModeLongShort, position.SignalBuy, "做多", "🟢", position.TargetPositionLong},
+		{position.ContractTradingModeLongOnly, position.SignalSell, "平多", "⚪", position.TargetPositionFlat},
+		{position.ContractTradingModeLongOnly, position.SignalBuy, "做多", "🟢", position.TargetPositionLong},
+		{position.ContractTradingModeShortOnly, position.SignalBuy, "平空", "⚪", position.TargetPositionFlat},
+		{position.ContractTradingModeShortOnly, position.SignalSell, "做空", "🔴", position.TargetPositionShort},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(string(testCase.tradingMode)+" "+string(testCase.verdict), func(t *testing.T) {
 			market := domains.NewStrategyBotMarketDomain("contractKCandle", string(testCase.tradingMode))
-			signal := domains.NewSignalDomain(testCase.verdict)
+			signal := position.NewSignalDomain(testCase.verdict)
 
 			assert.Equal(t, testCase.expectedVerb, market.HeadlineVerb(signal))
 			assert.Equal(t, testCase.expectedMark, market.HeadlineMark(signal))
@@ -238,9 +238,9 @@ func TestStrategyBotMarketDomainNamesTheActOnAContractAccount(t *testing.T) {
 func TestStrategyBotMarketDomainLeavesASpotAccountAsItWas(t *testing.T) {
 	market := domains.NewStrategyBotMarketDomain("kCandle", "")
 
-	assert.Equal(t, "出場", market.HeadlineVerb(domains.NewSignalDomain(vo.SignalSell)))
-	assert.Equal(t, "買入", market.HeadlineVerb(domains.NewSignalDomain(vo.SignalBuy)))
-	assert.Equal(t, vo.TargetPositionFlat, market.TargetFor(domains.NewSignalDomain(vo.SignalSell)))
+	assert.Equal(t, "出場", market.HeadlineVerb(position.NewSignalDomain(position.SignalSell)))
+	assert.Equal(t, "買入", market.HeadlineVerb(position.NewSignalDomain(position.SignalBuy)))
+	assert.Equal(t, position.TargetPositionFlat, market.TargetFor(position.NewSignalDomain(position.SignalSell)))
 	assert.Equal(t, "BTCUSDT", market.SymbolLabel("BTCUSDT"))
 	assert.Equal(t, " K 線", market.ReferenceCandleWords())
 	assert.Empty(t, market.TradingModeInWords())
@@ -270,9 +270,9 @@ func TestStrategyBotMarketDomainLabelsAContract(t *testing.T) {
 
 func TestStrategyBotMarketDomainGuessesNothingForAModeItCannotRead(t *testing.T) {
 	market := domains.NewStrategyBotMarketDomain("contractKCandle", "spot")
-	signal := domains.NewSignalDomain(vo.SignalSell)
+	signal := position.NewSignalDomain(position.SignalSell)
 
-	assert.Equal(t, vo.TargetPositionUnchanged, market.TargetFor(signal))
+	assert.Equal(t, position.TargetPositionUnchanged, market.TargetFor(signal))
 	assert.Equal(t, "賣出", market.HeadlineVerb(signal))
 	assert.Equal(t, "⚪", market.HeadlineMark(signal))
 	assert.Empty(t, market.TradingModeInWords())
@@ -289,7 +289,7 @@ func aContractPositionPlanSettings() dto.PositionPlanSettingsDto {
 }
 
 func contractPlanAt100(
-	t *testing.T, settings dto.PositionPlanSettingsDto, target vo.TargetPositionVo,
+	t *testing.T, settings dto.PositionPlanSettingsDto, target position.TargetPositionVo,
 ) (dto.PositionPlanDto, bool) {
 	t.Helper()
 
@@ -300,7 +300,7 @@ func contractPlanAt100(
 }
 
 func TestPositionPlanDomainSizesALongContractPosition(t *testing.T) {
-	positionPlanDto, suggests := contractPlanAt100(t, aContractPositionPlanSettings(), vo.TargetPositionLong)
+	positionPlanDto, suggests := contractPlanAt100(t, aContractPositionPlanSettings(), position.TargetPositionLong)
 
 	require.True(t, suggests)
 	assert.Equal(t, "1000", positionPlanDto.Stake.String())
@@ -315,7 +315,7 @@ func TestPositionPlanDomainSizesALongContractPosition(t *testing.T) {
 }
 
 func TestPositionPlanDomainTurnsBothExitsRoundForAShortContractPosition(t *testing.T) {
-	positionPlanDto, suggests := contractPlanAt100(t, aContractPositionPlanSettings(), vo.TargetPositionShort)
+	positionPlanDto, suggests := contractPlanAt100(t, aContractPositionPlanSettings(), position.TargetPositionShort)
 
 	require.True(t, suggests)
 	assert.Equal(t, "short", positionPlanDto.Direction)
@@ -343,7 +343,7 @@ func TestPositionPlanDomainWarnsOfAStopTheMarginCannotReach(t *testing.T) {
 			settings.Leverage = decimal.NewFromInt(testCase.leverage)
 			settings.StopLossPercentage = decimal.NewFromInt(testCase.stopLoss)
 
-			positionPlanDto, suggests := contractPlanAt100(t, settings, vo.TargetPositionLong)
+			positionPlanDto, suggests := contractPlanAt100(t, settings, position.TargetPositionLong)
 
 			require.True(t, suggests)
 			assert.Equal(t, testCase.expectedWarns, positionPlanDto.LiquidatesBeforeStop)
@@ -357,7 +357,7 @@ func TestPositionPlanDomainNeverWarnsASpotPlanOfAClose(t *testing.T) {
 	settings.Leverage = decimal.Zero
 	settings.StopLossPercentage = decimal.NewFromInt(100)
 
-	positionPlanDto, suggests := contractPlanAt100(t, settings, vo.TargetPositionLong)
+	positionPlanDto, suggests := contractPlanAt100(t, settings, position.TargetPositionLong)
 
 	require.True(t, suggests)
 	assert.Equal(t, "1000", positionPlanDto.Notional.String())
@@ -365,17 +365,17 @@ func TestPositionPlanDomainNeverWarnsASpotPlanOfAClose(t *testing.T) {
 }
 
 func TestPositionPlanDomainSuggestsNothingWhenAContractRoundCloses(t *testing.T) {
-	_, suggests := contractPlanAt100(t, aContractPositionPlanSettings(), vo.TargetPositionFlat)
+	_, suggests := contractPlanAt100(t, aContractPositionPlanSettings(), position.TargetPositionFlat)
 
 	assert.False(t, suggests)
 }
 
 func TestPositionPlanDomainSaysAContractMarginCannotBePutDown(t *testing.T) {
 	settings := aContractPositionPlanSettings()
-	settings.SizingMode = string(vo.PositionSizingModeFixedAmount)
+	settings.SizingMode = string(position.PositionSizingModeFixedAmount)
 	settings.SizingValue = decimal.NewFromInt(2000)
 
-	positionPlanDto, suggests := contractPlanAt100(t, settings, vo.TargetPositionLong)
+	positionPlanDto, suggests := contractPlanAt100(t, settings, position.TargetPositionLong)
 
 	require.True(t, suggests)
 	assert.False(t, positionPlanDto.Affordable)
@@ -389,18 +389,18 @@ func aContractRound() dto.StrategyBotRoundDto {
 		Symbol:              "BTCUSDT",
 		MarketDataKind:      "contractKCandle",
 		ContractTradingMode: "longShort",
-		Verdict:             string(vo.SignalSell),
+		Verdict:             string(position.SignalSell),
 		ReferencePrice:      decimal.NewFromInt(100),
 		ReferenceTime:       time.Date(2026, 9, 24, 8, 0, 0, 0, time.UTC),
 		HasReference:        true,
 		SourceSignals: []dto.StrategyBotSourceSignalDto{
-			{Label: "A", AggregationInterval: "1h", Signal: string(vo.SignalSell)},
+			{Label: "A", AggregationInterval: "1h", Signal: string(position.SignalSell)},
 		},
 	}
 
 	positionPlan, _ := domains.NewPositionPlanDomain(aContractPositionPlanSettings())
 	round.PositionPlan, round.HasPositionPlan = positionPlan.PlanFor(
-		vo.TargetPositionShort, round.ReferencePrice, true)
+		position.TargetPositionShort, round.ReferencePrice, true)
 
 	return round
 }
@@ -426,7 +426,7 @@ func TestStrategyBotMessageWarnsOfAContractStopBeyondTheMargin(t *testing.T) {
 	settings.Leverage = decimal.NewFromInt(10)
 	settings.StopLossPercentage = decimal.NewFromInt(10)
 	positionPlan, _ := domains.NewPositionPlanDomain(settings)
-	round.PositionPlan, round.HasPositionPlan = positionPlan.PlanFor(vo.TargetPositionShort, round.ReferencePrice, true)
+	round.PositionPlan, round.HasPositionPlan = positionPlan.PlanFor(position.TargetPositionShort, round.ReferencePrice, true)
 
 	message := domains.NewStrategyBotMessageDomain(round).Text()
 
@@ -513,8 +513,8 @@ func TestStrategyBotMessageSuggestsOneTimesForAContractBotSavedWithoutLeverage(t
 	require.NoError(t, planError)
 
 	round := aContractRound()
-	round.Verdict = string(vo.SignalBuy)
-	round.PositionPlan, round.HasPositionPlan = positionPlan.PlanFor(vo.TargetPositionLong, round.ReferencePrice, true)
+	round.Verdict = string(position.SignalBuy)
+	round.PositionPlan, round.HasPositionPlan = positionPlan.PlanFor(position.TargetPositionLong, round.ReferencePrice, true)
 
 	message := domains.NewStrategyBotMessageDomain(round).Text()
 

@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func storedRunResultSamples() []storedSample {
@@ -62,7 +63,7 @@ func sampleContractSummary() dto.ContractBacktestSummaryDto {
 		StopLossExitCount: 2, TakeProfitExitCount: 4, LiquidationExitCount: 1, TotalTransactionCost: sampleAmount("12.34"),
 		TotalFundingFee: sampleAmount("-3.21"), LongTradeCount: 6, LongWinRate: pointerTo(0.5),
 		ShortTradeCount: 4, ShortWinRate: pointerTo(0.75), BlockedOpeningCount: 5, ConflictedCandleCount: 7,
-		MaintenanceMarginBasis: dto.MaintenanceMarginBasisDto{
+		MaintenanceMarginBasis: position.MaintenanceMarginBasisDto{
 			Kind: "tiers", ConfirmedAt: pointerTo(sampleTime(time.March, 1)),
 		},
 	}
@@ -72,8 +73,8 @@ func sampleEquityCurve() []dto.EquityPointDto {
 	return []dto.EquityPointDto{{OpenTime: sampleTime(time.January, 1), Equity: sampleAmount("10000")}}
 }
 
-func sampleSpotTrade(symbol string) dto.ClosedTradeDto {
-	return dto.ClosedTradeDto{
+func sampleSpotTrade(symbol string) position.ClosedTradeDto {
+	return position.ClosedTradeDto{
 		Symbol: symbol, Direction: "long", EntryTime: sampleTime(time.January, 2), EntryPrice: sampleAmount("100"),
 		ExitTime: sampleTime(time.January, 5), ExitPrice: sampleAmount("110"), Stake: sampleAmount("2500"),
 		EntryCost: sampleAmount("1.25"), ExitCost: sampleAmount("1.5"), Profit: sampleAmount("247.25"), ExitReason: "signal",
@@ -84,12 +85,12 @@ func sampleSpotResult() dto.BacktestResultDto {
 	split := func(startTime time.Time, endTime time.Time) *dto.BacktestResultDto {
 		return &dto.BacktestResultDto{
 			Symbol: "BTCUSDT", Interval: "1h", StartTime: startTime, EndTime: endTime, UsedCandleCount: 40,
-			Summary: sampleSpotSummary(), ClosedTrades: []dto.ClosedTradeDto{}, EquityCurve: sampleEquityCurve(),
+			Summary: sampleSpotSummary(), ClosedTrades: []position.ClosedTradeDto{}, EquityCurve: sampleEquityCurve(),
 			FillTiming: "nextOpen",
 		}
 	}
 	result := *split(sampleTime(time.January, 1), sampleTime(time.June, 30))
-	result.ClosedTrades = []dto.ClosedTradeDto{sampleSpotTrade("")}
+	result.ClosedTrades = []position.ClosedTradeDto{sampleSpotTrade("")}
 	result.ValidationStartTime = pointerTo(sampleTime(time.May, 1))
 	result.InSample = split(sampleTime(time.January, 1), sampleTime(time.April, 30))
 	result.Validation = split(sampleTime(time.May, 1), sampleTime(time.June, 30))
@@ -108,7 +109,7 @@ func sampleBaselineComparison() *dto.DcaBaselineComparisonDto {
 func sampleAccumulationPortfolioResult() dto.BacktestResultDto {
 	return dto.BacktestResultDto{
 		Symbol: "0050,2330", Interval: "1d", StartTime: sampleTime(time.January, 1), EndTime: sampleTime(time.June, 30),
-		UsedCandleCount: 120, Summary: sampleSpotSummary(), ClosedTrades: []dto.ClosedTradeDto{sampleSpotTrade("0050")},
+		UsedCandleCount: 120, Summary: sampleSpotSummary(), ClosedTrades: []position.ClosedTradeDto{sampleSpotTrade("0050")},
 		EquityCurve: sampleEquityCurve(), FillTiming: "close",
 		DcaReportDto: &dto.DcaReportDto{
 			TotalDepositedCapital: sampleAmount("3000"), TimeWeightedReturn: 0.11, MoneyWeightedReturn: pointerTo(0.13),
@@ -148,11 +149,11 @@ func sampleContractResult() dto.ContractBacktestResultDto {
 		return &dto.ContractBacktestResultDto{
 			Symbol: "BTCUSDT", Interval: "4h", TradingMode: "longShort", Leverage: sampleAmount("3"),
 			StartTime: startTime, EndTime: endTime, UsedCandleCount: 40, Summary: sampleContractSummary(),
-			ClosedTrades: []dto.ContractClosedTradeDto{}, EquityCurve: sampleEquityCurve(), FillTiming: "nextOpen",
+			ClosedTrades: []position.ContractClosedTradeDto{}, EquityCurve: sampleEquityCurve(), FillTiming: "nextOpen",
 		}
 	}
 	result := *split(sampleTime(time.January, 1), sampleTime(time.June, 30))
-	result.ClosedTrades = []dto.ContractClosedTradeDto{{
+	result.ClosedTrades = []position.ContractClosedTradeDto{{
 		Direction: "short", EntryTime: sampleTime(time.January, 2), EntryPrice: sampleAmount("100"),
 		ExitTime: sampleTime(time.January, 5), ExitPrice: sampleAmount("90"), Leverage: sampleAmount("3"),
 		Quantity: sampleAmount("75"), Margin: sampleAmount("2500"), EntryCost: sampleAmount("3.75"),

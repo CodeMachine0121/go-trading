@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -441,7 +442,7 @@ func TestAnAutoOrderOpensALongAndGuardsItFromTheFill(t *testing.T) {
 	assertFigure(t, "87550", settled.TakeProfitPrice)
 	assert.False(t, settled.ProtectionMissing)
 	botPosition := underTest.lastPosition(t)
-	assert.Equal(t, vo.TargetPositionLong, botPosition.Direction)
+	assert.Equal(t, position.TargetPositionLong, botPosition.Direction)
 	assert.True(t, botPosition.Quantity.Equal(decimal.RequireFromString("0.002")))
 	assert.Equal(t, stopLossClientID, botPosition.StopLossClientID)
 	assert.Equal(t, takeProfitClientID, botPosition.TakeProfitClientID)
@@ -490,7 +491,7 @@ func TestAnAutoOrderTheVenueAlreadyFilledIsNotSentAgain(t *testing.T) {
 	underTest.execute(t)
 
 	botPosition := underTest.lastPosition(t)
-	assert.Equal(t, vo.TargetPositionLong, botPosition.Direction)
+	assert.Equal(t, position.TargetPositionLong, botPosition.Direction)
 	assert.True(t, botPosition.Quantity.Equal(decimal.RequireFromString("0.002")))
 	assert.Equal(t, string(vo.ContractAutoOrderFilled), underTest.lastSaved(t).Outcome)
 }
@@ -613,7 +614,7 @@ func TestAnAutoOrderOpensAShortWithItsExitsSwapped(t *testing.T) {
 
 	underTest.execute(t)
 
-	assert.Equal(t, vo.TargetPositionShort, underTest.lastPosition(t).Direction)
+	assert.Equal(t, position.TargetPositionShort, underTest.lastPosition(t).Direction)
 	assert.Contains(t, underTest.onlyMessage(t).Text, "做空")
 }
 
@@ -650,7 +651,7 @@ func TestAnAutoOrderReversesByClosingThenOpening(t *testing.T) {
 	underTest.execute(t)
 
 	botPosition := underTest.lastPosition(t)
-	assert.Equal(t, vo.TargetPositionShort, botPosition.Direction)
+	assert.Equal(t, position.TargetPositionShort, botPosition.Direction)
 	assert.True(t, botPosition.Quantity.Equal(decimal.RequireFromString("0.003")))
 	assert.Equal(t, string(vo.ContractAutoOrderFilled), underTest.lastSaved(t).Outcome)
 	assert.Contains(t, underTest.onlyMessage(t).Text, "反手做空")
@@ -711,7 +712,7 @@ func TestAStopTheVenueRefusesLeavesThePositionAndSaysSoLoudly(t *testing.T) {
 	settled := underTest.lastSaved(t)
 	assert.Equal(t, string(vo.ContractAutoOrderFilled), settled.Outcome)
 	assert.True(t, settled.ProtectionMissing)
-	assert.Equal(t, vo.TargetPositionLong, underTest.lastPosition(t).Direction)
+	assert.Equal(t, position.TargetPositionLong, underTest.lastPosition(t).Direction)
 	assert.True(t, strings.HasPrefix(underTest.onlyMessage(t).Text, "⚠️ 止損沒有掛上，請立刻到幣安自己處理"),
 		underTest.onlyMessage(t).Text)
 }
@@ -975,7 +976,7 @@ func TestAnAutoOrderActsOnlyOnItsOwnSymbolsPosition(t *testing.T) {
 	underTest.execute(t)
 
 	botPosition := underTest.lastPosition(t)
-	assert.Equal(t, vo.TargetPositionLong, botPosition.Direction)
+	assert.Equal(t, position.TargetPositionLong, botPosition.Direction)
 	assert.True(t, botPosition.Quantity.Equal(decimal.RequireFromString("0.002")))
 	assert.Equal(t, stopLossClientID, botPosition.StopLossClientID)
 }

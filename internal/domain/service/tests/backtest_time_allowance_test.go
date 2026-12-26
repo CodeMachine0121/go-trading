@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -157,7 +158,7 @@ func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 
 					perBar := make([]map[string]vo.IndicatorValueVo, 0, len(contractKCandles))
 					for range contractKCandles {
-						perBar = append(perBar, map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: vo.SignalHold}})
+						perBar = append(perBar, map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalHold}})
 					}
 
 					return perBar, nil
@@ -182,8 +183,8 @@ func TestContractSplitReplayRunsTheScriptOnceOverTheWholeHistory(t *testing.T) {
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Len(2), gomock.Any(), gomock.Any()).
 			Return([]map[string]vo.IndicatorValueVo{
-				{vo.SignalIndicatorKey: {Signal: vo.SignalHold}},
-				{vo.SignalIndicatorKey: {Signal: vo.SignalHold}},
+				{position.SignalIndicatorKey: {Signal: position.SignalHold}},
+				{position.SignalIndicatorKey: {Signal: position.SignalHold}},
 			}, nil).Times(1)
 	}
 	requestDto := contractBacktestServiceRequest()

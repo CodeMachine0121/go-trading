@@ -9,14 +9,14 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // aPositionPlanSettings is 50,000 staking a tenth, stop 3% and target 5%.
 func aPositionPlanSettings() dto.PositionPlanSettingsDto {
 	return dto.PositionPlanSettingsDto{
 		Capital:              decimal.NewFromInt(50000),
-		SizingMode:           string(vo.PositionSizingModePercentage),
+		SizingMode:           string(position.PositionSizingModePercentage),
 		SizingValue:          decimal.NewFromInt(10),
 		StopLossPercentage:   decimal.NewFromInt(3),
 		TakeProfitPercentage: decimal.NewFromInt(5),
@@ -29,7 +29,7 @@ func aReferencePrice() decimal.Decimal {
 
 // planUnderTest fails the test if the settings are refused; cases expecting a refusal build the plan themselves.
 func planUnderTest(
-	t *testing.T, settings dto.PositionPlanSettingsDto, target vo.TargetPositionVo,
+	t *testing.T, settings dto.PositionPlanSettingsDto, target position.TargetPositionVo,
 ) (dto.PositionPlanDto, bool) {
 	t.Helper()
 
@@ -42,7 +42,7 @@ func planUnderTest(
 // Real figures rather than restated formulas, so the test can't agree with itself.
 func TestPositionPlanDomainSizesAPosition(t *testing.T) {
 	positionPlanDto, suggests := planUnderTest(
-		t, aPositionPlanSettings(), vo.TargetPositionLong)
+		t, aPositionPlanSettings(), position.TargetPositionLong)
 
 	require.True(t, suggests)
 	assert.True(t, positionPlanDto.Affordable)
@@ -79,7 +79,7 @@ func TestPositionPlanDomainReadsEachSettingItWasGiven(t *testing.T) {
 		{
 			name: "a fixed amount is that amount, whatever the capital is",
 			adjust: func(settings *dto.PositionPlanSettingsDto) {
-				settings.SizingMode = string(vo.PositionSizingModeFixedAmount)
+				settings.SizingMode = string(position.PositionSizingModeFixedAmount)
 				settings.SizingValue = decimal.NewFromInt(8000)
 			},
 			expectedStake:    "8000",
@@ -121,7 +121,7 @@ func TestPositionPlanDomainReadsEachSettingItWasGiven(t *testing.T) {
 			settings := aPositionPlanSettings()
 			testCase.adjust(&settings)
 
-			positionPlanDto, suggests := planUnderTest(t, settings, vo.TargetPositionLong)
+			positionPlanDto, suggests := planUnderTest(t, settings, position.TargetPositionLong)
 
 			require.True(t, suggests)
 			assert.Equal(t, testCase.expectedStake, positionPlanDto.Stake.String())
@@ -135,10 +135,10 @@ func TestPositionPlanDomainReadsEachSettingItWasGiven(t *testing.T) {
 func TestPositionPlanDomainSaysSoWhenTheCapitalCannotCoverTheStake(t *testing.T) {
 	settings := aPositionPlanSettings()
 	settings.Capital = decimal.NewFromInt(5000)
-	settings.SizingMode = string(vo.PositionSizingModeFixedAmount)
+	settings.SizingMode = string(position.PositionSizingModeFixedAmount)
 	settings.SizingValue = decimal.NewFromInt(8000)
 
-	positionPlanDto, suggests := planUnderTest(t, settings, vo.TargetPositionLong)
+	positionPlanDto, suggests := planUnderTest(t, settings, position.TargetPositionLong)
 
 	require.True(t, suggests, "有設定就有建議，只是那個建議是「押不下去」")
 	assert.False(t, positionPlanDto.Affordable)
@@ -151,33 +151,33 @@ func TestPositionPlanDomainSuggestsNothingWhenThereIsNothingToSuggest(t *testing
 	testCases := []struct {
 		name         string
 		settings     dto.PositionPlanSettingsDto
-		target       vo.TargetPositionVo
+		target       position.TargetPositionVo
 		hasReference bool
 	}{
 		{
 			name:         "no capital was ever set",
 			settings:     dto.PositionPlanSettingsDto{},
-			target:       vo.TargetPositionLong,
+			target:       position.TargetPositionLong,
 			hasReference: true,
 		},
 		{
 			// A sell moves to cash, so there is nothing to size.
 			name:         "the round is asking to stand aside",
 			settings:     aPositionPlanSettings(),
-			target:       vo.TargetPositionFlat,
+			target:       position.TargetPositionFlat,
 			hasReference: true,
 		},
 		{
 			name:         "the round is asking for no change",
 			settings:     aPositionPlanSettings(),
-			target:       vo.TargetPositionUnchanged,
+			target:       position.TargetPositionUnchanged,
 			hasReference: true,
 		},
 		{
 			// Every exit is measured from the price, so without one nothing is computed.
 			name:         "there is no price to measure from",
 			settings:     aPositionPlanSettings(),
-			target:       vo.TargetPositionLong,
+			target:       position.TargetPositionLong,
 			hasReference: false,
 		},
 	}
@@ -198,7 +198,7 @@ func TestPositionPlanDomainSuggestsNothingWhenThereIsNothingToSuggest(t *testing
 
 func TestPositionPlanDomainZeroValueSuggestsNothing(t *testing.T) {
 	_, suggests := domains.PositionPlanDomain{}.PlanFor(
-		vo.TargetPositionLong, aReferencePrice(), true)
+		position.TargetPositionLong, aReferencePrice(), true)
 
 	assert.False(t, suggests)
 }
@@ -220,7 +220,7 @@ func TestNewPositionPlanDomainRefusesSettingsItCannotUse(t *testing.T) {
 		{
 			name: "a fixed amount of nothing",
 			adjust: func(settings *dto.PositionPlanSettingsDto) {
-				settings.SizingMode = string(vo.PositionSizingModeFixedAmount)
+				settings.SizingMode = string(position.PositionSizingModeFixedAmount)
 				settings.SizingValue = decimal.Zero
 			},
 			expectedWords: "固定金額必須大於零",
@@ -285,7 +285,7 @@ func TestNewPositionPlanDomainAcceptsNoCapitalAsNoPlan(t *testing.T) {
 
 	require.NoError(t, buildError, "沒填不是填錯")
 
-	_, suggests := positionPlan.PlanFor(vo.TargetPositionLong, aReferencePrice(), true)
+	_, suggests := positionPlan.PlanFor(position.TargetPositionLong, aReferencePrice(), true)
 	assert.False(t, suggests)
 }
 
@@ -294,7 +294,7 @@ func TestPositionPlanDomainAllowsADistanceOfTheWholePrice(t *testing.T) {
 	settings := aPositionPlanSettings()
 	settings.StopLossPercentage = decimal.NewFromInt(100)
 
-	positionPlanDto, suggests := planUnderTest(t, settings, vo.TargetPositionLong)
+	positionPlanDto, suggests := planUnderTest(t, settings, position.TargetPositionLong)
 
 	require.True(t, suggests)
 	assert.True(t, positionPlanDto.StopLossPrice.IsZero())
@@ -307,7 +307,7 @@ func TestPositionPlanDomainHandsItsSettingsBack(t *testing.T) {
 	settingsDto := positionPlan.ToSettingsDto()
 
 	assert.Equal(t, "50000", settingsDto.Capital.String())
-	assert.Equal(t, string(vo.PositionSizingModePercentage), settingsDto.SizingMode)
+	assert.Equal(t, string(position.PositionSizingModePercentage), settingsDto.SizingMode)
 	assert.Equal(t, "10", settingsDto.SizingValue.String())
 	assert.Equal(t, "3", settingsDto.StopLossPercentage.String())
 	assert.Equal(t, "5", settingsDto.TakeProfitPercentage.String())

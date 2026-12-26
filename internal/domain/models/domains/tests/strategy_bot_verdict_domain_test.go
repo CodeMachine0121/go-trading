@@ -7,6 +7,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func TestNewStrategyBotVerdictDomainReadsTwoConditionsAsOneConclusion(t *testing.T) {
@@ -60,7 +61,7 @@ func TestStrategyBotVerdictShouldSend(t *testing.T) {
 		sellConditionHold bool
 		lastSentSignal    string
 		expectedToSend    bool
-		expectedSignal    vo.SignalVo
+		expectedSignal    position.SignalVo
 		expectsAnySignal  bool
 	}{
 		{
@@ -70,28 +71,28 @@ func TestStrategyBotVerdictShouldSend(t *testing.T) {
 			buyConditionHolds: true,
 			lastSentSignal:    "",
 			expectedToSend:    true,
-			expectedSignal:    vo.SignalBuy,
+			expectedSignal:    position.SignalBuy,
 			expectsAnySignal:  true,
 		},
 		{
 			name:              "the same conclusion again says nothing",
 			buyConditionHolds: true,
-			lastSentSignal:    string(vo.SignalBuy),
+			lastSentSignal:    string(position.SignalBuy),
 			expectedToSend:    false,
-			expectedSignal:    vo.SignalBuy,
+			expectedSignal:    position.SignalBuy,
 			expectsAnySignal:  true,
 		},
 		{
 			name:              "a changed conclusion goes out",
 			sellConditionHold: true,
-			lastSentSignal:    string(vo.SignalBuy),
+			lastSentSignal:    string(position.SignalBuy),
 			expectedToSend:    true,
-			expectedSignal:    vo.SignalSell,
+			expectedSignal:    position.SignalSell,
 			expectsAnySignal:  true,
 		},
 		{
 			name:             "a quiet round says nothing and is not a signal",
-			lastSentSignal:   string(vo.SignalBuy),
+			lastSentSignal:   string(position.SignalBuy),
 			expectedToSend:   false,
 			expectsAnySignal: false,
 		},
@@ -99,7 +100,7 @@ func TestStrategyBotVerdictShouldSend(t *testing.T) {
 			name:              "a conflicting round says nothing and is not a signal",
 			buyConditionHolds: true,
 			sellConditionHold: true,
-			lastSentSignal:    string(vo.SignalBuy),
+			lastSentSignal:    string(position.SignalBuy),
 			expectedToSend:    false,
 			expectsAnySignal:  false,
 		},

@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // TradingStrategyBacktestDomain delegates the replay to BacktestDomain and signal
@@ -90,8 +91,8 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceInputCa
 
 // SignalsAtPace lets a coarser source speak on each pace candle with its last finished bar only.
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SignalsAtPace(
-	index int, sourceKCandles []kcandle.KCandleVo, sourceSignals []SignalDomain, paceKCandles []kcandle.KCandleVo,
-) []SignalDomain {
+	index int, sourceKCandles []kcandle.KCandleVo, sourceSignals []position.SignalDomain, paceKCandles []kcandle.KCandleVo,
+) []position.SignalDomain {
 	return tradingStrategyBacktestDomain.sources.Pace().SignalsAtPace(
 		tradingStrategyBacktestDomain.sources.SourceInterval(index),
 		tradingStrategyBacktestDomain.backtest.openTimesOf(sourceKCandles),
@@ -119,7 +120,7 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceParamet
 
 // ReadyToReplay combines each candle's source signals into one opinion, noting the candles where both conditions held.
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ReadyToReplay(
-	inputKCandles []kcandle.KCandleVo, signalsBySource [][]SignalDomain, market market.MarketDomain,
+	inputKCandles []kcandle.KCandleVo, signalsBySource [][]position.SignalDomain, market market.MarketDomain,
 ) BacktestReplayDomain {
 	verdicts, conflictedFlags := tradingStrategyBacktestDomain.sources.Combine(
 		len(inputKCandles), signalsBySource)

@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -433,7 +434,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 				_ domains.StrategyScriptParametersDomain,
 			) (map[string]vo.IndicatorValueVo, error) {
 				assert.True(t, resultType.IsSignal())
-				return map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: vo.SignalBuy}}, nil
+				return map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, nil
 			})
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),

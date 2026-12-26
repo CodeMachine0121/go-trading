@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -43,20 +44,20 @@ func NewReplayContractTradingRulesDomain(
 	contractTradingSymbol tradingsymbol.ContractTradingSymbol,
 	isRegistered bool,
 	maintenanceMarginTiers []contractmarketdata.ContractMaintenanceMarginTier,
-) (ContractTradingRulesDomain, error) {
-	tradingRules, rulesError := NewContractTradingRulesDomain(contractTradingSymbol, isRegistered, maintenanceMarginTiers)
+) (position.ContractTradingRulesDomain, error) {
+	tradingRules, rulesError := position.NewContractTradingRulesDomain(contractTradingSymbol, isRegistered, maintenanceMarginTiers)
 	if rulesError != nil {
-		return ContractTradingRulesDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, rulesError)
+		return position.ContractTradingRulesDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, rulesError)
 	}
 
 	return tradingRules, nil
 }
 
 // TradingRules falls back to the specification's base rate when the margin ladder is missing or unreadable, as a replay of a followed contract does.
-func (replayInputDomain ContractReplayInputDomain) TradingRules() (ContractTradingRulesDomain, error) {
+func (replayInputDomain ContractReplayInputDomain) TradingRules() (position.ContractTradingRulesDomain, error) {
 	specificationDomain, specificationError := tradingsymbol.NewContractTradingSpecificationDomain(replayInputDomain.specification)
 	if specificationError != nil {
-		return ContractTradingRulesDomain{}, specificationError
+		return position.ContractTradingRulesDomain{}, specificationError
 	}
 	contractTradingSymbol := specificationDomain.ApplyTo(
 		tradingsymbol.ContractTradingSymbol{Symbol: replayInputDomain.symbol}, replayInputDomain.confirmedAt)

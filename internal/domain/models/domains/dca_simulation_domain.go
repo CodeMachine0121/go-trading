@@ -7,29 +7,30 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // DcaSimulationDomain replays an accumulating account candle by candle, with its first-day baseline and buy-and-hold beside it, as pure arithmetic.
 type DcaSimulationDomain struct {
 	symbol        string
 	plan          DcaPlanDomain
-	positionTerms BacktestPositionTermsDomain
+	positionTerms position.BacktestPositionTermsDomain
 	fillTiming    BacktestFillTimingDomain
 	calendar      DepositPeriodCalendarDomain
 	inputKCandles []kcandle.KCandleVo
 	// signals holds exactly one opinion per candle.
-	signals            []SignalDomain
+	signals            []position.SignalDomain
 	tradingDaysPerYear int
 }
 
 func NewDcaSimulationDomain(
 	symbol string,
 	plan DcaPlanDomain,
-	positionTerms BacktestPositionTermsDomain,
+	positionTerms position.BacktestPositionTermsDomain,
 	fillTiming BacktestFillTimingDomain,
 	calendar DepositPeriodCalendarDomain,
 	inputKCandles []kcandle.KCandleVo,
-	signals []SignalDomain,
+	signals []position.SignalDomain,
 	tradingDaysPerYear int,
 ) DcaSimulationDomain {
 	return DcaSimulationDomain{
@@ -109,7 +110,7 @@ func (simulationDomain DcaSimulationDomain) ToDto() dto.BacktestResultDto {
 				simulationDomain.tradingDaysPerYear),
 			BacktestBuyAndHoldBenchmarkDto: buyAndHold.ToDto(ledger.unitValueCurve.FinalEquity()),
 		},
-		ClosedTrades: []dto.ClosedTradeDto{},
+		ClosedTrades: []position.ClosedTradeDto{},
 		EquityCurve:  ledger.moneyCurve.PointDtos(),
 		DcaReportDto: &reportDto,
 	}

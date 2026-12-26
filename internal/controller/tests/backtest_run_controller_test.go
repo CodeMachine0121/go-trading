@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
@@ -84,13 +85,13 @@ func TestGetBacktestRunEndpointAnswersTheReportExactlyAsTheReplayWrites(t *testi
 	spotReport := dto.BacktestResultDto{
 		Symbol: "BTCUSDT", Interval: "1h", UsedCandleCount: 4,
 		Summary:      dto.BacktestSummaryDto{FinalEquity: decimal.RequireFromString("12550"), TotalReturnRate: 0.255, WinRate: &winRate},
-		ClosedTrades: []dto.ClosedTradeDto{},
+		ClosedTrades: []position.ClosedTradeDto{},
 		EquityCurve:  []dto.EquityPointDto{{OpenTime: backtestRouterStart, Equity: decimal.RequireFromString("10000")}},
 		FillTiming:   "close",
 	}
 	contractReport := dto.ContractBacktestResultDto{
 		Symbol: "BTCUSDT", Interval: "1h", TradingMode: "longShort", Leverage: decimal.NewFromInt(5),
-		ClosedTrades: []dto.ContractClosedTradeDto{}, EquityCurve: []dto.EquityPointDto{}, FillTiming: "nextOpen",
+		ClosedTrades: []position.ContractClosedTradeDto{}, EquityCurve: []dto.EquityPointDto{}, FillTiming: "nextOpen",
 		InSample:   &dto.ContractBacktestResultDto{Symbol: "BTCUSDT", UsedCandleCount: 3, TradingMode: "longShort"},
 		Validation: &dto.ContractBacktestResultDto{Symbol: "BTCUSDT", UsedCandleCount: 1, TradingMode: "longShort"},
 	}

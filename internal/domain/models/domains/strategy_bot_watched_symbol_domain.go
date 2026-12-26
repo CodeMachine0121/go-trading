@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // StrategyBotWatchedSymbolDomain is one watched symbol's own state transitions; each method returns the whole record so a transition can't be half-applied.
@@ -28,8 +29,8 @@ func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) IsHalted() bool {
 
 // RequireRemovable refuses dropping a symbol that still holds what auto orders opened, or has an auto order not yet done: once dropped, nothing would close or guard it.
 func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) RequireRemovable(hasUnsettledAutoOrder bool) error {
-	direction := vo.TargetPositionVo(watchedSymbolDomain.watchedSymbol.AutoOrderPositionDirection)
-	if direction != "" && direction != vo.TargetPositionFlat {
+	direction := position.TargetPositionVo(watchedSymbolDomain.watchedSymbol.AutoOrderPositionDirection)
+	if direction != "" && direction != position.TargetPositionFlat {
 		return fmt.Errorf("%w: %s 還有機器人持倉，要先讓它空手才能移除",
 			ErrStrategyBotWatchedSymbolHoldsPosition, watchedSymbolDomain.watchedSymbol.Symbol)
 	}
@@ -44,8 +45,8 @@ func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) RequireRemovable(hasUn
 
 // RequireFlatForDirectionChange refuses a new trading direction while this symbol holds what auto orders opened or has an auto order not yet done: the new direction could leave it with nothing that closes it.
 func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) RequireFlatForDirectionChange(hasUnsettledAutoOrder bool) error {
-	direction := vo.TargetPositionVo(watchedSymbolDomain.watchedSymbol.AutoOrderPositionDirection)
-	if direction != "" && direction != vo.TargetPositionFlat {
+	direction := position.TargetPositionVo(watchedSymbolDomain.watchedSymbol.AutoOrderPositionDirection)
+	if direction != "" && direction != position.TargetPositionFlat {
 		return fmt.Errorf("%w: %s 還有機器人持倉，要先讓它空手才能改交易方向",
 			ErrStrategyBotWatchedSymbolHoldsPosition, watchedSymbolDomain.watchedSymbol.Symbol)
 	}
@@ -60,7 +61,7 @@ func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) RequireFlatForDirectio
 
 // Concluded moves the last sent signal, with the round that said it, only when the round queued a message; a symbol that concluded is no longer halted, which only a round pressed by hand on a stopped bot can show, since a running bot passes halted symbols by.
 func (watchedSymbolDomain StrategyBotWatchedSymbolDomain) Concluded(
-	dueAt time.Time, sentSignal vo.SignalVo, opinion vo.SignalVo, conflicting bool,
+	dueAt time.Time, sentSignal position.SignalVo, opinion position.SignalVo, conflicting bool,
 ) entities.StrategyBotWatchedSymbol {
 	concludedSymbol := watchedSymbolDomain.watchedSymbol
 	concludedSymbol.Conflicting = conflicting

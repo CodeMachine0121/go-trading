@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -41,9 +42,9 @@ func (underTest strategyBotRunUnderTest) makeTheRulesContract() {
 // expectContractSources makes both scripts resolvable as contract scripts signalling over contract
 // bars; the spot runner has no expectation, so reaching it fails the test.
 func (underTest strategyBotRunUnderTest) expectContractSources(
-	firstSourceSignal vo.SignalVo, secondSourceSignal vo.SignalVo,
+	firstSourceSignal position.SignalVo, secondSourceSignal position.SignalVo,
 ) {
-	signalsByScript := map[string]vo.SignalVo{
+	signalsByScript := map[string]position.SignalVo{
 		scriptOfStrategyScript(9):  firstSourceSignal,
 		scriptOfStrategyScript(10): secondSourceSignal,
 	}
@@ -66,7 +67,7 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 			_ []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			return map[string]vo.IndicatorValueVo{
-				vo.SignalIndicatorKey: {Signal: signalsByScript[script]},
+				position.SignalIndicatorKey: {Signal: signalsByScript[script]},
 			}, nil
 		}).AnyTimes()
 }
@@ -95,10 +96,10 @@ func (underTest strategyBotRunUnderTest) expectTheContractsLatestCandle(closePri
 func TestStrategyBotRunApplicationRunsAContractBotOverContractBars(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
-	underTest.expectContractSources(vo.SignalBuy, vo.SignalBuy)
+	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
 	underTest.expectTheContractsLatestCandle("64000.5")
 
-	dueBot := aDueContractBot(string(vo.SignalSell))
+	dueBot := aDueContractBot(string(position.SignalSell))
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]entities.StrategyBot{dueBot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
@@ -114,7 +115,7 @@ func TestStrategyBotRunApplicationRunsAContractBotOverContractBars(t *testing.T)
 	underTest.strategyBotRepository.EXPECT().
 		UpdateRunState(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, bot entities.StrategyBot) error {
-			assert.Equal(t, string(vo.SignalBuy), bot.WatchedSymbols[0].LastSentSignal)
+			assert.Equal(t, string(position.SignalBuy), bot.WatchedSymbols[0].LastSentSignal)
 			assert.Equal(t, botRunNow.Add(5*time.Minute), bot.NextRunAt)
 
 			return nil
@@ -130,9 +131,9 @@ func TestStrategyBotRunApplicationDoesNotRepeatAContractConclusion(t *testing.T)
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.expectTheContractsLatestCandle("100")
-	underTest.expectContractSources(vo.SignalBuy, vo.SignalBuy)
+	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
 
-	dueBot := aDueContractBot(string(vo.SignalBuy))
+	dueBot := aDueContractBot(string(position.SignalBuy))
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]entities.StrategyBot{dueBot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
@@ -180,7 +181,7 @@ func TestStrategyBotRunApplicationHaltsAContractBotWhoseScriptIsGone(t *testing.
 func TestStrategyBotRunApplicationSuggestsAContractPositionAndRemembersIt(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
-	underTest.expectContractSources(vo.SignalBuy, vo.SignalBuy)
+	underTest.expectContractSources(position.SignalBuy, position.SignalBuy)
 	underTest.expectTheContractsLatestCandle("100")
 
 	dueBot := aDueContractBot("")
@@ -285,7 +286,7 @@ func TestStrategyBotRunApplicationSkipsAContractRoundWithNoCandleToGoBy(t *testi
 				Return(testCase.storedCandles, testCase.readError)
 			underTest.expectNoRoundMessage()
 
-			dueBot := aDueContractBot(string(vo.SignalSell))
+			dueBot := aDueContractBot(string(position.SignalSell))
 			underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 				Return([]entities.StrategyBot{dueBot}, nil)
 			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
@@ -294,7 +295,7 @@ func TestStrategyBotRunApplicationSkipsAContractRoundWithNoCandleToGoBy(t *testi
 				UpdateRunState(gomock.Any(), gomock.Any()).
 				DoAndReturn(func(_ context.Context, bot entities.StrategyBot) error {
 					assert.Equal(t, string(vo.StrategyBotRunning), bot.RunState)
-					assert.Equal(t, string(vo.SignalSell), bot.WatchedSymbols[0].LastSentSignal)
+					assert.Equal(t, string(position.SignalSell), bot.WatchedSymbols[0].LastSentSignal)
 
 					return nil
 				})
@@ -311,11 +312,11 @@ func TestStrategyBotRunApplicationSkipsAContractRoundWithNoCandleToGoBy(t *testi
 func TestStrategyBotRunApplicationReadsAContractConclusionByTheBotsTradingDirection(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
-	underTest.expectContractSources(vo.SignalSell, vo.SignalHold)
+	underTest.expectContractSources(position.SignalSell, position.SignalHold)
 	underTest.expectTheContractsLatestCandle("100")
 
-	dueBot := aDueContractBot(string(vo.SignalBuy))
-	dueBot.ContractTradingMode = string(vo.ContractTradingModeLongOnly)
+	dueBot := aDueContractBot(string(position.SignalBuy))
+	dueBot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	dueBot.PositionPlanCapital = decimal.NewFromInt(1000)
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]entities.StrategyBot{dueBot}, nil)
@@ -349,7 +350,7 @@ func TestStrategyBotRunApplicationSkipsAContractRoundWhoseCandlesStoppedArriving
 		Return(storedContractCandlesAt(at(6, 0)), nil)
 	underTest.expectNoRoundMessage()
 
-	dueBot := aDueContractBot(string(vo.SignalSell))
+	dueBot := aDueContractBot(string(position.SignalSell))
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]entities.StrategyBot{dueBot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
@@ -359,7 +360,7 @@ func TestStrategyBotRunApplicationSkipsAContractRoundWhoseCandlesStoppedArriving
 		DoAndReturn(func(_ context.Context, bot entities.StrategyBot) error {
 			assert.Equal(t, string(vo.StrategyBotRunning), bot.RunState)
 			assert.Empty(t, bot.HaltReason)
-			assert.Equal(t, string(vo.SignalSell), bot.WatchedSymbols[0].LastSentSignal)
+			assert.Equal(t, string(position.SignalSell), bot.WatchedSymbols[0].LastSentSignal)
 
 			return nil
 		})
@@ -387,7 +388,7 @@ func TestStrategyBotRunApplicationReadsTheContractMarketOncePerSource(t *testing
 		storedContractCandlesAt(at(8, 10), at(9, 10)))
 	underTest.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: vo.SignalBuy}}, nil).Times(2)
+		Return(map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, nil).Times(2)
 	underTest.expectTheContractsLatestCandle("100")
 	underTest.expectQueuedMessage(func(string) {})
 
@@ -428,7 +429,7 @@ func (underTest strategyBotRunUnderTest) expectOrderFlowSources(
 }
 
 func (underTest strategyBotRunUnderTest) expectOneDueContractBotRound(t *testing.T, check func(entities.StrategyBot)) {
-	dueBot := aDueContractBot(string(vo.SignalBuy))
+	dueBot := aDueContractBot(string(position.SignalBuy))
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]entities.StrategyBot{dueBot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(dueBot, nil).AnyTimes()
@@ -456,7 +457,7 @@ func TestAContractBotWhoseOrderFlowIsNotGatheredInTimeSkipsTheRound(t *testing.T
 	underTest.expectOneDueContractBotRound(t, func(bot entities.StrategyBot) {
 		assert.Equal(t, string(vo.StrategyBotRunning), bot.RunState)
 		assert.Empty(t, bot.HaltReason)
-		assert.Equal(t, string(vo.SignalBuy), bot.WatchedSymbols[0].LastSentSignal)
+		assert.Equal(t, string(position.SignalBuy), bot.WatchedSymbols[0].LastSentSignal)
 	})
 
 	startedAt := time.Now()
@@ -510,14 +511,14 @@ func TestAContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
 			defer footprintsLock.Unlock()
 			footprintsSeen = append(footprintsSeen, bars[len(bars)-1].Footprint)
 
-			return map[string]vo.IndicatorValueVo{vo.SignalIndicatorKey: {Signal: vo.SignalSell}}, nil
+			return map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalSell}}, nil
 		}).Times(2)
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "合約突破 · BTCUSDT 永續合約")
 	})
 	underTest.expectOneDueContractBotRound(t, func(bot entities.StrategyBot) {
 		assert.Equal(t, string(vo.StrategyBotRunning), bot.RunState)
-		assert.Equal(t, string(vo.SignalSell), bot.WatchedSymbols[0].LastSentSignal)
+		assert.Equal(t, string(position.SignalSell), bot.WatchedSymbols[0].LastSentSignal)
 	})
 
 	_, runError := underTest.strategyBotRunApplication.RunDueRounds(context.Background())

@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // strategyBotObservationWindowLength is one minute because that is the shortest window
@@ -373,11 +374,11 @@ func suggestingRound(
 func (strategyBotRunApplication *StrategyBotRunApplication) readSignals(
 	executionContext context.Context, botDto dto.StrategyBotDto, symbol string,
 	tradingStrategyDto dto.TradingStrategyDto, runnableStrategyScripts []dto.RunnableStrategyScriptDto,
-) (map[string]vo.SignalVo, []dto.StrategyBotSourceSignalDto, error) {
+) (map[string]position.SignalVo, []dto.StrategyBotSourceSignalDto, error) {
 	endTime := strategyBotRunApplication.clockProxy.Now()
 	startTime := endTime.Add(-strategyBotObservationWindowLength)
 
-	signalsByLabel := map[string]vo.SignalVo{}
+	signalsByLabel := map[string]position.SignalVo{}
 	sourceSignals := make([]dto.StrategyBotSourceSignalDto, len(tradingStrategyDto.SignalSources))
 	sourceErrors := make([]error, len(tradingStrategyDto.SignalSources))
 
@@ -429,7 +430,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) readSignals(
 
 			signalsMutex.Lock()
 			defer signalsMutex.Unlock()
-			signalsByLabel[signalSource.Label] = vo.SignalVo(result.Signal)
+			signalsByLabel[signalSource.Label] = position.SignalVo(result.Signal)
 		}()
 	}
 

@@ -4,7 +4,7 @@ import (
 	"slices"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // SpotTradeLiveComparisonDomain groups a spot strategy's closed live trades by symbol and sets each group beside a replay of its stretch.
@@ -59,7 +59,7 @@ func (comparisonDomain SpotTradeLiveComparisonDomain) Plan() dto.SpotTradeCompar
 				StartTime:          startTime,
 				EndTime:            endTime,
 				InitialCapital:     liveComparisonInitialCapital,
-				PositionSizingMode: string(vo.PositionSizingModeAllIn),
+				PositionSizingMode: string(position.PositionSizingModeAllIn),
 			},
 		})
 	}

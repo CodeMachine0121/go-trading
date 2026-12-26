@@ -5,6 +5,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 const fundingUnavailableNoSettlementData = "noSettlementData"
@@ -12,11 +13,11 @@ const fundingUnavailableNoSettlementData = "noSettlementData"
 // ContractTradeFundingDomain charges each settlement on the position held at that moment: a positive rate makes longs pay and shorts receive.
 type ContractTradeFundingDomain struct {
 	ledger    TradeLedgerDomain
-	direction vo.PositionDirectionVo
+	direction position.PositionDirectionVo
 }
 
 func NewContractTradeFundingDomain(
-	ledger TradeLedgerDomain, direction vo.PositionDirectionVo,
+	ledger TradeLedgerDomain, direction position.PositionDirectionVo,
 ) ContractTradeFundingDomain {
 	return ContractTradeFundingDomain{ledger: ledger, direction: direction}
 }
@@ -48,7 +49,7 @@ func (fundingDomain ContractTradeFundingDomain) FundingFor(
 		}
 
 		payment := openQuantity.Mul(markPrice).Mul(settlement.FundingRate)
-		if fundingDomain.direction == vo.PositionDirectionShort {
+		if fundingDomain.direction == position.PositionDirectionShort {
 			received = received.Add(payment)
 		} else {
 			received = received.Sub(payment)

@@ -9,12 +9,12 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // runsTheContractRoundOf runs one scheduled round of this bot at 85000 with its two sources saying these, and hands back the bot as the round left it.
 func (underTest strategyBotRunUnderTest) runsTheContractRoundOf(
-	t *testing.T, bot entities.StrategyBot, firstSourceSignal vo.SignalVo, secondSourceSignal vo.SignalVo,
+	t *testing.T, bot entities.StrategyBot, firstSourceSignal position.SignalVo, secondSourceSignal position.SignalVo,
 ) entities.StrategyBot {
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(firstSourceSignal, secondSourceSignal)
@@ -41,10 +41,10 @@ func TestASilencedBuyIsStillDecidedAndTraded(t *testing.T) {
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 	underTest.expectNoRoundMessage()
 	bot := anAutoOrderingContractBot("")
-	bot.ContractTradingMode = string(vo.ContractTradingModeLongOnly)
+	bot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	bot.MutesBuyNotification = true
 
-	leftBot := underTest.runsTheContractRoundOf(t, bot, vo.SignalBuy, vo.SignalBuy)
+	leftBot := underTest.runsTheContractRoundOf(t, bot, position.SignalBuy, position.SignalBuy)
 
 	require.Len(t, *underTest.queuedAutoOrders, 1)
 	assert.Equal(t, "long", (*underTest.queuedAutoOrders)[0].TargetPosition)
@@ -56,11 +56,11 @@ func TestASilencedBuyIsStillDecidedAndTraded(t *testing.T) {
 func TestASilencedSignalStillHoldsBackItsRepeat(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectNoRoundMessage()
-	bot := anAutoOrderingContractBot(string(vo.SignalBuy))
-	bot.ContractTradingMode = string(vo.ContractTradingModeLongOnly)
+	bot := anAutoOrderingContractBot(string(position.SignalBuy))
+	bot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	bot.MutesBuyNotification = true
 
-	underTest.runsTheContractRoundOf(t, bot, vo.SignalBuy, vo.SignalBuy)
+	underTest.runsTheContractRoundOf(t, bot, position.SignalBuy, position.SignalBuy)
 
 	assert.Empty(t, *underTest.queuedAutoOrders)
 }
@@ -88,11 +88,11 @@ func TestReturningToHoldIsSaidOnce(t *testing.T) {
 			} else {
 				underTest.expectNoRoundMessage()
 			}
-			bot := anAutoOrderingContractBot(string(vo.SignalBuy))
+			bot := anAutoOrderingContractBot(string(position.SignalBuy))
 			bot.SendsHoldNotification = testCase.sendsHold
 			bot.WatchedSymbols[0].LastOpinion = testCase.lastOpinion
 
-			leftBot := underTest.runsTheContractRoundOf(t, bot, vo.SignalHold, vo.SignalHold)
+			leftBot := underTest.runsTheContractRoundOf(t, bot, position.SignalHold, position.SignalHold)
 
 			assert.Empty(t, *underTest.queuedAutoOrders, "holding never trades")
 			require.Len(t, leftBot.WatchedSymbols, 1)
@@ -110,12 +110,12 @@ func TestABotAnnouncingNoConclusionStillTrades(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 	underTest.expectNoRoundMessage()
-	bot := anAutoOrderingContractBot(string(vo.SignalSell))
-	bot.ContractTradingMode = string(vo.ContractTradingModeLongShort)
+	bot := anAutoOrderingContractBot(string(position.SignalSell))
+	bot.ContractTradingMode = string(position.ContractTradingModeLongShort)
 	bot.MutesBuyNotification = true
 	bot.MutesSellNotification = true
 
-	underTest.runsTheContractRoundOf(t, bot, vo.SignalBuy, vo.SignalBuy)
+	underTest.runsTheContractRoundOf(t, bot, position.SignalBuy, position.SignalBuy)
 
 	require.Len(t, *underTest.queuedAutoOrders, 1)
 }
@@ -127,11 +127,11 @@ func TestABotFacingBothDirectionsReversesOnABuy(t *testing.T) {
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "🟢【做多】合約突破 · BTCUSDT 永續合約")
 	})
-	bot := anAutoOrderingContractBot(string(vo.SignalSell))
-	bot.ContractTradingMode = string(vo.ContractTradingModeLongShort)
+	bot := anAutoOrderingContractBot(string(position.SignalSell))
+	bot.ContractTradingMode = string(position.ContractTradingModeLongShort)
 	bot.WatchedSymbols[0].AutoOrderPositionDirection = "short"
 
-	underTest.runsTheContractRoundOf(t, bot, vo.SignalBuy, vo.SignalBuy)
+	underTest.runsTheContractRoundOf(t, bot, position.SignalBuy, position.SignalBuy)
 
 	require.Len(t, *underTest.queuedAutoOrders, 1)
 	assert.Equal(t, "long", (*underTest.queuedAutoOrders)[0].TargetPosition)

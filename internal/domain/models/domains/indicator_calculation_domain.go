@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // spareBucketCount is the extra bucket every read reaches over, so the earliest bucket a candle-count limit may cut in half is never among those handed over.
@@ -195,7 +196,7 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) ToResultDto(
 	}
 
 	if indicatorCalculationDomain.resultType.IsSignal() {
-		resultDto.Signal = string(indicatorValues[vo.SignalIndicatorKey].Signal)
+		resultDto.Signal = string(indicatorValues[position.SignalIndicatorKey].Signal)
 		return resultDto
 	}
 

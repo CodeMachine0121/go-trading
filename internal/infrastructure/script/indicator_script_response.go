@@ -10,13 +10,14 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // scriptTypes are the types of ours a script can name, so the interpreter can name them in what it says about a script.
 var scriptTypes = []reflect.Type{
 	reflect.TypeFor[kcandle.KCandleVo](), reflect.TypeFor[contractkcandle.ContractKCandleVo](), reflect.TypeFor[contractkcandle.PriceLineVo](),
-	reflect.TypeFor[contractkcandle.OrderFlowFootprintVo](), reflect.TypeFor[contractkcandle.OrderFlowPriceLevelVo](), reflect.TypeFor[vo.SignalVo](),
+	reflect.TypeFor[contractkcandle.OrderFlowFootprintVo](), reflect.TypeFor[contractkcandle.OrderFlowPriceLevelVo](), reflect.TypeFor[position.SignalVo](),
 }
 
 // indicatorScriptResponse is one message from the compartment: a replay sends one element message per bar as it goes, then a closing message that holds single-run values, nothing, or a failure.

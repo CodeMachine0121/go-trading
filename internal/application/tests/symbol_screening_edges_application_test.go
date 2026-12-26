@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -822,9 +823,9 @@ func TestSymbolScreeningReplaysWithoutPositionStatisticsAndLeavesTheFollowedList
 				anyOpenInterest = anyOpenInterest || bar.OpenInterest != 0 || bar.AccountLongShortRatio != 0
 			}
 			sawOpenInterest <- anyOpenInterest
-			signals := make([]vo.SignalVo, len(bars))
+			signals := make([]position.SignalVo, len(bars))
 			for index := range signals {
-				signals[index] = vo.SignalHold
+				signals[index] = position.SignalHold
 			}
 			return signalsSaying(signals...), nil
 		}).Times(3)

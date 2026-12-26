@@ -8,15 +8,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func TestASymbolNeverBorrowsTheCapitalAnotherLeavesUnused(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectSourcesOn(sourcesBySymbol{
-		"BTCUSDT": {vo.SignalHold, vo.SignalHold},
-		"ETHUSDT": {vo.SignalBuy, vo.SignalBuy},
+		"BTCUSDT": {position.SignalHold, position.SignalHold},
+		"ETHUSDT": {position.SignalBuy, position.SignalBuy},
 	})
 	underTest.expectQueuedMessage(func(message string) { assert.Contains(t, message, "開倉金額 30") })
 	bot := aDueBotWatching([2]string{"BTCUSDT", ""}, [2]string{"ETHUSDT", ""})
@@ -31,7 +31,7 @@ func TestASymbolNeverBorrowsTheCapitalAnotherLeavesUnused(t *testing.T) {
 
 func TestASymbolHoldingTheWholeCapitalReadsAsItAlwaysDid(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
-	underTest.expectSourcesOn(sourcesBySymbol{"BTCUSDT": {vo.SignalBuy, vo.SignalBuy}})
+	underTest.expectSourcesOn(sourcesBySymbol{"BTCUSDT": {position.SignalBuy, position.SignalBuy}})
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "開倉金額 50")
 		assert.NotContains(t, message, "資金分配")
@@ -40,7 +40,7 @@ func TestASymbolHoldingTheWholeCapitalReadsAsItAlwaysDid(t *testing.T) {
 	bot := aDueBotWatching([2]string{"BTCUSDT", ""})
 	bot.WatchedSymbols[0].AllocationPercentage = decimal.NewFromInt(100)
 	bot.PositionPlanCapital = decimal.NewFromInt(50)
-	bot.PositionPlanSizingMode = string(vo.PositionSizingModeFixedAmount)
+	bot.PositionPlanSizingMode = string(position.PositionSizingModeFixedAmount)
 	bot.PositionPlanSizingValue = decimal.NewFromInt(50)
 
 	underTest.runsTheBot(t, bot)
@@ -48,7 +48,7 @@ func TestASymbolHoldingTheWholeCapitalReadsAsItAlwaysDid(t *testing.T) {
 
 // aContractBotHoldingHalf has 120 of margin in all, half of it BTCUSDT's, at three times leverage.
 func aContractBotHoldingHalf() entities.StrategyBot {
-	bot := anAutoOrderingContractBot(string(vo.SignalSell))
+	bot := anAutoOrderingContractBot(string(position.SignalSell))
 	bot.PositionPlanCapital = decimal.NewFromInt(120)
 	bot.WatchedSymbols[0].AllocationPercentage = decimal.NewFromInt(50)
 
@@ -59,7 +59,7 @@ func TestAContractSymbolOrdersExactlyWhatItsShareSuggests(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 
-	underTest.runsAContractRound(t, aContractBotHoldingHalf(), vo.ContractTradingModeLongOnly, vo.SignalBuy, vo.SignalBuy)
+	underTest.runsAContractRound(t, aContractBotHoldingHalf(), position.ContractTradingModeLongOnly, position.SignalBuy, position.SignalBuy)
 
 	require.Len(t, underTest.queuedMessages(), 1)
 	message := underTest.queuedMessages()[0].Text
@@ -78,7 +78,7 @@ func TestAContractSymbolsShareIsMarginNotNotional(t *testing.T) {
 	bot.PositionPlanCapital = decimal.NewFromInt(100)
 	bot.PositionPlanLeverage = decimal.NewFromInt(5)
 
-	underTest.runsAContractRound(t, bot, vo.ContractTradingModeLongOnly, vo.SignalBuy, vo.SignalBuy)
+	underTest.runsAContractRound(t, bot, position.ContractTradingModeLongOnly, position.SignalBuy, position.SignalBuy)
 
 	require.Len(t, underTest.queuedMessages(), 1)
 	assert.Contains(t, underTest.queuedMessages()[0].Text, "保證金 50（5 倍槓桿，名目 250）")
@@ -88,11 +88,11 @@ func TestASymbolWhoseShareCannotCoverTheFixedAmountNeitherSuggestsNorOrders(t *t
 	underTest := newStrategyBotRunUnderTest(t)
 	bot := aContractBotHoldingHalf()
 	bot.PositionPlanCapital = decimal.NewFromInt(150)
-	bot.PositionPlanSizingMode = string(vo.PositionSizingModeFixedAmount)
+	bot.PositionPlanSizingMode = string(position.PositionSizingModeFixedAmount)
 	bot.PositionPlanSizingValue = decimal.NewFromInt(50)
 	bot.WatchedSymbols[0].AllocationPercentage = decimal.RequireFromString("33.33")
 
-	underTest.runsAContractRound(t, bot, vo.ContractTradingModeLongOnly, vo.SignalBuy, vo.SignalBuy)
+	underTest.runsAContractRound(t, bot, position.ContractTradingModeLongOnly, position.SignalBuy, position.SignalBuy)
 
 	require.Len(t, underTest.queuedMessages(), 1)
 	message := underTest.queuedMessages()[0].Text
@@ -111,7 +111,7 @@ func TestAContractSymbolRefusedByTheVenueStillNamesItsShare(t *testing.T) {
 	smallestNotional.MinimumNotional = decimal.NewNullDecimal(decimal.NewFromInt(200))
 	underTest.expectTheVenue(smallestNotional, nil, "")
 
-	underTest.runsAContractRound(t, aContractBotHoldingHalf(), vo.ContractTradingModeLongOnly, vo.SignalBuy, vo.SignalBuy)
+	underTest.runsAContractRound(t, aContractBotHoldingHalf(), position.ContractTradingModeLongOnly, position.SignalBuy, position.SignalBuy)
 
 	require.Len(t, underTest.queuedMessages(), 1)
 	assert.Contains(t, underTest.queuedMessages()[0].Text, "資金分配 50%：總金額 120 中的 60")
@@ -121,7 +121,7 @@ func TestAContractSymbolRefusedByTheVenueStillNamesItsShare(t *testing.T) {
 
 func TestASymbolHoldingAThirdNamesItsShareInTheMessage(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
-	underTest.expectSourcesOn(sourcesBySymbol{"BTCUSDT": {vo.SignalBuy, vo.SignalBuy}})
+	underTest.expectSourcesOn(sourcesBySymbol{"BTCUSDT": {position.SignalBuy, position.SignalBuy}})
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "　・資金分配 33.33%：總金額 1000 中的 333.3")
 		assert.Contains(t, message, "開倉金額 333.3")

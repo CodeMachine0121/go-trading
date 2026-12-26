@@ -6,6 +6,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 const (
@@ -28,9 +29,9 @@ type ContractTradeOutcomeDomain struct {
 	record          entities.ContractTradeRecord
 	ledger          TradeLedgerDomain
 	feeRateMissing  bool
-	direction       vo.PositionDirectionVo
+	direction       position.PositionDirectionVo
 	facts           vo.ContractTradeMarketFactsVo
-	tradingRules    ContractTradingRulesDomain
+	tradingRules    position.ContractTradingRulesDomain
 	rulesRequested  bool
 	hasTradingRules bool
 }
@@ -49,7 +50,7 @@ func NewContractTradeOutcomeDomain(
 
 // WithTradingRules asks for a liquidation estimate; hasTradingRules false means the symbol has no specification yet.
 func (outcomeDomain ContractTradeOutcomeDomain) WithTradingRules(
-	tradingRules ContractTradingRulesDomain, hasTradingRules bool,
+	tradingRules position.ContractTradingRulesDomain, hasTradingRules bool,
 ) ContractTradeOutcomeDomain {
 	outcomeDomain.tradingRules = tradingRules
 	outcomeDomain.rulesRequested = true
@@ -96,7 +97,7 @@ func (outcomeDomain ContractTradeOutcomeDomain) Outcome() dto.ContractTradeOutco
 		// The replay's isolated-margin formula on what is still held, so the journal and the replay never disagree.
 		averageEntryPrice := ledger.AverageEntryPrice()
 		openQuantity := ledger.Position()
-		openPosition := NewHeldContractPositionDomain(
+		openPosition := position.NewHeldContractPositionDomain(
 			outcomeDomain.direction, averageEntryPrice, openQuantity, outcomeDomain.record.Leverage,
 			outcomeDomain.tradingRules.TierFor(averageEntryPrice.Mul(openQuantity)))
 		liquidationPrice := openPosition.LiquidationPrice()
@@ -114,7 +115,7 @@ func (outcomeDomain ContractTradeOutcomeDomain) Outcome() dto.ContractTradeOutco
 	referencePrice := outcomeDomain.record.SourceReferencePrice
 	if referencePrice.Valid && referencePrice.Decimal.IsPositive() {
 		difference := ledger.AverageEntryPrice().Sub(referencePrice.Decimal)
-		if outcomeDomain.direction == vo.PositionDirectionShort {
+		if outcomeDomain.direction == position.PositionDirectionShort {
 			difference = difference.Neg()
 		}
 		slippagePercentage := difference.Div(referencePrice.Decimal).Mul(tradeJournalHundredPercent).InexactFloat64()

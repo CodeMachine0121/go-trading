@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -165,7 +166,7 @@ func (strategyBot StrategyBot) contractTradingMode(marketDataKind string) string
 		return ""
 	}
 	if strategyBot.ContractTradingMode == "" {
-		return string(vo.ContractTradingModeLongShort)
+		return string(position.ContractTradingModeLongShort)
 	}
 
 	return strategyBot.ContractTradingMode
@@ -178,7 +179,7 @@ func (strategyBot StrategyBot) tradingDirections(marketDataKind string) []string
 	}
 
 	tradingDirections := []string{}
-	for _, tradingDirection := range vo.ContractTradingModeVo(strategyBot.contractTradingMode(marketDataKind)).TradingDirections() {
+	for _, tradingDirection := range position.ContractTradingModeVo(strategyBot.contractTradingMode(marketDataKind)).TradingDirections() {
 		tradingDirections = append(tradingDirections, string(tradingDirection))
 	}
 

@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 const backtestMaxCandleCount = 1000
@@ -293,7 +294,7 @@ func TestBacktestDomainSimulation(t *testing.T) {
 
 		result := backtestDomain.ReplayOver(
 			[]kcandle.KCandleVo{replayedCandleAt(0, 100), replayedCandleAt(1, 110)},
-			signalDomainsSaying(vo.SignalBuy, vo.SignalHold), nil, market.MarketDomain{})
+			signalDomainsSaying(position.SignalBuy, position.SignalHold), nil, market.MarketDomain{})
 
 		assert.True(t, decimal.NewFromInt(20000).Equal(result.Summary.InitialCapital))
 		assert.True(t, decimal.NewFromInt(22000).Equal(result.Summary.FinalEquity),
@@ -307,7 +308,7 @@ func TestBacktestDomainSimulation(t *testing.T) {
 
 		result := backtestDomain.ReplayOver(
 			[]kcandle.KCandleVo{replayedCandleAt(0, 100), replayedCandleAt(1, 110)},
-			signalDomainsSaying(vo.SignalHold, vo.SignalHold), nil, market.MarketDomain{})
+			signalDomainsSaying(position.SignalHold, position.SignalHold), nil, market.MarketDomain{})
 
 		assert.Equal(t, "BTCUSDT", result.Symbol)
 		assert.Equal(t, "1h", result.Interval)
@@ -516,10 +517,10 @@ func TestTradingStrategyBacktestCarriesEveryReplayCondition(t *testing.T) {
 	}
 }
 
-func signalDomainsSaying(signals ...vo.SignalVo) []domains.SignalDomain {
-	signalDomains := make([]domains.SignalDomain, 0, len(signals))
+func signalDomainsSaying(signals ...position.SignalVo) []position.SignalDomain {
+	signalDomains := make([]position.SignalDomain, 0, len(signals))
 	for _, signal := range signals {
-		signalDomains = append(signalDomains, domains.NewSignalDomain(signal))
+		signalDomains = append(signalDomains, position.NewSignalDomain(signal))
 	}
 
 	return signalDomains

@@ -10,8 +10,8 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // aBotSharing saves a bot whose symbols hold the given shares, as symbol and percentage pairs.
@@ -52,7 +52,7 @@ func TestStrategyBotRepositoryRewriteMovesTheSharesButNothingElse(t *testing.T) 
 	repository := persistence.NewStrategyBotRepository(database)
 	savedBot := aBotSharing(t, database, "分配", "BTCUSDT", "60", "ETHUSDT", "40")
 	assert.Equal(t, map[string]string{"BTCUSDT": "60", "ETHUSDT": "40"}, sharesHeldBy(t, database, savedBot.ID))
-	savedBot.WatchedSymbols[0].LastSentSignal = string(vo.SignalBuy)
+	savedBot.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 	require.NoError(t, repository.UpdateRunState(t.Context(), savedBot))
 
 	rewritten := aBotRow("分配")
@@ -66,7 +66,7 @@ func TestStrategyBotRepositoryRewriteMovesTheSharesButNothingElse(t *testing.T) 
 
 	assert.Equal(t, map[string]string{"BTCUSDT": "20", "ETHUSDT": "33.33"}, sharesHeldBy(t, database, savedBot.ID))
 	bitcoin, _ := rewrittenBot.WatchedSymbol("BTCUSDT")
-	assert.Equal(t, string(vo.SignalBuy), bitcoin.LastSentSignal)
+	assert.Equal(t, string(position.SignalBuy), bitcoin.LastSentSignal)
 }
 
 // Before shares existed every symbol used the whole plan; the upgrade splits bots watching several symbols and touches nothing valid.

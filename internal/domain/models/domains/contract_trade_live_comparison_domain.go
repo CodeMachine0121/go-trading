@@ -6,7 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // liveComparisonInitialCapital is a fixed stake chosen only so win rates can be compared; it says nothing about the person's money.
@@ -61,8 +61,8 @@ func (comparisonDomain ContractTradeLiveComparisonDomain) Plan() dto.ContractTra
 				ContractTradeComparisonFiguresDto: dto.ContractTradeComparisonFiguresDto{
 					ClosedTradeCount: tally.TradeCount(),
 					WinRate:          tally.WinRate(),
-					LongWinRate:      tally.OfDirection(vo.PositionDirectionLong).WinRate(),
-					ShortWinRate:     tally.OfDirection(vo.PositionDirectionShort).WinRate(),
+					LongWinRate:      tally.OfDirection(position.PositionDirectionLong).WinRate(),
+					ShortWinRate:     tally.OfDirection(position.PositionDirectionShort).WinRate(),
 				},
 				AverageEntrySlippagePercentage: tally.AverageEntrySlippagePercentage(),
 				EntrySlippageTradeCount:        tally.EntrySlippageTradeCount(),
@@ -72,14 +72,14 @@ func (comparisonDomain ContractTradeLiveComparisonDomain) Plan() dto.ContractTra
 				StartTime:           startTime,
 				EndTime:             endTime,
 				InitialCapital:      liveComparisonInitialCapital,
-				PositionSizingMode:  string(vo.PositionSizingModeAllIn),
+				PositionSizingMode:  string(position.PositionSizingModeAllIn),
 				EntryCostPercentage: comparisonDomain.takerFeeRate,
 				ExitCostPercentage:  comparisonDomain.takerFeeRate,
 				Leverage:            latestTrade.Leverage,
 				// The replay faces the directions the person actually traded.
-				TradingMode: string(NewContractTradingModeDomainFacing(
-					tally.OfDirection(vo.PositionDirectionLong).TradeCount() > 0,
-					tally.OfDirection(vo.PositionDirectionShort).TradeCount() > 0).Value()),
+				TradingMode: string(position.NewContractTradingModeDomainFacing(
+					tally.OfDirection(position.PositionDirectionLong).TradeCount() > 0,
+					tally.OfDirection(position.PositionDirectionShort).TradeCount() > 0).Value()),
 			},
 		})
 	}

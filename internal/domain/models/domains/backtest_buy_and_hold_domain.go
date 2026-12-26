@@ -6,14 +6,15 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // BacktestBuyAndHoldDomain is the summary's benchmark: it stakes everything long at the first fill the replay offers, holds to the end, and values each bar at its close.
 // It ignores sizing, trading mode, leverage, funding and liquidation; only the entry cost and the replay's slippage apply, and the pending exit cost is not deducted.
 type BacktestBuyAndHoldDomain struct {
 	initialCapital   decimal.Decimal
-	transactionCosts BacktestTransactionCostsDomain
-	slippage         BacktestSlippageDomain
+	transactionCosts position.BacktestTransactionCostsDomain
+	slippage         position.BacktestSlippageDomain
 	isHolding        bool
 	// remainingCash is the whole capital until the buy, then only what the truncated stake left over.
 	remainingCash decimal.Decimal
@@ -25,8 +26,8 @@ type BacktestBuyAndHoldDomain struct {
 // NewBacktestBuyAndHoldDomain takes the entry cost and slippage of the replay's own position terms; a contract's entry cost is not scaled by leverage.
 func NewBacktestBuyAndHoldDomain(
 	initialCapital decimal.Decimal,
-	transactionCosts BacktestTransactionCostsDomain,
-	slippage BacktestSlippageDomain,
+	transactionCosts position.BacktestTransactionCostsDomain,
+	slippage position.BacktestSlippageDomain,
 ) *BacktestBuyAndHoldDomain {
 	return &BacktestBuyAndHoldDomain{
 		initialCapital:   initialCapital,

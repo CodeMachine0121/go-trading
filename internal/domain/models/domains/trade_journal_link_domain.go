@@ -6,6 +6,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // TradeJournalLinkDomain decides whether a round's message invites the person to record the trade, and which journal the link opens.
@@ -26,10 +27,10 @@ func (linkDomain TradeJournalLinkDomain) Offered() bool {
 	}
 
 	positionPlan := linkDomain.round.PositionPlan
-	direction := vo.PositionDirectionVo(positionPlan.Direction)
+	direction := position.PositionDirectionVo(positionPlan.Direction)
 
 	return linkDomain.round.HasPositionPlan && positionPlan.Affordable && !positionPlan.HasVenueRefusal &&
-		(direction == vo.PositionDirectionLong || direction == vo.PositionDirectionShort)
+		(direction == position.PositionDirectionLong || direction == position.PositionDirectionShort)
 }
 
 func (linkDomain TradeJournalLinkDomain) UrlFor(frontendBaseUrl string, identifier string) string {

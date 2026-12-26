@@ -9,6 +9,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // averagePriceScale keeps averages exact enough to multiply back into money without drifting a cent.
@@ -125,9 +126,9 @@ func (ledgerDomain TradeLedgerDomain) EntryValue() decimal.Decimal {
 }
 
 // GrossProfit is realised on what has been sold back, each exit measured from the average cost held at that moment.
-func (ledgerDomain TradeLedgerDomain) GrossProfit(direction vo.PositionDirectionVo) decimal.Decimal {
+func (ledgerDomain TradeLedgerDomain) GrossProfit(direction position.PositionDirectionVo) decimal.Decimal {
 	realisedLongProfit, _ := ledgerDomain.averageCostWalk()
-	if direction == vo.PositionDirectionShort {
+	if direction == position.PositionDirectionShort {
 		return realisedLongProfit.Neg()
 	}
 
@@ -136,10 +137,10 @@ func (ledgerDomain TradeLedgerDomain) GrossProfit(direction vo.PositionDirection
 
 // ProfitAt is what the whole entered quantity would make at a price, which is how excursions are measured.
 func (ledgerDomain TradeLedgerDomain) ProfitAt(
-	direction vo.PositionDirectionVo, price decimal.Decimal,
+	direction position.PositionDirectionVo, price decimal.Decimal,
 ) decimal.Decimal {
 	valueAtPrice := price.Mul(ledgerDomain.EnteredQuantity())
-	if direction == vo.PositionDirectionShort {
+	if direction == position.PositionDirectionShort {
 		return ledgerDomain.EntryValue().Sub(valueAtPrice)
 	}
 
@@ -148,11 +149,11 @@ func (ledgerDomain TradeLedgerDomain) ProfitAt(
 
 // OpenProfitAt is what the quantity still held would make at a price, against the cost still held.
 func (ledgerDomain TradeLedgerDomain) OpenProfitAt(
-	direction vo.PositionDirectionVo, price decimal.Decimal,
+	direction position.PositionDirectionVo, price decimal.Decimal,
 ) decimal.Decimal {
 	_, heldCost := ledgerDomain.averageCostWalk()
 	openLongProfit := price.Mul(ledgerDomain.Position()).Sub(heldCost)
-	if direction == vo.PositionDirectionShort {
+	if direction == position.PositionDirectionShort {
 		return openLongProfit.Neg()
 	}
 

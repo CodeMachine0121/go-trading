@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -117,7 +118,7 @@ func TestSymbolScreeningTimelineKeepsOnlyHoldingsInsideThePeriod(t *testing.T) {
 	periodStart := screeningPeriodEnd.Add(-100 * 24 * time.Hour)
 	// Held from before the period to day 90, and from day 5 to after the period; one trade lies wholly before it.
 	candidate := domains.NewSymbolScreeningHoldingTimelineDomain(append(holdingsFrom([2]int{120, 90}, [2]int{300, 200}),
-		dto.ContractClosedTradeDto{
+		position.ContractClosedTradeDto{
 			EntryTime: screeningPeriodEnd.Add(-5 * 24 * time.Hour), ExitTime: screeningPeriodEnd.Add(24 * time.Hour),
 		}), periodStart, screeningPeriodEnd)
 	baseline := domains.NewSymbolScreeningHoldingTimelineDomain(holdingsFrom([2]int{100, 95}), periodStart, screeningPeriodEnd)
@@ -265,8 +266,8 @@ func TestAPositionStillHeldAtASegmentEndCountsAsHeldUntilThatEnd(t *testing.T) {
 	})
 
 	require.Len(t, trades, 3)
-	assert.Equal(t, dto.ContractClosedTradeDto{EntryTime: openedInFirst, ExitTime: firstSegmentEnd}, trades[1])
-	assert.Equal(t, dto.ContractClosedTradeDto{EntryTime: openedInSecond, ExitTime: screeningPeriodEnd}, trades[2])
+	assert.Equal(t, position.ContractClosedTradeDto{EntryTime: openedInFirst, ExitTime: firstSegmentEnd}, trades[1])
+	assert.Equal(t, position.ContractClosedTradeDto{EntryTime: openedInSecond, ExitTime: screeningPeriodEnd}, trades[2])
 	assert.Len(t, period.ClosedTradesOf([]dto.ContractBacktestResultDto{{ClosedTrades: holdingsFrom([2]int{10, 8})}}), 1)
 }
 
@@ -278,7 +279,7 @@ func TestSymbolScreeningContributionCountsAPositionHeldAtTheEndOfASegment(t *tes
 
 	compared := baseline.Compared(
 		[]entities.SymbolScreeningCandidate{{Symbol: "LINKUSDT", Status: "passed"}},
-		map[string][]dto.ContractClosedTradeDto{
+		map[string][]position.ContractClosedTradeDto{
 			"LINKUSDT": period.ClosedTradesOf([]dto.ContractBacktestResultDto{{OpenPositionEntryTime: &openedAt}}),
 		})
 
@@ -296,8 +297,8 @@ func TestSymbolScreeningBaselineThatCannotBeReplayedComparesNothing(t *testing.T
 		Including([]dto.ContractBacktestResultDto{{ClosedTrades: holdingsFrom([2]int{100, 60})}})
 	unavailable := available.Unavailable("BTCUSDT", domains.ErrSymbolScreeningSymbolNotTrading)
 
-	comparedWhileAvailable := available.Compared(candidates, map[string][]dto.ContractClosedTradeDto{})
-	comparedWhileUnavailable := unavailable.Compared(candidates, map[string][]dto.ContractClosedTradeDto{})
+	comparedWhileAvailable := available.Compared(candidates, map[string][]position.ContractClosedTradeDto{})
+	comparedWhileUnavailable := unavailable.Compared(candidates, map[string][]position.ContractClosedTradeDto{})
 
 	assert.Empty(t, available.UnavailableReason())
 	assert.NotNil(t, comparedWhileAvailable[0].Findings.Contribution)

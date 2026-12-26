@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -139,7 +140,7 @@ func (fixture tradingStrategyBacktestUnderTest) run() (dto.BacktestResultDto, er
 // expectSourceSignals makes each source's script say these things, in the order the
 // sources were declared.
 func (fixture tradingStrategyBacktestUnderTest) expectSourceSignals(
-	signalsBySource ...[]vo.SignalVo,
+	signalsBySource ...[]position.SignalVo,
 ) {
 	for _, signals := range signalsBySource {
 		fixture.indicatorScriptProxy.EXPECT().
@@ -162,8 +163,8 @@ func TestTradingStrategyBacktestReplaysTheWholeSetOfRules(t *testing.T) {
 	// A and B both say buy on the first candle, so the buy condition holds there and
 	// the account goes long at 100; A says sell on the last, so it closes at 120.
 	fixture.expectSourceSignals(
-		[]vo.SignalVo{vo.SignalBuy, vo.SignalHold, vo.SignalSell},
-		[]vo.SignalVo{vo.SignalBuy, vo.SignalHold, vo.SignalHold},
+		[]position.SignalVo{position.SignalBuy, position.SignalHold, position.SignalSell},
+		[]position.SignalVo{position.SignalBuy, position.SignalHold, position.SignalHold},
 	)
 
 	resultDto, err := fixture.run()
@@ -173,7 +174,7 @@ func TestTradingStrategyBacktestReplaysTheWholeSetOfRules(t *testing.T) {
 	assert.Equal(t, 3, resultDto.UsedCandleCount)
 	// One round trip: long at 100, reversed at 120.
 	require.Len(t, resultDto.ClosedTrades, 1)
-	assert.Equal(t, string(vo.PositionDirectionLong), resultDto.ClosedTrades[0].Direction)
+	assert.Equal(t, string(position.PositionDirectionLong), resultDto.ClosedTrades[0].Direction)
 	assert.Equal(t, 0, resultDto.Summary.ConflictedCandleCount)
 }
 
@@ -186,7 +187,7 @@ func TestTradingStrategyBacktestTakesItsCoarsenessFromTheSources(t *testing.T) {
 		Return([]kcandle.KCandle{
 			storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
 		}, nil)
-	fixture.expectSourceSignals([]vo.SignalVo{vo.SignalHold, vo.SignalHold})
+	fixture.expectSourceSignals([]position.SignalVo{position.SignalHold, position.SignalHold})
 
 	resultDto, err := fixture.run()
 
@@ -208,8 +209,8 @@ func TestTradingStrategyBacktestCountsNoConflictWhenTheTwoTreesCannotBothHold(t 
 			storedHourlyCandle(2, "120"),
 		}, nil)
 	fixture.expectSourceSignals(
-		[]vo.SignalVo{vo.SignalHold, vo.SignalSell, vo.SignalHold},
-		[]vo.SignalVo{vo.SignalHold, vo.SignalBuy, vo.SignalHold},
+		[]position.SignalVo{position.SignalHold, position.SignalSell, position.SignalHold},
+		[]position.SignalVo{position.SignalHold, position.SignalBuy, position.SignalHold},
 	)
 
 	resultDto, err := fixture.run()
@@ -247,8 +248,8 @@ func TestTradingStrategyBacktestTreatsAConflictAsDoingNothingAndSaysHowOften(t *
 		}, nil)
 	// Both conditions hold on the first two candles.
 	fixture.expectSourceSignals(
-		[]vo.SignalVo{vo.SignalSell, vo.SignalSell, vo.SignalHold},
-		[]vo.SignalVo{vo.SignalBuy, vo.SignalBuy, vo.SignalHold},
+		[]position.SignalVo{position.SignalSell, position.SignalSell, position.SignalHold},
+		[]position.SignalVo{position.SignalBuy, position.SignalBuy, position.SignalHold},
 	)
 
 	resultDto, err := fixture.run()
@@ -274,7 +275,7 @@ func TestTradingStrategyBacktestRefusesOneThatIsNotThisPersons(t *testing.T) {
 
 // A single-source trading strategy must give the same report as replaying that script alone.
 func TestTradingStrategyBacktestOfOneSourceMatchesReplayingThatScript(t *testing.T) {
-	signals := []vo.SignalVo{vo.SignalBuy, vo.SignalHold, vo.SignalSell}
+	signals := []position.SignalVo{position.SignalBuy, position.SignalHold, position.SignalSell}
 	candles := []kcandle.KCandle{
 		storedHourlyCandle(0, "100"),
 		storedHourlyCandle(1, "110"),
@@ -394,7 +395,7 @@ func TestTradingStrategyBacktestForTheAssistantRunsUnderTheOnDemandAllowance(t *
 			deadline, hasDeadline := executionContext.Deadline()
 			assert.True(t, hasDeadline)
 			assert.WithinDuration(t, calledAt.Add(time.Minute), deadline, 5*time.Second)
-			return signalsSaying(vo.SignalHold, vo.SignalHold), nil
+			return signalsSaying(position.SignalHold, position.SignalHold), nil
 		})
 
 	_, err := fixture.run()

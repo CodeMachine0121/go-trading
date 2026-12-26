@@ -10,6 +10,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // aContractSuggestion is short at 5x leverage, 5000 notional on 1000 margin, stop at 102.
@@ -81,7 +82,7 @@ func TestStrategyBotRunRecordRepositoryRemembersNothingTheVenueWouldHaveRefused(
 	refused.TakeProfitPrice = decimal.NewFromInt(96)
 	refused.HasTakeProfit = true
 	refused.HasVenueRefusal = true
-	refused.VenueRefusal = dto.ContractOrderRefusalDto{Reason: "belowMinimumNotional"}
+	refused.VenueRefusal = position.ContractOrderRefusalDto{Reason: "belowMinimumNotional"}
 	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "buy",
 		HasPositionPlan: true, PositionPlan: refused,

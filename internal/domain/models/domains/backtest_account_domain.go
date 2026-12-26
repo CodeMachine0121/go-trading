@@ -6,28 +6,28 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // BacktestAccountDomain holds a replay's free cash, at most one open position (by shape, not by check) and the finished round trips.
 type BacktestAccountDomain struct {
-	positionTerms     BacktestPositionTermsDomain
+	positionTerms     position.BacktestPositionTermsDomain
 	availableCash     decimal.Decimal
-	openPosition      BacktestPositionDomain
+	openPosition      position.BacktestPositionDomain
 	hasOpenPosition   bool
 	positionOpenCount int
-	closedTrades      []vo.ClosedTradeVo
+	closedTrades      []position.ClosedTradeVo
 }
 
 func NewBacktestAccountDomain(
 	initialCapital decimal.Decimal,
-	positionTerms BacktestPositionTermsDomain,
+	positionTerms position.BacktestPositionTermsDomain,
 ) *BacktestAccountDomain {
 	return &BacktestAccountDomain{
 		positionTerms: positionTerms,
 		availableCash: initialCapital,
-		closedTrades:  make([]vo.ClosedTradeVo, 0),
+		closedTrades:  make([]position.ClosedTradeVo, 0),
 	}
 }
 
@@ -50,11 +50,11 @@ func (backtestAccountDomain *BacktestAccountDomain) ApplyExitLevels(
 
 // Apply carries out one candle's target position (see SignalDomain.TargetPosition) at the fill price; asking for what is already held does nothing.
 func (backtestAccountDomain *BacktestAccountDomain) Apply(
-	signal SignalDomain, candleTime time.Time, fillPrice decimal.Decimal,
+	signal position.SignalDomain, candleTime time.Time, fillPrice decimal.Decimal,
 ) {
 	targetPosition := signal.TargetPosition()
 	// An unchanged target must leave an open position alone, whereas a flat target closes it.
-	if targetPosition == vo.TargetPositionUnchanged {
+	if targetPosition == position.TargetPositionUnchanged {
 		return
 	}
 
@@ -90,7 +90,7 @@ func (backtestAccountDomain *BacktestAccountDomain) Apply(
 
 // settleOpenPosition is shared by both exit paths so the cash return can never be forgotten in one of them.
 func (backtestAccountDomain *BacktestAccountDomain) settleOpenPosition(
-	closedTrade vo.ClosedTradeVo,
+	closedTrade position.ClosedTradeVo,
 ) {
 	backtestAccountDomain.closedTrades = append(
 		backtestAccountDomain.closedTrades, closedTrade)
@@ -112,8 +112,8 @@ func (backtestAccountDomain *BacktestAccountDomain) EquityAt(
 }
 
 // ClosedTradeDtos returns finished round trips earliest first, excluding any open position.
-func (backtestAccountDomain *BacktestAccountDomain) ClosedTradeDtos() []dto.ClosedTradeDto {
-	closedTradeDtos := make([]dto.ClosedTradeDto, 0, len(backtestAccountDomain.closedTrades))
+func (backtestAccountDomain *BacktestAccountDomain) ClosedTradeDtos() []position.ClosedTradeDto {
+	closedTradeDtos := make([]position.ClosedTradeDto, 0, len(backtestAccountDomain.closedTrades))
 	for _, closedTrade := range backtestAccountDomain.closedTrades {
 		closedTradeDtos = append(closedTradeDtos, closedTrade.ToDto())
 	}
@@ -123,7 +123,7 @@ func (backtestAccountDomain *BacktestAccountDomain) ClosedTradeDtos() []dto.Clos
 
 // ExitCountFor is derived from the trade list rather than a separate counter, so it can never disagree with it.
 func (backtestAccountDomain *BacktestAccountDomain) ExitCountFor(
-	exitReason vo.TradeExitReasonVo,
+	exitReason position.TradeExitReasonVo,
 ) int {
 	exitCount := 0
 	for _, closedTrade := range backtestAccountDomain.closedTrades {
@@ -174,7 +174,7 @@ func (backtestAccountDomain *BacktestAccountDomain) WinRate() (float64, bool) {
 
 // TradeStatisticsDto summarises finished round trips only.
 func (backtestAccountDomain *BacktestAccountDomain) TradeStatisticsDto() dto.BacktestTradeStatisticsDto {
-	outcomes := make([]vo.TradeOutcomeVo, 0, len(backtestAccountDomain.closedTrades))
+	outcomes := make([]position.TradeOutcomeVo, 0, len(backtestAccountDomain.closedTrades))
 	for _, closedTrade := range backtestAccountDomain.closedTrades {
 		outcomes = append(outcomes, closedTrade.ToOutcomeVo())
 	}

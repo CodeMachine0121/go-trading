@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 func aStoredBot(runState vo.StrategyBotRunStateVo) entities.StrategyBot {
@@ -33,9 +34,9 @@ func TestStrategyBotRunStateStartPutsTheBotToWorkImmediatelyAndForgetsWhatItSaid
 	roundDueAt := time.Date(2026, 9, 16, 12, 0, 0, 0, time.UTC)
 	storedBot := aStoredBot(vo.StrategyBotStopped)
 	storedBot.HaltReason = string(vo.StrategyBotHaltScriptFailed)
-	storedBot.WatchedSymbols[0].LastSentSignal = string(vo.SignalBuy)
+	storedBot.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 	storedBot.WatchedSymbols[0].LastSentRoundDueAt = &roundDueAt
-	storedBot.WatchedSymbols[0].AutoOrderPositionDirection = string(vo.TargetPositionLong)
+	storedBot.WatchedSymbols[0].AutoOrderPositionDirection = string(position.TargetPositionLong)
 	storedBot.WatchedSymbols[0].AutoOrderPositionQuantity = decimal.RequireFromString("0.01")
 	storedBot.WatchedSymbols[1].HaltReason = string(vo.StrategyBotHaltScriptFailed)
 	storedBot.WatchedSymbols[1].Conflicting = true
@@ -56,10 +57,10 @@ func TestStrategyBotRunStateStartPutsTheBotToWorkImmediatelyAndForgetsWhatItSaid
 		assert.Empty(t, watchedSymbol.HaltReason)
 	}
 	// What auto orders opened is not forgotten by a restart.
-	assert.Equal(t, string(vo.TargetPositionLong), startedBot.WatchedSymbols[0].AutoOrderPositionDirection)
+	assert.Equal(t, string(position.TargetPositionLong), startedBot.WatchedSymbols[0].AutoOrderPositionDirection)
 	assert.True(t, decimal.RequireFromString("0.01").Equal(startedBot.WatchedSymbols[0].AutoOrderPositionQuantity))
 	// The stored bot it was read from is left as it was.
-	assert.Equal(t, string(vo.SignalBuy), storedBot.WatchedSymbols[0].LastSentSignal)
+	assert.Equal(t, string(position.SignalBuy), storedBot.WatchedSymbols[0].LastSentSignal)
 }
 
 func TestStrategyBotRunStateStopAndHaltDifferOnlyInWhetherAnybodyHasToFixSomething(t *testing.T) {
@@ -149,29 +150,29 @@ func TestStrategyBotWatchedSymbolConcluded(t *testing.T) {
 	testCases := []struct {
 		name                   string
 		lastSentSignal         string
-		sentSignal             vo.SignalVo
+		sentSignal             position.SignalVo
 		conflicting            bool
 		expectedLastSentSignal string
 	}{
 		{
 			name:                   "a message that was queued becomes the new last signal",
 			lastSentSignal:         "",
-			sentSignal:             vo.SignalBuy,
-			expectedLastSentSignal: string(vo.SignalBuy),
+			sentSignal:             position.SignalBuy,
+			expectedLastSentSignal: string(position.SignalBuy),
 		},
 		{
 			// An unsent conclusion leaves the last signal alone so the next round offers it again.
 			name:                   "a round that sent nothing leaves the last signal alone",
-			lastSentSignal:         string(vo.SignalBuy),
+			lastSentSignal:         string(position.SignalBuy),
 			sentSignal:             "",
-			expectedLastSentSignal: string(vo.SignalBuy),
+			expectedLastSentSignal: string(position.SignalBuy),
 		},
 		{
 			name:                   "a conflicting round leaves the last signal alone and marks the symbol",
-			lastSentSignal:         string(vo.SignalBuy),
+			lastSentSignal:         string(position.SignalBuy),
 			sentSignal:             "",
 			conflicting:            true,
-			expectedLastSentSignal: string(vo.SignalBuy),
+			expectedLastSentSignal: string(position.SignalBuy),
 		},
 	}
 
@@ -197,15 +198,15 @@ func TestStrategyBotWatchedSymbolConcluded(t *testing.T) {
 func TestStrategyBotWatchedSymbolRequireRemovable(t *testing.T) {
 	testCases := []struct {
 		name                  string
-		positionDirection     vo.TargetPositionVo
+		positionDirection     position.TargetPositionVo
 		hasUnsettledAutoOrder bool
 		expectedSentinel      error
 		expectedMessage       string
 	}{
 		{name: "flat and with nothing in flight", positionDirection: ""},
-		{name: "a position recorded as flat", positionDirection: vo.TargetPositionFlat},
+		{name: "a position recorded as flat", positionDirection: position.TargetPositionFlat},
 		{
-			name: "still holding what auto orders opened", positionDirection: vo.TargetPositionLong,
+			name: "still holding what auto orders opened", positionDirection: position.TargetPositionLong,
 			expectedSentinel: domains.ErrStrategyBotWatchedSymbolHoldsPosition,
 			expectedMessage:  "ETHUSDT 還有機器人持倉，要先讓它空手才能移除",
 		},
@@ -236,7 +237,7 @@ func TestStrategyBotWatchedSymbolRequireRemovable(t *testing.T) {
 // aWatchedSymbolOutcome reads one symbol's outcome as the round's DTO would carry it.
 func aWatchedSymbolOutcome(
 	symbol string, kind string, haltReason vo.StrategyBotHaltReasonVo, verdict vo.StrategyBotVerdictVo,
-	sentSignal vo.SignalVo, conflicting bool,
+	sentSignal position.SignalVo, conflicting bool,
 ) dto.StrategyBotWatchedSymbolRoundOutcomeDto {
 	return dto.StrategyBotWatchedSymbolRoundOutcomeDto{
 		Symbol: symbol, Kind: kind, HaltReason: string(haltReason), Verdict: string(verdict),
@@ -263,10 +264,10 @@ func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
 			name: "each symbol keeps its own conclusion",
 			watchedSymbolOutcomes: []dto.StrategyBotWatchedSymbolRoundOutcomeDto{
 				aWatchedSymbolOutcome("BTCUSDT", "concluded", "", vo.StrategyBotVerdictConflict, "", true),
-				aWatchedSymbolOutcome("ETHUSDT", "concluded", "", vo.StrategyBotVerdictSell, vo.SignalSell, false),
+				aWatchedSymbolOutcome("ETHUSDT", "concluded", "", vo.StrategyBotVerdictSell, position.SignalSell, false),
 			},
 			expectedRunState:         vo.StrategyBotRunning,
-			expectedLastSentSignals:  []string{string(vo.SignalBuy), string(vo.SignalSell)},
+			expectedLastSentSignals:  []string{string(position.SignalBuy), string(position.SignalSell)},
 			expectedConflicting:      []bool{true, false},
 			expectedSymbolHalts:      []string{"", ""},
 			expectsTheClockScheduled: true,
@@ -278,7 +279,7 @@ func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
 				aWatchedSymbolOutcome("ETHUSDT", "concluded", "", vo.StrategyBotVerdictBuy, "", false),
 			},
 			expectedRunState:         vo.StrategyBotRunning,
-			expectedLastSentSignals:  []string{string(vo.SignalBuy), string(vo.SignalBuy)},
+			expectedLastSentSignals:  []string{string(position.SignalBuy), string(position.SignalBuy)},
 			expectedConflicting:      []bool{true, false},
 			expectedSymbolHalts:      []string{"", ""},
 			expectsTheClockScheduled: true,
@@ -290,7 +291,7 @@ func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
 				aWatchedSymbolOutcome("ETHUSDT", "watchedSymbolHalted", vo.StrategyBotHaltScriptFailed, "", "", false),
 			},
 			expectedRunState:         vo.StrategyBotRunning,
-			expectedLastSentSignals:  []string{string(vo.SignalBuy), string(vo.SignalBuy)},
+			expectedLastSentSignals:  []string{string(position.SignalBuy), string(position.SignalBuy)},
 			expectedConflicting:      []bool{false, true},
 			expectedSymbolHalts:      []string{"", string(vo.StrategyBotHaltScriptFailed)},
 			expectsTheClockScheduled: true,
@@ -303,7 +304,7 @@ func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
 			},
 			expectedRunState:        vo.StrategyBotStopped,
 			expectedBotHaltReason:   vo.StrategyBotHaltOrderFlowRefused,
-			expectedLastSentSignals: []string{string(vo.SignalBuy), string(vo.SignalBuy)},
+			expectedLastSentSignals: []string{string(position.SignalBuy), string(position.SignalBuy)},
 			expectedConflicting:     []bool{true, true},
 			expectedSymbolHalts:     []string{string(vo.StrategyBotHaltOrderFlowRefused), string(vo.StrategyBotHaltScriptFailed)},
 		},
@@ -315,7 +316,7 @@ func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
 			},
 			expectedRunState:        vo.StrategyBotStopped,
 			expectedBotHaltReason:   vo.StrategyBotHaltScriptFailed,
-			expectedLastSentSignals: []string{string(vo.SignalBuy), string(vo.SignalBuy)},
+			expectedLastSentSignals: []string{string(position.SignalBuy), string(position.SignalBuy)},
 			expectedConflicting:     []bool{true, true},
 			expectedSymbolHalts:     []string{string(vo.StrategyBotHaltOrderFlowRefused), string(vo.StrategyBotHaltScriptFailed)},
 		},
@@ -327,7 +328,7 @@ func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
 			},
 			expectedRunState:        vo.StrategyBotStopped,
 			expectedBotHaltReason:   vo.StrategyBotHaltTradingStrategyUnavailable,
-			expectedLastSentSignals: []string{string(vo.SignalBuy), string(vo.SignalBuy)},
+			expectedLastSentSignals: []string{string(position.SignalBuy), string(position.SignalBuy)},
 			expectedConflicting:     []bool{true, true},
 			expectedSymbolHalts:     []string{"", ""},
 		},
@@ -338,7 +339,7 @@ func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
 				aWatchedSymbolOutcome("ETHUSDT", "watchedSymbolHalted", "", "", "", false),
 			},
 			expectedRunState:         vo.StrategyBotRunning,
-			expectedLastSentSignals:  []string{string(vo.SignalBuy), string(vo.SignalBuy)},
+			expectedLastSentSignals:  []string{string(position.SignalBuy), string(position.SignalBuy)},
 			expectedConflicting:      []bool{true, true},
 			expectedSymbolHalts:      []string{"", ""},
 			expectsTheClockScheduled: true,
@@ -349,7 +350,7 @@ func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
 				aWatchedSymbolOutcome("SOLUSDT", "watchedSymbolHalted", vo.StrategyBotHaltScriptFailed, "", "", false),
 			},
 			expectedRunState:         vo.StrategyBotRunning,
-			expectedLastSentSignals:  []string{string(vo.SignalBuy), string(vo.SignalBuy)},
+			expectedLastSentSignals:  []string{string(position.SignalBuy), string(position.SignalBuy)},
 			expectedConflicting:      []bool{true, true},
 			expectedSymbolHalts:      []string{"", ""},
 			expectsTheClockScheduled: true,
@@ -360,7 +361,7 @@ func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			storedBot := aStoredBot(vo.StrategyBotRunning)
 			for index := range storedBot.WatchedSymbols {
-				storedBot.WatchedSymbols[index].LastSentSignal = string(vo.SignalBuy)
+				storedBot.WatchedSymbols[index].LastSentSignal = string(position.SignalBuy)
 				storedBot.WatchedSymbols[index].Conflicting = true
 				if slices.Contains(testCase.alreadyHaltedSymbols, storedBot.WatchedSymbols[index].Symbol) {
 					storedBot.WatchedSymbols[index].HaltReason = string(vo.StrategyBotHaltScriptFailed)
@@ -398,7 +399,7 @@ func TestStrategyBotWatchedSymbolRoundOutcomeRecordedResult(t *testing.T) {
 	}{
 		{
 			name:           "買入就記買入",
-			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", vo.StrategyBotVerdictBuy, vo.SignalBuy, false),
+			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", vo.StrategyBotVerdictBuy, position.SignalBuy, false),
 			expectedResult: vo.StrategyBotRoundResultBuy,
 		},
 		{
@@ -409,7 +410,7 @@ func TestStrategyBotWatchedSymbolRoundOutcomeRecordedResult(t *testing.T) {
 		},
 		{
 			name:           "賣出就記賣出",
-			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", vo.StrategyBotVerdictSell, vo.SignalSell, false),
+			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", vo.StrategyBotVerdictSell, position.SignalSell, false),
 			expectedResult: vo.StrategyBotRoundResultSell,
 		},
 		{

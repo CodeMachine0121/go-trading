@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 const (
@@ -133,14 +134,14 @@ func (orderDomain ContractAutoOrderDomain) ClaimedBy(claimant string, claimedUnt
 // NextStep reads what the bot holds now; a step already done is never asked for again, so an order resumed by another replica picks up where it stopped.
 func (orderDomain ContractAutoOrderDomain) NextStep(botPosition vo.AutoOrderPositionVo) ContractAutoOrderStepVo {
 	order := orderDomain.order
-	target := vo.TargetPositionVo(order.TargetPosition)
+	target := position.TargetPositionVo(order.TargetPosition)
 	holdsSomething := !orderDomain.isFlat(botPosition)
 
 	if !order.CloseDone && !order.OpenDone {
 		if holdsSomething && botPosition.Direction == target {
 			return ContractAutoOrderStepSettle
 		}
-		if !holdsSomething && target == vo.TargetPositionFlat {
+		if !holdsSomething && target == position.TargetPositionFlat {
 			return ContractAutoOrderStepSettle
 		}
 	}
@@ -149,7 +150,7 @@ func (orderDomain ContractAutoOrderDomain) NextStep(botPosition vo.AutoOrderPosi
 		return ContractAutoOrderStepClose
 	}
 
-	if target != vo.TargetPositionFlat && !order.OpenDone {
+	if target != position.TargetPositionFlat && !order.OpenDone {
 		if order.EntryPlacedAt != nil {
 			return ContractAutoOrderStepFollowEntry
 		}
@@ -200,7 +201,7 @@ func (orderDomain ContractAutoOrderDomain) CloseOrderFor(
 ) (vo.ContractMarketOrderVo, bool) {
 	held := exchangePosition.LongQuantity
 	side := vo.ContractOrderSideSell
-	if botPosition.Direction == vo.TargetPositionShort {
+	if botPosition.Direction == position.TargetPositionShort {
 		held = exchangePosition.ShortQuantity
 		side = vo.ContractOrderSideBuy
 	}
@@ -270,7 +271,7 @@ func (orderDomain ContractAutoOrderDomain) EntryOrder(tickSize decimal.Decimal) 
 	tolerance := order.EntrySlippageTolerancePercentage.Div(decimal.NewFromInt(100))
 	side := vo.ContractOrderSideBuy
 	price := order.ReferencePrice.Decimal.Mul(decimal.NewFromInt(1).Add(tolerance)).Div(tickSize).Floor().Mul(tickSize)
-	if vo.TargetPositionVo(order.TargetPosition) == vo.TargetPositionShort {
+	if position.TargetPositionVo(order.TargetPosition) == position.TargetPositionShort {
 		side = vo.ContractOrderSideSell
 		price = order.ReferencePrice.Decimal.Mul(decimal.NewFromInt(1).Sub(tolerance)).Div(tickSize).Ceil().Mul(tickSize)
 	}
@@ -354,7 +355,7 @@ func (orderDomain ContractAutoOrderDomain) EntrySlippagePercentage() (decimal.De
 	}
 
 	costlier := order.OpenAveragePrice.Decimal.Sub(order.ReferencePrice.Decimal)
-	if vo.TargetPositionVo(order.TargetPosition) == vo.TargetPositionShort {
+	if position.TargetPositionVo(order.TargetPosition) == position.TargetPositionShort {
 		costlier = costlier.Neg()
 	}
 
@@ -371,7 +372,7 @@ func (orderDomain ContractAutoOrderDomain) AfterOpen(
 	botPosition vo.AutoOrderPositionVo, fill vo.ContractOrderFillVo, tickSize decimal.Decimal, now time.Time,
 ) (ContractAutoOrderDomain, vo.AutoOrderPositionVo) {
 	order := orderDomain.order
-	isShort := vo.TargetPositionVo(order.TargetPosition) == vo.TargetPositionShort
+	isShort := position.TargetPositionVo(order.TargetPosition) == position.TargetPositionShort
 	hundred := decimal.NewFromInt(100)
 	openedAt := now.UTC()
 
@@ -408,7 +409,7 @@ func (orderDomain ContractAutoOrderDomain) AfterOpen(
 	orderDomain.order = order
 
 	return orderDomain, vo.AutoOrderPositionVo{
-		Direction: vo.TargetPositionVo(order.TargetPosition), Quantity: fill.ExecutedQuantity,
+		Direction: position.TargetPositionVo(order.TargetPosition), Quantity: fill.ExecutedQuantity,
 		StopLossClientID: botPosition.StopLossClientID, TakeProfitClientID: botPosition.TakeProfitClientID,
 	}
 }
@@ -417,7 +418,7 @@ func (orderDomain ContractAutoOrderDomain) AfterOpen(
 func (orderDomain ContractAutoOrderDomain) ProtectiveOrders() []vo.ContractProtectiveOrderVo {
 	order := orderDomain.order
 	side := vo.ContractOrderSideSell
-	if vo.TargetPositionVo(order.TargetPosition) == vo.TargetPositionShort {
+	if position.TargetPositionVo(order.TargetPosition) == position.TargetPositionShort {
 		side = vo.ContractOrderSideBuy
 	}
 
@@ -497,19 +498,19 @@ func (orderDomain ContractAutoOrderDomain) waitingUntil(nextAttemptAt time.Time)
 // Settled ends an order that reached NextStep's settle: everything it set out to do is done, or there was nothing it could do.
 func (orderDomain ContractAutoOrderDomain) Settled(botPosition vo.AutoOrderPositionVo, now time.Time) ContractAutoOrderDomain {
 	order := orderDomain.order
-	target := vo.TargetPositionVo(order.TargetPosition)
+	target := position.TargetPositionVo(order.TargetPosition)
 
 	if !order.CloseDone && !order.OpenDone {
 		if !orderDomain.isFlat(botPosition) && botPosition.Direction == target {
 			return orderDomain.settledAs(vo.ContractAutoOrderNotPlaced,
 				fmt.Sprintf("已經持有%s倉，不加倉", orderDomain.directionInWords(target)), now)
 		}
-		if orderDomain.isFlat(botPosition) && target == vo.TargetPositionFlat {
+		if orderDomain.isFlat(botPosition) && target == position.TargetPositionFlat {
 			return orderDomain.settledAs(vo.ContractAutoOrderNotPlaced, "沒有自動開出的倉位，不需要平倉", now)
 		}
 	}
 
-	if target != vo.TargetPositionFlat && !order.OpenDone {
+	if target != position.TargetPositionFlat && !order.OpenDone {
 		if reason, refused := orderDomain.openRefusal(); refused {
 			return orderDomain.withOpenFailure(reason, now)
 		}
@@ -578,7 +579,7 @@ func (orderDomain ContractAutoOrderDomain) ToResultDto() dto.ContractAutoOrderRe
 // ActionInWords is the act the order carried out, or the one it meant to when it did nothing.
 func (orderDomain ContractAutoOrderDomain) ActionInWords() string {
 	order := orderDomain.order
-	target := vo.TargetPositionVo(order.TargetPosition)
+	target := position.TargetPositionVo(order.TargetPosition)
 	closedSomething := order.CloseDone && !order.ClosePositionVanished
 
 	switch {
@@ -587,8 +588,8 @@ func (orderDomain ContractAutoOrderDomain) ActionInWords() string {
 	case order.OpenDone:
 		return "做" + orderDomain.directionInWords(target)
 	case closedSomething:
-		return "平" + orderDomain.directionInWords(vo.TargetPositionVo(order.ClosedDirection))
-	case target == vo.TargetPositionFlat:
+		return "平" + orderDomain.directionInWords(position.TargetPositionVo(order.ClosedDirection))
+	case target == position.TargetPositionFlat:
 		return "平倉"
 	}
 
@@ -623,7 +624,7 @@ func (orderDomain ContractAutoOrderDomain) withOpenFailure(reason string, now ti
 	if order.CloseDone && !order.ClosePositionVanished && !order.OpenDone {
 		return orderDomain.settledAs(vo.ContractAutoOrderPartiallyDone,
 			fmt.Sprintf("已平倉，但做%s沒開成：%s",
-				orderDomain.directionInWords(vo.TargetPositionVo(order.TargetPosition)), reason), now)
+				orderDomain.directionInWords(position.TargetPositionVo(order.TargetPosition)), reason), now)
 	}
 
 	return orderDomain.settledAs(vo.ContractAutoOrderNotPlaced, reason, now)
@@ -664,7 +665,7 @@ func (orderDomain ContractAutoOrderDomain) wantsProtection() bool {
 }
 
 func (orderDomain ContractAutoOrderDomain) isFlat(botPosition vo.AutoOrderPositionVo) bool {
-	return (botPosition.Direction != vo.TargetPositionLong && botPosition.Direction != vo.TargetPositionShort) ||
+	return (botPosition.Direction != position.TargetPositionLong && botPosition.Direction != position.TargetPositionShort) ||
 		!botPosition.Quantity.IsPositive()
 }
 
@@ -672,8 +673,8 @@ func (orderDomain ContractAutoOrderDomain) clientOrderID(step string) string {
 	return fmt.Sprintf("%s%d-%s", contractAutoOrderClientIDPrefix, orderDomain.order.ID, step)
 }
 
-func (orderDomain ContractAutoOrderDomain) directionInWords(direction vo.TargetPositionVo) string {
-	if direction == vo.TargetPositionShort {
+func (orderDomain ContractAutoOrderDomain) directionInWords(direction position.TargetPositionVo) string {
+	if direction == position.TargetPositionShort {
 		return "空"
 	}
 

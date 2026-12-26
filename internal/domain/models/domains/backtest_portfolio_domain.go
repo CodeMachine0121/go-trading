@@ -8,8 +8,8 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 const (
@@ -117,7 +117,7 @@ func (portfolioDomain BacktestPortfolioDomain) JoinedSymbol() string {
 func (portfolioDomain BacktestPortfolioDomain) SleeveRequest(symbolIndex int) dto.BacktestRunRequestDto {
 	symbol, share := portfolioDomain.symbols[symbolIndex], portfolioDomain.shares[symbolIndex]
 	positionSizingShare := func(declaredMode string) decimal.Decimal {
-		if strings.EqualFold(strings.TrimSpace(declaredMode), string(vo.PositionSizingModeFixedAmount)) {
+		if strings.EqualFold(strings.TrimSpace(declaredMode), string(position.PositionSizingModeFixedAmount)) {
 			return share
 		}
 
