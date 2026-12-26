@@ -12,6 +12,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
@@ -52,7 +53,7 @@ type strategyBotApplicationUnderTest struct {
 	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
 	// storedAutoOrders are what the rounds' auto orders read back as; autoOrderReadFailure makes reading them fail.
-	storedAutoOrders     *[]entities.ContractAutoOrder
+	storedAutoOrders     *[]autoorder.ContractAutoOrder
 	autoOrderReadFailure *error
 	// outstandingEntry is whether one of the bot's orders still has its entry order resting at the venue.
 	outstandingEntry *bool
@@ -98,11 +99,11 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	// The rounds' auto orders, read back beside the history; none unless a test stores some.
-	storedAutoOrders := []entities.ContractAutoOrder{}
+	storedAutoOrders := []autoorder.ContractAutoOrder{}
 	autoOrderReadFailure := error(nil)
-	contractAutoOrderRepository := mocks.NewMockIContractAutoOrderRepository(controller)
+	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(controller)
 	contractAutoOrderRepository.EXPECT().FindByBotRunNumbers(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, uint, []int) ([]entities.ContractAutoOrder, error) {
+		DoAndReturn(func(context.Context, uint, []int) ([]autoorder.ContractAutoOrder, error) {
 			return storedAutoOrders, autoOrderReadFailure
 		}).AnyTimes()
 

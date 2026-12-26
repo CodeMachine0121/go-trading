@@ -64,8 +64,7 @@ arrives there.
 |---|---|---|
 | `internal/infrastructure/security/**` | the same path | infrastructure |
 | `internal/controller/middlewares/**` | `cmd/server/cors_middleware.go` | CORS last |
-| `internal/user/**`<br>`internal/requestadmission/**`<br>`internal/connectorauthorization/**`<br>`internal/telegramdelivery/**`<br>`internal/binancetradingkey/**` | the same path | has moved |
-| `internal/application/contract_auto_order_execution_application.go`<br>`internal/domain/service/contract_auto_order_*.go` | `internal/autoorder/**` | `autoorder` |
+| `internal/user/**`<br>`internal/requestadmission/**`<br>`internal/connectorauthorization/**`<br>`internal/telegramdelivery/**`<br>`internal/binancetradingkey/**`<br>`internal/autoorder/**` | the same path | has moved |
 | `internal/infrastructure/exchange/**` | `internal/infrastructure/binance/binance_contract_order_*.go`, `internal/infrastructure/binance/binance_trading_key_*.go` | infrastructure |
 | `internal/infrastructure/script/**` | `internal/infrastructure/yaegi/**` | infrastructure |
 | `internal/infrastructure/persistence/schema_migrator.go`<br>`internal/infrastructure/persistence/database.go` | `internal/infrastructure/postgres/schema_migrator.go`, `internal/infrastructure/postgres/database.go` | infrastructure |

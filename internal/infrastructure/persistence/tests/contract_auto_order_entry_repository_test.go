@@ -8,8 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 )
 
@@ -26,13 +25,13 @@ func TestContractAutoOrderRepositoryKeepsTheEntryOrdersProgress(t *testing.T) {
 	require.True(t, taken)
 
 	placedAt := autoOrderQueuedAt.Add(10 * time.Second)
-	order.Status = string(vo.ContractAutoOrderExecuting)
+	order.Status = string(autoorder.ContractAutoOrderExecuting)
 	order.ClaimedBy = "replica-a"
 	order.EntryPlacedAt = &placedAt
 	order.EntryLimitPrice = decimal.NewNullDecimal(decimal.RequireFromString("84238.1"))
 	order.EntryExchangeOrderID = "283194212"
 	order.EntryExecutedQuantity = decimal.NewNullDecimal(decimal.RequireFromString("0.001"))
-	order.EntryStatus = string(vo.ContractEntryWorking)
+	order.EntryStatus = string(autoorder.ContractEntryWorking)
 	written, saveError := testBed.repository.SaveProgress(t.Context(), order, "replica-a")
 	require.NoError(t, saveError)
 	require.True(t, written)
@@ -47,7 +46,7 @@ func TestContractAutoOrderRepositoryKeepsTheEntryOrdersProgress(t *testing.T) {
 	assertStoredFigure(t, "84238.1", stored.EntryLimitPrice)
 	assert.Equal(t, "283194212", stored.EntryExchangeOrderID)
 	assertStoredFigure(t, "0.001", stored.EntryExecutedQuantity)
-	assert.Equal(t, string(vo.ContractEntryWorking), stored.EntryStatus)
+	assert.Equal(t, string(autoorder.ContractEntryWorking), stored.EntryStatus)
 }
 
 func TestContractAutoOrderRepositoryTellsWhetherANewerOrderWaits(t *testing.T) {
@@ -55,8 +54,8 @@ func TestContractAutoOrderRepositoryTellsWhetherANewerOrderWaits(t *testing.T) {
 	otherBot, saveError := persistence.NewStrategyBotRepository(testBed.database).Save(t.Context(), aBotRow("另一台"))
 	require.NoError(t, saveError)
 	settledLater := testBed.anOrderOf(testBed.botID, autoOrderQueuedAt.Add(2*time.Minute), 53)
-	settledLater.Status = string(vo.ContractAutoOrderSettled)
-	for _, order := range []entities.ContractAutoOrder{
+	settledLater.Status = string(autoorder.ContractAutoOrderSettled)
+	for _, order := range []autoorder.ContractAutoOrder{
 		testBed.anOrderOf(testBed.botID, autoOrderQueuedAt, 52),
 		settledLater,
 		testBed.anOrderOf(otherBot.ID, autoOrderQueuedAt.Add(time.Minute), 7),
@@ -81,18 +80,18 @@ func TestContractAutoOrderRepositoryTellsWhetherAnEntryOrderStillRests(t *testin
 	placedAt := autoOrderQueuedAt.Add(10 * time.Second)
 	testCases := []struct {
 		name     string
-		shape    func(order *entities.ContractAutoOrder)
+		shape    func(order *autoorder.ContractAutoOrder)
 		expected bool
 	}{
-		{name: "進場單掛著", shape: func(order *entities.ContractAutoOrder) { order.EntryPlacedAt = &placedAt }, expected: true},
-		{name: "進場單還沒送", shape: func(*entities.ContractAutoOrder) {}, expected: false},
-		{name: "進場單已收尾", shape: func(order *entities.ContractAutoOrder) {
+		{name: "進場單掛著", shape: func(order *autoorder.ContractAutoOrder) { order.EntryPlacedAt = &placedAt }, expected: true},
+		{name: "進場單還沒送", shape: func(*autoorder.ContractAutoOrder) {}, expected: false},
+		{name: "進場單已收尾", shape: func(order *autoorder.ContractAutoOrder) {
 			order.EntryPlacedAt = &placedAt
 			order.OpenDone = true
 		}, expected: false},
-		{name: "委託已結束", shape: func(order *entities.ContractAutoOrder) {
+		{name: "委託已結束", shape: func(order *autoorder.ContractAutoOrder) {
 			order.EntryPlacedAt = &placedAt
-			order.Status = string(vo.ContractAutoOrderSettled)
+			order.Status = string(autoorder.ContractAutoOrderSettled)
 		}, expected: false},
 	}
 

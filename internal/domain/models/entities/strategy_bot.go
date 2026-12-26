@@ -5,6 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -68,7 +69,7 @@ type StrategyBot struct {
 	// PendingMessages is declared only so deleting a bot drops what it has not said yet.
 	PendingMessages []pendingmessage.PendingMessage `gorm:"foreignKey:StrategyBotID;constraint:fk_StrategyBots_pending_messages,OnDelete:CASCADE"`
 	// ContractAutoOrders is declared only so deleting a bot drops the orders it has not carried out.
-	ContractAutoOrders []ContractAutoOrder `gorm:"foreignKey:StrategyBotID;constraint:fk_StrategyBots_contract_auto_orders,OnDelete:CASCADE"`
+	ContractAutoOrders []autoorder.ContractAutoOrder `gorm:"foreignKey:StrategyBotID;constraint:fk_StrategyBots_contract_auto_orders,OnDelete:CASCADE"`
 }
 
 // WatchedSymbol finds one of the bot's watched symbols; false when the bot does not watch it.
@@ -189,10 +190,10 @@ func (strategyBot StrategyBot) tradingDirections(marketDataKind string) []string
 }
 
 // ToAutoOrderBotVo is the bot as its auto orders on one symbol see it.
-func (strategyBot StrategyBot) ToAutoOrderBotVo(symbol string) vo.AutoOrderBotVo {
+func (strategyBot StrategyBot) ToAutoOrderBotVo(symbol string) autoorder.AutoOrderBotVo {
 	watchedSymbol, _ := strategyBot.WatchedSymbol(symbol)
 
-	return vo.AutoOrderBotVo{
+	return autoorder.AutoOrderBotVo{
 		ID:                               strategyBot.ID,
 		OwnerID:                          strategyBot.OwnerID,
 		Name:                             strategyBot.Name,

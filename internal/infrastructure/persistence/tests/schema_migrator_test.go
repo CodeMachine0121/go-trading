@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
@@ -533,7 +534,7 @@ func TestSchemaMigratorMovesEachBotsSymbolOntoItsWatchedSymbol(t *testing.T) {
 		assert.False(t, migrator.HasColumn(&entities.StrategyBot{}, retiredColumn), retiredColumn)
 	}
 	assert.False(t, migrator.HasIndex(&pendingmessage.PendingMessage{}, "idx_pending_messages_bot_round"))
-	assert.False(t, migrator.HasIndex(&entities.ContractAutoOrder{}, "idx_contract_auto_orders_bot_round"))
+	assert.False(t, migrator.HasIndex(&autoorder.ContractAutoOrder{}, "idx_contract_auto_orders_bot_round"))
 }
 
 // Once moved, several symbols of one bot can each speak and trade in the same round.
@@ -554,9 +555,9 @@ func TestSchemaMigratorLetsEverySymbolOfARoundQueueItsOwnMessageAndOrder(t *test
 			Kind: string(pendingmessage.PendingMessageRound), Text: symbol, Status: string(pendingmessage.PendingMessageReady),
 			NextAttemptAt: roundDueAt, ExpiresAt: roundDueAt.Add(5 * time.Minute), CreatedAt: roundDueAt,
 		}))
-		require.NoError(t, contractAutoOrderRepository.Enqueue(t.Context(), entities.ContractAutoOrder{
+		require.NoError(t, contractAutoOrderRepository.Enqueue(t.Context(), autoorder.ContractAutoOrder{
 			StrategyBotID: botID, Symbol: symbol, RoundDueAt: roundDueAt, RunNumber: 51, OwnerUserID: 1,
-			TargetPosition: "long", Status: string(vo.ContractAutoOrderReady),
+			TargetPosition: "long", Status: string(autoorder.ContractAutoOrderReady),
 			NextAttemptAt: roundDueAt, ExpiresAt: roundDueAt.Add(2 * time.Minute), CreatedAt: roundDueAt,
 		}))
 	}
@@ -566,7 +567,7 @@ func TestSchemaMigratorLetsEverySymbolOfARoundQueueItsOwnMessageAndOrder(t *test
 		Where(clause.Eq{Column: "round_due_at", Value: roundDueAt}).Count(&roundMessageCount).Error)
 	assert.Equal(t, int64(2), roundMessageCount, "one message per symbol; a round booked twice still queues one")
 	orderCount := int64(0)
-	require.NoError(t, database.Model(&entities.ContractAutoOrder{}).
+	require.NoError(t, database.Model(&autoorder.ContractAutoOrder{}).
 		Where(clause.Eq{Column: "round_due_at", Value: roundDueAt}).Count(&orderCount).Error)
 	assert.Equal(t, int64(2), orderCount)
 }

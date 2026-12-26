@@ -1,6 +1,10 @@
 package dto
 
-import "github.com/shopspring/decimal"
+import (
+	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
+)
 
 // StrategyBotWatchedSymbolDto is one symbol a bot watches and where that symbol stands.
 type StrategyBotWatchedSymbolDto struct {
@@ -16,5 +20,5 @@ type StrategyBotWatchedSymbolDto struct {
 	// HaltReason is set when the system stopped watching this symbol alone; it clears on the next start.
 	HaltReason string `json:"haltReason,omitempty"`
 	// AutoOrderPosition is what a contract bot opened on this symbol itself and still holds; spot bots have none.
-	AutoOrderPosition *AutoOrderPositionDto `json:"autoOrderPosition,omitempty"`
+	AutoOrderPosition *autoorder.AutoOrderPositionDto `json:"autoOrderPosition,omitempty"`
 }

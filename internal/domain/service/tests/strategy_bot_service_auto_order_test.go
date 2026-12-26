@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -39,7 +40,7 @@ func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *tes
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
 	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(nil)
 	queueFailure := errors.New("the database went away")
-	contractAutoOrderRepository := mocks.NewMockIContractAutoOrderRepository(controller)
+	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(controller)
 	contractAutoOrderRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(queueFailure)
 	transactionRepository := mocks.NewMockITransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
@@ -61,7 +62,7 @@ func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *tes
 				BotName: "合約突破", Symbol: "BTCUSDT", MarketDataKind: string(market.MarketDataKindContractKCandle),
 				Verdict: string(position.SignalBuy),
 			},
-			AutoOrderIntent: dto.ContractAutoOrderIntentDto{
+			AutoOrderIntent: autoorder.ContractAutoOrderIntentDto{
 				TargetPosition: "long", OpenQuantity: decimal.RequireFromString("0.002"), HasOpenQuantity: true,
 				Leverage: decimal.NewFromInt(3),
 			},

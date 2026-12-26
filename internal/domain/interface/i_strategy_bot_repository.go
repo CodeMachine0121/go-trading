@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 //go:generate go tool mockgen -source=i_strategy_bot_repository.go -destination=mocks/mock_i_strategy_bot_repository.go -package=mocks
@@ -51,7 +51,7 @@ type IStrategyBotRepository interface {
 
 	// UpdateAutoOrderPosition writes only the auto-order position of one watched symbol and takes part in a surrounding transaction.
 	UpdateAutoOrderPosition(
-		executionContext context.Context, id uint, symbol string, position vo.AutoOrderPositionVo,
+		executionContext context.Context, id uint, symbol string, position autoorder.AutoOrderPositionVo,
 	) error
 
 	// ClaimDue claims for claimant, until claimedUntil, up to limit running bots due at or before moment that no other replica holds a live claim on, oldest due first; rows another replica is claiming at this instant are skipped, never waited for.

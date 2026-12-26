@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -48,10 +49,10 @@ func TestStrategyBotRepositoryRewriteKeepsTheSymbolsStillListedAsTheyWere(t *tes
 	savedBot.WatchedSymbols[1].LastSentSignal = string(position.SignalSell)
 	savedBot.WatchedSymbols[1].LastSentRoundDueAt = &roundDueAt
 	require.NoError(t, repository.UpdateRunState(t.Context(), savedBot))
-	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), savedBot.ID, "ETHUSDT", vo.AutoOrderPositionVo{
+	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), savedBot.ID, "ETHUSDT", autoorder.AutoOrderPositionVo{
 		Direction: position.TargetPositionShort, Quantity: decimal.RequireFromString("0.5"),
 	}))
-	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), savedBot.ID, "BTCUSDT", vo.AutoOrderPositionVo{
+	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), savedBot.ID, "BTCUSDT", autoorder.AutoOrderPositionVo{
 		Direction: position.TargetPositionLong, Quantity: decimal.RequireFromString("0.01"),
 		StopLossClientID: "gt-ao-1-sl", TakeProfitClientID: "gt-ao-1-tp",
 	}))
@@ -120,7 +121,7 @@ func TestStrategyBotRepositoryWritesEachSymbolsRoundStateToThatSymbolAlone(t *te
 		savedBot.WatchedSymbols[index].LastSentRoundDueAt = &roundDueAt
 	}
 	require.NoError(t, repository.UpdateRunState(t.Context(), savedBot))
-	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), savedBot.ID, "ETHUSDT", vo.AutoOrderPositionVo{
+	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), savedBot.ID, "ETHUSDT", autoorder.AutoOrderPositionVo{
 		Direction: position.TargetPositionShort, Quantity: decimal.RequireFromString("0.5"),
 	}))
 
@@ -175,13 +176,13 @@ func TestStrategyBotRunRecordRepositoryRemembersFiftyRoundsForEachSymbol(t *test
 
 func TestContractAutoOrderRepositoryRunsEachSymbolsOrdersInTurnWithoutWaitingOnOthers(t *testing.T) {
 	testBed := newContractAutoOrderTestBed(t)
-	ethereumOrderOf := func(roundDueAt time.Time, runNumber int) entities.ContractAutoOrder {
+	ethereumOrderOf := func(roundDueAt time.Time, runNumber int) autoorder.ContractAutoOrder {
 		order := testBed.anOrderOf(testBed.botID, roundDueAt, runNumber)
 		order.Symbol = "ETHUSDT"
 
 		return order
 	}
-	for _, order := range []entities.ContractAutoOrder{
+	for _, order := range []autoorder.ContractAutoOrder{
 		testBed.anOrderOf(testBed.botID, autoOrderQueuedAt, 51),
 		ethereumOrderOf(autoOrderQueuedAt, 52),
 		testBed.anOrderOf(testBed.botID, autoOrderQueuedAt.Add(time.Minute), 53),
@@ -221,7 +222,7 @@ func TestContractAutoOrderRepositoryRunsEachSymbolsOrdersInTurnWithoutWaitingOnO
 func TestContractAutoOrderRepositoryCountsOnlyUnsettledOrdersAsNotDone(t *testing.T) {
 	testBed := newContractAutoOrderTestBed(t)
 	settled := testBed.anOrderOf(testBed.botID, autoOrderQueuedAt, 51)
-	settled.Status = string(vo.ContractAutoOrderSettled)
+	settled.Status = string(autoorder.ContractAutoOrderSettled)
 	require.NoError(t, testBed.repository.Enqueue(t.Context(), settled))
 
 	hasUnsettled, unsettledError := testBed.repository.ExistsUnsettled(t.Context(), testBed.botID, "BTCUSDT")

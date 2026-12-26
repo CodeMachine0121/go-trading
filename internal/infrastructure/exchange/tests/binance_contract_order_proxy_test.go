@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
 )
 
@@ -47,8 +47,8 @@ func contractVenueAnswering(
 	return exchange.NewBinanceContractOrderProxy(server.URL, server.Client(), aClockAt(t, verificationMoment)), &received
 }
 
-var aMarketBuy = vo.ContractMarketOrderVo{
-	Symbol: "BTCUSDT", Side: vo.ContractOrderSideBuy, Quantity: decimal.RequireFromString("0.002"),
+var aMarketBuy = autoorder.ContractMarketOrderVo{
+	Symbol: "BTCUSDT", Side: autoorder.ContractOrderSideBuy, Quantity: decimal.RequireFromString("0.002"),
 	ClientOrderID: "gt-ao-41-open",
 }
 
@@ -58,7 +58,7 @@ func TestBinanceContractOrderProxyPlacesASignedMarketOrderAndReadsTheFill(t *tes
 
 	fill, call := proxy.PlaceMarketOrder(t.Context(), aTradingKeyCredential, aMarketBuy)
 
-	assert.Equal(t, vo.ContractOrderFailureNone, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureNone, call.Failure)
 	assert.True(t, fill.ExecutedQuantity.Equal(decimal.RequireFromString("0.002")))
 	assert.True(t, fill.AveragePrice.Equal(decimal.NewFromInt(85000)))
 	require.Len(t, *received, 1)
@@ -95,26 +95,26 @@ func TestBinanceContractOrderProxySortsTheVenuesRefusals(t *testing.T) {
 		name            string
 		statusCode      int
 		body            string
-		expectedFailure vo.ContractOrderFailureVo
+		expectedFailure autoorder.ContractOrderFailureVo
 	}{
 		{name: "餘額不足", statusCode: http.StatusBadRequest, body: `{"code":-2019,"msg":"Margin is insufficient."}`,
-			expectedFailure: vo.ContractOrderFailureInsufficientBalance},
+			expectedFailure: autoorder.ContractOrderFailureInsufficientBalance},
 		{name: "未授權", statusCode: http.StatusUnauthorized, body: `{}`,
-			expectedFailure: vo.ContractOrderFailureKeyRejected},
+			expectedFailure: autoorder.ContractOrderFailureKeyRejected},
 		{name: "金鑰或權限不符", statusCode: http.StatusBadRequest, body: `{"code":-2015,"msg":"Invalid API-key, IP, or permissions for action."}`,
-			expectedFailure: vo.ContractOrderFailureKeyRejected},
+			expectedFailure: autoorder.ContractOrderFailureKeyRejected},
 		{name: "最小名目", statusCode: http.StatusBadRequest, body: `{"code":-4164,"msg":"Order's notional must be no smaller than 5"}`,
-			expectedFailure: vo.ContractOrderFailureVenueRefused},
+			expectedFailure: autoorder.ContractOrderFailureVenueRefused},
 		{name: "精度", statusCode: http.StatusBadRequest, body: `{"code":-1111,"msg":"Precision is over the maximum defined for this asset."}`,
-			expectedFailure: vo.ContractOrderFailureVenueRefused},
+			expectedFailure: autoorder.ContractOrderFailureVenueRefused},
 		{name: "數量", statusCode: http.StatusBadRequest, body: `{"code":-4003,"msg":"Quantity less than or equal to zero."}`,
-			expectedFailure: vo.ContractOrderFailureVenueRefused},
+			expectedFailure: autoorder.ContractOrderFailureVenueRefused},
 		{name: "幣安忙碌", statusCode: http.StatusServiceUnavailable, body: `oops`,
-			expectedFailure: vo.ContractOrderFailureUncertain},
+			expectedFailure: autoorder.ContractOrderFailureUncertain},
 		{name: "結果不明", statusCode: http.StatusBadRequest, body: `{"code":-1007,"msg":"Timeout waiting for response from backend server. Send status unknown; execution status unknown."}`,
-			expectedFailure: vo.ContractOrderFailureUncertain},
+			expectedFailure: autoorder.ContractOrderFailureUncertain},
 		{name: "沒見過的", statusCode: http.StatusBadRequest, body: `{"code":-9999,"msg":"Something new."}`,
-			expectedFailure: vo.ContractOrderFailureOtherRefusal},
+			expectedFailure: autoorder.ContractOrderFailureOtherRefusal},
 	}
 
 	for _, testCase := range testCases {
@@ -147,7 +147,7 @@ func TestBinanceContractOrderProxyCallsAnUnansweredRequestUncertain(t *testing.T
 
 	_, call := proxy.PlaceMarketOrder(t.Context(), aTradingKeyCredential, aMarketBuy)
 
-	assert.Equal(t, vo.ContractOrderFailureUncertain, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureUncertain, call.Failure)
 }
 
 func TestBinanceContractOrderProxyFindsAnOrderByItsClientID(t *testing.T) {
@@ -156,7 +156,7 @@ func TestBinanceContractOrderProxyFindsAnOrderByItsClientID(t *testing.T) {
 
 	fill, call := proxy.FindMarketOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-41-open")
 
-	assert.Equal(t, vo.ContractOrderFailureNone, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureNone, call.Failure)
 	assert.True(t, fill.ExecutedQuantity.Equal(decimal.RequireFromString("0.002")))
 	assert.Equal(t, http.MethodGet, (*received)[0].method)
 	assert.Equal(t, "gt-ao-41-open", (*received)[0].query.Get("origClientOrderId"))
@@ -167,7 +167,7 @@ func TestBinanceContractOrderProxyReportsAnOrderTheVenueHasNoRecordOf(t *testing
 
 	_, call := proxy.FindMarketOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-41-open")
 
-	assert.Equal(t, vo.ContractOrderFailureNotFound, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureNotFound, call.Failure)
 }
 
 func TestBinanceContractOrderProxyTakesAContractAlreadyIsolatedAsDone(t *testing.T) {
@@ -190,7 +190,7 @@ func TestBinanceContractOrderProxyTakesAContractAlreadyIsolatedAsDone(t *testing
 
 	call := proxy.PrepareIsolatedLeverage(t.Context(), aTradingKeyCredential, "BTCUSDT", 3)
 
-	assert.Equal(t, vo.ContractOrderFailureNone, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureNone, call.Failure)
 	assert.Equal(t, []string{"/fapi/v1/marginType", "/fapi/v1/leverage"}, requestedPaths)
 	assert.Equal(t, "3", requestedLeverage)
 }
@@ -201,7 +201,7 @@ func TestBinanceContractOrderProxyCallsAPositionInTheWayAnAccountSettingRefusal(
 
 	call := proxy.PrepareIsolatedLeverage(t.Context(), aTradingKeyCredential, "BTCUSDT", 3)
 
-	assert.Equal(t, vo.ContractOrderFailureAccountSettingRefused, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureAccountSettingRefused, call.Failure)
 	assert.Len(t, *received, 1)
 }
 
@@ -210,7 +210,7 @@ func TestBinanceContractOrderProxyReadsTheAccountsPositionMode(t *testing.T) {
 
 	isHedgeMode, call := proxy.ReadPositionMode(t.Context(), aTradingKeyCredential)
 
-	assert.Equal(t, vo.ContractOrderFailureNone, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureNone, call.Failure)
 	assert.True(t, isHedgeMode)
 	assert.Equal(t, "/fapi/v1/positionSide/dual", (*received)[0].path)
 }
@@ -221,7 +221,7 @@ func TestBinanceContractOrderProxyReadsANetShortPosition(t *testing.T) {
 
 	position, call := proxy.ReadPosition(t.Context(), aTradingKeyCredential, "BTCUSDT")
 
-	assert.Equal(t, vo.ContractOrderFailureNone, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureNone, call.Failure)
 	assert.True(t, position.ShortQuantity.Equal(decimal.RequireFromString("0.003")))
 	assert.True(t, position.LongQuantity.IsZero())
 }
@@ -231,7 +231,7 @@ func TestBinanceContractOrderProxyReadsNoRowsAsNothingHeld(t *testing.T) {
 
 	position, call := proxy.ReadPosition(t.Context(), aTradingKeyCredential, "BTCUSDT")
 
-	assert.Equal(t, vo.ContractOrderFailureNone, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureNone, call.Failure)
 	assert.True(t, position.LongQuantity.IsZero())
 	assert.True(t, position.ShortQuantity.IsZero())
 }
@@ -241,7 +241,7 @@ func TestBinanceContractOrderProxyTakesAProtectiveOrderAlreadyGoneAsCancelled(t 
 
 	call := proxy.CancelProtectiveOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-30-sl")
 
-	assert.Equal(t, vo.ContractOrderFailureNone, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureNone, call.Failure)
 	assert.Equal(t, http.MethodDelete, (*received)[0].method)
 	assert.Equal(t, "gt-ao-30-sl", (*received)[0].query.Get("clientAlgoId"))
 }
@@ -249,13 +249,13 @@ func TestBinanceContractOrderProxyTakesAProtectiveOrderAlreadyGoneAsCancelled(t 
 func TestBinanceContractOrderProxyPlacesAMarkPriceStopThatOnlyReduces(t *testing.T) {
 	proxy, received := contractVenueAnswering(t, http.StatusOK, `{"algoId":1,"clientAlgoId":"gt-ao-41-sl"}`)
 
-	call := proxy.PlaceProtectiveOrder(t.Context(), aTradingKeyCredential, vo.ContractProtectiveOrderVo{
-		Symbol: "BTCUSDT", Side: vo.ContractOrderSideSell, Kind: vo.ContractProtectiveOrderStopLoss,
+	call := proxy.PlaceProtectiveOrder(t.Context(), aTradingKeyCredential, autoorder.ContractProtectiveOrderVo{
+		Symbol: "BTCUSDT", Side: autoorder.ContractOrderSideSell, Kind: autoorder.ContractProtectiveOrderStopLoss,
 		TriggerPrice: decimal.NewFromInt(83725), Quantity: decimal.RequireFromString("0.002"),
 		ClientOrderID: "gt-ao-41-sl",
 	})
 
-	assert.Equal(t, vo.ContractOrderFailureNone, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureNone, call.Failure)
 	request := (*received)[0]
 	assert.Equal(t, "/fapi/v1/algoOrder", request.path)
 	assert.Equal(t, "CONDITIONAL", request.query.Get("algoType"))
@@ -269,8 +269,8 @@ func TestBinanceContractOrderProxyPlacesAMarkPriceStopThatOnlyReduces(t *testing
 func TestBinanceContractOrderProxyPlacesATakeProfitAsATakeProfitMarket(t *testing.T) {
 	proxy, received := contractVenueAnswering(t, http.StatusOK, `{"algoId":2}`)
 
-	proxy.PlaceProtectiveOrder(t.Context(), aTradingKeyCredential, vo.ContractProtectiveOrderVo{
-		Symbol: "BTCUSDT", Side: vo.ContractOrderSideSell, Kind: vo.ContractProtectiveOrderTakeProfit,
+	proxy.PlaceProtectiveOrder(t.Context(), aTradingKeyCredential, autoorder.ContractProtectiveOrderVo{
+		Symbol: "BTCUSDT", Side: autoorder.ContractOrderSideSell, Kind: autoorder.ContractProtectiveOrderTakeProfit,
 		TriggerPrice: decimal.NewFromInt(87550), Quantity: decimal.RequireFromString("0.002"),
 		ClientOrderID: "gt-ao-41-tp",
 	})
@@ -282,12 +282,12 @@ func TestBinanceContractOrderProxyTellsAWorkingOrderFromALapsedOne(t *testing.T)
 	testCases := []struct {
 		name            string
 		body            string
-		expectedFailure vo.ContractOrderFailureVo
+		expectedFailure autoorder.ContractOrderFailureVo
 	}{
 		{name: "還在處理", body: `{"status":"NEW","executedQty":"0","avgPrice":"0"}`,
-			expectedFailure: vo.ContractOrderFailureUncertain},
+			expectedFailure: autoorder.ContractOrderFailureUncertain},
 		{name: "沒有成交就失效", body: `{"status":"EXPIRED","executedQty":"0","avgPrice":"0"}`,
-			expectedFailure: vo.ContractOrderFailureVenueRefused},
+			expectedFailure: autoorder.ContractOrderFailureVenueRefused},
 	}
 
 	for _, testCase := range testCases {
@@ -308,9 +308,9 @@ func TestBinanceContractOrderProxyPassesAFailedReadOn(t *testing.T) {
 	_, positionCall := proxy.ReadPosition(t.Context(), aTradingKeyCredential, "BTCUSDT")
 	_, findCall := proxy.FindMarketOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-41-open")
 
-	assert.Equal(t, vo.ContractOrderFailureKeyRejected, modeCall.Failure)
-	assert.Equal(t, vo.ContractOrderFailureKeyRejected, positionCall.Failure)
-	assert.Equal(t, vo.ContractOrderFailureKeyRejected, findCall.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureKeyRejected, modeCall.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureKeyRejected, positionCall.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureKeyRejected, findCall.Failure)
 }
 
 func TestBinanceContractOrderProxyCallsAnAnswerItCannotReadUncertain(t *testing.T) {
@@ -320,9 +320,9 @@ func TestBinanceContractOrderProxyCallsAnAnswerItCannotReadUncertain(t *testing.
 	_, positionCall := proxy.ReadPosition(t.Context(), aTradingKeyCredential, "BTCUSDT")
 	_, orderCall := proxy.PlaceMarketOrder(t.Context(), aTradingKeyCredential, aMarketBuy)
 
-	assert.Equal(t, vo.ContractOrderFailureUncertain, modeCall.Failure)
-	assert.Equal(t, vo.ContractOrderFailureUncertain, positionCall.Failure)
-	assert.Equal(t, vo.ContractOrderFailureUncertain, orderCall.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureUncertain, modeCall.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureUncertain, positionCall.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureUncertain, orderCall.Failure)
 }
 
 func TestBinanceContractOrderProxyCallsFiguresItCannotReadUncertain(t *testing.T) {
@@ -332,8 +332,8 @@ func TestBinanceContractOrderProxyCallsFiguresItCannotReadUncertain(t *testing.T
 	_, positionCall := positionProxy.ReadPosition(t.Context(), aTradingKeyCredential, "BTCUSDT")
 	_, orderCall := orderProxy.PlaceMarketOrder(t.Context(), aTradingKeyCredential, aMarketBuy)
 
-	assert.Equal(t, vo.ContractOrderFailureUncertain, positionCall.Failure)
-	assert.Equal(t, vo.ContractOrderFailureUncertain, orderCall.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureUncertain, positionCall.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureUncertain, orderCall.Failure)
 }
 
 func TestBinanceContractOrderProxyAddsUpAHedgeModePair(t *testing.T) {
@@ -353,11 +353,11 @@ func TestBinanceContractOrderProxyFindsAProtectiveOrderByItsClientID(t *testing.
 	found := foundProxy.FindProtectiveOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-41-sl")
 	missing := missingProxy.FindProtectiveOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-41-sl")
 
-	assert.Equal(t, vo.ContractOrderFailureNone, found.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureNone, found.Failure)
 	assert.Equal(t, http.MethodGet, (*received)[0].method)
 	assert.Equal(t, "/fapi/v1/algoOrder", (*received)[0].path)
 	assert.Equal(t, "gt-ao-41-sl", (*received)[0].query.Get("clientAlgoId"))
-	assert.Equal(t, vo.ContractOrderFailureNotFound, missing.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureNotFound, missing.Failure)
 }
 
 func TestBinanceContractOrderProxyPassesAFailedCancelOn(t *testing.T) {
@@ -365,18 +365,18 @@ func TestBinanceContractOrderProxyPassesAFailedCancelOn(t *testing.T) {
 
 	call := proxy.CancelProtectiveOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-30-sl")
 
-	assert.Equal(t, vo.ContractOrderFailureUncertain, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureUncertain, call.Failure)
 }
 
 func TestBinanceContractOrderProxyReadsARefusalItCannotParse(t *testing.T) {
 	testCases := []struct {
 		name            string
 		statusCode      int
-		expectedFailure vo.ContractOrderFailureVo
+		expectedFailure autoorder.ContractOrderFailureVo
 		expectedMessage string
 	}{
-		{name: "未授權", statusCode: http.StatusUnauthorized, expectedFailure: vo.ContractOrderFailureKeyRejected},
-		{name: "其他", statusCode: http.StatusBadRequest, expectedFailure: vo.ContractOrderFailureOtherRefusal,
+		{name: "未授權", statusCode: http.StatusUnauthorized, expectedFailure: autoorder.ContractOrderFailureKeyRejected},
+		{name: "其他", statusCode: http.StatusBadRequest, expectedFailure: autoorder.ContractOrderFailureOtherRefusal,
 			expectedMessage: "HTTP 400"},
 	}
 
@@ -397,7 +397,7 @@ func TestBinanceContractOrderProxyRefusesARequestItCannotBuild(t *testing.T) {
 
 	_, call := proxy.PlaceMarketOrder(t.Context(), aTradingKeyCredential, aMarketBuy)
 
-	assert.Equal(t, vo.ContractOrderFailureOtherRefusal, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureOtherRefusal, call.Failure)
 }
 
 func TestBinanceContractOrderProxyCallsAnAnswerCutShortUncertain(t *testing.T) {
@@ -410,11 +410,11 @@ func TestBinanceContractOrderProxyCallsAnAnswerCutShortUncertain(t *testing.T) {
 
 	_, call := proxy.PlaceMarketOrder(t.Context(), aTradingKeyCredential, aMarketBuy)
 
-	assert.Equal(t, vo.ContractOrderFailureUncertain, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderFailureUncertain, call.Failure)
 }
 
-var aLimitBuy = vo.ContractLimitOrderVo{
-	Symbol: "BTCUSDT", Side: vo.ContractOrderSideBuy, Quantity: decimal.RequireFromString("0.002"),
+var aLimitBuy = autoorder.ContractLimitOrderVo{
+	Symbol: "BTCUSDT", Side: autoorder.ContractOrderSideBuy, Quantity: decimal.RequireFromString("0.002"),
 	Price: decimal.RequireFromString("84238.1"), ClientOrderID: "gt-ao-41-open",
 }
 
@@ -424,8 +424,8 @@ func TestBinanceContractOrderProxyRestsALimitOrderUntilCancelled(t *testing.T) {
 
 	state, call := proxy.PlaceLimitOrder(t.Context(), aTradingKeyCredential, aLimitBuy)
 
-	assert.Equal(t, vo.ContractOrderFailureNone, call.Failure)
-	assert.Equal(t, vo.ContractOrderWorking, state.Progress)
+	assert.Equal(t, autoorder.ContractOrderFailureNone, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderWorking, state.Progress)
 	assert.Equal(t, "283194212", state.ExchangeOrderID)
 	assert.True(t, state.ExecutedQuantity.IsZero())
 	require.Len(t, *received, 1)
@@ -446,13 +446,13 @@ func TestBinanceContractOrderProxyReadsWhereAnOrderStands(t *testing.T) {
 	testCases := []struct {
 		status           string
 		executedQuantity string
-		expectedProgress vo.ContractOrderProgressVo
+		expectedProgress autoorder.ContractOrderProgressVo
 	}{
-		{status: "NEW", executedQuantity: "0", expectedProgress: vo.ContractOrderWorking},
-		{status: "PARTIALLY_FILLED", executedQuantity: "0.001", expectedProgress: vo.ContractOrderWorking},
-		{status: "FILLED", executedQuantity: "0.002", expectedProgress: vo.ContractOrderFilled},
-		{status: "CANCELED", executedQuantity: "0.001", expectedProgress: vo.ContractOrderEnded},
-		{status: "EXPIRED", executedQuantity: "0", expectedProgress: vo.ContractOrderEnded},
+		{status: "NEW", executedQuantity: "0", expectedProgress: autoorder.ContractOrderWorking},
+		{status: "PARTIALLY_FILLED", executedQuantity: "0.001", expectedProgress: autoorder.ContractOrderWorking},
+		{status: "FILLED", executedQuantity: "0.002", expectedProgress: autoorder.ContractOrderFilled},
+		{status: "CANCELED", executedQuantity: "0.001", expectedProgress: autoorder.ContractOrderEnded},
+		{status: "EXPIRED", executedQuantity: "0", expectedProgress: autoorder.ContractOrderEnded},
 	}
 
 	for _, testCase := range testCases {
@@ -462,7 +462,7 @@ func TestBinanceContractOrderProxyReadsWhereAnOrderStands(t *testing.T) {
 
 			state, call := proxy.FindOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-41-open")
 
-			assert.Equal(t, vo.ContractOrderFailureNone, call.Failure)
+			assert.Equal(t, autoorder.ContractOrderFailureNone, call.Failure)
 			assert.Equal(t, testCase.expectedProgress, state.Progress)
 			assert.True(t, state.ExecutedQuantity.Equal(decimal.RequireFromString(testCase.executedQuantity)))
 			assert.True(t, state.AveragePrice.Equal(decimal.RequireFromString("84200.5")))
@@ -479,8 +479,8 @@ func TestBinanceContractOrderProxyCancelsAnOrderAndReadsHowItEnded(t *testing.T)
 
 	state, call := proxy.CancelOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-41-open")
 
-	assert.Equal(t, vo.ContractOrderFailureNone, call.Failure)
-	assert.Equal(t, vo.ContractOrderEnded, state.Progress)
+	assert.Equal(t, autoorder.ContractOrderFailureNone, call.Failure)
+	assert.Equal(t, autoorder.ContractOrderEnded, state.Progress)
 	assert.True(t, state.ExecutedQuantity.Equal(decimal.RequireFromString("0.001")))
 	request := (*received)[0]
 	assert.Equal(t, http.MethodDelete, request.method)
@@ -493,32 +493,32 @@ func TestBinanceContractOrderProxyAnswersHowAnOrderCallWent(t *testing.T) {
 		name            string
 		statusCode      int
 		body            string
-		expectedFailure vo.ContractOrderFailureVo
+		expectedFailure autoorder.ContractOrderFailureVo
 	}{
 		{name: "撤一張已不在的單", statusCode: http.StatusBadRequest, body: `{"code":-2011,"msg":"Unknown order sent."}`,
-			expectedFailure: vo.ContractOrderFailureNotFound},
+			expectedFailure: autoorder.ContractOrderFailureNotFound},
 		{name: "價格不合規則", statusCode: http.StatusBadRequest, body: `{"code":-4131,"msg":"PERCENT_PRICE"}`,
-			expectedFailure: vo.ContractOrderFailureVenueRefused},
+			expectedFailure: autoorder.ContractOrderFailureVenueRefused},
 		{name: "看不懂的回覆", statusCode: http.StatusOK, body: `not json`,
-			expectedFailure: vo.ContractOrderFailureUncertain},
+			expectedFailure: autoorder.ContractOrderFailureUncertain},
 		{name: "看不懂的成交", statusCode: http.StatusOK, body: `{"status":"NEW","executedQty":"x","avgPrice":"0"}`,
-			expectedFailure: vo.ContractOrderFailureUncertain},
+			expectedFailure: autoorder.ContractOrderFailureUncertain},
 		{name: "連不上", statusCode: http.StatusServiceUnavailable, body: ``,
-			expectedFailure: vo.ContractOrderFailureUncertain},
+			expectedFailure: autoorder.ContractOrderFailureUncertain},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			for _, callTheVenue := range []func(proxy *exchange.BinanceContractOrderProxy) vo.ContractOrderCallVo{
-				func(proxy *exchange.BinanceContractOrderProxy) vo.ContractOrderCallVo {
+			for _, callTheVenue := range []func(proxy *exchange.BinanceContractOrderProxy) autoorder.ContractOrderCallVo{
+				func(proxy *exchange.BinanceContractOrderProxy) autoorder.ContractOrderCallVo {
 					_, call := proxy.PlaceLimitOrder(t.Context(), aTradingKeyCredential, aLimitBuy)
 					return call
 				},
-				func(proxy *exchange.BinanceContractOrderProxy) vo.ContractOrderCallVo {
+				func(proxy *exchange.BinanceContractOrderProxy) autoorder.ContractOrderCallVo {
 					_, call := proxy.FindOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-41-open")
 					return call
 				},
-				func(proxy *exchange.BinanceContractOrderProxy) vo.ContractOrderCallVo {
+				func(proxy *exchange.BinanceContractOrderProxy) autoorder.ContractOrderCallVo {
 					_, call := proxy.CancelOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-41-open")
 					return call
 				},

@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -378,7 +379,7 @@ func (strategyBotRepository *StrategyBotRepository) DisableAutoOrderByOwner(
 
 // UpdateAutoOrderPosition writes only one watched symbol's position columns, so neither a rewrite nor a round can disturb what auto orders opened.
 func (strategyBotRepository *StrategyBotRepository) UpdateAutoOrderPosition(
-	executionContext context.Context, id uint, symbol string, botPosition vo.AutoOrderPositionVo,
+	executionContext context.Context, id uint, symbol string, botPosition autoorder.AutoOrderPositionVo,
 ) error {
 	direction := string(botPosition.Direction)
 	if direction == string(position.TargetPositionFlat) {

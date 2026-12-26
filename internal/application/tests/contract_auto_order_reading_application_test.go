@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -57,16 +58,16 @@ func TestTheHistoryShowsEachRoundsAutoOrderBesideIt(t *testing.T) {
 			{RunNumber: 52, RanAt: ranAt, Result: "buy"},
 			{RunNumber: 51, RanAt: ranAt, Result: "hold"},
 		}, nil)
-	*underTest.storedAutoOrders = []entities.ContractAutoOrder{
-		{RunNumber: 52, TargetPosition: "long", Status: string(vo.ContractAutoOrderSettled),
-			Outcome: string(vo.ContractAutoOrderFilled), OpenDone: true,
+	*underTest.storedAutoOrders = []autoorder.ContractAutoOrder{
+		{RunNumber: 52, TargetPosition: "long", Status: string(autoorder.ContractAutoOrderSettled),
+			Outcome: string(autoorder.ContractAutoOrderFilled), OpenDone: true,
 			OpenedQuantity:   decimal.NewNullDecimal(decimal.RequireFromString("0.002")),
 			OpenAveragePrice: decimal.NewNullDecimal(decimal.NewFromInt(85000)),
 			StopLossPrice:    decimal.NewNullDecimal(decimal.NewFromInt(83725)),
 			TakeProfitPrice:  decimal.NewNullDecimal(decimal.NewFromInt(87550))},
-		{RunNumber: 53, TargetPosition: "long", Status: string(vo.ContractAutoOrderSettled),
-			Outcome: string(vo.ContractAutoOrderNotPlaced), Reason: "餘額不足"},
-		{RunNumber: 54, TargetPosition: "flat", Status: string(vo.ContractAutoOrderReady)},
+		{RunNumber: 53, TargetPosition: "long", Status: string(autoorder.ContractAutoOrderSettled),
+			Outcome: string(autoorder.ContractAutoOrderNotPlaced), Reason: "餘額不足"},
+		{RunNumber: 54, TargetPosition: "flat", Status: string(autoorder.ContractAutoOrderReady)},
 	}
 
 	runRecords, listError := underTest.strategyBotApplication.ListRunRecords(
@@ -127,23 +128,23 @@ func TestTheHistoryShowsHowEachEntryOrderWent(t *testing.T) {
 			{RunNumber: 60, RanAt: ranAt, Result: "sell"},
 		}, nil)
 	reference := decimal.NewNullDecimal(decimal.NewFromInt(84154))
-	*underTest.storedAutoOrders = []entities.ContractAutoOrder{
-		{RunNumber: 60, TargetPosition: "short", Status: string(vo.ContractAutoOrderSettled),
-			Outcome: string(vo.ContractAutoOrderFilled), OpenDone: true, ReferencePrice: reference,
+	*underTest.storedAutoOrders = []autoorder.ContractAutoOrder{
+		{RunNumber: 60, TargetPosition: "short", Status: string(autoorder.ContractAutoOrderSettled),
+			Outcome: string(autoorder.ContractAutoOrderFilled), OpenDone: true, ReferencePrice: reference,
 			EntrySlippageTolerancePercentage: decimal.RequireFromString("0.1"),
 			OpenQuantity:                     decimal.NewNullDecimal(decimal.RequireFromString("0.002")),
 			EntryLimitPrice:                  decimal.NewNullDecimal(decimal.RequireFromString("84069.9")),
-			EntryStatus:                      string(vo.ContractEntryFilled),
+			EntryStatus:                      string(autoorder.ContractEntryFilled),
 			OpenedQuantity:                   decimal.NewNullDecimal(decimal.RequireFromString("0.002")),
 			OpenAveragePrice:                 decimal.NewNullDecimal(decimal.NewFromInt(84100))},
-		{RunNumber: 61, TargetPosition: "long", Status: string(vo.ContractAutoOrderSettled),
-			Outcome: string(vo.ContractAutoOrderUnfilled), Reason: "進場單沒有成交，已撤單", ReferencePrice: reference,
+		{RunNumber: 61, TargetPosition: "long", Status: string(autoorder.ContractAutoOrderSettled),
+			Outcome: string(autoorder.ContractAutoOrderUnfilled), Reason: "進場單沒有成交，已撤單", ReferencePrice: reference,
 			EntryLimitPrice: decimal.NewNullDecimal(decimal.RequireFromString("84238.1")),
-			EntryStatus:     string(vo.ContractEntryUnfilled)},
-		{RunNumber: 62, TargetPosition: "long", Status: string(vo.ContractAutoOrderReady), ReferencePrice: reference,
+			EntryStatus:     string(autoorder.ContractEntryUnfilled)},
+		{RunNumber: 62, TargetPosition: "long", Status: string(autoorder.ContractAutoOrderReady), ReferencePrice: reference,
 			EntryLimitPrice:       decimal.NewNullDecimal(decimal.RequireFromString("84238.1")),
 			EntryExecutedQuantity: decimal.NewNullDecimal(decimal.RequireFromString("0.001")),
-			EntryStatus:           string(vo.ContractEntryWorking)},
+			EntryStatus:           string(autoorder.ContractEntryWorking)},
 	}
 
 	runRecords, listError := underTest.strategyBotApplication.ListRunRecords(

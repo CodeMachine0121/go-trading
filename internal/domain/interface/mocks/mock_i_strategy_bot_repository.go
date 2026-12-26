@@ -14,8 +14,8 @@ import (
 	reflect "reflect"
 	time "time"
 
+	autoorder "github.com/CodeMachine0121/go-trading/internal/autoorder"
 	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -263,7 +263,7 @@ func (mr *MockIStrategyBotRepositoryMockRecorder) Save(executionContext, bot any
 }
 
 // UpdateAutoOrderPosition mocks base method.
-func (m *MockIStrategyBotRepository) UpdateAutoOrderPosition(executionContext context.Context, id uint, symbol string, position vo.AutoOrderPositionVo) error {
+func (m *MockIStrategyBotRepository) UpdateAutoOrderPosition(executionContext context.Context, id uint, symbol string, position autoorder.AutoOrderPositionVo) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateAutoOrderPosition", executionContext, id, symbol, position)
 	ret0, _ := ret[0].(error)

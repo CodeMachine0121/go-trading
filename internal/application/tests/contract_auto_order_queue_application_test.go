@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -78,7 +79,7 @@ func TestARoundThatChangesItsConclusionQueuesAnAutoOrderFromItsOwnPlan(t *testin
 	assert.True(t, queued.StopLossPercentage.Equal(decimal.RequireFromString("1.5")))
 	assert.True(t, queued.TakeProfitPercentage.Equal(decimal.NewFromInt(3)))
 	assert.Equal(t, botRunNow.Add(2*time.Minute), queued.ExpiresAt)
-	assert.Equal(t, string(vo.ContractAutoOrderReady), queued.Status)
+	assert.Equal(t, string(autoorder.ContractAutoOrderReady), queued.Status)
 	assert.Equal(t, bookedRunNumber, queued.RunNumber)
 }
 
@@ -306,4 +307,10 @@ func TestARoundThatCannotOpenSaysWhyInTheMessagesWords(t *testing.T) {
 			assert.Equal(t, testCase.expectedReason, queued.NoOpenReason)
 		})
 	}
+}
+
+func assertFigure(t *testing.T, expected string, figure decimal.NullDecimal) {
+	t.Helper()
+	require.True(t, figure.Valid, "expected %s, got nothing", expected)
+	assert.True(t, figure.Decimal.Equal(decimal.RequireFromString(expected)), "expected %s, got %s", expected, figure.Decimal)
 }

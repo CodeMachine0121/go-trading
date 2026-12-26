@@ -15,6 +15,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
@@ -132,7 +133,7 @@ type strategyBotRunUnderTest struct {
 	// publishedStrategyScriptIDs are on the marketplace; everything else reads as unpublished.
 	publishedStrategyScriptIDs map[uint]bool
 	// queuedAutoOrders are every auto order rounds queued, in order; autoOrderEnqueueFailure makes queuing one fail.
-	queuedAutoOrders        *[]entities.ContractAutoOrder
+	queuedAutoOrders        *[]autoorder.ContractAutoOrder
 	autoOrderEnqueueFailure *error
 	t                       *testing.T
 }
@@ -263,11 +264,11 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
-	queuedAutoOrders := []entities.ContractAutoOrder{}
+	queuedAutoOrders := []autoorder.ContractAutoOrder{}
 	autoOrderEnqueueFailure := error(nil)
-	contractAutoOrderRepository := mocks.NewMockIContractAutoOrderRepository(controller)
+	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(controller)
 	contractAutoOrderRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, contractAutoOrder entities.ContractAutoOrder) error {
+		DoAndReturn(func(executionContext context.Context, contractAutoOrder autoorder.ContractAutoOrder) error {
 			assert.True(t, isInsideTransaction(executionContext), "an auto order is queued outside its round's transaction")
 			if autoOrderEnqueueFailure != nil {
 				return autoOrderEnqueueFailure

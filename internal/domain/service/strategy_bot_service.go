@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
@@ -33,7 +34,7 @@ type StrategyBotService struct {
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	pendingMessageRepository                pendingmessage.IPendingMessageRepository
 	// contractAutoOrderRepository queues a round's auto order in the round's own transaction and reads results back beside the round.
-	contractAutoOrderRepository domaininterface.IContractAutoOrderRepository
+	contractAutoOrderRepository autoorder.IContractAutoOrderRepository
 	transactionRepository       domaininterface.ITransactionRepository
 	clockProxy                  domaininterface.IClockProxy
 }
@@ -45,7 +46,7 @@ func NewStrategyBotService(
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	pendingMessageRepository pendingmessage.IPendingMessageRepository,
-	contractAutoOrderRepository domaininterface.IContractAutoOrderRepository,
+	contractAutoOrderRepository autoorder.IContractAutoOrderRepository,
 	transactionRepository domaininterface.ITransactionRepository,
 	clockProxy domaininterface.IClockProxy,
 ) *StrategyBotService {
@@ -561,7 +562,7 @@ func (strategyBotService *StrategyBotService) PlanRoundPosition(
 // PlanAutoOrderIntent works out what a contract round would do with real money from the round already planned, so the order matches the message; false for spot rounds.
 func (strategyBotService *StrategyBotService) PlanAutoOrderIntent(
 	round dto.StrategyBotRoundDto,
-) (dto.ContractAutoOrderIntentDto, bool) {
+) (autoorder.ContractAutoOrderIntentDto, bool) {
 	return domains.NewContractAutoOrderIntentDomain(round).ToDto()
 }
 
@@ -642,7 +643,7 @@ func (strategyBotService *StrategyBotService) RecordRound(
 				if watchedSymbolOutcomeDto.HasAutoOrderIntent &&
 					storedBot.AutoOrderEnabled && storedBot.RunState == string(vo.StrategyBotRunning) {
 					if enqueueError := strategyBotService.contractAutoOrderRepository.Enqueue(transactionContext,
-						domains.NewQueuedContractAutoOrderDomain(
+						autoorder.NewQueuedContractAutoOrderDomain(
 							storedBot.ToAutoOrderBotVo(watchedSymbolOutcomeDto.Symbol), dueAt, runNumber,
 							watchedSymbolOutcomeDto.AutoOrderIntent, ranAt,
 						).ToEntity()); enqueueError != nil {
@@ -741,9 +742,9 @@ func (strategyBotService *StrategyBotService) ListRunRecords(
 		return nil, findOrdersError
 	}
 
-	autoOrderResults := map[int]dto.ContractAutoOrderResultDto{}
+	autoOrderResults := map[int]autoorder.ContractAutoOrderResultDto{}
 	for _, contractAutoOrder := range contractAutoOrders {
-		autoOrderResults[contractAutoOrder.RunNumber] = domains.NewContractAutoOrderDomain(contractAutoOrder).ToResultDto()
+		autoOrderResults[contractAutoOrder.RunNumber] = autoorder.NewContractAutoOrderDomain(contractAutoOrder).ToResultDto()
 	}
 
 	runRecordDtos := make([]dto.StrategyBotRunRecordDto, 0, len(runRecords))
@@ -820,10 +821,10 @@ func (strategyBotService *StrategyBotService) findOwnedBot(
 // ReadAutoOrderBot answers for any owner's bot, since auto orders are carried out by the system rather than for a viewer.
 func (strategyBotService *StrategyBotService) ReadAutoOrderBot(
 	executionContext context.Context, strategyBotID uint, symbol string,
-) (vo.AutoOrderBotVo, error) {
+) (autoorder.AutoOrderBotVo, error) {
 	bot, findError := strategyBotService.strategyBotRepository.FindOne(executionContext, strategyBotID)
 	if findError != nil {
-		return vo.AutoOrderBotVo{}, findError
+		return autoorder.AutoOrderBotVo{}, findError
 	}
 
 	return bot.ToAutoOrderBotVo(symbol), nil

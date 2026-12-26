@@ -11,8 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -38,19 +37,19 @@ func newContractAutoOrderTestBed(t *testing.T) contractAutoOrderTestBed {
 	}
 }
 
-func (testBed contractAutoOrderTestBed) anOrderOf(botID uint, roundDueAt time.Time, runNumber int) entities.ContractAutoOrder {
-	return entities.ContractAutoOrder{
+func (testBed contractAutoOrderTestBed) anOrderOf(botID uint, roundDueAt time.Time, runNumber int) autoorder.ContractAutoOrder {
+	return autoorder.ContractAutoOrder{
 		StrategyBotID: botID, RoundDueAt: roundDueAt, RunNumber: runNumber, OwnerUserID: botRowOwnerID,
 		Symbol: "BTCUSDT", TargetPosition: "long", OpenQuantity: decimal.NewNullDecimal(decimal.RequireFromString("0.002")),
-		Leverage: decimal.NewFromInt(3), Status: string(vo.ContractAutoOrderReady),
+		Leverage: decimal.NewFromInt(3), Status: string(autoorder.ContractAutoOrderReady),
 		NextAttemptAt: autoOrderQueuedAt, ExpiresAt: autoOrderQueuedAt.Add(2 * time.Minute), CreatedAt: autoOrderQueuedAt,
 	}
 }
 
-func (testBed contractAutoOrderTestBed) storedOrders(t *testing.T) []entities.ContractAutoOrder {
+func (testBed contractAutoOrderTestBed) storedOrders(t *testing.T) []autoorder.ContractAutoOrder {
 	t.Helper()
 
-	stored := []entities.ContractAutoOrder{}
+	stored := []autoorder.ContractAutoOrder{}
 	require.NoError(t, testBed.database.WithContext(t.Context()).Order("id ASC").Find(&stored).Error)
 
 	return stored
@@ -70,8 +69,8 @@ func TestContractAutoOrderRepositoryOffersOnlyEachBotsOldestUnsettledOrder(t *te
 	otherBot, saveError := persistence.NewStrategyBotRepository(testBed.database).Save(t.Context(), aBotRow("另一台"))
 	require.NoError(t, saveError)
 	settled := testBed.anOrderOf(testBed.botID, autoOrderQueuedAt.Add(-time.Hour), 50)
-	settled.Status = string(vo.ContractAutoOrderSettled)
-	for _, order := range []entities.ContractAutoOrder{
+	settled.Status = string(autoorder.ContractAutoOrderSettled)
+	for _, order := range []autoorder.ContractAutoOrder{
 		settled,
 		testBed.anOrderOf(testBed.botID, autoOrderQueuedAt, 51),
 		testBed.anOrderOf(testBed.botID, autoOrderQueuedAt.Add(time.Minute), 52),
@@ -140,10 +139,10 @@ func TestContractAutoOrderRepositoryWritesProgressOnlyForItsHolder(t *testing.T)
 	require.True(t, taken)
 
 	settledAt := autoOrderQueuedAt.Add(20 * time.Second)
-	order.Status = string(vo.ContractAutoOrderSettled)
+	order.Status = string(autoorder.ContractAutoOrderSettled)
 	order.OpenDone = true
 	order.OpenedQuantity = decimal.NewNullDecimal(decimal.RequireFromString("0.002"))
-	order.Outcome = string(vo.ContractAutoOrderFilled)
+	order.Outcome = string(autoorder.ContractAutoOrderFilled)
 	order.ClaimedBy = ""
 	order.ClaimedUntil = nil
 	order.SettledAt = &settledAt
@@ -157,7 +156,7 @@ func TestContractAutoOrderRepositoryWritesProgressOnlyForItsHolder(t *testing.T)
 	require.NoError(t, saveError)
 	assert.True(t, written)
 	stored := testBed.storedOrders(t)[0]
-	assert.Equal(t, string(vo.ContractAutoOrderFilled), stored.Outcome)
+	assert.Equal(t, string(autoorder.ContractAutoOrderFilled), stored.Outcome)
 	assert.True(t, stored.OpenDone)
 	assert.Empty(t, stored.ClaimedBy)
 	assert.Nil(t, stored.ClaimedUntil)
@@ -193,12 +192,12 @@ func TestStrategyBotRepositoryWritesOnlyTheBotsOwnPosition(t *testing.T) {
 	testBed := newContractAutoOrderTestBed(t)
 	repository := persistence.NewStrategyBotRepository(testBed.database)
 
-	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", vo.AutoOrderPositionVo{
+	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", autoorder.AutoOrderPositionVo{
 		Direction: position.TargetPositionLong, Quantity: decimal.RequireFromString("0.002"),
 		StopLossClientID: "gt-ao-41-sl", TakeProfitClientID: "gt-ao-41-tp",
 	}))
 	held, _ := repository.FindOne(t.Context(), testBed.botID)
-	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", vo.AutoOrderPositionVo{}))
+	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", autoorder.AutoOrderPositionVo{}))
 	flat, _ := repository.FindOne(t.Context(), testBed.botID)
 
 	assert.Equal(t, "long", held.WatchedSymbols[0].AutoOrderPositionDirection)
@@ -214,7 +213,7 @@ func TestStrategyBotRepositoryWritesOnlyTheBotsOwnPosition(t *testing.T) {
 func TestARewriteOfTheBotLeavesItsOwnPositionAlone(t *testing.T) {
 	testBed := newContractAutoOrderTestBed(t)
 	repository := persistence.NewStrategyBotRepository(testBed.database)
-	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", vo.AutoOrderPositionVo{
+	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", autoorder.AutoOrderPositionVo{
 		Direction: position.TargetPositionShort, Quantity: decimal.RequireFromString("0.003"),
 	}))
 	bot, _ := repository.FindOne(t.Context(), testBed.botID)
@@ -262,7 +261,7 @@ func TestDisablingAutoOrderByOwnerWithNoKindsSwitchesOffAllOfTheirs(t *testing.T
 func TestContractAutoOrderRepositoryReportsStorageItCannotReach(t *testing.T) {
 	repository := persistence.NewContractAutoOrderRepository(closedDatabase(t))
 	botRepository := persistence.NewStrategyBotRepository(closedDatabase(t))
-	anOrder := entities.ContractAutoOrder{ID: 1, StrategyBotID: 1, RoundDueAt: autoOrderQueuedAt}
+	anOrder := autoorder.ContractAutoOrder{ID: 1, StrategyBotID: 1, RoundDueAt: autoOrderQueuedAt}
 
 	_, candidatesError := repository.FindDispatchCandidates(t.Context(), 10)
 	_, claimError := repository.Claim(t.Context(), 1, "replica-a", autoOrderQueuedAt, autoOrderQueuedAt)
@@ -275,7 +274,7 @@ func TestContractAutoOrderRepositoryReportsStorageItCannotReach(t *testing.T) {
 	require.Error(t, saveError)
 	require.Error(t, findError)
 	require.Error(t, botRepository.DisableAutoOrderByOwner(t.Context(), 1, nil))
-	require.Error(t, botRepository.UpdateAutoOrderPosition(t.Context(), 1, "BTCUSDT", vo.AutoOrderPositionVo{}))
+	require.Error(t, botRepository.UpdateAutoOrderPosition(t.Context(), 1, "BTCUSDT", autoorder.AutoOrderPositionVo{}))
 }
 
 func TestContractAutoOrderRepositoryFindsNothingForNoRounds(t *testing.T) {
@@ -301,7 +300,7 @@ func TestAFlatPositionIsStoredWithoutADirection(t *testing.T) {
 	testBed := newContractAutoOrderTestBed(t)
 	repository := persistence.NewStrategyBotRepository(testBed.database)
 
-	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", vo.AutoOrderPositionVo{
+	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", autoorder.AutoOrderPositionVo{
 		Direction: position.TargetPositionFlat, Quantity: decimal.Zero,
 	}))
 
@@ -313,7 +312,7 @@ func TestAFlatPositionIsStoredWithoutADirection(t *testing.T) {
 func TestSwitchingAutoOrderOffLeavesTheBotsOwnPositionAlone(t *testing.T) {
 	testBed := newContractAutoOrderTestBed(t)
 	repository := persistence.NewStrategyBotRepository(testBed.database)
-	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", vo.AutoOrderPositionVo{
+	require.NoError(t, repository.UpdateAutoOrderPosition(t.Context(), testBed.botID, "BTCUSDT", autoorder.AutoOrderPositionVo{
 		Direction: position.TargetPositionLong, Quantity: decimal.RequireFromString("0.002"),
 		StopLossClientID: "gt-ao-41-sl", TakeProfitClientID: "gt-ao-41-tp",
 	}))

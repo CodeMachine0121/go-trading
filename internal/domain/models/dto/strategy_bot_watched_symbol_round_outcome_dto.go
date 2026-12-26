@@ -1,6 +1,10 @@
 package dto
 
-import "github.com/shopspring/decimal"
+import (
+	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
+)
 
 // StrategyBotWatchedSymbolRoundOutcomeDto is what one round came to on one watched symbol; kinds never overlap:
 // skipped has no halt reason or signal, halted and watchedSymbolHalted have only a reason, concluded has neither.
@@ -28,6 +32,6 @@ type StrategyBotWatchedSymbolRoundOutcomeDto struct {
 	Round      StrategyBotRoundDto
 	HasMessage bool
 	// AutoOrderIntent is what a contract round would do with real money; whether it is queued is decided when the round is booked in.
-	AutoOrderIntent    ContractAutoOrderIntentDto
+	AutoOrderIntent    autoorder.ContractAutoOrderIntentDto
 	HasAutoOrderIntent bool
 }

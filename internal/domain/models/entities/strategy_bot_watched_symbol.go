@@ -5,8 +5,8 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -40,8 +40,8 @@ func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) TableName() string {
 	return "StrategyBotWatchedSymbols"
 }
 
-func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) ToAutoOrderPositionVo() vo.AutoOrderPositionVo {
-	return vo.AutoOrderPositionVo{
+func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) ToAutoOrderPositionVo() autoorder.AutoOrderPositionVo {
+	return autoorder.AutoOrderPositionVo{
 		Direction:          position.TargetPositionVo(strategyBotWatchedSymbol.AutoOrderPositionDirection),
 		Quantity:           strategyBotWatchedSymbol.AutoOrderPositionQuantity,
 		StopLossClientID:   strategyBotWatchedSymbol.AutoOrderStopLossClientID,
@@ -60,7 +60,7 @@ func (strategyBotWatchedSymbol StrategyBotWatchedSymbol) ToDto(marketDataKind st
 		HaltReason:           strategyBotWatchedSymbol.HaltReason,
 	}
 	if marketDataKind == string(market.MarketDataKindContractKCandle) {
-		watchedSymbolDto.AutoOrderPosition = &dto.AutoOrderPositionDto{
+		watchedSymbolDto.AutoOrderPosition = &autoorder.AutoOrderPositionDto{
 			Direction: strategyBotWatchedSymbol.AutoOrderPositionDirection,
 			Quantity:  strategyBotWatchedSymbol.AutoOrderPositionQuantity,
 		}

@@ -1,8 +1,7 @@
 package main
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 )
 
 // autoOrderDeps is what the auto order feature needs of the rest of the program.
@@ -13,14 +12,14 @@ type autoOrderDeps struct {
 
 // autoOrderFeature is what the auto order feature offers to the others.
 type autoOrderFeature struct {
-	contractExecution *application.ContractAutoOrderExecutionApplication
+	contractExecution *autoorder.ContractAutoOrderExecutionApplication
 }
 
 // register adds no route: a background job carries out what is queued.
 func (deps autoOrderDeps) register() autoOrderFeature {
 	// Every replica carries out queued auto orders; the queue hands each one to a single replica at a time.
-	contractAutoOrderExecutionApplication := application.NewContractAutoOrderExecutionApplication(
-		service.NewContractAutoOrderService(
+	contractAutoOrderExecutionApplication := autoorder.NewContractAutoOrderExecutionApplication(
+		autoorder.NewContractAutoOrderService(
 			deps.stored.contractAutoOrder,
 			deps.above.strategyBot,
 			deps.stored.strategyBot,

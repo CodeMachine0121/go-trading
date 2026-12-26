@@ -5,6 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -19,15 +20,15 @@ func NewContractAutoOrderIntentDomain(round dto.StrategyBotRoundDto) ContractAut
 }
 
 // ToDto is false for a spot round, and for a round whose target cannot be named (an unreadable trading mode), since neither has anything to send.
-func (intentDomain ContractAutoOrderIntentDomain) ToDto() (dto.ContractAutoOrderIntentDto, bool) {
+func (intentDomain ContractAutoOrderIntentDomain) ToDto() (autoorder.ContractAutoOrderIntentDto, bool) {
 	market := NewStrategyBotMarketDomain(intentDomain.round.MarketDataKind, intentDomain.round.ContractTradingMode)
 	if !market.IsContract() {
-		return dto.ContractAutoOrderIntentDto{}, false
+		return autoorder.ContractAutoOrderIntentDto{}, false
 	}
 
 	target := market.TargetFor(position.NewSignalDomain(position.SignalVo(intentDomain.round.Verdict)))
 	if target != position.TargetPositionLong && target != position.TargetPositionShort && target != position.TargetPositionFlat {
-		return dto.ContractAutoOrderIntentDto{}, false
+		return autoorder.ContractAutoOrderIntentDto{}, false
 	}
 
 	settings := intentDomain.round.PositionPlanSettings
@@ -36,7 +37,7 @@ func (intentDomain ContractAutoOrderIntentDomain) ToDto() (dto.ContractAutoOrder
 		leverage = decimal.NewFromInt(1)
 	}
 
-	intent := dto.ContractAutoOrderIntentDto{
+	intent := autoorder.ContractAutoOrderIntentDto{
 		TargetPosition:       string(target),
 		Leverage:             leverage,
 		StopLossPercentage:   settings.StopLossPercentage,

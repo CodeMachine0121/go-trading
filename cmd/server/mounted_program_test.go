@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
@@ -22,7 +23,7 @@ type mountedProgram struct {
 	screenings      *application.SymbolScreeningApplication
 	botRounds       *application.StrategyBotRunApplication
 	pendingMessages *pendingmessage.PendingMessageDispatchApplication
-	autoOrders      *application.ContractAutoOrderExecutionApplication
+	autoOrders      *autoorder.ContractAutoOrderExecutionApplication
 	interrupted     *application.InterruptedWorkApplication
 }
 

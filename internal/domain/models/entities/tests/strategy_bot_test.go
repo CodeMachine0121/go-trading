@@ -7,6 +7,7 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	. "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -80,12 +81,12 @@ func TestStrategyBotToDtoShowsEachWatchedSymbolInTheBotsOrder(t *testing.T) {
 	testCases := []struct {
 		name                      string
 		marketDataKind            string
-		expectedAutoOrderPosition *dto.AutoOrderPositionDto
+		expectedAutoOrderPosition *autoorder.AutoOrderPositionDto
 	}{
 		{
 			name:                      "a contract bot shows what auto orders opened on the symbol",
 			marketDataKind:            string(market.MarketDataKindContractKCandle),
-			expectedAutoOrderPosition: &dto.AutoOrderPositionDto{Direction: "long", Quantity: decimal.RequireFromString("0.01")},
+			expectedAutoOrderPosition: &autoorder.AutoOrderPositionDto{Direction: "long", Quantity: decimal.RequireFromString("0.01")},
 		},
 		{
 			name:                      "a spot bot opens nothing, so shows no position",
@@ -121,10 +122,10 @@ func TestStrategyBotToDtoShowsEachWatchedSymbolInTheBotsOrder(t *testing.T) {
 }
 
 // emptyPositionFor is a flat position on a contract bot and none on a spot bot.
-func emptyPositionFor(contractPosition *dto.AutoOrderPositionDto) *dto.AutoOrderPositionDto {
+func emptyPositionFor(contractPosition *autoorder.AutoOrderPositionDto) *autoorder.AutoOrderPositionDto {
 	if contractPosition == nil {
 		return nil
 	}
 
-	return &dto.AutoOrderPositionDto{Direction: "", Quantity: decimal.Decimal{}}
+	return &autoorder.AutoOrderPositionDto{Direction: "", Quantity: decimal.Decimal{}}
 }

@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
@@ -70,7 +71,7 @@ var retiredIndexes = []retiredIndex{
 	{entity: &entities.SpotTradeRecord{}, name: "idx_spot_trade_records_one_open_per_symbol"},
 	// A round is now identified per watched symbol, and several symbols share one round.
 	{entity: &pendingmessage.PendingMessage{}, name: "idx_pending_messages_bot_round"},
-	{entity: &entities.ContractAutoOrder{}, name: "idx_contract_auto_orders_bot_round"},
+	{entity: &autoorder.ContractAutoOrder{}, name: "idx_contract_auto_orders_bot_round"},
 	// Superseded by the owner-scoped composite indexes on the same table.
 	{entity: &entities.ContractTradeRecord{}, name: "idx_ContractTradeRecords_owner_id"},
 	{entity: &entities.ContractTradeRecord{}, name: "idx_ContractTradeRecords_closed_at"},
@@ -143,7 +144,7 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&entities.SpotTradeNote{},
 		&entities.JobLeadershipLease{},
 		&pendingmessage.PendingMessage{},
-		&entities.ContractAutoOrder{},
+		&autoorder.ContractAutoOrder{},
 		&entities.ReplicaHeartbeat{},
 		&livefollow.LiveKCandleSnapshot{},
 		&entities.BacktestRun{},

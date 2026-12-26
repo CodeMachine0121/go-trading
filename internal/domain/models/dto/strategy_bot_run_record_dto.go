@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 )
 
 // StrategyBotRunRecordDto result is limited to three words; conflicts and closed markets are
@@ -24,5 +26,5 @@ type StrategyBotRunRecordDto struct {
 	SuggestedLeverage  *decimal.Decimal `json:"suggestedLeverage,omitempty"`
 	SuggestedNotional  *decimal.Decimal `json:"suggestedNotional,omitempty"`
 	// AutoOrder appears only on rounds that queued an auto order.
-	AutoOrder *ContractAutoOrderResultDto `json:"autoOrder,omitempty"`
+	AutoOrder *autoorder.ContractAutoOrderResultDto `json:"autoOrder,omitempty"`
 }

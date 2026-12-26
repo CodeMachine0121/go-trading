@@ -43,6 +43,11 @@ var (
 	// exactly those folders. Such a test would close a circle inside its package. An entry nobody needs any more fails,
 	// so the list ends empty.
 	externalTestImports = map[string][]string{
+		"autoorder/edges_usecase_test.go":       {"domain/models/vo"},
+		"autoorder/limit_entry_usecase_test.go": {"domain/models/vo"},
+		"autoorder/usecase_test.go": {
+			"domain/interface/mocks", "domain/models/entities", "domain/models/vo", "domain/service",
+		},
 		"indicator/script_failure_delivery_test.go": {"infrastructure/script"},
 		"pendingmessage/usecase_test.go": {
 			"domain/interface/mocks", "domain/models/domains", "domain/models/entities", "domain/models/vo", "domain/service",
