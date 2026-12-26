@@ -3,12 +3,12 @@ package script
 import (
 	"errors"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // strategyScriptParameterReader panics on an undeclared parameter rather than returning zero, which could yield plausible but wrong values or unbounded loops; the recorded name drives the report.
 type strategyScriptParameterReader struct {
-	parameters domains.StrategyScriptParametersDomain
+	parameters strategyscript.StrategyScriptParametersDomain
 	missing    string
 	hasMissing bool
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // queryMaxResults is large enough never to interfere with what a case checks.
@@ -87,7 +88,7 @@ type assistantRevisionUnderTest struct {
 
 func newAssistantRevisionUnderTest(
 	controller *gomock.Controller,
-	strategyScriptApplication *application.StrategyScriptApplication,
+	strategyScriptApplication *strategyscript.StrategyScriptApplication,
 	tradingStrategyApplication *application.TradingStrategyApplication,
 ) assistantRevisionUnderTest {
 	pendingRevisionRepository := mocks.NewMockIAssistantPendingRevisionRepository(controller)

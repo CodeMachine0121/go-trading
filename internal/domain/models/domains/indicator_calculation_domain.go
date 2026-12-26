@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // spareBucketCount is the extra bucket every read reaches over, so the earliest bucket a candle-count limit may cut in half is never among those handed over.
@@ -20,8 +21,8 @@ type IndicatorCalculationDomain struct {
 	symbol string
 	// candleCount is the finished buckets needed to fill the observation window; a short stretch yields fewer, never an error.
 	candleCount int
-	parameters  StrategyScriptParametersDomain
-	resultType  IndicatorResultTypeDomain
+	parameters  strategyscript.StrategyScriptParametersDomain
+	resultType  strategyscript.IndicatorResultTypeDomain
 	interval    market.AggregationIntervalDomain
 	// endTime is already settled: never zero and never in the future.
 	endTime time.Time
@@ -40,7 +41,7 @@ func NewIndicatorCalculationDomain(
 			fmt.Errorf("%w: %w", ErrIndicatorCalculationValidation, symbolError)
 	}
 
-	declaredParameters, parametersError := NewStrategyScriptParametersDomain(requestDto.Parameters)
+	declaredParameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(requestDto.Parameters)
 	if parametersError != nil {
 		return IndicatorCalculationDomain{}, fmt.Errorf(
 			"%w: %w", ErrIndicatorCalculationValidation, parametersError)
@@ -80,7 +81,7 @@ func NewIndicatorCalculationDomain(
 		return IndicatorCalculationDomain{}, CandleCountExceeded(inputCandleCount, maxCandleCount)
 	}
 
-	resultType, resultTypeError := NewIndicatorResultTypeDomain(requestDto.ResultType)
+	resultType, resultTypeError := strategyscript.NewIndicatorResultTypeDomain(requestDto.ResultType)
 	if resultTypeError != nil {
 		return IndicatorCalculationDomain{}, fmt.Errorf(
 			"%w: %w", ErrIndicatorCalculationValidation, resultTypeError)
@@ -101,7 +102,7 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) Symbol() string {
 }
 
 // ResultType is the already-parsed declaration, so it is interpreted only once.
-func (indicatorCalculationDomain IndicatorCalculationDomain) ResultType() IndicatorResultTypeDomain {
+func (indicatorCalculationDomain IndicatorCalculationDomain) ResultType() strategyscript.IndicatorResultTypeDomain {
 	return indicatorCalculationDomain.resultType
 }
 
@@ -225,6 +226,6 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) RequireSpotParamete
 	return nil
 }
 
-func (indicatorCalculationDomain IndicatorCalculationDomain) Parameters() StrategyScriptParametersDomain {
+func (indicatorCalculationDomain IndicatorCalculationDomain) Parameters() strategyscript.StrategyScriptParametersDomain {
 	return indicatorCalculationDomain.parameters
 }

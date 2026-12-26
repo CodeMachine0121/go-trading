@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // These refusals come from a rule several features share and are passed on under the asking feature's own sentinel. The
@@ -90,12 +91,12 @@ func TestSharedRulesRefuseInTheirOwnWordsUnderTheAskingFeaturesSentinel(t *testi
 		{
 			name: "a script parameter of an unknown kind",
 			refuse: func(*testing.T) error {
-				_, refusal := domains.NewStrategyScriptParametersDomain(
-					[]dto.StrategyScriptParameterWriteDto{{Name: "period", Kind: "text"}})
+				_, refusal := strategyscript.NewStrategyScriptParametersDomain(
+					[]strategyscript.StrategyScriptParameterWriteDto{{Name: "period", Kind: "text"}})
 
 				return refusal
 			},
-			expectedSentinel: domains.ErrStrategyScriptParameterValidation, expectedText: `strategy script parameter validation failed: 參數種類 "text" 不在可宣告的種類之內：lookbackCount、number、boolean、orderFlowPriceStep`,
+			expectedSentinel: strategyscript.ErrStrategyScriptParameterValidation, expectedText: `strategy script parameter validation failed: 參數種類 "text" 不在可宣告的種類之內：lookbackCount、number、boolean、orderFlowPriceStep`,
 		},
 	}
 

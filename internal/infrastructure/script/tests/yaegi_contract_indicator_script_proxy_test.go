@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 func contractBarsWithClosePrices(closePrices ...float64) []contractkcandle.ContractKCandleVo {
@@ -106,7 +107,7 @@ func TestContractExecuteSaysAnEntryPointWrittenForSpotCandlesIsWrittenWrong(t *t
 		Execute(t.Context(), averageCloseScript, resultTypeOf(t, "float"),
 			contractBarsWithClosePrices(100), noStrategyScriptParameters(t))
 
-	require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+	require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	assert.Contains(t, err.Error(), "func Calculate(data []indicator.ContractKCandle)")
 	assert.Nil(t, indicatorValues)
 }
@@ -147,7 +148,7 @@ func Calculate(data []indicator.ContractKCandle) map[string]float64 {
 		Execute(t.Context(), neverEndingContractScript, resultTypeOf(t, "float"),
 			contractBarsWithClosePrices(100), noStrategyScriptParameters(t))
 
-	require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+	require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	assert.Contains(t, err.Error(), "未能算完")
 }
 
@@ -168,7 +169,7 @@ func TestContractExecuteForEachCandleReportsABrokenScriptBeforeAnyBar(t *testing
 		ExecuteForEachCandle(t.Context(), "this is not go", resultTypeOf(t, "float"),
 			contractBarsWithClosePrices(100), noStrategyScriptParameters(t), nil)
 
-	require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+	require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	assert.Nil(t, perBarValues)
 }
 

@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -48,7 +49,7 @@ func (indicatorCalculationController *IndicatorCalculationController) calculate(
 	runCalculation func(
 		executionContext context.Context,
 		viewerID uint,
-		runSubjectDomain domains.RunSubjectDomain,
+		runSubjectDomain strategyscript.RunSubjectDomain,
 		requestDto dto.IndicatorCalculationRequestDto,
 	) (dto.IndicatorCalculationResultDto, error),
 ) {
@@ -59,7 +60,7 @@ func (indicatorCalculationController *IndicatorCalculationController) calculate(
 		return
 	}
 
-	runSubjectDomain, subjectError := domains.NewRunSubjectDomain(
+	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(
 		indicatorCalculationRequest.StrategyScriptID,
 		indicatorCalculationRequest.Script,
 		indicatorCalculationRequest.ResultType,
@@ -85,11 +86,11 @@ func (indicatorCalculationController *IndicatorCalculationController) respondWit
 	ginContext *gin.Context, err error,
 ) {
 	// Missing, foreign and unpublished scripts all answer 404 so callers cannot probe which identifiers exist.
-	if errors.Is(err, domains.ErrStrategyScriptNotFound) {
+	if errors.Is(err, strategyscript.ErrStrategyScriptNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrStrategyScriptMarketDataKindMismatch) {
+	if errors.Is(err, strategyscript.ErrStrategyScriptMarketDataKindMismatch) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
@@ -143,7 +144,7 @@ func (indicatorCalculationController *IndicatorCalculationController) respondWit
 		})
 		return
 	}
-	if errors.Is(err, domains.ErrIndicatorScriptFailed) {
+	if errors.Is(err, strategyscript.ErrIndicatorScriptFailed) {
 		ginContext.JSON(http.StatusUnprocessableEntity, gin.H{"message": err.Error()})
 		return
 	}

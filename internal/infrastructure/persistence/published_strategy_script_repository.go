@@ -9,8 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 type PublishedStrategyScriptRepository struct {
@@ -25,7 +24,7 @@ func NewPublishedStrategyScriptRepository(database *gorm.DB) *PublishedStrategyS
 func (publishedStrategyScriptRepository *PublishedStrategyScriptRepository) Publish(
 	executionContext context.Context, strategyScriptID uint, publishedAt time.Time,
 ) error {
-	publication := entities.PublishedStrategyScript{StrategyScriptID: strategyScriptID, PublishedAt: publishedAt.UTC()}
+	publication := strategyscript.PublishedStrategyScript{StrategyScriptID: strategyScriptID, PublishedAt: publishedAt.UTC()}
 
 	result := publishedStrategyScriptRepository.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "strategy_id"}}, DoNothing: true}).
@@ -43,7 +42,7 @@ func (publishedStrategyScriptRepository *PublishedStrategyScriptRepository) With
 ) error {
 	result := publishedStrategyScriptRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "strategy_id", Value: strategyScriptID}).
-		Delete(&entities.PublishedStrategyScript{})
+		Delete(&strategyscript.PublishedStrategyScript{})
 	if result.Error != nil {
 		return fmt.Errorf("withdraw strategy script: %w", result.Error)
 	}
@@ -53,17 +52,17 @@ func (publishedStrategyScriptRepository *PublishedStrategyScriptRepository) With
 
 func (publishedStrategyScriptRepository *PublishedStrategyScriptRepository) FindOne(
 	executionContext context.Context, strategyScriptID uint,
-) (entities.PublishedStrategyScript, error) {
-	publication := entities.PublishedStrategyScript{}
+) (strategyscript.PublishedStrategyScript, error) {
+	publication := strategyscript.PublishedStrategyScript{}
 
 	result := publishedStrategyScriptRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "strategy_id", Value: strategyScriptID}).
 		First(&publication)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished
+		return strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished
 	}
 	if result.Error != nil {
-		return entities.PublishedStrategyScript{}, fmt.Errorf("find published strategy script: %w", result.Error)
+		return strategyscript.PublishedStrategyScript{}, fmt.Errorf("find published strategy script: %w", result.Error)
 	}
 
 	return publication, nil

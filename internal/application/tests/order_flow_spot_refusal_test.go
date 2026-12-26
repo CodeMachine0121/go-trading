@@ -7,16 +7,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 const spotRefusesOrderFlow = "訂單流價位寬度只提供給合約行情種類的策略腳本"
 
 // carryingWithOrderFlow is an unsaved algorithm that declares an order flow price step.
-func carryingWithOrderFlow(t *testing.T) domains.RunSubjectDomain {
+func carryingWithOrderFlow(t *testing.T) strategyscript.RunSubjectDomain {
 	t.Helper()
 
-	runSubjectDomain, subjectError := domains.NewRunSubjectDomain(0, "the script", "", []dto.StrategyScriptParameterWriteDto{
+	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(0, "the script", "", []strategyscript.StrategyScriptParameterWriteDto{
 		{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: 10},
 	})
 	require.NoError(t, subjectError)
@@ -47,7 +47,7 @@ func TestASpotBacktestOfAnAlgorithmDeclaringOrderFlowIsRefusedBeforeItIsQueued(t
 func TestASpotReplayDeclaringOrderFlowIsRefusedBeforeReadingAnything(t *testing.T) {
 	fixture := newBacktestUnderTest(t)
 	requestDto := replayRequestDto()
-	requestDto.Parameters = []dto.StrategyScriptParameterWriteDto{{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: 10}}
+	requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: 10}}
 
 	_, err := fixture.backtestService.RunBacktest(t.Context(), requestDto, nil)
 

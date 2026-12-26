@@ -10,10 +10,10 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 const backtestMaxCandleCount = 1000
@@ -131,7 +131,7 @@ func TestNewBacktestDomain(t *testing.T) {
 		{
 			name: "a knob declared twice is refused",
 			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
-				requestDto.Parameters = []dto.StrategyScriptParameterWriteDto{
+				requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 					{Name: "period", Kind: "lookbackCount", DefaultValue: 5},
 					{Name: "period", Kind: "lookbackCount", DefaultValue: 9},
 				}
@@ -141,7 +141,7 @@ func TestNewBacktestDomain(t *testing.T) {
 		{
 			name: "a value for a knob nobody declared is refused",
 			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
-				requestDto.ParameterValues = []dto.StrategyScriptParameterValueDto{
+				requestDto.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{
 					{Name: "period", Value: 9},
 				}
 			},
@@ -204,7 +204,7 @@ func TestBacktestDomainReadPlan(t *testing.T) {
 			backtestRequest(), backtestMaxCandleCount, backtestNow)
 		require.NoError(t, err)
 
-		assert.Equal(t, vo.IndicatorResultTypeSignal, backtestDomain.ResultType().Value())
+		assert.Equal(t, strategyscript.IndicatorResultTypeSignal, backtestDomain.ResultType().Value())
 		assert.True(t, backtestDomain.ResultType().IsSignal())
 	})
 }

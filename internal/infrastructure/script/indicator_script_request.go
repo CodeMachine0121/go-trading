@@ -11,9 +11,8 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // indicatorScriptRequestHeader is read first and carries the market kind, limits and allowance needed before the rest of the request.
@@ -31,7 +30,7 @@ func (header indicatorScriptRequestHeader) answer(
 ) indicatorScriptResponse {
 	if headerError != nil {
 		return newFailedIndicatorScriptResponse(fmt.Errorf(
-			"%w: 算式執行失敗：算式隔間讀不到要算的內容：%w", domains.ErrIndicatorScriptFailed, headerError))
+			"%w: 算式執行失敗：算式隔間讀不到要算的內容：%w", strategyscript.ErrIndicatorScriptFailed, headerError))
 	}
 
 	if header.ProcessorTimeLimit > 0 {
@@ -51,7 +50,7 @@ func (header indicatorScriptRequestHeader) answer(
 		})
 		if limitError != nil && runtime.GOOS == "linux" {
 			return newFailedIndicatorScriptResponse(fmt.Errorf(
-				"%w: 算式執行失敗：算式隔間無法設定處理器時間上限：%w", domains.ErrIndicatorScriptFailed, limitError))
+				"%w: 算式執行失敗：算式隔間無法設定處理器時間上限：%w", strategyscript.ErrIndicatorScriptFailed, limitError))
 		}
 	}
 
@@ -67,7 +66,7 @@ func (header indicatorScriptRequestHeader) answer(
 		// The cap is only enforced on Linux (the production OS); elsewhere a refused limit does not block the script.
 		if limitError != nil && runtime.GOOS == "linux" {
 			return newFailedIndicatorScriptResponse(fmt.Errorf(
-				"%w: 算式執行失敗：算式隔間無法設定記憶體上限：%w", domains.ErrIndicatorScriptFailed, limitError))
+				"%w: 算式執行失敗：算式隔間無法設定記憶體上限：%w", strategyscript.ErrIndicatorScriptFailed, limitError))
 		}
 	}
 
@@ -84,7 +83,7 @@ func (header indicatorScriptRequestHeader) answer(
 		}.answer(decoder, emitElement)
 	default:
 		return newFailedIndicatorScriptResponse(fmt.Errorf(
-			"%w: 算式執行失敗：認不得的行情種類 %q", domains.ErrIndicatorScriptFailed, header.MarketKind))
+			"%w: 算式執行失敗：認不得的行情種類 %q", strategyscript.ErrIndicatorScriptFailed, header.MarketKind))
 	}
 }
 
@@ -93,7 +92,7 @@ type indicatorScriptRequest[Input any] struct {
 	Script     string
 	ResultType string
 	// Parameters already have this run's values applied.
-	Parameters     []dto.StrategyScriptParameterDto
+	Parameters     []strategyscript.StrategyScriptParameterDto
 	ForEachElement bool
 	Input          []Input
 }

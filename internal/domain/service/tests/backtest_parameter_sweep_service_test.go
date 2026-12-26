@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -60,8 +61,8 @@ func newParameterSweepServiceUnderTest(
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			kCandles []kcandle.KCandleVo, parameters domains.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
+			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			threshold, _ := parameters.NumberOf("門檻")
 			return replay(executionContext, threshold, kCandles, progress)
@@ -107,7 +108,7 @@ func sellingAfterThreshold(
 
 func sweptSpotScript() dto.BacktestRequestDto {
 	requestDto := *spotScriptRun().SpotScript
-	requestDto.Parameters = []dto.StrategyScriptParameterWriteDto{{Name: "門檻", Kind: "number", DefaultValue: 10}}
+	requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "門檻", Kind: "number", DefaultValue: 10}}
 
 	return requestDto
 }
@@ -126,7 +127,7 @@ func sweptSpotTradingStrategy() dto.TradingStrategyBacktestRequestDto {
 		Symbol: "BTCUSDT", StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
 		SignalSources: []dto.ResolvedSignalSourceDto{{
 			Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "kCandle",
-			Parameters: []dto.StrategyScriptParameterWriteDto{{Name: "門檻", Kind: "number", DefaultValue: 10}},
+			Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "門檻", Kind: "number", DefaultValue: 10}},
 		}},
 		BuyCondition:                  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
 		SellCondition:                 dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
@@ -167,7 +168,7 @@ func TestParameterSweepServiceRunsEveryCellAsASingleReplayWould(t *testing.T) {
 	assert.InDelta(t, 0.2, resultDto.Cells[2].Summary.Spot.TotalReturnRate, 1e-9)
 
 	single := sweptSpotScript()
-	single.ParameterValues = []dto.StrategyScriptParameterValueDto{{Name: "門檻", Value: 30}}
+	single.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "門檻", Value: 30}}
 	single.StopLossPercentage = decimal.NewFromInt(60)
 	singleResult, singleError := fixture.backtestService.RunBacktest(t.Context(), single, nil)
 	require.NoError(t, singleError)
@@ -391,7 +392,7 @@ func withBitcoinLeverageCappedAt(maximumLeverage int) func(contractBacktestServi
 
 func TestParameterSweepServiceJudgesEveryValueAtSubmit(t *testing.T) {
 	lookbackScript := sweptSpotScript()
-	lookbackScript.Parameters = []dto.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 10}}
+	lookbackScript.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 10}}
 	lookbackStrategy := sweptSpotTradingStrategy()
 	lookbackStrategy.SignalSources[0].Parameters = lookbackScript.Parameters
 	contractScript := contractBacktestServiceRequest()

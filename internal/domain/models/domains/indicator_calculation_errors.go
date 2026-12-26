@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // ErrIndicatorCalculationValidation marks a request the caller got wrong.
@@ -117,9 +118,9 @@ type undeclaredParameterError struct {
 
 func (undeclared *undeclaredParameterError) Error() string {
 	return fmt.Sprintf("%v: 算式取用了參數 %q，但這一次沒有宣告這個名字",
-		ErrIndicatorParameterNotDeclared, undeclared.name)
+		strategyscript.ErrIndicatorParameterNotDeclared, undeclared.name)
 }
 
 func (undeclared *undeclaredParameterError) Unwrap() error {
-	return ErrIndicatorParameterNotDeclared
+	return strategyscript.ErrIndicatorParameterNotDeclared
 }

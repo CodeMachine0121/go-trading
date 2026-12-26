@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 func TestStrategyScriptRepositoryStoresAScriptWithNoUsageAsACalculationScript(t *testing.T) {
@@ -55,7 +55,7 @@ func TestStrategyScriptRepositoryUpdateUsageReportsNotFound(t *testing.T) {
 
 	_, switchError := strategyScriptRepository.UpdateUsage(t.Context(), 404, "chart")
 
-	require.ErrorIs(t, switchError, domains.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, switchError, strategyscript.ErrStrategyScriptNotFound)
 }
 
 func TestTradingStrategyRepositoryNamesTheStrategiesComputingWithAScript(t *testing.T) {
@@ -115,7 +115,7 @@ func TestUsageLookupsSaySoWhenTheStoreIsGone(t *testing.T) {
 
 	_, switchError := persistence.NewStrategyScriptRepository(database).UpdateUsage(t.Context(), 1, "chart")
 	assert.Error(t, switchError)
-	assert.NotErrorIs(t, switchError, domains.ErrStrategyScriptNotFound)
+	assert.NotErrorIs(t, switchError, strategyscript.ErrStrategyScriptNotFound)
 
 	_, tradingStrategyError := persistence.NewTradingStrategyRepository(database).FindNamesByStrategyScript(t.Context(), 1)
 	assert.Error(t, tradingStrategyError)

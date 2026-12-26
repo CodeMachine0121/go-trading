@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // indicatorScriptShape maps a declared value kind to the entry-point signature and result reading, keeping reflection out of the domain.
 type indicatorScriptShape struct {
-	resultType domains.IndicatorResultTypeDomain
+	resultType strategyscript.IndicatorResultTypeDomain
 	// inputSliceType is K candles for spot scripts and contract bars for contract ones.
 	inputSliceType reflect.Type
 }
@@ -75,11 +75,11 @@ func (indicatorScriptShape indicatorScriptShape) readSignal(
 	case "":
 		return nil, fmt.Errorf(
 			"%w: 算式產出了信號，但沒有設定方向——必須是 indicator.Buy、indicator.Sell 或 indicator.Hold 其中一個",
-			domains.ErrIndicatorScriptFailed)
+			strategyscript.ErrIndicatorScriptFailed)
 	default:
 		return nil, fmt.Errorf(
 			"%w: 認不得的信號 %q——必須是 indicator.Buy、indicator.Sell 或 indicator.Hold 其中一個",
-			domains.ErrIndicatorScriptFailed, string(signal))
+			strategyscript.ErrIndicatorScriptFailed, string(signal))
 	}
 }
 

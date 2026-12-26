@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -29,14 +30,14 @@ func TestSchemaMigratorDropsColumnsNoEntityClaimsAnyMore(t *testing.T) {
 		require.NoError(t, database.Exec(
 			`ALTER TABLE "Strategies" ADD COLUMN IF NOT EXISTS "`+retiredColumn+`" text`).Error,
 			"這個測試得先把欄位種回去，才有東西可以被刪掉")
-		require.True(t, migrator.HasColumn(&entities.StrategyScript{}, retiredColumn))
+		require.True(t, migrator.HasColumn(&strategyscript.StrategyScript{}, retiredColumn))
 	}
 
 	_, migrateError := persistence.NewSchemaMigrator(database).Migrate()
 
 	require.NoError(t, migrateError)
 	for _, retiredColumn := range retiredStrategyScriptColumns {
-		assert.False(t, migrator.HasColumn(&entities.StrategyScript{}, retiredColumn),
+		assert.False(t, migrator.HasColumn(&strategyscript.StrategyScript{}, retiredColumn),
 			"%s 應該已經被刪掉", retiredColumn)
 	}
 }
@@ -109,7 +110,7 @@ func TestSchemaMigratorLeavesTheAlgorithmAloneWhileDroppingThePlan(t *testing.T)
 	// Only the two retired columns are dropped; the strategy script's real data must survive.
 	database := newStrategyScriptTestDatabase(t)
 	strategyScriptRepository := persistence.NewStrategyScriptRepository(database)
-	savedStrategyScript, saveError := strategyScriptRepository.Save(t.Context(), entities.StrategyScript{
+	savedStrategyScript, saveError := strategyScriptRepository.Save(t.Context(), strategyscript.StrategyScript{
 		OwnerID:    strategyScriptRowOwnerID,
 		Name:       "二十根均線",
 		Script:     "func Calculate(candles []vo.KCandleVo) map[string][]float64 { return nil }",

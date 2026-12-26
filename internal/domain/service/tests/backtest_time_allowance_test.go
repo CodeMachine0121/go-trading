@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -30,8 +31,8 @@ const replayTimeAllowanceUnderTest = 20 * time.Millisecond
 
 // aScriptOutlastingItsAllowance blocks until the caller stops waiting, like a script over a very long stretch.
 func aScriptOutlastingItsAllowance[Input any](
-	executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-	_ []Input, _ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+	executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+	_ []Input, _ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error) {
 	<-executionContext.Done()
 
@@ -146,8 +147,8 @@ func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 			boundaries.contractIndicatorScriptProxy.EXPECT().
 				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				DoAndReturn(func(
-					executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-					contractKCandles []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+					executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+					contractKCandles []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 					_ domaininterface.IReplayProgressSink,
 				) ([]map[string]vo.IndicatorValueVo, error) {
 					select {
@@ -242,8 +243,8 @@ func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 
 // neverGivenACompartment waits out the allowance for a compartment slot, as the script proxy does when every slot stays taken.
 func neverGivenACompartment[Input any](
-	executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-	_ []Input, _ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+	executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+	_ []Input, _ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error) {
 	<-executionContext.Done()
 

@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // minimumBacktestKCandleCount is two because a single candle gives a decision no later price to be judged at.
@@ -24,7 +25,7 @@ const backtestSpareBucketCount = 1
 type BacktestDomain struct {
 	symbol         string
 	interval       market.AggregationIntervalDomain
-	parameters     StrategyScriptParametersDomain
+	parameters     strategyscript.StrategyScriptParametersDomain
 	initialCapital decimal.Decimal
 	positionTerms  position.BacktestPositionTermsDomain
 	// dcaPlan is what replaces the single position when the replay accumulates.
@@ -136,7 +137,7 @@ func NewBacktestDomain(
 				"這次重演一筆交易都不會有。要押滿請改用全押——它會自己留出手續費")
 	}
 
-	declaredParameters, parametersError := NewStrategyScriptParametersDomain(requestDto.Parameters)
+	declaredParameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(requestDto.Parameters)
 	if parametersError != nil {
 		return BacktestDomain{}, fmt.Errorf("%w: %w", ErrBacktestValidation, parametersError)
 	}
@@ -283,13 +284,13 @@ func (backtestDomain BacktestDomain) RequireSpotParameters() error {
 	return nil
 }
 
-func (backtestDomain BacktestDomain) Parameters() StrategyScriptParametersDomain {
+func (backtestDomain BacktestDomain) Parameters() strategyscript.StrategyScriptParametersDomain {
 	return backtestDomain.parameters
 }
 
 // ResultType is always the signal kind, since a replay acts on an opinion per candle.
-func (backtestDomain BacktestDomain) ResultType() IndicatorResultTypeDomain {
-	return NewSignalIndicatorResultTypeDomain()
+func (backtestDomain BacktestDomain) ResultType() strategyscript.IndicatorResultTypeDomain {
+	return strategyscript.NewSignalIndicatorResultTypeDomain()
 }
 
 // KCandleQuery reads from the warm-up up to and including the cut-off (one harmless extra candle); the replay itself excludes it.
@@ -298,7 +299,7 @@ func (backtestDomain BacktestDomain) KCandleQuery() kcandle.KCandleQueryDomain {
 }
 
 // requireOrderFlowReach refuses a replay whose whole stretch, warm-up included, spans more days of order flow than one run may hold, so it is refused when submitted rather than after it was queued; a script declaring no price step is never refused.
-func (backtestDomain BacktestDomain) requireOrderFlowReach(parameters StrategyScriptParametersDomain) error {
+func (backtestDomain BacktestDomain) requireOrderFlowReach(parameters strategyscript.StrategyScriptParametersDomain) error {
 	priceStep, declaresOrderFlow := parameters.OrderFlowPriceStep()
 	if !declaresOrderFlow {
 		return nil

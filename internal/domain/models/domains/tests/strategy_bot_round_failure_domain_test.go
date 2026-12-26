@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 func TestNewStrategyBotRoundFailureDomainReadsWhatAFailedRoundMeans(t *testing.T) {
@@ -22,7 +23,7 @@ func TestNewStrategyBotRoundFailureDomainReadsWhatAFailedRoundMeans(t *testing.T
 	}{
 		{
 			name:               "a strategy script that was deleted stops the bot",
-			roundError:         domains.StrategyScriptNotFound(7),
+			roundError:         strategyscript.StrategyScriptNotFound(7),
 			expectedKind:       "halted",
 			expectedHaltReason: vo.StrategyBotHaltStrategyScriptUnavailable,
 		},
@@ -30,19 +31,19 @@ func TestNewStrategyBotRoundFailureDomainReadsWhatAFailedRoundMeans(t *testing.T
 			// Withdrawn and deleted scripts halt identically so the halt reason does not
 			// reveal whether another user's script exists.
 			name:               "a strategy script withdrawn from the marketplace stops it the same way",
-			roundError:         fmt.Errorf("%w", domains.ErrStrategyScriptNotPublished),
+			roundError:         fmt.Errorf("%w", strategyscript.ErrStrategyScriptNotPublished),
 			expectedKind:       "halted",
 			expectedHaltReason: vo.StrategyBotHaltStrategyScriptUnavailable,
 		},
 		{
 			name:               "a strategy script that is not the bot owner's stops it the same way",
-			roundError:         domains.StrategyScriptNotYours(7),
+			roundError:         strategyscript.StrategyScriptNotYours(7),
 			expectedKind:       "halted",
 			expectedHaltReason: vo.StrategyBotHaltStrategyScriptUnavailable,
 		},
 		{
 			name:               "a script that will not run stops watching that symbol",
-			roundError:         fmt.Errorf("%w: boom", domains.ErrIndicatorScriptFailed),
+			roundError:         fmt.Errorf("%w: boom", strategyscript.ErrIndicatorScriptFailed),
 			expectedKind:       "watchedSymbolHalted",
 			expectedHaltReason: vo.StrategyBotHaltScriptFailed,
 		},

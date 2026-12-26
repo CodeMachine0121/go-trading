@@ -12,10 +12,10 @@ import (
 	"go.uber.org/mock/gomock"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // A paces at one hour and B reads four hours: B's first bar finishes with the fourth hour, so the
@@ -41,8 +41,8 @@ func TestTradingStrategyBacktestHearsACoarserSourceOnlyOnceItsBarHasFinished(t *
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo,
-			_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo,
+			_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			answer := answers[len(candleCountsBySource)]
 			candleCountsBySource = append(candleCountsBySource, len(kCandles))

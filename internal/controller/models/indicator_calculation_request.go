@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // IndicatorCalculationRequest either names a strategy script (whose declared result type and parameters win) or carries an unsaved one, never both; EndTime defaults to now and AggregationInterval to one minute.
@@ -14,15 +15,15 @@ type IndicatorCalculationRequest struct {
 	StartTime           time.Time `json:"startTime"`
 	EndTime             time.Time `json:"endTime"`
 	// Read only when no strategy script is named.
-	Script     string                           `json:"script"`
-	ResultType string                           `json:"resultType"`
-	Parameters []StrategyScriptParameterRequest `json:"parameters"`
+	Script     string                                          `json:"script"`
+	ResultType string                                          `json:"resultType"`
+	Parameters []strategyscript.StrategyScriptParameterRequest `json:"parameters"`
 	// Used for this run only and never written back to the script.
-	ParameterValues []StrategyScriptParameterValueRequest `json:"parameterValues"`
+	ParameterValues []strategyscript.StrategyScriptParameterValueRequest `json:"parameterValues"`
 }
 
-func (indicatorCalculationRequest IndicatorCalculationRequest) ToParameterWriteDtos() []dto.StrategyScriptParameterWriteDto {
-	parameterWriteDtos := make([]dto.StrategyScriptParameterWriteDto, 0, len(indicatorCalculationRequest.Parameters))
+func (indicatorCalculationRequest IndicatorCalculationRequest) ToParameterWriteDtos() []strategyscript.StrategyScriptParameterWriteDto {
+	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(indicatorCalculationRequest.Parameters))
 	for _, parameterRequest := range indicatorCalculationRequest.Parameters {
 		parameterWriteDtos = append(parameterWriteDtos, parameterRequest.ToWriteDto())
 	}
@@ -40,8 +41,8 @@ func (indicatorCalculationRequest IndicatorCalculationRequest) ToRequestDto() dt
 	}
 }
 
-func (indicatorCalculationRequest IndicatorCalculationRequest) parameterValueDtos() []dto.StrategyScriptParameterValueDto {
-	parameterValueDtos := make([]dto.StrategyScriptParameterValueDto, 0, len(indicatorCalculationRequest.ParameterValues))
+func (indicatorCalculationRequest IndicatorCalculationRequest) parameterValueDtos() []strategyscript.StrategyScriptParameterValueDto {
+	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(indicatorCalculationRequest.ParameterValues))
 	for _, valueRequest := range indicatorCalculationRequest.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, valueRequest.ToValueDto())
 	}

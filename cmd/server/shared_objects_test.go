@@ -28,6 +28,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/requestadmission"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -60,8 +61,8 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*kcandle.KCandleHistorySyncHandler](),
 	reflect.TypeFor[*controller.SpotTradeRecordController](),
 	reflect.TypeFor[*controller.StrategyBotController](),
-	reflect.TypeFor[*controller.StrategyScriptController](),
-	reflect.TypeFor[*controller.StrategyScriptMarketplaceController](),
+	reflect.TypeFor[*strategyscript.StrategyScriptController](),
+	reflect.TypeFor[*strategyscript.StrategyScriptMarketplaceController](),
 	reflect.TypeFor[*controller.SymbolScreeningController](),
 	reflect.TypeFor[*telegramdelivery.TelegramDeliveryHandler](),
 	reflect.TypeFor[*controller.TradeJournalSettingController](),

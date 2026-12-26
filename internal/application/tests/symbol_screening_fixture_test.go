@@ -14,7 +14,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -22,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -47,7 +47,7 @@ type symbolScreeningUnderTest struct {
 	candidateRepository  *mocks.MockISymbolScreeningCandidateRepository
 	kCandleRepository    *mocks.MockISymbolScreeningKCandleRepository
 	settlementRepository *mocks.MockISymbolScreeningFundingRateSettlementRepository
-	strategyScriptRepo   *mocks.MockIStrategyScriptRepository
+	strategyScriptRepo   *strategyscript.MockStrategyScriptRepository
 	marketDataProxy      *contractkcandle.MockContractMarketDataProxy
 	symbolLookupProxy    *tradingsymbol.MockContractSymbolLookupProxy
 	fundingRateProxy     *contractmarketdata.MockContractFundingRateProxy
@@ -78,7 +78,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		candidateRepository:  mocks.NewMockISymbolScreeningCandidateRepository(controller),
 		kCandleRepository:    mocks.NewMockISymbolScreeningKCandleRepository(controller),
 		settlementRepository: mocks.NewMockISymbolScreeningFundingRateSettlementRepository(controller),
-		strategyScriptRepo:   mocks.NewMockIStrategyScriptRepository(controller),
+		strategyScriptRepo:   strategyscript.NewMockStrategyScriptRepository(controller),
 		marketDataProxy:      contractkcandle.NewMockContractMarketDataProxy(controller),
 		symbolLookupProxy:    tradingsymbol.NewMockContractSymbolLookupProxy(controller),
 		fundingRateProxy:     contractmarketdata.NewMockContractFundingRateProxy(controller),
@@ -105,15 +105,15 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		marketDataService, contractBacktestService, screeningReplica, 20, timeAllowance, 0)
 	underTest.application = application.NewSymbolScreeningApplication(
 		service.NewSymbolScreeningProfileService(underTest.profileRepository, underTest.runRepository,
-			service.NewStrategyScriptService(underTest.strategyScriptRepo,
-				mocks.NewMockIPublishedStrategyScriptRepository(controller))),
+			strategyscript.NewStrategyScriptService(underTest.strategyScriptRepo,
+				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
 		runService, marketDataService, 90*screeningDay, 30*screeningDay)
 
 	return underTest
 }
 
-func anOwnedContractSignalScript() entities.StrategyScript {
-	return entities.StrategyScript{
+func anOwnedContractSignalScript() strategyscript.StrategyScript {
+	return strategyscript.StrategyScript{
 		ID: screeningScriptID, OwnerID: screeningAdministratorID, Name: "V3", Script: "the script",
 		ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
 	}
@@ -122,7 +122,7 @@ func anOwnedContractSignalScript() entities.StrategyScript {
 func aStoredScreeningProfile() entities.SymbolScreeningProfile {
 	return entities.SymbolScreeningProfile{
 		ID: screeningProfileID, OwnerID: screeningAdministratorID, Name: "趨勢 V3", StrategyScriptID: screeningScriptID,
-		ParameterValues: []dto.StrategyScriptParameterValueDto{}, AggregationInterval: "4h", TradingMode: "longOnly",
+		ParameterValues: []strategyscript.StrategyScriptParameterValueDto{}, AggregationInterval: "4h", TradingMode: "longOnly",
 		Leverage: decimal.NewFromInt(1), EntryCostPercentage: decimal.RequireFromString("0.05"),
 		SlippagePercentage: decimal.RequireFromString("0.05"), HistoryDays: 730, SegmentCount: 3, MinimumTradeCount: 6,
 		MinimumAverageDailyQuoteVolume: decimal.NewFromInt(20_000_000), BaselineSymbols: []string{},
@@ -266,8 +266,8 @@ func (underTest symbolScreeningUnderTest) scriptTradesEveryTenBars() {
 	underTest.contractScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-			_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+			_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			signals := make([]position.SignalVo, 0, len(bars))
 			for index := range bars {

@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -75,8 +76,8 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 		symbolLookupProxy, contractmarketdata.NewMockContractFundingRateProxy(controller), marginTierProxy, clockProxy)
 	underTest.application = application.NewSymbolScreeningApplication(
 		service.NewSymbolScreeningProfileService(mocks.NewMockISymbolScreeningProfileRepository(controller),
-			underTest.runRepository, service.NewStrategyScriptService(mocks.NewMockIStrategyScriptRepository(controller),
-				mocks.NewMockIPublishedStrategyScriptRepository(controller))),
+			underTest.runRepository, strategyscript.NewStrategyScriptService(strategyscript.NewMockStrategyScriptRepository(controller),
+				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
 		service.NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
 			clockProxy, marketDataService, nil, "replica-under-test", 20, 0, 0),
 		marketDataService, 90*24*time.Hour, 30*24*time.Hour)

@@ -1,6 +1,10 @@
 package dto
 
-import "time"
+import (
+	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+)
 
 type IndicatorCalculationRequestDto struct {
 	Symbol string
@@ -15,9 +19,9 @@ type IndicatorCalculationRequestDto struct {
 	// EndTime is also the moment computed up to; zero means now.
 	EndTime time.Time
 	// Parameters travel with the run because the script may never have been saved.
-	Parameters []StrategyScriptParameterWriteDto
+	Parameters []strategyscript.StrategyScriptParameterWriteDto
 	// ParameterValues override declared defaults; omitted ones keep their declared value.
-	ParameterValues []StrategyScriptParameterValueDto
+	ParameterValues []strategyscript.StrategyScriptParameterValueDto
 	// OrderFlowPreparationAllowance bounds gathering order flow for a contract script; zero means no bound. Only bot rounds set it, since they would rather skip a round than run late.
 	OrderFlowPreparationAllowance time.Duration
 }

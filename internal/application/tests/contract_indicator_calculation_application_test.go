@@ -15,14 +15,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -50,8 +49,8 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 	clockProxy.EXPECT().Now().Return(indicatorNow).AnyTimes()
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
-	for _, strategyScript := range []entities.StrategyScript{
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
+	for _, strategyScript := range []strategyscript.StrategyScript{
 		{ID: ownSpotStrategyScriptID, OwnerID: indicatorViewerID, Script: "the spot script", MarketDataKind: "kCandle"},
 		{ID: ownContractStrategyScriptID, OwnerID: indicatorViewerID, Script: "the contract script",
 			ResultType: "signal", MarketDataKind: "contractKCandle"},
@@ -62,9 +61,9 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 	} {
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), strategyScript.ID).Return(strategyScript, nil).AnyTimes()
 	}
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
@@ -87,7 +86,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 
 	return contractIndicatorUnderTest{
 		indicatorCalculationApplication: application.NewIndicatorCalculationApplication(
-			service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewIndicatorCalculationService(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy, marketCatalog,
 				queryMaxResults, nil),
@@ -201,7 +200,7 @@ func TestIndicatorCalculationRefusesAScriptNamedForTheOtherKindOfMarket(t *testi
 		_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
 			t.Context(), indicatorViewerID, namingStrategyScript(t, ownSpotStrategyScriptID), indicatorRequest(2))
 
-		require.ErrorIs(t, err, domains.ErrStrategyScriptMarketDataKindMismatch)
+		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptMarketDataKindMismatch)
 		assert.Contains(t, err.Error(), "這支策略腳本吃的是 K 線")
 	})
 
@@ -211,7 +210,7 @@ func TestIndicatorCalculationRefusesAScriptNamedForTheOtherKindOfMarket(t *testi
 		_, err := fixture.indicatorCalculationApplication.CalculateIndicator(
 			t.Context(), indicatorViewerID, namingStrategyScript(t, ownContractStrategyScriptID), indicatorRequest(2))
 
-		require.ErrorIs(t, err, domains.ErrStrategyScriptMarketDataKindMismatch)
+		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptMarketDataKindMismatch)
 		assert.Contains(t, err.Error(), "這支策略腳本吃的是合約行情")
 	})
 }
@@ -239,8 +238,8 @@ func TestContractIndicatorCalculationAnswersAStrangersUnpublishedScriptAsNotTher
 		t.Context(), indicatorViewerID, namingStrategyScript(t, strangersUnpublishedContractScriptID),
 		dto.IndicatorCalculationRequestDto{Symbol: "BTCUSDT", StartTime: indicatorNow.Add(-time.Minute)})
 
-	require.ErrorIs(t, err, domains.ErrStrategyScriptNotFound)
-	assert.NotErrorIs(t, err, domains.ErrStrategyScriptMarketDataKindMismatch)
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
+	assert.NotErrorIs(t, err, strategyscript.ErrStrategyScriptMarketDataKindMismatch)
 }
 
 func TestContractIndicatorCalculationRefusesToGuessAStoredKindOfMarketItDoesNotKnow(t *testing.T) {

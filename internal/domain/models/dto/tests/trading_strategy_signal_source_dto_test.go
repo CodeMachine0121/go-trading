@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // Parameter values must serialize with the names they are read by, since bots round-trip
@@ -17,7 +18,7 @@ func TestTradingStrategySignalSourceDtoIsWrittenInTheShapeItIsReadIn(t *testing.
 		Label:               "A",
 		StrategyScriptID:    30,
 		AggregationInterval: "5m",
-		ParameterValues: []dto.StrategyScriptParameterValueDto{
+		ParameterValues: []strategyscript.StrategyScriptParameterValueDto{
 			{Name: "快線期數", Value: 10},
 		},
 	}

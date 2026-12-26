@@ -11,6 +11,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // legacyAdoptionRow is the adoptions table as it stood before adopting made a copy.
@@ -44,7 +45,7 @@ func newLegacyMarketplace(t *testing.T) legacyMarketplace {
 
 	original := strategyScriptNamed("動能")
 	original.OwnerID = legacyPublisherID
-	original.Parameters = []entities.StrategyScriptParameter{{Name: "lookback", Kind: "lookbackCount", DefaultValue: 20}}
+	original.Parameters = []strategyscript.StrategyScriptParameter{{Name: "lookback", Kind: "lookbackCount", DefaultValue: 20}}
 	require.NoError(t, database.Create(&original).Error)
 	require.NoError(t, persistence.NewPublishedStrategyScriptRepository(database).
 		Publish(t.Context(), original.ID, time.Now()))
@@ -91,8 +92,8 @@ func (legacy legacyMarketplace) followedByAStrategy(t *testing.T) uint {
 	return tradingStrategy.SignalSources[0].ID
 }
 
-func (legacy legacyMarketplace) adoptersScripts(t *testing.T) []entities.StrategyScript {
-	strategyScripts := []entities.StrategyScript{}
+func (legacy legacyMarketplace) adoptersScripts(t *testing.T) []strategyscript.StrategyScript {
+	strategyScripts := []strategyscript.StrategyScript{}
 	require.NoError(t, legacy.database.Preload("Parameters").
 		Where(clause.Eq{Column: "owner_id", Value: legacyAdopterID}).Order("name").Find(&strategyScripts).Error)
 
@@ -129,7 +130,7 @@ func TestMigratePointsASignalSourceNamingSomeoneElsesScriptAtTheOwnersCopy(t *te
 	copies := legacy.adoptersScripts(t)
 	require.Len(t, copies, 1, "沒加入但直接指名的也替他建一份")
 	assert.Equal(t, copies[0].ID, legacy.sourceScriptOf(t, signalSourceID))
-	original := entities.StrategyScript{}
+	original := strategyscript.StrategyScript{}
 	require.NoError(t, legacy.database.First(&original, legacy.originalScriptID).Error)
 	assert.Equal(t, original.Script, copies[0].Script, "機器人跑的算式與更新前相同")
 }

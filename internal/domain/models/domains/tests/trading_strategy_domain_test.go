@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // sourceNamed declares one parameter and names a signal-producing script.
@@ -20,8 +21,8 @@ func sourceNamed(label string, strategyScriptID uint) dto.TradingStrategySignalS
 		Label:               label,
 		StrategyScriptID:    strategyScriptID,
 		AggregationInterval: string(market.AggregationIntervalOneHour),
-		DeclaredParameters:  []dto.StrategyScriptParameterWriteDto{{Name: "回看根數", Kind: "lookbackCount"}},
-		DeclaredResultType:  string(vo.IndicatorResultTypeSignal),
+		DeclaredParameters:  []strategyscript.StrategyScriptParameterWriteDto{{Name: "回看根數", Kind: "lookbackCount"}},
+		DeclaredResultType:  string(strategyscript.IndicatorResultTypeSignal),
 	}
 }
 
@@ -156,7 +157,7 @@ func TestNewTradingStrategyDomainRefusals(t *testing.T) {
 			// Caught at save time rather than as a script failure that stops every bot at run time.
 			name: "a value set on a knob the strategy script never declared",
 			mutate: func(writeDto *dto.TradingStrategyWriteDto) {
-				writeDto.SignalSources[0].ParameterValues = []dto.StrategyScriptParameterValueDto{
+				writeDto.SignalSources[0].ParameterValues = []strategyscript.StrategyScriptParameterValueDto{
 					{Name: "週期", Value: 20},
 				}
 			},
@@ -217,8 +218,8 @@ func TestNewTradingStrategyDomainLetsOneStrategyScriptBeTwoSources(t *testing.T)
 	writeDto.SignalSources = []dto.TradingStrategySignalSourceWriteDto{
 		sourceNamed("A", 1), sourceNamed("B", 1),
 	}
-	writeDto.SignalSources[0].ParameterValues = []dto.StrategyScriptParameterValueDto{{Name: "回看根數", Value: 20}}
-	writeDto.SignalSources[1].ParameterValues = []dto.StrategyScriptParameterValueDto{{Name: "回看根數", Value: 60}}
+	writeDto.SignalSources[0].ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "回看根數", Value: 20}}
+	writeDto.SignalSources[1].ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "回看根數", Value: 60}}
 
 	tradingStrategy, buildError := domains.NewTradingStrategyDomain(writeDto)
 	require.NoError(t, buildError)
@@ -237,10 +238,10 @@ func TestNewTradingStrategyDomainRefusesASourceThatDoesNotSpeakInSignals(t *test
 		name       string
 		resultType string
 	}{
-		{name: "一個數字", resultType: string(vo.IndicatorResultTypeFloat)},
-		{name: "一串數字", resultType: string(vo.IndicatorResultTypeFloatList)},
-		{name: "一個是非", resultType: string(vo.IndicatorResultTypeBool)},
-		{name: "一串是非", resultType: string(vo.IndicatorResultTypeBoolList)},
+		{name: "一個數字", resultType: string(strategyscript.IndicatorResultTypeFloat)},
+		{name: "一串數字", resultType: string(strategyscript.IndicatorResultTypeFloatList)},
+		{name: "一個是非", resultType: string(strategyscript.IndicatorResultTypeBool)},
+		{name: "一串是非", resultType: string(strategyscript.IndicatorResultTypeBoolList)},
 		{name: "什麼都沒宣告", resultType: ""},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -381,7 +382,7 @@ func TestNewTradingStrategyDomainRefusesAChartScriptAsASignalSource(t *testing.T
 func TestNewTradingStrategyDomainRefusesACalculationScriptWithoutSignalsAsBefore(t *testing.T) {
 	writeDto := aTradingStrategyWriteDto()
 	writeDto.SignalSources[0].DeclaredUsage = "calculation"
-	writeDto.SignalSources[0].DeclaredResultType = string(vo.IndicatorResultTypeFloatList)
+	writeDto.SignalSources[0].DeclaredResultType = string(strategyscript.IndicatorResultTypeFloatList)
 
 	_, buildError := domains.NewTradingStrategyDomain(writeDto)
 

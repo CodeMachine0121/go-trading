@@ -10,8 +10,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 var errBotStorageUnreachable = errors.New("bot storage unreachable")
@@ -61,9 +61,9 @@ func TestTradingStrategyApplicationInspectRewriteRefuses(t *testing.T) {
 				underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
 					Return(storedTradingStrategy(), nil).AnyTimes()
 				underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
-					Return(entities.StrategyScript{}, domains.StrategyScriptNotFound(9))
+					Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(9))
 			},
-			expectedError: domains.ErrStrategyScriptNotFound,
+			expectedError: strategyscript.ErrStrategyScriptNotFound,
 		},
 		{
 			name: "content the rules refuse",

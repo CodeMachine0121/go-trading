@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -28,8 +29,8 @@ type tradingStrategyApplicationUnderTest struct {
 	tradingStrategyApplication        *application.TradingStrategyApplication
 	tradingStrategyRepository         *mocks.MockITradingStrategyRepository
 	strategyBotRepository             *mocks.MockIStrategyBotRepository
-	strategyScriptRepository          *mocks.MockIStrategyScriptRepository
-	publishedStrategyScriptRepository *mocks.MockIPublishedStrategyScriptRepository
+	strategyScriptRepository          *strategyscript.MockStrategyScriptRepository
+	publishedStrategyScriptRepository *strategyscript.MockPublishedStrategyScriptRepository
 }
 
 // newTradingStrategyApplicationUnderTest wires the real domain services and models, mocking only
@@ -39,15 +40,15 @@ func newTradingStrategyApplicationUnderTest(t *testing.T) tradingStrategyApplica
 
 	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
 	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	strategyBotRunRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 
 	return tradingStrategyApplicationUnderTest{
 		tradingStrategyApplication: application.NewTradingStrategyApplication(
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewStrategyScriptService(
+			strategyscript.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,
@@ -75,7 +76,7 @@ func (underTest tradingStrategyApplicationUnderTest) expectNoMarketplaceQuestion
 func (underTest tradingStrategyApplicationUnderTest) expectMarketplaceQuestion() {
 	underTest.publishedStrategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 }
 
 // expectFollowingBots is what the bots say when asked who is using these rules.
@@ -86,10 +87,10 @@ func (underTest tradingStrategyApplicationUnderTest) expectFollowingBots(bots ..
 
 // aScriptOwnedByTheCaller declares one knob, so that "a value set on a knob nobody
 // declared" has something to fail against.
-func aScriptOwnedByTheCaller(id uint) entities.StrategyScript {
-	return entities.StrategyScript{
+func aScriptOwnedByTheCaller(id uint) strategyscript.StrategyScript {
+	return strategyscript.StrategyScript{
 		ID: id, OwnerID: strategyBotOwnerID, Name: "均線", Script: "//", ResultType: "signal",
-		Parameters: []entities.StrategyScriptParameter{
+		Parameters: []strategyscript.StrategyScriptParameter{
 			{StrategyScriptID: id, Name: "回看根數", Kind: "lookbackCount", DefaultValue: 20},
 		},
 	}
@@ -172,7 +173,7 @@ func TestTradingStrategyApplicationCreateRefusesAScriptThisPersonCannotSee(t *te
 		context.Background(), strategyBotOwnerID, aTradingStrategyWrite())
 
 	// Same sentence as a nonexistent script, so a source cannot probe for other people's scripts.
-	require.ErrorIs(t, createError, domains.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, createError, strategyscript.ErrStrategyScriptNotFound)
 }
 
 func TestTradingStrategyApplicationCreateRefusesAValueOnAKnobNobodyDeclared(t *testing.T) {
@@ -183,7 +184,7 @@ func TestTradingStrategyApplicationCreateRefusesAValueOnAKnobNobodyDeclared(t *t
 	underTest.expectNoMarketplaceQuestion()
 
 	writeDto := aTradingStrategyWrite()
-	writeDto.SignalSources[0].ParameterValues = []dto.StrategyScriptParameterValueDto{
+	writeDto.SignalSources[0].ParameterValues = []strategyscript.StrategyScriptParameterValueDto{
 		{Name: "週期", Value: 20},
 	}
 
@@ -475,17 +476,17 @@ func TestTradingStrategyApplicationUpdateAcceptsSourcesOnTheSameInterval(t *test
 func TestTradingStrategyApplicationBuildsOnlyOnThisPersonsOwnScripts(t *testing.T) {
 	strangersPublishedScript := aScriptOwnedByTheCaller(9)
 	strangersPublishedScript.OwnerID = strategyBotStrangerID
-	strangersPublishedScript.Publication = &entities.PublishedStrategyScript{StrategyScriptID: 9}
+	strangersPublishedScript.Publication = &strategyscript.PublishedStrategyScript{StrategyScriptID: 9}
 	adoptedCopy := aScriptOwnedByTheCaller(9)
 	adoptedCopy.IsAdoptedFromMarketplace = true
 
 	testCases := []struct {
 		name          string
-		namedScript   entities.StrategyScript
+		namedScript   strategyscript.StrategyScript
 		expectedError error
 	}{
 		{name: "someone else's published script is refused with a way forward", namedScript: strangersPublishedScript,
-			expectedError: domains.ErrStrategyScriptNotYours},
+			expectedError: strategyscript.ErrStrategyScriptNotYours},
 		{name: "a copy adopted from the marketplace is this person's own", namedScript: adoptedCopy},
 	}
 
@@ -516,7 +517,7 @@ func TestTradingStrategyApplicationRewriteRefusesSomeoneElsesScript(t *testing.T
 	underTest := newTradingStrategyApplicationUnderTest(t)
 	strangersPublishedScript := aScriptOwnedByTheCaller(9)
 	strangersPublishedScript.OwnerID = strategyBotStrangerID
-	strangersPublishedScript.Publication = &entities.PublishedStrategyScript{StrategyScriptID: 9}
+	strangersPublishedScript.Publication = &strategyscript.PublishedStrategyScript{StrategyScriptID: 9}
 	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
 		Return(storedTradingStrategy(), nil).AnyTimes()
 	underTest.expectFollowingBots()
@@ -528,7 +529,7 @@ func TestTradingStrategyApplicationRewriteRefusesSomeoneElsesScript(t *testing.T
 	_, updateError := underTest.tradingStrategyApplication.UpdateTradingStrategy(
 		context.Background(), strategyBotOwnerID, writeDto)
 
-	require.ErrorIs(t, updateError, domains.ErrStrategyScriptNotYours)
+	require.ErrorIs(t, updateError, strategyscript.ErrStrategyScriptNotYours)
 	assert.Contains(t, updateError.Error(), "不是你的，請先把它加入你的策略腳本")
 }
 

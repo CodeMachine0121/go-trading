@@ -10,9 +10,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
@@ -131,7 +131,7 @@ func calculationWithLookback(
 
 	requestDto := calculationRequest("1h", requestedSpan, time.Time{})
 	if lookbackCount > 0 {
-		requestDto.Parameters = []dto.StrategyScriptParameterWriteDto{
+		requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 			{Name: "期數", Kind: "lookbackCount", DefaultValue: lookbackCount}}
 	}
 
@@ -571,13 +571,13 @@ func TestTheFloorIsTheHungriestDeclaredLookback(t *testing.T) {
 	// The floor follows the declared look-back and is pinned through the refusal and the count it names.
 	testCases := []struct {
 		name            string
-		parameters      []dto.StrategyScriptParameterWriteDto
+		parameters      []strategyscript.StrategyScriptParameterWriteDto
 		availableHours  int
 		expectedMinimum int
 	}{
 		{
 			name: "several declared look-backs take the hungriest",
-			parameters: []dto.StrategyScriptParameterWriteDto{
+			parameters: []strategyscript.StrategyScriptParameterWriteDto{
 				{Name: "短期", Kind: "lookbackCount", DefaultValue: 5},
 				{Name: "長期", Kind: "lookbackCount", DefaultValue: 60},
 			},
@@ -585,7 +585,7 @@ func TestTheFloorIsTheHungriestDeclaredLookback(t *testing.T) {
 		},
 		{
 			name: "a plain number declares no reach at all, so one candle is enough",
-			parameters: []dto.StrategyScriptParameterWriteDto{
+			parameters: []strategyscript.StrategyScriptParameterWriteDto{
 				{Name: "倍數", Kind: "number", DefaultValue: 60},
 			},
 			availableHours: 0, expectedMinimum: 1,
@@ -614,7 +614,7 @@ func TestTheFloorIsTheHungriestDeclaredLookback(t *testing.T) {
 func TestTheFloorCountsOnlyBucketsThatHoldSomething(t *testing.T) {
 	// One untraded hour mid-span isn't a bucket, so 60 hours give 59; only a hole inside the span would break if empty buckets were filled in.
 	requestDto := calculationRequest("1h", 100, time.Time{})
-	requestDto.Parameters = []dto.StrategyScriptParameterWriteDto{
+	requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 		{Name: "期數", Kind: "lookbackCount", DefaultValue: 60}}
 	calculationDomain, buildError := domains.NewIndicatorCalculationDomain(
 		requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
@@ -685,13 +685,13 @@ func TestNewIndicatorCalculationDomainReadsTheDeclaredResultType(t *testing.T) {
 			requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
 
 		require.NoError(t, validationError)
-		assert.Equal(t, vo.IndicatorResultTypeBoolList, calculationDomain.ResultType().Value())
+		assert.Equal(t, strategyscript.IndicatorResultTypeBoolList, calculationDomain.ResultType().Value())
 	})
 
 	t.Run("declaring nothing means one number per indicator", func(t *testing.T) {
 		calculationDomain := calculationFor(t, "1h", 3)
 
-		assert.Equal(t, vo.IndicatorResultTypeFloat, calculationDomain.ResultType().Value())
+		assert.Equal(t, strategyscript.IndicatorResultTypeFloat, calculationDomain.ResultType().Value())
 	})
 
 	t.Run("refuses a kind that is not on offer", func(t *testing.T) {
@@ -741,13 +741,13 @@ func TestInputCandleCountIsDerivedFromTheLookbackCounts(t *testing.T) {
 	testCases := []struct {
 		name          string
 		requestedSpan int
-		parameters    []dto.StrategyScriptParameterWriteDto
+		parameters    []strategyscript.StrategyScriptParameterWriteDto
 		expectedInput int
 	}{
 		{
 			name:          "要看 12 格、最大回看 20 → 拿 31 根",
 			requestedSpan: 12,
-			parameters: []dto.StrategyScriptParameterWriteDto{
+			parameters: []strategyscript.StrategyScriptParameterWriteDto{
 				{Name: "期數", Kind: "lookbackCount", DefaultValue: 20}},
 			expectedInput: 31,
 		},
@@ -760,14 +760,14 @@ func TestInputCandleCountIsDerivedFromTheLookbackCounts(t *testing.T) {
 		{
 			name:          "只有數值也一樣——數值跟拿幾根無關",
 			requestedSpan: 12,
-			parameters: []dto.StrategyScriptParameterWriteDto{
+			parameters: []strategyscript.StrategyScriptParameterWriteDto{
 				{Name: "倍數", Kind: "number", DefaultValue: 2}},
 			expectedInput: 12,
 		},
 		{
 			name:          "好幾個回看根數只看最大的",
 			requestedSpan: 12,
-			parameters: []dto.StrategyScriptParameterWriteDto{
+			parameters: []strategyscript.StrategyScriptParameterWriteDto{
 				{Name: "快線", Kind: "lookbackCount", DefaultValue: 20},
 				{Name: "中線", Kind: "lookbackCount", DefaultValue: 50},
 				{Name: "慢線", Kind: "lookbackCount", DefaultValue: 100}},
@@ -776,14 +776,14 @@ func TestInputCandleCountIsDerivedFromTheLookbackCounts(t *testing.T) {
 		{
 			name:          "只看一格也拿滿回看所需",
 			requestedSpan: 1,
-			parameters: []dto.StrategyScriptParameterWriteDto{
+			parameters: []strategyscript.StrategyScriptParameterWriteDto{
 				{Name: "期數", Kind: "lookbackCount", DefaultValue: 100}},
 			expectedInput: 100,
 		},
 		{
 			name:          "回看一根不多花任何一根",
 			requestedSpan: 12,
-			parameters: []dto.StrategyScriptParameterWriteDto{
+			parameters: []strategyscript.StrategyScriptParameterWriteDto{
 				{Name: "期數", Kind: "lookbackCount", DefaultValue: 1}},
 			expectedInput: 12,
 		},
@@ -817,7 +817,7 @@ func TestTheCeilingIsJudgedAgainstWhatWillActuallyBeFed(t *testing.T) {
 				Add(-10 * 5 * time.Minute),
 			AggregationInterval: "5m",
 			ResultType:          "float",
-			Parameters: []dto.StrategyScriptParameterWriteDto{
+			Parameters: []strategyscript.StrategyScriptParameterWriteDto{
 				{Name: "期數", Kind: "lookbackCount", DefaultValue: 100}},
 		}, testsupport.CryptoMarket(), 50, time.Date(2026, 9, 4, 12, 0, 0, 0, time.UTC))
 
@@ -828,7 +828,7 @@ func TestTheCeilingIsJudgedAgainstWhatWillActuallyBeFed(t *testing.T) {
 // taiwanCalculationRequest uses Taipei clock times because slots and clock time diverge for a market that closes.
 func taiwanCalculationRequest(
 	t *testing.T, declaredInterval string, startTime string, endTime string,
-	parameters []dto.StrategyScriptParameterWriteDto,
+	parameters []strategyscript.StrategyScriptParameterWriteDto,
 ) dto.IndicatorCalculationRequestDto {
 	t.Helper()
 
@@ -919,13 +919,13 @@ func TestLookBackStillReachesBackPastTheClose(t *testing.T) {
 		name                string
 		startTime           string
 		endTime             string
-		parameters          []dto.StrategyScriptParameterWriteDto
+		parameters          []strategyscript.StrategyScriptParameterWriteDto
 		expectedCandleCount int
 	}{
 		{
 			name:      "a whole session with a twenty-bar look-back",
 			startTime: "2026-09-07T09:00:00+08:00", endTime: "2026-09-07T13:30:00+08:00",
-			parameters: []dto.StrategyScriptParameterWriteDto{
+			parameters: []strategyscript.StrategyScriptParameterWriteDto{
 				{Name: "期數", Kind: "lookbackCount", DefaultValue: 20}},
 			expectedCandleCount: 54 + 19,
 		},
@@ -933,7 +933,7 @@ func TestLookBackStillReachesBackPastTheClose(t *testing.T) {
 			// 09:00 到 10:00 在五分鐘刻度上是 13 格（兩端都算）。
 			name:      "the first hour of a session with a twenty-bar look-back",
 			startTime: "2026-09-07T09:00:00+08:00", endTime: "2026-09-07T10:00:00+08:00",
-			parameters: []dto.StrategyScriptParameterWriteDto{
+			parameters: []strategyscript.StrategyScriptParameterWriteDto{
 				{Name: "期數", Kind: "lookbackCount", DefaultValue: 20}},
 			expectedCandleCount: 13 + 19,
 		},
@@ -1085,7 +1085,7 @@ func TestASpotCalculationRefusesAnOrderFlowDeclaration(t *testing.T) {
 		StartTime:           momentAt("2026-09-03T06:00:00Z"),
 		EndTime:             momentAt("2026-09-03T08:00:00Z"),
 		AggregationInterval: "1h",
-		Parameters:          []dto.StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("寬", 10)},
+		Parameters:          []strategyscript.StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("寬", 10)},
 	}
 	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
 		requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
@@ -1103,7 +1103,7 @@ func TestASpotCalculationWithoutOrderFlowPasses(t *testing.T) {
 		StartTime:           momentAt("2026-09-03T06:00:00Z"),
 		EndTime:             momentAt("2026-09-03T08:00:00Z"),
 		AggregationInterval: "1h",
-		Parameters:          []dto.StrategyScriptParameterWriteDto{numberParameter("倍數", 3)},
+		Parameters:          []strategyscript.StrategyScriptParameterWriteDto{numberParameter("倍數", 3)},
 	}
 	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
 		requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)

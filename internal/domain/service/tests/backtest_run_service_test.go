@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -102,8 +103,8 @@ func newBacktestRunServiceReading(
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			kCandles []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
+			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			kCandles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			return replay(executionContext, kCandles, progress)
 		}).AnyTimes()

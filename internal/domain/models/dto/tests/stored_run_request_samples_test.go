@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 func storedRunRequestSamples() []storedSample {
@@ -119,14 +120,14 @@ func samplePortfolio() *dto.BacktestPortfolioDto {
 	}
 }
 
-func sampleParameters() []dto.StrategyScriptParameterWriteDto {
-	return []dto.StrategyScriptParameterWriteDto{
+func sampleParameters() []strategyscript.StrategyScriptParameterWriteDto {
+	return []strategyscript.StrategyScriptParameterWriteDto{
 		{Name: "period", Kind: "lookbackCount", DefaultValue: 14}, {Name: "threshold", Kind: "number"},
 	}
 }
 
-func sampleParameterValues() []dto.StrategyScriptParameterValueDto {
-	return []dto.StrategyScriptParameterValueDto{{Name: "period", Value: 21}, {Name: "threshold", Value: 0.5}}
+func sampleParameterValues() []strategyscript.StrategyScriptParameterValueDto {
+	return []strategyscript.StrategyScriptParameterValueDto{{Name: "period", Value: 21}, {Name: "threshold", Value: 0.5}}
 }
 
 func sampleSignalSources(marketDataKind string) []dto.ResolvedSignalSourceDto {

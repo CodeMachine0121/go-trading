@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -30,8 +31,8 @@ var persistedEntities = []schema.Tabler{
 	&kcandle.KCandleSummaryDay{},
 	&kcandle.KCandleSummary{},
 	&tradingsymbol.TradingSymbol{},
-	&entities.StrategyScript{},
-	&entities.StrategyScriptParameter{},
+	&strategyscript.StrategyScript{},
+	&strategyscript.StrategyScriptParameter{},
 	&entities.Conversation{},
 	&entities.AssistantTurn{},
 	&entities.AssistantQueryRecord{},
@@ -42,7 +43,7 @@ var persistedEntities = []schema.Tabler{
 	&connectorauthorization.ConnectorClient{},
 	&connectorauthorization.ConnectorAuthorizationRequest{},
 	&connectorauthorization.ConnectorAuthorizationCode{},
-	&entities.PublishedStrategyScript{},
+	&strategyscript.PublishedStrategyScript{},
 	&telegramdelivery.TelegramDelivery{},
 	&binancetradingkey.BinanceTradingKey{},
 	&entities.TradingStrategy{},

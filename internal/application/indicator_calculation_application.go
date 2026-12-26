@@ -3,21 +3,21 @@ package application
 import (
 	"context"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // IndicatorCalculationApplication joins script resolution and calculation, so another person's published script can run without its source leaving the server.
 type IndicatorCalculationApplication struct {
-	strategyScriptService               *service.StrategyScriptService
+	strategyScriptService               *strategyscript.StrategyScriptService
 	indicatorCalculationService         *service.IndicatorCalculationService
 	contractIndicatorCalculationService *service.ContractIndicatorCalculationService
 }
 
 func NewIndicatorCalculationApplication(
-	strategyScriptService *service.StrategyScriptService,
+	strategyScriptService *strategyscript.StrategyScriptService,
 	indicatorCalculationService *service.IndicatorCalculationService,
 	contractIndicatorCalculationService *service.ContractIndicatorCalculationService,
 ) *IndicatorCalculationApplication {
@@ -32,7 +32,7 @@ func NewIndicatorCalculationApplication(
 func (indicatorCalculationApplication *IndicatorCalculationApplication) CalculateIndicator(
 	executionContext context.Context,
 	viewerID uint,
-	runSubjectDomain domains.RunSubjectDomain,
+	runSubjectDomain strategyscript.RunSubjectDomain,
 	requestDto dto.IndicatorCalculationRequestDto,
 ) (dto.IndicatorCalculationResultDto, error) {
 	runnableRequestDto, authorship, resolveError := indicatorCalculationApplication.resolveRunnable(
@@ -51,7 +51,7 @@ func (indicatorCalculationApplication *IndicatorCalculationApplication) Calculat
 func (indicatorCalculationApplication *IndicatorCalculationApplication) CalculateContractIndicator(
 	executionContext context.Context,
 	viewerID uint,
-	runSubjectDomain domains.RunSubjectDomain,
+	runSubjectDomain strategyscript.RunSubjectDomain,
 	requestDto dto.IndicatorCalculationRequestDto,
 ) (dto.IndicatorCalculationResultDto, error) {
 	runnableRequestDto, authorship, resolveError := indicatorCalculationApplication.resolveRunnable(
@@ -71,26 +71,26 @@ func (indicatorCalculationApplication *IndicatorCalculationApplication) Calculat
 func (indicatorCalculationApplication *IndicatorCalculationApplication) resolveRunnable(
 	executionContext context.Context,
 	viewerID uint,
-	runSubjectDomain domains.RunSubjectDomain,
+	runSubjectDomain strategyscript.RunSubjectDomain,
 	fedMarketDataKind market.MarketDataKindVo,
 	requestDto dto.IndicatorCalculationRequestDto,
-) (dto.IndicatorCalculationRequestDto, domains.StrategyScriptAuthorshipDomain, error) {
+) (dto.IndicatorCalculationRequestDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
 	runnableStrategyScriptDto := runSubjectDomain.ToRunnableDto()
 
 	if strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID(); namesAStrategyScript {
 		resolved, resolveError := indicatorCalculationApplication.strategyScriptService.ResolveRunnableStrategyScript(
 			executionContext, viewerID, strategyScriptID)
 		if resolveError != nil {
-			return dto.IndicatorCalculationRequestDto{}, domains.StrategyScriptAuthorshipDomain{}, resolveError
+			return dto.IndicatorCalculationRequestDto{}, strategyscript.StrategyScriptAuthorshipDomain{}, resolveError
 		}
 
 		marketDataKind, kindError := market.NewMarketDataKindDomain(resolved.MarketDataKind)
 		if kindError != nil {
-			return dto.IndicatorCalculationRequestDto{}, domains.StrategyScriptAuthorshipDomain{}, kindError
+			return dto.IndicatorCalculationRequestDto{}, strategyscript.StrategyScriptAuthorshipDomain{}, kindError
 		}
-		if mismatchError := domains.NewStrategyScriptMarketDataKindDomain(marketDataKind).
+		if mismatchError := strategyscript.NewStrategyScriptMarketDataKindDomain(marketDataKind).
 			RequireRunnableAs(fedMarketDataKind); mismatchError != nil {
-			return dto.IndicatorCalculationRequestDto{}, domains.StrategyScriptAuthorshipDomain{}, mismatchError
+			return dto.IndicatorCalculationRequestDto{}, strategyscript.StrategyScriptAuthorshipDomain{}, mismatchError
 		}
 
 		runnableStrategyScriptDto = resolved
@@ -101,6 +101,6 @@ func (indicatorCalculationApplication *IndicatorCalculationApplication) resolveR
 	requestDto.Parameters = runnableStrategyScriptDto.Parameters
 
 	return requestDto,
-		domains.NewStrategyScriptAuthorshipDomain([]dto.RunnableStrategyScriptDto{runnableStrategyScriptDto}),
+		strategyscript.NewStrategyScriptAuthorshipDomain([]strategyscript.RunnableStrategyScriptDto{runnableStrategyScriptDto}),
 		nil
 }

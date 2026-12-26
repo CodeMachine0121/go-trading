@@ -9,6 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // parameterSweepFields lists the sweepable fields in the order a refusal names them.
@@ -82,7 +83,7 @@ func NewParameterSweepAxisDomain(
 			return ParameterSweepAxisDomain{}, fmt.Errorf("%w: 掃策略腳本參數要寫出參數的名字", ErrParameterSweepInvalid)
 		}
 
-		var declaredParameters []dto.StrategyScriptParameterWriteDto
+		var declaredParameters []strategyscript.StrategyScriptParameterWriteDto
 		switch kind {
 		case vo.BacktestRunSpotScript:
 			declaredParameters = request.SpotScript.Parameters
@@ -111,7 +112,7 @@ func NewParameterSweepAxisDomain(
 			declaredParameters = signalSources[sourceIndex].Parameters
 		}
 
-		if !slices.ContainsFunc(declaredParameters, func(parameter dto.StrategyScriptParameterWriteDto) bool {
+		if !slices.ContainsFunc(declaredParameters, func(parameter strategyscript.StrategyScriptParameterWriteDto) bool {
 			return strings.TrimSpace(parameter.Name) == axisDomain.strategyScriptParameterName
 		}) {
 			return ParameterSweepAxisDomain{}, fmt.Errorf("%w: 策略腳本沒有宣告 %q 這個參數",
@@ -199,7 +200,7 @@ func (axisDomain ParameterSweepAxisDomain) AppliedTo(
 	kind vo.BacktestRunKindVo, request dto.BacktestRunRequestDto, value decimal.Decimal,
 ) dto.BacktestRunRequestDto {
 	// parameterValuesWith overrides the parameter's value in a copy, adding it when the request left it at its default.
-	parameterValuesWith := func(parameterValues []dto.StrategyScriptParameterValueDto) []dto.StrategyScriptParameterValueDto {
+	parameterValuesWith := func(parameterValues []strategyscript.StrategyScriptParameterValueDto) []strategyscript.StrategyScriptParameterValueDto {
 		varied := slices.Clone(parameterValues)
 		for valueIndex, parameterValue := range varied {
 			if strings.TrimSpace(parameterValue.Name) == axisDomain.strategyScriptParameterName {
@@ -209,7 +210,7 @@ func (axisDomain ParameterSweepAxisDomain) AppliedTo(
 			}
 		}
 
-		return append(varied, dto.StrategyScriptParameterValueDto{
+		return append(varied, strategyscript.StrategyScriptParameterValueDto{
 			Name: axisDomain.strategyScriptParameterName, Value: value.InexactFloat64(),
 		})
 	}

@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -42,8 +43,8 @@ func (response indicatorScriptResponse) failure() error {
 	}
 
 	// The message already starts with the sentinel's prefix, so it is not wrapped a second time.
-	return fmt.Errorf("%w%s", domains.ErrIndicatorScriptFailed,
-		strings.TrimPrefix(response.FailureMessage, domains.ErrIndicatorScriptFailed.Error()))
+	return fmt.Errorf("%w%s", strategyscript.ErrIndicatorScriptFailed,
+		strings.TrimPrefix(response.FailureMessage, strategyscript.ErrIndicatorScriptFailed.Error()))
 }
 
 func (response indicatorScriptResponse) values() map[string]vo.IndicatorValueVo {
@@ -58,8 +59,8 @@ func newFailedIndicatorScriptResponse(runError error) indicatorScriptResponse {
 	if parameterName, isUndeclared := domains.UndeclaredParameterName(runError); isUndeclared {
 		return indicatorScriptResponse{UndeclaredParameterName: parameterName, HasUndeclaredParameter: true}
 	}
-	if !errors.Is(runError, domains.ErrIndicatorScriptFailed) {
-		runError = fmt.Errorf("%w: %w", domains.ErrIndicatorScriptFailed, runError)
+	if !errors.Is(runError, strategyscript.ErrIndicatorScriptFailed) {
+		runError = fmt.Errorf("%w: %w", strategyscript.ErrIndicatorScriptFailed, runError)
 	}
 
 	return indicatorScriptResponse{

@@ -6,19 +6,20 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // TradingStrategyApplication joins the trading strategy, strategy script and bot services, which do
 // not know about each other.
 type TradingStrategyApplication struct {
 	tradingStrategyService *service.TradingStrategyService
-	strategyScriptService  *service.StrategyScriptService
+	strategyScriptService  *strategyscript.StrategyScriptService
 	strategyBotService     *service.StrategyBotService
 }
 
 func NewTradingStrategyApplication(
 	tradingStrategyService *service.TradingStrategyService,
-	strategyScriptService *service.StrategyScriptService,
+	strategyScriptService *strategyscript.StrategyScriptService,
 	strategyBotService *service.StrategyBotService,
 ) *TradingStrategyApplication {
 	return &TradingStrategyApplication{
@@ -94,32 +95,32 @@ func (tradingStrategyApplication *TradingStrategyApplication) UpdateTradingStrat
 // strategy; running bots are not refused here, since the owner can stop them before the rewrite is carried out.
 func (tradingStrategyApplication *TradingStrategyApplication) InspectTradingStrategyRewrite(
 	executionContext context.Context, viewerID uint, writeDto dto.TradingStrategyWriteDto,
-) (dto.RewriteTargetDto, error) {
+) (strategyscript.RewriteTargetDto, error) {
 	// Checked first so a stranger's strategy is refused with the usual not-found sentence.
 	if _, findError := tradingStrategyApplication.tradingStrategyService.GetTradingStrategy(
 		executionContext, viewerID, writeDto.ID); findError != nil {
-		return dto.RewriteTargetDto{}, findError
+		return strategyscript.RewriteTargetDto{}, findError
 	}
 
 	resolvedWriteDto, resolveError := tradingStrategyApplication.withResolvedStrategyScripts(
 		executionContext, viewerID, writeDto)
 	if resolveError != nil {
-		return dto.RewriteTargetDto{}, resolveError
+		return strategyscript.RewriteTargetDto{}, resolveError
 	}
 
 	tradingStrategyDto, inspectError := tradingStrategyApplication.tradingStrategyService.
 		InspectTradingStrategyRewrite(executionContext, viewerID, resolvedWriteDto)
 	if inspectError != nil {
-		return dto.RewriteTargetDto{}, inspectError
+		return strategyscript.RewriteTargetDto{}, inspectError
 	}
 
 	references, referencesError := tradingStrategyApplication.strategyBotService.ReadReferencesTo(
 		executionContext, writeDto.ID)
 	if referencesError != nil {
-		return dto.RewriteTargetDto{}, referencesError
+		return strategyscript.RewriteTargetDto{}, referencesError
 	}
 
-	return dto.RewriteTargetDto{
+	return strategyscript.RewriteTargetDto{
 		ID:                tradingStrategyDto.ID,
 		Name:              tradingStrategyDto.Name,
 		UpdatedAt:         tradingStrategyDto.UpdatedAt,

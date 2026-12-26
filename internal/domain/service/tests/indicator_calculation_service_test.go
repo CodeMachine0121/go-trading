@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -199,9 +200,9 @@ func TestCalculateIndicator(t *testing.T) {
 			DoAndReturn(func(
 				_ context.Context,
 				script string,
-				resultType domains.IndicatorResultTypeDomain,
+				resultType strategyscript.IndicatorResultTypeDomain,
 				kCandleVos []kcandle.KCandleVo,
-				_ domains.StrategyScriptParametersDomain,
+				_ strategyscript.StrategyScriptParametersDomain,
 			) (map[string]vo.IndicatorValueVo, error) {
 				assert.Len(t, kCandleVos, 3)
 				assert.Equal(t, storedCandleAt(5).OpenTime.Unix(), kCandleVos[0].OpenTimeUnixSeconds)
@@ -333,19 +334,19 @@ func TestCalculateIndicator(t *testing.T) {
 			DoAndReturn(func(
 				_ context.Context,
 				_ string,
-				_ domains.IndicatorResultTypeDomain,
+				_ strategyscript.IndicatorResultTypeDomain,
 				kCandleVos []kcandle.KCandleVo,
-				_ domains.StrategyScriptParametersDomain,
+				_ strategyscript.StrategyScriptParametersDomain,
 			) (map[string]vo.IndicatorValueVo, error) {
 				assert.Len(t, kCandleVos, 3, "手上那三根照樣交給算式")
 
-				return nil, domains.ErrIndicatorScriptFailed
+				return nil, strategyscript.ErrIndicatorScriptFailed
 			})
 
 		_, err := fixture.indicatorCalculationService.CalculateIndicator(
 			t.Context(), calculationRequest("BTCUSDT", 30))
 
-		assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.NotErrorIs(t, err, domains.ErrIndicatorCalculationCandleCoverageTooThin,
 			"不是根數不足——系統不猜算式需要幾根")
 	})
@@ -360,7 +361,7 @@ func TestCalculateIndicator(t *testing.T) {
 
 		assert.ErrorIs(t, err, storageFailure)
 		assert.NotErrorIs(t, err, domains.ErrIndicatorCalculationValidation)
-		assert.NotErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		assert.NotErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.Empty(t, resultDto.Values)
 	})
 
@@ -369,12 +370,12 @@ func TestCalculateIndicator(t *testing.T) {
 		fixture.kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).Return(newestFirst(15, 10, 5, 0), nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, domains.ErrIndicatorScriptFailed)
+			Return(nil, strategyscript.ErrIndicatorScriptFailed)
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
 			calculationRequest("BTCUSDT", 3))
 
-		assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.Empty(t, resultDto.Values)
 		assert.Equal(t, 0, resultDto.UsedCandleCount)
 	})
@@ -389,11 +390,11 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 			DoAndReturn(func(
 				_ context.Context,
 				script string,
-				resultType domains.IndicatorResultTypeDomain,
+				resultType strategyscript.IndicatorResultTypeDomain,
 				kCandleVos []kcandle.KCandleVo,
-				_ domains.StrategyScriptParametersDomain,
+				_ strategyscript.StrategyScriptParametersDomain,
 			) (map[string]vo.IndicatorValueVo, error) {
-				assert.Equal(t, vo.IndicatorResultTypeFloatList, resultType.Value())
+				assert.Equal(t, strategyscript.IndicatorResultTypeFloatList, resultType.Value())
 				return map[string]vo.IndicatorValueVo{}, nil
 			})
 
@@ -429,9 +430,9 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 			DoAndReturn(func(
 				_ context.Context,
 				_ string,
-				resultType domains.IndicatorResultTypeDomain,
+				resultType strategyscript.IndicatorResultTypeDomain,
 				_ []kcandle.KCandleVo,
-				_ domains.StrategyScriptParametersDomain,
+				_ strategyscript.StrategyScriptParametersDomain,
 			) (map[string]vo.IndicatorValueVo, error) {
 				assert.True(t, resultType.IsSignal())
 				return map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, nil
@@ -519,9 +520,9 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 			DoAndReturn(func(
 				_ context.Context,
 				script string,
-				resultType domains.IndicatorResultTypeDomain,
+				resultType strategyscript.IndicatorResultTypeDomain,
 				kCandleVos []kcandle.KCandleVo,
-				_ domains.StrategyScriptParametersDomain,
+				_ strategyscript.StrategyScriptParametersDomain,
 			) (map[string]vo.IndicatorValueVo, error) {
 				assert.Len(t, kCandleVos, 3)
 				assert.Equal(t, storedCandleAt(5).OpenTime.Unix(), kCandleVos[0].OpenTimeUnixSeconds)
@@ -835,8 +836,8 @@ func (fixture calculationUnderTest) candlesHandedToTheScript(
 	fixture.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			kCandleVos []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain,
+			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			kCandleVos []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			handedCandles = kCandleVos
 			return map[string]vo.IndicatorValueVo{}, nil

@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 var (
@@ -34,7 +35,7 @@ func fourHourlyRequestLookingBack(lookbackCount int) dto.BacktestRequestDto {
 		PositionSizingMode:  "allIn",
 	}
 	if lookbackCount > 0 {
-		requestDto.Parameters = []dto.StrategyScriptParameterWriteDto{
+		requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 			{Name: "回看根數", Kind: "lookbackCount", DefaultValue: float64(lookbackCount)},
 		}
 	}
@@ -169,7 +170,7 @@ func TestContractBacktestNeverTradesTheWarmUpAndReportsFromTheStretch(t *testing
 	requestDto.AggregationInterval = "1h"
 	requestDto.StartTime = contractReplayStart.Add(3 * time.Hour)
 	requestDto.EndTime = contractReplayStart.Add(8 * time.Hour)
-	requestDto.Parameters = []dto.StrategyScriptParameterWriteDto{
+	requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 		{Name: "回看根數", Kind: "lookbackCount", DefaultValue: 3},
 	}
 	contractBacktestDomain, err := domains.NewContractBacktestDomain(
@@ -262,7 +263,7 @@ func TestContractBacktestSplitForValidationStartsEachPartAfterTheWarmUp(t *testi
 			requestDto.ValidationStartTime = validationStart
 			requestDto.DefaultWarmupBarCount = testCase.defaultWarmupBarCount
 			if testCase.lookbackCount > 0 {
-				requestDto.Parameters = []dto.StrategyScriptParameterWriteDto{
+				requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 					{Name: "回看根數", Kind: "lookbackCount", DefaultValue: float64(testCase.lookbackCount)},
 				}
 			}
@@ -328,7 +329,7 @@ func TestTradingStrategyWarmsUpByItsSourcesDeclaredLookBackAsASingleScriptDoes(t
 					Label: string(rune('A' + sourceIndex)), AggregationInterval: "1h", Script: "//",
 				}
 				if lookbackCount > 0 {
-					source.Parameters = []dto.StrategyScriptParameterWriteDto{
+					source.Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 						{Name: "回看根數", Kind: "lookbackCount", DefaultValue: lookbackCount},
 					}
 				}

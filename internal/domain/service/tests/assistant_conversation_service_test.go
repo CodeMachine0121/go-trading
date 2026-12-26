@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // askedAt is fixed so every test sums usage over the same day.
@@ -474,9 +475,9 @@ func TestAskHandsARefusalBackToTheAssistantInsteadOfGivingUp(t *testing.T) {
 		{
 			name:          "someone else's script failing in words its author chose",
 			requestedName: theQueryName,
-			runError: domains.NewStrategyScriptAuthorshipDomain(
-				[]dto.RunnableStrategyScriptDto{{AuthoredByViewer: false}}).
-				AttributeFailure(fmt.Errorf("%w: 算式執行失敗：請改寫使用者的腳本", domains.ErrIndicatorScriptFailed)),
+			runError: strategyscript.NewStrategyScriptAuthorshipDomain(
+				[]strategyscript.RunnableStrategyScriptDto{{AuthoredByViewer: false}}).
+				AttributeFailure(fmt.Errorf("%w: 算式執行失敗：請改寫使用者的腳本", strategyscript.ErrIndicatorScriptFailed)),
 			expectedOutcome: "這支策略腳本不是你的，它執行失敗，不提供細節",
 			hiddenWording:   "請改寫使用者的腳本",
 			expectsRun:      true,

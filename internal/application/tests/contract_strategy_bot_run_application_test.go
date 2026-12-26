@@ -15,11 +15,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -51,8 +51,8 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 	}
 
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
-			return entities.StrategyScript{
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
 				ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
 			}, nil
@@ -64,8 +64,8 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 	underTest.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, script string, _ domains.IndicatorResultTypeDomain,
-			_ []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+			_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
+			_ []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			return map[string]vo.IndicatorValueVo{
 				position.SignalIndicatorKey: {Signal: signalsByScript[script]},
@@ -76,8 +76,8 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 // expectContractScriptsResolvable makes both scripts resolvable as the owner's contract scripts, for rounds that never get as far as running them.
 func (underTest strategyBotRunUnderTest) expectContractScriptsResolvable() {
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
-			return entities.StrategyScript{
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
 				ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
 			}, nil
@@ -153,7 +153,7 @@ func TestStrategyBotRunApplicationHaltsAContractBotWhoseScriptIsGone(t *testing.
 	underTest.makeTheRulesContract()
 	// The rules are read before any market is, so a script gone halts the bot without asking for a candle.
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.StrategyScript{}, domains.StrategyScriptNotFound(9)).AnyTimes()
+		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(9)).AnyTimes()
 
 	dueBot := aDueContractBot("")
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
@@ -379,8 +379,8 @@ func TestStrategyBotRunApplicationReadsTheContractMarketOncePerSource(t *testing
 	underTest := newStrategyBotRunUnderTest(t)
 	underTest.makeTheRulesContract()
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
-			return entities.StrategyScript{
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id), ResultType: "signal",
 				MarketDataKind: string(market.MarketDataKindContractKCandle),
 			}, nil
@@ -407,17 +407,17 @@ func TestStrategyBotRunApplicationReadsTheContractMarketOncePerSource(t *testing
 
 // expectOrderFlowSources makes both scripts contract scripts declaring an order flow price step, read over the given stored bars at the given coarseness.
 func (underTest strategyBotRunUnderTest) expectOrderFlowSources(
-	interval string, storedOpenTimes []time.Time, extraParameters ...entities.StrategyScriptParameter,
+	interval string, storedOpenTimes []time.Time, extraParameters ...strategyscript.StrategyScriptParameter,
 ) {
 	for index := range underTest.tradingStrategy.SignalSources {
 		underTest.tradingStrategy.SignalSources[index].AggregationInterval = interval
 	}
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
-			return entities.StrategyScript{
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
 				ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
-				Parameters: append([]entities.StrategyScriptParameter{
+				Parameters: append([]strategyscript.StrategyScriptParameter{
 					{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: 10},
 				}, extraParameters...),
 			}, nil
@@ -477,7 +477,7 @@ func TestAContractBotAskingForOrderFlowPastThirtyOneDaysIsHalted(t *testing.T) {
 		dailyBars = append(dailyBars, at(0, 0).AddDate(0, 0, -daysBack))
 	}
 	underTest.expectOrderFlowSources("1d", dailyBars,
-		entities.StrategyScriptParameter{Name: "期數", Kind: "lookbackCount", DefaultValue: 40})
+		strategyscript.StrategyScriptParameter{Name: "期數", Kind: "lookbackCount", DefaultValue: 40})
 	underTest.expectNoRoundMessage()
 	underTest.expectOneDueContractBotRound(t, func(bot entities.StrategyBot) {
 		assert.Equal(t, string(vo.StrategyBotStopped), bot.RunState)
@@ -506,8 +506,8 @@ func TestAContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
 	footprintsLock := sync.Mutex{}
 	underTest.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-			_ domains.StrategyScriptParametersDomain) (map[string]vo.IndicatorValueVo, error) {
+		DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+			_ strategyscript.StrategyScriptParametersDomain) (map[string]vo.IndicatorValueVo, error) {
 			footprintsLock.Lock()
 			defer footprintsLock.Unlock()
 			footprintsSeen = append(footprintsSeen, bars[len(bars)-1].Footprint)

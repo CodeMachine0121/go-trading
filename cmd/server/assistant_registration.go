@@ -10,6 +10,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -94,7 +95,7 @@ func assistantQueriesFor(
 	tradingSymbolApplication *tradingsymbol.TradingSymbolApplication,
 	kCandleApplication *kcandle.KCandleApplication,
 	indicatorCalculationApplication *application.IndicatorCalculationApplication,
-	strategyScriptApplication *application.StrategyScriptApplication,
+	strategyScriptApplication *strategyscript.StrategyScriptApplication,
 	tradingStrategyApplication *application.TradingStrategyApplication,
 	tradingStrategyBacktestApplication *application.TradingStrategyBacktestApplication,
 	assistantRevisionApplication *application.AssistantRevisionApplication,

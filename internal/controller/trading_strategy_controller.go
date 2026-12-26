@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -145,12 +146,12 @@ func (tradingStrategyController *TradingStrategyController) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	if errors.Is(err, domains.ErrTradingStrategyValidation) ||
-		errors.Is(err, domains.ErrStrategyScriptNotYours) {
+		errors.Is(err, strategyscript.ErrStrategyScriptNotYours) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
 	if errors.Is(err, domains.ErrTradingStrategyNotFound) ||
-		errors.Is(err, domains.ErrStrategyScriptNotFound) {
+		errors.Is(err, strategyscript.ErrStrategyScriptNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // tradingStrategyConditionAssistantArgument is a condition tree node: a comparison against one
@@ -61,9 +62,9 @@ func (tradingStrategyWriteAssistantArguments tradingStrategyWriteAssistantArgume
 
 	for _, signalSource := range tradingStrategyWriteAssistantArguments.SignalSources {
 		parameterValues := make(
-			[]dto.StrategyScriptParameterValueDto, 0, len(signalSource.ParameterValues))
+			[]strategyscript.StrategyScriptParameterValueDto, 0, len(signalSource.ParameterValues))
 		for _, parameterValue := range signalSource.ParameterValues {
-			parameterValues = append(parameterValues, dto.StrategyScriptParameterValueDto{
+			parameterValues = append(parameterValues, strategyscript.StrategyScriptParameterValueDto{
 				Name:  parameterValue.Name,
 				Value: parameterValue.Value,
 			})

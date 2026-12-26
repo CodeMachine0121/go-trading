@@ -22,12 +22,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
@@ -47,15 +46,15 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(indicatorRouterNow).AnyTimes()
 
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractRouterSpotStrategyScriptID).
-		Return(entities.StrategyScript{
+		Return(strategyscript.StrategyScript{
 			ID: contractRouterSpotStrategyScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the spot script",
 			MarketDataKind: "kCandle",
 		}, nil).AnyTimes()
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.StrategyScript{}, domains.ErrStrategyScriptNotFound).AnyTimes()
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
+		Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound).AnyTimes()
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
 
 	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
 	kCandleContractSummaryDayRepository := contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController)
@@ -74,7 +73,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 
 	indicatorCalculationController := controller.NewIndicatorCalculationController(
 		application.NewIndicatorCalculationApplication(
-			service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			// Nothing here calculates over spot candles.
 			nil,
 			service.NewContractIndicatorCalculationService(
@@ -194,7 +193,7 @@ func TestContractIndicatorRouteAnswersLikeTheSpotRouteWhenSomethingGoesWrong(t *
 		fixture.expectOneStoredContractCandle()
 		fixture.contractIndicatorScriptProxy.EXPECT().
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, domains.ErrIndicatorScriptFailed)
+			Return(nil, strategyscript.ErrIndicatorScriptFailed)
 
 		recorder := fixture.post(aContractAlgorithmBody())
 

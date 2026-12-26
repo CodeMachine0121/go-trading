@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -723,25 +724,25 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 	}
 
 	newComparison := func(t *testing.T, onDemandAllowance time.Duration) (*application.SpotTradeLiveComparisonApplication, *mocks.MockISpotTradeRecordRepository,
-		*mocks.MockITradingStrategyRepository, *mocks.MockIStrategyScriptRepository, *kcandle.MockKCandleRepository,
+		*mocks.MockITradingStrategyRepository, *strategyscript.MockStrategyScriptRepository, *kcandle.MockKCandleRepository,
 		*mocks.MockIIndicatorScriptProxy) {
 		controller := gomock.NewController(t)
 		clockProxy := mocks.NewMockIClockProxy(controller)
 		clockProxy.EXPECT().Now().Return(backtestStart.Add(30 * 24 * time.Hour)).AnyTimes()
 		spotTradeRecordRepository := mocks.NewMockISpotTradeRecordRepository(controller)
 		tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
-		strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
+		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 		indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
-		publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+		publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 		publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-			Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+			Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 		comparisonApplication := application.NewSpotTradeLiveComparisonApplication(
 			service.NewSpotTradeJournalService(spotTradeRecordRepository, mocks.NewMockITradeTagRepository(controller),
 				tradingStrategyRepository, tradingsymbol.NewMockTradingSymbolRepository(controller), kCandleRepository, clockProxy),
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewBacktestSignalSourceService(service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
+			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
 			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0),
 			onDemandAllowance)
 
@@ -758,7 +759,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 				aLinkedClosedSpotTrade(2, "2330", "100", "95", 3),
 			}, nil)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).Return(spotTradingStrategy, nil)
-		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(entities.StrategyScript{
+		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(strategyscript.StrategyScript{
 			ID: spotScriptID, OwnerID: backtestViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return([]kcandle.KCandle{
 			{Symbol: "2330", OpenTime: backtestStart.AddDate(0, 0, 1), Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
@@ -790,7 +791,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, spotTradingStrategyID).
 			Return([]entities.SpotTradeRecord{aLinkedClosedSpotTrade(1, "2330", "100", "110", 2)}, nil)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).Return(spotTradingStrategy, nil)
-		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(entities.StrategyScript{
+		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(strategyscript.StrategyScript{
 			ID: spotScriptID, OwnerID: backtestViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
@@ -826,7 +827,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 			Return([]entities.SpotTradeRecord{aLinkedClosedSpotTrade(1, "2330", "100", "110", 2)}, nil)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).Return(spotTradingStrategy, nil)
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).
-			Return(entities.StrategyScript{}, domains.StrategyScriptNotFound(spotScriptID))
+			Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(spotScriptID))
 
 		comparison, err := comparisonApplication.CompareWithBacktest(context.Background(), backtestViewerID, spotTradingStrategyID)
 
@@ -843,7 +844,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, uint(99)).
 			Return(nil, errStorageDown)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).Return(spotTradingStrategy, nil)
-		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(entities.StrategyScript{
+		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(strategyscript.StrategyScript{
 			ID: spotScriptID, OwnerID: backtestViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errStorageDown).AnyTimes()
 

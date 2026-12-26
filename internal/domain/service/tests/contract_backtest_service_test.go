@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -264,8 +265,8 @@ func TestContractBacktestServiceRefusals(t *testing.T) {
 }
 
 // orderFlowWidth declares an order flow price step on a replayed script.
-func orderFlowWidth(defaultValue float64) []dto.StrategyScriptParameterWriteDto {
-	return []dto.StrategyScriptParameterWriteDto{{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: defaultValue}}
+func orderFlowWidth(defaultValue float64) []strategyscript.StrategyScriptParameterWriteDto {
+	return []strategyscript.StrategyScriptParameterWriteDto{{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: defaultValue}}
 }
 
 // archivedTrade is one buyer-initiated trade the day's archive hands over.
@@ -284,8 +285,8 @@ func TestAContractReplayHandsEveryBarItsFootprint(t *testing.T) {
 			DoAndReturn(archivedTrade(contractBacktestServiceStart.Add(30*time.Minute), 104))
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-				_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+				_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 				replayedBars = bars
 
 				return []map[string]vo.IndicatorValueVo{
@@ -309,11 +310,11 @@ func TestAContractReplayHandsEveryBarItsFootprint(t *testing.T) {
 }
 
 // replayingWith captures the bars each replay of a source is handed, holding every bar.
-func replayingWith(captured *[][]contractkcandle.ContractKCandleVo) func(context.Context, string, domains.IndicatorResultTypeDomain,
-	[]contractkcandle.ContractKCandleVo, domains.StrategyScriptParametersDomain, domaininterface.IReplayProgressSink,
+func replayingWith(captured *[][]contractkcandle.ContractKCandleVo) func(context.Context, string, strategyscript.IndicatorResultTypeDomain,
+	[]contractkcandle.ContractKCandleVo, strategyscript.StrategyScriptParametersDomain, domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error) {
-	return func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-		_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+	return func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+		_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 	) ([]map[string]vo.IndicatorValueVo, error) {
 		*captured = append(*captured, bars)
 
@@ -337,7 +338,7 @@ func TestEachTradingStrategySourceReadsFootprintsAtItsOwnPriceStep(t *testing.T)
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle",
 			Parameters: orderFlowWidth(10)},
 		{Label: "B", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle",
-			Parameters: orderFlowWidth(10), ParameterValues: []dto.StrategyScriptParameterValueDto{{Name: "寬", Value: 50}}},
+			Parameters: orderFlowWidth(10), ParameterValues: []strategyscript.StrategyScriptParameterValueDto{{Name: "寬", Value: 50}}},
 	}
 
 	_, err := contractBacktestService.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
@@ -450,8 +451,8 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 			Return(hourlyCandles, nil)
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-				_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+				_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 			) ([]map[string]vo.IndicatorValueVo, error) {
 				answer := answers[len(barCountsBySource)]
 				barCountsBySource = append(barCountsBySource, len(bars))
@@ -492,8 +493,8 @@ func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.
 	contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-				_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+				_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 			) ([]map[string]vo.IndicatorValueVo, error) {
 				executedBarCounts = append(executedBarCounts, len(bars))
 
@@ -525,7 +526,7 @@ func TestAContractTradingStrategyRefusesACoarseLookbackBeyondOneReplay(t *testin
 	requestDto.SignalSources = []dto.ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "1d", Script: "the script", MarketDataKind: "contractKCandle",
-			Parameters: []dto.StrategyScriptParameterWriteDto{{Name: "回看", Kind: "lookbackCount", DefaultValue: 50}}},
+			Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "回看", Kind: "lookbackCount", DefaultValue: 50}}},
 	}
 
 	_, err := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}).RunContractTradingStrategyBacktest(
@@ -555,8 +556,8 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 			DoAndReturn(archivedTrade(contractBacktestServiceStart.Add(150*time.Minute), 104))
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-				_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+				_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 			) ([]map[string]vo.IndicatorValueVo, error) {
 				captured = append(captured, bars)
 				perBarIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(bars))
@@ -613,8 +614,8 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 			})
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-				_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+			DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+				_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 			) ([]map[string]vo.IndicatorValueVo, error) {
 				isPaceSource := len(barCountsBySource) == 0
 				barCountsBySource = append(barCountsBySource, len(bars))
@@ -637,7 +638,7 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 	requestDto.SignalSources = []dto.ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "4h", Script: "the script", MarketDataKind: "contractKCandle",
-			Parameters: []dto.StrategyScriptParameterWriteDto{{Name: "回看", Kind: "lookbackCount", DefaultValue: 2}}},
+			Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "回看", Kind: "lookbackCount", DefaultValue: 2}}},
 	}
 	requestDto.BuyCondition = dto.TradingStrategyConditionDto{Operator: "and", Conditions: []dto.TradingStrategyConditionDto{
 		{SourceLabel: "A", Signal: "buy"}, {SourceLabel: "B", Signal: "buy"},

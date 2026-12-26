@@ -10,9 +10,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 const (
@@ -114,7 +114,7 @@ func NewSymbolScreeningProfileDomain(
 
 	parameterValues := writeDto.ParameterValues
 	if parameterValues == nil {
-		parameterValues = []dto.StrategyScriptParameterValueDto{}
+		parameterValues = []strategyscript.StrategyScriptParameterValueDto{}
 	}
 
 	return SymbolScreeningProfileDomain{profile: entities.SymbolScreeningProfile{
@@ -136,21 +136,21 @@ func NewSymbolScreeningProfileDomain(
 }
 
 // AcceptScript refuses a script screening cannot replay: spot, non-signal, order-flow, or one whose declared knobs reject the profile's values.
-func (profileDomain SymbolScreeningProfileDomain) AcceptScript(runnableScript dto.RunnableStrategyScriptDto) error {
+func (profileDomain SymbolScreeningProfileDomain) AcceptScript(runnableScript strategyscript.RunnableStrategyScriptDto) error {
 	if runnableScript.MarketDataKind != string(market.MarketDataKindContractKCandle) {
 		return fmt.Errorf("%w: 策略腳本必須吃合約行情", ErrSymbolScreeningValidation)
 	}
-	if runnableScript.ResultType != string(vo.IndicatorResultTypeSignal) {
+	if runnableScript.ResultType != string(strategyscript.IndicatorResultTypeSignal) {
 		return fmt.Errorf("%w: 策略腳本必須產出買賣信號", ErrSymbolScreeningValidation)
 	}
-	usage, usageError := NewStrategyScriptUsageDomain(runnableScript.Usage)
+	usage, usageError := strategyscript.NewStrategyScriptUsageDomain(runnableScript.Usage)
 	if usageError != nil {
 		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, usageError)
 	}
 	if calculationError := usage.RequireCalculation("用於篩選"); calculationError != nil {
 		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, calculationError)
 	}
-	parameters, parametersError := NewStrategyScriptParametersDomain(runnableScript.Parameters)
+	parameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(runnableScript.Parameters)
 	if parametersError != nil {
 		return fmt.Errorf("%w: %w", ErrSymbolScreeningValidation, parametersError)
 	}
@@ -179,7 +179,7 @@ func (profileDomain SymbolScreeningProfileDomain) ToEntity() entities.SymbolScre
 }
 
 func (profileDomain SymbolScreeningProfileDomain) ToSnapshot(
-	runnableScript dto.RunnableStrategyScriptDto,
+	runnableScript strategyscript.RunnableStrategyScriptDto,
 ) dto.SymbolScreeningSnapshotDto {
 	profile := profileDomain.profile
 

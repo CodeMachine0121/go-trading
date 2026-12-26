@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -72,8 +73,8 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			kCandles []kcandle.KCandleVo, parameters domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			kCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			threshold, _ := parameters.NumberOf("門檻")
 			tradedBarTimes := []time.Time{}
@@ -130,7 +131,7 @@ func walkForwardSpotScript(thresholds ...int64) dto.BacktestRunRequestDto {
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
 		StartTime: walkForwardFirstDay, EndTime: walkForwardFirstDay.AddDate(0, 0, 4).Add(-time.Nanosecond),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
-		Parameters:            []dto.StrategyScriptParameterWriteDto{{Name: "門檻", Kind: "number", DefaultValue: 10}},
+		Parameters:            []strategyscript.StrategyScriptParameterWriteDto{{Name: "門檻", Kind: "number", DefaultValue: 10}},
 		DefaultWarmupBarCount: walkForwardWarmupBarCount,
 	}
 

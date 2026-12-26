@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -29,7 +30,7 @@ func (backtestController *BacktestController) SubmitBacktest(ginContext *gin.Con
 		return
 	}
 
-	runSubjectDomain, subjectError := domains.NewRunSubjectDomain(
+	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(
 		backtestRequest.StrategyScriptID, backtestRequest.Script, "", backtestRequest.ToParameterWriteDtos())
 	if subjectError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": subjectError.Error()})
@@ -56,7 +57,7 @@ func (backtestController *BacktestController) SubmitContractBacktest(ginContext 
 		return
 	}
 
-	runSubjectDomain, subjectError := domains.NewRunSubjectDomain(
+	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(
 		contractBacktestRequest.StrategyScriptID, contractBacktestRequest.Script, "",
 		contractBacktestRequest.ToParameterWriteDtos())
 	if subjectError != nil {
@@ -79,7 +80,7 @@ func (backtestController *BacktestController) SubmitContractBacktest(ginContext 
 // respondWithError answers what can be refused before a run is queued; script failures surface later on the run itself.
 func (backtestController *BacktestController) respondWithError(ginContext *gin.Context, err error) {
 	// Missing, foreign and unpublished scripts all answer 404 so callers cannot probe which identifiers exist.
-	if errors.Is(err, domains.ErrStrategyScriptNotFound) {
+	if errors.Is(err, strategyscript.ErrStrategyScriptNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
@@ -102,9 +103,9 @@ func (backtestController *BacktestController) respondWithError(ginContext *gin.C
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrStrategyScriptMarketDataKindMismatch) ||
-		errors.Is(err, domains.ErrStrategyScriptUsageNotCalculation) ||
-		errors.Is(err, domains.ErrStrategyScriptValidation) {
+	if errors.Is(err, strategyscript.ErrStrategyScriptMarketDataKindMismatch) ||
+		errors.Is(err, strategyscript.ErrStrategyScriptUsageNotCalculation) ||
+		errors.Is(err, strategyscript.ErrStrategyScriptValidation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}

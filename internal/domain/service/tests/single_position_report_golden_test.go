@@ -17,12 +17,12 @@ import (
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -50,8 +50,8 @@ func goldenReportService(t *testing.T) *service.BacktestService {
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, replayedKCandles []kcandle.KCandleVo,
-			_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, replayedKCandles []kcandle.KCandleVo,
+			_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			signals := []position.SignalVo{
 				position.SignalBuy, position.SignalHold, position.SignalSell, position.SignalHold,

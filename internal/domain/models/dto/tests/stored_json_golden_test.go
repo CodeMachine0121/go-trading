@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // storedSample is one value as a database column holds it, beside the recorded file it was written to.
@@ -164,7 +165,7 @@ func TestAStoredRequestWritesItsEmptyFieldsToo(t *testing.T) {
 		{name: "signal source", value: dto.ResolvedSignalSourceDto{}, expectedKeys: []string{
 			"Label", "AggregationInterval", "Script", "MarketDataKind", "Parameters", "ParameterValues",
 		}},
-		{name: "script parameter", value: dto.StrategyScriptParameterWriteDto{}, expectedKeys: []string{
+		{name: "script parameter", value: strategyscript.StrategyScriptParameterWriteDto{}, expectedKeys: []string{
 			"Name", "Kind", "DefaultValue",
 		}},
 	}

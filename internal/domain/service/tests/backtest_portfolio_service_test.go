@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -70,8 +71,8 @@ func newPortfolioService(
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			kCandles []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
+			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			kCandles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			return replay(executionContext, kCandles, progress)
 		}).AnyTimes()
@@ -90,7 +91,7 @@ func buyingAndHolding(
 	}
 
 	return buyingFirstThenHolding(
-		executionContext, "", domains.IndicatorResultTypeDomain{}, kCandles, domains.StrategyScriptParametersDomain{}, nil)
+		executionContext, "", strategyscript.IndicatorResultTypeDomain{}, kCandles, strategyscript.StrategyScriptParametersDomain{}, nil)
 }
 
 func portfolioOver(symbols ...string) *dto.BacktestPortfolioDto {

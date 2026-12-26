@@ -16,10 +16,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -47,14 +47,14 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(backtestRouterNow).AnyTimes()
 
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.StrategyScript{
+		Return(strategyscript.StrategyScript{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 		}, nil).AnyTimes()
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	backtestService := service.NewBacktestService(
 		kcandle.NewMockKCandleRepository(mockController), mocks.NewMockIIndicatorScriptProxy(mockController),
@@ -64,7 +64,7 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 	tradingStrategyBacktestController := controller.NewTradingStrategyBacktestController(
 		application.NewTradingStrategyBacktestApplication(
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewBacktestSignalSourceService(service.NewStrategyScriptService(
+			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository)),
 			backtestService, nil, runs.backtestRunService, parameterSweepService,
 			service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100),

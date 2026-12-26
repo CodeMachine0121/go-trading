@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 func sweepDecimals(values ...string) []decimal.Decimal {
@@ -45,10 +46,10 @@ func sweepScriptParameter(name string, from string, to string, step string) dto.
 func sweptSpotScriptRequest() dto.BacktestRunRequestDto {
 	return dto.BacktestRunRequestDto{SpotScript: &dto.BacktestRequestDto{
 		Symbol: "BTCUSDT", Script: "the script",
-		Parameters: []dto.StrategyScriptParameterWriteDto{
+		Parameters: []strategyscript.StrategyScriptParameterWriteDto{
 			{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 20},
 		},
-		ParameterValues:    []dto.StrategyScriptParameterValueDto{{Name: "均線週期", Value: 15}},
+		ParameterValues:    []strategyscript.StrategyScriptParameterValueDto{{Name: "均線週期", Value: 15}},
 		StopLossPercentage: decimal.NewFromInt(3),
 	}}
 }
@@ -61,10 +62,10 @@ func sweptContractScriptRequest() dto.BacktestRunRequestDto {
 
 func sweptTradingStrategyRequest(kind vo.BacktestRunKindVo) dto.BacktestRunRequestDto {
 	sources := []dto.ResolvedSignalSourceDto{
-		{Label: "趨勢", Parameters: []dto.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 20}},
-			ParameterValues: []dto.StrategyScriptParameterValueDto{{Name: "均線週期", Value: 30}}},
-		{Label: "量能", Parameters: []dto.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 20}},
-			ParameterValues: []dto.StrategyScriptParameterValueDto{{Name: "均線週期", Value: 30}}},
+		{Label: "趨勢", Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 20}},
+			ParameterValues: []strategyscript.StrategyScriptParameterValueDto{{Name: "均線週期", Value: 30}}},
+		{Label: "量能", Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 20}},
+			ParameterValues: []strategyscript.StrategyScriptParameterValueDto{{Name: "均線週期", Value: 30}}},
 	}
 	if kind == vo.BacktestRunContractTradingStrategy {
 		return dto.BacktestRunRequestDto{ContractTradingStrategy: &dto.ContractTradingStrategyBacktestRequestDto{
@@ -270,7 +271,7 @@ func TestParameterSweepCellRequestChangesOnlyTheSweptNumbers(t *testing.T) {
 		cellRequest := sweepDomain.CellRequest(sweepDecimals("20", "2"))
 
 		require.NotNil(t, cellRequest.SpotScript)
-		assert.Equal(t, []dto.StrategyScriptParameterValueDto{{Name: "均線週期", Value: 20}}, cellRequest.SpotScript.ParameterValues)
+		assert.Equal(t, []strategyscript.StrategyScriptParameterValueDto{{Name: "均線週期", Value: 20}}, cellRequest.SpotScript.ParameterValues)
 		assert.True(t, decimal.NewFromInt(2).Equal(cellRequest.SpotScript.StopLossPercentage))
 		assert.Equal(t, "the script", cellRequest.SpotScript.Script)
 		assert.Equal(t, float64(15), submitted.SpotScript.ParameterValues[0].Value)
@@ -286,7 +287,7 @@ func TestParameterSweepCellRequestChangesOnlyTheSweptNumbers(t *testing.T) {
 
 		cellRequest := sweepDomain.CellRequest(sweepDecimals("10"))
 
-		assert.Equal(t, []dto.StrategyScriptParameterValueDto{{Name: "均線週期", Value: 10}}, cellRequest.SpotScript.ParameterValues)
+		assert.Equal(t, []strategyscript.StrategyScriptParameterValueDto{{Name: "均線週期", Value: 10}}, cellRequest.SpotScript.ParameterValues)
 	})
 
 	t.Run("every fixed field lands on its own number", func(t *testing.T) {
@@ -360,14 +361,14 @@ func TestParameterSweepCellRequestChangesOnlyTheSweptNumbers(t *testing.T) {
 
 	t.Run("a contract script's parameter", func(t *testing.T) {
 		request := sweptContractScriptRequest()
-		request.ContractScript.Parameters = []dto.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 20}}
+		request.ContractScript.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 20}}
 		sweepDomain, err := domains.NewParameterSweepDomain(vo.BacktestRunContractScript, request,
 			dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{sweepScriptParameter("均線週期", "40", "40", "1")}}, 100)
 		require.NoError(t, err)
 
 		cellRequest := sweepDomain.CellRequest(sweepDecimals("40"))
 
-		assert.Equal(t, []dto.StrategyScriptParameterValueDto{{Name: "均線週期", Value: 40}}, cellRequest.ContractScript.ParameterValues)
+		assert.Equal(t, []strategyscript.StrategyScriptParameterValueDto{{Name: "均線週期", Value: 40}}, cellRequest.ContractScript.ParameterValues)
 	})
 }
 

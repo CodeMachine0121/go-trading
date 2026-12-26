@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -104,7 +105,7 @@ func (controller *TradingStrategyBacktestController) respondWithError(
 ) {
 	// Missing and foreign strategies, and unreadable scripts named by a source, all answer the same 404.
 	if errors.Is(err, domains.ErrTradingStrategyNotFound) ||
-		errors.Is(err, domains.ErrStrategyScriptNotFound) {
+		errors.Is(err, strategyscript.ErrStrategyScriptNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
@@ -126,8 +127,8 @@ func (controller *TradingStrategyBacktestController) respondWithError(
 	if errors.Is(err, domains.ErrBacktestValidation) ||
 		errors.Is(err, domains.ErrParameterSweepInvalid) ||
 		errors.Is(err, domains.ErrWalkForwardValidationInvalid) ||
-		errors.Is(err, domains.ErrStrategyScriptNotYours) ||
-		errors.Is(err, domains.ErrStrategyScriptUsageNotCalculation) {
+		errors.Is(err, strategyscript.ErrStrategyScriptNotYours) ||
+		errors.Is(err, strategyscript.ErrStrategyScriptUsageNotCalculation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}

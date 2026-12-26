@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // TradingStrategyReplaySourcesDomain is shared by spot and contract replays and judges
@@ -22,7 +23,7 @@ type resolvedSignalSource struct {
 	label      string
 	script     string
 	interval   market.AggregationIntervalDomain
-	parameters StrategyScriptParametersDomain
+	parameters strategyscript.StrategyScriptParametersDomain
 }
 
 // NewTradingStrategyReplaySourcesDomain refuses sources of the wrong market data kind by name,
@@ -61,7 +62,7 @@ func NewTradingStrategyReplaySourcesDomain(
 					label, sourceKind.Label(), replayedMarketDataKind.Label()))
 		}
 
-		declaredParameters, parametersError := NewStrategyScriptParametersDomain(signalSource.Parameters)
+		declaredParameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(signalSource.Parameters)
 		if parametersError != nil {
 			return TradingStrategyReplaySourcesDomain{}, fmt.Errorf(
 				"%w: %w", ErrBacktestValidation, parametersError)
@@ -134,7 +135,7 @@ func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceScript(index
 
 func (replaySourcesDomain TradingStrategyReplaySourcesDomain) SourceParameters(
 	index int,
-) StrategyScriptParametersDomain {
+) strategyscript.StrategyScriptParametersDomain {
 	return replaySourcesDomain.sources[index].parameters
 }
 

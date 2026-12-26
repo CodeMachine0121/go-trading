@@ -30,6 +30,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
@@ -41,7 +42,7 @@ import (
 type strategyBotRouterUnderTest struct {
 	engine                      *gin.Engine
 	strategyBotRepository       *mocks.MockIStrategyBotRepository
-	strategyScriptRepository    *mocks.MockIStrategyScriptRepository
+	strategyScriptRepository    *strategyscript.MockStrategyScriptRepository
 	tradingStrategyRepository   *mocks.MockITradingStrategyRepository
 	telegramDeliveryRepository  *telegramdelivery.MockTelegramDeliveryRepository
 	binanceTradingKeyRepository *binancetradingkey.MockBinanceTradingKeyRepository
@@ -71,12 +72,12 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 
 			return []entities.StrategyBotRunRecord{{RunNumber: 7, Symbol: "ETHUSDT", Result: "buy"}}, nil
 		}).AnyTimes()
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
 	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(mockController)
 
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC)).AnyTimes()
@@ -122,7 +123,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		strategyBotRepository, strategyBotRunRecordRepository,
 		contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
 		contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, clockProxy)
-	strategyScriptService := service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
+	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
 	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(mockController)
 	tradingStrategyService := service.NewTradingStrategyService(tradingStrategyRepository)
 	telegramDeliveryService := telegramdelivery.NewTelegramDeliveryService(

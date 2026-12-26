@@ -27,6 +27,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -99,7 +100,7 @@ type strategyBotRunUnderTest struct {
 	kCandleRepository                       *kcandle.MockKCandleRepository
 	kCandleSummaryDayRepository             *kcandle.MockKCandleSummaryDayRepository
 	indicatorScriptProxy                    *mocks.MockIIndicatorScriptProxy
-	strategyScriptRepository                *mocks.MockIStrategyScriptRepository
+	strategyScriptRepository                *strategyscript.MockStrategyScriptRepository
 	kCandleContractRepository               *contractkcandle.MockKCandleContractRepository
 	kCandleContractSummaryDayRepository     *contractkcandle.MockKCandleContractSummaryDayRepository
 	contractIndicatorScriptProxy            *mocks.MockIContractIndicatorScriptProxy
@@ -156,7 +157,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(controller)
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	queue := newRoundMessageQueue(t)
 	pendingMessageRepository := mocks.NewMockIPendingMessageRepository(controller)
 	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).
@@ -217,15 +218,15 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptIDs := map[uint]bool{}
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.PublishedStrategyScript, error) {
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.PublishedStrategyScript, error) {
 			if publishedStrategyScriptIDs[id] {
-				return entities.PublishedStrategyScript{StrategyScriptID: id}, nil
+				return strategyscript.PublishedStrategyScript{StrategyScriptID: id}, nil
 			}
 
-			return entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished
+			return strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished
 		}).AnyTimes()
 
 	tradingStrategy := aDueTradingStrategy()
@@ -281,7 +282,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 				contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
 				contractFundingRateSettlementRepository, pendingMessageRepository, contractAutoOrderRepository, transactionRepository, clockProxy),
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewIndicatorCalculationService(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy,
 				marketCatalog, queryMaxResults, nil),
@@ -404,8 +405,8 @@ func (underTest strategyBotRunUnderTest) expectSources(
 	}
 
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
-			return entities.StrategyScript{
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID,
 				Script: scriptOfStrategyScript(id), ResultType: "signal",
 			}, nil
@@ -417,8 +418,8 @@ func (underTest strategyBotRunUnderTest) expectSources(
 	underTest.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, script string, _ domains.IndicatorResultTypeDomain,
-			_ []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain,
+			_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
+			_ []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			return map[string]vo.IndicatorValueVo{
 				position.SignalIndicatorKey: {Signal: signalsByScript[script]},
@@ -521,28 +522,28 @@ func TestStrategyBotRunApplicationMarksAConflictAndSaysNothing(t *testing.T) {
 func TestStrategyBotRunApplicationHaltsForFailuresThatWillNeverFixThemselves(t *testing.T) {
 	testCases := []struct {
 		name                    string
-		strategyScriptFound     entities.StrategyScript
+		strategyScriptFound     strategyscript.StrategyScript
 		strategyScriptFindError error
 		expectedHaltReason      vo.StrategyBotHaltReasonVo
 	}{
 		{
 			name:                    "a strategy script that can no longer be seen",
-			strategyScriptFindError: domains.StrategyScriptNotFound(9),
+			strategyScriptFindError: strategyscript.StrategyScriptNotFound(9),
 			expectedHaltReason:      vo.StrategyBotHaltStrategyScriptUnavailable,
 		},
 		{
 			// A bot never runs someone else's rules, even ones they still publish.
 			name: "a strategy script that belongs to someone else",
-			strategyScriptFound: entities.StrategyScript{
+			strategyScriptFound: strategyscript.StrategyScript{
 				ID: 9, OwnerID: strategyBotOwnerID + 1, Script: "the script", ResultType: "signal",
-				Publication: &entities.PublishedStrategyScript{StrategyScriptID: 9},
+				Publication: &strategyscript.PublishedStrategyScript{StrategyScriptID: 9},
 			},
 			expectedHaltReason: vo.StrategyBotHaltStrategyScriptUnavailable,
 		},
 		{
 			// Switched after the strategy was saved: the rules can no longer compute with it.
 			name: "a strategy script switched to the chart",
-			strategyScriptFound: entities.StrategyScript{
+			strategyScriptFound: strategyscript.StrategyScript{
 				ID: 9, OwnerID: strategyBotOwnerID, Script: "the script", ResultType: "signal", Usage: "chart",
 			},
 			expectedHaltReason: vo.StrategyBotHaltStrategyScriptUnavailable,
@@ -584,8 +585,8 @@ func TestStrategyBotRunApplicationHaltsWhenAScriptWillNotRun(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
-			return entities.StrategyScript{
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID,
 				Script: scriptOfStrategyScript(id), ResultType: "signal",
 			}, nil
@@ -594,7 +595,7 @@ func TestStrategyBotRunApplicationHaltsWhenAScriptWillNotRun(t *testing.T) {
 		[]kcandle.KCandle{kCandleAt(at(8, 10), "100"), kCandleAt(at(9, 10), "100")})
 	underTest.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, domains.ErrIndicatorScriptFailed).AnyTimes()
+		Return(nil, strategyscript.ErrIndicatorScriptFailed).AnyTimes()
 	underTest.expectNoRoundMessage()
 
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
@@ -619,8 +620,8 @@ func TestStrategyBotRunApplicationKeepsRunningWhenTheCandlesAreNotThereYet(t *te
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
-			return entities.StrategyScript{
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID,
 				Script: scriptOfStrategyScript(id), ResultType: "signal",
 			}, nil
@@ -755,7 +756,7 @@ func TestStrategyBotRunApplicationCarriesOnWhenARoundCannotBeBookedIn(t *testing
 			name: "a halt cannot be written back",
 			arrange: func(underTest strategyBotRunUnderTest) {
 				underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-					Return(entities.StrategyScript{}, domains.StrategyScriptNotFound(9)).AnyTimes()
+					Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(9)).AnyTimes()
 				underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 					Return(aDueBot(""), nil).AnyTimes()
 				underTest.strategyBotRepository.EXPECT().
@@ -832,8 +833,8 @@ func TestStrategyBotRunApplicationReadsEachSourceAtItsOwnCoarseness(t *testing.T
 	underTest := newStrategyBotRunUnderTest(t)
 
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
-			return entities.StrategyScript{
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID,
 				Script: scriptOfStrategyScript(id), ResultType: "signal",
 			}, nil

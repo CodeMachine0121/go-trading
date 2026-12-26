@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -12,14 +13,14 @@ type BacktestRequest struct {
 	StrategyScriptID uint   `json:"strategyScriptId"`
 	Symbol           string `json:"symbol"`
 	// Read only when no strategy script is named.
-	Script              string                           `json:"script"`
-	Parameters          []StrategyScriptParameterRequest `json:"parameters"`
-	AggregationInterval string                           `json:"aggregationInterval"`
-	StartTime           time.Time                        `json:"startTime"`
-	EndTime             time.Time                        `json:"endTime"`
+	Script              string                                          `json:"script"`
+	Parameters          []strategyscript.StrategyScriptParameterRequest `json:"parameters"`
+	AggregationInterval string                                          `json:"aggregationInterval"`
+	StartTime           time.Time                                       `json:"startTime"`
+	EndTime             time.Time                                       `json:"endTime"`
 	// Used for this replay only and never written back.
-	ParameterValues []StrategyScriptParameterValueRequest `json:"parameterValues"`
-	InitialCapital  submitteddecimal.SubmittedDecimalVo   `json:"initialCapital"`
+	ParameterValues []strategyscript.StrategyScriptParameterValueRequest `json:"parameterValues"`
+	InitialCapital  submitteddecimal.SubmittedDecimalVo                  `json:"initialCapital"`
 	// Staking everything needs no PositionSizingValue.
 	PositionSizingMode  string                              `json:"positionSizingMode"`
 	PositionSizingValue submitteddecimal.SubmittedDecimalVo `json:"positionSizingValue"`
@@ -48,8 +49,8 @@ type BacktestRequest struct {
 	BacktestExecutionRequest
 }
 
-func (backtestRequest BacktestRequest) ToParameterWriteDtos() []dto.StrategyScriptParameterWriteDto {
-	parameterWriteDtos := make([]dto.StrategyScriptParameterWriteDto, 0, len(backtestRequest.Parameters))
+func (backtestRequest BacktestRequest) ToParameterWriteDtos() []strategyscript.StrategyScriptParameterWriteDto {
+	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(backtestRequest.Parameters))
 	for _, parameterRequest := range backtestRequest.Parameters {
 		parameterWriteDtos = append(parameterWriteDtos, parameterRequest.ToWriteDto())
 	}
@@ -83,8 +84,8 @@ func (backtestRequest BacktestRequest) ToRequestDto() dto.BacktestRequestDto {
 	}
 }
 
-func (backtestRequest BacktestRequest) parameterValueDtos() []dto.StrategyScriptParameterValueDto {
-	parameterValueDtos := make([]dto.StrategyScriptParameterValueDto, 0, len(backtestRequest.ParameterValues))
+func (backtestRequest BacktestRequest) parameterValueDtos() []strategyscript.StrategyScriptParameterValueDto {
+	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(backtestRequest.ParameterValues))
 	for _, valueRequest := range backtestRequest.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, valueRequest.ToValueDto())
 	}

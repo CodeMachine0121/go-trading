@@ -4,9 +4,9 @@ import (
 	"context"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // YaegiIndicatorScriptProxy runs spot indicator scripts, fed K candles, each in its own compartment.
@@ -26,9 +26,9 @@ func NewYaegiIndicatorScriptProxy(isolation IndicatorScriptIsolation) *YaegiIndi
 func (yaegiIndicatorScriptProxy *YaegiIndicatorScriptProxy) Execute(
 	executionContext context.Context,
 	script string,
-	resultType domains.IndicatorResultTypeDomain,
+	resultType strategyscript.IndicatorResultTypeDomain,
 	kCandles []kcandle.KCandleVo,
-	parameters domains.StrategyScriptParametersDomain,
+	parameters strategyscript.StrategyScriptParametersDomain,
 ) (map[string]vo.IndicatorValueVo, error) {
 	return yaegiIndicatorScriptProxy.compartment.execute(executionContext, script, resultType, kCandles, parameters)
 }
@@ -37,9 +37,9 @@ func (yaegiIndicatorScriptProxy *YaegiIndicatorScriptProxy) Execute(
 func (yaegiIndicatorScriptProxy *YaegiIndicatorScriptProxy) ExecuteForEachCandle(
 	executionContext context.Context,
 	script string,
-	resultType domains.IndicatorResultTypeDomain,
+	resultType strategyscript.IndicatorResultTypeDomain,
 	kCandles []kcandle.KCandleVo,
-	parameters domains.StrategyScriptParametersDomain,
+	parameters strategyscript.StrategyScriptParametersDomain,
 	progress domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error) {
 	return yaegiIndicatorScriptProxy.compartment.executeForEachElement(

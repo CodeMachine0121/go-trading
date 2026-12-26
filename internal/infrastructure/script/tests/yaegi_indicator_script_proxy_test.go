@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 func candlesWithClosePrices(closePrices ...float64) []kcandle.KCandleVo {
@@ -27,9 +27,9 @@ func candlesWithClosePrices(closePrices ...float64) []kcandle.KCandleVo {
 	return kCandleVos
 }
 
-func resultTypeOf(t *testing.T, declared string) domains.IndicatorResultTypeDomain {
+func resultTypeOf(t *testing.T, declared string) strategyscript.IndicatorResultTypeDomain {
 	t.Helper()
-	resultType, err := domains.NewIndicatorResultTypeDomain(declared)
+	resultType, err := strategyscript.NewIndicatorResultTypeDomain(declared)
 	assert.NoError(t, err)
 
 	return resultType
@@ -451,7 +451,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 			indicatorValues, err := spotIndicatorScriptProxy(2*time.Second).
 				Execute(t.Context(), testCase.script, resultTypeOf(t, "float"), candlesWithClosePrices(100), noStrategyScriptParameters(t))
 
-			assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+			assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 			assert.Contains(t, err.Error(), testCase.expectedReason)
 			assert.Nil(t, indicatorValues)
 		})
@@ -479,7 +479,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 		Execute(t.Context(), neverEndingScript, resultTypeOf(t, "float"), candlesWithClosePrices(100), noStrategyScriptParameters(t))
 	elapsed := time.Since(startedAt)
 
-	assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+	assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	assert.Contains(t, err.Error(), "未能算完")
 	assert.Nil(t, indicatorValues)
 	assert.GreaterOrEqual(t, elapsed, allowance)
@@ -523,7 +523,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 `
 	indicatorScriptProxy := spotIndicatorScriptProxy(300 * time.Millisecond)
 	_, abandonedError := indicatorScriptProxy.Execute(t.Context(), neverEndingScript, resultTypeOf(t, "float"), candlesWithClosePrices(100), noStrategyScriptParameters(t))
-	assert.ErrorIs(t, abandonedError, domains.ErrIndicatorScriptFailed)
+	assert.ErrorIs(t, abandonedError, strategyscript.ErrIndicatorScriptFailed)
 
 	indicatorValues, err := indicatorScriptProxy.Execute(t.Context(), averageCloseScript, resultTypeOf(t, "float"), candlesWithClosePrices(100, 110, 120), noStrategyScriptParameters(t))
 
@@ -790,7 +790,7 @@ func Calculate(data []indicator.KCandle) indicator.Signal {
 				Execute(t.Context(), testCase.script, resultTypeOf(t, "signal"),
 					candlesWithClosePrices(100, 110), noStrategyScriptParameters(t))
 
-			assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+			assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 			assert.Contains(t, err.Error(), testCase.expectedReason)
 			assert.Nil(t, indicatorValues)
 		})
@@ -801,7 +801,7 @@ func Calculate(data []indicator.KCandle) indicator.Signal {
 			Execute(t.Context(), averageCloseScript, resultTypeOf(t, "signal"),
 				candlesWithClosePrices(100, 110), noStrategyScriptParameters(t))
 
-		assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.Contains(t, err.Error(), "indicator.Signal")
 	})
 }
@@ -864,7 +864,7 @@ func Calculate(data []indicator.KCandle) map[string]bool {
 			indicatorValues, err := spotIndicatorScriptProxy(2*time.Second).
 				Execute(t.Context(), testCase.script, resultTypeOf(t, testCase.declared), candlesWithClosePrices(100, 110), noStrategyScriptParameters(t))
 
-			assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+			assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 			assert.Contains(t, err.Error(), "Calculate 的形式必須是")
 			assert.Contains(t, err.Error(), testCase.expectedShape)
 			assert.Contains(t, err.Error(), testCase.declared)
@@ -901,17 +901,17 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 		Execute(callerWentAway, neverEndingScript, resultTypeOf(t, "float"), candlesWithClosePrices(100), noStrategyScriptParameters(t))
 	elapsed := time.Since(startedAt)
 
-	assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+	assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	assert.Contains(t, err.Error(), "請求已經結束")
 	assert.NotContains(t, err.Error(), "未能算完")
 	assert.Nil(t, indicatorValues)
 	assert.Less(t, elapsed, generousAllowance)
 }
 
-func noStrategyScriptParameters(t *testing.T) domains.StrategyScriptParametersDomain {
+func noStrategyScriptParameters(t *testing.T) strategyscript.StrategyScriptParametersDomain {
 	t.Helper()
 
-	parameters, buildError := domains.NewStrategyScriptParametersDomain(nil)
+	parameters, buildError := strategyscript.NewStrategyScriptParametersDomain(nil)
 	require.NoError(t, buildError)
 
 	return parameters
@@ -951,10 +951,10 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 }
 `
 
-func parametersOf(t *testing.T, declared ...dto.StrategyScriptParameterWriteDto) domains.StrategyScriptParametersDomain {
+func parametersOf(t *testing.T, declared ...strategyscript.StrategyScriptParameterWriteDto) strategyscript.StrategyScriptParametersDomain {
 	t.Helper()
 
-	parameters, buildError := domains.NewStrategyScriptParametersDomain(declared)
+	parameters, buildError := strategyscript.NewStrategyScriptParametersDomain(declared)
 	require.NoError(t, buildError)
 
 	return parameters
@@ -963,8 +963,8 @@ func parametersOf(t *testing.T, declared ...dto.StrategyScriptParameterWriteDto)
 // 參數須以該種類的型別交給算式（回看根數可直接切片、數值可直接相乘）。
 func TestAScriptReadsItsParametersByName(t *testing.T) {
 	parameters := parametersOf(t,
-		dto.StrategyScriptParameterWriteDto{Name: "期數", Kind: "lookbackCount", DefaultValue: 2},
-		dto.StrategyScriptParameterWriteDto{Name: "倍數", Kind: "number", DefaultValue: 2.5})
+		strategyscript.StrategyScriptParameterWriteDto{Name: "期數", Kind: "lookbackCount", DefaultValue: 2},
+		strategyscript.StrategyScriptParameterWriteDto{Name: "倍數", Kind: "number", DefaultValue: 2.5})
 
 	indicatorValues, err := spotIndicatorScriptProxy(2*time.Second).Execute(
 		t.Context(), parameterisedAverageScript, resultTypeOf(t, "float"),
@@ -982,7 +982,7 @@ func TestAScriptReadsABooleanAsAYesOrNo(t *testing.T) {
 	t.Run("是的時候走這一邊", func(t *testing.T) {
 		indicatorValues, err := spotIndicatorScriptProxy(2*time.Second).Execute(
 			t.Context(), booleanSwitchScript, resultTypeOf(t, "float"), candles,
-			parametersOf(t, dto.StrategyScriptParameterWriteDto{
+			parametersOf(t, strategyscript.StrategyScriptParameterWriteDto{
 				Name: "看最舊那一根", Kind: "boolean", DefaultValue: 1,
 			}))
 
@@ -993,7 +993,7 @@ func TestAScriptReadsABooleanAsAYesOrNo(t *testing.T) {
 	t.Run("否的時候走另一邊", func(t *testing.T) {
 		indicatorValues, err := spotIndicatorScriptProxy(2*time.Second).Execute(
 			t.Context(), booleanSwitchScript, resultTypeOf(t, "float"), candles,
-			parametersOf(t, dto.StrategyScriptParameterWriteDto{
+			parametersOf(t, strategyscript.StrategyScriptParameterWriteDto{
 				Name: "看最舊那一根", Kind: "boolean", DefaultValue: 0,
 			}))
 
@@ -1005,7 +1005,7 @@ func TestAScriptReadsABooleanAsAYesOrNo(t *testing.T) {
 		// 「否」是合法答案，所以「拿不到」不能長得跟「否」一樣。
 		_, err := spotIndicatorScriptProxy(2*time.Second).Execute(
 			t.Context(), booleanSwitchScript, resultTypeOf(t, "float"), candles,
-			parametersOf(t, dto.StrategyScriptParameterWriteDto{
+			parametersOf(t, strategyscript.StrategyScriptParameterWriteDto{
 				Name: "看最舊", Kind: "boolean", DefaultValue: 1,
 			}))
 
@@ -1018,15 +1018,15 @@ func TestAScriptReadsABooleanAsAYesOrNo(t *testing.T) {
 // 參數改名卻忘了改算式時，必須回報「名字對不上」，而非「算式壞了」。
 func TestReachingForAParameterNobodyDeclaredBlamesTheName(t *testing.T) {
 	parameters := parametersOf(t,
-		dto.StrategyScriptParameterWriteDto{Name: "週期", Kind: "lookbackCount", DefaultValue: 2},
-		dto.StrategyScriptParameterWriteDto{Name: "倍數", Kind: "number", DefaultValue: 2.5})
+		strategyscript.StrategyScriptParameterWriteDto{Name: "週期", Kind: "lookbackCount", DefaultValue: 2},
+		strategyscript.StrategyScriptParameterWriteDto{Name: "倍數", Kind: "number", DefaultValue: 2.5})
 
 	_, err := spotIndicatorScriptProxy(2*time.Second).Execute(
 		t.Context(), parameterisedAverageScript, resultTypeOf(t, "float"),
 		candlesWithClosePrices(100, 110, 120), parameters)
 
-	require.ErrorIs(t, err, domains.ErrIndicatorParameterNotDeclared)
-	assert.NotErrorIs(t, err, domains.ErrIndicatorScriptFailed,
+	require.ErrorIs(t, err, strategyscript.ErrIndicatorParameterNotDeclared)
+	assert.NotErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed,
 		"這不是算式壞了，是名字對不上")
 	assert.Contains(t, err.Error(), "期數", "它必須指出是哪一個名字")
 }
@@ -1034,14 +1034,14 @@ func TestReachingForAParameterNobodyDeclaredBlamesTheName(t *testing.T) {
 // 數值名稱打錯同樣必須擋下，否則算式會拿到零而算出看似正常的答案。
 func TestReachingForAnUndeclaredNumberBlamesTheNameToo(t *testing.T) {
 	parameters := parametersOf(t,
-		dto.StrategyScriptParameterWriteDto{Name: "期數", Kind: "lookbackCount", DefaultValue: 2},
-		dto.StrategyScriptParameterWriteDto{Name: "係數", Kind: "number", DefaultValue: 2.5})
+		strategyscript.StrategyScriptParameterWriteDto{Name: "期數", Kind: "lookbackCount", DefaultValue: 2},
+		strategyscript.StrategyScriptParameterWriteDto{Name: "係數", Kind: "number", DefaultValue: 2.5})
 
 	_, err := spotIndicatorScriptProxy(2*time.Second).Execute(
 		t.Context(), parameterisedAverageScript, resultTypeOf(t, "float"),
 		candlesWithClosePrices(100, 110, 120), parameters)
 
-	require.ErrorIs(t, err, domains.ErrIndicatorParameterNotDeclared)
+	require.ErrorIs(t, err, strategyscript.ErrIndicatorParameterNotDeclared)
 	assert.Contains(t, err.Error(), "倍數")
 }
 

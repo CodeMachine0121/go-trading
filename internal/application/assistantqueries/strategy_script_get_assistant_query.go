@@ -5,10 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -19,10 +18,10 @@ type strategyScriptGetAssistantArguments struct {
 // StrategyScriptGetAssistantQuery hands the assistant a saved strategy script in full, because a
 // rewrite replaces everything and the assistant must send the unchanged parts back.
 type StrategyScriptGetAssistantQuery struct {
-	strategyScriptApplication *application.StrategyScriptApplication
+	strategyScriptApplication *strategyscript.StrategyScriptApplication
 }
 
-func NewStrategyScriptGetAssistantQuery(strategyScriptApplication *application.StrategyScriptApplication) *StrategyScriptGetAssistantQuery {
+func NewStrategyScriptGetAssistantQuery(strategyScriptApplication *strategyscript.StrategyScriptApplication) *StrategyScriptGetAssistantQuery {
 	return &StrategyScriptGetAssistantQuery{strategyScriptApplication: strategyScriptApplication}
 }
 
@@ -60,7 +59,7 @@ func (strategyScriptGetAssistantQuery *StrategyScriptGetAssistantQuery) Run(
 }
 
 // renderedStrategyScript is the one shape reading, saving and rewriting all hand back.
-func renderedStrategyScript(strategyScriptDto dto.StrategyScriptDto) (string, error) {
+func renderedStrategyScript(strategyScriptDto strategyscript.StrategyScriptDto) (string, error) {
 	payload, marshalError := json.Marshal(strategyScriptDto)
 	if marshalError != nil {
 		return "", fmt.Errorf("render strategy script: %w", marshalError)

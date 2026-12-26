@@ -3,16 +3,16 @@ package service
 import (
 	"context"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // BacktestSignalSourceService turns the signal sources of a trading strategy into what a replay of it runs.
 type BacktestSignalSourceService struct {
-	strategyScriptService *StrategyScriptService
+	strategyScriptService *strategyscript.StrategyScriptService
 }
 
-func NewBacktestSignalSourceService(strategyScriptService *StrategyScriptService) *BacktestSignalSourceService {
+func NewBacktestSignalSourceService(strategyScriptService *strategyscript.StrategyScriptService) *BacktestSignalSourceService {
 	return &BacktestSignalSourceService{strategyScriptService: strategyScriptService}
 }
 
@@ -20,15 +20,15 @@ func NewBacktestSignalSourceService(strategyScriptService *StrategyScriptService
 // deleted or withdrawn after the strategy was saved; it also says whose words a failed replay can carry.
 func (signalSourceService *BacktestSignalSourceService) ResolveSignalSources(
 	executionContext context.Context, viewerID uint, tradingStrategyDto dto.TradingStrategyDto,
-) ([]dto.ResolvedSignalSourceDto, domains.StrategyScriptAuthorshipDomain, error) {
+) ([]dto.ResolvedSignalSourceDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
 	resolvedSources := make([]dto.ResolvedSignalSourceDto, 0, len(tradingStrategyDto.SignalSources))
-	runnableStrategyScripts := make([]dto.RunnableStrategyScriptDto, 0, len(tradingStrategyDto.SignalSources))
+	runnableStrategyScripts := make([]strategyscript.RunnableStrategyScriptDto, 0, len(tradingStrategyDto.SignalSources))
 
 	for _, signalSource := range tradingStrategyDto.SignalSources {
 		runnableStrategyScript, resolveError := signalSourceService.strategyScriptService.ResolveOwnedCalculationScript(
 			executionContext, viewerID, signalSource.StrategyScriptID)
 		if resolveError != nil {
-			return nil, domains.StrategyScriptAuthorshipDomain{}, resolveError
+			return nil, strategyscript.StrategyScriptAuthorshipDomain{}, resolveError
 		}
 
 		runnableStrategyScripts = append(runnableStrategyScripts, runnableStrategyScript)
@@ -42,5 +42,5 @@ func (signalSourceService *BacktestSignalSourceService) ResolveSignalSources(
 		})
 	}
 
-	return resolvedSources, domains.NewStrategyScriptAuthorshipDomain(runnableStrategyScripts), nil
+	return resolvedSources, strategyscript.NewStrategyScriptAuthorshipDomain(runnableStrategyScripts), nil
 }

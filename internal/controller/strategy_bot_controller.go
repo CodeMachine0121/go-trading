@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -182,7 +183,7 @@ func (strategyBotController *StrategyBotController) respondWithError(
 	}
 	if errors.Is(err, domains.ErrStrategyBotNotFound) ||
 		errors.Is(err, domains.ErrTradingStrategyNotFound) ||
-		errors.Is(err, domains.ErrStrategyScriptNotFound) {
+		errors.Is(err, strategyscript.ErrStrategyScriptNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}

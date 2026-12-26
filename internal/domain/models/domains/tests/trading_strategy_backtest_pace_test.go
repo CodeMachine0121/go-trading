@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 func aPacedReplayRequest(
@@ -39,7 +40,7 @@ func aSourceLookingBack(label string, interval market.AggregationIntervalVo, loo
 		MarketDataKind:      string(market.MarketDataKindKCandle),
 	}
 	if lookbackCount > 0 {
-		source.Parameters = []dto.StrategyScriptParameterWriteDto{
+		source.Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 			{Name: "回看", Kind: "lookbackCount", DefaultValue: float64(lookbackCount)},
 		}
 	}

@@ -18,11 +18,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // orderFlowToday is just past 09:15 on 2026-10-14, after the 09:14 minute's trades have settled on the live venue; the day before has ended, and its archive may or may not be out.
@@ -74,8 +74,8 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 	statisticRepository.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fixture.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-			_ domains.StrategyScriptParametersDomain) (map[string]vo.IndicatorValueVo, error) {
+		DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+			_ strategyscript.StrategyScriptParametersDomain) (map[string]vo.IndicatorValueVo, error) {
 			footprints := make([]contractkcandle.OrderFlowFootprintVo, 0, len(bars))
 			for _, bar := range bars {
 				footprints = append(footprints, bar.Footprint)
@@ -89,8 +89,8 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	fixture.indicatorCalculationApplication = application.NewIndicatorCalculationApplication(
-		service.NewStrategyScriptService(mocks.NewMockIStrategyScriptRepository(controller),
-			mocks.NewMockIPublishedStrategyScriptRepository(controller)),
+		strategyscript.NewStrategyScriptService(strategyscript.NewMockStrategyScriptRepository(controller),
+			strategyscript.NewMockPublishedStrategyScriptRepository(controller)),
 		nil,
 		service.NewContractIndicatorCalculationService(
 			fixture.kCandleContractRepository, fixture.summaryDayRepository, settlementRepository, statisticRepository,
@@ -122,10 +122,10 @@ func (fixture orderFlowUnderTest) lastFootprints() []contractkcandle.OrderFlowFo
 }
 
 // carryingOrderFlow is an unsaved contract algorithm declaring an order flow price step.
-func carryingOrderFlow(t *testing.T, priceStep float64) domains.RunSubjectDomain {
+func carryingOrderFlow(t *testing.T, priceStep float64) strategyscript.RunSubjectDomain {
 	t.Helper()
 
-	runSubjectDomain, subjectError := domains.NewRunSubjectDomain(0, "order flow script", "", []dto.StrategyScriptParameterWriteDto{
+	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(0, "order flow script", "", []strategyscript.StrategyScriptParameterWriteDto{
 		{Name: "寬", Kind: "orderFlowPriceStep", DefaultValue: priceStep},
 	})
 	require.NoError(t, subjectError)
@@ -170,7 +170,7 @@ func TestTodaysBarsCarryFootprintsAtThisRunsPriceStep(t *testing.T) {
 		VisitTradesBetween(gomock.Any(), "BTCUSDT", orderFlowDay(10, 14), at14(9, 15), gomock.Any()).
 		DoAndReturn(liveHolding(buyerTrade(at14(9, 13).Add(10*time.Second), 84160)))
 	requestDto := orderFlowRequest("1m", at14(9, 13), orderFlowToday)
-	requestDto.ParameterValues = []dto.StrategyScriptParameterValueDto{{Name: "寬", Value: 25}}
+	requestDto.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "寬", Value: 25}}
 
 	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(t, 10), requestDto)

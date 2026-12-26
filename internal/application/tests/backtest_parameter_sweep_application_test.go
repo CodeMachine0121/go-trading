@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -54,10 +55,10 @@ func sweeping(axes ...dto.ParameterSweepAxisDto) *dto.ParameterSweepDto {
 }
 
 // carryingALookback runs an unsaved algorithm that declares the look-back 均線週期.
-func carryingALookback(t *testing.T) domains.RunSubjectDomain {
+func carryingALookback(t *testing.T) strategyscript.RunSubjectDomain {
 	t.Helper()
-	runSubjectDomain, subjectError := domains.NewRunSubjectDomain(0, "the script", "",
-		[]dto.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 10}})
+	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(0, "the script", "",
+		[]strategyscript.StrategyScriptParameterWriteDto{{Name: "均線週期", Kind: "lookbackCount", DefaultValue: 10}})
 	require.NoError(t, subjectError)
 
 	return runSubjectDomain

@@ -4,23 +4,25 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 type ContractBacktestRequestDto struct {
-	Symbol               string                            `json:"Symbol"`
-	AggregationInterval  string                            `json:"AggregationInterval"`
-	StartTime            time.Time                         `json:"StartTime"`
-	EndTime              time.Time                         `json:"EndTime"`
-	Script               string                            `json:"Script"`
-	Parameters           []StrategyScriptParameterWriteDto `json:"Parameters"`
-	ParameterValues      []StrategyScriptParameterValueDto `json:"ParameterValues"`
-	InitialCapital       decimal.Decimal                   `json:"InitialCapital"`
-	PositionSizingMode   string                            `json:"PositionSizingMode"`
-	PositionSizingValue  decimal.Decimal                   `json:"PositionSizingValue"`
-	StopLossPercentage   decimal.Decimal                   `json:"StopLossPercentage"`
-	TakeProfitPercentage decimal.Decimal                   `json:"TakeProfitPercentage"`
-	EntryCostPercentage  decimal.Decimal                   `json:"EntryCostPercentage"`
-	ExitCostPercentage   decimal.Decimal                   `json:"ExitCostPercentage"`
+	Symbol               string                                           `json:"Symbol"`
+	AggregationInterval  string                                           `json:"AggregationInterval"`
+	StartTime            time.Time                                        `json:"StartTime"`
+	EndTime              time.Time                                        `json:"EndTime"`
+	Script               string                                           `json:"Script"`
+	Parameters           []strategyscript.StrategyScriptParameterWriteDto `json:"Parameters"`
+	ParameterValues      []strategyscript.StrategyScriptParameterValueDto `json:"ParameterValues"`
+	InitialCapital       decimal.Decimal                                  `json:"InitialCapital"`
+	PositionSizingMode   string                                           `json:"PositionSizingMode"`
+	PositionSizingValue  decimal.Decimal                                  `json:"PositionSizingValue"`
+	StopLossPercentage   decimal.Decimal                                  `json:"StopLossPercentage"`
+	TakeProfitPercentage decimal.Decimal                                  `json:"TakeProfitPercentage"`
+	EntryCostPercentage  decimal.Decimal                                  `json:"EntryCostPercentage"`
+	ExitCostPercentage   decimal.Decimal                                  `json:"ExitCostPercentage"`
 	// FillTiming is close (blank) or nextOpen.
 	FillTiming string `json:"FillTiming"`
 	// ValidationStartTime splits the replay for validation; zero is no split.

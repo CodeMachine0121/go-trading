@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // ContractTradingStrategyBacktestDomain combines TradingStrategyReplaySourcesDomain for signals with ContractBacktestDomain for the account, requiring contract-bar sources and the strategy's own trading mode.
@@ -76,7 +77,7 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceScript
 
 func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceParameters(
 	index int,
-) StrategyScriptParametersDomain {
+) strategyscript.StrategyScriptParametersDomain {
 	return strategyBacktestDomain.sources.SourceParameters(index)
 }
 

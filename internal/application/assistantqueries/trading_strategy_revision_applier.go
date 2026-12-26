@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -31,10 +32,10 @@ func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) SubjectKin
 
 func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) Inspect(
 	executionContext context.Context, viewerID uint, content string,
-) (dto.RewriteTargetDto, error) {
+) (strategyscript.RewriteTargetDto, error) {
 	writeDto, readError := tradingStrategyRevisionApplier.writeDtoOf(content)
 	if readError != nil {
-		return dto.RewriteTargetDto{}, readError
+		return strategyscript.RewriteTargetDto{}, readError
 	}
 
 	return tradingStrategyRevisionApplier.tradingStrategyApplication.InspectTradingStrategyRewrite(

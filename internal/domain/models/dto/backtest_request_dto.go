@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 type BacktestRequestDto struct {
@@ -16,8 +18,8 @@ type BacktestRequestDto struct {
 	Script    string    `json:"Script"`
 	// Parameters and ParameterValues travel with the run because the replayed script may
 	// never have been saved.
-	Parameters      []StrategyScriptParameterWriteDto `json:"Parameters"`
-	ParameterValues []StrategyScriptParameterValueDto `json:"ParameterValues"`
+	Parameters      []strategyscript.StrategyScriptParameterWriteDto `json:"Parameters"`
+	ParameterValues []strategyscript.StrategyScriptParameterValueDto `json:"ParameterValues"`
 	// InitialCapital must be above zero.
 	InitialCapital decimal.Decimal `json:"InitialCapital"`
 	// PositionSizingValue is a percentage or an amount depending on PositionSizingMode, and

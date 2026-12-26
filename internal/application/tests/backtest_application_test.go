@@ -16,11 +16,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -53,14 +53,14 @@ func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
 
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), backtestStrategyScriptID).
-		Return(entities.StrategyScript{
+		Return(strategyscript.StrategyScript{
 			ID: backtestStrategyScriptID, OwnerID: backtestViewerID, Name: "均線", Script: "the script",
 		}, nil).AnyTimes()
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	backtestService := service.NewBacktestService(
 		kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
@@ -68,7 +68,7 @@ func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 
 	return backtestUnderTest{
 		backtestApplication: application.NewBacktestApplication(
-			service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			backtestService, nil,
 			newQueueingBacktestRunService(t, controller, runQueue, backtestService, nil), nil, nil, nil),
 		backtestService:      backtestService,
@@ -201,7 +201,7 @@ func TestSubmitBacktest(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		fixture.runQueue.queuesNothing()
 		requestDto := backtestRequestDto()
-		requestDto.ParameterValues = []dto.StrategyScriptParameterValueDto{{Name: "不存在的旋鈕", Value: 3}}
+		requestDto.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "不存在的旋鈕", Value: 3}}
 
 		_, err := fixture.backtestApplication.SubmitBacktest(
 			t.Context(), backtestViewerID, namingStrategyScript(t, backtestStrategyScriptID), requestDto, nil, nil, nil)
@@ -283,9 +283,9 @@ func TestRunBacktest(t *testing.T) {
 			DoAndReturn(func(
 				_ context.Context,
 				_ string,
-				resultType domains.IndicatorResultTypeDomain,
+				resultType strategyscript.IndicatorResultTypeDomain,
 				kCandleVos []kcandle.KCandleVo,
-				_ domains.StrategyScriptParametersDomain,
+				_ strategyscript.StrategyScriptParametersDomain,
 				_ domaininterface.IReplayProgressSink,
 			) ([]map[string]vo.IndicatorValueVo, error) {
 				// A replay always runs the script under the signal kind.
@@ -381,11 +381,11 @@ func TestRunBacktest(t *testing.T) {
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, domains.ErrIndicatorScriptFailed)
+			Return(nil, strategyscript.ErrIndicatorScriptFailed)
 
 		_, err := fixture.backtestService.RunBacktest(t.Context(), replayRequestDto(), nil)
 
-		assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	})
 
 	t.Run("a knob the script reads but nobody declared is reported by name", func(t *testing.T) {
@@ -438,7 +438,7 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 		_, err := fixture.backtestApplication.SubmitBacktest(
 			t.Context(), backtestStrangerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil, nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrStrategyScriptNotFound)
+		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 	})
 
 	t.Run("a chart strategy script is not replayed", func(t *testing.T) {
@@ -448,7 +448,7 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 		_, err := fixture.backtestApplication.SubmitBacktest(
 			t.Context(), backtestStrangerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil, nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrStrategyScriptUsageNotCalculation)
+		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptUsageNotCalculation)
 		assert.Contains(t, err.Error(), "這支策略腳本是圖表用，不能回測")
 	})
 
@@ -459,7 +459,7 @@ func TestSubmitBacktestWalksTheSameGatesACalculationWalks(t *testing.T) {
 		_, err := fixture.backtestApplication.SubmitBacktest(
 			t.Context(), backtestStrangerID, namingStrategyScript(t, backtestStrategyScriptID), backtestRequestDto(), nil, nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrStrategyScriptValidation)
+		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptValidation)
 	})
 }
 
@@ -475,19 +475,19 @@ func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) back
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
 
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), backtestStrategyScriptID).
-		Return(entities.StrategyScript{
+		Return(strategyscript.StrategyScript{
 			ID: backtestStrategyScriptID, OwnerID: backtestViewerID, Script: "the script", Usage: usage,
 		}, nil).AnyTimes()
 
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	if isPublished {
 		publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), backtestStrategyScriptID).
-			Return(entities.PublishedStrategyScript{StrategyScriptID: backtestStrategyScriptID}, nil).AnyTimes()
+			Return(strategyscript.PublishedStrategyScript{StrategyScriptID: backtestStrategyScriptID}, nil).AnyTimes()
 	} else {
 		publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), backtestStrategyScriptID).
-			Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+			Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 	}
 
 	backtestService := service.NewBacktestService(
@@ -496,7 +496,7 @@ func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) back
 
 	return backtestUnderTest{
 		backtestApplication: application.NewBacktestApplication(
-			service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			backtestService, nil,
 			newQueueingBacktestRunService(t, controller, runQueue, backtestService, nil), nil, nil, nil),
 		backtestService:      backtestService,
@@ -507,20 +507,20 @@ func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) back
 }
 
 // namingStrategyScript runs the saved strategy script with this identifier.
-func namingStrategyScript(t *testing.T, strategyScriptID uint) domains.RunSubjectDomain {
+func namingStrategyScript(t *testing.T, strategyScriptID uint) strategyscript.RunSubjectDomain {
 	t.Helper()
 
-	runSubjectDomain, subjectError := domains.NewRunSubjectDomain(strategyScriptID, "", "", nil)
+	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(strategyScriptID, "", "", nil)
 	require.NoError(t, subjectError)
 
 	return runSubjectDomain
 }
 
 // carrying is how these tests say "run this algorithm, which was never saved".
-func carrying(t *testing.T, script string) domains.RunSubjectDomain {
+func carrying(t *testing.T, script string) strategyscript.RunSubjectDomain {
 	t.Helper()
 
-	runSubjectDomain, subjectError := domains.NewRunSubjectDomain(0, script, "", nil)
+	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(0, script, "", nil)
 	require.NoError(t, subjectError)
 
 	return runSubjectDomain

@@ -25,6 +25,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
@@ -76,23 +77,23 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
 	contractIndicatorScriptProxy := mocks.NewMockIContractIndicatorScriptProxy(mockController)
 
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractRouterScriptID).
-		Return(entities.StrategyScript{
+		Return(strategyscript.StrategyScript{
 			ID: contractRouterScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 			MarketDataKind: string(market.MarketDataKindContractKCandle),
 		}, nil).AnyTimes()
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractRouterKCandleScriptID).
-		Return(entities.StrategyScript{
+		Return(strategyscript.StrategyScript{
 			ID: contractRouterKCandleScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 			MarketDataKind: string(market.MarketDataKindKCandle),
 		}, nil).AnyTimes()
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(mockController)
 
-	strategyScriptService := service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
+	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
 	backtestService := service.NewBacktestService(
 		kcandle.NewMockKCandleRepository(mockController), mocks.NewMockIIndicatorScriptProxy(mockController),
 		clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)

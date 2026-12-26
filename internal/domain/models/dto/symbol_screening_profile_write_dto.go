@@ -1,12 +1,16 @@
 package dto
 
-import "github.com/shopspring/decimal"
+import (
+	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+)
 
 // SymbolScreeningProfileWriteDto leaves optional figures nil so the profile's defaults fill them.
 type SymbolScreeningProfileWriteDto struct {
 	Name                           string
 	StrategyScriptID               uint
-	ParameterValues                []StrategyScriptParameterValueDto
+	ParameterValues                []strategyscript.StrategyScriptParameterValueDto
 	AggregationInterval            string
 	TradingMode                    string
 	Leverage                       *decimal.Decimal

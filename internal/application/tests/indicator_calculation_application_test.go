@@ -15,11 +15,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -57,22 +57,22 @@ func newIndicatorUnderTest(t *testing.T) indicatorUnderTest {
 
 	// The identifier resolves to the caller's own script; resolution rules are covered in their own
 	// tests.
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), indicatorStrategyScriptID).
-		Return(entities.StrategyScript{
+		Return(strategyscript.StrategyScript{
 			ID: indicatorStrategyScriptID, OwnerID: indicatorViewerID, Script: "the script",
 		}, nil).AnyTimes()
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), indicatorChartScriptID).
-		Return(entities.StrategyScript{
+		Return(strategyscript.StrategyScript{
 			ID: indicatorChartScriptID, OwnerID: indicatorViewerID, Script: "the script", Usage: "chart",
 		}, nil).AnyTimes()
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	return indicatorUnderTest{
 		indicatorCalculationApplication: application.NewIndicatorCalculationApplication(
-			service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewIndicatorCalculationService(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
@@ -191,11 +191,11 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 			Return([]kcandle.KCandle{kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, fmt.Errorf("%w: 算式無法解讀", domains.ErrIndicatorScriptFailed))
+			Return(nil, fmt.Errorf("%w: 算式無法解讀", strategyscript.ErrIndicatorScriptFailed))
 
 		resultDto, err := fixture.indicatorCalculationApplication.CalculateIndicator(t.Context(), indicatorViewerID, namingStrategyScript(t, indicatorStrategyScriptID), indicatorRequest(1))
 
-		assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.Contains(t, err.Error(), "算式無法解讀")
 		assert.Empty(t, resultDto.Values)
 	})

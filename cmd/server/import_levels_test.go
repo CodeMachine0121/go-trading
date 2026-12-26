@@ -42,7 +42,15 @@ var (
 	// externalTestImports are the tests in a <feature>_test package that use a folder their feature may not, each with
 	// exactly those folders. Such a test would close a circle inside its package. An entry nobody needs any more fails,
 	// so the list ends empty.
-	externalTestImports = map[string][]string{}
+	externalTestImports = map[string][]string{
+		"strategyscript/authorship_domain_test.go": {"domain/models/domains"},
+		"strategyscript/strategy_script_application_test.go": {
+			"domain/interface/mocks", "domain/models/entities", "domain/models/vo", "domain/service",
+		},
+		"strategyscript/strategy_script_controller_test.go": {
+			"domain/interface/mocks", "domain/models/entities", "domain/models/vo", "domain/service",
+		},
+	}
 )
 
 // The compiler refuses only a circle. An import that goes up is the first half of one, and the second half may be

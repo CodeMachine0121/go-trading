@@ -6,6 +6,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // StrategyBotRoundFailureDomain decides whether a failed round on one watched symbol skips (retrying could succeed), halts that symbol alone (it can't, and the cause may lie in that symbol's market) or halts the whole bot (it can't on any symbol); unrecognised failures skip because halting is the destructive answer.
@@ -19,20 +20,20 @@ func NewStrategyBotRoundFailureDomain(roundError error) StrategyBotRoundFailureD
 	switch {
 	// Unpublished and deleted scripts share one reason so it doesn't reveal whether someone else's script exists.
 	// A script that is not the bot owner's reads the same: a bot never runs someone else's rules.
-	case errors.Is(roundError, ErrStrategyScriptNotFound),
-		errors.Is(roundError, ErrStrategyScriptNotPublished),
-		errors.Is(roundError, ErrStrategyScriptNotYours),
+	case errors.Is(roundError, strategyscript.ErrStrategyScriptNotFound),
+		errors.Is(roundError, strategyscript.ErrStrategyScriptNotPublished),
+		errors.Is(roundError, strategyscript.ErrStrategyScriptNotYours),
 		// A script switched to the chart, or holding a usage no one can read, is as unusable as a missing one until its owner switches it back.
-		errors.Is(roundError, ErrStrategyScriptUsageNotCalculation),
-		errors.Is(roundError, ErrStrategyScriptValidation):
+		errors.Is(roundError, strategyscript.ErrStrategyScriptUsageNotCalculation),
+		errors.Is(roundError, strategyscript.ErrStrategyScriptValidation):
 		return StrategyBotRoundFailureDomain{haltReason: vo.StrategyBotHaltStrategyScriptUnavailable}
 
 	case errors.Is(roundError, ErrTradingStrategyNotFound):
 		return StrategyBotRoundFailureDomain{
 			haltReason: vo.StrategyBotHaltTradingStrategyUnavailable}
 
-	case errors.Is(roundError, ErrIndicatorScriptFailed),
-		errors.Is(roundError, ErrIndicatorParameterNotDeclared):
+	case errors.Is(roundError, strategyscript.ErrIndicatorScriptFailed),
+		errors.Is(roundError, strategyscript.ErrIndicatorParameterNotDeclared):
 		return StrategyBotRoundFailureDomain{haltReason: vo.StrategyBotHaltScriptFailed, haltsOnlyTheWatchedSymbol: true}
 
 	// Halted rather than skipped, both for reaching past 31 days and for too many price levels: a price step too fine for the symbol would otherwise skip every round without the owner ever hearing why. A source not answering or not ready in time skips.

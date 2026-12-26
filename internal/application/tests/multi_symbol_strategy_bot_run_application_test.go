@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -42,8 +43,8 @@ type sourcesBySymbol map[string][2]position.SignalVo
 // expectSourcesOn answers each symbol's candles with that symbol's own bars, so each symbol's sources speak for it alone.
 func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol, failingSymbols ...string) {
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
-			return entities.StrategyScript{
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID,
 				Script: scriptOfStrategyScript(id), ResultType: "signal",
 			}, nil
@@ -63,13 +64,13 @@ func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol
 	underTest.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, script string, _ domains.IndicatorResultTypeDomain,
-			candles []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain,
+			_ context.Context, script string, _ strategyscript.IndicatorResultTypeDomain,
+			candles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			symbol := candles[len(candles)-1].Symbol
 			for _, failingSymbol := range failingSymbols {
 				if symbol == failingSymbol {
-					return nil, domains.ErrIndicatorScriptFailed
+					return nil, strategyscript.ErrIndicatorScriptFailed
 				}
 			}
 			sourceIndex := 0
@@ -287,8 +288,8 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 	closePrices map[string]string, signalsByClosePrice map[string]position.SignalVo, staleSymbols ...string,
 ) {
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
-			return entities.StrategyScript{
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id),
 				ResultType: "signal", MarketDataKind: string(market.MarketDataKindContractKCandle),
 			}, nil
@@ -318,8 +319,8 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 	underTest.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			bars []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			bars []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			closePrice := decimal.NewFromFloat(bars[len(bars)-1].Close).String()
 
@@ -469,12 +470,12 @@ func TestAMultiSymbolBotReadsEachScriptOnceARound(t *testing.T) {
 	scriptReads := 0
 	scriptReadsMutex := sync.Mutex{}
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			scriptReadsMutex.Lock()
 			defer scriptReadsMutex.Unlock()
 			scriptReads++
 
-			return entities.StrategyScript{
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: strategyBotOwnerID, Script: scriptOfStrategyScript(id), ResultType: "signal",
 			}, nil
 		}).AnyTimes()

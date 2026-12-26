@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -67,9 +68,9 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 			fixture.strategyBotRepository, "https://console.example")),
 		application.NewSpotTradeLiveComparisonApplication(
 			journalService, service.NewTradingStrategyService(fixture.tradingStrategyRepository),
-			service.NewBacktestSignalSourceService(service.NewStrategyScriptService(
-				mocks.NewMockIStrategyScriptRepository(mockController),
-				mocks.NewMockIPublishedStrategyScriptRepository(mockController))),
+			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
+				strategyscript.NewMockStrategyScriptRepository(mockController),
+				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
 			service.NewBacktestService(kCandleRepository, mocks.NewMockIIndicatorScriptProxy(mockController),
 				clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), time.Minute),
 	)

@@ -14,13 +14,13 @@ import (
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -48,8 +48,8 @@ func riskAdjustedStoredCandles() []kcandle.KCandle {
 
 // buyingFirstThenHolding buys on the first candle and holds afterwards.
 func buyingFirstThenHolding(
-	_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-	kCandles []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+	_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+	kCandles []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error) {
 	perCandleIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(kCandles))
 	for candleIndex := range kCandles {

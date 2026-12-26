@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -72,7 +73,7 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 	clearedDatabase := database.Session(&gorm.Session{AllowGlobalUpdate: true})
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&kcandle.KCandle{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&tradingsymbol.TradingSymbol{}).Error)
-	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&entities.StrategyScript{}).Error)
+	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&strategyscript.StrategyScript{}).Error)
 	// Deleting conversations cascades to their turns and lookups.
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&entities.Conversation{}).Error)
 	// 刪掉使用者會連帶刪除其登入階段。

@@ -12,10 +12,10 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 var errRevisionStorageUnreachable = errors.New("storage unreachable")
@@ -59,7 +59,7 @@ func aPendingRevisionOwnedBy(ownerID uint) entities.AssistantPendingRevision {
 
 func (fixture assistantRevisionServiceUnderTest) expectAnUnchangedSubject() {
 	fixture.applier.EXPECT().Inspect(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(dto.RewriteTargetDto{ID: 1, UpdatedAt: revisedSubjectChangedAt}, nil)
+		Return(strategyscript.RewriteTargetDto{ID: 1, UpdatedAt: revisedSubjectChangedAt}, nil)
 }
 
 func TestAssistantRevisionServiceReviseReportsStorageFailures(t *testing.T) {
@@ -158,13 +158,13 @@ func TestAssistantRevisionServiceConfirmReportsARefusedRewriteEvenWhenItCannotBe
 	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(gomock.Any(), uint(70), "pending", "confirmed").
 		Return(true, nil)
 	fixture.applier.EXPECT().Apply(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return("", domains.ErrStrategyScriptNameConflict)
+		Return("", strategyscript.ErrStrategyScriptNameConflict)
 	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(gomock.Any(), uint(70), "confirmed", "pending").
 		Return(false, errRevisionStorageUnreachable)
 
 	_, confirmError := fixture.assistantRevisionService.ConfirmPendingRevision(t.Context(), 1, 70)
 
-	require.ErrorIs(t, confirmError, domains.ErrStrategyScriptNameConflict)
+	require.ErrorIs(t, confirmError, strategyscript.ErrStrategyScriptNameConflict)
 	require.ErrorIs(t, confirmError, errRevisionStorageUnreachable)
 }
 

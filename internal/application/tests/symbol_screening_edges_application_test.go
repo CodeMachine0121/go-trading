@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -513,8 +514,8 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 		underTest.isTrading("LINKUSDT", 0.01)
 		underTest.contractScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(context.Context, string, domains.IndicatorResultTypeDomain, []contractkcandle.ContractKCandleVo,
-				domains.StrategyScriptParametersDomain, domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+			DoAndReturn(func(context.Context, string, strategyscript.IndicatorResultTypeDomain, []contractkcandle.ContractKCandleVo,
+				strategyscript.StrategyScriptParametersDomain, domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 				panic("the compartment fell over")
 			})
 
@@ -534,8 +535,8 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 			underTest.isTrading("LINKUSDT", 0.01)
 			underTest.contractScriptProxy.EXPECT().
 				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				DoAndReturn(func(executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain, _ []contractkcandle.ContractKCandleVo,
-					_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+				DoAndReturn(func(executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, _ []contractkcandle.ContractKCandleVo,
+					_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 					<-executionContext.Done()
 					return nil, executionContext.Err()
 				}).AnyTimes()
@@ -816,8 +817,8 @@ func TestSymbolScreeningReplaysWithoutPositionStatisticsAndLeavesTheFollowedList
 	sawOpenInterest := make(chan bool, 8)
 	underTest.contractScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
-			_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+		DoAndReturn(func(_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
+			_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 			anyOpenInterest := false
 			for _, bar := range bars {
 				anyOpenInterest = anyOpenInterest || bar.OpenInterest != 0 || bar.AccountLongShortRatio != 0

@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 //go:generate go tool mockgen -source=i_contract_indicator_script_proxy.go -destination=mocks/mock_i_contract_indicator_script_proxy.go -package=mocks
@@ -15,17 +15,17 @@ type IContractIndicatorScriptProxy interface {
 	Execute(
 		executionContext context.Context,
 		script string,
-		resultType domains.IndicatorResultTypeDomain,
+		resultType strategyscript.IndicatorResultTypeDomain,
 		contractKCandles []contractkcandle.ContractKCandleVo,
-		parameters domains.StrategyScriptParametersDomain,
+		parameters strategyscript.StrategyScriptParametersDomain,
 	) (map[string]vo.IndicatorValueVo, error)
 	// ExecuteForEachCandle runs the script once per bar over the bars up to it, no more than the declared look-back as a live round reads, in order; the first failure aborts with no partial result.
 	ExecuteForEachCandle(
 		executionContext context.Context,
 		script string,
-		resultType domains.IndicatorResultTypeDomain,
+		resultType strategyscript.IndicatorResultTypeDomain,
 		contractKCandles []contractkcandle.ContractKCandleVo,
-		parameters domains.StrategyScriptParametersDomain,
+		parameters strategyscript.StrategyScriptParametersDomain,
 		progress IReplayProgressSink,
 	) ([]map[string]vo.IndicatorValueVo, error)
 }

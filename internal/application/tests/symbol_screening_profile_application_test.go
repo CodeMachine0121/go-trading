@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 func aProfileWriteNaming(scriptID uint) dto.SymbolScreeningProfileWriteDto {
@@ -53,7 +54,7 @@ func TestCreateSymbolScreeningProfile(t *testing.T) {
 
 		_, createError := underTest.application.CreateProfile(t.Context(), screeningAdministratorID, aProfileWriteNaming(40))
 
-		assert.ErrorIs(t, createError, domains.ErrStrategyScriptNotFound)
+		assert.ErrorIs(t, createError, strategyscript.ErrStrategyScriptNotFound)
 	})
 
 	t.Run("a name already used by another of my profiles", func(t *testing.T) {

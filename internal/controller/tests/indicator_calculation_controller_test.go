@@ -18,12 +18,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -40,18 +40,18 @@ const indicatorRouterStrategyScriptID = uint(9)
 // indicatorRouterStrategyScriptStore always resolves that one script; its access gates are tested elsewhere.
 func indicatorRouterStrategyScriptStore(
 	mockController *gomock.Controller, declaredResultType string,
-) *service.StrategyScriptService {
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)
+) *strategyscript.StrategyScriptService {
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), indicatorRouterStrategyScriptID).
-		Return(entities.StrategyScript{
+		Return(strategyscript.StrategyScript{
 			ID: indicatorRouterStrategyScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 			ResultType: declaredResultType,
 		}, nil).AnyTimes()
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	return service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
+	return strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
 }
 
 type indicatorRouterUnderTest struct {
@@ -256,7 +256,7 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 		fixture.expectTwoUsableCandles()
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, domains.ErrIndicatorScriptFailed)
+			Return(nil, strategyscript.ErrIndicatorScriptFailed)
 
 		recorder := fixture.post(indicatorBody)
 

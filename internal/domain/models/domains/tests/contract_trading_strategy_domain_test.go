@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 func contractSourceNamed(label string, strategyScriptID uint) dto.TradingStrategySignalSourceWriteDto {
@@ -169,10 +170,10 @@ func TestMarketDataKindForTradingStrategiesAndBots(t *testing.T) {
 	})
 
 	t.Run("a script is replayable only over the kind it eats", func(t *testing.T) {
-		assert.NoError(t, domains.NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(market.MarketDataKindContractKCandle))
+		assert.NoError(t, strategyscript.NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(market.MarketDataKindContractKCandle))
 
-		mismatch := domains.NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(market.MarketDataKindKCandle)
-		require.ErrorIs(t, mismatch, domains.ErrStrategyScriptMarketDataKindMismatch)
+		mismatch := strategyscript.NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(market.MarketDataKindKCandle)
+		require.ErrorIs(t, mismatch, strategyscript.ErrStrategyScriptMarketDataKindMismatch)
 		assert.Contains(t, mismatch.Error(), "吃的是合約行情")
 	})
 }
@@ -367,10 +368,10 @@ func TestUnrecognisedKindsAndBrokenSourcesAreRefused(t *testing.T) {
 			requestDto.SignalSources[0].MarketDataKind = "option"
 		}},
 		{name: "a source whose knobs cannot be declared", mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
-			requestDto.SignalSources[0].Parameters = []dto.StrategyScriptParameterWriteDto{{Name: "", Kind: "lookbackCount"}}
+			requestDto.SignalSources[0].Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "", Kind: "lookbackCount"}}
 		}},
 		{name: "a source given a value for a knob it never declared", mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
-			requestDto.SignalSources[0].ParameterValues = []dto.StrategyScriptParameterValueDto{{Name: "週期", Value: 20}}
+			requestDto.SignalSources[0].ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "週期", Value: 20}}
 		}},
 		{name: "a buy condition naming an undeclared source", mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
 			requestDto.BuyCondition = dto.TradingStrategyConditionDto{SourceLabel: "Z", Signal: "buy"}

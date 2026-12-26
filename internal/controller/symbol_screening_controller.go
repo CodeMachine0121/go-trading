@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -185,14 +186,14 @@ func (screeningController *SymbolScreeningController) respondWithError(ginContex
 	switch {
 	case errors.Is(err, domains.ErrSymbolScreeningProfileNotFound), errors.Is(err, domains.ErrSymbolScreeningRunNotFound):
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
-	case errors.Is(err, domains.ErrStrategyScriptNotFound):
+	case errors.Is(err, strategyscript.ErrStrategyScriptNotFound):
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": "找不到這支策略腳本"})
 	case errors.Is(err, domains.ErrSymbolScreeningProfileNameTaken), errors.Is(err, domains.ErrSymbolScreeningProfileInUse),
 		errors.Is(err, domains.ErrSymbolScreeningRunAlreadyEnded):
 		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 	case errors.Is(err, domains.ErrSymbolScreeningRunAlreadyActive):
 		ginContext.JSON(http.StatusTooManyRequests, gin.H{"message": err.Error()})
-	case errors.Is(err, domains.ErrSymbolScreeningValidation), errors.Is(err, domains.ErrStrategyScriptNotYours):
+	case errors.Is(err, domains.ErrSymbolScreeningValidation), errors.Is(err, strategyscript.ErrStrategyScriptNotYours):
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 	default:
 		ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})

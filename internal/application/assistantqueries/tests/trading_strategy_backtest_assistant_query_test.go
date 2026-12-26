@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -58,20 +59,20 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 	clockProxy.EXPECT().Now().Return(replayNow).AnyTimes()
 
 	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
-			return entities.StrategyScript{
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: assistantViewerID, Script: "the script",
 			}, nil
 		}).AnyTimes()
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
 		service.NewTradingStrategyService(tradingStrategyRepository),
-		service.NewBacktestSignalSourceService(service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
+		service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
 		service.NewBacktestService(
 			kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, onDemandAllowance)
 
@@ -267,8 +268,8 @@ func TestTradingStrategyBacktestAssistantQueryIsCutOffByTheOnDemandAllowance(t *
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain, _ []kcandle.KCandleVo,
-			_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+			executionContext context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain, _ []kcandle.KCandleVo,
+			_ strategyscript.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			<-executionContext.Done()
 			return nil, errors.New("算式已中止，因為發動它的請求已經結束")

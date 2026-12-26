@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -67,26 +68,26 @@ func (assistantPendingRevisionController *AssistantPendingRevisionController) re
 	ginContext *gin.Context, err error,
 ) {
 	if errors.Is(err, domains.ErrAssistantPendingRevisionNotFound) ||
-		errors.Is(err, domains.ErrStrategyScriptNotFound) ||
+		errors.Is(err, strategyscript.ErrStrategyScriptNotFound) ||
 		errors.Is(err, domains.ErrTradingStrategyNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
 	if errors.Is(err, domains.ErrAssistantPendingRevisionResolved) ||
 		errors.Is(err, domains.ErrAssistantPendingRevisionStale) ||
-		errors.Is(err, domains.ErrStrategyScriptNameConflict) ||
-		errors.Is(err, domains.ErrStrategyScriptBotRunning) ||
-		errors.Is(err, domains.ErrStrategyScriptFromMarketplace) ||
+		errors.Is(err, strategyscript.ErrStrategyScriptNameConflict) ||
+		errors.Is(err, strategyscript.ErrStrategyScriptBotRunning) ||
+		errors.Is(err, strategyscript.ErrStrategyScriptFromMarketplace) ||
 		errors.Is(err, domains.ErrTradingStrategyNameConflict) ||
 		errors.Is(err, domains.ErrTradingStrategyBotRunning) {
 		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrStrategyScriptValidation) ||
+	if errors.Is(err, strategyscript.ErrStrategyScriptValidation) ||
 		errors.Is(err, domains.ErrTradingStrategyValidation) ||
 		errors.Is(err, domains.ErrAssistantQueryArgument) ||
-		errors.Is(err, domains.ErrStrategyScriptNotYours) ||
-		errors.Is(err, domains.ErrStrategyScriptMarketDataKindMismatch) {
+		errors.Is(err, strategyscript.ErrStrategyScriptNotYours) ||
+		errors.Is(err, strategyscript.ErrStrategyScriptMarketDataKindMismatch) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}

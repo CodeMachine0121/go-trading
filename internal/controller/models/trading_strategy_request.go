@@ -1,6 +1,9 @@
 package models
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+)
 
 // TradingStrategyRequest serves create and full rewrite; the ID and owner never come from the body, and it holds rules only, no bot settings.
 type TradingStrategyRequest struct {
@@ -53,9 +56,9 @@ func (tradingStrategyRequest TradingStrategyRequest) signalSourceWriteDtos() []d
 
 	for _, signalSource := range tradingStrategyRequest.SignalSources {
 		parameterValues := make(
-			[]dto.StrategyScriptParameterValueDto, 0, len(signalSource.ParameterValues))
+			[]strategyscript.StrategyScriptParameterValueDto, 0, len(signalSource.ParameterValues))
 		for _, parameterValue := range signalSource.ParameterValues {
-			parameterValues = append(parameterValues, dto.StrategyScriptParameterValueDto{
+			parameterValues = append(parameterValues, strategyscript.StrategyScriptParameterValueDto{
 				Name:  parameterValue.Name,
 				Value: parameterValue.Value,
 			})

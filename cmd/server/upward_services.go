@@ -1,13 +1,16 @@
 package main
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/service"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+)
 
 // upwardServices are the services a lower feature asks something of a higher one through, such as whether a strategy bot
 // still uses a strategy script. They are built before any of the features they belong to.
 type upwardServices struct {
 	// strategyScript resolves the identifier of every script run, which lets a person run a published
 	// algorithm without ever being handed its source.
-	strategyScript *service.StrategyScriptService
+	strategyScript *strategyscript.StrategyScriptService
 	// strategyBot serves two applications: managing bots is permission-checked per person, while runs are
 	// driven by the scheduler with no person to ask.
 	strategyBot            *service.StrategyBotService
@@ -17,7 +20,7 @@ type upwardServices struct {
 }
 
 func newUpwardServices(base foundation) upwardServices {
-	strategyScriptService := service.NewStrategyScriptService(base.stored.strategyScript, base.stored.publishedStrategyScript)
+	strategyScriptService := strategyscript.NewStrategyScriptService(base.stored.strategyScript, base.stored.publishedStrategyScript)
 
 	strategyBotService := service.NewStrategyBotService(
 		base.stored.strategyBot,

@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // ContractKCandleAlignmentDomain lines funding settlements and position statistics up with finished contract bars for a script.
@@ -202,7 +203,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) isRecentEnoughStatistic(
 
 // DeclaredOrderFlowReach is OrderFlowReach at the price step the script declares, or the zero reach when it declares none.
 func (alignmentDomain ContractKCandleAlignmentDomain) DeclaredOrderFlowReach(
-	parameters StrategyScriptParametersDomain,
+	parameters strategyscript.StrategyScriptParametersDomain,
 ) (contractorderflow.OrderFlowReachDomain, error) {
 	priceStep, declaresOrderFlow := parameters.OrderFlowPriceStep()
 	if !declaresOrderFlow {

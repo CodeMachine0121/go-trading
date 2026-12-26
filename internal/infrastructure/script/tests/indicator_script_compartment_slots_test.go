@@ -11,6 +11,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 const spinsForeverScript = `
@@ -171,7 +172,7 @@ func TestCompartmentSlotsReportBusyWhenTheCallerStopsWaiting(t *testing.T) {
 	_, err := calculateLastClosePrice(callerContext, t, isolationWithSlots(time.Minute, slots))
 
 	require.ErrorIs(t, err, domains.ErrIndicatorScriptCompartmentsBusy)
-	assert.NotErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+	assert.NotErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	assert.Contains(t, err.Error(), "算式隔間目前全數忙碌中，請稍後再試")
 	waited := time.Since(startedAt)
 	assert.GreaterOrEqual(t, waited, 200*time.Millisecond)
@@ -192,7 +193,7 @@ func TestCompartmentSlotsAreReturnedHoweverACalculationEnds(t *testing.T) {
 					candlesWithClosePrices(100), noStrategyScriptParameters(t))
 				return err
 			},
-			expectedError: domains.ErrIndicatorScriptFailed,
+			expectedError: strategyscript.ErrIndicatorScriptFailed,
 		},
 		{
 			name: "the script ran out of time",
@@ -202,7 +203,7 @@ func TestCompartmentSlotsAreReturnedHoweverACalculationEnds(t *testing.T) {
 					candlesWithClosePrices(100), noStrategyScriptParameters(t))
 				return err
 			},
-			expectedError: domains.ErrIndicatorScriptFailed,
+			expectedError: strategyscript.ErrIndicatorScriptFailed,
 		},
 		{
 			name: "the caller left mid-run",
@@ -214,7 +215,7 @@ func TestCompartmentSlotsAreReturnedHoweverACalculationEnds(t *testing.T) {
 					candlesWithClosePrices(100), noStrategyScriptParameters(t))
 				return err
 			},
-			expectedError: domains.ErrIndicatorScriptFailed,
+			expectedError: strategyscript.ErrIndicatorScriptFailed,
 		},
 		{
 			name: "the caller left while queueing",
@@ -390,7 +391,7 @@ func TestCompartmentAbortsAlreadyCanceledRequestBeforeClaimingSlotOrForking(t *t
 			_, err := calculateLastClosePrice(canceledContext, t, isolation)
 			elapsed := time.Since(startedAt)
 
-			require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+			require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 			assert.NotErrorIs(t, err, domains.ErrIndicatorScriptCompartmentsBusy)
 			assert.Contains(t, err.Error(), "發動它的請求已經結束")
 			assert.Less(t, elapsed, 500*time.Millisecond)

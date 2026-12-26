@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -38,7 +39,7 @@ func newScreeningTestDatabase(t *testing.T) *gorm.DB {
 
 func aScreeningProfileFor(ownerID uint, name string) entities.SymbolScreeningProfile {
 	return entities.SymbolScreeningProfile{
-		OwnerID: ownerID, Name: name, StrategyScriptID: 108, ParameterValues: []dto.StrategyScriptParameterValueDto{},
+		OwnerID: ownerID, Name: name, StrategyScriptID: 108, ParameterValues: []strategyscript.StrategyScriptParameterValueDto{},
 		AggregationInterval: "4h", TradingMode: "longOnly", Leverage: decimal.NewFromInt(1),
 		EntryCostPercentage: decimal.RequireFromString("0.05"), SlippagePercentage: decimal.RequireFromString("0.05"),
 		HistoryDays: 730, SegmentCount: 3, MinimumTradeCount: 6, MinimumAverageDailyQuoteVolume: decimal.NewFromInt(20_000_000),

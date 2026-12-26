@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -29,7 +30,7 @@ type liveComparisonUnderTest struct {
 	application                     *application.ContractTradeLiveComparisonApplication
 	contractTradeRecordRepository   *mocks.MockIContractTradeRecordRepository
 	tradingStrategyRepository       *mocks.MockITradingStrategyRepository
-	strategyScriptRepository        *mocks.MockIStrategyScriptRepository
+	strategyScriptRepository        *strategyscript.MockStrategyScriptRepository
 	contractTradingSymbolRepository *tradingsymbol.MockContractTradingSymbolRepository
 	kCandleContractRepository       *contractkcandle.MockKCandleContractRepository
 	contractIndicatorScriptProxy    *mocks.MockIContractIndicatorScriptProxy
@@ -46,7 +47,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 	fixture := liveComparisonUnderTest{
 		contractTradeRecordRepository:   mocks.NewMockIContractTradeRecordRepository(controller),
 		tradingStrategyRepository:       mocks.NewMockITradingStrategyRepository(controller),
-		strategyScriptRepository:        mocks.NewMockIStrategyScriptRepository(controller),
+		strategyScriptRepository:        strategyscript.NewMockStrategyScriptRepository(controller),
 		contractTradingSymbolRepository: tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		kCandleContractRepository:       contractkcandle.NewMockKCandleContractRepository(controller),
 		contractIndicatorScriptProxy:    mocks.NewMockIContractIndicatorScriptProxy(controller),
@@ -70,9 +71,9 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 	tradeJournalSettingRepository := mocks.NewMockITradeJournalSettingRepository(controller)
 	tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), backtestViewerID).
 		Return(entities.TradeJournalSetting{TakerFeeRate: percentage("0.05")}, true, nil).AnyTimes()
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	fixture.application = application.NewContractTradeLiveComparisonApplication(
 		service.NewContractTradeJournalService(
@@ -81,7 +82,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 			maintenanceMarginTierRepository, fundingRateSettlementRepository, fixture.kCandleContractRepository,
 			clockProxy),
 		service.NewTradingStrategyService(fixture.tradingStrategyRepository),
-		service.NewBacktestSignalSourceService(service.NewStrategyScriptService(fixture.strategyScriptRepository, publishedStrategyScriptRepository)),
+		service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(fixture.strategyScriptRepository, publishedStrategyScriptRepository)),
 		service.NewContractBacktestService(
 			fixture.kCandleContractRepository, fundingRateSettlementRepository, positionStatisticRepository,
 			fixture.contractTradingSymbolRepository, maintenanceMarginTierRepository,
@@ -92,7 +93,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 }
 
 func (fixture liveComparisonUnderTest) theScriptIsOwned() {
-	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractReplayScriptID).Return(entities.StrategyScript{
+	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractReplayScriptID).Return(strategyscript.StrategyScript{
 		ID: contractReplayScriptID, OwnerID: backtestViewerID, Script: "the script",
 		MarketDataKind: string(market.MarketDataKindContractKCandle),
 	}, nil).AnyTimes()
@@ -279,7 +280,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil)
 		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractReplayScriptID).
-			Return(entities.StrategyScript{}, domains.StrategyScriptNotFound(contractReplayScriptID))
+			Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(contractReplayScriptID))
 
 		comparison, err := fixture.application.CompareWithBacktest(
 			context.Background(), backtestViewerID, contractReplayTradingStrategyID)

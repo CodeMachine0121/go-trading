@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 )
 
@@ -127,8 +128,8 @@ func (fixture contractCalculationUnderTest) barsHandedToTheScript(
 	fixture.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			contractKCandleVos []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			contractKCandleVos []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			handedBars = contractKCandleVos
 			return map[string]vo.IndicatorValueVo{}, nil
@@ -568,8 +569,8 @@ func TestContractCalculationNeverReadsTheBucketStillRunning(t *testing.T) {
 	fixture.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			contractKCandleVos []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			contractKCandleVos []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			assert.Equal(t, onTheDay(8, 0).Unix(), contractKCandleVos[len(contractKCandleVos)-1].OpenTimeUnixSeconds)
 			return map[string]vo.IndicatorValueVo{}, nil
@@ -586,14 +587,14 @@ func TestContractCalculationRefusesAStretchTooThinForOneValue(t *testing.T) {
 	testCases := []struct {
 		name              string
 		kCandleContracts  []contractkcandle.KCandleContract
-		parameters        []dto.StrategyScriptParameterWriteDto
+		parameters        []strategyscript.StrategyScriptParameterWriteDto
 		expectedAvailable int
 		expectedMinimum   int
 	}{
 		{
 			name:             "twelve bars for a look-back of twenty",
 			kCandleContracts: oneCandleAtEachHour(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11),
-			parameters: []dto.StrategyScriptParameterWriteDto{
+			parameters: []strategyscript.StrategyScriptParameterWriteDto{
 				{Name: "期數", Kind: "lookbackCount", DefaultValue: 20}},
 			expectedAvailable: 12, expectedMinimum: 20,
 		},
@@ -761,11 +762,11 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 		fixture.holdStatistics(nil)
 		fixture.contractIndicatorScriptProxy.EXPECT().
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(nil, domains.ErrIndicatorScriptFailed)
+			Return(nil, strategyscript.ErrIndicatorScriptFailed)
 
 		_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
 
-		require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	})
 }
 
@@ -938,8 +939,8 @@ func TestContractCalculationTakesFinishedDaysFromTheirSummaries(t *testing.T) {
 	fixture.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			contractKCandleVos []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			contractKCandleVos []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			handedBars = contractKCandleVos
 			return map[string]vo.IndicatorValueVo{}, nil

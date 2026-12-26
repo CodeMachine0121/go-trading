@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -276,11 +277,11 @@ func (strategyBotService *StrategyBotService) ReadReferencesTo(
 // ReadReferencesToStrategyScript names only the owner's running bots, since those are the ones the owner can stop; bots only ever run their owner's scripts.
 func (strategyBotService *StrategyBotService) ReadReferencesToStrategyScript(
 	executionContext context.Context, ownerID uint, strategyScriptID uint,
-) (dto.StrategyScriptReferencesDto, error) {
+) (strategyscript.StrategyScriptReferencesDto, error) {
 	bots, findError := strategyBotService.strategyBotRepository.FindAllByStrategyScript(
 		executionContext, strategyScriptID)
 	if findError != nil {
-		return dto.StrategyScriptReferencesDto{}, findError
+		return strategyscript.StrategyScriptReferencesDto{}, findError
 	}
 
 	runningBotNames := make([]string, 0, len(bots))
@@ -290,7 +291,7 @@ func (strategyBotService *StrategyBotService) ReadReferencesToStrategyScript(
 		}
 	}
 
-	return dto.StrategyScriptReferencesDto{
+	return strategyscript.StrategyScriptReferencesDto{
 		TotalCount:      len(bots),
 		RunningBotNames: runningBotNames,
 	}, nil

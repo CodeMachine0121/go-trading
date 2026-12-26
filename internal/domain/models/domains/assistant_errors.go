@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // ErrAssistantAskEmpty marks a question that is empty or blanks only.
@@ -29,7 +31,7 @@ const foreignStrategyScriptFailedSentence = "這支策略腳本不是你的，�
 // AssistantReadableReason is the single exit through which every refusal reaches the assistant, so wording
 // someone else controls is replaced here once rather than in each capability.
 func AssistantReadableReason(refusal error) string {
-	if errors.Is(refusal, ErrForeignStrategyScriptFailed) {
+	if errors.Is(refusal, strategyscript.ErrForeignStrategyScriptFailed) {
 		return foreignStrategyScriptFailedSentence
 	}
 

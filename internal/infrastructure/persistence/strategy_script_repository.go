@@ -9,8 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // StrategyScriptNameIndex repeats the entity's index tag (tags cannot hold constants); it is exported so a database-free test asserts the two spellings agree.
@@ -33,11 +32,11 @@ func NewStrategyScriptRepository(database *gorm.DB) *StrategyScriptRepository {
 
 // Save lets the unique name index decide, since check-then-create races.
 func (strategyScriptRepository *StrategyScriptRepository) Save(
-	executionContext context.Context, strategyScript entities.StrategyScript,
-) (entities.StrategyScript, error) {
+	executionContext context.Context, strategyScript strategyscript.StrategyScript,
+) (strategyscript.StrategyScript, error) {
 	result := strategyScriptRepository.database.WithContext(executionContext).Create(&strategyScript)
 	if writeError := strategyScriptRepository.writeFailureOf(result.Error, strategyScript.Name, "save"); writeError != nil {
-		return entities.StrategyScript{}, writeError
+		return strategyscript.StrategyScript{}, writeError
 	}
 
 	return strategyScript, nil
@@ -45,15 +44,15 @@ func (strategyScriptRepository *StrategyScriptRepository) Save(
 
 // Update writes only the writable columns and returns the stored row.
 func (strategyScriptRepository *StrategyScriptRepository) Update(
-	executionContext context.Context, strategyScript entities.StrategyScript,
-) (entities.StrategyScript, error) {
+	executionContext context.Context, strategyScript strategyscript.StrategyScript,
+) (strategyscript.StrategyScript, error) {
 	// Write and read-back share one transaction so a concurrent rewrite or delete cannot leak into the result.
-	updatedStrategyScript := entities.StrategyScript{}
+	updatedStrategyScript := strategyscript.StrategyScript{}
 
 	transactionError := strategyScriptRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
-				Model(&entities.StrategyScript{ID: strategyScript.ID}).
+				Model(&strategyscript.StrategyScript{ID: strategyScript.ID}).
 				Select(strategyScriptWritableColumns).
 				Updates(strategyScript)
 
@@ -73,7 +72,7 @@ func (strategyScriptRepository *StrategyScriptRepository) Update(
 				Preload(strategyScriptParametersAssociation).
 				First(&updatedStrategyScript, strategyScript.ID)
 			if errors.Is(readBack.Error, gorm.ErrRecordNotFound) {
-				return domains.StrategyScriptNotFound(strategyScript.ID)
+				return strategyscript.StrategyScriptNotFound(strategyScript.ID)
 			}
 			if readBack.Error != nil {
 				return fmt.Errorf("find strategy script: %w", readBack.Error)
@@ -83,7 +82,7 @@ func (strategyScriptRepository *StrategyScriptRepository) Update(
 		})
 
 	if transactionError != nil {
-		return entities.StrategyScript{}, transactionError
+		return strategyscript.StrategyScript{}, transactionError
 	}
 
 	return updatedStrategyScript, nil
@@ -103,11 +102,11 @@ const (
 
 // replaceParameters deletes then inserts within the caller's transaction, since parameters have no identity to diff against.
 func (strategyScriptRepository *StrategyScriptRepository) replaceParameters(
-	transaction *gorm.DB, strategyScript entities.StrategyScript,
+	transaction *gorm.DB, strategyScript strategyscript.StrategyScript,
 ) error {
 	deleted := transaction.
 		Where(clause.Eq{Column: "strategy_id", Value: strategyScript.ID}).
-		Delete(&entities.StrategyScriptParameter{})
+		Delete(&strategyscript.StrategyScriptParameter{})
 	if deleted.Error != nil {
 		return fmt.Errorf("replace strategy script parameters: %w", deleted.Error)
 	}
@@ -116,7 +115,7 @@ func (strategyScriptRepository *StrategyScriptRepository) replaceParameters(
 		return nil
 	}
 
-	storedParameters := make([]entities.StrategyScriptParameter, 0, len(strategyScript.Parameters))
+	storedParameters := make([]strategyscript.StrategyScriptParameter, 0, len(strategyScript.Parameters))
 	for _, parameter := range strategyScript.Parameters {
 		parameter.StrategyScriptID = strategyScript.ID
 		storedParameters = append(storedParameters, parameter)
@@ -135,7 +134,7 @@ func (strategyScriptRepository *StrategyScriptRepository) writeFailureOf(
 	writeError error, name string, attempt string,
 ) error {
 	if strategyScriptRepository.isNameAlreadyHeld(writeError) {
-		return fmt.Errorf("%w: 策略腳本名稱「%s」已被使用", domains.ErrStrategyScriptNameConflict, name)
+		return fmt.Errorf("%w: 策略腳本名稱「%s」已被使用", strategyscript.ErrStrategyScriptNameConflict, name)
 	}
 	if writeError != nil {
 		return fmt.Errorf("%s strategy script: %w", attempt, writeError)
@@ -154,18 +153,18 @@ func (strategyScriptRepository *StrategyScriptRepository) isNameAlreadyHeld(writ
 		postgresError.ConstraintName == StrategyScriptNameIndex
 }
 
-func (strategyScriptRepository *StrategyScriptRepository) FindOne(executionContext context.Context, id uint) (entities.StrategyScript, error) {
-	strategyScript := entities.StrategyScript{}
+func (strategyScriptRepository *StrategyScriptRepository) FindOne(executionContext context.Context, id uint) (strategyscript.StrategyScript, error) {
+	strategyScript := strategyscript.StrategyScript{}
 
 	result := strategyScriptRepository.database.WithContext(executionContext).
 		Preload(strategyScriptParametersAssociation).
 		Preload(strategyScriptPublicationAssociation).
 		First(&strategyScript, id)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.StrategyScript{}, domains.StrategyScriptNotFound(id)
+		return strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(id)
 	}
 	if result.Error != nil {
-		return entities.StrategyScript{}, fmt.Errorf("find strategy script: %w", result.Error)
+		return strategyscript.StrategyScript{}, fmt.Errorf("find strategy script: %w", result.Error)
 	}
 
 	return strategyScript, nil
@@ -174,15 +173,15 @@ func (strategyScriptRepository *StrategyScriptRepository) FindOne(executionConte
 // UpdateUsage writes the usage alone, so switching it never touches a marketplace copy's algorithm.
 func (strategyScriptRepository *StrategyScriptRepository) UpdateUsage(
 	executionContext context.Context, id uint, usage string,
-) (entities.StrategyScript, error) {
+) (strategyscript.StrategyScript, error) {
 	result := strategyScriptRepository.database.WithContext(executionContext).
-		Model(&entities.StrategyScript{ID: id}).
+		Model(&strategyscript.StrategyScript{ID: id}).
 		UpdateColumn("usage", usage)
 	if result.Error != nil {
-		return entities.StrategyScript{}, fmt.Errorf("update strategy script usage: %w", result.Error)
+		return strategyscript.StrategyScript{}, fmt.Errorf("update strategy script usage: %w", result.Error)
 	}
 	if result.RowsAffected == 0 {
-		return entities.StrategyScript{}, domains.StrategyScriptNotFound(id)
+		return strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(id)
 	}
 
 	return strategyScriptRepository.FindOne(executionContext, id)
@@ -190,8 +189,8 @@ func (strategyScriptRepository *StrategyScriptRepository) UpdateUsage(
 
 func (strategyScriptRepository *StrategyScriptRepository) FindAllOwnedBy(
 	executionContext context.Context, ownerID uint,
-) ([]entities.StrategyScript, error) {
-	strategyScripts := make([]entities.StrategyScript, 0)
+) ([]strategyscript.StrategyScript, error) {
+	strategyScripts := make([]strategyscript.StrategyScript, 0)
 
 	result := strategyScriptRepository.database.WithContext(executionContext).
 		Preload(strategyScriptParametersAssociation).
@@ -209,8 +208,8 @@ func (strategyScriptRepository *StrategyScriptRepository) FindAllOwnedBy(
 // FindAllPublished returns the marketplace newest first, preloading script, parameters and owner.
 func (strategyScriptRepository *StrategyScriptRepository) FindAllPublished(
 	executionContext context.Context,
-) ([]entities.PublishedStrategyScript, error) {
-	publications := make([]entities.PublishedStrategyScript, 0)
+) ([]strategyscript.PublishedStrategyScript, error) {
+	publications := make([]strategyscript.PublishedStrategyScript, 0)
 
 	result := strategyScriptRepository.database.WithContext(executionContext).
 		Preload(publishedStrategyScriptAssociation).
@@ -227,12 +226,12 @@ func (strategyScriptRepository *StrategyScriptRepository) FindAllPublished(
 
 // Delete is a hard delete.
 func (strategyScriptRepository *StrategyScriptRepository) Delete(executionContext context.Context, id uint) error {
-	result := strategyScriptRepository.database.WithContext(executionContext).Delete(&entities.StrategyScript{}, id)
+	result := strategyScriptRepository.database.WithContext(executionContext).Delete(&strategyscript.StrategyScript{}, id)
 	if result.Error != nil {
 		return fmt.Errorf("delete strategy script: %w", result.Error)
 	}
 	if result.RowsAffected == 0 {
-		return domains.StrategyScriptNotFound(id)
+		return strategyscript.StrategyScriptNotFound(id)
 	}
 
 	return nil

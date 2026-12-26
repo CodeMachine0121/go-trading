@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -123,9 +124,9 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) re
 	startTime time.Time,
 	endTime time.Time,
 ) dto.IndicatorCalculationRequestDto {
-	parameterValueDtos := make([]dto.StrategyScriptParameterValueDto, 0, len(calculationArguments.ParameterValues))
+	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(calculationArguments.ParameterValues))
 	for _, parameterValue := range calculationArguments.ParameterValues {
-		parameterValueDtos = append(parameterValueDtos, dto.StrategyScriptParameterValueDto{
+		parameterValueDtos = append(parameterValueDtos, strategyscript.StrategyScriptParameterValueDto{
 			Name:  parameterValue.Name,
 			Value: parameterValue.Value,
 		})
@@ -136,7 +137,7 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) re
 		StartTime:           startTime,
 		AggregationInterval: calculationArguments.Interval,
 		EndTime:             endTime,
-		Parameters:          make([]dto.StrategyScriptParameterWriteDto, 0),
+		Parameters:          make([]strategyscript.StrategyScriptParameterWriteDto, 0),
 		ParameterValues:     parameterValueDtos,
 	}
 }
@@ -149,7 +150,7 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) ca
 	calculationArguments indicatorCalculationAssistantArguments,
 	requestDto dto.IndicatorCalculationRequestDto,
 ) (dto.IndicatorCalculationResultDto, error) {
-	runSubjectDomain, subjectError := domains.NewRunSubjectDomain(
+	runSubjectDomain, subjectError := strategyscript.NewRunSubjectDomain(
 		calculationArguments.StrategyScriptID, calculationArguments.Script,
 		calculationArguments.ResultType, nil)
 	if subjectError != nil {

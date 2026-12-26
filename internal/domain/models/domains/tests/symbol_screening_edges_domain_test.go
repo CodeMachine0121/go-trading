@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -60,11 +61,11 @@ func TestSymbolScreeningProfileRefusesTheRestOfWhatItCannotUse(t *testing.T) {
 
 func TestSymbolScreeningProfileRefusesKnobsTheScriptDoesNotHave(t *testing.T) {
 	writeDto := aScreeningProfileWrite()
-	writeDto.ParameterValues = []dto.StrategyScriptParameterValueDto{{Name: "沒有這個旋鈕", Value: 3}}
+	writeDto.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "沒有這個旋鈕", Value: 3}}
 	profile, profileError := domains.NewSymbolScreeningProfileDomain(7, writeDto)
 	require.NoError(t, profileError)
 	badlyDeclared := aContractSignalScript()
-	badlyDeclared.Parameters = []dto.StrategyScriptParameterWriteDto{{Name: "x", Kind: "nonsense", DefaultValue: 1}}
+	badlyDeclared.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "x", Kind: "nonsense", DefaultValue: 1}}
 
 	assert.ErrorIs(t, profile.AcceptScript(aContractSignalScript()), domains.ErrSymbolScreeningValidation)
 	assert.ErrorIs(t, profile.AcceptScript(badlyDeclared), domains.ErrSymbolScreeningValidation)
@@ -133,7 +134,7 @@ func TestSymbolScreeningTimelineKeepsOnlyHoldingsInsideThePeriod(t *testing.T) {
 func TestSymbolScreeningPeriodFallsBackWhenTheSnapshotCannotSay(t *testing.T) {
 	snapshot := aScreeningSnapshot(180, 2)
 	snapshot.AggregationInterval = "15m"
-	snapshot.Parameters = []dto.StrategyScriptParameterWriteDto{{Name: "x", Kind: "nonsense", DefaultValue: 1}}
+	snapshot.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "x", Kind: "nonsense", DefaultValue: 1}}
 
 	period := domains.NewSymbolScreeningPeriodDomain(snapshot, screeningNow, 30)
 
@@ -143,8 +144,8 @@ func TestSymbolScreeningPeriodFallsBackWhenTheSnapshotCannotSay(t *testing.T) {
 
 func TestSymbolScreeningPeriodWarmsUpByTheScriptsOwnLookBack(t *testing.T) {
 	snapshot := aScreeningSnapshot(180, 2)
-	snapshot.Parameters = []dto.StrategyScriptParameterWriteDto{{Name: "讀取根數", Kind: "lookbackCount", DefaultValue: 50}}
-	snapshot.ParameterValues = []dto.StrategyScriptParameterValueDto{{Name: "讀取根數", Value: 60}}
+	snapshot.Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "讀取根數", Kind: "lookbackCount", DefaultValue: 50}}
+	snapshot.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "讀取根數", Value: 60}}
 
 	period := domains.NewSymbolScreeningPeriodDomain(snapshot, screeningNow, 200)
 

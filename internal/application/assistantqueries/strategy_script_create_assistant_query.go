@@ -8,18 +8,19 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // StrategyScriptCreateAssistantQuery lets the assistant save a new algorithm; deleting is
 // deliberately not offered, since a mistaken delete loses work that cannot be recovered.
 type StrategyScriptCreateAssistantQuery struct {
-	strategyScriptApplication    *application.StrategyScriptApplication
+	strategyScriptApplication    *strategyscript.StrategyScriptApplication
 	assistantRevisionApplication *application.AssistantRevisionApplication
 }
 
 func NewStrategyScriptCreateAssistantQuery(
-	strategyScriptApplication *application.StrategyScriptApplication,
+	strategyScriptApplication *strategyscript.StrategyScriptApplication,
 	assistantRevisionApplication *application.AssistantRevisionApplication,
 ) *StrategyScriptCreateAssistantQuery {
 	return &StrategyScriptCreateAssistantQuery{

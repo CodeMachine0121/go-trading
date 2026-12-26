@@ -25,6 +25,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -82,9 +83,9 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 			fixture.strategyBotRepository, "https://console.example")),
 		application.NewContractTradeLiveComparisonApplication(
 			journalService, service.NewTradingStrategyService(fixture.tradingStrategyRepository),
-			service.NewBacktestSignalSourceService(service.NewStrategyScriptService(
-				mocks.NewMockIStrategyScriptRepository(mockController),
-				mocks.NewMockIPublishedStrategyScriptRepository(mockController))),
+			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
+				strategyscript.NewMockStrategyScriptRepository(mockController),
+				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
 			service.NewContractBacktestService(
 				kCandleContractRepository, fundingRateSettlementRepository,
 				contractmarketdata.NewMockContractPositionStatisticRepository(mockController), contractTradingSymbolRepository,

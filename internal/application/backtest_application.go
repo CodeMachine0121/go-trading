@@ -3,15 +3,15 @@ package application
 import (
 	"context"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 type BacktestApplication struct {
-	strategyScriptService   *service.StrategyScriptService
+	strategyScriptService   *strategyscript.StrategyScriptService
 	backtestService         *service.BacktestService
 	contractBacktestService *service.ContractBacktestService
 	backtestRunService      *service.BacktestRunService
@@ -21,7 +21,7 @@ type BacktestApplication struct {
 }
 
 func NewBacktestApplication(
-	strategyScriptService *service.StrategyScriptService,
+	strategyScriptService *strategyscript.StrategyScriptService,
 	backtestService *service.BacktestService,
 	contractBacktestService *service.ContractBacktestService,
 	backtestRunService *service.BacktestRunService,
@@ -44,7 +44,7 @@ func NewBacktestApplication(
 func (backtestApplication *BacktestApplication) SubmitBacktest(
 	executionContext context.Context,
 	viewerID uint,
-	runSubjectDomain domains.RunSubjectDomain,
+	runSubjectDomain strategyscript.RunSubjectDomain,
 	requestDto dto.BacktestRequestDto,
 	parameterSweep *dto.ParameterSweepDto,
 	walkForwardValidation *dto.WalkForwardValidationDto,
@@ -104,7 +104,7 @@ func (backtestApplication *BacktestApplication) SubmitBacktest(
 func (backtestApplication *BacktestApplication) SubmitContractBacktest(
 	executionContext context.Context,
 	viewerID uint,
-	runSubjectDomain domains.RunSubjectDomain,
+	runSubjectDomain strategyscript.RunSubjectDomain,
 	requestDto dto.ContractBacktestRequestDto,
 	parameterSweep *dto.ParameterSweepDto,
 	walkForwardValidation *dto.WalkForwardValidationDto,
@@ -152,9 +152,9 @@ func (backtestApplication *BacktestApplication) SubmitContractBacktest(
 func (backtestApplication *BacktestApplication) resolveReplayable(
 	executionContext context.Context,
 	viewerID uint,
-	runSubjectDomain domains.RunSubjectDomain,
+	runSubjectDomain strategyscript.RunSubjectDomain,
 	replayedMarketDataKind market.MarketDataKindVo,
-) (dto.RunnableStrategyScriptDto, error) {
+) (strategyscript.RunnableStrategyScriptDto, error) {
 	strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID()
 	if !namesAStrategyScript {
 		return runSubjectDomain.ToRunnableDto(), nil
@@ -163,24 +163,24 @@ func (backtestApplication *BacktestApplication) resolveReplayable(
 	resolved, resolveError := backtestApplication.strategyScriptService.ResolveRunnableStrategyScript(
 		executionContext, viewerID, strategyScriptID)
 	if resolveError != nil {
-		return dto.RunnableStrategyScriptDto{}, resolveError
+		return strategyscript.RunnableStrategyScriptDto{}, resolveError
 	}
 
 	marketDataKind, kindError := market.NewMarketDataKindDomain(resolved.MarketDataKind)
 	if kindError != nil {
-		return dto.RunnableStrategyScriptDto{}, kindError
+		return strategyscript.RunnableStrategyScriptDto{}, kindError
 	}
-	if mismatchError := domains.NewStrategyScriptMarketDataKindDomain(marketDataKind).
+	if mismatchError := strategyscript.NewStrategyScriptMarketDataKindDomain(marketDataKind).
 		RequireReplayableAs(replayedMarketDataKind); mismatchError != nil {
-		return dto.RunnableStrategyScriptDto{}, mismatchError
+		return strategyscript.RunnableStrategyScriptDto{}, mismatchError
 	}
 
-	usage, usageError := domains.NewStrategyScriptUsageDomain(resolved.Usage)
+	usage, usageError := strategyscript.NewStrategyScriptUsageDomain(resolved.Usage)
 	if usageError != nil {
-		return dto.RunnableStrategyScriptDto{}, usageError
+		return strategyscript.RunnableStrategyScriptDto{}, usageError
 	}
 	if calculationError := usage.RequireCalculation("回測"); calculationError != nil {
-		return dto.RunnableStrategyScriptDto{}, calculationError
+		return strategyscript.RunnableStrategyScriptDto{}, calculationError
 	}
 
 	return resolved, nil
@@ -188,7 +188,7 @@ func (backtestApplication *BacktestApplication) resolveReplayable(
 
 // subjectOf names the run after the script it replays; an unsaved algorithm or a script the viewer cannot read by name has no name to give.
 func (backtestApplication *BacktestApplication) subjectOf(
-	executionContext context.Context, viewerID uint, runSubjectDomain domains.RunSubjectDomain,
+	executionContext context.Context, viewerID uint, runSubjectDomain strategyscript.RunSubjectDomain,
 ) (*uint, string) {
 	strategyScriptID, namesAStrategyScript := runSubjectDomain.NamedStrategyScriptID()
 	if !namesAStrategyScript {

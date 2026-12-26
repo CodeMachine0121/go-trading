@@ -8,9 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 var (
@@ -101,7 +100,7 @@ func TestFindOnePublicationSaysWhenThereIsNone(t *testing.T) {
 	_, findError := persistence.NewPublishedStrategyScriptRepository(database).
 		FindOne(t.Context(), savedStrategyScript.ID)
 
-	require.ErrorIs(t, findError, domains.ErrStrategyScriptNotPublished)
+	require.ErrorIs(t, findError, strategyscript.ErrStrategyScriptNotPublished)
 }
 
 func TestFindAllPublishedOrdersByTheNewestPublicationFirst(t *testing.T) {
@@ -127,7 +126,7 @@ func TestFindAllPublishedCarriesTheStrategyScriptItsKnobsAndItsOwner(t *testing.
 	database := newStrategyScriptTestDatabase(t)
 	strategyScriptRepository := persistence.NewStrategyScriptRepository(database)
 	withKnob := strategyScriptNamed("布林通道")
-	withKnob.Parameters = []entities.StrategyScriptParameter{
+	withKnob.Parameters = []strategyscript.StrategyScriptParameter{
 		{Name: "期數", Kind: "lookbackCount", DefaultValue: 20},
 	}
 	savedStrategyScript, saveError := strategyScriptRepository.Save(t.Context(), withKnob)
@@ -191,19 +190,19 @@ func TestEveryMarketplaceOperationReportsAnUnusableStore(t *testing.T) {
 	t.Run("publish", func(t *testing.T) {
 		err := publishedStrategyScriptRepository.Publish(t.Context(), 7, publishedAtNoon)
 		assert.Error(t, err)
-		assert.NotErrorIs(t, err, domains.ErrStrategyScriptNotFound)
+		assert.NotErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 	})
 
 	t.Run("withdraw", func(t *testing.T) {
 		err := publishedStrategyScriptRepository.Withdraw(t.Context(), 7)
 		assert.Error(t, err)
-		assert.NotErrorIs(t, err, domains.ErrStrategyScriptNotFound)
+		assert.NotErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 	})
 
 	t.Run("read one publication", func(t *testing.T) {
 		_, err := publishedStrategyScriptRepository.FindOne(t.Context(), 7)
 		assert.Error(t, err)
-		assert.NotErrorIs(t, err, domains.ErrStrategyScriptNotPublished,
+		assert.NotErrorIs(t, err, strategyscript.ErrStrategyScriptNotPublished,
 			"an outage is not the same answer as 'this one is not shared'")
 	})
 

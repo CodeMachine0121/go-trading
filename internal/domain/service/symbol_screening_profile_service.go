@@ -6,18 +6,19 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 type SymbolScreeningProfileService struct {
 	profileRepository     domaininterface.ISymbolScreeningProfileRepository
 	runRepository         domaininterface.ISymbolScreeningRunRepository
-	strategyScriptService *StrategyScriptService
+	strategyScriptService *strategyscript.StrategyScriptService
 }
 
 func NewSymbolScreeningProfileService(
 	profileRepository domaininterface.ISymbolScreeningProfileRepository,
 	runRepository domaininterface.ISymbolScreeningRunRepository,
-	strategyScriptService *StrategyScriptService,
+	strategyScriptService *strategyscript.StrategyScriptService,
 ) *SymbolScreeningProfileService {
 	return &SymbolScreeningProfileService{
 		profileRepository:     profileRepository,
@@ -142,28 +143,28 @@ func (profileService *SymbolScreeningProfileService) SnapshotFor(
 // acceptedProfile validates the figures, the script and the name together, since saving and snapshotting must refuse the same things.
 func (profileService *SymbolScreeningProfileService) acceptedProfile(
 	executionContext context.Context, ownerID uint, writeDto dto.SymbolScreeningProfileWriteDto, exceptID uint,
-) (domains.SymbolScreeningProfileDomain, dto.RunnableStrategyScriptDto, error) {
+) (domains.SymbolScreeningProfileDomain, strategyscript.RunnableStrategyScriptDto, error) {
 	profileDomain, validationError := domains.NewSymbolScreeningProfileDomain(ownerID, writeDto)
 	if validationError != nil {
-		return domains.SymbolScreeningProfileDomain{}, dto.RunnableStrategyScriptDto{}, validationError
+		return domains.SymbolScreeningProfileDomain{}, strategyscript.RunnableStrategyScriptDto{}, validationError
 	}
 
 	runnableScript, resolveError := profileService.strategyScriptService.ResolveOwnedStrategyScript(
 		executionContext, ownerID, writeDto.StrategyScriptID)
 	if resolveError != nil {
-		return domains.SymbolScreeningProfileDomain{}, dto.RunnableStrategyScriptDto{}, resolveError
+		return domains.SymbolScreeningProfileDomain{}, strategyscript.RunnableStrategyScriptDto{}, resolveError
 	}
 	if acceptError := profileDomain.AcceptScript(runnableScript); acceptError != nil {
-		return domains.SymbolScreeningProfileDomain{}, dto.RunnableStrategyScriptDto{}, acceptError
+		return domains.SymbolScreeningProfileDomain{}, strategyscript.RunnableStrategyScriptDto{}, acceptError
 	}
 
 	nameTaken, nameError := profileService.profileRepository.ExistsName(
 		executionContext, ownerID, profileDomain.ToEntity().Name, exceptID)
 	if nameError != nil {
-		return domains.SymbolScreeningProfileDomain{}, dto.RunnableStrategyScriptDto{}, nameError
+		return domains.SymbolScreeningProfileDomain{}, strategyscript.RunnableStrategyScriptDto{}, nameError
 	}
 	if nameTaken {
-		return domains.SymbolScreeningProfileDomain{}, dto.RunnableStrategyScriptDto{},
+		return domains.SymbolScreeningProfileDomain{}, strategyscript.RunnableStrategyScriptDto{},
 			domains.ErrSymbolScreeningProfileNameTaken
 	}
 

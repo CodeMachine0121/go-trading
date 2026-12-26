@@ -3,9 +3,7 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // strategyScriptDeps is what the strategy script feature needs of the rest of the program.
@@ -17,15 +15,15 @@ type strategyScriptDeps struct {
 
 // strategyScriptFeature is what the strategy script feature offers to the others.
 type strategyScriptFeature struct {
-	application *application.StrategyScriptApplication
-	service     *service.StrategyScriptService
+	application *strategyscript.StrategyScriptApplication
+	service     *strategyscript.StrategyScriptService
 }
 
 func (deps strategyScriptDeps) register(engine gin.IRouter) strategyScriptFeature {
-	strategyScriptApplication := application.NewStrategyScriptApplication(
+	strategyScriptApplication := strategyscript.NewStrategyScriptApplication(
 		deps.above.strategyScript, deps.above.strategyBot, deps.above.tradingStrategy, deps.above.symbolScreeningProfile)
 
-	strategyScriptController := controller.NewStrategyScriptController(strategyScriptApplication)
+	strategyScriptController := strategyscript.NewStrategyScriptController(strategyScriptApplication)
 
 	engine.POST("/strategy-scripts", deps.requiresSignIn, strategyScriptController.CreateStrategyScript)
 	engine.GET("/strategy-scripts", deps.requiresSignIn, strategyScriptController.ListAvailableStrategyScripts)
@@ -34,9 +32,9 @@ func (deps strategyScriptDeps) register(engine gin.IRouter) strategyScriptFeatur
 	engine.PUT("/strategy-scripts/:id/usage", deps.requiresSignIn, strategyScriptController.SwitchStrategyScriptUsage)
 	engine.DELETE("/strategy-scripts/:id", deps.requiresSignIn, strategyScriptController.DeleteStrategyScript)
 
-	strategyScriptMarketplaceController := controller.NewStrategyScriptMarketplaceController(
-		application.NewStrategyScriptMarketplaceApplication(
-			service.NewStrategyScriptMarketplaceService(
+	strategyScriptMarketplaceController := strategyscript.NewStrategyScriptMarketplaceController(
+		strategyscript.NewStrategyScriptMarketplaceApplication(
+			strategyscript.NewStrategyScriptMarketplaceService(
 				deps.stored.strategyScript,
 				deps.stored.publishedStrategyScript,
 				deps.clock.Now,

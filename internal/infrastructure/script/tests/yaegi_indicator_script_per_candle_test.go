@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // candleCountScript distinguishes a growing window from the same window repeated.
@@ -54,8 +54,8 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 	return map[string]float64{"seen": float64(len(data)), "oldest": data[0].Close}
 }
 `
-		parameters, buildError := domains.NewStrategyScriptParametersDomain(
-			[]dto.StrategyScriptParameterWriteDto{{Name: "period", Kind: "lookbackCount", DefaultValue: 2}})
+		parameters, buildError := strategyscript.NewStrategyScriptParametersDomain(
+			[]strategyscript.StrategyScriptParameterWriteDto{{Name: "period", Kind: "lookbackCount", DefaultValue: 2}})
 		require.NoError(t, buildError)
 
 		perCandleIndicatorValues, err := spotIndicatorScriptProxy(2*time.Second).
@@ -191,7 +191,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 				t.Context(), "this is not go", resultTypeOf(t, "float"),
 				candlesWithClosePrices(100, 110), noStrategyScriptParameters(t), nil)
 
-		assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	})
 
 	t.Run("a script with no entry point fails", func(t *testing.T) {
@@ -201,7 +201,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 				resultTypeOf(t, "float"),
 				candlesWithClosePrices(100, 110), noStrategyScriptParameters(t), nil)
 
-		assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	})
 
 	t.Run("a script failing on one candle brings the whole run down", func(t *testing.T) {
@@ -224,7 +224,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 				t.Context(), failsOnFirstCandleScript, resultTypeOf(t, "float"),
 				candlesWithClosePrices(100, 110, 120), noStrategyScriptParameters(t), nil)
 
-		assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.Nil(t, perCandleIndicatorValues)
 	})
 
@@ -244,7 +244,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 				t.Context(), readsAnUndeclaredKnobScript, resultTypeOf(t, "float"),
 				candlesWithClosePrices(100, 110), noStrategyScriptParameters(t), nil)
 
-		require.ErrorIs(t, err, domains.ErrIndicatorParameterNotDeclared)
+		require.ErrorIs(t, err, strategyscript.ErrIndicatorParameterNotDeclared)
 		parameterName, isUndeclared := domains.UndeclaredParameterName(err)
 		assert.True(t, isUndeclared)
 		assert.Equal(t, "period", parameterName)
@@ -261,8 +261,8 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 }
 `
 
-		parameters, buildError := domains.NewStrategyScriptParametersDomain(
-			[]dto.StrategyScriptParameterWriteDto{
+		parameters, buildError := strategyscript.NewStrategyScriptParametersDomain(
+			[]strategyscript.StrategyScriptParameterWriteDto{
 				{Name: "period", Kind: "lookbackCount", DefaultValue: 7},
 			})
 		require.NoError(t, buildError)
@@ -323,7 +323,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 				t.Context(), numberScript, resultTypeOf(t, "signal"),
 				candlesWithClosePrices(100, 110), noStrategyScriptParameters(t), nil)
 
-		assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.Contains(t, err.Error(), "indicator.Signal")
 		assert.Nil(t, perCandleIndicatorValues)
 	})
@@ -348,7 +348,7 @@ func Calculate(data []indicator.KCandle) indicator.Signal {
 				t.Context(), unsetsOnceScript, resultTypeOf(t, "signal"),
 				candlesWithClosePrices(100, 110, 120), noStrategyScriptParameters(t), nil)
 
-		assert.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.Contains(t, err.Error(), "沒有設定方向")
 		assert.Nil(t, perCandleIndicatorValues)
 	})

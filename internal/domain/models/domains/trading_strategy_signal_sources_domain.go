@@ -7,8 +7,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // strategyBotSignalSourceMaxCount bounds round cost, since every source is a full script run
@@ -73,7 +73,7 @@ func NewTradingStrategySignalSourcesDomain(
 
 		// A source must produce signals to be compared in conditions; this is refused here
 		// because sources can be named by the screen, the assistant or raw requests.
-		declaredResultType, resultTypeError := NewIndicatorResultTypeDomain(source.DeclaredResultType)
+		declaredResultType, resultTypeError := strategyscript.NewIndicatorResultTypeDomain(source.DeclaredResultType)
 		if resultTypeError != nil {
 			return TradingStrategySignalSourcesDomain{}, fmt.Errorf(
 				"%w: 信號來源 %q 指名的那支策略腳本的指標值種類不對：%w",
@@ -85,10 +85,10 @@ func NewTradingStrategySignalSourcesDomain(
 				"%w: 信號來源 %q 指名的那支策略腳本不吐訊號——它的指標值種類是 %q，"+
 					"而條件比對的是買入／賣出／持有，只有 %q 這一種說得出那三個值",
 				ErrTradingStrategyValidation, label,
-				string(declaredResultType.Value()), string(vo.IndicatorResultTypeSignal))
+				string(declaredResultType.Value()), string(strategyscript.IndicatorResultTypeSignal))
 		}
 
-		declaredUsage, usageError := NewStrategyScriptUsageDomain(source.DeclaredUsage)
+		declaredUsage, usageError := strategyscript.NewStrategyScriptUsageDomain(source.DeclaredUsage)
 		if usageError != nil {
 			return TradingStrategySignalSourcesDomain{}, fmt.Errorf(
 				"%w: 信號來源 %q 指名的那支策略腳本的用途不對：%w", ErrTradingStrategyValidation, label, usageError)
@@ -104,7 +104,7 @@ func NewTradingStrategySignalSourcesDomain(
 			parameterName := strings.TrimSpace(parameterValue.Name)
 			declaresIt := slices.ContainsFunc(
 				source.DeclaredParameters,
-				func(declaredParameter dto.StrategyScriptParameterWriteDto) bool {
+				func(declaredParameter strategyscript.StrategyScriptParameterWriteDto) bool {
 					return strings.TrimSpace(declaredParameter.Name) == parameterName
 				})
 			if !declaresIt {

@@ -7,14 +7,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 const orderFlowOnlyForContracts = "訂單流價位寬度只提供給合約行情種類的策略腳本"
 
 func TestASpotReplayRefusesAnOrderFlowDeclaration(t *testing.T) {
 	requestDto := backtestRequest()
-	requestDto.Parameters = []dto.StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("寬", 10)}
+	requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("寬", 10)}
 	backtestDomain, validationError := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
 	require.NoError(t, validationError)
 
@@ -26,7 +26,7 @@ func TestASpotReplayRefusesAnOrderFlowDeclaration(t *testing.T) {
 
 func TestASpotTradingStrategyReplayRefusesASourceDeclaringOrderFlow(t *testing.T) {
 	requestDto := tradingStrategyBacktestRequest()
-	requestDto.SignalSources[0].Parameters = []dto.StrategyScriptParameterWriteDto{
+	requestDto.SignalSources[0].Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 		orderFlowPriceStepParameter("寬", 10)}
 
 	_, validationError := domains.NewTradingStrategyBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)

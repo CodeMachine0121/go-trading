@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 const proposedPendingRevisionID = uint(70)
@@ -92,7 +93,7 @@ func TestStrategyScriptUpdateAssistantQueryRefusesContentThatCouldNeverBeWritten
 	_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"strategyScriptId":1,"name":"","script":"func Calculate() {}","resultType":"floatList"}`)
 
-	require.ErrorIs(t, runError, domains.ErrStrategyScriptValidation)
+	require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptValidation)
 	assert.Contains(t, runError.Error(), "必須給策略腳本取一個名稱")
 }
 
@@ -135,7 +136,7 @@ func TestAssistantRevisionApplicationConfirmWritesTheProposedRewrite(t *testing.
 	fixture.expectTheProposal(aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending))
 	fixture.expectStatusMove("pending", "confirmed", true)
 	fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, strategyScript entities.StrategyScript) (entities.StrategyScript, error) {
+		DoAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 			assert.Equal(t, uint(1), strategyScript.ID)
 			assert.Equal(t, "六十根均線", strategyScript.Name)
 
@@ -217,13 +218,13 @@ func TestAssistantRevisionApplicationConfirmLeavesTheProposalPendingWhenTheRewri
 			botsUsingScript: []entities.StrategyBot{
 				{OwnerID: assistantViewerID, Name: "早盤突破", RunState: string(vo.StrategyBotRunning)},
 			},
-			expectedError:   domains.ErrStrategyScriptBotRunning,
+			expectedError:   strategyscript.ErrStrategyScriptBotRunning,
 			expectedMessage: "這幾台機器人正在用它跑：早盤突破，請先停止它們",
 		},
 		{
 			name:          "the new name is already held",
-			storageAnswer: domains.ErrStrategyScriptNameConflict,
-			expectedError: domains.ErrStrategyScriptNameConflict,
+			storageAnswer: strategyscript.ErrStrategyScriptNameConflict,
+			expectedError: strategyscript.ErrStrategyScriptNameConflict,
 		},
 	}
 
@@ -241,7 +242,7 @@ func TestAssistantRevisionApplicationConfirmLeavesTheProposalPendingWhenTheRewri
 			)
 			if testCase.storageAnswer != nil {
 				fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
-					Return(entities.StrategyScript{}, testCase.storageAnswer)
+					Return(strategyscript.StrategyScript{}, testCase.storageAnswer)
 			}
 
 			_, confirmError := fixture.revision.application.ConfirmPendingRevision(
@@ -400,12 +401,12 @@ func TestAssistantRevisionApplicationConfirmReportsASubjectThatIsGoneAndLeavesIt
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheProposal(aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending))
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(1)).
-		Return(entities.StrategyScript{}, domains.StrategyScriptNotFound(1))
+		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(1))
 
 	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-	require.ErrorIs(t, confirmError, domains.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, confirmError, strategyscript.ErrStrategyScriptNotFound)
 }
 
 func TestAssistantRevisionApplicationRefusesAKindNobodyCarriesOut(t *testing.T) {
@@ -518,11 +519,11 @@ func TestAssistantRevisionApplicationConfirmOfOneProposalVoidsTheOtherOnTheSameS
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	storedScript := aStoredStrategyScriptWithKnobs(1, "二十根均線")
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(1)).
-		DoAndReturn(func(context.Context, uint) (entities.StrategyScript, error) {
+		DoAndReturn(func(context.Context, uint) (strategyscript.StrategyScript, error) {
 			return storedScript, nil
 		}).AnyTimes()
 	fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, rewritten entities.StrategyScript) (entities.StrategyScript, error) {
+		DoAndReturn(func(_ context.Context, rewritten strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 			rewritten.UpdatedAt = scriptLastChangedAt.Add(time.Minute)
 			storedScript = rewritten
 
@@ -551,10 +552,10 @@ func TestAssistantRevisionApplicationConfirmHandsTheProposalBackEvenWhenThePress
 	pressContext, abandonPress := context.WithCancel(t.Context())
 	fixture.expectStatusMove("pending", "confirmed", true)
 	fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, entities.StrategyScript) (entities.StrategyScript, error) {
+		DoAndReturn(func(context.Context, strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 			abandonPress()
 
-			return entities.StrategyScript{}, context.Canceled
+			return strategyscript.StrategyScript{}, context.Canceled
 		})
 	handedBack := false
 	fixture.revision.pendingRevisionRepository.EXPECT().
@@ -622,6 +623,6 @@ func TestStrategyScriptUpdateAssistantQueryCannotProposeRewritingAMarketplaceCop
 
 	_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
 
-	require.ErrorIs(t, runError, domains.ErrStrategyScriptFromMarketplace)
+	require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptFromMarketplace)
 	assert.Contains(t, runError.Error(), "從市集加入的策略腳本不能改寫")
 }

@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // scriptFailurePrefix is the sentinel's own text, which every failure starts with exactly once.
@@ -117,7 +117,7 @@ func TestCompartmentThatCannotStartNamesTheCause(t *testing.T) {
 		t.Context(), lastClosePriceScript, resultTypeOf(t, "float"),
 		candlesWithClosePrices(100), noStrategyScriptParameters(t))
 
-	require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+	require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	assert.Equal(t,
 		scriptFailurePrefix+"算式執行失敗：算式隔間無法啟動：fork/exec "+missingWorker+": no such file or directory",
 		err.Error())
@@ -143,7 +143,7 @@ func TestCompartmentThatCannotSetItsLimitsNamesTheCause(t *testing.T) {
 				t.Context(), lastClosePriceScript, resultTypeOf(t, "float"),
 				candlesWithClosePrices(100), noStrategyScriptParameters(t))
 
-			require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+			require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 			assert.Equal(t, scriptFailurePrefix+testCase.expected, err.Error())
 		})
 	}

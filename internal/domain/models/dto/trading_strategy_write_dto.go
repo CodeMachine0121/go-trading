@@ -1,5 +1,7 @@
 package dto
 
+import "github.com/CodeMachine0121/go-trading/internal/strategyscript"
+
 // TradingStrategyWriteDto is unvalidated input shared by create and rewrite; ID is zero on
 // create and OwnerID comes from the signed-in user.
 type TradingStrategyWriteDto struct {
@@ -22,8 +24,8 @@ type TradingStrategySignalSourceWriteDto struct {
 	Label               string
 	StrategyScriptID    uint
 	AggregationInterval string
-	ParameterValues     []StrategyScriptParameterValueDto
-	DeclaredParameters  []StrategyScriptParameterWriteDto
+	ParameterValues     []strategyscript.StrategyScriptParameterValueDto
+	DeclaredParameters  []strategyscript.StrategyScriptParameterWriteDto
 	// DeclaredResultType must be the signal kind for a source to be usable in conditions.
 	DeclaredResultType string
 	// DeclaredUsage must be calculation; a chart script is never a signal source.

@@ -11,11 +11,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -23,7 +23,7 @@ type indicatorCalculationAssistantQueryUnderTest struct {
 	assistantQuery           *assistantqueries.IndicatorCalculationAssistantQuery
 	kCandleRepository        *kcandle.MockKCandleRepository
 	indicatorScriptProxy     *mocks.MockIIndicatorScriptProxy
-	strategyScriptRepository *mocks.MockIStrategyScriptRepository
+	strategyScriptRepository *strategyscript.MockStrategyScriptRepository
 }
 
 // newIndicatorCalculationAssistantQueryUnderTest mocks only storage, the clock and script execution.
@@ -34,17 +34,17 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(indicatorNow).AnyTimes()
 
 	return indicatorCalculationAssistantQueryUnderTest{
 		assistantQuery: assistantqueries.NewIndicatorCalculationAssistantQuery(
 			application.NewIndicatorCalculationApplication(
-				service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+				strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 				service.NewIndicatorCalculationService(
 					kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy,
 					market.NewMarketCatalogDomain(
@@ -113,7 +113,7 @@ func TestIndicatorCalculationAssistantQueryRefusesNamingAStrategyScriptAndSendin
 	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","strategyScriptId":1,"script":"func Other() {}"}`)
 
-	require.ErrorIs(t, runError, domains.ErrRunSubjectAmbiguous)
+	require.ErrorIs(t, runError, strategyscript.ErrRunSubjectAmbiguous)
 }
 
 func TestIndicatorCalculationAssistantQueryRefusesNeitherAStrategyScriptNorAnAlgorithm(t *testing.T) {
@@ -122,7 +122,7 @@ func TestIndicatorCalculationAssistantQueryRefusesNeitherAStrategyScriptNorAnAlg
 	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z"}`)
 
-	require.ErrorIs(t, runError, domains.ErrRunSubjectAmbiguous)
+	require.ErrorIs(t, runError, strategyscript.ErrRunSubjectAmbiguous)
 }
 
 func TestIndicatorCalculationAssistantQueryReadsUpToTheMomentItWasGiven(t *testing.T) {
@@ -146,12 +146,12 @@ func TestIndicatorCalculationAssistantQueryReadsUpToTheMomentItWasGiven(t *testi
 func TestIndicatorCalculationAssistantQueryReportsAStrategyScriptThatIsNotThere(t *testing.T) {
 	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(99)).
-		Return(entities.StrategyScript{}, domains.StrategyScriptNotFound(99))
+		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99))
 
 	_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin,
 		`{"symbol":"BTCUSDT","startTime":"2026-08-29T09:13:00Z","strategyScriptId":99}`)
 
-	require.ErrorIs(t, runError, domains.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptNotFound)
 }
 
 func TestIndicatorCalculationAssistantQueryIsBoundByTheRulesTheCalculationAlreadyHas(t *testing.T) {

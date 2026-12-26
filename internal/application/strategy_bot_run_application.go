@@ -11,11 +11,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // strategyBotObservationWindowLength is one minute because that is the shortest window
@@ -31,7 +31,7 @@ const strategyBotRecordTimeout = 15 * time.Second
 type StrategyBotRunApplication struct {
 	strategyBotService                  *service.StrategyBotService
 	tradingStrategyService              *service.TradingStrategyService
-	strategyScriptService               *service.StrategyScriptService
+	strategyScriptService               *strategyscript.StrategyScriptService
 	indicatorCalculationService         *service.IndicatorCalculationService
 	contractIndicatorCalculationService *service.ContractIndicatorCalculationService
 	kCandleService                      *kcandle.KCandleService
@@ -49,7 +49,7 @@ type StrategyBotRunApplication struct {
 func NewStrategyBotRunApplication(
 	strategyBotService *service.StrategyBotService,
 	tradingStrategyService *service.TradingStrategyService,
-	strategyScriptService *service.StrategyScriptService,
+	strategyScriptService *strategyscript.StrategyScriptService,
 	indicatorCalculationService *service.IndicatorCalculationService,
 	contractIndicatorCalculationService *service.ContractIndicatorCalculationService,
 	kCandleService *kcandle.KCandleService,
@@ -214,7 +214,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) playRound(
 	// A trading strategy gone is nearly unreachable since deleting a followed one is refused, but like a script gone it halts rather than skips, so the bot does not silently report itself as running.
 	tradingStrategyDto, roundError := strategyBotRunApplication.tradingStrategyService.
 		GetTradingStrategy(executionContext, botDto.OwnerID, botDto.TradingStrategyID)
-	runnableStrategyScripts := make([]dto.RunnableStrategyScriptDto, len(tradingStrategyDto.SignalSources))
+	runnableStrategyScripts := make([]strategyscript.RunnableStrategyScriptDto, len(tradingStrategyDto.SignalSources))
 	for index, signalSource := range tradingStrategyDto.SignalSources {
 		if roundError != nil {
 			break
@@ -250,7 +250,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) playRound(
 func (strategyBotRunApplication *StrategyBotRunApplication) playWatchedSymbolRound(
 	executionContext context.Context, botDto dto.StrategyBotDto,
 	watchedSymbolDto dto.StrategyBotWatchedSymbolDto, tradingStrategyDto dto.TradingStrategyDto,
-	runnableStrategyScripts []dto.RunnableStrategyScriptDto,
+	runnableStrategyScripts []strategyscript.RunnableStrategyScriptDto,
 ) dto.StrategyBotWatchedSymbolRoundOutcomeDto {
 	symbol := watchedSymbolDto.Symbol
 
@@ -373,7 +373,7 @@ func suggestingRound(
 // condition read against partial signals would quietly come out false.
 func (strategyBotRunApplication *StrategyBotRunApplication) readSignals(
 	executionContext context.Context, botDto dto.StrategyBotDto, symbol string,
-	tradingStrategyDto dto.TradingStrategyDto, runnableStrategyScripts []dto.RunnableStrategyScriptDto,
+	tradingStrategyDto dto.TradingStrategyDto, runnableStrategyScripts []strategyscript.RunnableStrategyScriptDto,
 ) (map[string]position.SignalVo, []dto.StrategyBotSourceSignalDto, error) {
 	endTime := strategyBotRunApplication.clockProxy.Now()
 	startTime := endTime.Add(-strategyBotObservationWindowLength)
@@ -410,7 +410,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) readSignals(
 					AggregationInterval: signalSource.AggregationInterval,
 					// Forced to signal (restating the save-time rule) so a script whose body
 					// disagrees with its declaration fails here instead of yielding an untradeable number.
-					ResultType:      string(vo.IndicatorResultTypeSignal),
+					ResultType:      string(strategyscript.IndicatorResultTypeSignal),
 					Parameters:      runnableStrategyScript.Parameters,
 					ParameterValues: signalSource.ParameterValues,
 					// Only contract scripts may declare order flow, so a spot calculation never reads it.

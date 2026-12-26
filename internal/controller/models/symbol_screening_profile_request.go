@@ -2,28 +2,29 @@ package models
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
 // SymbolScreeningProfileRequest leaves optional figures out to take the defaults.
 type SymbolScreeningProfileRequest struct {
-	Name                           string                                      `json:"name"`
-	StrategyScriptID               uint                                        `json:"strategyScriptId"`
-	ParameterValues                []StrategyScriptParameterValueRequest       `json:"parameterValues"`
-	AggregationInterval            string                                      `json:"aggregationInterval"`
-	TradingMode                    string                                      `json:"tradingMode"`
-	Leverage                       submitteddecimal.OptionalSubmittedDecimalVo `json:"leverage"`
-	EntryCostPercentage            submitteddecimal.OptionalSubmittedDecimalVo `json:"entryCostPercentage"`
-	SlippagePercentage             submitteddecimal.OptionalSubmittedDecimalVo `json:"slippagePercentage"`
-	HistoryDays                    *int                                        `json:"historyDays"`
-	SegmentCount                   *int                                        `json:"segmentCount"`
-	MinimumTradeCount              *int                                        `json:"minimumTradeCount"`
-	MinimumAverageDailyQuoteVolume submitteddecimal.OptionalSubmittedDecimalVo `json:"minimumAverageDailyQuoteVolume"`
-	BaselineSymbols                []string                                    `json:"baselineSymbols"`
+	Name                           string                                               `json:"name"`
+	StrategyScriptID               uint                                                 `json:"strategyScriptId"`
+	ParameterValues                []strategyscript.StrategyScriptParameterValueRequest `json:"parameterValues"`
+	AggregationInterval            string                                               `json:"aggregationInterval"`
+	TradingMode                    string                                               `json:"tradingMode"`
+	Leverage                       submitteddecimal.OptionalSubmittedDecimalVo          `json:"leverage"`
+	EntryCostPercentage            submitteddecimal.OptionalSubmittedDecimalVo          `json:"entryCostPercentage"`
+	SlippagePercentage             submitteddecimal.OptionalSubmittedDecimalVo          `json:"slippagePercentage"`
+	HistoryDays                    *int                                                 `json:"historyDays"`
+	SegmentCount                   *int                                                 `json:"segmentCount"`
+	MinimumTradeCount              *int                                                 `json:"minimumTradeCount"`
+	MinimumAverageDailyQuoteVolume submitteddecimal.OptionalSubmittedDecimalVo          `json:"minimumAverageDailyQuoteVolume"`
+	BaselineSymbols                []string                                             `json:"baselineSymbols"`
 }
 
 func (request SymbolScreeningProfileRequest) ToWriteDto() dto.SymbolScreeningProfileWriteDto {
-	parameterValueDtos := make([]dto.StrategyScriptParameterValueDto, 0, len(request.ParameterValues))
+	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(request.ParameterValues))
 	for _, valueRequest := range request.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, valueRequest.ToValueDto())
 	}

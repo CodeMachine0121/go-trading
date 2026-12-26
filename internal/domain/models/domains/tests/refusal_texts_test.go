@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -28,7 +29,7 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 	spot := marketDataKindOf(t, market.MarketDataKindKCandle)
 	contract := marketDataKindOf(t, market.MarketDataKindContractKCandle)
 	retainingScript := func(held market.MarketDataKindDomain, requested string) error {
-		_, refusal := domains.NewStrategyScriptMarketDataKindDomain(held).Retaining(requested)
+		_, refusal := strategyscript.NewStrategyScriptMarketDataKindDomain(held).Retaining(requested)
 
 		return refusal
 	}
@@ -62,17 +63,17 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 		{
 			name: "a spot script switched to contract", refusal: retainingScript(spot, "contractKCandle"),
 			expectedText:     "strategy script validation failed: 行情種類建立後不得更換——這支策略腳本吃的是 K 線；要吃合約行情請另建一支",
-			expectedSentinel: domains.ErrStrategyScriptValidation,
+			expectedSentinel: strategyscript.ErrStrategyScriptValidation,
 		},
 		{
 			name: "a contract script switched to spot", refusal: retainingScript(contract, "kCandle"),
 			expectedText:     "strategy script validation failed: 行情種類建立後不得更換——這支策略腳本吃的是合約行情；要吃 K 線請另建一支",
-			expectedSentinel: domains.ErrStrategyScriptValidation,
+			expectedSentinel: strategyscript.ErrStrategyScriptValidation,
 		},
 		{
 			name: "a script switched to an unknown kind", refusal: retainingScript(spot, "options"),
 			expectedText:     "strategy script validation failed: 行情種類只能是 kCandle、contractKCandle 其中之一",
-			expectedSentinel: domains.ErrStrategyScriptValidation,
+			expectedSentinel: strategyscript.ErrStrategyScriptValidation,
 		},
 		{
 			name: "a spot trading strategy switched to contract", refusal: retainingTradingStrategy(spot, "contractKCandle"),
@@ -105,24 +106,24 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 			expectedSentinel: domains.ErrStrategyBotValidation,
 		},
 		{
-			name: "a spot script run on contract candles", refusal: domains.NewStrategyScriptMarketDataKindDomain(spot).RequireRunnableAs(market.MarketDataKindContractKCandle),
+			name: "a spot script run on contract candles", refusal: strategyscript.NewStrategyScriptMarketDataKindDomain(spot).RequireRunnableAs(market.MarketDataKindContractKCandle),
 			expectedText:     "strategy script market data kind mismatch: 這支策略腳本吃的是 K 線，不能拿來做這一種指標計算",
-			expectedSentinel: domains.ErrStrategyScriptMarketDataKindMismatch,
+			expectedSentinel: strategyscript.ErrStrategyScriptMarketDataKindMismatch,
 		},
 		{
-			name: "a contract script run on spot candles", refusal: domains.NewStrategyScriptMarketDataKindDomain(contract).RequireRunnableAs(market.MarketDataKindKCandle),
+			name: "a contract script run on spot candles", refusal: strategyscript.NewStrategyScriptMarketDataKindDomain(contract).RequireRunnableAs(market.MarketDataKindKCandle),
 			expectedText:     "strategy script market data kind mismatch: 這支策略腳本吃的是合約行情，不能拿來做這一種指標計算",
-			expectedSentinel: domains.ErrStrategyScriptMarketDataKindMismatch,
+			expectedSentinel: strategyscript.ErrStrategyScriptMarketDataKindMismatch,
 		},
 		{
-			name: "a spot script replayed on contract candles", refusal: domains.NewStrategyScriptMarketDataKindDomain(spot).RequireReplayableAs(market.MarketDataKindContractKCandle),
+			name: "a spot script replayed on contract candles", refusal: strategyscript.NewStrategyScriptMarketDataKindDomain(spot).RequireReplayableAs(market.MarketDataKindContractKCandle),
 			expectedText:     "strategy script market data kind mismatch: 這支策略腳本吃的是 K 線，不能拿來做這一種重演",
-			expectedSentinel: domains.ErrStrategyScriptMarketDataKindMismatch,
+			expectedSentinel: strategyscript.ErrStrategyScriptMarketDataKindMismatch,
 		},
 		{
-			name: "a contract script replayed on spot candles", refusal: domains.NewStrategyScriptMarketDataKindDomain(contract).RequireReplayableAs(market.MarketDataKindKCandle),
+			name: "a contract script replayed on spot candles", refusal: strategyscript.NewStrategyScriptMarketDataKindDomain(contract).RequireReplayableAs(market.MarketDataKindKCandle),
 			expectedText:     "strategy script market data kind mismatch: 這支策略腳本吃的是合約行情，不能拿來做這一種重演",
-			expectedSentinel: domains.ErrStrategyScriptMarketDataKindMismatch,
+			expectedSentinel: strategyscript.ErrStrategyScriptMarketDataKindMismatch,
 		},
 		{
 			name: "a spot bot following a contract trading strategy", refusal: domains.NewStrategyBotMarketDataKindDomain(spot).RequireFollowing(contract),

@@ -1,6 +1,9 @@
 package entities
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+)
 
 // TradingStrategySignalSource is one strategy script running inside one trading strategy; the label is unique per trading strategy because conditions refer to sources by it.
 type TradingStrategySignalSource struct {
@@ -28,9 +31,9 @@ func (tradingStrategySignalSource TradingStrategySignalSource) ToDto() dto.Tradi
 }
 
 // parameterValueDtos always returns a non-nil list.
-func (tradingStrategySignalSource TradingStrategySignalSource) parameterValueDtos() []dto.StrategyScriptParameterValueDto {
+func (tradingStrategySignalSource TradingStrategySignalSource) parameterValueDtos() []strategyscript.StrategyScriptParameterValueDto {
 	parameterValueDtos := make(
-		[]dto.StrategyScriptParameterValueDto, 0, len(tradingStrategySignalSource.ParameterValues))
+		[]strategyscript.StrategyScriptParameterValueDto, 0, len(tradingStrategySignalSource.ParameterValues))
 	for _, parameterValue := range tradingStrategySignalSource.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, parameterValue.ToDto())
 	}

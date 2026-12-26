@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -163,7 +164,7 @@ func TestStrategyBotRepositoryFindAllByStrategyScriptReachesTheScriptThroughTheT
 	database := newStrategyBotTestDatabase(t)
 	repository := persistence.NewStrategyBotRepository(database)
 
-	for _, strategyScript := range []entities.StrategyScript{
+	for _, strategyScript := range []strategyscript.StrategyScript{
 		{ID: 11, OwnerID: botRowOwnerID, Name: "均線", Script: "x", ResultType: "signal"},
 		{ID: 12, OwnerID: botRowOwnerID, Name: "量能", Script: "x", ResultType: "signal"},
 	} {

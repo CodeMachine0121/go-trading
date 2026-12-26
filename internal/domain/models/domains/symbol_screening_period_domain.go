@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 const (
@@ -38,7 +39,7 @@ func NewSymbolScreeningPeriodDomain(
 	}
 
 	warmupBarCount := defaultWarmupBarCount
-	if parameters, parametersError := NewStrategyScriptParametersDomain(snapshot.Parameters); parametersError == nil {
+	if parameters, parametersError := strategyscript.NewStrategyScriptParametersDomain(snapshot.Parameters); parametersError == nil {
 		if applied, applyError := parameters.Applying(snapshot.ParameterValues); applyError == nil &&
 			applied.MaximumLookbackCount() > 0 {
 			warmupBarCount = applied.MaximumLookbackCount()

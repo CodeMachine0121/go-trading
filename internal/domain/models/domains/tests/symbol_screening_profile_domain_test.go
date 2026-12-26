@@ -9,16 +9,17 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 func aScreeningProfileWrite() dto.SymbolScreeningProfileWriteDto {
 	return dto.SymbolScreeningProfileWriteDto{Name: "趨勢 V3", StrategyScriptID: 108, AggregationInterval: "4h"}
 }
 
-func aContractSignalScript() dto.RunnableStrategyScriptDto {
-	return dto.RunnableStrategyScriptDto{
+func aContractSignalScript() strategyscript.RunnableStrategyScriptDto {
+	return strategyscript.RunnableStrategyScriptDto{
 		Script: "package main", ResultType: "signal", MarketDataKind: "contractKCandle",
-		Parameters: []dto.StrategyScriptParameterWriteDto{{Name: "讀取根數", Kind: "lookbackCount", DefaultValue: 300}},
+		Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "讀取根數", Kind: "lookbackCount", DefaultValue: 300}},
 	}
 }
 
@@ -72,17 +73,17 @@ func TestSymbolScreeningProfileRefusesFiguresScreeningCannotUse(t *testing.T) {
 func TestSymbolScreeningProfileAcceptsOnlyAContractSignalScriptWithoutOrderFlow(t *testing.T) {
 	testCases := []struct {
 		name            string
-		change          func(script *dto.RunnableStrategyScriptDto)
+		change          func(script *strategyscript.RunnableStrategyScriptDto)
 		expectedMessage string
 	}{
-		{name: "for spot", change: func(script *dto.RunnableStrategyScriptDto) {
+		{name: "for spot", change: func(script *strategyscript.RunnableStrategyScriptDto) {
 			script.MarketDataKind = "kCandle"
 		}, expectedMessage: "策略腳本必須吃合約行情"},
-		{name: "needs order flow", change: func(script *dto.RunnableStrategyScriptDto) {
+		{name: "needs order flow", change: func(script *strategyscript.RunnableStrategyScriptDto) {
 			script.Parameters = append(script.Parameters,
-				dto.StrategyScriptParameterWriteDto{Name: "價位寬度", Kind: "orderFlowPriceStep", DefaultValue: 10})
+				strategyscript.StrategyScriptParameterWriteDto{Name: "價位寬度", Kind: "orderFlowPriceStep", DefaultValue: 10})
 		}, expectedMessage: "篩選用行情沒有逐筆成交明細"},
-		{name: "only numbers", change: func(script *dto.RunnableStrategyScriptDto) {
+		{name: "only numbers", change: func(script *strategyscript.RunnableStrategyScriptDto) {
 			script.ResultType = "float"
 		}, expectedMessage: "策略腳本必須產出買賣信號"},
 	}

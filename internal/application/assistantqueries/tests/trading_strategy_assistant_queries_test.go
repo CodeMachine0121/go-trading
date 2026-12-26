@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 
@@ -20,7 +21,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
@@ -45,24 +45,24 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 	strategyBotRunRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
-			return entities.StrategyScript{
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: assistantViewerID, Name: "均線", Script: "the script",
-				ResultType: string(vo.IndicatorResultTypeSignal),
-				Parameters: []entities.StrategyScriptParameter{
+				ResultType: string(strategyscript.IndicatorResultTypeSignal),
+				Parameters: []strategyscript.StrategyScriptParameter{
 					{Name: "lookback", Kind: "lookbackCount", DefaultValue: 20},
 				},
 			}, nil
 		}).AnyTimes()
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	tradingStrategyApplication := application.NewTradingStrategyApplication(
 		service.NewTradingStrategyService(tradingStrategyRepository),
-		service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+		strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 		service.NewStrategyBotService(
 			strategyBotRepository, strategyBotRunRecordRepository,
 			tradingsymbol.NewMockContractTradingSymbolRepository(controller),
@@ -335,12 +335,12 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 	// Someone else's unpublished script reads as missing, so a strategy's sources can't probe other people's algorithms.
 	controller := gomock.NewController(t)
 
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
-		Return(entities.StrategyScript{ID: 9, OwnerID: assistantViewerID + 1, Script: "別人的"}, nil)
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+		Return(strategyscript.StrategyScript{ID: 9, OwnerID: assistantViewerID + 1, Script: "別人的"}, nil)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
 	tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
@@ -348,7 +348,7 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 	createAssistantQuery := assistantqueries.NewTradingStrategyCreateAssistantQuery(
 		application.NewTradingStrategyApplication(
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewStrategyScriptService(
+			strategyscript.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewStrategyBotService(
 				mocks.NewMockIStrategyBotRepository(controller),
@@ -364,7 +364,7 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 	_, runError := createAssistantQuery.Run(
 		t.Context(), assistantOrigin, aWellFormedTradingStrategyArgument)
 
-	require.ErrorIs(t, runError, domains.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptNotFound)
 }
 
 func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceSetsAKnobNobodyDeclared(t *testing.T) {

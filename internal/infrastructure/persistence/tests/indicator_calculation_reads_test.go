@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -183,8 +184,8 @@ func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) c
 	scriptProxy := mocks.NewMockIContractIndicatorScriptProxy(controller)
 	scriptProxy.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			bars []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			bars []contractkcandle.ContractKCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			*handedBars = bars
 			return map[string]vo.IndicatorValueVo{}, nil
@@ -271,7 +272,7 @@ func (readsCase readsCase) request() dto.IndicatorCalculationRequestDto {
 		StartTime: readsCase.startTime, EndTime: readsCase.endTime, Script: "the script",
 	}
 	if readsCase.lookbackCount > 0 {
-		requestDto.Parameters = []dto.StrategyScriptParameterWriteDto{
+		requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 			{Name: "期數", Kind: "lookbackCount", DefaultValue: readsCase.lookbackCount}}
 	}
 
@@ -344,8 +345,8 @@ func newSpotReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) spotR
 	scriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	scriptProxy.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			kCandleVos []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain,
+			_ context.Context, _ string, _ strategyscript.IndicatorResultTypeDomain,
+			kCandleVos []kcandle.KCandleVo, _ strategyscript.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			*handedCandles = kCandleVos
 			return map[string]vo.IndicatorValueVo{}, nil

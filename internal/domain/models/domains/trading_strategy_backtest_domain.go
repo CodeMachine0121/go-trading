@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // TradingStrategyBacktestDomain delegates the replay to BacktestDomain and signal
@@ -100,7 +101,7 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SignalsAtPace
 		tradingStrategyBacktestDomain.backtest.openTimesOf(paceKCandles))
 }
 
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ResultType() IndicatorResultTypeDomain {
+func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ResultType() strategyscript.IndicatorResultTypeDomain {
 	return tradingStrategyBacktestDomain.backtest.ResultType()
 }
 
@@ -114,7 +115,7 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceScript(
 
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceParameters(
 	index int,
-) StrategyScriptParametersDomain {
+) strategyscript.StrategyScriptParametersDomain {
 	return tradingStrategyBacktestDomain.sources.SourceParameters(index)
 }
 

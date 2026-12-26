@@ -10,8 +10,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 func TestReplayReportsEveryBarAsItIsComputed(t *testing.T) {
@@ -65,7 +65,7 @@ func TestReplayAnsweredForFewerBarsThanItWasGivenFails(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			answeredCount, err := testCase.replay()
 
-			require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+			require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 			assert.Contains(t, err.Error(), "交回 1 根的結果，應有 3 根")
 			assert.Zero(t, answeredCount)
 		})

@@ -10,9 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -21,8 +20,8 @@ const rewrittenScript = "func Calculate(candles []vo.KCandleVo) map[string]float
 
 const strategyScriptRowOwnerID = uint(1)
 
-func strategyScriptNamed(name string) entities.StrategyScript {
-	return entities.StrategyScript{
+func strategyScriptNamed(name string) strategyscript.StrategyScript {
+	return strategyscript.StrategyScript{
 		OwnerID:    strategyScriptRowOwnerID,
 		Name:       name,
 		Script:     "func Calculate(candles []vo.KCandleVo) map[string]float64 { return nil }",
@@ -69,7 +68,7 @@ func TestStrategyScriptRepositorySaveRefusesANameAlreadyHeld(t *testing.T) {
 
 	_, conflictError := strategyScriptRepository.Save(t.Context(), strategyScriptNamed("二十根均線"))
 
-	require.ErrorIs(t, conflictError, domains.ErrStrategyScriptNameConflict)
+	require.ErrorIs(t, conflictError, strategyscript.ErrStrategyScriptNameConflict)
 	assert.Contains(t, conflictError.Error(), "二十根均線")
 
 	strategyScripts, findError := strategyScriptRepository.FindAllOwnedBy(t.Context(), strategyScriptRowOwnerID)
@@ -114,7 +113,7 @@ func TestStrategyScriptRepositorySaveDoesNotBlameTheNameForOtherClashes(t *testi
 	_, clashError := strategyScriptRepository.Save(t.Context(), colliding)
 
 	require.Error(t, clashError)
-	assert.NotErrorIs(t, clashError, domains.ErrStrategyScriptNameConflict,
+	assert.NotErrorIs(t, clashError, strategyscript.ErrStrategyScriptNameConflict,
 		"撞到的是識別碼不是名稱，不該說名稱被佔用")
 	assert.NotContains(t, clashError.Error(), "六十根均線")
 }
@@ -157,7 +156,7 @@ func TestStrategyScriptRepositoryFindOne(t *testing.T) {
 
 		_, findError := strategyScriptRepository.FindOne(t.Context(), missingID)
 
-		require.ErrorIs(t, findError, domains.ErrStrategyScriptNotFound)
+		require.ErrorIs(t, findError, strategyscript.ErrStrategyScriptNotFound)
 		// The refusal uses the same user-facing wording as others and names the missing identifier.
 		assert.Contains(t, findError.Error(), fmt.Sprintf("找不到識別碼為 %d 的策略腳本", missingID))
 	})
@@ -196,7 +195,7 @@ func TestStrategyScriptRepositoryUpdateRewritesTheFiveThingsAStrategyScriptRemem
 	savedStrategyScript, saveError := strategyScriptRepository.Save(t.Context(), strategyScriptNamed("二十根均線"))
 	require.NoError(t, saveError)
 
-	rewritten := entities.StrategyScript{
+	rewritten := strategyscript.StrategyScript{
 		ID:         savedStrategyScript.ID,
 		Name:       "六十根均線",
 		Script:     "func Calculate(candles []vo.KCandleVo) map[string][]bool { return nil }",
@@ -257,7 +256,7 @@ func TestStrategyScriptRepositoryUpdateRefusesAnotherStrategyScriptsName(t *test
 
 	_, conflictError := strategyScriptRepository.Update(t.Context(), rewritten)
 
-	require.ErrorIs(t, conflictError, domains.ErrStrategyScriptNameConflict)
+	require.ErrorIs(t, conflictError, strategyscript.ErrStrategyScriptNameConflict)
 
 	strategyScripts, findError := strategyScriptRepository.FindAllOwnedBy(t.Context(), strategyScriptRowOwnerID)
 	require.NoError(t, findError)
@@ -277,7 +276,7 @@ func TestStrategyScriptRepositoryUpdateReportsNotFound(t *testing.T) {
 
 	_, updateError := strategyScriptRepository.Update(t.Context(), rewritten)
 
-	require.ErrorIs(t, updateError, domains.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, updateError, strategyscript.ErrStrategyScriptNotFound)
 	assert.Contains(t, updateError.Error(), "找不到識別碼為 999999 的策略腳本")
 
 	strategyScripts, findError := strategyScriptRepository.FindAllOwnedBy(t.Context(), strategyScriptRowOwnerID)
@@ -297,7 +296,7 @@ func TestStrategyScriptRepositoryDelete(t *testing.T) {
 	t.Run("the deleted strategy script is gone for good", func(t *testing.T) {
 		_, findError := strategyScriptRepository.FindOne(t.Context(), deletedStrategyScript.ID)
 
-		require.ErrorIs(t, findError, domains.ErrStrategyScriptNotFound)
+		require.ErrorIs(t, findError, strategyscript.ErrStrategyScriptNotFound)
 	})
 
 	t.Run("it no longer appears in the collection", func(t *testing.T) {
@@ -311,7 +310,7 @@ func TestStrategyScriptRepositoryDelete(t *testing.T) {
 	t.Run("deleting it again reports not found", func(t *testing.T) {
 		deleteError := strategyScriptRepository.Delete(t.Context(), deletedStrategyScript.ID)
 
-		require.ErrorIs(t, deleteError, domains.ErrStrategyScriptNotFound)
+		require.ErrorIs(t, deleteError, strategyscript.ErrStrategyScriptNotFound)
 	})
 }
 
@@ -320,7 +319,7 @@ func TestStrategyScriptRepositoryDeleteReportsNotFound(t *testing.T) {
 
 	deleteError := strategyScriptRepository.Delete(t.Context(), 999999)
 
-	require.ErrorIs(t, deleteError, domains.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, deleteError, strategyscript.ErrStrategyScriptNotFound)
 	assert.Contains(t, deleteError.Error(), "找不到識別碼為 999999 的策略腳本")
 }
 
@@ -342,7 +341,7 @@ func TestStrategyScriptRepositorySaysSoWhenItCannotReachTheDatabase(t *testing.T
 
 // The index name is repeated because struct tags cannot hold constants; this test needs no database, so it never skips.
 func TestTheNameIndexTheRepositoryBlamesIsTheOneTheEntityDeclares(t *testing.T) {
-	nameField, found := reflect.TypeFor[entities.StrategyScript]().FieldByName("Name")
+	nameField, found := reflect.TypeFor[strategyscript.StrategyScript]().FieldByName("Name")
 	require.True(t, found, "the entity has no Name field to carry the index")
 
 	assert.Contains(t, nameField.Tag.Get("gorm"), "uniqueIndex:"+persistence.StrategyScriptNameIndex)
@@ -350,23 +349,23 @@ func TestTheNameIndexTheRepositoryBlamesIsTheOneTheEntityDeclares(t *testing.T) 
 
 // withParameters adds parameters, which are identified only by name within their script.
 func withParameters(
-	strategyScript entities.StrategyScript, parameters ...entities.StrategyScriptParameter,
-) entities.StrategyScript {
+	strategyScript strategyscript.StrategyScript, parameters ...strategyscript.StrategyScriptParameter,
+) strategyscript.StrategyScript {
 	strategyScript.Parameters = parameters
 
 	return strategyScript
 }
 
-func lookbackCountKnob(name string, defaultValue float64) entities.StrategyScriptParameter {
-	return entities.StrategyScriptParameter{Name: name, Kind: "lookbackCount", DefaultValue: defaultValue}
+func lookbackCountKnob(name string, defaultValue float64) strategyscript.StrategyScriptParameter {
+	return strategyscript.StrategyScriptParameter{Name: name, Kind: "lookbackCount", DefaultValue: defaultValue}
 }
 
-func numberKnob(name string, defaultValue float64) entities.StrategyScriptParameter {
-	return entities.StrategyScriptParameter{Name: name, Kind: "number", DefaultValue: defaultValue}
+func numberKnob(name string, defaultValue float64) strategyscript.StrategyScriptParameter {
+	return strategyscript.StrategyScriptParameter{Name: name, Kind: "number", DefaultValue: defaultValue}
 }
 
-func knobsByName(strategyScript entities.StrategyScript) map[string]entities.StrategyScriptParameter {
-	byName := make(map[string]entities.StrategyScriptParameter, len(strategyScript.Parameters))
+func knobsByName(strategyScript strategyscript.StrategyScript) map[string]strategyscript.StrategyScriptParameter {
+	byName := make(map[string]strategyscript.StrategyScriptParameter, len(strategyScript.Parameters))
 	for _, parameter := range strategyScript.Parameters {
 		byName[parameter.Name] = parameter
 	}

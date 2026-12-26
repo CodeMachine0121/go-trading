@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // smallestBacktestLeverage borrows nothing.
@@ -90,11 +91,11 @@ func (contractBacktestDomain ContractBacktestDomain) Symbol() string {
 	return contractBacktestDomain.backtest.Symbol()
 }
 
-func (contractBacktestDomain ContractBacktestDomain) Parameters() StrategyScriptParametersDomain {
+func (contractBacktestDomain ContractBacktestDomain) Parameters() strategyscript.StrategyScriptParametersDomain {
 	return contractBacktestDomain.backtest.Parameters()
 }
 
-func (contractBacktestDomain ContractBacktestDomain) ResultType() IndicatorResultTypeDomain {
+func (contractBacktestDomain ContractBacktestDomain) ResultType() strategyscript.IndicatorResultTypeDomain {
 	return contractBacktestDomain.backtest.ResultType()
 }
 

@@ -17,11 +17,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
@@ -69,28 +69,28 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
 	contractIndicatorScriptProxy := mocks.NewMockIContractIndicatorScriptProxy(controller)
 
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, id uint) (entities.StrategyScript, error) {
+		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
 			marketDataKind := string(market.MarketDataKindContractKCandle)
 			if id == contractReplayKCandleScriptID {
 				marketDataKind = string(market.MarketDataKindKCandle)
 			}
 			usage := ""
 			if id == contractReplayChartScriptID {
-				usage = string(vo.StrategyScriptUsageChart)
+				usage = string(strategyscript.StrategyScriptUsageChart)
 			}
 
-			return entities.StrategyScript{
+			return strategyscript.StrategyScript{
 				ID: id, OwnerID: backtestViewerID, Script: "the script", MarketDataKind: marketDataKind, Usage: usage,
 			}, nil
 		}).AnyTimes()
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
 
-	strategyScriptService := service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
+	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
 	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
 	contractBacktestService := service.NewContractBacktestService(
 		kCandleContractRepository,
@@ -263,7 +263,7 @@ func TestRunContractBacktest(t *testing.T) {
 		_, err := fixture.backtestApplication.SubmitContractBacktest(context.Background(), backtestViewerID,
 			namingStrategyScript(t, contractReplayKCandleScriptID), contractBacktestRequestDto(), nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrStrategyScriptMarketDataKindMismatch)
+		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptMarketDataKindMismatch)
 		assert.Contains(t, err.Error(), "吃的是 K 線")
 	})
 
@@ -287,7 +287,7 @@ func TestRunContractBacktest(t *testing.T) {
 		_, err := fixture.backtestApplication.SubmitBacktest(context.Background(), backtestViewerID,
 			namingStrategyScript(t, contractReplayScriptID), backtestRequestDto(), nil, nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrStrategyScriptMarketDataKindMismatch)
+		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptMarketDataKindMismatch)
 		assert.Contains(t, err.Error(), "吃的是合約行情")
 	})
 }
@@ -375,7 +375,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 			context.Background(), backtestViewerID, contractReplayTradingStrategyID,
 			contractTradingStrategyBacktestRequestDto(), nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrStrategyScriptUsageNotCalculation)
+		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptUsageNotCalculation)
 		assert.Contains(t, err.Error(), "這支策略腳本是圖表用，不能當信號來源")
 	})
 
@@ -414,7 +414,7 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		saved := fixture.runQueue.acceptsOneRun(0)
 		fixture.expectTheSymbolIsSpecified()
-		runSubject, err := domains.NewRunSubjectDomain(0, "written here", "", nil)
+		runSubject, err := strategyscript.NewRunSubjectDomain(0, "written here", "", nil)
 		require.NoError(t, err)
 
 		runDto, err := fixture.backtestApplication.SubmitContractBacktest(
@@ -427,12 +427,12 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 
 	t.Run("a named script whose kind cannot be read is refused", func(t *testing.T) {
 		controller := gomock.NewController(t)
-		strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
+		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-			Return(entities.StrategyScript{ID: 5, OwnerID: backtestViewerID, MarketDataKind: "option"}, nil)
+			Return(strategyscript.StrategyScript{ID: 5, OwnerID: backtestViewerID, MarketDataKind: "option"}, nil)
 		backtestApplication := application.NewBacktestApplication(
-			service.NewStrategyScriptService(strategyScriptRepository,
-				mocks.NewMockIPublishedStrategyScriptRepository(controller)), nil, nil, nil, nil, nil, nil)
+			strategyscript.NewStrategyScriptService(strategyScriptRepository,
+				strategyscript.NewMockPublishedStrategyScriptRepository(controller)), nil, nil, nil, nil, nil, nil)
 
 		_, err := backtestApplication.SubmitContractBacktest(context.Background(), backtestViewerID,
 			namingStrategyScript(t, 5), contractBacktestRequestDto(), nil, nil)
@@ -458,19 +458,19 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 		tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil)
-		strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
+		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-			Return(entities.StrategyScript{}, domains.ErrStrategyScriptNotFound)
+			Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound)
 		tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewBacktestSignalSourceService(service.NewStrategyScriptService(strategyScriptRepository,
-				mocks.NewMockIPublishedStrategyScriptRepository(controller))),
+			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository,
+				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
 			nil, nil, nil, nil, nil, nil, time.Minute)
 
 		_, err := tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
 			context.Background(), backtestViewerID, contractReplayTradingStrategyID,
 			contractTradingStrategyBacktestRequestDto(), nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrStrategyScriptNotFound)
+		require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotFound)
 	})
 }

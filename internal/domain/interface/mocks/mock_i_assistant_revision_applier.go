@@ -13,8 +13,8 @@ import (
 	context "context"
 	reflect "reflect"
 
-	dto "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	strategyscript "github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -58,10 +58,10 @@ func (mr *MockIAssistantRevisionApplierMockRecorder) Apply(executionContext, vie
 }
 
 // Inspect mocks base method.
-func (m *MockIAssistantRevisionApplier) Inspect(executionContext context.Context, viewerID uint, content string) (dto.RewriteTargetDto, error) {
+func (m *MockIAssistantRevisionApplier) Inspect(executionContext context.Context, viewerID uint, content string) (strategyscript.RewriteTargetDto, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Inspect", executionContext, viewerID, content)
-	ret0, _ := ret[0].(dto.RewriteTargetDto)
+	ret0, _ := ret[0].(strategyscript.RewriteTargetDto)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

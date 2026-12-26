@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -32,7 +33,7 @@ type screeningRouterUnderTest struct {
 	engine             *gin.Engine
 	profileRepository  *mocks.MockISymbolScreeningProfileRepository
 	runRepository      *mocks.MockISymbolScreeningRunRepository
-	strategyScriptRepo *mocks.MockIStrategyScriptRepository
+	strategyScriptRepo *strategyscript.MockStrategyScriptRepository
 }
 
 func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
@@ -48,7 +49,7 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 	underTest := screeningRouterUnderTest{
 		profileRepository:  mocks.NewMockISymbolScreeningProfileRepository(mockController),
 		runRepository:      mocks.NewMockISymbolScreeningRunRepository(mockController),
-		strategyScriptRepo: mocks.NewMockIStrategyScriptRepository(mockController),
+		strategyScriptRepo: strategyscript.NewMockStrategyScriptRepository(mockController),
 	}
 	candidateRepository := mocks.NewMockISymbolScreeningCandidateRepository(mockController)
 	candidateRepository.EXPECT().FindByRun(gomock.Any(), gomock.Any()).Return([]entities.SymbolScreeningCandidate{
@@ -63,8 +64,8 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 		clockProxy)
 	screeningController := controller.NewSymbolScreeningController(application.NewSymbolScreeningApplication(
 		service.NewSymbolScreeningProfileService(underTest.profileRepository, underTest.runRepository,
-			service.NewStrategyScriptService(underTest.strategyScriptRepo,
-				mocks.NewMockIPublishedStrategyScriptRepository(mockController))),
+			strategyscript.NewStrategyScriptService(underTest.strategyScriptRepo,
+				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
 		service.NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
 			clockProxy, marketDataService, nil, "replica-a", 20, 2*time.Hour, 0),
 		marketDataService, 90*24*time.Hour, 30*24*time.Hour))
@@ -96,14 +97,14 @@ func (underTest screeningRouterUnderTest) send(method string, target string, bod
 }
 
 func (underTest screeningRouterUnderTest) theProfileAndScriptAreMine() {
-	underTest.strategyScriptRepo.EXPECT().FindOne(gomock.Any(), uint(108)).Return(entities.StrategyScript{
+	underTest.strategyScriptRepo.EXPECT().FindOne(gomock.Any(), uint(108)).Return(strategyscript.StrategyScript{
 		ID: 108, OwnerID: testsupport.SignedInViewerID, Script: "the script", ResultType: "signal",
 		MarketDataKind: string(market.MarketDataKindContractKCandle),
 	}, nil).AnyTimes()
 	underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(4)).
 		Return(entities.SymbolScreeningProfile{
 			ID: 4, OwnerID: testsupport.SignedInViewerID, Name: "趨勢 V3", StrategyScriptID: 108, AggregationInterval: "4h",
-			ParameterValues: []dto.StrategyScriptParameterValueDto{}, TradingMode: "longOnly",
+			ParameterValues: []strategyscript.StrategyScriptParameterValueDto{}, TradingMode: "longOnly",
 			Leverage: decimal.NewFromInt(1), HistoryDays: 730, SegmentCount: 3, MinimumTradeCount: 6,
 		}, true, nil).AnyTimes()
 	underTest.profileRepository.EXPECT().ExistsName(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -293,7 +294,7 @@ func TestSymbolScreeningEndpointsAnswerWhatTheyRead(t *testing.T) {
 			body: `{"name":"別人的","strategyScriptId":40,"aggregationInterval":"4h"}`,
 			arrange: func(underTest screeningRouterUnderTest) {
 				underTest.strategyScriptRepo.EXPECT().FindOne(gomock.Any(), uint(40)).
-					Return(entities.StrategyScript{ID: 40, OwnerID: 99}, nil)
+					Return(strategyscript.StrategyScript{ID: 40, OwnerID: 99}, nil)
 			}, expectedCode: http.StatusNotFound, expectedInBody: "找不到這支策略腳本"},
 		{name: "a broken store answers 502", method: http.MethodGet, target: "/symbol-screening-profiles",
 			arrange: func(underTest screeningRouterUnderTest) {

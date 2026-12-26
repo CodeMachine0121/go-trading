@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // eatsSixteenGigabytesScript allocates far beyond any cap in one go, which the allowance cannot stop in time.
@@ -45,7 +45,7 @@ func TestCompartmentStopsAScriptThatEatsPastTheMemoryCap(t *testing.T) {
 			t.Context(), eatsSixteenGigabytesScript, resultTypeOf(t, "float"),
 			candlesWithClosePrices(100), noStrategyScriptParameters(t))
 
-		require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.Contains(t, err.Error(), "超出記憶體上限")
 		assert.Contains(t, err.Error(), "512MB")
 		assert.Nil(t, indicatorValues)
@@ -56,7 +56,7 @@ func TestCompartmentStopsAScriptThatEatsPastTheMemoryCap(t *testing.T) {
 			t.Context(), eatsSixteenGigabytesScript, resultTypeOf(t, "float"),
 			candlesWithClosePrices(100, 110, 120), noStrategyScriptParameters(t), nil)
 
-		require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.Contains(t, err.Error(), "超出記憶體上限")
 		assert.Nil(t, perCandleIndicatorValues)
 	})
@@ -75,7 +75,7 @@ func TestCompartmentStopsAScriptThatEatsPastTheMemoryCap(t *testing.T) {
 			candlesWithClosePrices(100, 110, 120), noStrategyScriptParameters(t))
 		hungryError := <-hungryErrors
 
-		require.ErrorIs(t, hungryError, domains.ErrIndicatorScriptFailed)
+		require.ErrorIs(t, hungryError, strategyscript.ErrIndicatorScriptFailed)
 		assert.Contains(t, hungryError.Error(), "超出記憶體上限")
 		require.NoError(t, err)
 		assert.Equal(t, 120.0, numberOf(indicatorValues, "close"))
@@ -85,7 +85,7 @@ func TestCompartmentStopsAScriptThatEatsPastTheMemoryCap(t *testing.T) {
 		_, hungryError := spotIndicatorScriptProxy(10*time.Second).Execute(
 			t.Context(), eatsSixteenGigabytesScript, resultTypeOf(t, "float"),
 			candlesWithClosePrices(100), noStrategyScriptParameters(t))
-		require.ErrorIs(t, hungryError, domains.ErrIndicatorScriptFailed)
+		require.ErrorIs(t, hungryError, strategyscript.ErrIndicatorScriptFailed)
 
 		indicatorValues, err := spotIndicatorScriptProxy(10*time.Second).Execute(
 			t.Context(), lastClosePriceScript, resultTypeOf(t, "float"),
@@ -148,9 +148,9 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 		callerContext, neverEndingScript, resultTypeOf(t, "float"),
 		candlesWithClosePrices(100), noStrategyScriptParameters(t))
 
-	require.ErrorIs(t, timeoutError, domains.ErrIndicatorScriptFailed)
+	require.ErrorIs(t, timeoutError, strategyscript.ErrIndicatorScriptFailed)
 	assert.Contains(t, timeoutError.Error(), "未能算完")
-	require.ErrorIs(t, callerGoneError, domains.ErrIndicatorScriptFailed)
+	require.ErrorIs(t, callerGoneError, strategyscript.ErrIndicatorScriptFailed)
 	assert.Contains(t, callerGoneError.Error(), "發動它的請求已經結束")
 	// Counted from this goroutine so a polling helper's own goroutine is not included.
 	settleBy := time.Now().Add(2 * time.Second)
@@ -186,7 +186,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 			t.Context(), panicsScript, resultTypeOf(t, "float"),
 			candlesWithClosePrices(100), noStrategyScriptParameters(t))
 
-		require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+		require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.Contains(t, err.Error(), "算式執行失敗")
 	})
 
@@ -246,7 +246,7 @@ func TestCompartmentReportsAnyCompartmentThatGoesDownAsTheScriptFailing(t *testi
 				t.Context(), lastClosePriceScript, resultTypeOf(t, "float"),
 				candlesWithClosePrices(100), noStrategyScriptParameters(t))
 
-			require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+			require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 			assert.Contains(t, err.Error(), testCase.expectedReason)
 			assert.Nil(t, indicatorValues)
 		})
@@ -264,7 +264,7 @@ func TestCompartmentStopsWaitingForACompartmentThatNeverAnswers(t *testing.T) {
 		candlesWithClosePrices(100), noStrategyScriptParameters(t))
 	elapsed := time.Since(startedAt)
 
-	require.ErrorIs(t, err, domains.ErrIndicatorScriptFailed)
+	require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 	assert.Contains(t, err.Error(), "未能算完")
 	assert.Less(t, elapsed, 30*time.Second)
 }

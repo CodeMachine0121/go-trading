@@ -1,6 +1,8 @@
 package assistantqueries
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+)
 
 type strategyScriptParameterAssistantArgument struct {
 	Name         string  `json:"name"`
@@ -21,17 +23,17 @@ type strategyScriptWriteAssistantArguments struct {
 
 // ToWriteDto takes the identity and owner from the calling capability, never from the assistant,
 // which always acts for whoever asked it.
-func (strategyScriptWriteAssistantArguments strategyScriptWriteAssistantArguments) ToWriteDto(id uint, ownerID uint) dto.StrategyScriptWriteDto {
-	parameterWriteDtos := make([]dto.StrategyScriptParameterWriteDto, 0, len(strategyScriptWriteAssistantArguments.Parameters))
+func (strategyScriptWriteAssistantArguments strategyScriptWriteAssistantArguments) ToWriteDto(id uint, ownerID uint) strategyscript.StrategyScriptWriteDto {
+	parameterWriteDtos := make([]strategyscript.StrategyScriptParameterWriteDto, 0, len(strategyScriptWriteAssistantArguments.Parameters))
 	for _, parameter := range strategyScriptWriteAssistantArguments.Parameters {
-		parameterWriteDtos = append(parameterWriteDtos, dto.StrategyScriptParameterWriteDto{
+		parameterWriteDtos = append(parameterWriteDtos, strategyscript.StrategyScriptParameterWriteDto{
 			Name:         parameter.Name,
 			Kind:         parameter.Kind,
 			DefaultValue: parameter.DefaultValue,
 		})
 	}
 
-	return dto.StrategyScriptWriteDto{
+	return strategyscript.StrategyScriptWriteDto{
 		ID:          id,
 		OwnerID:     ownerID,
 		Name:        strategyScriptWriteAssistantArguments.Name,

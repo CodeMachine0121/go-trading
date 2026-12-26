@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -45,8 +46,8 @@ type retiredColumn struct {
 // retiredColumns are dropped after the sync; already-gone columns are skipped, so entries may stay indefinitely.
 var retiredColumns = []retiredColumn{
 	// Moved onto the calculation request.
-	{entity: &entities.StrategyScript{}, name: "aggregation_interval"},
-	{entity: &entities.StrategyScript{}, name: "candle_count"},
+	{entity: &strategyscript.StrategyScript{}, name: "aggregation_interval"},
+	{entity: &strategyscript.StrategyScript{}, name: "candle_count"},
 	// Spot-only-era leftovers superseded by contract strategy mode and contract bot leverage columns.
 	{entity: &entities.TradingStrategy{}, name: "trading_mode"},
 	{entity: &entities.StrategyBot{}, name: "position_plan_leverage"},
@@ -61,7 +62,7 @@ type retiredIndex struct {
 // retiredIndexes are dropped after the sync; dropping is idempotent.
 var retiredIndexes = []retiredIndex{
 	// Script names are now unique per owner, not system-wide.
-	{entity: &entities.StrategyScript{}, name: "idx_strategies_name"},
+	{entity: &strategyscript.StrategyScript{}, name: "idx_strategies_name"},
 	// Counted deleted trades as open, so deleting an open trade blocked recording it again.
 	{entity: &entities.ContractTradeRecord{}, name: "idx_contract_trade_records_one_open_per_symbol_direction"},
 	{entity: &entities.SpotTradeRecord{}, name: "idx_spot_trade_records_one_open_per_symbol"},
@@ -86,7 +87,7 @@ type ownerlessTable struct {
 
 // ownerlessTables are emptied only while they still lack their owner column, so the condition fires once.
 var ownerlessTables = []ownerlessTable{
-	{entity: &entities.StrategyScript{}, ownerColumn: "owner_id", description: "strategy scripts"},
+	{entity: &strategyscript.StrategyScript{}, ownerColumn: "owner_id", description: "strategy scripts"},
 	// Conversations can contain the asker's own algorithms, so an ownerless one must not survive.
 	{entity: &entities.Conversation{}, ownerColumn: "owner_id", description: "conversations"},
 }
@@ -98,8 +99,8 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&kcandle.KCandleSummaryDay{},
 		&kcandle.KCandleSummary{},
 		&tradingsymbol.TradingSymbol{},
-		&entities.StrategyScript{},
-		&entities.StrategyScriptParameter{},
+		&strategyscript.StrategyScript{},
+		&strategyscript.StrategyScriptParameter{},
 		&entities.Conversation{},
 		&entities.AssistantTurn{},
 		&entities.AssistantQueryRecord{},
@@ -110,7 +111,7 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&connectorauthorization.ConnectorClient{},
 		&connectorauthorization.ConnectorAuthorizationRequest{},
 		&connectorauthorization.ConnectorAuthorizationCode{},
-		&entities.PublishedStrategyScript{},
+		&strategyscript.PublishedStrategyScript{},
 		&telegramdelivery.TelegramDelivery{},
 		&binancetradingkey.BinanceTradingKey{},
 		&entities.TradingStrategy{},
@@ -724,7 +725,7 @@ func (schemaMigrator *SchemaMigrator) copyMarketplaceDependencies() error {
 				return copiedStrategyScriptID, true, nil
 			}
 
-			original := entities.StrategyScript{}
+			original := strategyscript.StrategyScript{}
 			found := transaction.Preload("Parameters").Preload("Publication").
 				First(&original, key.originalStrategyScriptID)
 			if errors.Is(found.Error, gorm.ErrRecordNotFound) {
@@ -741,7 +742,7 @@ func (schemaMigrator *SchemaMigrator) copyMarketplaceDependencies() error {
 			takenNameSet, namesKnown := takenNamesByOwner[key.ownerID]
 			if !namesKnown {
 				takenNames := []string{}
-				if plucked := transaction.Model(&entities.StrategyScript{}).
+				if plucked := transaction.Model(&strategyscript.StrategyScript{}).
 					Where(clause.Eq{Column: "owner_id", Value: key.ownerID}).
 					Pluck("name", &takenNames); plucked.Error != nil {
 					return 0, false, fmt.Errorf("read names to avoid: %w", plucked.Error)
@@ -753,7 +754,7 @@ func (schemaMigrator *SchemaMigrator) copyMarketplaceDependencies() error {
 				takenNamesByOwner[key.ownerID] = takenNameSet
 			}
 
-			marketplaceCopy := domains.NewStrategyScriptMarketplaceCopyDomain(original, key.ownerID, time.Now()).
+			marketplaceCopy := strategyscript.NewStrategyScriptMarketplaceCopyDomain(original, key.ownerID, time.Now()).
 				NamedAvoiding(takenNameSet).ToEntity()
 			if created := transaction.Create(&marketplaceCopy); created.Error != nil {
 				return 0, false, fmt.Errorf("create marketplace copy: %w", created.Error)
@@ -785,7 +786,7 @@ func (schemaMigrator *SchemaMigrator) copyMarketplaceDependencies() error {
 			}
 		}
 
-		scriptOwners, scriptOwnersError := schemaMigrator.ownersOf(transaction, &entities.StrategyScript{})
+		scriptOwners, scriptOwnersError := schemaMigrator.ownersOf(transaction, &strategyscript.StrategyScript{})
 		if scriptOwnersError != nil {
 			return scriptOwnersError
 		}

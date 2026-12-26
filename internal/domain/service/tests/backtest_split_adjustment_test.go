@@ -13,12 +13,12 @@ import (
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -44,8 +44,8 @@ func splitBacktestService(t *testing.T, registeredMarket market.MarketVo, seenCl
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			executionContext context.Context, script string, resultType domains.IndicatorResultTypeDomain,
-			replayedKCandles []kcandle.KCandleVo, parameters domains.StrategyScriptParametersDomain,
+			executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain,
+			replayedKCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain,
 			progress domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			for _, kCandle := range replayedKCandles {
@@ -125,8 +125,8 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 			indicatorScriptProxy.EXPECT().
 				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				DoAndReturn(func(
-					executionContext context.Context, script string, resultType domains.IndicatorResultTypeDomain,
-					replayedKCandles []kcandle.KCandleVo, parameters domains.StrategyScriptParametersDomain,
+					executionContext context.Context, script string, resultType strategyscript.IndicatorResultTypeDomain,
+					replayedKCandles []kcandle.KCandleVo, parameters strategyscript.StrategyScriptParametersDomain,
 					progress domaininterface.IReplayProgressSink,
 				) ([]map[string]vo.IndicatorValueVo, error) {
 					for _, kCandle := range replayedKCandles {

@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 func aPendingRevisionRow(id uint, status vo.AssistantPendingRevisionStatusVo) entities.AssistantPendingRevision {
@@ -109,7 +110,7 @@ func TestAssistantRevisionProposalDomainWritesNowOnlyWhatTheAssistantCreatedHere
 func aProposal(botReferenceCount int) dto.AssistantRevisionProposalDto {
 	return dto.AssistantRevisionProposalDto{
 		ViewerID: 1, ConversationID: 5, TurnID: 50, SubjectKind: "strategyScript",
-		Target:  dto.RewriteTargetDto{ID: 1, Name: "二十根均線", BotReferenceCount: botReferenceCount},
+		Target:  strategyscript.RewriteTargetDto{ID: 1, Name: "二十根均線", BotReferenceCount: botReferenceCount},
 		Content: `{}`,
 	}
 }

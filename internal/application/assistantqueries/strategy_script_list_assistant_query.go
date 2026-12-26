@@ -5,17 +5,17 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // StrategyScriptListAssistantQuery lists saved strategy scripts without their algorithms, since
 // sending every script on each listing would be the assistant's most expensive habit.
 type StrategyScriptListAssistantQuery struct {
-	strategyScriptApplication *application.StrategyScriptApplication
+	strategyScriptApplication *strategyscript.StrategyScriptApplication
 }
 
-func NewStrategyScriptListAssistantQuery(strategyScriptApplication *application.StrategyScriptApplication) *StrategyScriptListAssistantQuery {
+func NewStrategyScriptListAssistantQuery(strategyScriptApplication *strategyscript.StrategyScriptApplication) *StrategyScriptListAssistantQuery {
 	return &StrategyScriptListAssistantQuery{strategyScriptApplication: strategyScriptApplication}
 }
 

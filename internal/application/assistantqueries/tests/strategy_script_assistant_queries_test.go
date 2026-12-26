@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
@@ -19,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -28,7 +28,7 @@ type strategyScriptAssistantQueriesUnderTest struct {
 	getAssistantQuery        *assistantqueries.StrategyScriptGetAssistantQuery
 	createAssistantQuery     *assistantqueries.StrategyScriptCreateAssistantQuery
 	updateAssistantQuery     *assistantqueries.StrategyScriptUpdateAssistantQuery
-	strategyScriptRepository *mocks.MockIStrategyScriptRepository
+	strategyScriptRepository *strategyscript.MockStrategyScriptRepository
 	// botsUsingScript is what every bot lookup answers; empty unless a test says otherwise.
 	botsUsingScript *[]entities.StrategyBot
 	revision        assistantRevisionUnderTest
@@ -37,18 +37,18 @@ type strategyScriptAssistantQueriesUnderTest struct {
 // newStrategyScriptAssistantQueriesUnderTest mocks only storage, so the assistant is bound by every rule a person is.
 func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssistantQueriesUnderTest {
 	controller := gomock.NewController(t)
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
 	botsUsingScript := &[]entities.StrategyBot{}
 	strategyBotRepository.EXPECT().FindAllByStrategyScript(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, uint) ([]entities.StrategyBot, error) {
 			return *botsUsingScript, nil
 		}).AnyTimes()
-	strategyScriptApplication := application.NewStrategyScriptApplication(
-		service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
+	strategyScriptApplication := strategyscript.NewStrategyScriptApplication(
+		strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 		service.NewStrategyBotService(
 			strategyBotRepository,
 			mocks.NewMockIStrategyBotRunRecordRepository(controller),
@@ -76,8 +76,8 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 }
 
 // aStoredStrategyScriptWithKnobs includes knobs because these tests check what a list omits and a read includes.
-func aStoredStrategyScriptWithKnobs(id uint, name string) entities.StrategyScript {
-	return entities.StrategyScript{
+func aStoredStrategyScriptWithKnobs(id uint, name string) strategyscript.StrategyScript {
+	return strategyscript.StrategyScript{
 		ID:         id,
 		OwnerID:    assistantViewerID,
 		Name:       name,
@@ -86,7 +86,7 @@ func aStoredStrategyScriptWithKnobs(id uint, name string) entities.StrategyScrip
 		Usage:      "chart",
 		CreatedAt:  time.Date(2026, 9, 3, 8, 0, 0, 0, time.UTC),
 		UpdatedAt:  time.Date(2026, 9, 3, 8, 0, 0, 0, time.UTC),
-		Parameters: []entities.StrategyScriptParameter{
+		Parameters: []strategyscript.StrategyScriptParameter{
 			{Name: "lookback", Kind: "lookbackCount", DefaultValue: 20},
 		},
 	}
@@ -97,7 +97,7 @@ func TestStrategyScriptListAssistantQueryNamesEachStrategyScriptWithoutSendingIt
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
 		FindAllOwnedBy(gomock.Any(), assistantViewerID).
-		Return([]entities.StrategyScript{aStoredStrategyScriptWithKnobs(1, "二十根均線")}, nil)
+		Return([]strategyscript.StrategyScript{aStoredStrategyScriptWithKnobs(1, "二十根均線")}, nil)
 
 	outcome, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
@@ -112,7 +112,7 @@ func TestStrategyScriptListAssistantQueryNamesEachStrategyScriptWithoutSendingIt
 func TestStrategyScriptListAssistantQueryAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
-		FindAllOwnedBy(gomock.Any(), assistantViewerID).Return([]entities.StrategyScript{}, nil)
+		FindAllOwnedBy(gomock.Any(), assistantViewerID).Return([]strategyscript.StrategyScript{}, nil)
 
 	outcome, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
@@ -148,19 +148,19 @@ func TestStrategyScriptGetAssistantQueryHandsOverTheAlgorithmToo(t *testing.T) {
 func TestStrategyScriptGetAssistantQueryRelaysTheSystemsOwnWordsForAStrategyScriptThatIsNotThere(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(99)).
-		Return(entities.StrategyScript{}, domains.StrategyScriptNotFound(99))
+		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99))
 
 	_, runError := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":99}`)
 
-	require.ErrorIs(t, runError, domains.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptNotFound)
 }
 
 func TestStrategyScriptCreateAssistantQuerySavesWhatTheAssistantDeclared(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 
-	savedStrategyScript := entities.StrategyScript{}
+	savedStrategyScript := strategyscript.StrategyScript{}
 	fixture.strategyScriptRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ any, strategyScript entities.StrategyScript) (entities.StrategyScript, error) {
+		DoAndReturn(func(_ any, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 			savedStrategyScript = strategyScript
 			strategyScript.ID = 5
 
@@ -204,7 +204,7 @@ func TestStrategyScriptCreateAssistantQueryIsBoundByEveryRuleAPersonsSaveIsBound
 		{
 			name:            "a name another strategy script already holds",
 			arguments:       `{"name":"二十根均線","script":"func Calculate() {}"}`,
-			storageAnswer:   domains.ErrStrategyScriptNameConflict,
+			storageAnswer:   strategyscript.ErrStrategyScriptNameConflict,
 			expectsSave:     true,
 			expectedMessage: "strategy script name already in use",
 		},
@@ -215,7 +215,7 @@ func TestStrategyScriptCreateAssistantQueryIsBoundByEveryRuleAPersonsSaveIsBound
 			fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 			if testCase.expectsSave {
 				fixture.strategyScriptRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-					Return(entities.StrategyScript{}, testCase.storageAnswer)
+					Return(strategyscript.StrategyScript{}, testCase.storageAnswer)
 			}
 
 			_, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
@@ -233,9 +233,9 @@ func TestStrategyScriptUpdateAssistantQueryRewritesTheStrategyScriptItNames(t *t
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(1)).
 		Return(aStoredStrategyScriptWithKnobs(1, "二十根均線"), nil).AnyTimes()
 
-	updatedStrategyScript := entities.StrategyScript{}
+	updatedStrategyScript := strategyscript.StrategyScript{}
 	fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ any, strategyScript entities.StrategyScript) (entities.StrategyScript, error) {
+		DoAndReturn(func(_ any, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 			updatedStrategyScript = strategyScript
 
 			return strategyScript, nil
@@ -256,12 +256,12 @@ func TestStrategyScriptUpdateAssistantQueryRewritesTheStrategyScriptItNames(t *t
 func TestStrategyScriptUpdateAssistantQueryReportsAStrategyScriptThatIsNotThere(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(99)).
-		Return(entities.StrategyScript{}, domains.StrategyScriptNotFound(99))
+		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(99))
 
 	_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"strategyScriptId":99,"name":"三十根均線","script":"func Calculate() {}"}`)
 
-	require.ErrorIs(t, runError, domains.ErrStrategyScriptNotFound)
+	require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptNotFound)
 }
 
 func TestStrategyScriptAssistantQueriesRefuseArgumentsTheyCannotRead(t *testing.T) {
@@ -327,7 +327,7 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 		fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 		storedOwnerID := uint(0)
 		fixture.strategyScriptRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ any, strategyScript entities.StrategyScript) (entities.StrategyScript, error) {
+			DoAndReturn(func(_ any, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 				storedOwnerID = strategyScript.OwnerID
 
 				return strategyScript, nil
@@ -348,7 +348,7 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 
 		_, runError := fixture.getAssistantQuery.Run(t.Context(), assistantOrigin, `{"strategyScriptId":7}`)
 
-		require.ErrorIs(t, runError, domains.ErrStrategyScriptNotFound)
+		require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptNotFound)
 	})
 
 	t.Run("it cannot rewrite somebody else's strategy script", func(t *testing.T) {
@@ -361,7 +361,7 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 		_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
 			`{"strategyScriptId":7,"name":"改過的","script":"func Calculate() {}"}`)
 
-		require.ErrorIs(t, runError, domains.ErrStrategyScriptNotFound)
+		require.ErrorIs(t, runError, strategyscript.ErrStrategyScriptNotFound)
 	})
 
 	t.Run("its list says which ones the asker may rewrite", func(t *testing.T) {
@@ -370,7 +370,7 @@ func TestStrategyScriptAssistantQueriesActAsWhoeverAskedThem(t *testing.T) {
 		adopted.IsAdoptedFromMarketplace = true
 		fixture.strategyScriptRepository.EXPECT().
 			FindAllOwnedBy(gomock.Any(), assistantViewerID).
-			Return([]entities.StrategyScript{aStoredStrategyScriptWithKnobs(1, "我的"), adopted}, nil)
+			Return([]strategyscript.StrategyScript{aStoredStrategyScriptWithKnobs(1, "我的"), adopted}, nil)
 
 		outcome, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
@@ -404,7 +404,7 @@ func TestStrategyScriptWritingAssistantQueriesKeepEveryParameterKeyTheyOffer(t *
 			fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 			assistantQuery := testCase.queryOf(fixture)
 			*fixture.revision.createdInConversation = true
-			storedAsGiven := func(_ context.Context, strategyScript entities.StrategyScript) (entities.StrategyScript, error) {
+			storedAsGiven := func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 				return strategyScript, nil
 			}
 			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(1)).

@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // TradingStrategyBacktestRequestDto has no interval because each signal source carries its own.
@@ -52,12 +54,12 @@ type TradingStrategyBacktestRequestDto struct {
 // ResolvedSignalSourceDto has its script pre-fetched because read access is checked outside
 // the replay.
 type ResolvedSignalSourceDto struct {
-	Label               string                            `json:"Label"`
-	AggregationInterval string                            `json:"AggregationInterval"`
-	Script              string                            `json:"Script"`
-	MarketDataKind      string                            `json:"MarketDataKind"`
-	Parameters          []StrategyScriptParameterWriteDto `json:"Parameters"`
-	ParameterValues     []StrategyScriptParameterValueDto `json:"ParameterValues"`
+	Label               string                                           `json:"Label"`
+	AggregationInterval string                                           `json:"AggregationInterval"`
+	Script              string                                           `json:"Script"`
+	MarketDataKind      string                                           `json:"MarketDataKind"`
+	Parameters          []strategyscript.StrategyScriptParameterWriteDto `json:"Parameters"`
+	ParameterValues     []strategyscript.StrategyScriptParameterValueDto `json:"ParameterValues"`
 }
 
 // ToBacktestRequestDto builds the shared replay conditions once the signal sources' replay pace

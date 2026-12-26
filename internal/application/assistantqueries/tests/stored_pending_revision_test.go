@@ -10,6 +10,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // The stored contents below are rows as they were written, every key given. A pending revision is read back days after
@@ -58,9 +59,9 @@ func TestAStoredStrategyScriptRevisionIsWrittenAsItWasProposed(t *testing.T) {
 	proposal.SubjectUpdatedAt = scriptLastChangedAt
 	fixture.expectTheProposal(proposal)
 	fixture.expectStatusMove("pending", "confirmed", true)
-	written := entities.StrategyScript{}
+	written := strategyscript.StrategyScript{}
 	fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, strategyScript entities.StrategyScript) (entities.StrategyScript, error) {
+		DoAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
 			written = strategyScript
 
 			return strategyScript, nil
@@ -70,10 +71,10 @@ func TestAStoredStrategyScriptRevisionIsWrittenAsItWasProposed(t *testing.T) {
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
 	require.NoError(t, confirmError)
-	assert.Equal(t, entities.StrategyScript{
+	assert.Equal(t, strategyscript.StrategyScript{
 		ID: 1, OwnerID: assistantViewerID, Name: "六十根均線", Description: "收盤價的六十根均線",
 		Script: "func Calculate() {}", ResultType: "floatList", MarketDataKind: "kCandle", Usage: "chart",
-		Parameters: []entities.StrategyScriptParameter{
+		Parameters: []strategyscript.StrategyScriptParameter{
 			{Name: "lookback", Kind: "lookbackCount", DefaultValue: 60},
 			{Name: "threshold", Kind: "number", DefaultValue: 0.5},
 		},

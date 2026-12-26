@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -32,7 +33,7 @@ type tradingStrategyRouterUnderTest struct {
 	engine                    *gin.Engine
 	tradingStrategyRepository *mocks.MockITradingStrategyRepository
 	strategyBotRepository     *mocks.MockIStrategyBotRepository
-	strategyScriptRepository  *mocks.MockIStrategyScriptRepository
+	strategyScriptRepository  *strategyscript.MockStrategyScriptRepository
 }
 
 func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderTest {
@@ -41,12 +42,12 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 
 	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(mockController)
 	strategyBotRepository := mocks.NewMockIStrategyBotRepository(mockController)
-	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)
+	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
 	strategyBotRunRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(mockController)
 
-	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
+	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
-		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
+		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 17, 13, 0, 0, 0, time.UTC)).AnyTimes()
@@ -54,7 +55,7 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 	tradingStrategyController := controller.NewTradingStrategyController(
 		application.NewTradingStrategyApplication(
 			service.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewStrategyScriptService(
+			strategyscript.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,
@@ -123,9 +124,9 @@ const aTradingStrategyBody = `{
 
 func (fixture tradingStrategyRouterUnderTest) expectResolvableStrategyScript() {
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
-		Return(entities.StrategyScript{
+		Return(strategyscript.StrategyScript{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "均線", Script: "//", ResultType: "signal",
-			Parameters: []entities.StrategyScriptParameter{
+			Parameters: []strategyscript.StrategyScriptParameter{
 				{StrategyScriptID: 9, Name: "回看根數", Kind: "lookbackCount", DefaultValue: 20},
 			},
 		}, nil).AnyTimes()
@@ -294,9 +295,9 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 		{
 			name: "someone else's published script must be adopted first",
 			arrange: func(fixture tradingStrategyRouterUnderTest) {
-				strangersPublishedScript := entities.StrategyScript{
+				strangersPublishedScript := strategyscript.StrategyScript{
 					ID: 9, OwnerID: 4242, Name: "別人的", Script: "//", ResultType: "signal",
-					Publication: &entities.PublishedStrategyScript{StrategyScriptID: 9},
+					Publication: &strategyscript.PublishedStrategyScript{StrategyScriptID: 9},
 				}
 				fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
 					Return(strangersPublishedScript, nil)
@@ -309,7 +310,7 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 		{
 			name: "a script the caller cannot see is not there",
 			arrange: func(fixture tradingStrategyRouterUnderTest) {
-				strangersScript := entities.StrategyScript{
+				strangersScript := strategyscript.StrategyScript{
 					ID: 9, OwnerID: 4242, Name: "別人的", Script: "//", ResultType: "signal",
 				}
 				fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(9)).

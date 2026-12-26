@@ -11,8 +11,8 @@ import (
 	"time"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // compartmentGracePeriod is how long past the script's allowance the service waits for a compartment that cannot time itself out.
@@ -30,9 +30,9 @@ type indicatorScriptCompartment[Input any] struct {
 func (indicatorScriptCompartment indicatorScriptCompartment[Input]) execute(
 	executionContext context.Context,
 	script string,
-	resultType domains.IndicatorResultTypeDomain,
+	resultType strategyscript.IndicatorResultTypeDomain,
 	input []Input,
-	parameters domains.StrategyScriptParametersDomain,
+	parameters strategyscript.StrategyScriptParametersDomain,
 ) (map[string]vo.IndicatorValueVo, error) {
 	outcome, runError := indicatorScriptCompartment.run(executionContext, indicatorScriptRequest[Input]{
 		Script:     script,
@@ -51,9 +51,9 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) execute(
 func (indicatorScriptCompartment indicatorScriptCompartment[Input]) executeForEachElement(
 	executionContext context.Context,
 	script string,
-	resultType domains.IndicatorResultTypeDomain,
+	resultType strategyscript.IndicatorResultTypeDomain,
 	input []Input,
-	parameters domains.StrategyScriptParametersDomain,
+	parameters strategyscript.StrategyScriptParametersDomain,
 	progress domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error) {
 	outcome, runError := indicatorScriptCompartment.run(executionContext, indicatorScriptRequest[Input]{
@@ -69,7 +69,7 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) executeForEa
 	// A short answer would leave bars without signals, so it fails the replay rather than reaching the replay's indexing.
 	if len(outcome.perElementValues) != len(input) {
 		return nil, fmt.Errorf("%w: 算式執行失敗：算式隔間交回 %d 根的結果，應有 %d 根",
-			domains.ErrIndicatorScriptFailed, len(outcome.perElementValues), len(input))
+			strategyscript.ErrIndicatorScriptFailed, len(outcome.perElementValues), len(input))
 	}
 
 	return outcome.perElementValues, nil
@@ -90,7 +90,7 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) run(
 ) (compartmentOutcome, error) {
 	if executionContext.Err() != nil {
 		return compartmentOutcome{}, fmt.Errorf(
-			"%w: 算式已中止，因為發動它的請求已經結束", domains.ErrIndicatorScriptFailed)
+			"%w: 算式已中止，因為發動它的請求已經結束", strategyscript.ErrIndicatorScriptFailed)
 	}
 
 	isolation := indicatorScriptCompartment.isolation
@@ -121,7 +121,7 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) run(
 	}
 	if startError != nil {
 		return compartmentOutcome{}, fmt.Errorf(
-			"%w: 算式執行失敗：算式隔間無法啟動：%w", domains.ErrIndicatorScriptFailed, startError)
+			"%w: 算式執行失敗：算式隔間無法啟動：%w", strategyscript.ErrIndicatorScriptFailed, startError)
 	}
 
 	// If the child dies mid-write, the failure is read from its exit rather than from this write.
@@ -164,12 +164,12 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) run(
 		_ = command.Process.Kill()
 		_ = command.Wait()
 		return compartmentOutcome{}, fmt.Errorf(
-			"%w: 算式已中止，因為發動它的請求已經結束", domains.ErrIndicatorScriptFailed)
+			"%w: 算式已中止，因為發動它的請求已經結束", strategyscript.ErrIndicatorScriptFailed)
 	case <-outermostLimit.C:
 		_ = command.Process.Kill()
 		_ = command.Wait()
 		return compartmentOutcome{}, fmt.Errorf(
-			"%w: 算式在 %s 內未能算完，已中止", domains.ErrIndicatorScriptFailed, isolation.ExecutionTimeout)
+			"%w: 算式在 %s 內未能算完，已中止", strategyscript.ErrIndicatorScriptFailed, isolation.ExecutionTimeout)
 	case outcome := <-outcomes:
 		_ = command.Wait()
 		if outcome.readError == nil {
@@ -178,10 +178,10 @@ func (indicatorScriptCompartment indicatorScriptCompartment[Input]) run(
 		if strings.Contains(deathNotice.String(), outOfMemoryMark) {
 			return compartmentOutcome{}, fmt.Errorf(
 				"%w: 算式超出記憶體上限（%dMB），已中止",
-				domains.ErrIndicatorScriptFailed, isolation.MemoryLimitBytes/(1<<20))
+				strategyscript.ErrIndicatorScriptFailed, isolation.MemoryLimitBytes/(1<<20))
 		}
 
 		return compartmentOutcome{}, fmt.Errorf(
-			"%w: 算式執行失敗：算式隔間意外結束", domains.ErrIndicatorScriptFailed)
+			"%w: 算式執行失敗：算式隔間意外結束", strategyscript.ErrIndicatorScriptFailed)
 	}
 }
