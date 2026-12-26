@@ -13,11 +13,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
-// storedSampleText reads a sample recorded beside the DTOs, so both suites hold the same bytes.
+// storedSampleText reads the sample the DTOs are compared with, so both suites hold the same bytes.
 func storedSampleText(t *testing.T, fileName string) string {
 	t.Helper()
-	sample, readError := os.ReadFile(
-		filepath.Join("..", "..", "domain", "models", "dto", "tests", "testdata", "stored", fileName))
+	sample, readError := os.ReadFile(filepath.Join("testdata", "stored", fileName))
 	require.NoError(t, readError)
 
 	return string(sample)

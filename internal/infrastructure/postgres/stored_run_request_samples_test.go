@@ -1,4 +1,4 @@
-package dto_test
+package postgres
 
 import (
 	"time"

@@ -1,4 +1,4 @@
-package entities_test
+package postgres
 
 import (
 	"encoding/json"
@@ -54,7 +54,7 @@ func TestEverythingStoredAsJsonNamesItsKeys(t *testing.T) {
 func declaredJsonColumnCount(t *testing.T) int {
 	t.Helper()
 	count := 0
-	walkError := filepath.WalkDir(filepath.Join("..", "..", "..", ".."),
+	walkError := filepath.WalkDir(filepath.Join("..", ".."),
 		func(path string, entry fs.DirEntry, entryError error) error {
 			if entryError != nil {
 				return entryError
