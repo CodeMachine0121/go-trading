@@ -1,4 +1,4 @@
-package application_test
+package chartdrawing
 
 import (
 	"context"
@@ -11,14 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -32,8 +25,8 @@ var chartDrawingAnchorHour = time.Date(2026, 10, 19, 8, 0, 0, 0, time.UTC)
 var errChartDrawingStorageDown = errors.New("storage down")
 
 type chartDrawingApplicationUnderTest struct {
-	application                 *application.ChartDrawingApplication
-	chartDrawingBoardRepository *mocks.MockIChartDrawingBoardRepository
+	application                 *ChartDrawingApplication
+	chartDrawingBoardRepository *MockChartDrawingBoardRepository
 	kCandleRepository           *kcandle.MockKCandleRepository
 	kCandleContractRepository   *contractkcandle.MockKCandleContractRepository
 }
@@ -46,57 +39,57 @@ func newChartDrawingApplicationUnderTest(t *testing.T) chartDrawingApplicationUn
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	fixture := chartDrawingApplicationUnderTest{
-		chartDrawingBoardRepository: mocks.NewMockIChartDrawingBoardRepository(mockController),
+		chartDrawingBoardRepository: NewMockChartDrawingBoardRepository(mockController),
 		kCandleRepository:           kcandle.NewMockKCandleRepository(mockController),
 		kCandleContractRepository:   contractkcandle.NewMockKCandleContractRepository(mockController),
 	}
-	fixture.application = application.NewChartDrawingApplication(service.NewChartDrawingService(
+	fixture.application = NewChartDrawingApplication(NewChartDrawingService(
 		fixture.chartDrawingBoardRepository,
 		kcandle.NewKCandleService(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController),
 			tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
 		contractkcandle.NewKCandleContractService(fixture.kCandleContractRepository,
 			contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 			tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now, marketCatalog, 1000, nil),
-		vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20},
+		ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20},
 	))
 
 	return fixture
 }
 
-func spotPlace() dto.ChartDrawingBoardPlaceDto {
-	return dto.ChartDrawingBoardPlaceDto{OwnerID: chartDrawingOwnerID, Market: "spot", Symbol: "btcusdt"}
+func spotPlace() ChartDrawingBoardPlaceDto {
+	return ChartDrawingBoardPlaceDto{OwnerID: chartDrawingOwnerID, Market: "spot", Symbol: "btcusdt"}
 }
 
-func aBoardDrawing(id uint, source vo.ChartDrawingSourceVo) dto.ChartDrawingDto {
-	return dto.ChartDrawingDto{
+func aBoardDrawing(id uint, source ChartDrawingSourceVo) ChartDrawingDto {
+	return ChartDrawingDto{
 		ID: id, Kind: "horizontalLine",
-		Anchors: []dto.ChartDrawingAnchorDto{{OpenTime: chartDrawingAnchorHour, Price: decimal.RequireFromString("100")}},
+		Anchors: []ChartDrawingAnchorDto{{OpenTime: chartDrawingAnchorHour, Price: decimal.RequireFromString("100")}},
 		Color:   "blue", LineWidth: 1, LineStyle: "solid", Visible: true, Source: string(source),
 	}
 }
 
-func aStoredBoard(revision int64, drawings ...dto.ChartDrawingDto) entities.ChartDrawingBoard {
+func aStoredBoard(revision int64, drawings ...ChartDrawingDto) ChartDrawingBoard {
 	lastDrawingID := uint(0)
 	for _, drawing := range drawings {
 		lastDrawingID = max(lastDrawingID, drawing.ID)
 	}
 
-	return entities.ChartDrawingBoard{
+	return ChartDrawingBoard{
 		ID: 3, OwnerID: chartDrawingOwnerID, Market: "spot", Symbol: "BTCUSDT",
 		Revision: revision, LastDrawingID: lastDrawingID, Drawings: drawings,
 	}
 }
 
-func (fixture chartDrawingApplicationUnderTest) boardIs(board entities.ChartDrawingBoard, found bool) {
+func (fixture chartDrawingApplicationUnderTest) boardIs(board ChartDrawingBoard, found bool) {
 	fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), chartDrawingOwnerID, board.Market, "BTCUSDT").
 		Return(board, found, nil)
 }
 
 // savesEcho accepts every write and records it.
-func (fixture chartDrawingApplicationUnderTest) savesEcho(expectedRevision int64) *entities.ChartDrawingBoard {
-	saved := &entities.ChartDrawingBoard{}
+func (fixture chartDrawingApplicationUnderTest) savesEcho(expectedRevision int64) *ChartDrawingBoard {
+	saved := &ChartDrawingBoard{}
 	fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), expectedRevision).
-		DoAndReturn(func(_ context.Context, board entities.ChartDrawingBoard, _ int64) (entities.ChartDrawingBoard, error) {
+		DoAndReturn(func(_ context.Context, board ChartDrawingBoard, _ int64) (ChartDrawingBoard, error) {
 			*saved = board
 
 			return board, nil
@@ -128,13 +121,13 @@ func (fixture chartDrawingApplicationUnderTest) minutesOfTheHour() {
 		}).AnyTimes()
 }
 
-func snapLowBatch(market string) dto.AssistantChartDrawingBatchDto {
-	return dto.AssistantChartDrawingBatchDto{
-		Place:    dto.ChartDrawingBoardPlaceDto{OwnerID: chartDrawingOwnerID, Market: market, Symbol: "BTCUSDT"},
+func snapLowBatch(market string) AssistantChartDrawingBatchDto {
+	return AssistantChartDrawingBatchDto{
+		Place:    ChartDrawingBoardPlaceDto{OwnerID: chartDrawingOwnerID, Market: market, Symbol: "BTCUSDT"},
 		Interval: "1h", ConversationID: 12, TurnID: 34,
-		Drawings: []dto.AssistantChartDrawingWriteDto{{
+		Drawings: []AssistantChartDrawingWriteDto{{
 			Kind:    "horizontalLine",
-			Anchors: []dto.AssistantChartDrawingAnchorWriteDto{{OpenTime: chartDrawingAnchorHour, SnapTo: "low"}},
+			Anchors: []AssistantChartDrawingAnchorWriteDto{{OpenTime: chartDrawingAnchorHour, SnapTo: "low"}},
 		}},
 	}
 }
@@ -143,20 +136,20 @@ func TestChartDrawingApplicationGetBoard(t *testing.T) {
 	t.Run("a board never drawn on is empty at revision zero", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
 		fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), chartDrawingOwnerID, "contract", "BTCUSDT").
-			Return(entities.ChartDrawingBoard{}, false, nil)
+			Return(ChartDrawingBoard{}, false, nil)
 
 		boardDto, getError := fixture.application.GetBoard(context.Background(),
-			dto.ChartDrawingBoardPlaceDto{OwnerID: chartDrawingOwnerID, Market: "contract", Symbol: "BTCUSDT"})
+			ChartDrawingBoardPlaceDto{OwnerID: chartDrawingOwnerID, Market: "contract", Symbol: "BTCUSDT"})
 
 		require.NoError(t, getError)
-		assert.Equal(t, dto.ChartDrawingBoardDto{
-			Market: "contract", Symbol: "BTCUSDT", Revision: 0, Drawings: []dto.ChartDrawingDto{},
+		assert.Equal(t, ChartDrawingBoardDto{
+			Market: "contract", Symbol: "BTCUSDT", Revision: 0, Drawings: []ChartDrawingDto{},
 		}, boardDto)
 	})
 
 	t.Run("the stored drawings come back in their order", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
-		fixture.boardIs(aStoredBoard(2, aBoardDrawing(2, vo.ChartDrawingSourceManual), aBoardDrawing(1, vo.ChartDrawingSourceAssistant)), true)
+		fixture.boardIs(aStoredBoard(2, aBoardDrawing(2, ChartDrawingSourceManual), aBoardDrawing(1, ChartDrawingSourceAssistant)), true)
 
 		boardDto, getError := fixture.application.GetBoard(context.Background(), spotPlace())
 
@@ -169,15 +162,15 @@ func TestChartDrawingApplicationGetBoard(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
 
 		_, getError := fixture.application.GetBoard(context.Background(),
-			dto.ChartDrawingBoardPlaceDto{OwnerID: chartDrawingOwnerID, Market: "option", Symbol: "BTCUSDT"})
+			ChartDrawingBoardPlaceDto{OwnerID: chartDrawingOwnerID, Market: "option", Symbol: "BTCUSDT"})
 
-		assert.ErrorIs(t, getError, domains.ErrChartDrawingValidation)
+		assert.ErrorIs(t, getError, ErrChartDrawingValidation)
 	})
 
 	t.Run("a failed read passes through", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
 		fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(entities.ChartDrawingBoard{}, false, errChartDrawingStorageDown)
+			Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown)
 
 		_, getError := fixture.application.GetBoard(context.Background(), spotPlace())
 
@@ -186,19 +179,19 @@ func TestChartDrawingApplicationGetBoard(t *testing.T) {
 }
 
 func TestChartDrawingApplicationReplaceBoard(t *testing.T) {
-	newHorizontalLine := dto.ChartDrawingWriteDto{
+	newHorizontalLine := ChartDrawingWriteDto{
 		Kind:    "horizontalLine",
-		Anchors: []dto.ChartDrawingAnchorDto{{OpenTime: chartDrawingAnchorHour.Add(48 * time.Hour), Price: decimal.RequireFromString("250")}},
+		Anchors: []ChartDrawingAnchorDto{{OpenTime: chartDrawingAnchorHour.Add(48 * time.Hour), Price: decimal.RequireFromString("250")}},
 	}
 
 	t.Run("the saved board replaces the stored one over its revision", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
-		fixture.boardIs(aStoredBoard(3, aBoardDrawing(1, vo.ChartDrawingSourceManual), aBoardDrawing(2, vo.ChartDrawingSourceAssistant)), true)
+		fixture.boardIs(aStoredBoard(3, aBoardDrawing(1, ChartDrawingSourceManual), aBoardDrawing(2, ChartDrawingSourceAssistant)), true)
 		saved := fixture.savesEcho(3)
 
-		boardDto, replaceError := fixture.application.ReplaceBoard(context.Background(), dto.ChartDrawingBoardReplaceDto{
-			Place: spotPlace(), Revision: 3, Drawings: []dto.ChartDrawingWriteDto{
-				{ID: 1, Kind: "horizontalLine", Anchors: aBoardDrawing(1, vo.ChartDrawingSourceManual).Anchors}, newHorizontalLine,
+		boardDto, replaceError := fixture.application.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{
+			Place: spotPlace(), Revision: 3, Drawings: []ChartDrawingWriteDto{
+				{ID: 1, Kind: "horizontalLine", Anchors: aBoardDrawing(1, ChartDrawingSourceManual).Anchors}, newHorizontalLine,
 			},
 		})
 
@@ -212,11 +205,11 @@ func TestChartDrawingApplicationReplaceBoard(t *testing.T) {
 
 	t.Run("the first save of a board inserts it", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
-		fixture.boardIs(entities.ChartDrawingBoard{Market: "spot"}, false)
+		fixture.boardIs(ChartDrawingBoard{Market: "spot"}, false)
 		saved := fixture.savesEcho(0)
 
-		boardDto, replaceError := fixture.application.ReplaceBoard(context.Background(), dto.ChartDrawingBoardReplaceDto{
-			Place: spotPlace(), Revision: 0, Drawings: []dto.ChartDrawingWriteDto{newHorizontalLine},
+		boardDto, replaceError := fixture.application.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{
+			Place: spotPlace(), Revision: 0, Drawings: []ChartDrawingWriteDto{newHorizontalLine},
 		})
 
 		require.NoError(t, replaceError)
@@ -227,37 +220,37 @@ func TestChartDrawingApplicationReplaceBoard(t *testing.T) {
 
 	t.Run("a hand drawing in the future is saved without reading the market", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
-		fixture.boardIs(entities.ChartDrawingBoard{Market: "spot"}, false)
+		fixture.boardIs(ChartDrawingBoard{Market: "spot"}, false)
 		fixture.savesEcho(0)
 
-		boardDto, replaceError := fixture.application.ReplaceBoard(context.Background(), dto.ChartDrawingBoardReplaceDto{
-			Place: spotPlace(), Revision: 0, Drawings: []dto.ChartDrawingWriteDto{newHorizontalLine},
+		boardDto, replaceError := fixture.application.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{
+			Place: spotPlace(), Revision: 0, Drawings: []ChartDrawingWriteDto{newHorizontalLine},
 		})
 
 		require.NoError(t, replaceError)
 		assert.True(t, boardDto.Drawings[0].Anchors[0].OpenTime.After(time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC)))
 	})
 
-	brushStroke := func(anchorCount int) dto.ChartDrawingWriteDto {
-		anchors := make([]dto.ChartDrawingAnchorDto, 0, anchorCount)
+	brushStroke := func(anchorCount int) ChartDrawingWriteDto {
+		anchors := make([]ChartDrawingAnchorDto, 0, anchorCount)
 		for position := range anchorCount {
-			anchors = append(anchors, dto.ChartDrawingAnchorDto{
+			anchors = append(anchors, ChartDrawingAnchorDto{
 				OpenTime: chartDrawingAnchorHour.Add(time.Duration(position) * 1700 * time.Millisecond),
 				Price:    decimal.NewFromInt(int64(61000 + position)),
 			})
 		}
 
-		return dto.ChartDrawingWriteDto{Kind: "brush", Anchors: anchors}
+		return ChartDrawingWriteDto{Kind: "brush", Anchors: anchors}
 	}
 
 	t.Run("a brush stroke is saved with its points between candles and the brush's look", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
-		fixture.boardIs(entities.ChartDrawingBoard{Market: "spot"}, false)
+		fixture.boardIs(ChartDrawingBoard{Market: "spot"}, false)
 		saved := fixture.savesEcho(0)
 		stroke := brushStroke(50)
 
-		boardDto, replaceError := fixture.application.ReplaceBoard(context.Background(), dto.ChartDrawingBoardReplaceDto{
-			Place: spotPlace(), Revision: 0, Drawings: []dto.ChartDrawingWriteDto{stroke},
+		boardDto, replaceError := fixture.application.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{
+			Place: spotPlace(), Revision: 0, Drawings: []ChartDrawingWriteDto{stroke},
 		})
 
 		require.NoError(t, replaceError)
@@ -270,30 +263,30 @@ func TestChartDrawingApplicationReplaceBoard(t *testing.T) {
 
 	t.Run("a board over the anchor ceiling is refused, writing nothing", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
-		fixture.boardIs(aStoredBoard(2, aBoardDrawing(1, vo.ChartDrawingSourceManual)), true)
-		strokes := make([]dto.ChartDrawingWriteDto, 0, 21)
+		fixture.boardIs(aStoredBoard(2, aBoardDrawing(1, ChartDrawingSourceManual)), true)
+		strokes := make([]ChartDrawingWriteDto, 0, 21)
 		for range 20 {
 			strokes = append(strokes, brushStroke(200))
 		}
 		strokes = append(strokes, newHorizontalLine)
 
-		_, replaceError := fixture.application.ReplaceBoard(context.Background(), dto.ChartDrawingBoardReplaceDto{
+		_, replaceError := fixture.application.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{
 			Place: spotPlace(), Revision: 2, Drawings: strokes,
 		})
 
-		assert.ErrorIs(t, replaceError, domains.ErrChartDrawingValidation)
+		assert.ErrorIs(t, replaceError, ErrChartDrawingValidation)
 		assert.ErrorContains(t, replaceError, "一份繪圖板的繪圖最多共 4000 個錨點，收到 4001 個")
 	})
 
 	t.Run("a board changed since is refused with the board as it is, writing nothing", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
-		fixture.boardIs(aStoredBoard(4, aBoardDrawing(1, vo.ChartDrawingSourceAssistant)), true)
+		fixture.boardIs(aStoredBoard(4, aBoardDrawing(1, ChartDrawingSourceAssistant)), true)
 
-		_, replaceError := fixture.application.ReplaceBoard(context.Background(), dto.ChartDrawingBoardReplaceDto{
+		_, replaceError := fixture.application.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{
 			Place: spotPlace(), Revision: 3,
 		})
 
-		revisionConflictError, isRevisionConflict := errors.AsType[domains.ChartDrawingBoardRevisionConflictError](replaceError)
+		revisionConflictError, isRevisionConflict := errors.AsType[ChartDrawingBoardRevisionConflictError](replaceError)
 		require.True(t, isRevisionConflict)
 		assert.Equal(t, int64(4), revisionConflictError.CurrentBoard.Revision)
 		assert.Len(t, revisionConflictError.CurrentBoard.Drawings, 1)
@@ -305,16 +298,16 @@ func TestChartDrawingApplicationReplaceBoard(t *testing.T) {
 			fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(aStoredBoard(3), true, nil),
 			fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(3)).
-				Return(entities.ChartDrawingBoard{}, domains.ErrChartDrawingBoardRevisionConflict),
+				Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict),
 			fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(aStoredBoard(4, aBoardDrawing(1, vo.ChartDrawingSourceAssistant)), true, nil),
+				Return(aStoredBoard(4, aBoardDrawing(1, ChartDrawingSourceAssistant)), true, nil),
 		)
 
-		_, replaceError := fixture.application.ReplaceBoard(context.Background(), dto.ChartDrawingBoardReplaceDto{
+		_, replaceError := fixture.application.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{
 			Place: spotPlace(), Revision: 3,
 		})
 
-		revisionConflictError, isRevisionConflict := errors.AsType[domains.ChartDrawingBoardRevisionConflictError](replaceError)
+		revisionConflictError, isRevisionConflict := errors.AsType[ChartDrawingBoardRevisionConflictError](replaceError)
 		require.True(t, isRevisionConflict)
 		assert.Equal(t, int64(4), revisionConflictError.CurrentBoard.Revision)
 	})
@@ -323,9 +316,9 @@ func TestChartDrawingApplicationReplaceBoard(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
 		fixture.boardIs(aStoredBoard(1), true)
 		fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(1)).
-			Return(entities.ChartDrawingBoard{}, errChartDrawingStorageDown)
+			Return(ChartDrawingBoard{}, errChartDrawingStorageDown)
 
-		_, replaceError := fixture.application.ReplaceBoard(context.Background(), dto.ChartDrawingBoardReplaceDto{
+		_, replaceError := fixture.application.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{
 			Place: spotPlace(), Revision: 1,
 		})
 
@@ -335,19 +328,19 @@ func TestChartDrawingApplicationReplaceBoard(t *testing.T) {
 	t.Run("a bad place is refused before reading", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
 
-		_, replaceError := fixture.application.ReplaceBoard(context.Background(), dto.ChartDrawingBoardReplaceDto{
-			Place: dto.ChartDrawingBoardPlaceDto{Market: "spot"},
+		_, replaceError := fixture.application.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{
+			Place: ChartDrawingBoardPlaceDto{Market: "spot"},
 		})
 
-		assert.ErrorIs(t, replaceError, domains.ErrChartDrawingValidation)
+		assert.ErrorIs(t, replaceError, ErrChartDrawingValidation)
 	})
 
 	t.Run("a failed read passes through", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
 		fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(entities.ChartDrawingBoard{}, false, errChartDrawingStorageDown)
+			Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown)
 
-		_, replaceError := fixture.application.ReplaceBoard(context.Background(), dto.ChartDrawingBoardReplaceDto{Place: spotPlace()})
+		_, replaceError := fixture.application.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{Place: spotPlace()})
 
 		assert.ErrorIs(t, replaceError, errChartDrawingStorageDown)
 	})
@@ -358,12 +351,12 @@ func TestChartDrawingApplicationReplaceBoard(t *testing.T) {
 			fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(aStoredBoard(3), true, nil),
 			fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(3)).
-				Return(entities.ChartDrawingBoard{}, domains.ErrChartDrawingBoardRevisionConflict),
+				Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict),
 			fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(entities.ChartDrawingBoard{}, false, errChartDrawingStorageDown),
+				Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown),
 		)
 
-		_, replaceError := fixture.application.ReplaceBoard(context.Background(), dto.ChartDrawingBoardReplaceDto{
+		_, replaceError := fixture.application.ReplaceBoard(context.Background(), ChartDrawingBoardReplaceDto{
 			Place: spotPlace(), Revision: 3,
 		})
 
@@ -375,7 +368,7 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 	t.Run("a snapped anchor takes the lowest low of the hour and the drawing records the answer", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
 		fixture.minutesOfTheHour()
-		fixture.boardIs(aStoredBoard(2, aBoardDrawing(1, vo.ChartDrawingSourceManual)), true)
+		fixture.boardIs(aStoredBoard(2, aBoardDrawing(1, ChartDrawingSourceManual)), true)
 		saved := fixture.savesEcho(2)
 
 		additionDto, addError := fixture.application.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
@@ -399,7 +392,7 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 				Open: decimal.RequireFromString("61500"), High: decimal.RequireFromString("62400"),
 				Low: decimal.RequireFromString("61150"), Close: decimal.RequireFromString("61850"),
 			}}, nil)
-		fixture.boardIs(entities.ChartDrawingBoard{Market: "contract"}, false)
+		fixture.boardIs(ChartDrawingBoard{Market: "contract"}, false)
 		fixture.savesEcho(0)
 
 		additionDto, addError := fixture.application.AddAssistantDrawings(context.Background(), snapLowBatch("contract"))
@@ -416,7 +409,7 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 
 		_, addError := fixture.application.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
 
-		assert.ErrorIs(t, addError, domains.ErrChartDrawingValidation)
+		assert.ErrorIs(t, addError, ErrChartDrawingValidation)
 		assert.ErrorContains(t, addError, "沒有 1h K 線")
 	})
 
@@ -432,24 +425,24 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 		summaryDayRepository.EXPECT().FindDaysInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(nil, nil).AnyTimes()
 		marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}, market.MarketTaiwanStock: {}})
-		taiwanApplication := application.NewChartDrawingApplication(service.NewChartDrawingService(
-			mocks.NewMockIChartDrawingBoardRepository(mockController),
+		taiwanApplication := NewChartDrawingApplication(NewChartDrawingService(
+			NewMockChartDrawingBoardRepository(mockController),
 			kcandle.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
 			contractkcandle.NewKCandleContractService(contractkcandle.NewMockKCandleContractRepository(mockController),
 				contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now, marketCatalog, 1000, nil),
-			vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}))
+			ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}))
 		saturday := time.Date(2026, 10, 17, 0, 0, 0, 0, time.UTC)
 
-		_, addError := taiwanApplication.AddAssistantDrawings(context.Background(), dto.AssistantChartDrawingBatchDto{
-			Place:    dto.ChartDrawingBoardPlaceDto{OwnerID: chartDrawingOwnerID, Market: "spot", Symbol: "2330"},
+		_, addError := taiwanApplication.AddAssistantDrawings(context.Background(), AssistantChartDrawingBatchDto{
+			Place:    ChartDrawingBoardPlaceDto{OwnerID: chartDrawingOwnerID, Market: "spot", Symbol: "2330"},
 			Interval: "1d",
-			Drawings: []dto.AssistantChartDrawingWriteDto{{
-				Kind: "horizontalLine", Anchors: []dto.AssistantChartDrawingAnchorWriteDto{{OpenTime: saturday, SnapTo: "close"}},
+			Drawings: []AssistantChartDrawingWriteDto{{
+				Kind: "horizontalLine", Anchors: []AssistantChartDrawingAnchorWriteDto{{OpenTime: saturday, SnapTo: "close"}},
 			}},
 		})
 
-		assert.ErrorIs(t, addError, domains.ErrChartDrawingValidation)
+		assert.ErrorIs(t, addError, ErrChartDrawingValidation)
 		assert.ErrorContains(t, addError, "2026-10-17T00:00:00Z 沒有 1d K 線")
 	})
 
@@ -457,12 +450,12 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
 		batch := snapLowBatch("spot")
 		batch.Drawings = append(batch.Drawings,
-			dto.AssistantChartDrawingWriteDto{Kind: "trendLine", Anchors: batch.Drawings[0].Anchors},
+			AssistantChartDrawingWriteDto{Kind: "trendLine", Anchors: batch.Drawings[0].Anchors},
 			batch.Drawings[0])
 
 		_, addError := fixture.application.AddAssistantDrawings(context.Background(), batch)
 
-		assert.ErrorIs(t, addError, domains.ErrChartDrawingValidation)
+		assert.ErrorIs(t, addError, ErrChartDrawingValidation)
 		assert.ErrorContains(t, addError, "第 2 個繪圖：趨勢線要 2 個錨點，收到 1 個")
 	})
 
@@ -473,7 +466,7 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 
 		_, addError := fixture.application.AddAssistantDrawings(context.Background(), batch)
 
-		assert.ErrorIs(t, addError, domains.ErrChartDrawingValidation)
+		assert.ErrorIs(t, addError, ErrChartDrawingValidation)
 	})
 
 	t.Run("a failed market read refuses the batch", func(t *testing.T) {
@@ -499,9 +492,9 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 	t.Run("a board too full for the batch is refused", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
 		fixture.minutesOfTheHour()
-		fullDrawings := make([]dto.ChartDrawingDto, 0, 200)
+		fullDrawings := make([]ChartDrawingDto, 0, 200)
 		for position := range 200 {
-			fullDrawings = append(fullDrawings, aBoardDrawing(uint(position+1), vo.ChartDrawingSourceManual))
+			fullDrawings = append(fullDrawings, aBoardDrawing(uint(position+1), ChartDrawingSourceManual))
 		}
 		fixture.boardIs(aStoredBoard(9, fullDrawings...), true)
 
@@ -517,11 +510,11 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 			fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(aStoredBoard(2), true, nil),
 			fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(2)).
-				Return(entities.ChartDrawingBoard{}, domains.ErrChartDrawingBoardRevisionConflict),
+				Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict),
 			fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(aStoredBoard(3, aBoardDrawing(1, vo.ChartDrawingSourceManual)), true, nil),
+				Return(aStoredBoard(3, aBoardDrawing(1, ChartDrawingSourceManual)), true, nil),
 			fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(3)).
-				Return(entities.ChartDrawingBoard{}, nil),
+				Return(ChartDrawingBoard{}, nil),
 		)
 
 		additionDto, addError := fixture.application.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
@@ -537,11 +530,11 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 		fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(aStoredBoard(2), true, nil).Times(4)
 		fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(2)).
-			Return(entities.ChartDrawingBoard{}, domains.ErrChartDrawingBoardRevisionConflict).Times(3)
+			Return(ChartDrawingBoard{}, ErrChartDrawingBoardRevisionConflict).Times(3)
 
 		_, addError := fixture.application.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
 
-		_, isRevisionConflict := errors.AsType[domains.ChartDrawingBoardRevisionConflictError](addError)
+		_, isRevisionConflict := errors.AsType[ChartDrawingBoardRevisionConflictError](addError)
 		assert.True(t, isRevisionConflict)
 	})
 
@@ -549,7 +542,7 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
 		fixture.minutesOfTheHour()
 		fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(entities.ChartDrawingBoard{}, false, errChartDrawingStorageDown)
+			Return(ChartDrawingBoard{}, false, errChartDrawingStorageDown)
 
 		_, addError := fixture.application.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
 
@@ -561,7 +554,7 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 		fixture.minutesOfTheHour()
 		fixture.boardIs(aStoredBoard(2), true)
 		fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), int64(2)).
-			Return(entities.ChartDrawingBoard{}, errChartDrawingStorageDown)
+			Return(ChartDrawingBoard{}, errChartDrawingStorageDown)
 
 		_, addError := fixture.application.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
 
@@ -570,9 +563,9 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 }
 
 func TestChartDrawingApplicationRemoveAssistantDrawings(t *testing.T) {
-	bothSources := func() entities.ChartDrawingBoard {
-		return aStoredBoard(5, aBoardDrawing(1, vo.ChartDrawingSourceManual),
-			aBoardDrawing(2, vo.ChartDrawingSourceAssistant), aBoardDrawing(3, vo.ChartDrawingSourceAssistant))
+	bothSources := func() ChartDrawingBoard {
+		return aStoredBoard(5, aBoardDrawing(1, ChartDrawingSourceManual),
+			aBoardDrawing(2, ChartDrawingSourceAssistant), aBoardDrawing(3, ChartDrawingSourceAssistant))
 	}
 
 	t.Run("every assistant drawing goes and the hand drawing stays", func(t *testing.T) {
@@ -581,10 +574,10 @@ func TestChartDrawingApplicationRemoveAssistantDrawings(t *testing.T) {
 		saved := fixture.savesEcho(5)
 
 		resultDto, removeError := fixture.application.RemoveAssistantDrawings(context.Background(),
-			dto.AssistantChartDrawingRemovalDto{Place: spotPlace()})
+			AssistantChartDrawingRemovalDto{Place: spotPlace()})
 
 		require.NoError(t, removeError)
-		assert.Equal(t, dto.AssistantChartDrawingRemovalResultDto{
+		assert.Equal(t, AssistantChartDrawingRemovalResultDto{
 			Revision: 6, RemovedCount: 2, RemovedDrawingIDs: []uint{2, 3},
 		}, resultDto)
 		require.Len(t, saved.Drawings, 1)
@@ -596,20 +589,20 @@ func TestChartDrawingApplicationRemoveAssistantDrawings(t *testing.T) {
 		fixture.boardIs(bothSources(), true)
 
 		_, removeError := fixture.application.RemoveAssistantDrawings(context.Background(),
-			dto.AssistantChartDrawingRemovalDto{Place: spotPlace(), DrawingIDs: []uint{1, 2}})
+			AssistantChartDrawingRemovalDto{Place: spotPlace(), DrawingIDs: []uint{1, 2}})
 
-		assert.ErrorIs(t, removeError, domains.ErrChartDrawingHandDrawn)
+		assert.ErrorIs(t, removeError, ErrChartDrawingHandDrawn)
 	})
 
 	t.Run("nothing of the assistant's writes nothing", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
-		fixture.boardIs(aStoredBoard(5, aBoardDrawing(1, vo.ChartDrawingSourceManual)), true)
+		fixture.boardIs(aStoredBoard(5, aBoardDrawing(1, ChartDrawingSourceManual)), true)
 
 		resultDto, removeError := fixture.application.RemoveAssistantDrawings(context.Background(),
-			dto.AssistantChartDrawingRemovalDto{Place: spotPlace()})
+			AssistantChartDrawingRemovalDto{Place: spotPlace()})
 
 		require.NoError(t, removeError)
-		assert.Equal(t, dto.AssistantChartDrawingRemovalResultDto{
+		assert.Equal(t, AssistantChartDrawingRemovalResultDto{
 			Revision: 5, RemovedCount: 0, RemovedDrawingIDs: []uint{},
 		}, resultDto)
 	})
@@ -618,8 +611,8 @@ func TestChartDrawingApplicationRemoveAssistantDrawings(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
 
 		_, removeError := fixture.application.RemoveAssistantDrawings(context.Background(),
-			dto.AssistantChartDrawingRemovalDto{Place: dto.ChartDrawingBoardPlaceDto{Market: "option", Symbol: "BTCUSDT"}})
+			AssistantChartDrawingRemovalDto{Place: ChartDrawingBoardPlaceDto{Market: "option", Symbol: "BTCUSDT"}})
 
-		assert.ErrorIs(t, removeError, domains.ErrChartDrawingValidation)
+		assert.ErrorIs(t, removeError, ErrChartDrawingValidation)
 	})
 }

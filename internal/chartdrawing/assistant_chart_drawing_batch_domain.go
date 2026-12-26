@@ -1,11 +1,9 @@
-package domains
+package chartdrawing
 
 import (
 	"fmt"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -13,19 +11,19 @@ import (
 type assistantChartDrawingRequest struct {
 	kind    string
 	anchors []AssistantChartDrawingAnchorDomain
-	style   dto.ChartDrawingStyleWriteDto
+	style   ChartDrawingStyleWriteDto
 }
 
 // AssistantChartDrawingBatchDomain is one batch the assistant draws: every anchor must sit on a real candle of the named interval, and the whole batch lands or none of it.
 type AssistantChartDrawingBatchDomain struct {
 	place      ChartDrawingPlaceDomain
-	provenance vo.ChartDrawingProvenanceVo
+	provenance ChartDrawingProvenanceVo
 	requests   []assistantChartDrawingRequest
 }
 
 // NewAssistantChartDrawingBatchDomain refuses everything that can be judged without reading the market, so a bad batch never costs a lookup.
 func NewAssistantChartDrawingBatchDomain(
-	batchDto dto.AssistantChartDrawingBatchDto, limits vo.ChartDrawingLimitsVo,
+	batchDto AssistantChartDrawingBatchDto, limits ChartDrawingLimitsVo,
 ) (AssistantChartDrawingBatchDomain, error) {
 	place, placeError := NewChartDrawingPlaceDomain(batchDto.Place)
 	if placeError != nil {
@@ -82,7 +80,7 @@ func NewAssistantChartDrawingBatchDomain(
 	}
 
 	// A connector drawing comes from no conversation, so its answer stays empty.
-	provenance := vo.ChartDrawingProvenanceVo{Source: vo.ChartDrawingSourceAssistant}
+	provenance := ChartDrawingProvenanceVo{Source: ChartDrawingSourceAssistant}
 	if batchDto.ConversationID != 0 && batchDto.TurnID != 0 {
 		conversationID := batchDto.ConversationID
 		turnID := batchDto.TurnID
@@ -121,16 +119,16 @@ func (assistantChartDrawingBatchDomain AssistantChartDrawingBatchDomain) AnchorC
 
 // ToDrawings pins every anchor to the candle read for it, taking the snapped price where asked; an anchor with no candle refuses the whole batch.
 func (assistantChartDrawingBatchDomain AssistantChartDrawingBatchDomain) ToDrawings(
-	anchorCandles []dto.ChartDrawingAnchorCandleDto,
+	anchorCandles []ChartDrawingAnchorCandleDto,
 ) ([]ChartDrawingDomain, error) {
-	candlesByOpenTime := make(map[time.Time]dto.ChartDrawingAnchorCandleDto, len(anchorCandles))
+	candlesByOpenTime := make(map[time.Time]ChartDrawingAnchorCandleDto, len(anchorCandles))
 	for _, anchorCandle := range anchorCandles {
 		candlesByOpenTime[anchorCandle.OpenTime.UTC()] = anchorCandle
 	}
 
 	drawings := make([]ChartDrawingDomain, 0, len(assistantChartDrawingBatchDomain.requests))
 	for drawingPosition, request := range assistantChartDrawingBatchDomain.requests {
-		anchorDtos := make([]dto.ChartDrawingAnchorDto, 0, len(request.anchors))
+		anchorDtos := make([]ChartDrawingAnchorDto, 0, len(request.anchors))
 		for anchorPosition, anchor := range request.anchors {
 			anchorDto, pinError := anchor.PinnedTo(candlesByOpenTime)
 			if pinError != nil {

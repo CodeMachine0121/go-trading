@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // Malformed arguments are refused before anything is read, so no application stands behind these queries. The assistant
@@ -27,7 +27,7 @@ func TestAssistantQueriesNameWhatIsWrongWithMalformedArguments(t *testing.T) {
 		empty    string
 		cutShort string
 	}{
-		{"chart drawing create", ranByAssistant(assistantqueries.NewChartDrawingCreateAssistantQuery(nil, vo.ChartDrawingLimitsVo{}).Run), cutShortWhole, cutShortWhole},
+		{"chart drawing create", ranByAssistant(assistantqueries.NewChartDrawingCreateAssistantQuery(nil, chartdrawing.ChartDrawingLimitsVo{}).Run), cutShortWhole, cutShortWhole},
 		{"chart drawing list", ranByAssistant(assistantqueries.NewChartDrawingListAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
 		{"chart drawing remove", ranByAssistant(assistantqueries.NewChartDrawingRemoveAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},
 		{"indicator calculation", ranByAssistant(assistantqueries.NewIndicatorCalculationAssistantQuery(nil).Run), cutShortWhole, cutShortWhole},

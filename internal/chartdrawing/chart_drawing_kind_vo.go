@@ -1,4 +1,4 @@
-package vo
+package chartdrawing
 
 // ChartDrawingKindVo is one kind of drawing on the chart workspace; its anchor counts, default style and who may draw it live in ChartDrawingKindDomain.
 type ChartDrawingKindVo string

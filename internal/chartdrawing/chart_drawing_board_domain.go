@@ -1,12 +1,8 @@
-package domains
+package chartdrawing
 
 import (
 	"fmt"
 	"slices"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // ChartDrawingBoardDomain is one person's drawings on one market and symbol; it alone decides who may change which drawing.
@@ -15,20 +11,20 @@ type ChartDrawingBoardDomain struct {
 	boardID       uint
 	revision      int64
 	lastDrawingID uint
-	drawings      []dto.ChartDrawingDto
-	limits        vo.ChartDrawingLimitsVo
+	drawings      []ChartDrawingDto
+	limits        ChartDrawingLimitsVo
 }
 
 // NewChartDrawingBoardDomain takes the stored row, or a zero row for a board never drawn on.
 func NewChartDrawingBoardDomain(
-	place ChartDrawingPlaceDomain, storedBoard entities.ChartDrawingBoard, limits vo.ChartDrawingLimitsVo,
+	place ChartDrawingPlaceDomain, storedBoard ChartDrawingBoard, limits ChartDrawingLimitsVo,
 ) ChartDrawingBoardDomain {
 	return ChartDrawingBoardDomain{
 		place:         place,
 		boardID:       storedBoard.ID,
 		revision:      storedBoard.Revision,
 		lastDrawingID: storedBoard.LastDrawingID,
-		drawings:      append([]dto.ChartDrawingDto{}, storedBoard.Drawings...),
+		drawings:      append([]ChartDrawingDto{}, storedBoard.Drawings...),
 		limits:        limits,
 	}
 }
@@ -39,7 +35,7 @@ func (chartDrawingBoardDomain ChartDrawingBoardDomain) Revision() int64 {
 
 // Replace takes the whole board the person saved; a drawing keeping a known number keeps who drew it, and every other one is newly hand drawn.
 func (chartDrawingBoardDomain ChartDrawingBoardDomain) Replace(
-	basedOnRevision int64, writeDtos []dto.ChartDrawingWriteDto,
+	basedOnRevision int64, writeDtos []ChartDrawingWriteDto,
 ) (ChartDrawingBoardDomain, error) {
 	if basedOnRevision != chartDrawingBoardDomain.revision {
 		return ChartDrawingBoardDomain{}, ChartDrawingBoardRevisionConflictError{
@@ -52,21 +48,21 @@ func (chartDrawingBoardDomain ChartDrawingBoardDomain) Replace(
 			ErrChartDrawingValidation, chartDrawingBoardDomain.limits.BoardCapacity, len(writeDtos))
 	}
 
-	provenanceByID := make(map[uint]vo.ChartDrawingProvenanceVo, len(chartDrawingBoardDomain.drawings))
+	provenanceByID := make(map[uint]ChartDrawingProvenanceVo, len(chartDrawingBoardDomain.drawings))
 	for _, storedDrawing := range chartDrawingBoardDomain.drawings {
-		provenanceByID[storedDrawing.ID] = vo.ChartDrawingProvenanceVo{
-			Source:                  vo.ChartDrawingSourceVo(storedDrawing.Source),
+		provenanceByID[storedDrawing.ID] = ChartDrawingProvenanceVo{
+			Source:                  ChartDrawingSourceVo(storedDrawing.Source),
 			AssistantConversationID: storedDrawing.AssistantConversationID,
 			AssistantTurnID:         storedDrawing.AssistantTurnID,
 		}
 	}
 
 	replaced := chartDrawingBoardDomain
-	replaced.drawings = make([]dto.ChartDrawingDto, 0, len(writeDtos))
+	replaced.drawings = make([]ChartDrawingDto, 0, len(writeDtos))
 	for position, writeDto := range writeDtos {
 		provenance, keepsKnownDrawing := provenanceByID[writeDto.ID]
 		if !keepsKnownDrawing {
-			provenance = vo.ChartDrawingProvenanceVo{Source: vo.ChartDrawingSourceManual}
+			provenance = ChartDrawingProvenanceVo{Source: ChartDrawingSourceManual}
 		}
 
 		drawing, drawingError := NewChartDrawingDomain(writeDto.Kind, writeDto.Anchors, writeDto.Style, provenance)
@@ -98,7 +94,7 @@ func (chartDrawingBoardDomain ChartDrawingBoardDomain) Replace(
 // AppendAssistantDrawings puts the whole batch on top or none of it, naming the free places left when it does not fit.
 func (chartDrawingBoardDomain ChartDrawingBoardDomain) AppendAssistantDrawings(
 	drawings []ChartDrawingDomain,
-) (ChartDrawingBoardDomain, []dto.ChartDrawingDto, error) {
+) (ChartDrawingBoardDomain, []ChartDrawingDto, error) {
 	freePlaces := chartDrawingBoardDomain.limits.BoardCapacity - len(chartDrawingBoardDomain.drawings)
 	if len(drawings) > freePlaces {
 		return ChartDrawingBoardDomain{}, nil, fmt.Errorf(
@@ -119,7 +115,7 @@ func (chartDrawingBoardDomain ChartDrawingBoardDomain) AppendAssistantDrawings(
 
 	appended := chartDrawingBoardDomain
 	appended.drawings = slices.Clone(chartDrawingBoardDomain.drawings)
-	addedDrawings := make([]dto.ChartDrawingDto, 0, len(drawings))
+	addedDrawings := make([]ChartDrawingDto, 0, len(drawings))
 	for _, drawing := range drawings {
 		appended.lastDrawingID++
 		addedDrawing := drawing.ToDto(appended.lastDrawingID)
@@ -136,7 +132,7 @@ func (chartDrawingBoardDomain ChartDrawingBoardDomain) AppendAssistantDrawings(
 func (chartDrawingBoardDomain ChartDrawingBoardDomain) RemoveAssistantDrawings(
 	drawingIDs []uint,
 ) (ChartDrawingBoardDomain, []uint, error) {
-	drawingsByID := make(map[uint]dto.ChartDrawingDto, len(chartDrawingBoardDomain.drawings))
+	drawingsByID := make(map[uint]ChartDrawingDto, len(chartDrawingBoardDomain.drawings))
 	for _, drawing := range chartDrawingBoardDomain.drawings {
 		drawingsByID[drawing.ID] = drawing
 	}
@@ -147,17 +143,17 @@ func (chartDrawingBoardDomain ChartDrawingBoardDomain) RemoveAssistantDrawings(
 			return ChartDrawingBoardDomain{}, nil, fmt.Errorf(
 				"%w: 這份繪圖板上沒有編號 %d 的繪圖", ErrChartDrawingNotFound, drawingID)
 		}
-		if drawing.Source != string(vo.ChartDrawingSourceAssistant) {
+		if drawing.Source != string(ChartDrawingSourceAssistant) {
 			return ChartDrawingBoardDomain{}, nil, fmt.Errorf(
 				"%w: 編號 %d 的繪圖是使用者手畫的，助手不能移除", ErrChartDrawingHandDrawn, drawingID)
 		}
 	}
 
 	remaining := chartDrawingBoardDomain
-	remaining.drawings = make([]dto.ChartDrawingDto, 0, len(chartDrawingBoardDomain.drawings))
+	remaining.drawings = make([]ChartDrawingDto, 0, len(chartDrawingBoardDomain.drawings))
 	removedDrawingIDs := make([]uint, 0)
 	for _, drawing := range chartDrawingBoardDomain.drawings {
-		isAssistantDrawing := drawing.Source == string(vo.ChartDrawingSourceAssistant)
+		isAssistantDrawing := drawing.Source == string(ChartDrawingSourceAssistant)
 		if isAssistantDrawing && (len(drawingIDs) == 0 || slices.Contains(drawingIDs, drawing.ID)) {
 			removedDrawingIDs = append(removedDrawingIDs, drawing.ID)
 			continue
@@ -182,8 +178,8 @@ func (chartDrawingBoardDomain ChartDrawingBoardDomain) anchorCount() int {
 	return anchorCount
 }
 
-func (chartDrawingBoardDomain ChartDrawingBoardDomain) ToDto() dto.ChartDrawingBoardDto {
-	return dto.ChartDrawingBoardDto{
+func (chartDrawingBoardDomain ChartDrawingBoardDomain) ToDto() ChartDrawingBoardDto {
+	return ChartDrawingBoardDto{
 		Market:   chartDrawingBoardDomain.place.Market(),
 		Symbol:   chartDrawingBoardDomain.place.Symbol(),
 		Revision: chartDrawingBoardDomain.revision,
@@ -191,8 +187,8 @@ func (chartDrawingBoardDomain ChartDrawingBoardDomain) ToDto() dto.ChartDrawingB
 	}
 }
 
-func (chartDrawingBoardDomain ChartDrawingBoardDomain) ToEntity() entities.ChartDrawingBoard {
-	return entities.ChartDrawingBoard{
+func (chartDrawingBoardDomain ChartDrawingBoardDomain) ToEntity() ChartDrawingBoard {
+	return ChartDrawingBoard{
 		ID:            chartDrawingBoardDomain.boardID,
 		OwnerID:       chartDrawingBoardDomain.place.OwnerID(),
 		Market:        chartDrawingBoardDomain.place.Market(),

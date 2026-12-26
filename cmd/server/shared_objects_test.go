@@ -14,6 +14,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -41,7 +42,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*controller.BacktestController](),
 	reflect.TypeFor[*controller.BacktestRunController](),
 	reflect.TypeFor[*binancetradingkey.BinanceTradingKeyHandler](),
-	reflect.TypeFor[*controller.ChartDrawingController](),
+	reflect.TypeFor[*chartdrawing.ChartDrawingController](),
 	reflect.TypeFor[*connectorauthorization.ConnectorAuthorizationHandler](),
 	reflect.TypeFor[*contractmarketdata.ContractFundingRateSettlementHandler](),
 	reflect.TypeFor[*contractmarketdata.ContractMaintenanceMarginTierHandler](),

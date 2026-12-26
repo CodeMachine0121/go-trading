@@ -1,4 +1,4 @@
-package controller
+package chartdrawing
 
 import (
 	"errors"
@@ -9,19 +9,15 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type ChartDrawingController struct {
-	chartDrawingApplication *application.ChartDrawingApplication
+	chartDrawingApplication *ChartDrawingApplication
 }
 
-func NewChartDrawingController(chartDrawingApplication *application.ChartDrawingApplication) *ChartDrawingController {
+func NewChartDrawingController(chartDrawingApplication *ChartDrawingApplication) *ChartDrawingController {
 	return &ChartDrawingController{chartDrawingApplication: chartDrawingApplication}
 }
 
@@ -37,7 +33,7 @@ func (chartDrawingController *ChartDrawingController) GetBoard(ginContext *gin.C
 }
 
 func (chartDrawingController *ChartDrawingController) ReplaceBoard(ginContext *gin.Context) {
-	var boardRequest models.ChartDrawingBoardRequest
+	var boardRequest ChartDrawingBoardRequest
 	if bindError := ginContext.ShouldBindJSON(&boardRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{
 			"message": "要整份交回繪圖板，並以 revision 說出是根據第幾版改的（從沒存過給 0）：" + wiretypename.Keep(bindError, wiretypename.Models).Error(),
@@ -56,7 +52,7 @@ func (chartDrawingController *ChartDrawingController) ReplaceBoard(ginContext *g
 }
 
 func (chartDrawingController *ChartDrawingController) AddAssistantDrawings(ginContext *gin.Context) {
-	var batchRequest models.AssistantChartDrawingBatchRequest
+	var batchRequest AssistantChartDrawingBatchRequest
 	if bindError := ginContext.ShouldBindJSON(&batchRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
@@ -90,7 +86,7 @@ func (chartDrawingController *ChartDrawingController) RemoveAssistantDrawings(gi
 	}
 
 	resultDto, err := chartDrawingController.chartDrawingApplication.RemoveAssistantDrawings(
-		ginContext.Request.Context(), dto.AssistantChartDrawingRemovalDto{
+		ginContext.Request.Context(), AssistantChartDrawingRemovalDto{
 			Place: chartDrawingController.placeOf(ginContext), DrawingIDs: drawingIDs,
 		})
 	if err != nil {
@@ -101,8 +97,8 @@ func (chartDrawingController *ChartDrawingController) RemoveAssistantDrawings(gi
 	ginContext.JSON(http.StatusOK, resultDto)
 }
 
-func (chartDrawingController *ChartDrawingController) placeOf(ginContext *gin.Context) dto.ChartDrawingBoardPlaceDto {
-	return dto.ChartDrawingBoardPlaceDto{
+func (chartDrawingController *ChartDrawingController) placeOf(ginContext *gin.Context) ChartDrawingBoardPlaceDto {
+	return ChartDrawingBoardPlaceDto{
 		OwnerID: user.CurrentUserID(ginContext),
 		Market:  ginContext.Param("market"),
 		Symbol:  ginContext.Param("symbol"),
@@ -110,21 +106,21 @@ func (chartDrawingController *ChartDrawingController) placeOf(ginContext *gin.Co
 }
 
 func (chartDrawingController *ChartDrawingController) respondWithError(ginContext *gin.Context, err error) {
-	if revisionConflictError, isRevisionConflict := errors.AsType[domains.ChartDrawingBoardRevisionConflictError](err); isRevisionConflict {
+	if revisionConflictError, isRevisionConflict := errors.AsType[ChartDrawingBoardRevisionConflictError](err); isRevisionConflict {
 		ginContext.JSON(http.StatusConflict, gin.H{
 			"message": revisionConflictError.Error(), "board": revisionConflictError.CurrentBoard,
 		})
 		return
 	}
-	if errors.Is(err, domains.ErrChartDrawingValidation) {
+	if errors.Is(err, ErrChartDrawingValidation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrChartDrawingNotFound) {
+	if errors.Is(err, ErrChartDrawingNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrChartDrawingHandDrawn) {
+	if errors.Is(err, ErrChartDrawingHandDrawn) {
 		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 		return
 	}

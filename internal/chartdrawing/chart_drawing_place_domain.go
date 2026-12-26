@@ -1,9 +1,8 @@
-package domains
+package chartdrawing
 
 import (
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -14,7 +13,7 @@ type ChartDrawingPlaceDomain struct {
 	symbol  string
 }
 
-func NewChartDrawingPlaceDomain(placeDto dto.ChartDrawingBoardPlaceDto) (ChartDrawingPlaceDomain, error) {
+func NewChartDrawingPlaceDomain(placeDto ChartDrawingBoardPlaceDto) (ChartDrawingPlaceDomain, error) {
 	tradableMarket := market.TradableMarketVo(placeDto.Market)
 	if tradableMarket != market.TradableMarketSpot && tradableMarket != market.TradableMarketContract {
 		return ChartDrawingPlaceDomain{}, fmt.Errorf(

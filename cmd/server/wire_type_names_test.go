@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
@@ -84,8 +85,8 @@ var bodyReadingRoutes = []struct {
 	{"POST /trading-strategies/:id/contract-backtests", models.ContractTradingStrategyBacktestRequest{}},
 	{"POST /users", user.UserRegistrationRequest{}},
 	{"PUT /users/me/binance-trading-key", binancetradingkey.BinanceTradingKeyRequest{}},
-	{"PUT /users/me/chart-drawings/:market/:symbol", models.ChartDrawingBoardRequest{}},
-	{"POST /users/me/chart-drawings/:market/:symbol/assistant-drawings", models.AssistantChartDrawingBatchRequest{}},
+	{"PUT /users/me/chart-drawings/:market/:symbol", chartdrawing.ChartDrawingBoardRequest{}},
+	{"POST /users/me/chart-drawings/:market/:symbol/assistant-drawings", chartdrawing.AssistantChartDrawingBatchRequest{}},
 	{"POST /users/me/password", user.PasswordChangeRequest{}},
 	{"PUT /users/me/telegram-delivery", telegramdelivery.TelegramDeliveryRequest{}},
 	{"POST /users/me/telegram-delivery/test-message", telegramdelivery.TestMessageRequest{}},

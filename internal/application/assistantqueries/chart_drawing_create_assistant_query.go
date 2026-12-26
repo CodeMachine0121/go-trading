@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
@@ -13,12 +13,12 @@ import (
 
 // ChartDrawingCreateAssistantQuery lets the assistant draw on the asker's chart; drawings touch no money, so they take effect at once instead of waiting for confirmation.
 type ChartDrawingCreateAssistantQuery struct {
-	chartDrawingApplication *application.ChartDrawingApplication
-	limits                  vo.ChartDrawingLimitsVo
+	chartDrawingApplication *chartdrawing.ChartDrawingApplication
+	limits                  chartdrawing.ChartDrawingLimitsVo
 }
 
 func NewChartDrawingCreateAssistantQuery(
-	chartDrawingApplication *application.ChartDrawingApplication, limits vo.ChartDrawingLimitsVo,
+	chartDrawingApplication *chartdrawing.ChartDrawingApplication, limits chartdrawing.ChartDrawingLimitsVo,
 ) *ChartDrawingCreateAssistantQuery {
 	return &ChartDrawingCreateAssistantQuery{chartDrawingApplication: chartDrawingApplication, limits: limits}
 }

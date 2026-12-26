@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm/schema"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -62,7 +63,7 @@ var persistedEntities = []schema.Tabler{
 	&contractmarketdata.ContractMaintenanceMarginTier{},
 	&entities.TradeJournalSetting{},
 	&entities.TradeTag{},
-	&entities.ChartDrawingBoard{},
+	&chartdrawing.ChartDrawingBoard{},
 	&entities.ContractTradeRecord{},
 	&entities.ContractTradeFill{},
 	&entities.ContractTradeNote{},

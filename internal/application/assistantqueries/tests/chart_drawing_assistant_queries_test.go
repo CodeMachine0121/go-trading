@@ -11,15 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -27,13 +23,13 @@ import (
 
 var assistantDrawingHour = time.Date(2026, 10, 19, 8, 0, 0, 0, time.UTC)
 
-var assistantDrawingLimits = vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}
+var assistantDrawingLimits = chartdrawing.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}
 
 type chartDrawingAssistantQueriesUnderTest struct {
 	createQuery                 *assistantqueries.ChartDrawingCreateAssistantQuery
 	listQuery                   *assistantqueries.ChartDrawingListAssistantQuery
 	removeQuery                 *assistantqueries.ChartDrawingRemoveAssistantQuery
-	chartDrawingBoardRepository *mocks.MockIChartDrawingBoardRepository
+	chartDrawingBoardRepository *chartdrawing.MockChartDrawingBoardRepository
 	kCandleRepository           *kcandle.MockKCandleRepository
 }
 
@@ -46,9 +42,9 @@ func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistan
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
-	chartDrawingBoardRepository := mocks.NewMockIChartDrawingBoardRepository(controller)
+	chartDrawingBoardRepository := chartdrawing.NewMockChartDrawingBoardRepository(controller)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	chartDrawingApplication := application.NewChartDrawingApplication(service.NewChartDrawingService(
+	chartDrawingApplication := chartdrawing.NewChartDrawingApplication(chartdrawing.NewChartDrawingService(
 		chartDrawingBoardRepository,
 		kcandle.NewKCandleService(kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller),
 			tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, queryMaxResults, nil),
@@ -66,26 +62,26 @@ func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistan
 	}
 }
 
-func assistantBoardDrawing(id uint, source string) dto.ChartDrawingDto {
-	return dto.ChartDrawingDto{
+func assistantBoardDrawing(id uint, source string) chartdrawing.ChartDrawingDto {
+	return chartdrawing.ChartDrawingDto{
 		ID: id, Kind: "horizontalLine",
-		Anchors: []dto.ChartDrawingAnchorDto{{OpenTime: assistantDrawingHour, Price: decimal.RequireFromString("100")}},
+		Anchors: []chartdrawing.ChartDrawingAnchorDto{{OpenTime: assistantDrawingHour, Price: decimal.RequireFromString("100")}},
 		Color:   "blue", LineWidth: 1, LineStyle: "solid", Visible: true, Source: source,
 	}
 }
 
-func (fixture chartDrawingAssistantQueriesUnderTest) boardOfTheViewerIs(revision int64, drawings ...dto.ChartDrawingDto) {
+func (fixture chartDrawingAssistantQueriesUnderTest) boardOfTheViewerIs(revision int64, drawings ...chartdrawing.ChartDrawingDto) {
 	fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), assistantViewerID, "spot", "BTCUSDT").
-		Return(entities.ChartDrawingBoard{
+		Return(chartdrawing.ChartDrawingBoard{
 			ID: 3, OwnerID: assistantViewerID, Market: "spot", Symbol: "BTCUSDT",
 			Revision: revision, LastDrawingID: uint(len(drawings)), Drawings: drawings,
 		}, revision > 0, nil)
 }
 
-func (fixture chartDrawingAssistantQueriesUnderTest) savedBoard() *entities.ChartDrawingBoard {
-	saved := &entities.ChartDrawingBoard{}
+func (fixture chartDrawingAssistantQueriesUnderTest) savedBoard() *chartdrawing.ChartDrawingBoard {
+	saved := &chartdrawing.ChartDrawingBoard{}
 	fixture.chartDrawingBoardRepository.EXPECT().Save(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, board entities.ChartDrawingBoard, _ int64) (entities.ChartDrawingBoard, error) {
+		DoAndReturn(func(_ context.Context, board chartdrawing.ChartDrawingBoard, _ int64) (chartdrawing.ChartDrawingBoard, error) {
 			*saved = board
 
 			return board, nil
@@ -122,7 +118,7 @@ func TestChartDrawingCreateAssistantQuery(t *testing.T) {
 		_, runError := fixture.createQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT","interval":"1h",
 			"drawings":[{"kind":"horizontalLine","anchors":[{"openTime":"2026-10-19T08:00:00Z","price":"1","snapTo":"low"}]}]}`)
 
-		assert.ErrorIs(t, runError, domains.ErrChartDrawingValidation)
+		assert.ErrorIs(t, runError, chartdrawing.ErrChartDrawingValidation)
 		assert.ErrorContains(t, runError, "價格（price）與吸附（snapTo）要恰好給一種")
 	})
 
@@ -157,7 +153,7 @@ func TestChartDrawingCreateAssistantQuery(t *testing.T) {
 		_, runError := fixture.createQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT","interval":"1h",
 			"drawings":[{"kind":"brush","anchors":[{"openTime":"2026-10-19T08:00:00Z","snapTo":"low"},{"openTime":"2026-10-19T09:00:00Z","snapTo":"high"}]}]}`)
 
-		assert.ErrorIs(t, runError, domains.ErrChartDrawingValidation)
+		assert.ErrorIs(t, runError, chartdrawing.ErrChartDrawingValidation)
 		assert.ErrorContains(t, runError, "第 1 個繪圖：奇異筆只能由使用者手畫，助手不能畫")
 	})
 
@@ -200,20 +196,20 @@ func TestChartDrawingListAssistantQuery(t *testing.T) {
 
 	t.Run("a brush stroke the person drew is listed with all its points", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
-		strokeAnchors := make([]dto.ChartDrawingAnchorDto, 0, 30)
+		strokeAnchors := make([]chartdrawing.ChartDrawingAnchorDto, 0, 30)
 		for position := range 30 {
-			strokeAnchors = append(strokeAnchors, dto.ChartDrawingAnchorDto{
+			strokeAnchors = append(strokeAnchors, chartdrawing.ChartDrawingAnchorDto{
 				OpenTime: assistantDrawingHour.Add(time.Duration(position) * 17 * time.Second),
 				Price:    decimal.NewFromInt(int64(61000 + position)),
 			})
 		}
-		fixture.boardOfTheViewerIs(1, dto.ChartDrawingDto{ID: 1, Kind: "brush", Anchors: strokeAnchors,
+		fixture.boardOfTheViewerIs(1, chartdrawing.ChartDrawingDto{ID: 1, Kind: "brush", Anchors: strokeAnchors,
 			Color: "orange", LineWidth: 2, LineStyle: "solid", Visible: true, Source: "manual"})
 
 		outcome, runError := fixture.listQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT"}`)
 
 		require.NoError(t, runError)
-		board := dto.ChartDrawingBoardDto{}
+		board := chartdrawing.ChartDrawingBoardDto{}
 		require.NoError(t, json.Unmarshal([]byte(outcome), &board))
 		assert.Equal(t, "brush", board.Drawings[0].Kind)
 		assert.Equal(t, "manual", board.Drawings[0].Source)
@@ -226,7 +222,7 @@ func TestChartDrawingListAssistantQuery(t *testing.T) {
 
 		_, runError := fixture.listQuery.Run(t.Context(), assistantOrigin, `{"market":"futures","symbol":"BTCUSDT"}`)
 
-		assert.ErrorIs(t, runError, domains.ErrChartDrawingValidation)
+		assert.ErrorIs(t, runError, chartdrawing.ErrChartDrawingValidation)
 	})
 
 	t.Run("arguments that are not JSON are an argument error", func(t *testing.T) {
@@ -259,7 +255,7 @@ func TestChartDrawingRemoveAssistantQuery(t *testing.T) {
 		_, runError := fixture.removeQuery.Run(t.Context(), assistantOrigin,
 			`{"market":"spot","symbol":"BTCUSDT","drawingIds":[1]}`)
 
-		assert.ErrorIs(t, runError, domains.ErrChartDrawingHandDrawn)
+		assert.ErrorIs(t, runError, chartdrawing.ErrChartDrawingHandDrawn)
 	})
 
 	t.Run("arguments that are not JSON are an argument error", func(t *testing.T) {

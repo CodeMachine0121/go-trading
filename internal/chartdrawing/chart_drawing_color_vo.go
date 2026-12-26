@@ -1,4 +1,4 @@
-package vo
+package chartdrawing
 
 // ChartDrawingColorVo is a palette name, not a colour value, so each screen picks the shade that suits its theme.
 type ChartDrawingColorVo string

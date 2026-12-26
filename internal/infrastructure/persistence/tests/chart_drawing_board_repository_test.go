@@ -8,18 +8,16 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 )
 
-func aStoredBoardDrawing(id uint, priceText string) dto.ChartDrawingDto {
+func aStoredBoardDrawing(id uint, priceText string) chartdrawing.ChartDrawingDto {
 	turnID := uint(34)
 
-	return dto.ChartDrawingDto{
+	return chartdrawing.ChartDrawingDto{
 		ID: id, Kind: "horizontalLine",
-		Anchors: []dto.ChartDrawingAnchorDto{{
+		Anchors: []chartdrawing.ChartDrawingAnchorDto{{
 			OpenTime: time.Date(2026, 10, 19, 8, 0, 0, 0, time.UTC), Price: decimal.RequireFromString(priceText),
 		}},
 		Color: "blue", LineWidth: 1, LineStyle: "solid", Visible: true, Source: "assistant",
@@ -36,9 +34,9 @@ func TestChartDrawingBoardRepositoryStoresABoardWhole(t *testing.T) {
 	require.NoError(t, findError)
 	assert.False(t, found, "a board never drawn on is not there")
 
-	created, createError := repository.Save(t.Context(), entities.ChartDrawingBoard{
+	created, createError := repository.Save(t.Context(), chartdrawing.ChartDrawingBoard{
 		OwnerID: owner.ID, Market: "spot", Symbol: "BTCUSDT", Revision: 1, LastDrawingID: 1,
-		Drawings: []dto.ChartDrawingDto{aStoredBoardDrawing(1, "0.00012345")},
+		Drawings: []chartdrawing.ChartDrawingDto{aStoredBoardDrawing(1, "0.00012345")},
 	}, 0)
 	require.NoError(t, createError)
 	assert.Positive(t, created.ID)
@@ -61,17 +59,17 @@ func TestChartDrawingBoardRepositoryKeepsABrushStrokesMomentsAndOrder(t *testing
 	database := newTestDatabase(t)
 	owner := aDeliveryOwner(t, database, "james@example.com")
 	repository := persistence.NewChartDrawingBoardRepository(database)
-	strokeAnchors := make([]dto.ChartDrawingAnchorDto, 0, 200)
+	strokeAnchors := make([]chartdrawing.ChartDrawingAnchorDto, 0, 200)
 	for position := range 200 {
-		strokeAnchors = append(strokeAnchors, dto.ChartDrawingAnchorDto{
+		strokeAnchors = append(strokeAnchors, chartdrawing.ChartDrawingAnchorDto{
 			OpenTime: time.Date(2026, 10, 19, 8, 17, 42, 350_000_000, time.UTC).Add(time.Duration(position) * 1700 * time.Millisecond),
 			Price:    decimal.RequireFromString("61200.5").Add(decimal.NewFromInt(int64(position))),
 		})
 	}
 
-	_, createError := repository.Save(t.Context(), entities.ChartDrawingBoard{
+	_, createError := repository.Save(t.Context(), chartdrawing.ChartDrawingBoard{
 		OwnerID: owner.ID, Market: "spot", Symbol: "BTCUSDT", Revision: 1, LastDrawingID: 1,
-		Drawings: []dto.ChartDrawingDto{{ID: 1, Kind: "brush", Anchors: strokeAnchors,
+		Drawings: []chartdrawing.ChartDrawingDto{{ID: 1, Kind: "brush", Anchors: strokeAnchors,
 			Color: "orange", LineWidth: 2, LineStyle: "solid", Visible: true, Source: "manual"}},
 	}, 0)
 	require.NoError(t, createError)
@@ -91,25 +89,25 @@ func TestChartDrawingBoardRepositoryWritesOnlyOverTheExpectedRevision(t *testing
 	database := newTestDatabase(t)
 	owner := aDeliveryOwner(t, database, "james@example.com")
 	repository := persistence.NewChartDrawingBoardRepository(database)
-	created, createError := repository.Save(t.Context(), entities.ChartDrawingBoard{
+	created, createError := repository.Save(t.Context(), chartdrawing.ChartDrawingBoard{
 		OwnerID: owner.ID, Market: "spot", Symbol: "BTCUSDT", Revision: 1, LastDrawingID: 1,
-		Drawings: []dto.ChartDrawingDto{aStoredBoardDrawing(1, "100")},
+		Drawings: []chartdrawing.ChartDrawingDto{aStoredBoardDrawing(1, "100")},
 	}, 0)
 	require.NoError(t, createError)
 
 	t.Run("a second first insert is a revision conflict", func(t *testing.T) {
-		_, duplicateError := repository.Save(t.Context(), entities.ChartDrawingBoard{
-			OwnerID: owner.ID, Market: "spot", Symbol: "BTCUSDT", Revision: 1, Drawings: []dto.ChartDrawingDto{},
+		_, duplicateError := repository.Save(t.Context(), chartdrawing.ChartDrawingBoard{
+			OwnerID: owner.ID, Market: "spot", Symbol: "BTCUSDT", Revision: 1, Drawings: []chartdrawing.ChartDrawingDto{},
 		}, 0)
 
-		assert.ErrorIs(t, duplicateError, domains.ErrChartDrawingBoardRevisionConflict)
+		assert.ErrorIs(t, duplicateError, chartdrawing.ErrChartDrawingBoardRevisionConflict)
 	})
 
 	t.Run("a write based on the stored revision lands", func(t *testing.T) {
 		updated := created
 		updated.Revision = 2
 		updated.LastDrawingID = 2
-		updated.Drawings = []dto.ChartDrawingDto{aStoredBoardDrawing(2, "200")}
+		updated.Drawings = []chartdrawing.ChartDrawingDto{aStoredBoardDrawing(2, "200")}
 
 		_, updateError := repository.Save(t.Context(), updated, 1)
 		require.NoError(t, updateError)
@@ -124,11 +122,11 @@ func TestChartDrawingBoardRepositoryWritesOnlyOverTheExpectedRevision(t *testing
 	t.Run("a write based on an old revision changes nothing", func(t *testing.T) {
 		stale := created
 		stale.Revision = 2
-		stale.Drawings = []dto.ChartDrawingDto{}
+		stale.Drawings = []chartdrawing.ChartDrawingDto{}
 
 		_, staleError := repository.Save(t.Context(), stale, 1)
 
-		assert.ErrorIs(t, staleError, domains.ErrChartDrawingBoardRevisionConflict)
+		assert.ErrorIs(t, staleError, chartdrawing.ErrChartDrawingBoardRevisionConflict)
 		stored, _, findError := repository.FindOne(t.Context(), owner.ID, "spot", "BTCUSDT")
 		require.NoError(t, findError)
 		assert.Len(t, stored.Drawings, 1)
@@ -137,8 +135,8 @@ func TestChartDrawingBoardRepositoryWritesOnlyOverTheExpectedRevision(t *testing
 	t.Run("another person's board of the same symbol is their own", func(t *testing.T) {
 		otherOwner := aDeliveryOwner(t, database, "someone@example.com")
 
-		_, otherCreateError := repository.Save(t.Context(), entities.ChartDrawingBoard{
-			OwnerID: otherOwner.ID, Market: "spot", Symbol: "BTCUSDT", Revision: 1, Drawings: []dto.ChartDrawingDto{},
+		_, otherCreateError := repository.Save(t.Context(), chartdrawing.ChartDrawingBoard{
+			OwnerID: otherOwner.ID, Market: "spot", Symbol: "BTCUSDT", Revision: 1, Drawings: []chartdrawing.ChartDrawingDto{},
 		}, 0)
 
 		require.NoError(t, otherCreateError)

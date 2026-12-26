@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
@@ -13,11 +13,11 @@ import (
 
 // ChartDrawingListAssistantQuery shows the whole board with each drawing's source, so the assistant knows which lines are its own.
 type ChartDrawingListAssistantQuery struct {
-	chartDrawingApplication *application.ChartDrawingApplication
+	chartDrawingApplication *chartdrawing.ChartDrawingApplication
 }
 
 func NewChartDrawingListAssistantQuery(
-	chartDrawingApplication *application.ChartDrawingApplication,
+	chartDrawingApplication *chartdrawing.ChartDrawingApplication,
 ) *ChartDrawingListAssistantQuery {
 	return &ChartDrawingListAssistantQuery{chartDrawingApplication: chartDrawingApplication}
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -29,7 +30,7 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 	contractTradeController := controller.NewContractTradeRecordController(nil, nil)
 	journalSettingController := controller.NewTradeJournalSettingController(nil)
 	screeningController := controller.NewSymbolScreeningController(nil)
-	chartDrawingController := controller.NewChartDrawingController(nil)
+	chartDrawingController := chartdrawing.NewChartDrawingController(nil)
 
 	kCandleBodies := []string{
 		`{"open":%s}`, `{"high":%s}`, `{"low":%s}`, `{"close":%s}`, `{"volume":%s}`,

@@ -3,6 +3,7 @@ package dto_test
 import (
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
@@ -29,9 +30,9 @@ func storedScreeningAndDrawingSamples() []storedSample {
 			},
 		}},
 		{fileName: "screening_parameter_values.json", value: sampleParameterValues()},
-		{fileName: "chart_drawings.json", value: []dto.ChartDrawingDto{
+		{fileName: "chart_drawings.json", value: []chartdrawing.ChartDrawingDto{
 			{
-				ID: 7, Kind: "trendLine", Anchors: []dto.ChartDrawingAnchorDto{
+				ID: 7, Kind: "trendLine", Anchors: []chartdrawing.ChartDrawingAnchorDto{
 					{OpenTime: sampleTime(time.January, 1), Price: sampleAmount("100.5")},
 					{OpenTime: sampleTime(time.January, 9), Price: sampleAmount("120")},
 				},
@@ -39,7 +40,7 @@ func storedScreeningAndDrawingSamples() []storedSample {
 				AssistantConversationID: pointerTo(uint(31)), AssistantTurnID: pointerTo(uint(32)),
 			},
 			{
-				ID: 8, Kind: "horizontalLine", Anchors: []dto.ChartDrawingAnchorDto{
+				ID: 8, Kind: "horizontalLine", Anchors: []chartdrawing.ChartDrawingAnchorDto{
 					{OpenTime: sampleTime(time.January, 1), Price: sampleAmount("90")},
 				},
 				Color: "#0088ff", LineWidth: 1, LineStyle: "solid", Source: "user",

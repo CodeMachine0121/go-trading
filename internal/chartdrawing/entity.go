@@ -1,9 +1,8 @@
-package entities
+package chartdrawing
 
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -16,9 +15,9 @@ type ChartDrawingBoard struct {
 	// Revision moves on with every write; a board never stored has revision zero.
 	Revision int64 `gorm:"column:revision;not null"`
 	// LastDrawingID numbers drawings within the board and never goes back, so a removed drawing's number is never reused.
-	LastDrawingID uint                  `gorm:"column:last_drawing_id;not null"`
-	Drawings      []dto.ChartDrawingDto `gorm:"column:drawings;serializer:json;type:jsonb;not null"`
-	UpdatedAt     time.Time             `gorm:"column:updated_at;type:timestamptz;not null"`
+	LastDrawingID uint              `gorm:"column:last_drawing_id;not null"`
+	Drawings      []ChartDrawingDto `gorm:"column:drawings;serializer:json;type:jsonb;not null"`
+	UpdatedAt     time.Time         `gorm:"column:updated_at;type:timestamptz;not null"`
 
 	Owner user.User `gorm:"foreignKey:OwnerID;constraint:fk_ChartDrawingBoards_owner,OnDelete:CASCADE"`
 }

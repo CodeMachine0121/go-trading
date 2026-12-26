@@ -3,7 +3,7 @@ package assistantqueries
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -13,8 +13,8 @@ type chartDrawingPlaceAssistantArguments struct {
 }
 
 // ToPlaceDto takes the owner from the calling capability, never from the assistant, which always draws for whoever asked it.
-func (placeArguments chartDrawingPlaceAssistantArguments) ToPlaceDto(ownerID uint) dto.ChartDrawingBoardPlaceDto {
-	return dto.ChartDrawingBoardPlaceDto{OwnerID: ownerID, Market: placeArguments.Market, Symbol: placeArguments.Symbol}
+func (placeArguments chartDrawingPlaceAssistantArguments) ToPlaceDto(ownerID uint) chartdrawing.ChartDrawingBoardPlaceDto {
+	return chartdrawing.ChartDrawingBoardPlaceDto{OwnerID: ownerID, Market: placeArguments.Market, Symbol: placeArguments.Symbol}
 }
 
 type chartDrawingAnchorAssistantArgument struct {
@@ -40,26 +40,26 @@ type chartDrawingCreateAssistantArguments struct {
 // ToBatchDto ties every drawing to the answer it was drawn in.
 func (createArguments chartDrawingCreateAssistantArguments) ToBatchDto(
 	ownerID uint, conversationID uint, turnID uint,
-) dto.AssistantChartDrawingBatchDto {
-	writeDtos := make([]dto.AssistantChartDrawingWriteDto, 0, len(createArguments.Drawings))
+) chartdrawing.AssistantChartDrawingBatchDto {
+	writeDtos := make([]chartdrawing.AssistantChartDrawingWriteDto, 0, len(createArguments.Drawings))
 	for _, drawingArgument := range createArguments.Drawings {
-		anchorDtos := make([]dto.AssistantChartDrawingAnchorWriteDto, 0, len(drawingArgument.Anchors))
+		anchorDtos := make([]chartdrawing.AssistantChartDrawingAnchorWriteDto, 0, len(drawingArgument.Anchors))
 		for _, anchorArgument := range drawingArgument.Anchors {
-			anchorDtos = append(anchorDtos, dto.AssistantChartDrawingAnchorWriteDto{
+			anchorDtos = append(anchorDtos, chartdrawing.AssistantChartDrawingAnchorWriteDto{
 				OpenTime: anchorArgument.OpenTime, Price: anchorArgument.Price.ToNullDecimal(), SnapTo: anchorArgument.SnapTo,
 			})
 		}
 
-		writeDtos = append(writeDtos, dto.AssistantChartDrawingWriteDto{
+		writeDtos = append(writeDtos, chartdrawing.AssistantChartDrawingWriteDto{
 			Kind:    drawingArgument.Kind,
 			Anchors: anchorDtos,
-			Style: dto.ChartDrawingStyleWriteDto{
+			Style: chartdrawing.ChartDrawingStyleWriteDto{
 				Color: drawingArgument.Color, LineWidth: drawingArgument.LineWidth, LineStyle: drawingArgument.LineStyle,
 			},
 		})
 	}
 
-	return dto.AssistantChartDrawingBatchDto{
+	return chartdrawing.AssistantChartDrawingBatchDto{
 		Place:          createArguments.ToPlaceDto(ownerID),
 		Interval:       createArguments.Interval,
 		ConversationID: conversationID,

@@ -5,20 +5,19 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // ChartDrawingRemoveAssistantQuery removes only what an assistant drew; naming a hand drawing removes nothing at all.
 type ChartDrawingRemoveAssistantQuery struct {
-	chartDrawingApplication *application.ChartDrawingApplication
+	chartDrawingApplication *chartdrawing.ChartDrawingApplication
 }
 
 func NewChartDrawingRemoveAssistantQuery(
-	chartDrawingApplication *application.ChartDrawingApplication,
+	chartDrawingApplication *chartdrawing.ChartDrawingApplication,
 ) *ChartDrawingRemoveAssistantQuery {
 	return &ChartDrawingRemoveAssistantQuery{chartDrawingApplication: chartDrawingApplication}
 }
@@ -48,7 +47,7 @@ func (chartDrawingRemoveAssistantQuery *ChartDrawingRemoveAssistantQuery) Run(
 	}
 
 	resultDto, removeError := chartDrawingRemoveAssistantQuery.chartDrawingApplication.RemoveAssistantDrawings(
-		executionContext, dto.AssistantChartDrawingRemovalDto{
+		executionContext, chartdrawing.AssistantChartDrawingRemovalDto{
 			Place:      removeArguments.ToPlaceDto(origin.ViewerID),
 			DrawingIDs: removeArguments.DrawingIDs,
 		})

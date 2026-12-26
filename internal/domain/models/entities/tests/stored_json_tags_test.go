@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
@@ -22,7 +23,7 @@ const jsonSerializerSetting = "serializer:json"
 var entitiesHoldingJson = []any{
 	entities.BacktestRun{},
 	entities.BacktestRunResult{},
-	entities.ChartDrawingBoard{},
+	chartdrawing.ChartDrawingBoard{},
 	connectorauthorization.ConnectorClient{},
 	entities.SymbolScreeningCandidate{},
 	entities.SymbolScreeningProfile{},

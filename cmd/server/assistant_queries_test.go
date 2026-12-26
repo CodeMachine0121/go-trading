@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 )
 
 // TestTheAssistantIsOfferedNothingItMustNotDo pins the assistant's capabilities: deleting scripts or
@@ -16,7 +16,7 @@ import (
 // removing chart drawings is offered because it reaches only what an assistant drew.
 func TestTheAssistantIsOfferedNothingItMustNotDo(t *testing.T) {
 	assistantQueries := assistantQueriesFor(nil, nil, nil, nil, nil, nil, nil, nil, 200,
-		vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20})
+		chartdrawing.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20})
 
 	offeredNames := make([]string, 0, len(assistantQueries))
 	for _, assistantQuery := range assistantQueries {
@@ -46,7 +46,7 @@ func TestTheAssistantIsOfferedNothingItMustNotDo(t *testing.T) {
 
 func TestEveryOfferedCapabilityIsUsable(t *testing.T) {
 	assistantQueries := assistantQueriesFor(nil, nil, nil, nil, nil, nil, nil, nil, 200,
-		vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20})
+		chartdrawing.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20})
 
 	for _, assistantQuery := range assistantQueries {
 		t.Run(assistantQuery.Name(), func(t *testing.T) {

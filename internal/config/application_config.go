@@ -15,7 +15,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -368,7 +368,7 @@ type ApplicationConfig struct {
 	BacktestRun                   BacktestRunConfig
 	SymbolScreening               SymbolScreeningConfig
 	// ChartDrawingLimits caps one chart drawing board, its anchors and one assistant batch.
-	ChartDrawingLimits    vo.ChartDrawingLimitsVo
+	ChartDrawingLimits    chartdrawing.ChartDrawingLimitsVo
 	BackgroundJobsEnabled bool
 	Replica               ReplicaConfig
 	JobLeadership         JobLeadershipConfig
@@ -469,7 +469,7 @@ func loadAsWritten() ApplicationConfig {
 			ParameterSweepTimeAllowance: time.Duration(
 				positiveIntWithDefault("BACKTEST_PARAMETER_SWEEP_TIME_ALLOWANCE_MINUTES", 120)) * time.Minute,
 		},
-		ChartDrawingLimits: vo.ChartDrawingLimitsVo{
+		ChartDrawingLimits: chartdrawing.ChartDrawingLimitsVo{
 			BoardCapacity:          positiveIntWithDefault("CHART_DRAWING_BOARD_CAPACITY", 200),
 			BoardAnchorCapacity:    positiveIntWithDefault("CHART_DRAWING_BOARD_ANCHOR_CAPACITY", 4000),
 			AssistantBatchCapacity: positiveIntWithDefault("CHART_DRAWING_ASSISTANT_BATCH_CAPACITY", 20),

@@ -1,4 +1,4 @@
-package dto
+package chartdrawing
 
 import (
 	"time"

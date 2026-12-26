@@ -1,12 +1,9 @@
-package domains
+package chartdrawing
 
 import (
 	"errors"
 	"fmt"
 	"slices"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 const (
@@ -14,38 +11,38 @@ const (
 	chartDrawingMaximumLineWidth = 4
 )
 
-var chartDrawingColors = []vo.ChartDrawingColorVo{
-	vo.ChartDrawingColorRed, vo.ChartDrawingColorOrange, vo.ChartDrawingColorYellow, vo.ChartDrawingColorGreen,
-	vo.ChartDrawingColorTeal, vo.ChartDrawingColorCyan, vo.ChartDrawingColorBlue, vo.ChartDrawingColorIndigo,
-	vo.ChartDrawingColorPurple, vo.ChartDrawingColorPink, vo.ChartDrawingColorGray, vo.ChartDrawingColorSilver,
+var chartDrawingColors = []ChartDrawingColorVo{
+	ChartDrawingColorRed, ChartDrawingColorOrange, ChartDrawingColorYellow, ChartDrawingColorGreen,
+	ChartDrawingColorTeal, ChartDrawingColorCyan, ChartDrawingColorBlue, ChartDrawingColorIndigo,
+	ChartDrawingColorPurple, ChartDrawingColorPink, ChartDrawingColorGray, ChartDrawingColorSilver,
 }
 
-var chartDrawingLineStyles = []vo.ChartDrawingLineStyleVo{
-	vo.ChartDrawingLineStyleSolid, vo.ChartDrawingLineStyleDashed, vo.ChartDrawingLineStyleDotted,
+var chartDrawingLineStyles = []ChartDrawingLineStyleVo{
+	ChartDrawingLineStyleSolid, ChartDrawingLineStyleDashed, ChartDrawingLineStyleDotted,
 }
 
 // ChartDrawingStyleDomain is how a drawing looks; anything not given takes its kind's default, unlocked and shown.
 type ChartDrawingStyleDomain struct {
-	color     vo.ChartDrawingColorVo
+	color     ChartDrawingColorVo
 	lineWidth int
-	lineStyle vo.ChartDrawingLineStyleVo
+	lineStyle ChartDrawingLineStyleVo
 	locked    bool
 	visible   bool
 }
 
 func NewChartDrawingStyleDomain(
-	kind ChartDrawingKindDomain, styleDto dto.ChartDrawingStyleWriteDto,
+	kind ChartDrawingKindDomain, styleDto ChartDrawingStyleWriteDto,
 ) (ChartDrawingStyleDomain, error) {
 	style := ChartDrawingStyleDomain{
 		color:     kind.DefaultColor(),
 		lineWidth: kind.DefaultLineWidth(),
-		lineStyle: vo.ChartDrawingLineStyleSolid,
+		lineStyle: ChartDrawingLineStyleSolid,
 		locked:    false,
 		visible:   true,
 	}
 
 	if styleDto.Color != "" {
-		style.color = vo.ChartDrawingColorVo(styleDto.Color)
+		style.color = ChartDrawingColorVo(styleDto.Color)
 		if !slices.Contains(chartDrawingColors, style.color) {
 			return ChartDrawingStyleDomain{}, fmt.Errorf(
 				"線色只能是調色盤上的十二色之一（red、orange、yellow、green、teal、cyan、blue、indigo、purple、pink、gray、silver），收到的是「%s」",
@@ -62,7 +59,7 @@ func NewChartDrawingStyleDomain(
 	}
 
 	if styleDto.LineStyle != "" {
-		style.lineStyle = vo.ChartDrawingLineStyleVo(styleDto.LineStyle)
+		style.lineStyle = ChartDrawingLineStyleVo(styleDto.LineStyle)
 		if !slices.Contains(chartDrawingLineStyles, style.lineStyle) {
 			return ChartDrawingStyleDomain{}, errors.New("線型只能是實線（solid）、虛線（dashed）、點線（dotted）")
 		}

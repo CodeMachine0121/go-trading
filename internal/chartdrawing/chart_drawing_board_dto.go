@@ -1,4 +1,4 @@
-package dto
+package chartdrawing
 
 // ChartDrawingBoardPlaceDto names one board: whose, which market, which symbol.
 type ChartDrawingBoardPlaceDto struct {

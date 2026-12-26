@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -130,7 +131,7 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&contractmarketdata.ContractMaintenanceMarginTier{},
 		&entities.TradeJournalSetting{},
 		&entities.TradeTag{},
-		&entities.ChartDrawingBoard{},
+		&chartdrawing.ChartDrawingBoard{},
 		&entities.ContractTradeRecord{},
 		&entities.ContractTradeFill{},
 		&entities.ContractTradeNote{},

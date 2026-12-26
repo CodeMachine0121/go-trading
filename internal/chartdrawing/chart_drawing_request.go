@@ -1,9 +1,8 @@
-package models
+package chartdrawing
 
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -30,21 +29,21 @@ type ChartDrawingBoardRequest struct {
 	Drawings []ChartDrawingRequest `json:"drawings"`
 }
 
-func (boardRequest ChartDrawingBoardRequest) ToReplaceDto(placeDto dto.ChartDrawingBoardPlaceDto) dto.ChartDrawingBoardReplaceDto {
-	writeDtos := make([]dto.ChartDrawingWriteDto, 0, len(boardRequest.Drawings))
+func (boardRequest ChartDrawingBoardRequest) ToReplaceDto(placeDto ChartDrawingBoardPlaceDto) ChartDrawingBoardReplaceDto {
+	writeDtos := make([]ChartDrawingWriteDto, 0, len(boardRequest.Drawings))
 	for _, drawingRequest := range boardRequest.Drawings {
-		anchorDtos := make([]dto.ChartDrawingAnchorDto, 0, len(drawingRequest.Anchors))
+		anchorDtos := make([]ChartDrawingAnchorDto, 0, len(drawingRequest.Anchors))
 		for _, anchorRequest := range drawingRequest.Anchors {
-			anchorDtos = append(anchorDtos, dto.ChartDrawingAnchorDto{
+			anchorDtos = append(anchorDtos, ChartDrawingAnchorDto{
 				OpenTime: anchorRequest.OpenTime, Price: anchorRequest.Price.ToDecimal(),
 			})
 		}
 
-		writeDtos = append(writeDtos, dto.ChartDrawingWriteDto{
+		writeDtos = append(writeDtos, ChartDrawingWriteDto{
 			ID:      drawingRequest.ID,
 			Kind:    drawingRequest.Kind,
 			Anchors: anchorDtos,
-			Style: dto.ChartDrawingStyleWriteDto{
+			Style: ChartDrawingStyleWriteDto{
 				Color:     drawingRequest.Color,
 				LineWidth: drawingRequest.LineWidth,
 				LineStyle: drawingRequest.LineStyle,
@@ -54,7 +53,7 @@ func (boardRequest ChartDrawingBoardRequest) ToReplaceDto(placeDto dto.ChartDraw
 		})
 	}
 
-	return dto.ChartDrawingBoardReplaceDto{Place: placeDto, Revision: *boardRequest.Revision, Drawings: writeDtos}
+	return ChartDrawingBoardReplaceDto{Place: placeDto, Revision: *boardRequest.Revision, Drawings: writeDtos}
 }
 
 type AssistantChartDrawingAnchorRequest struct {
@@ -78,27 +77,27 @@ type AssistantChartDrawingBatchRequest struct {
 }
 
 func (batchRequest AssistantChartDrawingBatchRequest) ToBatchDto(
-	placeDto dto.ChartDrawingBoardPlaceDto,
-) dto.AssistantChartDrawingBatchDto {
-	writeDtos := make([]dto.AssistantChartDrawingWriteDto, 0, len(batchRequest.Drawings))
+	placeDto ChartDrawingBoardPlaceDto,
+) AssistantChartDrawingBatchDto {
+	writeDtos := make([]AssistantChartDrawingWriteDto, 0, len(batchRequest.Drawings))
 	for _, drawingRequest := range batchRequest.Drawings {
-		anchorDtos := make([]dto.AssistantChartDrawingAnchorWriteDto, 0, len(drawingRequest.Anchors))
+		anchorDtos := make([]AssistantChartDrawingAnchorWriteDto, 0, len(drawingRequest.Anchors))
 		for _, anchorRequest := range drawingRequest.Anchors {
-			anchorDtos = append(anchorDtos, dto.AssistantChartDrawingAnchorWriteDto{
+			anchorDtos = append(anchorDtos, AssistantChartDrawingAnchorWriteDto{
 				OpenTime: anchorRequest.OpenTime, Price: anchorRequest.Price.ToNullDecimal(), SnapTo: anchorRequest.SnapTo,
 			})
 		}
 
-		writeDtos = append(writeDtos, dto.AssistantChartDrawingWriteDto{
+		writeDtos = append(writeDtos, AssistantChartDrawingWriteDto{
 			Kind:    drawingRequest.Kind,
 			Anchors: anchorDtos,
-			Style: dto.ChartDrawingStyleWriteDto{
+			Style: ChartDrawingStyleWriteDto{
 				Color: drawingRequest.Color, LineWidth: drawingRequest.LineWidth, LineStyle: drawingRequest.LineStyle,
 			},
 		})
 	}
 
-	return dto.AssistantChartDrawingBatchDto{
+	return AssistantChartDrawingBatchDto{
 		Place: placeDto, Interval: batchRequest.Interval, Drawings: writeDtos,
 	}
 }

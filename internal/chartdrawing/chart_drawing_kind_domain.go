@@ -1,35 +1,33 @@
-package domains
+package chartdrawing
 
 import (
 	"fmt"
 	"strings"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // chartDrawingKindEntry keeps a kind's name, anchor counts, default look and who may draw it together; adding a kind is adding one entry.
 type chartDrawingKindEntry struct {
-	value              vo.ChartDrawingKindVo
+	value              ChartDrawingKindVo
 	label              string
 	minimumAnchorCount int
 	maximumAnchorCount int
 	drawnByHandOnly    bool
-	defaultColor       vo.ChartDrawingColorVo
+	defaultColor       ChartDrawingColorVo
 	defaultLineWidth   int
 }
 
 // chartDrawingKinds matches the chart workspace's catalogue, including its default styles.
 var chartDrawingKinds = []chartDrawingKindEntry{
-	{value: vo.ChartDrawingKindTrendLine, label: "趨勢線", minimumAnchorCount: 2, maximumAnchorCount: 2, defaultColor: vo.ChartDrawingColorBlue, defaultLineWidth: 2},
-	{value: vo.ChartDrawingKindRay, label: "射線", minimumAnchorCount: 2, maximumAnchorCount: 2, defaultColor: vo.ChartDrawingColorBlue, defaultLineWidth: 2},
-	{value: vo.ChartDrawingKindHorizontalLine, label: "水平線", minimumAnchorCount: 1, maximumAnchorCount: 1, defaultColor: vo.ChartDrawingColorBlue, defaultLineWidth: 1},
-	{value: vo.ChartDrawingKindHorizontalRay, label: "水平射線", minimumAnchorCount: 1, maximumAnchorCount: 1, defaultColor: vo.ChartDrawingColorBlue, defaultLineWidth: 1},
-	{value: vo.ChartDrawingKindVerticalLine, label: "垂直線", minimumAnchorCount: 1, maximumAnchorCount: 1, defaultColor: vo.ChartDrawingColorBlue, defaultLineWidth: 1},
-	{value: vo.ChartDrawingKindFibonacciRetracement, label: "斐波那契回撤", minimumAnchorCount: 2, maximumAnchorCount: 2, defaultColor: vo.ChartDrawingColorGray, defaultLineWidth: 1},
-	{value: vo.ChartDrawingKindRectangle, label: "矩形", minimumAnchorCount: 2, maximumAnchorCount: 2, defaultColor: vo.ChartDrawingColorPurple, defaultLineWidth: 1},
-	{value: vo.ChartDrawingKindDateAndPriceRange, label: "日期與價格範圍", minimumAnchorCount: 2, maximumAnchorCount: 2, defaultColor: vo.ChartDrawingColorBlue, defaultLineWidth: 1},
+	{value: ChartDrawingKindTrendLine, label: "趨勢線", minimumAnchorCount: 2, maximumAnchorCount: 2, defaultColor: ChartDrawingColorBlue, defaultLineWidth: 2},
+	{value: ChartDrawingKindRay, label: "射線", minimumAnchorCount: 2, maximumAnchorCount: 2, defaultColor: ChartDrawingColorBlue, defaultLineWidth: 2},
+	{value: ChartDrawingKindHorizontalLine, label: "水平線", minimumAnchorCount: 1, maximumAnchorCount: 1, defaultColor: ChartDrawingColorBlue, defaultLineWidth: 1},
+	{value: ChartDrawingKindHorizontalRay, label: "水平射線", minimumAnchorCount: 1, maximumAnchorCount: 1, defaultColor: ChartDrawingColorBlue, defaultLineWidth: 1},
+	{value: ChartDrawingKindVerticalLine, label: "垂直線", minimumAnchorCount: 1, maximumAnchorCount: 1, defaultColor: ChartDrawingColorBlue, defaultLineWidth: 1},
+	{value: ChartDrawingKindFibonacciRetracement, label: "斐波那契回撤", minimumAnchorCount: 2, maximumAnchorCount: 2, defaultColor: ChartDrawingColorGray, defaultLineWidth: 1},
+	{value: ChartDrawingKindRectangle, label: "矩形", minimumAnchorCount: 2, maximumAnchorCount: 2, defaultColor: ChartDrawingColorPurple, defaultLineWidth: 1},
+	{value: ChartDrawingKindDateAndPriceRange, label: "日期與價格範圍", minimumAnchorCount: 2, maximumAnchorCount: 2, defaultColor: ChartDrawingColorBlue, defaultLineWidth: 1},
 	// A brush stroke follows the hand, so its anchors are as many points as the stroke kept and the assistant, which pins to candles, cannot draw one.
-	{value: vo.ChartDrawingKindBrush, label: "奇異筆", minimumAnchorCount: 2, maximumAnchorCount: 200, drawnByHandOnly: true, defaultColor: vo.ChartDrawingColorOrange, defaultLineWidth: 2},
+	{value: ChartDrawingKindBrush, label: "奇異筆", minimumAnchorCount: 2, maximumAnchorCount: 200, drawnByHandOnly: true, defaultColor: ChartDrawingColorOrange, defaultLineWidth: 2},
 }
 
 type ChartDrawingKindDomain struct {
@@ -52,7 +50,7 @@ func NewChartDrawingKindDomain(declared string) (ChartDrawingKindDomain, error) 
 		declared, strings.Join(spellings, "、"))
 }
 
-func (chartDrawingKindDomain ChartDrawingKindDomain) Value() vo.ChartDrawingKindVo {
+func (chartDrawingKindDomain ChartDrawingKindDomain) Value() ChartDrawingKindVo {
 	return chartDrawingKindDomain.entry.value
 }
 
@@ -79,7 +77,7 @@ func (chartDrawingKindDomain ChartDrawingKindDomain) RequireAssistantDrawable() 
 	return nil
 }
 
-func (chartDrawingKindDomain ChartDrawingKindDomain) DefaultColor() vo.ChartDrawingColorVo {
+func (chartDrawingKindDomain ChartDrawingKindDomain) DefaultColor() ChartDrawingColorVo {
 	return chartDrawingKindDomain.entry.defaultColor
 }
 

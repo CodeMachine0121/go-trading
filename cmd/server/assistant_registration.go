@@ -5,9 +5,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -98,9 +98,9 @@ func assistantQueriesFor(
 	tradingStrategyApplication *application.TradingStrategyApplication,
 	tradingStrategyBacktestApplication *application.TradingStrategyBacktestApplication,
 	assistantRevisionApplication *application.AssistantRevisionApplication,
-	chartDrawingApplication *application.ChartDrawingApplication,
+	chartDrawingApplication *chartdrawing.ChartDrawingApplication,
 	candleLimit int,
-	chartDrawingLimits vo.ChartDrawingLimitsVo,
+	chartDrawingLimits chartdrawing.ChartDrawingLimitsVo,
 ) []domaininterface.IAssistantQuery {
 	return []domaininterface.IAssistantQuery{
 		assistantqueries.NewTradingSymbolListAssistantQuery(tradingSymbolApplication),

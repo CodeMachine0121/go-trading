@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // Go puts the package and the name of a type into the text a malformed argument is refused with, and the assistant reads
@@ -49,7 +49,7 @@ func TestAMalformedArgumentIsAnsweredWithTheSameTypeNames(t *testing.T) {
 		read      func(ctx context.Context, arguments string) (string, error)
 		malformed []malformedArgument
 	}{
-		{"chart drawing create", ranByAssistant(assistantqueries.NewChartDrawingCreateAssistantQuery(nil, vo.ChartDrawingLimitsVo{}).Run), []malformedArgument{
+		{"chart drawing create", ranByAssistant(assistantqueries.NewChartDrawingCreateAssistantQuery(nil, chartdrawing.ChartDrawingLimitsVo{}).Run), []malformedArgument{
 			whole("chartDrawingCreateAssistantArguments"),
 			{`{"market":{}}`, "cannot unmarshal object into Go struct field chartDrawingCreateAssistantArguments.market of type string"},
 			{`{"drawings":1}`, "cannot unmarshal number into Go struct field chartDrawingCreateAssistantArguments.drawings of type []assistantqueries.chartDrawingAssistantArgument"},

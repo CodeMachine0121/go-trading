@@ -1,10 +1,8 @@
-package domains
+package chartdrawing
 
 import (
 	"errors"
 	"fmt"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 var ErrChartDrawingValidation = errors.New("chart drawing validation failed")
@@ -19,7 +17,7 @@ var ErrChartDrawingBoardRevisionConflict = errors.New("chart drawing board revis
 
 // ChartDrawingBoardRevisionConflictError carries the board as it is now, so the caller can reread and reapply without another request.
 type ChartDrawingBoardRevisionConflictError struct {
-	CurrentBoard dto.ChartDrawingBoardDto
+	CurrentBoard ChartDrawingBoardDto
 }
 
 func (revisionConflictError ChartDrawingBoardRevisionConflictError) Error() string {

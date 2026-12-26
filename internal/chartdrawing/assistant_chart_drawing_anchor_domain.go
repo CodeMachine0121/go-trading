@@ -1,4 +1,4 @@
-package domains
+package chartdrawing
 
 import (
 	"errors"
@@ -7,8 +7,6 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -18,11 +16,11 @@ type AssistantChartDrawingAnchorDomain struct {
 	openTime time.Time
 	interval market.AggregationIntervalDomain
 	price    decimal.NullDecimal
-	snapTo   vo.ChartDrawingAnchorSnapVo
+	snapTo   ChartDrawingAnchorSnapVo
 }
 
 func NewAssistantChartDrawingAnchorDomain(
-	anchorDto dto.AssistantChartDrawingAnchorWriteDto, interval market.AggregationIntervalDomain,
+	anchorDto AssistantChartDrawingAnchorWriteDto, interval market.AggregationIntervalDomain,
 ) (AssistantChartDrawingAnchorDomain, error) {
 	openTime := anchorDto.OpenTime.UTC()
 	if openTime.IsZero() || interval.BucketStart(openTime) != openTime {
@@ -30,13 +28,13 @@ func NewAssistantChartDrawingAnchorDomain(
 			"%s 不是 %s K 線的起始時間", openTime.Format(time.RFC3339), interval.Value())
 	}
 
-	snapTo := vo.ChartDrawingAnchorSnapVo(anchorDto.SnapTo)
+	snapTo := ChartDrawingAnchorSnapVo(anchorDto.SnapTo)
 	hasSnap := snapTo != ""
 	if hasSnap == anchorDto.Price.Valid {
 		return AssistantChartDrawingAnchorDomain{}, errors.New("價格（price）與吸附（snapTo）要恰好給一種")
 	}
-	if hasSnap && snapTo != vo.ChartDrawingAnchorSnapOpen && snapTo != vo.ChartDrawingAnchorSnapHigh &&
-		snapTo != vo.ChartDrawingAnchorSnapLow && snapTo != vo.ChartDrawingAnchorSnapClose {
+	if hasSnap && snapTo != ChartDrawingAnchorSnapOpen && snapTo != ChartDrawingAnchorSnapHigh &&
+		snapTo != ChartDrawingAnchorSnapLow && snapTo != ChartDrawingAnchorSnapClose {
 		return AssistantChartDrawingAnchorDomain{}, fmt.Errorf(
 			"吸附只能是 open、high、low、close 其中之一，收到的是「%s」", anchorDto.SnapTo)
 	}
@@ -61,21 +59,21 @@ func (anchorDomain AssistantChartDrawingAnchorDomain) CandleQuery(symbol string)
 
 // PinnedTo finds the anchor's candle among those read and takes its snapped price, or the given one; no such candle refuses the anchor.
 func (anchorDomain AssistantChartDrawingAnchorDomain) PinnedTo(
-	candlesByOpenTime map[time.Time]dto.ChartDrawingAnchorCandleDto,
-) (dto.ChartDrawingAnchorDto, error) {
+	candlesByOpenTime map[time.Time]ChartDrawingAnchorCandleDto,
+) (ChartDrawingAnchorDto, error) {
 	anchorCandle, candleExists := candlesByOpenTime[anchorDomain.openTime]
 	if !candleExists {
-		return dto.ChartDrawingAnchorDto{}, fmt.Errorf("%s 沒有 %s K 線，錨點要釘在一根真的 K 線上",
+		return ChartDrawingAnchorDto{}, fmt.Errorf("%s 沒有 %s K 線，錨點要釘在一根真的 K 線上",
 			anchorDomain.openTime.Format(time.RFC3339), anchorDomain.interval.Value())
 	}
 
-	price := map[vo.ChartDrawingAnchorSnapVo]decimal.Decimal{
-		vo.ChartDrawingAnchorSnapOpen:  anchorCandle.Open,
-		vo.ChartDrawingAnchorSnapHigh:  anchorCandle.High,
-		vo.ChartDrawingAnchorSnapLow:   anchorCandle.Low,
-		vo.ChartDrawingAnchorSnapClose: anchorCandle.Close,
-		"":                             anchorDomain.price.Decimal,
+	price := map[ChartDrawingAnchorSnapVo]decimal.Decimal{
+		ChartDrawingAnchorSnapOpen:  anchorCandle.Open,
+		ChartDrawingAnchorSnapHigh:  anchorCandle.High,
+		ChartDrawingAnchorSnapLow:   anchorCandle.Low,
+		ChartDrawingAnchorSnapClose: anchorCandle.Close,
+		"":                          anchorDomain.price.Decimal,
 	}[anchorDomain.snapTo]
 
-	return dto.ChartDrawingAnchorDto{OpenTime: anchorDomain.openTime, Price: price}, nil
+	return ChartDrawingAnchorDto{OpenTime: anchorDomain.openTime, Price: price}, nil
 }
