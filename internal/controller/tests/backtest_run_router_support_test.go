@@ -7,6 +7,7 @@ import (
 
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -37,7 +38,7 @@ func newRouterBacktestRuns(
 	t.Helper()
 	runRepository := mocks.NewMockIBacktestRunRepository(mockController)
 	resultRepository := mocks.NewMockIBacktestRunResultRepository(mockController)
-	transactionRepository := mocks.NewMockITransactionRepository(mockController)
+	transactionRepository := backtest.NewMockTransactionRepository(mockController)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)

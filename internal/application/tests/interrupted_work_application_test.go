@@ -11,6 +11,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
@@ -69,7 +70,7 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 				thisSweepingReplica),
 			service.NewBacktestRunService(
 				backtestRunRepository, mocks.NewMockIBacktestRunResultRepository(controller),
-				mocks.NewMockITransactionRepository(controller), clockProxy.Now, clockProxy.Sleep, nil, nil, nil,
+				backtest.NewMockTransactionRepository(controller), clockProxy.Now, clockProxy.Sleep, nil, nil, nil,
 				nil, nil, domains.NewBacktestRunAdmissionDomain(3), thisSweepingReplica, 30*time.Minute, 0, 100, time.Minute),
 			service.NewSymbolScreeningRunService(screeningRunRepository, screeningCandidateRepository,
 				screeningTransactionRepository, clockProxy, nil, nil, thisSweepingReplica, 20,

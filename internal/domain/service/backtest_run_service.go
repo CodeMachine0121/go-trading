@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -24,7 +25,7 @@ const (
 type BacktestRunService struct {
 	backtestRunRepository        domaininterface.IBacktestRunRepository
 	backtestRunResultRepository  domaininterface.IBacktestRunResultRepository
-	transactionRepository        domaininterface.ITransactionRepository
+	transactionRepository        backtest.ITransactionRepository
 	now                          func() time.Time
 	sleep                        func(time.Duration)
 	backtestService              *BacktestService
@@ -49,7 +50,7 @@ type BacktestRunService struct {
 func NewBacktestRunService(
 	backtestRunRepository domaininterface.IBacktestRunRepository,
 	backtestRunResultRepository domaininterface.IBacktestRunResultRepository,
-	transactionRepository domaininterface.ITransactionRepository,
+	transactionRepository backtest.ITransactionRepository,
 	now func() time.Time,
 	sleep func(time.Duration),
 	backtestService *BacktestService,
