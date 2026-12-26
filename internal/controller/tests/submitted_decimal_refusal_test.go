@@ -24,8 +24,8 @@ import (
 func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing.T) {
 	kCandleHandler := kcandle.NewKCandleHandler(nil)
 	contractKCandleController := contractkcandle.NewKCandleContractHandler(nil)
-	backtestController := backtest.NewBacktestController(nil)
-	strategyBacktestController := backtest.NewTradingStrategyBacktestController(nil)
+	backtestHandler := backtest.NewBacktestHandler(nil)
+	strategyBacktestHandler := backtest.NewTradingStrategyBacktestHandler(nil)
 	strategyBotController := controller.NewStrategyBotController(nil, nil)
 	spotTradeController := controller.NewSpotTradeRecordController(nil, nil)
 	contractTradeController := controller.NewContractTradeRecordController(nil, nil)
@@ -80,13 +80,13 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 			contractKCandleController.CreateKCandleContract, contractKCandleBodies},
 		{http.MethodPut, "/contract-k-candles/:symbol/:openTime", "/contract-k-candles/BTCUSDT/2026-09-10T00:00:00Z",
 			contractKCandleController.UpdateKCandleContract, contractKCandleBodies},
-		{http.MethodPost, "/backtests", "/backtests", backtestController.SubmitBacktest, backtestBodies},
+		{http.MethodPost, "/backtests", "/backtests", backtestHandler.SubmitBacktest, backtestBodies},
 		{http.MethodPost, "/contract-backtests", "/contract-backtests",
-			backtestController.SubmitContractBacktest, backtestBodies},
+			backtestHandler.SubmitContractBacktest, backtestBodies},
 		{http.MethodPost, "/trading-strategies/:id/backtests", "/trading-strategies/1/backtests",
-			strategyBacktestController.SubmitTradingStrategyBacktest, backtestBodies},
+			strategyBacktestHandler.SubmitTradingStrategyBacktest, backtestBodies},
 		{http.MethodPost, "/trading-strategies/:id/contract-backtests", "/trading-strategies/1/contract-backtests",
-			strategyBacktestController.SubmitContractTradingStrategyBacktest, backtestBodies},
+			strategyBacktestHandler.SubmitContractTradingStrategyBacktest, backtestBodies},
 		{http.MethodPost, "/strategy-bots", "/strategy-bots", strategyBotController.CreateStrategyBot, strategyBotBodies},
 		{http.MethodPut, "/strategy-bots/:id", "/strategy-bots/1",
 			strategyBotController.UpdateStrategyBot, strategyBotBodies},

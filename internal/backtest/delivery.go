@@ -13,15 +13,15 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-type BacktestController struct {
+type BacktestHandler struct {
 	backtestApplication *BacktestApplication
 }
 
-func NewBacktestController(backtestApplication *BacktestApplication) *BacktestController {
-	return &BacktestController{backtestApplication: backtestApplication}
+func NewBacktestHandler(backtestApplication *BacktestApplication) *BacktestHandler {
+	return &BacktestHandler{backtestApplication: backtestApplication}
 }
 
-func (backtestController *BacktestController) SubmitBacktest(ginContext *gin.Context) {
+func (backtestHandler *BacktestHandler) SubmitBacktest(ginContext *gin.Context) {
 	var backtestRequest BacktestRequest
 
 	if bindError := ginContext.ShouldBindJSON(&backtestRequest); bindError != nil {
@@ -36,19 +36,19 @@ func (backtestController *BacktestController) SubmitBacktest(ginContext *gin.Con
 		return
 	}
 
-	runDto, err := backtestController.backtestApplication.SubmitBacktest(
+	runDto, err := backtestHandler.backtestApplication.SubmitBacktest(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), runSubjectDomain,
 		backtestRequest.ToRequestDto(), backtestRequest.ParameterSweep.ToDto(),
 		backtestRequest.WalkForwardValidation.ToDto(), backtestRequest.Portfolio.ToDto())
 	if err != nil {
-		backtestController.respondWithError(ginContext, err)
+		backtestHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusAccepted, runDto)
 }
 
-func (backtestController *BacktestController) SubmitContractBacktest(ginContext *gin.Context) {
+func (backtestHandler *BacktestHandler) SubmitContractBacktest(ginContext *gin.Context) {
 	var contractBacktestRequest ContractBacktestRequest
 
 	if bindError := ginContext.ShouldBindJSON(&contractBacktestRequest); bindError != nil {
@@ -64,12 +64,12 @@ func (backtestController *BacktestController) SubmitContractBacktest(ginContext 
 		return
 	}
 
-	runDto, err := backtestController.backtestApplication.SubmitContractBacktest(
+	runDto, err := backtestHandler.backtestApplication.SubmitContractBacktest(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), runSubjectDomain,
 		contractBacktestRequest.ToRequestDto(), contractBacktestRequest.ParameterSweep.ToDto(),
 		contractBacktestRequest.WalkForwardValidation.ToDto())
 	if err != nil {
-		backtestController.respondWithError(ginContext, err)
+		backtestHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -77,7 +77,7 @@ func (backtestController *BacktestController) SubmitContractBacktest(ginContext 
 }
 
 // respondWithError answers what can be refused before a run is queued; script failures surface later on the run itself.
-func (backtestController *BacktestController) respondWithError(ginContext *gin.Context, err error) {
+func (backtestHandler *BacktestHandler) respondWithError(ginContext *gin.Context, err error) {
 	// Missing, foreign and unpublished scripts all answer 404 so callers cannot probe which identifiers exist.
 	if errors.Is(err, strategyscript.ErrStrategyScriptNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})

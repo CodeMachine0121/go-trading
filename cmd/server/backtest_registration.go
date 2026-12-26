@@ -86,16 +86,16 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 	backtestRunApplication := backtest.NewBacktestRunApplication(
 		backtestRunService, deps.settings.BacktestRun.WorkerCount, deps.settings.BacktestRun.Retention)
 
-	backtestController := backtest.NewBacktestController(backtest.NewBacktestApplication(
+	backtestHandler := backtest.NewBacktestHandler(backtest.NewBacktestApplication(
 		deps.scripts.Service, backtestService, contractBacktestService, backtestRunService,
 		backtestParameterSweepService, backtestWalkForwardValidationService, backtestPortfolioService))
-	engine.POST("/backtests", deps.requiresSignIn, backtestController.SubmitBacktest)
-	engine.POST("/contract-backtests", deps.requiresSignIn, backtestController.SubmitContractBacktest)
+	engine.POST("/backtests", deps.requiresSignIn, backtestHandler.SubmitBacktest)
+	engine.POST("/contract-backtests", deps.requiresSignIn, backtestHandler.SubmitContractBacktest)
 
-	backtestRunController := backtest.NewBacktestRunController(backtestRunApplication)
-	engine.GET("/backtest-runs", deps.requiresSignIn, backtestRunController.ListRuns)
-	engine.GET("/backtest-runs/:id", deps.requiresSignIn, backtestRunController.GetRun)
-	engine.POST("/backtest-runs/:id/cancel", deps.requiresSignIn, backtestRunController.CancelRun)
+	backtestRunHandler := backtest.NewBacktestRunHandler(backtestRunApplication)
+	engine.GET("/backtest-runs", deps.requiresSignIn, backtestRunHandler.ListRuns)
+	engine.GET("/backtest-runs/:id", deps.requiresSignIn, backtestRunHandler.GetRun)
+	engine.POST("/backtest-runs/:id/cancel", deps.requiresSignIn, backtestRunHandler.CancelRun)
 
 	backtestSignalSourceService := backtest.NewBacktestSignalSourceService(deps.scripts.Service)
 	tradingStrategyBacktestApplication := backtest.NewTradingStrategyBacktestApplication(
@@ -110,12 +110,12 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 		deps.settings.BacktestTimeAllowance,
 	)
 
-	tradingStrategyBacktestController := backtest.NewTradingStrategyBacktestController(
+	tradingStrategyBacktestHandler := backtest.NewTradingStrategyBacktestHandler(
 		tradingStrategyBacktestApplication)
 	engine.POST("/trading-strategies/:id/backtests", deps.requiresSignIn,
-		tradingStrategyBacktestController.SubmitTradingStrategyBacktest)
+		tradingStrategyBacktestHandler.SubmitTradingStrategyBacktest)
 	engine.POST("/trading-strategies/:id/contract-backtests", deps.requiresSignIn,
-		tradingStrategyBacktestController.SubmitContractTradingStrategyBacktest)
+		tradingStrategyBacktestHandler.SubmitContractTradingStrategyBacktest)
 
 	return backtestFeature{
 		runs:                    backtestRunApplication,

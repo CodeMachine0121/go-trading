@@ -16,19 +16,19 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-type TradingStrategyBacktestController struct {
+type TradingStrategyBacktestHandler struct {
 	tradingStrategyBacktestApplication *TradingStrategyBacktestApplication
 }
 
-func NewTradingStrategyBacktestController(
+func NewTradingStrategyBacktestHandler(
 	tradingStrategyBacktestApplication *TradingStrategyBacktestApplication,
-) *TradingStrategyBacktestController {
-	return &TradingStrategyBacktestController{
+) *TradingStrategyBacktestHandler {
+	return &TradingStrategyBacktestHandler{
 		tradingStrategyBacktestApplication: tradingStrategyBacktestApplication,
 	}
 }
 
-func (controller *TradingStrategyBacktestController) SubmitTradingStrategyBacktest(
+func (controller *TradingStrategyBacktestHandler) SubmitTradingStrategyBacktest(
 	ginContext *gin.Context,
 ) {
 	tradingStrategyID, idIsReadable := controller.readID(ginContext)
@@ -59,7 +59,7 @@ func (controller *TradingStrategyBacktestController) SubmitTradingStrategyBackte
 	ginContext.JSON(http.StatusAccepted, runDto)
 }
 
-func (controller *TradingStrategyBacktestController) SubmitContractTradingStrategyBacktest(
+func (controller *TradingStrategyBacktestHandler) SubmitContractTradingStrategyBacktest(
 	ginContext *gin.Context,
 ) {
 	tradingStrategyID, idIsReadable := controller.readID(ginContext)
@@ -89,7 +89,7 @@ func (controller *TradingStrategyBacktestController) SubmitContractTradingStrate
 	ginContext.JSON(http.StatusAccepted, runDto)
 }
 
-func (controller *TradingStrategyBacktestController) readID(ginContext *gin.Context) (uint, bool) {
+func (controller *TradingStrategyBacktestHandler) readID(ginContext *gin.Context) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
 	if parseError != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "交易策略識別碼必須是正整數"})
@@ -100,7 +100,7 @@ func (controller *TradingStrategyBacktestController) readID(ginContext *gin.Cont
 }
 
 // respondWithError answers exactly as a single strategy script submit does, so the same refusal reads the same on both routes.
-func (controller *TradingStrategyBacktestController) respondWithError(
+func (controller *TradingStrategyBacktestHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	// Missing and foreign strategies, and unreadable scripts named by a source, all answer the same 404.

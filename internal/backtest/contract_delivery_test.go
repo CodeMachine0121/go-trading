@@ -100,19 +100,19 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	parameterSweepService := NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
 	walkForwardService := NewBacktestWalkForwardValidationService(parameterSweepService, now, 100)
 
-	backtestController := NewBacktestController(NewBacktestApplication(
+	backtestHandler := NewBacktestHandler(NewBacktestApplication(
 		strategyScriptService, backtestService, contractBacktestService, runs.backtestRunService, parameterSweepService,
 		walkForwardService, nil))
-	tradingStrategyBacktestController := NewTradingStrategyBacktestController(
+	tradingStrategyBacktestHandler := NewTradingStrategyBacktestHandler(
 		NewTradingStrategyBacktestApplication(
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			NewBacktestSignalSourceService(strategyScriptService), backtestService, contractBacktestService, runs.backtestRunService,
 			parameterSweepService, walkForwardService, nil, time.Minute))
 
 	engine := gin.New()
-	engine.POST("/contract-backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestController.SubmitContractBacktest)
+	engine.POST("/contract-backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestHandler.SubmitContractBacktest)
 	engine.POST("/trading-strategies/:id/contract-backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID),
-		tradingStrategyBacktestController.SubmitContractTradingStrategyBacktest)
+		tradingStrategyBacktestHandler.SubmitContractTradingStrategyBacktest)
 
 	return contractBacktestRouterUnderTest{
 		engine:                      engine,

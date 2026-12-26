@@ -34,13 +34,13 @@ func newBacktestRunRouterUnderTest(t *testing.T) *backtestRunRouterUnderTest {
 	fixture := &backtestRunRouterUnderTest{now: testsupport.NeverReadsTime(t), sleep: testsupport.NeverSleeps(t)}
 	runs := newRouterBacktestRuns(t, mockController,
 		func() time.Time { return fixture.now() }, func(pause time.Duration) { fixture.sleep(pause) }, nil, nil)
-	backtestRunController := NewBacktestRunController(
+	backtestRunHandler := NewBacktestRunHandler(
 		NewBacktestRunApplication(runs.backtestRunService, 2, 30*24*time.Hour))
 
 	engine := gin.New()
-	engine.GET("/backtest-runs", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunController.ListRuns)
-	engine.GET("/backtest-runs/:id", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunController.GetRun)
-	engine.POST("/backtest-runs/:id/cancel", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunController.CancelRun)
+	engine.GET("/backtest-runs", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunHandler.ListRuns)
+	engine.GET("/backtest-runs/:id", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunHandler.GetRun)
+	engine.POST("/backtest-runs/:id/cancel", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunHandler.CancelRun)
 
 	fixture.engine, fixture.runs = engine, runs
 

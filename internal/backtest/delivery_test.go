@@ -72,14 +72,14 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestRouterQueryMaxResults, 0)
 	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestService, nil)
 	parameterSweepService := NewBacktestParameterSweepService(backtestService, nil, 100)
-	backtestController := NewBacktestController(NewBacktestApplication(
+	backtestHandler := NewBacktestHandler(NewBacktestApplication(
 		strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 		backtestService, nil, runs.backtestRunService, parameterSweepService,
 		NewBacktestWalkForwardValidationService(parameterSweepService, now, 100),
 		NewBacktestPortfolioService(backtestService, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog())))
 
 	engine := gin.New()
-	engine.POST("/backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestController.SubmitBacktest)
+	engine.POST("/backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestHandler.SubmitBacktest)
 
 	return backtestRouterUnderTest{engine: engine, runs: runs}
 }
