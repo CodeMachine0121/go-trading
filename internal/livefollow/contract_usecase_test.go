@@ -430,3 +430,32 @@ func TestTheFirstFormingContractCandleArrivesAtOnceAndTheNextIsThrottled(t *test
 	assert.Equal(t, "64002", closed.KCandle.Close.String())
 	assert.Empty(t, updates)
 }
+
+// Shutting down closes every contract viewer's updates and turns later ones away.
+func TestStoppingTheContractLiveFollowEndsEveryViewer(t *testing.T) {
+	mockController := gomock.NewController(t)
+	now := func() time.Time { return time.Date(2026, 9, 24, 9, 0, 0, 0, time.UTC) }
+	liveMarketDataProxy := NewMockLiveMarketDataProxy(mockController)
+	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).
+		Return(make(chan LiveKCandleVo), nil).AnyTimes()
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).AnyTimes()
+
+	followApplication := NewKCandleContractFollowApplication(
+		NewKCandleContractFollowService(
+			liveMarketDataProxy, contractTradingSymbolRepository, now,
+			time.Nanosecond, time.Hour, time.Millisecond))
+
+	viewer, viewerLeaves := context.WithCancel(context.Background())
+	defer viewerLeaves()
+	updates, watchError := followApplication.WatchKCandleContracts(viewer, "BTCUSDT")
+	require.NoError(t, watchError)
+
+	followApplication.Stop()
+
+	_, stillOpen := <-updates
+	assert.False(t, stillOpen)
+	_, lateError := followApplication.WatchKCandleContracts(context.Background(), "BTCUSDT")
+	assert.ErrorIs(t, lateError, ErrKCandleFollowStopped)
+}
