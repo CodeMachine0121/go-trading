@@ -686,7 +686,7 @@ curl localhost:8080/chat/conversations
 - **別人的策略腳本失敗時，助手只拿到一句固定的話**：「這支策略腳本不是你的，它執行失敗，不提供細節」。
   從算式隔間出來的失敗一律如此（連算太久被中止也是——那一句與作者寫的字從同一個出口出來）；
   一次重演只要有一個別人的信號來源就算別人的。系統在算式開跑前自己說的原因照舊交出。
-  **人自己跑時看到的內容不變**，遮蔽只發生在交給助手的那一個出口（`domains.AssistantReadableReason`）。
+  **人自己跑時看到的內容不變**，遮蔽只發生在交給助手的那一個出口（`internal/assistant/domain.go` 的 `AssistantReadableReason`）。
 - **助手改你既有的東西，只會留下一筆待確認修改。** 改寫策略腳本與交易策略時，
   除非改的是**這段對話裡助手自己剛建立、而且沒有任何機器人引用的**，否則不會生效，
   而是記在那一次回答底下（讀對話時在該次回答最後一則訊息的 `pendingRevisions`），
@@ -697,7 +697,7 @@ curl -X POST localhost:8080/chat/pending-revisions/70/confirm   # 200 {"id":70,�
 curl -X POST localhost:8080/chat/pending-revisions/70/reject    # 409 這筆修改已經處理過了
 ```
 
-新增一種助手改得動的東西時，實作一個 `IAssistantRevisionApplier` 並加進 `cmd/server/assistant_registration.go`
+新增一種助手改得動的東西時，實作一個 `IAssistantRevisionApplier` 並加進 `internal/assistant/delivery.go` 的 `Register`
 的 applier 清單——提出、確認、拒絕與「被改過就作廢」都不必再寫一次。
 
 ### 帳單的四道天花板
