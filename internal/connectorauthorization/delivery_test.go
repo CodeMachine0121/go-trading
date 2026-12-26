@@ -31,7 +31,7 @@ type connectorRouterUnderTest struct {
 	userRepository                          *user.MockUserRepository
 	accessTokenProxy                        *user.MockAccessTokenProxy
 	refreshTokenProxy                       *user.MockRefreshTokenProxy
-	opaqueIdentifierProxy                   *user.MockOpaqueIdentifierProxy
+	opaqueIdentifierProxy                   *MockOpaqueIdentifierProxy
 }
 
 func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
@@ -44,7 +44,7 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 	userRepository := user.NewMockUserRepository(mockController)
 	accessTokenProxy := user.NewMockAccessTokenProxy(mockController)
 	refreshTokenProxy := user.NewMockRefreshTokenProxy(mockController)
-	opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(mockController)
+	opaqueIdentifierProxy := NewMockOpaqueIdentifierProxy(mockController)
 	opaqueIdentifierProxy.EXPECT().DigestOf(gomock.Any()).DoAndReturn(func(value string) string {
 		return value + "-digest"
 	}).AnyTimes()
@@ -63,7 +63,7 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 				ConnectorAuthorizationPolicyVo{
 					PublicBaseUrl: "https://trading-api.example.com", FrontendBaseUrl: "https://web.example.com",
 					RequestLifetime: 10 * time.Minute, CodeLifetime: 5 * time.Minute,
-				}, nil,
+				}, user.NewUserIdentityMemory(now, 0, 0),
 				user.NewUserService(
 					userRepository, sessionRepository, user.NewMockPasswordProofProxy(mockController),
 					accessTokenProxy, refreshTokenProxy, now, sessionLifetimes, testsupport.ActivationPolicy,

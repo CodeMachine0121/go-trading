@@ -15,47 +15,47 @@ type ConnectorAuthorizationService struct {
 	connectorClientRepository               IConnectorClientRepository
 	connectorAuthorizationRequestRepository IConnectorAuthorizationRequestRepository
 	connectorAuthorizationCodeRepository    IConnectorAuthorizationCodeRepository
-	sessionRepository                       user.ISessionRepository
-	userRepository                          user.IUserRepository
-	accessTokenProxy                        user.IAccessTokenProxy
-	refreshTokenProxy                       user.IRefreshTokenProxy
-	opaqueIdentifierProxy                   user.IOpaqueIdentifierProxy
+	sessionChainRevoker                     ISessionChainRevoker
+	userReader                              IUserReader
+	accessTokenProxy                        IAccessTokenProxy
+	refreshTokenProxy                       IRefreshTokenProxy
+	opaqueIdentifierProxy                   IOpaqueIdentifierProxy
 	now                                     func() time.Time
 	sessionLifetimes                        user.SessionLifetimesVo
 	authorizationPolicy                     ConnectorAuthorizationPolicyVo
-	userIdentityMemory                      *user.UserIdentityMemory
-	userService                             *user.UserService
+	userIdentityRecaller                    IUserIdentityRecaller
+	sessionRotator                          ISessionRotator
 }
 
 func NewConnectorAuthorizationService(
 	connectorClientRepository IConnectorClientRepository,
 	connectorAuthorizationRequestRepository IConnectorAuthorizationRequestRepository,
 	connectorAuthorizationCodeRepository IConnectorAuthorizationCodeRepository,
-	sessionRepository user.ISessionRepository,
-	userRepository user.IUserRepository,
-	accessTokenProxy user.IAccessTokenProxy,
-	refreshTokenProxy user.IRefreshTokenProxy,
-	opaqueIdentifierProxy user.IOpaqueIdentifierProxy,
+	sessionChainRevoker ISessionChainRevoker,
+	userReader IUserReader,
+	accessTokenProxy IAccessTokenProxy,
+	refreshTokenProxy IRefreshTokenProxy,
+	opaqueIdentifierProxy IOpaqueIdentifierProxy,
 	now func() time.Time,
 	sessionLifetimes user.SessionLifetimesVo,
 	authorizationPolicy ConnectorAuthorizationPolicyVo,
-	userIdentityMemory *user.UserIdentityMemory,
-	userService *user.UserService,
+	userIdentityRecaller IUserIdentityRecaller,
+	sessionRotator ISessionRotator,
 ) *ConnectorAuthorizationService {
 	return &ConnectorAuthorizationService{
 		connectorClientRepository:               connectorClientRepository,
 		connectorAuthorizationRequestRepository: connectorAuthorizationRequestRepository,
 		connectorAuthorizationCodeRepository:    connectorAuthorizationCodeRepository,
-		sessionRepository:                       sessionRepository,
-		userRepository:                          userRepository,
+		sessionChainRevoker:                     sessionChainRevoker,
+		userReader:                              userReader,
 		accessTokenProxy:                        accessTokenProxy,
 		refreshTokenProxy:                       refreshTokenProxy,
 		opaqueIdentifierProxy:                   opaqueIdentifierProxy,
 		now:                                     now,
 		sessionLifetimes:                        sessionLifetimes,
 		authorizationPolicy:                     authorizationPolicy,
-		userIdentityMemory:                      userIdentityMemory,
-		userService:                             userService,
+		userIdentityRecaller:                    userIdentityRecaller,
+		sessionRotator:                          sessionRotator,
 	}
 }
 
@@ -260,7 +260,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 		return ConnectorTokensDto{}, ErrConnectorGrantInvalid
 	}
 
-	if _, userError := connectorAuthorizationService.userRepository.FindOne(
+	if _, userError := connectorAuthorizationService.userReader.FindOne(
 		executionContext, authorizationCode.UserID()); userError != nil {
 		if errors.Is(userError, user.ErrUserNotFound) {
 			return ConnectorTokensDto{}, ErrConnectorGrantInvalid
@@ -316,7 +316,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) RenewConnect
 		return ConnectorTokensDto{}, ErrConnectorTokenRequestInvalid
 	}
 
-	sessionTokens, now, renewError := connectorAuthorizationService.userService.RotateSession(executionContext, renewalDto)
+	sessionTokens, now, renewError := connectorAuthorizationService.sessionRotator.RotateSession(executionContext, renewalDto)
 	if renewError != nil {
 		return ConnectorTokensDto{}, renewError
 	}
@@ -329,7 +329,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) revokedRepla
 	executionContext context.Context, sessionChainID string,
 ) error {
 	if sessionChainID != "" {
-		if revokeError := connectorAuthorizationService.sessionRepository.RevokeChain(
+		if revokeError := connectorAuthorizationService.sessionChainRevoker.RevokeChain(
 			executionContext, sessionChainID); revokeError != nil {
 			return revokeError
 		}
@@ -351,11 +351,11 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) IntrospectAc
 		return AccessTokenIntrospectionDto{Active: false}, nil
 	}
 
-	_, findError := connectorAuthorizationService.userIdentityMemory.RecallOrFetch(
+	_, findError := connectorAuthorizationService.userIdentityRecaller.RecallOrFetch(
 		executionContext,
 		claims.UserID,
 		func(fetchContext context.Context) (user.User, error) {
-			return connectorAuthorizationService.userRepository.FindOne(fetchContext, claims.UserID)
+			return connectorAuthorizationService.userReader.FindOne(fetchContext, claims.UserID)
 		},
 	)
 	if errors.Is(findError, user.ErrUserNotFound) {

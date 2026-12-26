@@ -71,7 +71,7 @@ type connectorAuthorizationApplicationUnderTest struct {
 	userRepository                          *user.MockUserRepository
 	accessTokenProxy                        *user.MockAccessTokenProxy
 	refreshTokenProxy                       *user.MockRefreshTokenProxy
-	opaqueIdentifierProxy                   *user.MockOpaqueIdentifierProxy
+	opaqueIdentifierProxy                   *MockOpaqueIdentifierProxy
 }
 
 // newConnectorAuthorizationApplicationUnderTest uses the real domain services, mocking only stores, token proxies and the clock.
@@ -84,7 +84,7 @@ func newConnectorAuthorizationApplicationUnderTest(t *testing.T) connectorAuthor
 	userRepository := user.NewMockUserRepository(mockController)
 	accessTokenProxy := user.NewMockAccessTokenProxy(mockController)
 	refreshTokenProxy := user.NewMockRefreshTokenProxy(mockController)
-	opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(mockController)
+	opaqueIdentifierProxy := NewMockOpaqueIdentifierProxy(mockController)
 	opaqueIdentifierProxy.EXPECT().DigestOf(gomock.Any()).DoAndReturn(func(value string) string {
 		return value + "-digest"
 	}).AnyTimes()
@@ -103,7 +103,7 @@ func newConnectorAuthorizationApplicationUnderTest(t *testing.T) connectorAuthor
 				connectorClientRepository, connectorAuthorizationRequestRepository,
 				connectorAuthorizationCodeRepository, sessionRepository, userRepository,
 				accessTokenProxy, refreshTokenProxy, opaqueIdentifierProxy, now, connectorSessionLifetimes,
-				connectorAuthorizationPolicy, nil, userService)),
+				connectorAuthorizationPolicy, user.NewUserIdentityMemory(now, 0, 0), userService)),
 		userApplication:                         user.NewUserApplication(userService),
 		connectorClientRepository:               connectorClientRepository,
 		connectorAuthorizationRequestRepository: connectorAuthorizationRequestRepository,
@@ -1082,7 +1082,7 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 		userRepository,
 		accessTokenProxy,
 		user.NewMockRefreshTokenProxy(mockController),
-		user.NewMockOpaqueIdentifierProxy(mockController),
+		NewMockOpaqueIdentifierProxy(mockController),
 		now,
 		sessionLifetimes,
 		ConnectorAuthorizationPolicyVo{
