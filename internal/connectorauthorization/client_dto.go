@@ -10,3 +10,12 @@ type ConnectorClientDto struct {
 	TokenEndpointAuthMethod  string   `json:"token_endpoint_auth_method"`
 	ClientIdentifierIssuedAt int64    `json:"client_id_issued_at"`
 }
+
+// ConnectorClientRegistrationDto keeps the optional lists nil when the connector left them out.
+type ConnectorClientRegistrationDto struct {
+	RedirectUris            []string
+	ClientName              string
+	GrantTypes              []string
+	ResponseTypes           []string
+	TokenEndpointAuthMethod string
+}

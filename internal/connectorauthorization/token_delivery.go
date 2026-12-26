@@ -1,8 +1,6 @@
 package connectorauthorization
 
-import (
-	"github.com/CodeMachine0121/go-trading/internal/user"
-)
+import "github.com/CodeMachine0121/go-trading/internal/user"
 
 // ConnectorTokenRequest is the form body of the OAuth token endpoint; which fields matter depends on the grant type.
 type ConnectorTokenRequest struct {
@@ -28,4 +26,9 @@ func (connectorTokenRequest ConnectorTokenRequest) ToRenewalDto() user.SessionRe
 		RefreshToken:              connectorTokenRequest.RefreshToken,
 		ConnectorClientIdentifier: connectorTokenRequest.ClientIdentifier,
 	}
+}
+
+// AccessTokenIntrospectionRequest is the RFC 7662 form body.
+type AccessTokenIntrospectionRequest struct {
+	Token string `form:"token"`
 }
