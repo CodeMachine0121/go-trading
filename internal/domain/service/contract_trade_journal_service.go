@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -34,7 +35,7 @@ type ContractTradeJournalService struct {
 	tradeTagRepository                      domaininterface.ITradeTagRepository
 	tradeJournalSettingRepository           domaininterface.ITradeJournalSettingRepository
 	tradingStrategyRepository               tradingstrategy.ITradingStrategyRepository
-	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
+	contractTradingSymbolReader             tradejournal.IContractTradingSymbolReader
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	kCandleContractRepository               contractkcandle.IKCandleContractRepository
@@ -46,7 +47,7 @@ func NewContractTradeJournalService(
 	tradeTagRepository domaininterface.ITradeTagRepository,
 	tradeJournalSettingRepository domaininterface.ITradeJournalSettingRepository,
 	tradingStrategyRepository tradingstrategy.ITradingStrategyRepository,
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
+	contractTradingSymbolReader tradejournal.IContractTradingSymbolReader,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	kCandleContractRepository contractkcandle.IKCandleContractRepository,
@@ -57,7 +58,7 @@ func NewContractTradeJournalService(
 		tradeTagRepository:                      tradeTagRepository,
 		tradeJournalSettingRepository:           tradeJournalSettingRepository,
 		tradingStrategyRepository:               tradingStrategyRepository,
-		contractTradingSymbolRepository:         contractTradingSymbolRepository,
+		contractTradingSymbolReader:             contractTradingSymbolReader,
 		contractMaintenanceMarginTierRepository: contractMaintenanceMarginTierRepository,
 		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
 		kCandleContractRepository:               kCandleContractRepository,
@@ -75,7 +76,7 @@ func (journalService *ContractTradeJournalService) RecordTrade(
 		return dto.ContractTradeRecordDto{}, fmt.Errorf("%w: %w", domains.ErrContractTradeValidation, symbolError)
 	}
 
-	_, isRegistered, symbolFindError := journalService.contractTradingSymbolRepository.FindBySymbol(
+	_, isRegistered, symbolFindError := journalService.contractTradingSymbolReader.FindBySymbol(
 		executionContext, contractSymbol.Value())
 	if symbolFindError != nil {
 		return dto.ContractTradeRecordDto{}, symbolFindError
@@ -558,7 +559,7 @@ func (journalService *ContractTradeJournalService) withLedgerFigures(
 func (journalService *ContractTradeJournalService) contractSymbolsOf(
 	executionContext context.Context, symbols []string,
 ) (map[string]tradingsymbol.ContractTradingSymbol, error) {
-	contractTradingSymbols, findError := journalService.contractTradingSymbolRepository.FindBySymbols(executionContext, symbols)
+	contractTradingSymbols, findError := journalService.contractTradingSymbolReader.FindBySymbols(executionContext, symbols)
 	if findError != nil {
 		return map[string]tradingsymbol.ContractTradingSymbol{}, findError
 	}

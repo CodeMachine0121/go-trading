@@ -14,8 +14,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const (
@@ -28,7 +28,7 @@ type SpotTradeJournalService struct {
 	spotTradeRecordRepository domaininterface.ISpotTradeRecordRepository
 	tradeTagRepository        domaininterface.ITradeTagRepository
 	tradingStrategyRepository tradingstrategy.ITradingStrategyRepository
-	tradingSymbolRepository   tradingsymbol.ITradingSymbolRepository
+	tradingSymbolReader       tradejournal.ITradingSymbolReader
 	kCandleRepository         kcandle.IKCandleRepository
 	now                       func() time.Time
 }
@@ -37,7 +37,7 @@ func NewSpotTradeJournalService(
 	spotTradeRecordRepository domaininterface.ISpotTradeRecordRepository,
 	tradeTagRepository domaininterface.ITradeTagRepository,
 	tradingStrategyRepository tradingstrategy.ITradingStrategyRepository,
-	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
+	tradingSymbolReader tradejournal.ITradingSymbolReader,
 	kCandleRepository kcandle.IKCandleRepository,
 	now func() time.Time,
 ) *SpotTradeJournalService {
@@ -45,7 +45,7 @@ func NewSpotTradeJournalService(
 		spotTradeRecordRepository: spotTradeRecordRepository,
 		tradeTagRepository:        tradeTagRepository,
 		tradingStrategyRepository: tradingStrategyRepository,
-		tradingSymbolRepository:   tradingSymbolRepository,
+		tradingSymbolReader:       tradingSymbolReader,
 		kCandleRepository:         kCandleRepository,
 		now:                       now,
 	}
@@ -61,7 +61,7 @@ func (journalService *SpotTradeJournalService) RecordTrade(
 		return dto.SpotTradeRecordDto{}, fmt.Errorf("%w: %w", domains.ErrSpotTradeValidation, symbolError)
 	}
 
-	tradingSymbol, isRegistered, symbolFindError := journalService.tradingSymbolRepository.FindBySymbol(
+	tradingSymbol, isRegistered, symbolFindError := journalService.tradingSymbolReader.FindBySymbol(
 		executionContext, spotSymbol.Value())
 	if symbolFindError != nil {
 		return dto.SpotTradeRecordDto{}, symbolFindError
@@ -361,7 +361,7 @@ func (journalService *SpotTradeJournalService) PrepareJournalLink(
 		return dto.SpotTradePrefillDto{}, fmt.Errorf("%w: 這條連結屬於合約交易日誌", domains.ErrJournalLinkNotFound)
 	}
 
-	tradingSymbol, _, symbolError := journalService.tradingSymbolRepository.FindBySymbol(executionContext, linkRound.Symbol)
+	tradingSymbol, _, symbolError := journalService.tradingSymbolReader.FindBySymbol(executionContext, linkRound.Symbol)
 	if symbolError != nil {
 		return dto.SpotTradePrefillDto{}, symbolError
 	}
