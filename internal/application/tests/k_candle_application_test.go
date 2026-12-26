@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 
 	"github.com/shopspring/decimal"
@@ -19,28 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
-const queryMaxResults = 1000
-
-func at(hour int, minute int) time.Time {
-	return time.Date(2026, 8, 29, hour, minute, 0, 0, time.UTC)
-}
-
-func kCandleAt(openTime time.Time, closePrice string) entities.KCandle {
-	return entities.KCandle{
-		Symbol:              "BTCUSDT",
-		OpenTime:            openTime,
-		Open:                decimal.RequireFromString("100"),
-		High:                decimal.RequireFromString("120"),
-		Low:                 decimal.RequireFromString("90"),
-		Close:               decimal.RequireFromString(closePrice),
-		Volume:              decimal.RequireFromString("11"),
-		QuoteVolume:         decimal.NewNullDecimal(decimal.RequireFromString("1200")),
-		TakerBuyBaseVolume:  decimal.NewNullDecimal(decimal.RequireFromString("5")),
-		TakerBuyQuoteVolume: decimal.NewNullDecimal(decimal.RequireFromString("600")),
-	}
-}
-
-func writeDtoAt(openTime time.Time, closePrice string) dto.KCandleWriteDto {
+func handWrittenKCandleAt(openTime time.Time, closePrice string) dto.KCandleWriteDto {
 	kCandle := kCandleAt(openTime, closePrice)
 	return dto.KCandleWriteDto{
 		Symbol: kCandle.Symbol, OpenTime: kCandle.OpenTime,
@@ -69,7 +49,7 @@ func newApplicationUnderTest(t *testing.T) applicationUnderTest {
 		Return(nil).AnyTimes()
 
 	kCandleService := service.NewKCandleService(
-		kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, cryptoOnlyCatalog(), queryMaxResults, nil)
+		kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, nil)
 
 	return applicationUnderTest{
 		kCandleApplication: application.NewKCandleApplication(kCandleService),
@@ -82,7 +62,7 @@ func TestKCandleApplicationSave(t *testing.T) {
 		fixture := newApplicationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(kCandleAt(at(9, 0), "120"), nil)
 
-		kCandleDto, err := fixture.kCandleApplication.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
+		kCandleDto, err := fixture.kCandleApplication.SaveKCandle(t.Context(), handWrittenKCandleAt(at(9, 0), "120"))
 
 		assert.NoError(t, err)
 		assert.Equal(t, "BTCUSDT", kCandleDto.Symbol)
@@ -93,7 +73,7 @@ func TestKCandleApplicationSave(t *testing.T) {
 		fixture := newApplicationUnderTest(t)
 
 		_, err := fixture.kCandleApplication.SaveKCandle(
-			t.Context(), writeDtoAt(at(9, 3).Add(30*time.Second), "120"))
+			t.Context(), handWrittenKCandleAt(at(9, 3).Add(30*time.Second), "120"))
 
 		assert.ErrorIs(t, err, domains.ErrKCandleValidation)
 		assert.Contains(t, err.Error(), "起始時間必須落在1分鐘刻度上")
@@ -102,7 +82,7 @@ func TestKCandleApplicationSave(t *testing.T) {
 	t.Run("refuses a candle whose open time points into the future", func(t *testing.T) {
 		fixture := newApplicationUnderTest(t)
 
-		_, err := fixture.kCandleApplication.SaveKCandle(t.Context(), writeDtoAt(at(12, 5), "120"))
+		_, err := fixture.kCandleApplication.SaveKCandle(t.Context(), handWrittenKCandleAt(at(12, 5), "120"))
 
 		assert.ErrorIs(t, err, domains.ErrKCandleValidation)
 		assert.Contains(t, err.Error(), "起始時間不得指向未來")
@@ -191,7 +171,7 @@ func TestKCandleApplicationGetUpdateDelete(t *testing.T) {
 		fixture := newApplicationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().Update(gomock.Any(), gomock.Any()).Return(kCandleAt(at(9, 0), "120"), nil)
 
-		kCandleDto, err := fixture.kCandleApplication.UpdateKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
+		kCandleDto, err := fixture.kCandleApplication.UpdateKCandle(t.Context(), handWrittenKCandleAt(at(9, 0), "120"))
 
 		assert.NoError(t, err)
 		assert.True(t, decimal.RequireFromString("120").Equal(kCandleDto.Close))
@@ -214,10 +194,4 @@ func TestKCandleApplicationGetUpdateDelete(t *testing.T) {
 
 		assert.NoError(t, err)
 	})
-}
-
-// cryptoOnlyCatalog trades round the clock so market hours never affect these numbers; closing
-// venues are covered by the market-hours tests.
-func cryptoOnlyCatalog() market.MarketCatalogDomain {
-	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 }

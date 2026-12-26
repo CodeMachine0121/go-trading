@@ -24,17 +24,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-const (
-	roundCandleCount = 5
-	lookback         = 24 * time.Hour
-)
-
-var errSourceUnreachable = errors.New("market source unreachable")
-
-func ingestionAt(hour int, minute int, second int) time.Time {
-	return time.Date(2026, 8, 30, hour, minute, second, 0, time.UTC)
-}
-
 // reportedKCandle is a source-reported candle; high and low are explicit because the K candle rules judge that pair.
 func reportedKCandle(openTime time.Time, high string, low string) vo.MarketKCandleVo {
 	return vo.MarketKCandleVo{
@@ -62,27 +51,8 @@ func reportedFor(symbol string, openTime time.Time) vo.MarketKCandleVo {
 	return marketKCandle
 }
 
-// movingClock lets a test move the service into another day, to check a presumed closure is judged afresh.
-type movingClock struct {
-	mutex       sync.Mutex
-	currentTime time.Time
-}
-
-func (clock *movingClock) now() time.Time {
-	clock.mutex.Lock()
-	defer clock.mutex.Unlock()
-
-	return clock.currentTime
-}
-
-func (clock *movingClock) moveTo(currentTime time.Time) {
-	clock.mutex.Lock()
-	defer clock.mutex.Unlock()
-	clock.currentTime = currentTime
-}
-
 type ingestionUnderTest struct {
-	clock                    *movingClock
+	clock                    *testsupport.MovingClock
 	service                  *service.KCandleIngestionService
 	kCandleRepository        *mocks.MockIKCandleRepository
 	historySyncRunRepository *mocks.MockIKCandleHistorySyncRunRepository
@@ -98,13 +68,13 @@ func newIngestionUnderTest(t *testing.T, currentTime time.Time) ingestionUnderTe
 	historySyncRunRepository := mocks.NewMockIKCandleHistorySyncRunRepository(mockController)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	marketDataProxy := mocks.NewMockIMarketDataProxy(mockController)
-	movingClock := &movingClock{currentTime: currentTime}
+	movingClock := testsupport.NewMovingClock(currentTime)
 	// Waiting is stubbed so back-off never slows the tests.
 	sleep := func(time.Duration) {}
 
 	return ingestionUnderTest{
 		clock: movingClock, service: service.NewKCandleIngestionService(
-			kCandleRepository, historySyncRunRepository, tradingSymbolRepository, marketDataProxy, movingClock.now, sleep,
+			kCandleRepository, historySyncRunRepository, tradingSymbolRepository, marketDataProxy, movingClock.Now, sleep,
 			ingestionMarketCatalog(), roundCandleCount, lookback, 2, "replica-under-test"),
 		kCandleRepository:        kCandleRepository,
 		historySyncRunRepository: historySyncRunRepository,
@@ -807,7 +777,7 @@ func TestAMarketPresumedShutIsAskedAgainTheFollowingDay(t *testing.T) {
 	require.NoError(t, firstError)
 
 	// The next day is judged afresh.
-	underTest.clock.moveTo(taipeiIngestionAt(t, "2026-09-09T10:07:00+08:00"))
+	underTest.clock.MoveTo(taipeiIngestionAt(t, "2026-09-09T10:07:00+08:00"))
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		Return([]vo.MarketKCandleVo{}, nil).Times(1)
 
@@ -1049,7 +1019,7 @@ func TestAMarketIsNotDecidedShutBeforeItsSilenceMeansAnything(t *testing.T) {
 	require.NoError(t, roundError)
 
 	// Later the source has caught up; a market latched shut at 09:03 would never be asked again today.
-	underTest.clock.moveTo(taipeiIngestionAt(t, "2026-09-08T09:12:00+08:00"))
+	underTest.clock.MoveTo(taipeiIngestionAt(t, "2026-09-08T09:12:00+08:00"))
 	askedAgain := make(chan struct{}, 1)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, _ market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
@@ -1532,7 +1502,7 @@ func TestAHistorySyncSaysWhenItFinished(t *testing.T) {
 	// An hour passes between acceptance and finish.
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, _ market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
-			underTest.clock.moveTo(ingestionAt(10, 7, 30))
+			underTest.clock.MoveTo(ingestionAt(10, 7, 30))
 
 			return []vo.MarketKCandleVo{}, nil
 		}).AnyTimes()

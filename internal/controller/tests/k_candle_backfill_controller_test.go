@@ -138,7 +138,7 @@ func TestCatchingUpIsAnsweredAsThisSystemsFaultWhenStorageWillNotAnswer(t *testi
 func TestCatchingUpRefusesAVisitorWithoutAskingTheSource(t *testing.T) {
 	underTest := newBackfillRouterUnderTest(t)
 
-	response := requestWithoutProof(underTest.engine, http.MethodPost, "/k-candles/backfill", `{"symbol":"BTCUSDT"}`)
+	response := testsupport.RequestWithoutProof(underTest.engine, http.MethodPost, "/k-candles/backfill", `{"symbol":"BTCUSDT"}`)
 
 	assert.Equal(t, http.StatusUnauthorized, response.Code)
 }

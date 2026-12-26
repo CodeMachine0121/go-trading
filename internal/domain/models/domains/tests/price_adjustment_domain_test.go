@@ -2,6 +2,7 @@ package domains_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
@@ -27,6 +28,20 @@ type pricedBar struct {
 	price string
 }
 
+// barMoment reads a day, or a minute of a day.
+func barMoment(t *testing.T, written string) time.Time {
+	t.Helper()
+
+	layout := time.DateOnly
+	if len(written) > len(time.DateOnly) {
+		layout = "2006-01-02T15:04"
+	}
+	moment, parseError := time.Parse(layout, written)
+	require.NoError(t, parseError)
+
+	return moment
+}
+
 func storedBars(t *testing.T, bars []pricedBar) []entities.KCandle {
 	t.Helper()
 
@@ -34,7 +49,7 @@ func storedBars(t *testing.T, bars []pricedBar) []entities.KCandle {
 	for _, bar := range bars {
 		price := decimal.RequireFromString(bar.price)
 		kCandles = append(kCandles, entities.KCandle{
-			Symbol: "0050", OpenTime: dcaMoment(t, bar.at), Open: price, High: price, Low: price, Close: price,
+			Symbol: "0050", OpenTime: barMoment(t, bar.at), Open: price, High: price, Low: price, Close: price,
 			Volume:              decimal.NewFromInt(100),
 			QuoteVolume:         decimal.NewNullDecimal(decimal.NewFromInt(10000)),
 			TakerBuyBaseVolume:  decimal.NewNullDecimal(decimal.NewFromInt(40)),

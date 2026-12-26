@@ -16,7 +16,7 @@ import (
 
 const backfillLookback = 24 * time.Hour
 
-func at(hour int, minute int, second int) time.Time {
+func roundAt(hour int, minute int, second int) time.Time {
 	return time.Date(2026, 8, 30, hour, minute, second, 0, time.UTC)
 }
 
@@ -38,18 +38,18 @@ func TestLatestClosedOpenTimeExcludesTheCandleStillRunning(t *testing.T) {
 	}{
 		{
 			name:                 "part way through an interval",
-			currentTime:          at(9, 7, 20),
-			expectedLatestClosed: at(9, 6, 0),
+			currentTime:          roundAt(9, 7, 20),
+			expectedLatestClosed: roundAt(9, 6, 0),
 		},
 		{
 			name:                 "one second before the interval finishes",
-			currentTime:          at(9, 7, 59),
-			expectedLatestClosed: at(9, 6, 0),
+			currentTime:          roundAt(9, 7, 59),
+			expectedLatestClosed: roundAt(9, 6, 0),
 		},
 		{
 			name:                 "exactly on the mark, so the interval just finished",
-			currentTime:          at(9, 8, 0),
-			expectedLatestClosed: at(9, 7, 0),
+			currentTime:          roundAt(9, 8, 0),
+			expectedLatestClosed: roundAt(9, 7, 0),
 		},
 	}
 
@@ -72,20 +72,20 @@ func TestScheduledWindowCoversTheNewestClosedCandlesBackwards(t *testing.T) {
 		{
 			name:              "five candles",
 			roundCandleCount:  5,
-			expectedStartTime: at(9, 2, 0),
-			expectedEndTime:   at(9, 6, 0),
+			expectedStartTime: roundAt(9, 2, 0),
+			expectedEndTime:   roundAt(9, 6, 0),
 		},
 		{
 			name:              "a single candle",
 			roundCandleCount:  1,
-			expectedStartTime: at(9, 6, 0),
-			expectedEndTime:   at(9, 6, 0),
+			expectedStartTime: roundAt(9, 6, 0),
+			expectedEndTime:   roundAt(9, 6, 0),
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			window := ingestionDomain(t, at(9, 7, 0), testCase.roundCandleCount).
+			window := ingestionDomain(t, roundAt(9, 7, 0), testCase.roundCandleCount).
 				ScheduledWindow("BTCUSDT", market.MarketCrypto)
 
 			assert.Equal(t, "BTCUSDT", window.Symbol)
@@ -105,8 +105,8 @@ func TestBackfillWindowStartsAfterTheStoredCandleOrAtTheEdgeTheLookbackReaches(t
 	}{
 		{
 			name:                 "gap inside the lookback starts right after the stored candle",
-			latestStoredOpenTime: at(7, 0, 0),
-			expectedStartTime:    at(7, 1, 0),
+			latestStoredOpenTime: roundAt(7, 0, 0),
+			expectedStartTime:    roundAt(7, 1, 0),
 		},
 		{
 			// The lookback lands at 08-29 09:07, mid-bucket for every coarseness above a minute, so it starts at that day's edge.
@@ -121,25 +121,25 @@ func TestBackfillWindowStartsAfterTheStoredCandleOrAtTheEdgeTheLookbackReaches(t
 		},
 		{
 			name:                 "a gap of exactly one candle",
-			latestStoredOpenTime: at(9, 5, 0),
-			expectedStartTime:    at(9, 6, 0),
+			latestStoredOpenTime: roundAt(9, 5, 0),
+			expectedStartTime:    roundAt(9, 6, 0),
 		},
 		{
 			name:                 "no gap at all comes back empty",
-			latestStoredOpenTime: at(9, 6, 0),
-			expectedStartTime:    at(9, 7, 0),
+			latestStoredOpenTime: roundAt(9, 6, 0),
+			expectedStartTime:    roundAt(9, 7, 0),
 			expectedEmpty:        true,
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			window := ingestionDomain(t, at(9, 7, 0), 5).
+			window := ingestionDomain(t, roundAt(9, 7, 0), 5).
 				BackfillWindow("BTCUSDT", market.MarketCrypto, testCase.latestStoredOpenTime)
 
 			assert.Equal(t, "BTCUSDT", window.Symbol)
 			assert.Equal(t, testCase.expectedStartTime, window.StartTime)
-			assert.Equal(t, at(9, 6, 0), window.EndTime)
+			assert.Equal(t, roundAt(9, 6, 0), window.EndTime)
 			assert.Equal(t, testCase.expectedEmpty, window.IsEmpty())
 		})
 	}
@@ -342,29 +342,29 @@ func TestALookbackOfNoDistanceAtAllIsRefused(t *testing.T) {
 
 func TestSelectClosedDropsTheCandleStillRunning(t *testing.T) {
 	reported := []vo.MarketKCandleVo{
-		{Symbol: "BTCUSDT", OpenTime: at(9, 5, 0)},
-		{Symbol: "BTCUSDT", OpenTime: at(9, 6, 0)},
-		{Symbol: "BTCUSDT", OpenTime: at(9, 7, 0)},
+		{Symbol: "BTCUSDT", OpenTime: roundAt(9, 5, 0)},
+		{Symbol: "BTCUSDT", OpenTime: roundAt(9, 6, 0)},
+		{Symbol: "BTCUSDT", OpenTime: roundAt(9, 7, 0)},
 	}
 
-	closed := ingestionDomain(t, at(9, 7, 20), 5).SelectClosed(reported)
+	closed := ingestionDomain(t, roundAt(9, 7, 20), 5).SelectClosed(reported)
 
-	assert.Equal(t, []time.Time{at(9, 5, 0), at(9, 6, 0)}, openTimesOf(closed))
+	assert.Equal(t, []time.Time{roundAt(9, 5, 0), roundAt(9, 6, 0)}, openTimesOf(closed))
 }
 
 func TestSelectClosedKeepsEveryCandleWhenAllHaveFinished(t *testing.T) {
 	reported := []vo.MarketKCandleVo{
-		{Symbol: "BTCUSDT", OpenTime: at(9, 5, 0)},
-		{Symbol: "BTCUSDT", OpenTime: at(9, 6, 0)},
+		{Symbol: "BTCUSDT", OpenTime: roundAt(9, 5, 0)},
+		{Symbol: "BTCUSDT", OpenTime: roundAt(9, 6, 0)},
 	}
 
-	closed := ingestionDomain(t, at(9, 7, 20), 5).SelectClosed(reported)
+	closed := ingestionDomain(t, roundAt(9, 7, 20), 5).SelectClosed(reported)
 
-	assert.Equal(t, []time.Time{at(9, 5, 0), at(9, 6, 0)}, openTimesOf(closed))
+	assert.Equal(t, []time.Time{roundAt(9, 5, 0), roundAt(9, 6, 0)}, openTimesOf(closed))
 }
 
 func TestNewKCandleIngestionDomainRejectsACandleCountOfZeroOrLess(t *testing.T) {
-	_, buildError := domains.NewKCandleIngestionDomain(at(9, 7, 0), 0, backfillLookback)
+	_, buildError := domains.NewKCandleIngestionDomain(roundAt(9, 7, 0), 0, backfillLookback)
 
 	require.ErrorIs(t, buildError, domains.ErrKCandleIngestionValidation)
 	assert.Contains(t, buildError.Error(), "單輪取回根數必須大於零")
@@ -379,14 +379,14 @@ func TestKCandleFetchWindowVoReportsWhetherItCoversAnything(t *testing.T) {
 	}{
 		{
 			name:          "start after end covers nothing",
-			startTime:     at(9, 5, 0),
-			endTime:       at(9, 0, 0),
+			startTime:     roundAt(9, 5, 0),
+			endTime:       roundAt(9, 0, 0),
 			expectedEmpty: true,
 		},
 		{
 			name:          "start equal to end still covers one candle",
-			startTime:     at(9, 0, 0),
-			endTime:       at(9, 0, 0),
+			startTime:     roundAt(9, 0, 0),
+			endTime:       roundAt(9, 0, 0),
 			expectedEmpty: false,
 		},
 	}
@@ -403,7 +403,7 @@ func TestKCandleFetchWindowVoReportsWhetherItCoversAnything(t *testing.T) {
 func TestMarketKCandleVoCarriesEveryFigureIntoTheWriteShape(t *testing.T) {
 	marketKCandle := vo.MarketKCandleVo{
 		Symbol:              "BTCUSDT",
-		OpenTime:            at(9, 0, 0).In(time.FixedZone("UTC+8", 8*60*60)),
+		OpenTime:            roundAt(9, 0, 0).In(time.FixedZone("UTC+8", 8*60*60)),
 		Open:                decimal.RequireFromString("100"),
 		High:                decimal.RequireFromString("120"),
 		Low:                 decimal.RequireFromString("90"),
@@ -417,7 +417,7 @@ func TestMarketKCandleVoCarriesEveryFigureIntoTheWriteShape(t *testing.T) {
 	writeDto := marketKCandle.ToWriteDto()
 
 	assert.Equal(t, "BTCUSDT", writeDto.Symbol)
-	assert.Equal(t, at(9, 0, 0), writeDto.OpenTime)
+	assert.Equal(t, roundAt(9, 0, 0), writeDto.OpenTime)
 	assert.Equal(t, "100", writeDto.Open.String())
 	assert.Equal(t, "120", writeDto.High.String())
 	assert.Equal(t, "90", writeDto.Low.String())

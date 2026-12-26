@@ -17,7 +17,7 @@ func reachStretch(reachDomain domains.IndicatorSourceReachDomain) [2]time.Time {
 }
 
 func summaryRangeOf(startTime string, endTime string) [2]time.Time {
-	return [2]time.Time{momentAt(startTime), summaryMoment(endTime)}
+	return [2]time.Time{momentAt(startTime), momentAt(endTime)}
 }
 
 func contractCandlesAt(openTimes ...string) []entities.KCandleContract {

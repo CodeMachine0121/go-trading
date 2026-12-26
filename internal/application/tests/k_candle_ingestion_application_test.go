@@ -24,7 +24,7 @@ const (
 	ingestionLookback         = 24 * time.Hour
 )
 
-func ingestionAt(hour int, minute int) time.Time {
+func ingestionMinute(hour int, minute int) time.Time {
 	return time.Date(2026, 8, 30, hour, minute, 0, 0, time.UTC)
 }
 
@@ -57,22 +57,16 @@ func newIngestionApplicationUnderTest(t *testing.T) ingestionApplicationUnderTes
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	marketDataProxy := mocks.NewMockIMarketDataProxy(mockController)
-	now := func() time.Time { return ingestionAt(9, 7) }
+	now := func() time.Time { return ingestionMinute(9, 7) }
 
 	return ingestionApplicationUnderTest{
 		application: application.NewKCandleIngestionApplication(service.NewKCandleIngestionService(
 			kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
-			ingestionMarketCatalog(), ingestionRoundCandleCount, ingestionLookback, 2, "replica-under-test")),
+			testsupport.CryptoOnlyMarketCatalog(), ingestionRoundCandleCount, ingestionLookback, 2, "replica-under-test")),
 		kCandleRepository:       kCandleRepository,
 		tradingSymbolRepository: tradingSymbolRepository,
 		marketDataProxy:         marketDataProxy,
 	}
-}
-
-func ingestionMarketCatalog() market.MarketCatalogDomain {
-	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
-		market.MarketCrypto: {},
-	})
 }
 
 func watchingCrypto(
@@ -92,9 +86,9 @@ func watchingCrypto(
 func TestKCandleIngestionApplicationRunsAScheduledRound(t *testing.T) {
 	underTest := newIngestionApplicationUnderTest(t)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Return([]vo.MarketKCandleVo{
-		reportedKCandleAt(ingestionAt(8, 50)),
-		reportedKCandleAt(ingestionAt(8, 55)),
-		reportedKCandleAt(ingestionAt(9, 0)),
+		reportedKCandleAt(ingestionMinute(8, 50)),
+		reportedKCandleAt(ingestionMinute(8, 55)),
+		reportedKCandleAt(ingestionMinute(9, 0)),
 	}, nil)
 	underTest.kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(entities.KCandle{}, nil).Times(3)
@@ -112,11 +106,11 @@ func TestKCandleIngestionApplicationRunsAScheduledRound(t *testing.T) {
 func TestKCandleIngestionApplicationRunsTheBackfill(t *testing.T) {
 	underTest := newIngestionApplicationUnderTest(t)
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandle{{Symbol: "BTCUSDT", OpenTime: ingestionAt(8, 30)}}, nil)
-	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, ingestionAt(8, 31), ingestionAt(9, 6))).
+		Return([]entities.KCandle{{Symbol: "BTCUSDT", OpenTime: ingestionMinute(8, 30)}}, nil)
+	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, ingestionMinute(8, 31), ingestionMinute(9, 6))).
 		Return([]vo.MarketKCandleVo{
-			reportedKCandleAt(ingestionAt(8, 35)),
-			reportedKCandleAt(ingestionAt(8, 40)),
+			reportedKCandleAt(ingestionMinute(8, 35)),
+			reportedKCandleAt(ingestionMinute(8, 40)),
 		}, nil)
 	underTest.kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(entities.KCandle{}, nil).Times(2)

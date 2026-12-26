@@ -22,6 +22,17 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
+const (
+	roundCandleCount = 5
+	lookback         = 24 * time.Hour
+)
+
+var errSourceUnreachable = errors.New("market source unreachable")
+
+func ingestionAt(hour int, minute int, second int) time.Time {
+	return time.Date(2026, 8, 30, hour, minute, second, 0, time.UTC)
+}
+
 const contractHistoryCeilingDays = 3650
 
 // reportedContractCandle is a proxy-reported contract candle with its mark price present.

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 
 	"github.com/shopspring/decimal"
@@ -77,7 +78,7 @@ func newServiceUnderTest(t *testing.T) serviceUnderTest {
 
 	return serviceUnderTest{
 		kCandleService: service.NewKCandleService(
-			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog(), queryMaxResults, nil),
+			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, testsupport.MarketCatalog(), queryMaxResults, nil),
 		kCandleRepository:       kCandleRepository,
 		tradingSymbolRepository: tradingSymbolRepository,
 	}
@@ -502,7 +503,7 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 		now := func() time.Time { return currentTime }
 
 		return service.NewKCandleService(
-			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog(), queryMaxResults, nil,
+			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, testsupport.MarketCatalog(), queryMaxResults, nil,
 		), kCandleRepository
 	}
 
@@ -545,7 +546,7 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 
 		kCandleService := service.NewKCandleService(
 			mocks.NewMockIKCandleRepository(controller), mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now,
-			marketCatalog(), queryMaxResults, nil)
+			testsupport.MarketCatalog(), queryMaxResults, nil)
 
 		_, err := kCandleService.GetKCandleSeries(t.Context(), dto.KCandleSeriesQueryDto{
 			Symbol: "2330", StartTime: dayStart, EndTime: dayEnd,

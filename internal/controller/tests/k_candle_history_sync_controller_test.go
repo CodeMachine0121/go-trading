@@ -415,7 +415,7 @@ func TestHistorySyncRefusesAVisitor(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newHistorySyncRouterUnderTest(t)
 
-			response := requestWithoutProof(underTest.engine, testCase.method, testCase.target, testCase.body)
+			response := testsupport.RequestWithoutProof(underTest.engine, testCase.method, testCase.target, testCase.body)
 
 			assert.Equal(t, http.StatusUnauthorized, response.Code)
 		})

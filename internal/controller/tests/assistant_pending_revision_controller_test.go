@@ -111,7 +111,7 @@ func TestPendingRevisionRouterRejectAnswersWithTheRejectedRevision(t *testing.T)
 func TestPendingRevisionRouterIsBehindSignIn(t *testing.T) {
 	fixture := newPendingRevisionRouterUnderTest(t)
 
-	response := requestWithoutProof(fixture.engine, http.MethodPost, "/chat/pending-revisions/70/confirm", "")
+	response := testsupport.RequestWithoutProof(fixture.engine, http.MethodPost, "/chat/pending-revisions/70/confirm", "")
 
 	assert.Equal(t, http.StatusUnauthorized, response.Code)
 }

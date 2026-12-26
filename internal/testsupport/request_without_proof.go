@@ -1,4 +1,4 @@
-package controller_test
+package testsupport
 
 import (
 	"net/http/httptest"
@@ -7,8 +7,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// requestWithoutProof sends what a visitor who never signed in would send.
-func requestWithoutProof(engine *gin.Engine, method string, target string, body string) *httptest.ResponseRecorder {
+// RequestWithoutProof sends what a visitor who never signed in would send.
+func RequestWithoutProof(engine *gin.Engine, method string, target string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	recorder := httptest.NewRecorder()

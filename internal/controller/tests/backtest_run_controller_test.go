@@ -468,7 +468,7 @@ func TestBacktestRunEndpointsNeedASignedInCaller(t *testing.T) {
 		{http.MethodGet, "/backtest-runs"}, {http.MethodGet, "/backtest-runs/12"},
 		{http.MethodPost, "/backtest-runs/12/cancel"},
 	} {
-		response := requestWithoutProof(fixture.engine, route.method, route.target, "")
+		response := testsupport.RequestWithoutProof(fixture.engine, route.method, route.target, "")
 		assert.Equal(t, http.StatusUnauthorized, response.Code, route.target)
 	}
 }

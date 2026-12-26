@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -726,7 +727,7 @@ func TestStoppingEndsEveryFollowAndEveryViewer(t *testing.T) {
 type taiwanFollowTestBed struct {
 	service                 *service.KCandleFollowService
 	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
-	clock                   *movingClock
+	clock                   *testsupport.MovingClock
 	feedsRequested          chan string
 }
 
@@ -772,9 +773,9 @@ func newTaiwanFollowTestBedWithCatalog(
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
-	movingClock := &movingClock{currentTime: currentTime}
+	movingClock := testsupport.NewMovingClock(currentTime)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().DoAndReturn(movingClock.now).AnyTimes()
+	clockProxy.EXPECT().Now().DoAndReturn(movingClock.Now).AnyTimes()
 
 	testBed := &taiwanFollowTestBed{
 		tradingSymbolRepository: tradingSymbolRepository,
@@ -946,7 +947,7 @@ func TestAFollowEndedByTheCloseSaysTheMarketShutRatherThanThatItsPlaceIsGone(t *
 	updates, watchError := testBed.service.WatchKCandles(t.Context(), "2330")
 	require.NoError(t, watchError)
 
-	testBed.clock.moveTo(taipeiFollowAt(t, "2026-09-08T14:00:00+08:00"))
+	testBed.clock.MoveTo(taipeiFollowAt(t, "2026-09-08T14:00:00+08:00"))
 	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
 
 	assert.Equal(t, dto.KCandleFollowStatusMarketClosed, lastStatusOf(t, updates))
@@ -1296,7 +1297,7 @@ func TestALimitedMarketIsFollowedAgainOnceItOpens(t *testing.T) {
 	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
 	require.Equal(t, 0, testBed.service.FollowedSymbolCount())
 
-	testBed.clock.moveTo(taipeiFollowAt(t, "2026-09-09T09:00:00+08:00"))
+	testBed.clock.MoveTo(taipeiFollowAt(t, "2026-09-09T09:00:00+08:00"))
 	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
 
 	assert.Equal(t, 1, testBed.service.FollowedSymbolCount())

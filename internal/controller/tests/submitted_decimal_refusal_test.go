@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/controller"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // Comparing a number such as 1e100000000 takes many seconds and nothing can interrupt it, so it has to be refused while
@@ -147,7 +148,7 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 		for _, body := range testCase.bodies {
 			for _, oversized := range []string{`1e100000000`, `"1e-100000000"`, `"` + strings.Repeat("9", 41) + `"`} {
 				t.Run(testCase.method+" "+testCase.route+" "+fmt.Sprintf(body, oversized), func(t *testing.T) {
-					response := requestWithoutProof(engine, testCase.method, testCase.target, fmt.Sprintf(body, oversized))
+					response := testsupport.RequestWithoutProof(engine, testCase.method, testCase.target, fmt.Sprintf(body, oversized))
 
 					require.Equal(t, http.StatusBadRequest, response.Code)
 					answer := map[string]string{}

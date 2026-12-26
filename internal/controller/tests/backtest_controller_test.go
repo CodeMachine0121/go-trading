@@ -256,7 +256,7 @@ func TestSubmitBacktestEndpointWhenTheQueueCannotBeRead(t *testing.T) {
 func TestSubmitBacktestEndpointNeedsASignedInCaller(t *testing.T) {
 	fixture := newBacktestRouterUnderTest(t)
 
-	response := requestWithoutProof(fixture.engine, http.MethodPost, "/backtests", backtestBody)
+	response := testsupport.RequestWithoutProof(fixture.engine, http.MethodPost, "/backtests", backtestBody)
 
 	assert.Equal(t, http.StatusUnauthorized, response.Code)
 }

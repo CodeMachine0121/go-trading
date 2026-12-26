@@ -337,7 +337,7 @@ func TestContractBacktestEndpointsNeedASignedInCaller(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			fixture := newContractBacktestRouterUnderTest(t)
 
-			response := requestWithoutProof(fixture.engine, http.MethodPost, path, "{}")
+			response := testsupport.RequestWithoutProof(fixture.engine, http.MethodPost, path, "{}")
 
 			assert.Equal(t, http.StatusUnauthorized, response.Code)
 		})

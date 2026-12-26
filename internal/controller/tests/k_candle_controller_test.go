@@ -15,7 +15,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 
 	"github.com/gin-gonic/gin"
-	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
@@ -26,22 +25,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
-
-const queryMaxResults = 1000
-
-func at(hour int, minute int) time.Time {
-	return time.Date(2026, 8, 29, hour, minute, 0, 0, time.UTC)
-}
-
-func kCandleAt(openTime time.Time, closePrice string) entities.KCandle {
-	return entities.KCandle{
-		Symbol: "BTCUSDT", OpenTime: openTime,
-		Open:  decimal.RequireFromString("100"),
-		High:  decimal.RequireFromString("120"),
-		Low:   decimal.RequireFromString("90"),
-		Close: decimal.RequireFromString(closePrice),
-	}
-}
 
 const validBody = `{"symbol":"BTCUSDT","openTime":"2026-08-29T09:00:00Z",
 "open":"100","high":"120","low":"90","close":"120",
@@ -66,7 +49,7 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 
 	kCandleController := controller.NewKCandleController(application.NewKCandleApplication(
 		service.NewKCandleService(
-			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, now, cryptoOnlyCatalog(), queryMaxResults, nil)))
+			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, now, testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, nil)))
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
@@ -518,11 +501,6 @@ func TestKCandleRouterRefusesAnUnstorableSymbolOnEveryWayIn(t *testing.T) {
 	}
 }
 
-// cryptoOnlyCatalog trades around the clock, keeping market-hours effects out of these tests.
-func cryptoOnlyCatalog() market.MarketCatalogDomain {
-	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
-}
-
 // 呼叫端說「我最多擺得下幾根」時，由系統挑刻度並在回覆裡說出挑了哪一種。
 func TestGetKCandleSeriesLetsTheMarketChooseHowLongOneCandleCovers(t *testing.T) {
 	t.Run("說得出擺得下幾根就由系統挑，回覆說出挑到的那一種", func(t *testing.T) {
@@ -605,7 +583,7 @@ func TestChangingAKCandleRefusesAVisitor(t *testing.T) {
 			// No storage expectation is set, so any write that slipped through fails the test.
 			fixture := newRouterUnderTest(t)
 
-			recorder := requestWithoutProof(fixture.engine, testCase.method, testCase.target, testCase.body)
+			recorder := testsupport.RequestWithoutProof(fixture.engine, testCase.method, testCase.target, testCase.body)
 
 			assert.Equal(t, http.StatusUnauthorized, recorder.Code)
 			assert.Contains(t, recorder.Body.String(), user.ErrAuthenticationRequired.Error())

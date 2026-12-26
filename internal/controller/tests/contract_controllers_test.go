@@ -713,7 +713,7 @@ func TestChangingContractMarketDataRefusesAVisitor(t *testing.T) {
 		t.Run(testCase.method+" "+testCase.target, func(t *testing.T) {
 			fixture := newContractRouterUnderTest(t)
 
-			recorder := requestWithoutProof(fixture.engine, testCase.method, testCase.target, testCase.body)
+			recorder := testsupport.RequestWithoutProof(fixture.engine, testCase.method, testCase.target, testCase.body)
 
 			assert.Equal(t, http.StatusUnauthorized, recorder.Code)
 		})

@@ -90,7 +90,7 @@ func TestChangingTheWatchlistRefusesAVisitor(t *testing.T) {
 			// No lookup or save expectation is set, so the watchlist cannot change unnoticed.
 			fixture := newWatchlistRouterUnderTest(t)
 
-			recorder := requestWithoutProof(fixture.engine, testCase.method, testCase.target, testCase.body)
+			recorder := testsupport.RequestWithoutProof(fixture.engine, testCase.method, testCase.target, testCase.body)
 
 			assert.Equal(t, http.StatusUnauthorized, recorder.Code)
 		})
