@@ -73,7 +73,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 		fixture.contractTradeRecordRepository, fixture.tradeTagRepository, fixture.tradeJournalSettingRepository,
 		fixture.tradingStrategyRepository, contractTradingSymbolRepository, maintenanceMarginTierRepository,
 		fundingRateSettlementRepository, kCandleContractRepository, now)
-	recordController := NewContractTradeRecordController(
+	recordHandler := NewContractTradeRecordHandler(
 		NewContractTradeJournalApplication(journalService, NewTradeJournalLinkService(
 			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
 			fixture.strategyBotRepository, "https://console.example")),
@@ -91,21 +91,21 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
-	engine.POST("/contract-trade-records", requiresSignIn, recordController.RecordTrade)
-	engine.GET("/contract-trade-records", requiresSignIn, recordController.ListTrades)
-	engine.GET("/contract-trade-records/statistics", requiresSignIn, recordController.GetStatistics)
-	engine.GET("/contract-trade-records/journal-links/:identifier", requiresSignIn, recordController.PrepareJournalLink)
-	engine.GET("/contract-trade-records/:id", requiresSignIn, recordController.GetTrade)
-	engine.DELETE("/contract-trade-records/:id", requiresSignIn, recordController.DeleteTrade)
-	engine.POST("/contract-trade-records/:id/fills", requiresSignIn, recordController.AddFill)
-	engine.POST("/contract-trade-records/:id/fills/batch", requiresSignIn, recordController.AddFills)
-	engine.PUT("/contract-trade-records/:id/fills/:fillId", requiresSignIn, recordController.AmendFill)
-	engine.DELETE("/contract-trade-records/:id/fills/:fillId", requiresSignIn, recordController.RemoveFill)
-	engine.PUT("/contract-trade-records/:id/plan", requiresSignIn, recordController.AmendPlan)
-	engine.POST("/contract-trade-records/:id/notes", requiresSignIn, recordController.AddNote)
-	engine.PUT("/contract-trade-records/:id/review", requiresSignIn, recordController.WriteReview)
-	engine.PUT("/contract-trade-records/:id/setup-tags", requiresSignIn, recordController.AssignSetupTags)
-	engine.GET("/trading-strategies/:id/contract-trade-comparison", requiresSignIn, recordController.CompareWithBacktest)
+	engine.POST("/contract-trade-records", requiresSignIn, recordHandler.RecordTrade)
+	engine.GET("/contract-trade-records", requiresSignIn, recordHandler.ListTrades)
+	engine.GET("/contract-trade-records/statistics", requiresSignIn, recordHandler.GetStatistics)
+	engine.GET("/contract-trade-records/journal-links/:identifier", requiresSignIn, recordHandler.PrepareJournalLink)
+	engine.GET("/contract-trade-records/:id", requiresSignIn, recordHandler.GetTrade)
+	engine.DELETE("/contract-trade-records/:id", requiresSignIn, recordHandler.DeleteTrade)
+	engine.POST("/contract-trade-records/:id/fills", requiresSignIn, recordHandler.AddFill)
+	engine.POST("/contract-trade-records/:id/fills/batch", requiresSignIn, recordHandler.AddFills)
+	engine.PUT("/contract-trade-records/:id/fills/:fillId", requiresSignIn, recordHandler.AmendFill)
+	engine.DELETE("/contract-trade-records/:id/fills/:fillId", requiresSignIn, recordHandler.RemoveFill)
+	engine.PUT("/contract-trade-records/:id/plan", requiresSignIn, recordHandler.AmendPlan)
+	engine.POST("/contract-trade-records/:id/notes", requiresSignIn, recordHandler.AddNote)
+	engine.PUT("/contract-trade-records/:id/review", requiresSignIn, recordHandler.WriteReview)
+	engine.PUT("/contract-trade-records/:id/setup-tags", requiresSignIn, recordHandler.AssignSetupTags)
+	engine.GET("/trading-strategies/:id/contract-trade-comparison", requiresSignIn, recordHandler.CompareWithBacktest)
 	fixture.engine = engine
 
 	return fixture

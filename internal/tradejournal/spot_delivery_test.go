@@ -58,7 +58,7 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 	journalService := NewSpotTradeJournalService(
 		fixture.spotTradeRecordRepository, fixture.tradeTagRepository, fixture.tradingStrategyRepository,
 		tradingSymbolRepository, kCandleRepository, now)
-	recordController := NewSpotTradeRecordController(
+	recordHandler := NewSpotTradeRecordHandler(
 		NewSpotTradeJournalApplication(journalService, NewTradeJournalLinkService(
 			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
 			fixture.strategyBotRepository, "https://console.example")),
@@ -73,21 +73,21 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
-	engine.POST("/spot-trade-records", requiresSignIn, recordController.RecordTrade)
-	engine.GET("/spot-trade-records", requiresSignIn, recordController.ListTrades)
-	engine.GET("/spot-trade-records/statistics", requiresSignIn, recordController.GetStatistics)
-	engine.GET("/spot-trade-records/journal-links/:identifier", requiresSignIn, recordController.PrepareJournalLink)
-	engine.GET("/spot-trade-records/:id", requiresSignIn, recordController.GetTrade)
-	engine.DELETE("/spot-trade-records/:id", requiresSignIn, recordController.DeleteTrade)
-	engine.POST("/spot-trade-records/:id/fills", requiresSignIn, recordController.AddFill)
-	engine.POST("/spot-trade-records/:id/fills/batch", requiresSignIn, recordController.AddFills)
-	engine.PUT("/spot-trade-records/:id/fills/:fillId", requiresSignIn, recordController.AmendFill)
-	engine.DELETE("/spot-trade-records/:id/fills/:fillId", requiresSignIn, recordController.RemoveFill)
-	engine.PUT("/spot-trade-records/:id/plan", requiresSignIn, recordController.AmendPlan)
-	engine.POST("/spot-trade-records/:id/notes", requiresSignIn, recordController.AddNote)
-	engine.PUT("/spot-trade-records/:id/review", requiresSignIn, recordController.WriteReview)
-	engine.PUT("/spot-trade-records/:id/setup-tags", requiresSignIn, recordController.AssignSetupTags)
-	engine.GET("/trading-strategies/:id/spot-trade-comparison", requiresSignIn, recordController.CompareWithBacktest)
+	engine.POST("/spot-trade-records", requiresSignIn, recordHandler.RecordTrade)
+	engine.GET("/spot-trade-records", requiresSignIn, recordHandler.ListTrades)
+	engine.GET("/spot-trade-records/statistics", requiresSignIn, recordHandler.GetStatistics)
+	engine.GET("/spot-trade-records/journal-links/:identifier", requiresSignIn, recordHandler.PrepareJournalLink)
+	engine.GET("/spot-trade-records/:id", requiresSignIn, recordHandler.GetTrade)
+	engine.DELETE("/spot-trade-records/:id", requiresSignIn, recordHandler.DeleteTrade)
+	engine.POST("/spot-trade-records/:id/fills", requiresSignIn, recordHandler.AddFill)
+	engine.POST("/spot-trade-records/:id/fills/batch", requiresSignIn, recordHandler.AddFills)
+	engine.PUT("/spot-trade-records/:id/fills/:fillId", requiresSignIn, recordHandler.AmendFill)
+	engine.DELETE("/spot-trade-records/:id/fills/:fillId", requiresSignIn, recordHandler.RemoveFill)
+	engine.PUT("/spot-trade-records/:id/plan", requiresSignIn, recordHandler.AmendPlan)
+	engine.POST("/spot-trade-records/:id/notes", requiresSignIn, recordHandler.AddNote)
+	engine.PUT("/spot-trade-records/:id/review", requiresSignIn, recordHandler.WriteReview)
+	engine.PUT("/spot-trade-records/:id/setup-tags", requiresSignIn, recordHandler.AssignSetupTags)
+	engine.GET("/trading-strategies/:id/spot-trade-comparison", requiresSignIn, recordHandler.CompareWithBacktest)
 	fixture.engine = engine
 
 	return fixture

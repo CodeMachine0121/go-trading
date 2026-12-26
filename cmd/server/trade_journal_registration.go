@@ -29,29 +29,29 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 		deps.stored.kCandleContract,
 		deps.clock.Now,
 	)
-	contractTradeRecordController := tradejournal.NewContractTradeRecordController(
+	contractTradeRecordHandler := tradejournal.NewContractTradeRecordHandler(
 		tradejournal.NewContractTradeJournalApplication(contractTradeJournalService, deps.above.tradeJournalLink),
 		tradejournal.NewContractTradeLiveComparisonApplication(
 			contractTradeJournalService, deps.strategies.Service, deps.backtests.SignalSourceService, deps.backtests.ContractService,
 			deps.settings.BacktestTimeAllowance),
 	)
-	engine.POST("/contract-trade-records", deps.requiresSignIn, contractTradeRecordController.RecordTrade)
-	engine.GET("/contract-trade-records", deps.requiresSignIn, contractTradeRecordController.ListTrades)
-	engine.GET("/contract-trade-records/statistics", deps.requiresSignIn, contractTradeRecordController.GetStatistics)
+	engine.POST("/contract-trade-records", deps.requiresSignIn, contractTradeRecordHandler.RecordTrade)
+	engine.GET("/contract-trade-records", deps.requiresSignIn, contractTradeRecordHandler.ListTrades)
+	engine.GET("/contract-trade-records/statistics", deps.requiresSignIn, contractTradeRecordHandler.GetStatistics)
 	engine.GET("/contract-trade-records/journal-links/:identifier", deps.requiresSignIn,
-		contractTradeRecordController.PrepareJournalLink)
-	engine.GET("/contract-trade-records/:id", deps.requiresSignIn, contractTradeRecordController.GetTrade)
-	engine.DELETE("/contract-trade-records/:id", deps.requiresSignIn, contractTradeRecordController.DeleteTrade)
-	engine.POST("/contract-trade-records/:id/fills", deps.requiresSignIn, contractTradeRecordController.AddFill)
-	engine.POST("/contract-trade-records/:id/fills/batch", deps.requiresSignIn, contractTradeRecordController.AddFills)
-	engine.PUT("/contract-trade-records/:id/fills/:fillId", deps.requiresSignIn, contractTradeRecordController.AmendFill)
-	engine.DELETE("/contract-trade-records/:id/fills/:fillId", deps.requiresSignIn, contractTradeRecordController.RemoveFill)
-	engine.PUT("/contract-trade-records/:id/plan", deps.requiresSignIn, contractTradeRecordController.AmendPlan)
-	engine.POST("/contract-trade-records/:id/notes", deps.requiresSignIn, contractTradeRecordController.AddNote)
-	engine.PUT("/contract-trade-records/:id/review", deps.requiresSignIn, contractTradeRecordController.WriteReview)
-	engine.PUT("/contract-trade-records/:id/setup-tags", deps.requiresSignIn, contractTradeRecordController.AssignSetupTags)
+		contractTradeRecordHandler.PrepareJournalLink)
+	engine.GET("/contract-trade-records/:id", deps.requiresSignIn, contractTradeRecordHandler.GetTrade)
+	engine.DELETE("/contract-trade-records/:id", deps.requiresSignIn, contractTradeRecordHandler.DeleteTrade)
+	engine.POST("/contract-trade-records/:id/fills", deps.requiresSignIn, contractTradeRecordHandler.AddFill)
+	engine.POST("/contract-trade-records/:id/fills/batch", deps.requiresSignIn, contractTradeRecordHandler.AddFills)
+	engine.PUT("/contract-trade-records/:id/fills/:fillId", deps.requiresSignIn, contractTradeRecordHandler.AmendFill)
+	engine.DELETE("/contract-trade-records/:id/fills/:fillId", deps.requiresSignIn, contractTradeRecordHandler.RemoveFill)
+	engine.PUT("/contract-trade-records/:id/plan", deps.requiresSignIn, contractTradeRecordHandler.AmendPlan)
+	engine.POST("/contract-trade-records/:id/notes", deps.requiresSignIn, contractTradeRecordHandler.AddNote)
+	engine.PUT("/contract-trade-records/:id/review", deps.requiresSignIn, contractTradeRecordHandler.WriteReview)
+	engine.PUT("/contract-trade-records/:id/setup-tags", deps.requiresSignIn, contractTradeRecordHandler.AssignSetupTags)
 	engine.GET("/trading-strategies/:id/contract-trade-comparison", deps.requiresSignIn,
-		contractTradeRecordController.CompareWithBacktest)
+		contractTradeRecordHandler.CompareWithBacktest)
 
 	spotTradeJournalService := tradejournal.NewSpotTradeJournalService(
 		deps.stored.spotTradeRecord,
@@ -61,38 +61,38 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 		deps.stored.kCandle,
 		deps.clock.Now,
 	)
-	spotTradeRecordController := tradejournal.NewSpotTradeRecordController(
+	spotTradeRecordHandler := tradejournal.NewSpotTradeRecordHandler(
 		tradejournal.NewSpotTradeJournalApplication(spotTradeJournalService, deps.above.tradeJournalLink),
 		tradejournal.NewSpotTradeLiveComparisonApplication(
 			spotTradeJournalService, deps.strategies.Service, deps.backtests.SignalSourceService, deps.backtests.Service,
 			deps.settings.BacktestTimeAllowance),
 	)
-	engine.POST("/spot-trade-records", deps.requiresSignIn, spotTradeRecordController.RecordTrade)
-	engine.GET("/spot-trade-records", deps.requiresSignIn, spotTradeRecordController.ListTrades)
-	engine.GET("/spot-trade-records/statistics", deps.requiresSignIn, spotTradeRecordController.GetStatistics)
+	engine.POST("/spot-trade-records", deps.requiresSignIn, spotTradeRecordHandler.RecordTrade)
+	engine.GET("/spot-trade-records", deps.requiresSignIn, spotTradeRecordHandler.ListTrades)
+	engine.GET("/spot-trade-records/statistics", deps.requiresSignIn, spotTradeRecordHandler.GetStatistics)
 	engine.GET("/spot-trade-records/journal-links/:identifier", deps.requiresSignIn,
-		spotTradeRecordController.PrepareJournalLink)
-	engine.GET("/spot-trade-records/:id", deps.requiresSignIn, spotTradeRecordController.GetTrade)
-	engine.DELETE("/spot-trade-records/:id", deps.requiresSignIn, spotTradeRecordController.DeleteTrade)
-	engine.POST("/spot-trade-records/:id/fills", deps.requiresSignIn, spotTradeRecordController.AddFill)
-	engine.POST("/spot-trade-records/:id/fills/batch", deps.requiresSignIn, spotTradeRecordController.AddFills)
-	engine.PUT("/spot-trade-records/:id/fills/:fillId", deps.requiresSignIn, spotTradeRecordController.AmendFill)
-	engine.DELETE("/spot-trade-records/:id/fills/:fillId", deps.requiresSignIn, spotTradeRecordController.RemoveFill)
-	engine.PUT("/spot-trade-records/:id/plan", deps.requiresSignIn, spotTradeRecordController.AmendPlan)
-	engine.POST("/spot-trade-records/:id/notes", deps.requiresSignIn, spotTradeRecordController.AddNote)
-	engine.PUT("/spot-trade-records/:id/review", deps.requiresSignIn, spotTradeRecordController.WriteReview)
-	engine.PUT("/spot-trade-records/:id/setup-tags", deps.requiresSignIn, spotTradeRecordController.AssignSetupTags)
+		spotTradeRecordHandler.PrepareJournalLink)
+	engine.GET("/spot-trade-records/:id", deps.requiresSignIn, spotTradeRecordHandler.GetTrade)
+	engine.DELETE("/spot-trade-records/:id", deps.requiresSignIn, spotTradeRecordHandler.DeleteTrade)
+	engine.POST("/spot-trade-records/:id/fills", deps.requiresSignIn, spotTradeRecordHandler.AddFill)
+	engine.POST("/spot-trade-records/:id/fills/batch", deps.requiresSignIn, spotTradeRecordHandler.AddFills)
+	engine.PUT("/spot-trade-records/:id/fills/:fillId", deps.requiresSignIn, spotTradeRecordHandler.AmendFill)
+	engine.DELETE("/spot-trade-records/:id/fills/:fillId", deps.requiresSignIn, spotTradeRecordHandler.RemoveFill)
+	engine.PUT("/spot-trade-records/:id/plan", deps.requiresSignIn, spotTradeRecordHandler.AmendPlan)
+	engine.POST("/spot-trade-records/:id/notes", deps.requiresSignIn, spotTradeRecordHandler.AddNote)
+	engine.PUT("/spot-trade-records/:id/review", deps.requiresSignIn, spotTradeRecordHandler.WriteReview)
+	engine.PUT("/spot-trade-records/:id/setup-tags", deps.requiresSignIn, spotTradeRecordHandler.AssignSetupTags)
 	engine.GET("/trading-strategies/:id/spot-trade-comparison", deps.requiresSignIn,
-		spotTradeRecordController.CompareWithBacktest)
+		spotTradeRecordHandler.CompareWithBacktest)
 
-	tradeJournalSettingController := tradejournal.NewTradeJournalSettingController(
+	tradeJournalSettingHandler := tradejournal.NewTradeJournalSettingHandler(
 		tradejournal.NewTradeJournalSettingApplication(tradejournal.NewTradeJournalSettingService(
 			deps.stored.tradeJournalSetting, deps.stored.tradeTag, deps.stored.contractTradeRecord, deps.stored.spotTradeRecord,
 			deps.clock.Now)))
-	engine.GET("/users/me/trade-journal-settings", deps.requiresSignIn, tradeJournalSettingController.GetSetting)
-	engine.PUT("/users/me/trade-journal-settings", deps.requiresSignIn, tradeJournalSettingController.SaveFeeRates)
-	engine.GET("/users/me/trade-tags", deps.requiresSignIn, tradeJournalSettingController.ListTags)
-	engine.POST("/users/me/trade-tags", deps.requiresSignIn, tradeJournalSettingController.CreateTag)
-	engine.PUT("/users/me/trade-tags/:id", deps.requiresSignIn, tradeJournalSettingController.RenameTag)
-	engine.DELETE("/users/me/trade-tags/:id", deps.requiresSignIn, tradeJournalSettingController.DeleteTag)
+	engine.GET("/users/me/trade-journal-settings", deps.requiresSignIn, tradeJournalSettingHandler.GetSetting)
+	engine.PUT("/users/me/trade-journal-settings", deps.requiresSignIn, tradeJournalSettingHandler.SaveFeeRates)
+	engine.GET("/users/me/trade-tags", deps.requiresSignIn, tradeJournalSettingHandler.ListTags)
+	engine.POST("/users/me/trade-tags", deps.requiresSignIn, tradeJournalSettingHandler.CreateTag)
+	engine.PUT("/users/me/trade-tags/:id", deps.requiresSignIn, tradeJournalSettingHandler.RenameTag)
+	engine.DELETE("/users/me/trade-tags/:id", deps.requiresSignIn, tradeJournalSettingHandler.DeleteTag)
 }

@@ -34,19 +34,19 @@ func newTradeJournalSettingRouterUnderTest(t *testing.T) tradeJournalSettingRout
 	}
 	spotTradeRecordRepository := NewMockSpotTradeRecordRepository(mockController)
 	spotTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), gomock.Any()).Return(int64(0), nil).AnyTimes()
-	settingController := NewTradeJournalSettingController(NewTradeJournalSettingApplication(
+	settingHandler := NewTradeJournalSettingHandler(NewTradeJournalSettingApplication(
 		NewTradeJournalSettingService(
 			fixture.tradeJournalSettingRepository, fixture.tradeTagRepository, fixture.contractTradeRecordRepository,
 			spotTradeRecordRepository, now)))
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
-	engine.GET("/users/me/trade-journal-settings", requiresSignIn, settingController.GetSetting)
-	engine.PUT("/users/me/trade-journal-settings", requiresSignIn, settingController.SaveFeeRates)
-	engine.GET("/users/me/trade-tags", requiresSignIn, settingController.ListTags)
-	engine.POST("/users/me/trade-tags", requiresSignIn, settingController.CreateTag)
-	engine.PUT("/users/me/trade-tags/:id", requiresSignIn, settingController.RenameTag)
-	engine.DELETE("/users/me/trade-tags/:id", requiresSignIn, settingController.DeleteTag)
+	engine.GET("/users/me/trade-journal-settings", requiresSignIn, settingHandler.GetSetting)
+	engine.PUT("/users/me/trade-journal-settings", requiresSignIn, settingHandler.SaveFeeRates)
+	engine.GET("/users/me/trade-tags", requiresSignIn, settingHandler.ListTags)
+	engine.POST("/users/me/trade-tags", requiresSignIn, settingHandler.CreateTag)
+	engine.PUT("/users/me/trade-tags/:id", requiresSignIn, settingHandler.RenameTag)
+	engine.DELETE("/users/me/trade-tags/:id", requiresSignIn, settingHandler.DeleteTag)
 	fixture.engine = engine
 
 	return fixture

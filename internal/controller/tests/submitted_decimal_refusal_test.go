@@ -29,9 +29,9 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 	backtestHandler := backtest.NewBacktestHandler(nil)
 	strategyBacktestHandler := backtest.NewTradingStrategyBacktestHandler(nil)
 	strategyBotHandler := strategybot.NewStrategyBotHandler(nil, nil)
-	spotTradeController := tradejournal.NewSpotTradeRecordController(nil, nil)
-	contractTradeController := tradejournal.NewContractTradeRecordController(nil, nil)
-	journalSettingController := tradejournal.NewTradeJournalSettingController(nil)
+	spotTradeHandler := tradejournal.NewSpotTradeRecordHandler(nil, nil)
+	contractTradeHandler := tradejournal.NewContractTradeRecordHandler(nil, nil)
+	journalSettingHandler := tradejournal.NewTradeJournalSettingHandler(nil)
 	screeningController := controller.NewSymbolScreeningController(nil)
 	chartDrawingHandler := chartdrawing.NewChartDrawingHandler(nil)
 
@@ -92,33 +92,33 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 		{http.MethodPost, "/strategy-bots", "/strategy-bots", strategyBotHandler.CreateStrategyBot, strategyBotBodies},
 		{http.MethodPut, "/strategy-bots/:id", "/strategy-bots/1",
 			strategyBotHandler.UpdateStrategyBot, strategyBotBodies},
-		{http.MethodPost, "/spot-trade-records", "/spot-trade-records", spotTradeController.RecordTrade, []string{
+		{http.MethodPost, "/spot-trade-records", "/spot-trade-records", spotTradeHandler.RecordTrade, []string{
 			`{"leverage":%s}`, `{"firstBuyFill":{"price":%s}}`, `{"plan":{"plannedStopLossPrice":%s}}`,
 			`{"additionalFills":[{"fee":%s}]}`,
 		}},
 		{http.MethodPost, "/spot-trade-records/:id/fills", "/spot-trade-records/1/fills",
-			spotTradeController.AddFill, fillBodies},
+			spotTradeHandler.AddFill, fillBodies},
 		{http.MethodPost, "/spot-trade-records/:id/fills/batch", "/spot-trade-records/1/fills/batch",
-			spotTradeController.AddFills, fillBatchBodies},
+			spotTradeHandler.AddFills, fillBatchBodies},
 		{http.MethodPut, "/spot-trade-records/:id/fills/:fillId", "/spot-trade-records/1/fills/1",
-			spotTradeController.AmendFill, fillBodies},
+			spotTradeHandler.AmendFill, fillBodies},
 		{http.MethodPut, "/spot-trade-records/:id/plan", "/spot-trade-records/1/plan",
-			spotTradeController.AmendPlan, planBodies},
+			spotTradeHandler.AmendPlan, planBodies},
 		{http.MethodPost, "/contract-trade-records", "/contract-trade-records",
-			contractTradeController.RecordTrade, []string{
+			contractTradeHandler.RecordTrade, []string{
 				`{"leverage":%s}`, `{"firstEntryFill":{"price":%s}}`, `{"plan":{"plannedStopLossPrice":%s}}`,
 				`{"additionalFills":[{"fee":%s}]}`,
 			}},
 		{http.MethodPost, "/contract-trade-records/:id/fills", "/contract-trade-records/1/fills",
-			contractTradeController.AddFill, fillBodies},
+			contractTradeHandler.AddFill, fillBodies},
 		{http.MethodPost, "/contract-trade-records/:id/fills/batch", "/contract-trade-records/1/fills/batch",
-			contractTradeController.AddFills, fillBatchBodies},
+			contractTradeHandler.AddFills, fillBatchBodies},
 		{http.MethodPut, "/contract-trade-records/:id/fills/:fillId", "/contract-trade-records/1/fills/1",
-			contractTradeController.AmendFill, fillBodies},
+			contractTradeHandler.AmendFill, fillBodies},
 		{http.MethodPut, "/contract-trade-records/:id/plan", "/contract-trade-records/1/plan",
-			contractTradeController.AmendPlan, planBodies},
+			contractTradeHandler.AmendPlan, planBodies},
 		{http.MethodPut, "/users/me/trade-journal-settings", "/users/me/trade-journal-settings",
-			journalSettingController.SaveFeeRates, []string{`{"makerFeeRate":%s}`, `{"takerFeeRate":%s}`}},
+			journalSettingHandler.SaveFeeRates, []string{`{"makerFeeRate":%s}`, `{"takerFeeRate":%s}`}},
 		{http.MethodPost, "/symbol-screening-profiles", "/symbol-screening-profiles",
 			screeningController.CreateProfile, screeningProfileBodies},
 		{http.MethodPut, "/symbol-screening-profiles/:id", "/symbol-screening-profiles/1",

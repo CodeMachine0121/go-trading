@@ -13,74 +13,74 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-type TradeJournalSettingController struct {
+type TradeJournalSettingHandler struct {
 	tradeJournalSettingApplication *TradeJournalSettingApplication
 }
 
-func NewTradeJournalSettingController(
+func NewTradeJournalSettingHandler(
 	tradeJournalSettingApplication *TradeJournalSettingApplication,
-) *TradeJournalSettingController {
-	return &TradeJournalSettingController{tradeJournalSettingApplication: tradeJournalSettingApplication}
+) *TradeJournalSettingHandler {
+	return &TradeJournalSettingHandler{tradeJournalSettingApplication: tradeJournalSettingApplication}
 }
 
-func (settingController *TradeJournalSettingController) GetSetting(ginContext *gin.Context) {
-	settingDto, err := settingController.tradeJournalSettingApplication.GetSetting(
+func (settingHandler *TradeJournalSettingHandler) GetSetting(ginContext *gin.Context) {
+	settingDto, err := settingHandler.tradeJournalSettingApplication.GetSetting(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
-		settingController.respondWithError(ginContext, err)
+		settingHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, settingDto)
 }
 
-func (settingController *TradeJournalSettingController) SaveFeeRates(ginContext *gin.Context) {
+func (settingHandler *TradeJournalSettingHandler) SaveFeeRates(ginContext *gin.Context) {
 	var settingRequest TradeJournalSettingRequest
 	if bindError := ginContext.ShouldBindJSON(&settingRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	settingDto, err := settingController.tradeJournalSettingApplication.SaveFeeRates(
+	settingDto, err := settingHandler.tradeJournalSettingApplication.SaveFeeRates(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), settingRequest.ToWriteDto())
 	if err != nil {
-		settingController.respondWithError(ginContext, err)
+		settingHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, settingDto)
 }
 
-func (settingController *TradeJournalSettingController) ListTags(ginContext *gin.Context) {
-	tagDtos, err := settingController.tradeJournalSettingApplication.ListTags(
+func (settingHandler *TradeJournalSettingHandler) ListTags(ginContext *gin.Context) {
+	tagDtos, err := settingHandler.tradeJournalSettingApplication.ListTags(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
-		settingController.respondWithError(ginContext, err)
+		settingHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, tagDtos)
 }
 
-func (settingController *TradeJournalSettingController) CreateTag(ginContext *gin.Context) {
+func (settingHandler *TradeJournalSettingHandler) CreateTag(ginContext *gin.Context) {
 	var tagRequest TradeTagRequest
 	if bindError := ginContext.ShouldBindJSON(&tagRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	tagDto, err := settingController.tradeJournalSettingApplication.CreateTag(
+	tagDto, err := settingHandler.tradeJournalSettingApplication.CreateTag(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), tagRequest.ToWriteDto())
 	if err != nil {
-		settingController.respondWithError(ginContext, err)
+		settingHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusCreated, tagDto)
 }
 
-func (settingController *TradeJournalSettingController) RenameTag(ginContext *gin.Context) {
-	id, idIsReadable := settingController.readID(ginContext)
+func (settingHandler *TradeJournalSettingHandler) RenameTag(ginContext *gin.Context) {
+	id, idIsReadable := settingHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
@@ -91,32 +91,32 @@ func (settingController *TradeJournalSettingController) RenameTag(ginContext *gi
 		return
 	}
 
-	tagDto, err := settingController.tradeJournalSettingApplication.RenameTag(
+	tagDto, err := settingHandler.tradeJournalSettingApplication.RenameTag(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, renameRequest.Name)
 	if err != nil {
-		settingController.respondWithError(ginContext, err)
+		settingHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, tagDto)
 }
 
-func (settingController *TradeJournalSettingController) DeleteTag(ginContext *gin.Context) {
-	id, idIsReadable := settingController.readID(ginContext)
+func (settingHandler *TradeJournalSettingHandler) DeleteTag(ginContext *gin.Context) {
+	id, idIsReadable := settingHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := settingController.tradeJournalSettingApplication.DeleteTag(
+	if err := settingHandler.tradeJournalSettingApplication.DeleteTag(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
-		settingController.respondWithError(ginContext, err)
+		settingHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.Status(http.StatusNoContent)
 }
 
-func (settingController *TradeJournalSettingController) readID(ginContext *gin.Context) (uint, bool) {
+func (settingHandler *TradeJournalSettingHandler) readID(ginContext *gin.Context) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
 	if parseError != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "標籤識別碼必須是正整數"})
@@ -126,7 +126,7 @@ func (settingController *TradeJournalSettingController) readID(ginContext *gin.C
 	return uint(id), true
 }
 
-func (settingController *TradeJournalSettingController) respondWithError(ginContext *gin.Context, err error) {
+func (settingHandler *TradeJournalSettingHandler) respondWithError(ginContext *gin.Context, err error) {
 	if errors.Is(err, ErrTradeJournalSettingValidation) || errors.Is(err, ErrTradeTagValidation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return

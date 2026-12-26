@@ -15,32 +15,32 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-type ContractTradeRecordController struct {
+type ContractTradeRecordHandler struct {
 	contractTradeJournalApplication        *ContractTradeJournalApplication
 	contractTradeLiveComparisonApplication *ContractTradeLiveComparisonApplication
 }
 
-func NewContractTradeRecordController(
+func NewContractTradeRecordHandler(
 	contractTradeJournalApplication *ContractTradeJournalApplication,
 	contractTradeLiveComparisonApplication *ContractTradeLiveComparisonApplication,
-) *ContractTradeRecordController {
-	return &ContractTradeRecordController{
+) *ContractTradeRecordHandler {
+	return &ContractTradeRecordHandler{
 		contractTradeJournalApplication:        contractTradeJournalApplication,
 		contractTradeLiveComparisonApplication: contractTradeLiveComparisonApplication,
 	}
 }
 
-func (recordController *ContractTradeRecordController) RecordTrade(ginContext *gin.Context) {
+func (recordHandler *ContractTradeRecordHandler) RecordTrade(ginContext *gin.Context) {
 	var recordRequest ContractTradeRecordRequest
 	if bindError := ginContext.ShouldBindJSON(&recordRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	recordDto, err := recordController.contractTradeJournalApplication.RecordTrade(
+	recordDto, err := recordHandler.contractTradeJournalApplication.RecordTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), recordRequest.ToWriteDto())
 	if err != nil {
-		recordController.respondWithError(ginContext, err)
+		recordHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -48,10 +48,10 @@ func (recordController *ContractTradeRecordController) RecordTrade(ginContext *g
 }
 
 // ListTrades reads limit leniently: an unreadable limit falls back to the default rather than failing the list.
-func (recordController *ContractTradeRecordController) ListTrades(ginContext *gin.Context) {
+func (recordHandler *ContractTradeRecordHandler) ListTrades(ginContext *gin.Context) {
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 
-	pageDto, err := recordController.contractTradeJournalApplication.ListTrades(
+	pageDto, err := recordHandler.contractTradeJournalApplication.ListTrades(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), ContractTradeListQueryDto{
 			Status: ginContext.Query("status"),
 			Symbol: ginContext.Query("symbol"),
@@ -59,18 +59,18 @@ func (recordController *ContractTradeRecordController) ListTrades(ginContext *gi
 			Limit:  limit,
 		})
 	if err != nil {
-		recordController.respondWithError(ginContext, err)
+		recordHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, pageDto)
 }
 
-func (recordController *ContractTradeRecordController) GetStatistics(ginContext *gin.Context) {
-	statisticsDto, err := recordController.contractTradeJournalApplication.GetStatistics(
+func (recordHandler *ContractTradeRecordHandler) GetStatistics(ginContext *gin.Context) {
+	statisticsDto, err := recordHandler.contractTradeJournalApplication.GetStatistics(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), ginContext.Query("period"))
 	if err != nil {
-		recordController.respondWithError(ginContext, err)
+		recordHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -78,45 +78,45 @@ func (recordController *ContractTradeRecordController) GetStatistics(ginContext 
 }
 
 // PrepareJournalLink records nothing; it only reads what the link would fill in.
-func (recordController *ContractTradeRecordController) PrepareJournalLink(ginContext *gin.Context) {
-	prefillDto, err := recordController.contractTradeJournalApplication.PrepareJournalLink(
+func (recordHandler *ContractTradeRecordHandler) PrepareJournalLink(ginContext *gin.Context) {
+	prefillDto, err := recordHandler.contractTradeJournalApplication.PrepareJournalLink(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), ginContext.Param("identifier"))
 	if err != nil {
-		recordController.respondWithError(ginContext, err)
+		recordHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, prefillDto)
 }
 
-func (recordController *ContractTradeRecordController) GetTrade(ginContext *gin.Context) {
-	id, idIsReadable := recordController.readID(ginContext, "id")
+func (recordHandler *ContractTradeRecordHandler) GetTrade(ginContext *gin.Context) {
+	id, idIsReadable := recordHandler.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	recordDto, err := recordController.contractTradeJournalApplication.GetTrade(
+	recordDto, err := recordHandler.contractTradeJournalApplication.GetTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
-	recordController.respondWithTrade(ginContext, recordDto, err)
+	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *ContractTradeRecordController) DeleteTrade(ginContext *gin.Context) {
-	id, idIsReadable := recordController.readID(ginContext, "id")
+func (recordHandler *ContractTradeRecordHandler) DeleteTrade(ginContext *gin.Context) {
+	id, idIsReadable := recordHandler.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	if err := recordController.contractTradeJournalApplication.DeleteTrade(
+	if err := recordHandler.contractTradeJournalApplication.DeleteTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
-		recordController.respondWithError(ginContext, err)
+		recordHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.Status(http.StatusNoContent)
 }
 
-func (recordController *ContractTradeRecordController) AddFill(ginContext *gin.Context) {
-	id, idIsReadable := recordController.readID(ginContext, "id")
+func (recordHandler *ContractTradeRecordHandler) AddFill(ginContext *gin.Context) {
+	id, idIsReadable := recordHandler.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
@@ -127,13 +127,13 @@ func (recordController *ContractTradeRecordController) AddFill(ginContext *gin.C
 		return
 	}
 
-	recordDto, err := recordController.contractTradeJournalApplication.AddFill(
+	recordDto, err := recordHandler.contractTradeJournalApplication.AddFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillRequest.ToWriteDto())
-	recordController.respondWithTrade(ginContext, recordDto, err)
+	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *ContractTradeRecordController) AddFills(ginContext *gin.Context) {
-	id, idIsReadable := recordController.readID(ginContext, "id")
+func (recordHandler *ContractTradeRecordHandler) AddFills(ginContext *gin.Context) {
+	id, idIsReadable := recordHandler.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
@@ -144,17 +144,17 @@ func (recordController *ContractTradeRecordController) AddFills(ginContext *gin.
 		return
 	}
 
-	recordDto, err := recordController.contractTradeJournalApplication.AddFills(
+	recordDto, err := recordHandler.contractTradeJournalApplication.AddFills(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, batchRequest.ToWriteDtos())
-	recordController.respondWithTrade(ginContext, recordDto, err)
+	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *ContractTradeRecordController) AmendFill(ginContext *gin.Context) {
-	id, idIsReadable := recordController.readID(ginContext, "id")
+func (recordHandler *ContractTradeRecordHandler) AmendFill(ginContext *gin.Context) {
+	id, idIsReadable := recordHandler.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
-	fillID, fillIDIsReadable := recordController.readID(ginContext, "fillId")
+	fillID, fillIDIsReadable := recordHandler.readID(ginContext, "fillId")
 	if !fillIDIsReadable {
 		return
 	}
@@ -165,28 +165,28 @@ func (recordController *ContractTradeRecordController) AmendFill(ginContext *gin
 		return
 	}
 
-	recordDto, err := recordController.contractTradeJournalApplication.AmendFill(
+	recordDto, err := recordHandler.contractTradeJournalApplication.AmendFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillID, fillRequest.ToWriteDto())
-	recordController.respondWithTrade(ginContext, recordDto, err)
+	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *ContractTradeRecordController) RemoveFill(ginContext *gin.Context) {
-	id, idIsReadable := recordController.readID(ginContext, "id")
+func (recordHandler *ContractTradeRecordHandler) RemoveFill(ginContext *gin.Context) {
+	id, idIsReadable := recordHandler.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
-	fillID, fillIDIsReadable := recordController.readID(ginContext, "fillId")
+	fillID, fillIDIsReadable := recordHandler.readID(ginContext, "fillId")
 	if !fillIDIsReadable {
 		return
 	}
 
-	recordDto, err := recordController.contractTradeJournalApplication.RemoveFill(
+	recordDto, err := recordHandler.contractTradeJournalApplication.RemoveFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillID)
-	recordController.respondWithTrade(ginContext, recordDto, err)
+	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *ContractTradeRecordController) AmendPlan(ginContext *gin.Context) {
-	id, idIsReadable := recordController.readID(ginContext, "id")
+func (recordHandler *ContractTradeRecordHandler) AmendPlan(ginContext *gin.Context) {
+	id, idIsReadable := recordHandler.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
@@ -197,13 +197,13 @@ func (recordController *ContractTradeRecordController) AmendPlan(ginContext *gin
 		return
 	}
 
-	recordDto, err := recordController.contractTradeJournalApplication.AmendPlan(
+	recordDto, err := recordHandler.contractTradeJournalApplication.AmendPlan(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, planRequest.ToWriteDto())
-	recordController.respondWithTrade(ginContext, recordDto, err)
+	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *ContractTradeRecordController) AddNote(ginContext *gin.Context) {
-	id, idIsReadable := recordController.readID(ginContext, "id")
+func (recordHandler *ContractTradeRecordHandler) AddNote(ginContext *gin.Context) {
+	id, idIsReadable := recordHandler.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
@@ -214,13 +214,13 @@ func (recordController *ContractTradeRecordController) AddNote(ginContext *gin.C
 		return
 	}
 
-	recordDto, err := recordController.contractTradeJournalApplication.AddNote(
+	recordDto, err := recordHandler.contractTradeJournalApplication.AddNote(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, noteRequest.Content)
-	recordController.respondWithTrade(ginContext, recordDto, err)
+	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *ContractTradeRecordController) WriteReview(ginContext *gin.Context) {
-	id, idIsReadable := recordController.readID(ginContext, "id")
+func (recordHandler *ContractTradeRecordHandler) WriteReview(ginContext *gin.Context) {
+	id, idIsReadable := recordHandler.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
@@ -231,13 +231,13 @@ func (recordController *ContractTradeRecordController) WriteReview(ginContext *g
 		return
 	}
 
-	recordDto, err := recordController.contractTradeJournalApplication.WriteReview(
+	recordDto, err := recordHandler.contractTradeJournalApplication.WriteReview(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, reviewRequest.ToWriteDto())
-	recordController.respondWithTrade(ginContext, recordDto, err)
+	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *ContractTradeRecordController) AssignSetupTags(ginContext *gin.Context) {
-	id, idIsReadable := recordController.readID(ginContext, "id")
+func (recordHandler *ContractTradeRecordHandler) AssignSetupTags(ginContext *gin.Context) {
+	id, idIsReadable := recordHandler.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
@@ -248,32 +248,32 @@ func (recordController *ContractTradeRecordController) AssignSetupTags(ginContex
 		return
 	}
 
-	recordDto, err := recordController.contractTradeJournalApplication.AssignSetupTags(
+	recordDto, err := recordHandler.contractTradeJournalApplication.AssignSetupTags(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, setupTagsRequest.SetupTagIDs)
-	recordController.respondWithTrade(ginContext, recordDto, err)
+	recordHandler.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *ContractTradeRecordController) CompareWithBacktest(ginContext *gin.Context) {
-	tradingStrategyID, idIsReadable := recordController.readID(ginContext, "id")
+func (recordHandler *ContractTradeRecordHandler) CompareWithBacktest(ginContext *gin.Context) {
+	tradingStrategyID, idIsReadable := recordHandler.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	comparisonDto, err := recordController.contractTradeLiveComparisonApplication.CompareWithBacktest(
+	comparisonDto, err := recordHandler.contractTradeLiveComparisonApplication.CompareWithBacktest(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), tradingStrategyID)
 	if err != nil {
-		recordController.respondWithError(ginContext, err)
+		recordHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, comparisonDto)
 }
 
-func (recordController *ContractTradeRecordController) respondWithTrade(
+func (recordHandler *ContractTradeRecordHandler) respondWithTrade(
 	ginContext *gin.Context, recordDto ContractTradeRecordDto, err error,
 ) {
 	if err != nil {
-		recordController.respondWithError(ginContext, err)
+		recordHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -281,7 +281,7 @@ func (recordController *ContractTradeRecordController) respondWithTrade(
 }
 
 // readID answers a bad request itself for zero, unreadable or wider-than-column identifiers; false means the response was already sent.
-func (recordController *ContractTradeRecordController) readID(ginContext *gin.Context, name string) (uint, bool) {
+func (recordHandler *ContractTradeRecordHandler) readID(ginContext *gin.Context, name string) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param(name), 10, strconv.IntSize)
 	if parseError != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "識別碼必須是正整數"})
@@ -291,7 +291,7 @@ func (recordController *ContractTradeRecordController) readID(ginContext *gin.Co
 	return uint(id), true
 }
 
-func (recordController *ContractTradeRecordController) respondWithError(ginContext *gin.Context, err error) {
+func (recordHandler *ContractTradeRecordHandler) respondWithError(ginContext *gin.Context, err error) {
 	if errors.Is(err, ErrContractTradeValidation) || errors.Is(err, ErrContractTradeLocked) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
