@@ -3,29 +3,31 @@ package application
 import (
 	"context"
 
+	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
-// StrategyScriptApplication joins the strategy script service with the services of what uses scripts, which do not know about each other.
+// StrategyScriptApplication joins the strategy script service with what uses scripts, which do not know about each other.
 type StrategyScriptApplication struct {
-	strategyScriptService         *service.StrategyScriptService
-	strategyBotService            *service.StrategyBotService
-	tradingStrategyService        *service.TradingStrategyService
-	symbolScreeningProfileService *service.SymbolScreeningProfileService
+	strategyScriptService            *service.StrategyScriptService
+	strategyBotReferenceReader       domaininterface.IStrategyBotReferenceReader
+	tradingStrategyNameReader        domaininterface.ITradingStrategyNameReader
+	symbolScreeningProfileNameReader domaininterface.ISymbolScreeningProfileNameReader
 }
 
 func NewStrategyScriptApplication(
-	strategyScriptService *service.StrategyScriptService, strategyBotService *service.StrategyBotService,
-	tradingStrategyService *service.TradingStrategyService,
-	symbolScreeningProfileService *service.SymbolScreeningProfileService,
+	strategyScriptService *service.StrategyScriptService,
+	strategyBotReferenceReader domaininterface.IStrategyBotReferenceReader,
+	tradingStrategyNameReader domaininterface.ITradingStrategyNameReader,
+	symbolScreeningProfileNameReader domaininterface.ISymbolScreeningProfileNameReader,
 ) *StrategyScriptApplication {
 	return &StrategyScriptApplication{
-		strategyScriptService:         strategyScriptService,
-		strategyBotService:            strategyBotService,
-		tradingStrategyService:        tradingStrategyService,
-		symbolScreeningProfileService: symbolScreeningProfileService,
+		strategyScriptService:            strategyScriptService,
+		strategyBotReferenceReader:       strategyBotReferenceReader,
+		tradingStrategyNameReader:        tradingStrategyNameReader,
+		symbolScreeningProfileNameReader: symbolScreeningProfileNameReader,
 	}
 }
 
@@ -33,13 +35,13 @@ func NewStrategyScriptApplication(
 func (strategyScriptApplication *StrategyScriptApplication) SwitchStrategyScriptUsage(
 	executionContext context.Context, viewerID uint, id uint, usage string,
 ) (dto.StrategyScriptDto, error) {
-	tradingStrategyNames, tradingStrategyError := strategyScriptApplication.tradingStrategyService.
+	tradingStrategyNames, tradingStrategyError := strategyScriptApplication.tradingStrategyNameReader.
 		ReadNamesUsingStrategyScript(executionContext, id)
 	if tradingStrategyError != nil {
 		return dto.StrategyScriptDto{}, tradingStrategyError
 	}
 
-	screeningProfileNames, screeningProfileError := strategyScriptApplication.symbolScreeningProfileService.
+	screeningProfileNames, screeningProfileError := strategyScriptApplication.symbolScreeningProfileNameReader.
 		ReadNamesUsingStrategyScript(executionContext, id)
 	if screeningProfileError != nil {
 		return dto.StrategyScriptDto{}, screeningProfileError
@@ -90,7 +92,7 @@ func (strategyScriptApplication *StrategyScriptApplication) UpdateStrategyScript
 		return dto.StrategyScriptDto{}, findError
 	}
 
-	references, referencesError := strategyScriptApplication.strategyBotService.ReadReferencesToStrategyScript(
+	references, referencesError := strategyScriptApplication.strategyBotReferenceReader.ReadReferencesToStrategyScript(
 		executionContext, writeDto.OwnerID, writeDto.ID)
 	if referencesError != nil {
 		return dto.StrategyScriptDto{}, referencesError
@@ -114,7 +116,7 @@ func (strategyScriptApplication *StrategyScriptApplication) InspectStrategyScrip
 		return dto.RewriteTargetDto{}, inspectError
 	}
 
-	references, referencesError := strategyScriptApplication.strategyBotService.ReadReferencesToStrategyScript(
+	references, referencesError := strategyScriptApplication.strategyBotReferenceReader.ReadReferencesToStrategyScript(
 		executionContext, writeDto.OwnerID, writeDto.ID)
 	if referencesError != nil {
 		return dto.RewriteTargetDto{}, referencesError
