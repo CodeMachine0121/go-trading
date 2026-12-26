@@ -1291,3 +1291,92 @@ Read with the same `-rename`s as wave 7, and `686a72fa` with `KCandleFollowContr
 - Tests in `cmd` and `internal`: 3,187 before, 3,189 after. None is gone.
 - `singleuse` baseline: 141, as before; the entries follow their package.
 - `.sdd/REVIEW.md`: none of the eight features is on a sensitive path, so its table does not change.
+
+---
+
+## Waves 7 and 8 — review
+
+- **Verdict:**
+  - **Wave 7 (`contractmarketdata`, `contractkcandle`, `kcandlesummary`):** **PASS** (0 Important, 0 Nit)
+  - **Wave 8 (`position`, `contractorderflow`, `livefollow`, `watchlist`, `chartdrawing`):** **PASS** (0 Important, 0 Nit)
+- **Range reviewed:** `03b4c85e..713882b9` (46 commits total; working tree clean before report)
+  - **Wave 7:** `7298bc19..46e7b3b6` (17 commits, 249 files changed outside ignored mocks and `.sdd/`, +4,698 / -4,698)
+  - **Wave 8:** `0ef88ac0..9b8ed811` (28 commits, 363 files changed outside ignored mocks and `.sdd/`, +6,673 / -6,908)
+  - **Docs:** `713882b9` (1 commit: `.sdd/2026-12-25-conventional-code/REVIEW-REPORT.md`, +123)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51914942069`, head `713882b9`):**
+  - `CI/lint`: PASS (`golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; `mocks match the interfaces they are generated from` clean; script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (`storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped — including `TestContractMarketDataJourney`, `TestContractKCandleJourney`, `TestLiveFollowJourney`, `TestWatchlistJourney`, `TestChartDrawingJourney`)
+  - `CI/vulnerabilities`: PASS
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit (manual oracle-first audit; no external skill scripts run) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md`. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `golangci-lint run` (0 issues), `go run ./tools/singleuse` (`-count-baseline` = 141), `tools/declarationdiff` across all 8 move commits, all 8 gather commits, all 5 handler-rename commits, and `686a72fa`, qualifier-stripped hunk purity on all 8 move commits, automated assertion/expectation-line normalization diff across all modified `*_test.go` files in both waves, automated policy/secret/SQL scan across all added production lines, `go test -list . ./cmd/... ./internal/...` and `git grep '^func (Test|Benchmark)'` before/after counts, `go list` import graphs, and `-race` tests on all 8 moved packages, `internal/testsupport/...`, `internal/config/tests`, `internal/controller/tests`, `internal/application/...`, `internal/domain/...`, `internal/job/tests`, `cmd/server` (import levels, route guards, route handlers, wire type names, shared objects, trusted proxies, request admission, background jobs), plus script type-name/signal tests in `internal/infrastructure/script/tests`. Storage tests, acceptance tests, full mock regeneration parity, and loopback-socket tests relied on PR #138 CI (`51914942069`) and static inspection.
+
+### Lead decisions respected
+
+1. **Rename proof for binary-embedded names:** `tools/declarationdiff` with `-rename` verifies handler and option renames (`d22f6a01`, `009a8a8a`, `6ac4e968`, `df69184b`, `6de81a03`, `686a72fa`).
+2. **Owner-name column in `route_handlers.golden.txt`:** Only the owner-name column changes on handler rename commits (22 lines total across Waves 7 and 8); `route_guards.golden.txt` remains byte-identical.
+
+### Contract audit — Wave 7 (`7298bc19..46e7b3b6`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W7-1 | `7298bc19..cbd50e42` | `contractmarketdata` moves in `d → a → b → c` order (`IClockProxy` → `now`, consumer interface `IContractTradingSymbolReader`, pure move, gather, controller → handler, `Register(router, Deps) Feature`), keeping funding rate, position statistics, and maintenance margin tier routes, guards, error mapping, and single shared services across routes, 3 jobs, watchlist, and history sync unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/contractmarketdata/*_test.go` (pass under `-race`); `internal/testsupport/never_reads_time.go:1-15`; `cmd/server/testdata/route_handlers.golden.txt` (exact 3 owner-name lines in `d22f6a01`); CI `TestContractMarketDataJourney`. **Code:** `internal/contractmarketdata/{delivery,repository}.go`, `cmd/server/{contract_market_data_registration,background_jobs}.go`. `declarationdiff`: move `e9fb1716` = 3 differ (added test helpers `queryMaxResults`, `at`, `figure`; 0 production decls); gather `3ccc8dc8` = **0 differ** (of 10,577); handlers `d22f6a01` = 0 logic diffs. |
+| W7-2 | `cf9c0796..8fe6f245` | `contractkcandle` moves in `d → a → b → c` order (`now` + `sleep`, consumer interfaces `IContractTradingSymbolReader`/`IContractTradingSymbolRegistrar`, test split from watchlist preserving every visitor-refusal row, pure move, gather, handlers, `Register`), keeping `/contract-k-candles/history` before `/:symbol/:openTime`, concrete `PositionStatistics`, wire type names (`models.`, `vo.ContractKCandleVo`, `vo.PriceLineVo`, footprint VOs), and shared `ContractKCandleIngestionService` + `KCandleSummaryFlight` unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/contractkcandle/*_test.go` (pass under `-race`); `1eed3a4b` keeps all 6 contract-candle rows in `TestChangingContractMarketDataRefusesAVisitor` and moves the 2 contract-watchlist rows into `TestChangingTheContractWatchlistRefusesAVisitor`; `cmd/server/shared_objects_test.go:167-182`; `wire_type_names.golden.txt` (0 diff); `route_handlers.golden.txt` (exact 9 owner-name lines in `009a8a8a`); CI `TestContractKCandleJourney`. **Code:** `internal/contractkcandle/delivery.go:69-83`, `cmd/server/contract_k_candle_registration.go:17-37`. `declarationdiff`: move `ae438d8a` = 12 differ (11 test helpers + `agreedExceptions`; 0 production decls); gather `e4e7f213` = **0 differ** (of 10,585); handlers `009a8a8a` = 0 logic diffs. |
+| W7-3 | `b5b16096..46e7b3b6` | `kcandlesummary` moves cleanly (`now`, consumer interfaces `IWatchedTradingSymbolLister`/`IWatchedContractTradingSymbolLister`, pure move, gather; no routes so no step c), sharing both spot and contract `KCandleSummaryFlight` instances via `cmd/server/k_candle_summary_registration.go`. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/kcandlesummary/usecase_test.go` (passes under `-race`); `cmd/server/shared_objects_test.go:165-168`. **Code:** `internal/kcandlesummary/{repository,usecase}.go`, `cmd/server/k_candle_summary_registration.go:22-33`. `declarationdiff`: move `e0c53d9f` = 7 differ (7 test helpers; 0 production decls); gather `46e7b3b6` = **0 differ** (of 10,586). |
+
+### Contract audit — Wave 8 (`0ef88ac0..9b8ed811`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W8-1 | `0ef88ac0..9b82f2ff` | `position` frees its package name with pure local/parameter renames (`0ef88ac0`), keeps backtest helpers beside backtest tests (`f10b3edc`), moves 1-to-1 and gathers cleanly (no service/routes), keeping `shopspring/decimal` money calculations and `vo.SignalVo` script pins intact. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/position/*_test.go` (pass under `-race`), `internal/domain/service/tests/single_position_report_golden_test.go` (qualifier-only update), `internal/infrastructure/script/tests` (`TestExecuteReadsASignal` passes). **Code:** `0ef88ac0` audited line-by-line (pure `position` → `botPosition`/`openQuantity`/`contractPosition` renames across 7 files); `declarationdiff`: move `465b48c0` = 1 differ (`agreedExceptions`; 0 production decls); gather `9b82f2ff` = **0 differ** (of 10,588). |
+| W8-2 | `16990f7d..0fbf4ef0` | `contractorderflow` moves cleanly (`now`, footprint tests decoupled from indicator calculation without editing any expected value + new `alignment.OrderFlowReach` test in `272b0ed0`, pure move, gather, shared `contractorderflowtest.NoOrderFlow` in `0fbf4ef0`), keeping one shared `ContractOrderFlowMemory` with budget and limits (31 days, 1,000 levels/bar, 2,000,000/run) unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `272b0ed0` verified in full (below); `internal/contractorderflow/domain_test.go` (passes under `-race`), `internal/testsupport/contractorderflowtest/no_order_flow.go:1-22`, `cmd/server/shared_objects_test.go:169-170`. **Code:** `internal/contractorderflow/{domain,memory,usecase,repository}.go`, `cmd/server/contract_order_flow_registration.go:18-28`. `declarationdiff`: move `9f099c2c` = 1 differ (`agreedExceptions`; 0 production decls); gather `1df48a51` = **0 differ** (of 10,590). |
+| W8-3 | `ab074a61..a1644d3d`, `686a72fa` | `livefollow` moves in `d → a → b → c` order (`now`, consumer interfaces `IKCandleSaver`/`ITradingSymbolReader`/`IContractTradingSymbolReader`, atomic clock counter in `6d7aeb1f`, pure move, gather, handler + `KCandleFollowHandlerOption` rename, `Register`), keeping SSE heartbeat (25s default + `WithHeartbeatInterval`), `RequiresSignIn` → `LiveStream` guard order, shared spot/contract services, relay, storage queue, and shutdown order (spot then contract) unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `6d7aeb1f` verified in full (below); `internal/livefollow/*_test.go` (pass under `-race`); `cmd/server/shared_objects_test.go:183-186`; `route_handlers.golden.txt` (exact 2 owner-name lines in `6ac4e968`); CI `TestLiveFollowJourney`. **Code:** `internal/livefollow/delivery.go:46-218` (`Feature.Stop()` stops `Spot` then `Contract`), `cmd/server/{live_follow_registration,main,serve}.go`. `declarationdiff`: move `ed94d278` = 2 differ (`agreedExceptions` + removed duplicate `allowingSnapshots`; 0 production decls); gather `426bd891` = **0 differ** (of 10,592); `686a72fa` = 1 differ (comment on `KCandleFollowHandlerOption`). |
+| W8-4 | `57abcc0d..5e0b5583`, `9b8ed811` | `watchlist` moves the 4 remaining `POST`/`DELETE` watchlist routes (`57abcc0d..5e0b5583`) and corrects the README default-symbols path (`9b8ed811`), keeping path, method, `RequiresSignIn` guard, `wiretypename.Keep`, error-to-status mapping, and sequential catch-up (candles → funding rates → position stats → margin ladders, failures logged without failing add) unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/watchlist/*_test.go` (pass under `-race`); `route_handlers.golden.txt` (exact 4 owner-name lines in `df69184b`); `route_guards.golden.txt` (0 diff); `wire_type_names.golden.txt` (0 diff); CI `TestWatchlistJourney`. **Code:** `internal/watchlist/{delivery,contract_delivery,usecase,contract_usecase}.go`, `cmd/server/watchlist_registration.go:22-34`, `README.md:1314`. `declarationdiff`: move `9f57b3bf` = **0 differ** (of 10,593); gather `78f343d9` = **0 differ** (of 10,593). |
+| W8-5 | `f0c215e5..2dd5fcb3` | `chartdrawing` moves cleanly (`f0c215e5..2dd5fcb3`), keeping all 4 routes (`PUT` behind `RequiresWebSignIn`, other 3 behind `RequiresSignIn`), shared `ChartDrawingApplication` for the assistant, and stored columns/JSON unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/chartdrawing/*_test.go` (pass under `-race`); `route_handlers.golden.txt` (exact 4 owner-name lines in `6de81a03`); `route_guards.golden.txt` (0 diff); CI `TestChartDrawingJourney` + `TestEverythingStoredAsJsonNamesItsKeys`. **Code:** `internal/chartdrawing/delivery.go:37-50`, `cmd/server/{chart_drawing_registration,assistant_registration}.go`. `declarationdiff`: move `7a7d3c69` = **0 differ** (of 10,593); gather `3cbdd32e` = **0 differ** (of 10,593); handler `6de81a03` = **0 differ** (of 10,593). |
+
+**Orphans:** None in either wave.
+
+### Independent verification of key invariants
+
+1. **Pure moves (`tools/declarationdiff` and hunk purity):**
+   - All 8 gather commits (`3ccc8dc8`, `e4e7f213`, `46e7b3b6`, `9b82f2ff`, `1df48a51`, `426bd891`, `78f343d9`, `3cbdd32e`) produced **0 differ**.
+   - All 8 move commits (`e9fb1716`, `ae438d8a`, `e0c53d9f`, `465b48c0`, `9f099c2c`, `ed94d278`, `9f57b3bf`, `7a7d3c69`, run with mock `-rename`s) produced **0 production declaration diffs** (only moved `agreedExceptions` entries, copied test helpers, and one deduplicated `allowingSnapshots`).
+   - Qualifier-stripped hunk comparison on all 8 move commits confirmed **0** logic edits in production files.
+   - All 5 handler-rename commits (`d22f6a01`, `009a8a8a`, `6ac4e968`, `df69184b`, `6de81a03`) and `686a72fa` changed only handler/option/receiver/local names and the `KCandleFollowHandlerOption` comment.
+2. **Route goldens and protected files:**
+   - `cmd/server/testdata/route_guards.golden.txt` is **byte-identical** to `03b4c85e` (0 diff).
+   - `cmd/server/testdata/route_handlers.golden.txt` changes **exactly 22 lines** (12 in Wave 7: 3 in `d22f6a01`, 9 in `009a8a8a`; 10 in Wave 8: 2 in `6ac4e968`, 4 in `df69184b`, 4 in `6de81a03`), strictly in the owner-name column (`*Controller` → `*Handler`).
+   - `wire_type_names.golden.txt`, `schema.golden.txt`, `single_position_*.golden.json`, `postman/`, `go.mod`, `go.sum`, `.github/`, and `test/` are untouched.
+3. **Special checks on `272b0ed0` and `6d7aeb1f`, and zero edited expectations:**
+   - **`272b0ed0`:** `orderFlowBarsHolding` + `held.reach` construct the exact same `ContractKCandleVo` bars and UTC reaches (`[first.Truncate(interval), last]` stepping by `interval`, reach `[start, start + len*interval)`) as the former `orderFlowAlignment` for every test case in `order_flow_footprint_test.go` (`1m`, `1h`, `1d`, midnight crossing, 1,000/bar, 2,000,000/run, 31-day boundary). Every expected value across all 11 existing tests is untouched, and the new `TestTheOrderFlowReachOfBarsSpansTheDaysTheyTouch` preserves `alignment.OrderFlowReach` coverage.
+   - **`6d7aeb1f`:** `k_candle_contract_follow_controller_test.go` previously incremented a plain `int` inside a gomock `DoAndReturn` (implicitly serialized by gomock's controller mutex). Replacing `clockProxy.Now` with a plain closure exposed concurrent reads from viewer/feed goroutines, so `var readings atomic.Int64` + `readings.Add(1)` preserves the exact `+1m, +2m, ...` sequence without a data race (matching the other live-follow test beds). `followStartedAt` → `channelStartedAt` keeps the identical `2026-09-03T09:00:00Z` timestamp. Zero expected values changed.
+   - **All `*_test.go` files across both waves:** Normalized multiset diff of every `assert.*`, `require.*`, `expected*`, status code, and `EXPECT()` line confirmed **0** edited expected values (only `clockProxy` mock removals, `position` → `botPosition`, `followStartedAt` → `channelStartedAt`, `errStorageUnreachable` → `errWatchlistStorageUnreachable`, deduplicated `allowingSnapshots`, and the assertions of the two new tests).
+   - **Test counts:** `go test -list . ./cmd/... ./internal/...` grew `3,187 → 3,189`; `git grep '^func (Test|Benchmark)'` grew `3,189 → 3,190` (Wave 7: +`TestChangingTheContractWatchlistRefusesAVisitor`) `→ 3,191` (Wave 8: +`TestTheOrderFlowReachOfBarsSpansTheDaysTheyTouch`); **0** tests removed.
+4. **Mocks, `singleuse`, import levels, dead code, and commit hygiene:**
+   - Mocks regenerated and consistent (`CI/lint` `51914942069`: `mocks match the interfaces they are generated from` PASS; all 6 moved packages with interfaces have consolidated `//go:generate go tool mockgen` directives in `repository.go` and matching `repository_mock.go`).
+   - `singleuse` baseline: **141** before and after (17 entries followed their packages: 5 in Wave 7, 12 in Wave 8; 0 new entries).
+   - Dead code & import direction: zero files belonging to any of the 8 moved features remain in `internal/{application,controller,domain}`; `go list` and `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` confirm strict lower-level-only imports with `externalTestImports` empty.
+   - All 46 commits (`03b4c85e..713882b9`) have author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>`, 0 `Co-Authored-By`, and English Conventional Commits.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Wave 7 (`contractmarketdata`, `contractkcandle`, `kcandlesummary`)
+
+- **Important:** None.
+- **Nit:** None.
+- **Pre-existing:** None noted in this diff.
+
+#### Wave 8 (`position`, `contractorderflow`, `livefollow`, `watchlist`, `chartdrawing`)
+
+- **Important:** None.
+- **Nit:** None.
+- **Pre-existing:** None noted in this diff.
+
+- **Sensitive paths touched:** Mechanical package/qualifier updates only in `internal/config/**`, `internal/infrastructure/persistence/schema_migrator.go`, and `internal/infrastructure/script/**`. None of the eight moved features is on a Sensitive path, so `.sdd/REVIEW.md` stays unchanged.
+- **Secrets / security:** None (automated scan of all added production lines found 0 hardcoded secrets, 0 raw SQL additions, 0 `any`/`interface{}` data polymorphism, 0 floating-point money fields; auth guards on `PUT /users/me/chart-drawings/:market/:symbol` (`RequiresWebSignIn`), live-stream occupancy limits after sign-in, and all other 141 route guards remain byte-identical).
+
+### Next
+
+Wave 7 (`contractmarketdata`, `contractkcandle`, `kcandlesummary`) **PASS** and Wave 8 (`position`, `contractorderflow`, `livefollow`, `watchlist`, `chartdrawing`) **PASS** (0 Important, 0 Nit; CI green on `713882b9`). Ready to proceed to Wave 9 (`strategyscript`, `indicator`).
