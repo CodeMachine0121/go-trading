@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
@@ -58,7 +58,7 @@ func NewBinanceContractMarketDataProxy(
 // FetchKCandles returns candles oldest first with mark, index and premium readings where available; an empty window is not an error, but any failed request fails the whole call.
 func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchKCandles(
 	executionContext context.Context, window market.KCandleFetchWindowVo,
-) ([]vo.ContractMarketKCandleVo, error) {
+) ([]contractkcandle.ContractMarketKCandleVo, error) {
 	minuteWindow := kcandle.AggregatedKCandleFetchWindowVo{
 		Symbol: window.Symbol, Interval: kCandleInterval, Step: intervalStep,
 		StartTime: window.StartTime, EndTime: window.EndTime,
@@ -69,7 +69,7 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchKCand
 		return nil, tradedError
 	}
 
-	contractKCandles := make([]vo.ContractMarketKCandleVo, 0, len(tradedRows))
+	contractKCandles := make([]contractkcandle.ContractMarketKCandleVo, 0, len(tradedRows))
 	for _, tradedRow := range tradedRows {
 		contractKCandle, convertError := tradedRow.kLine.toContractMarketKCandleVo(window.Symbol)
 		if convertError != nil {
@@ -130,14 +130,14 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchKCand
 // FetchAggregatedKCandles returns the venue's own coarse candles with their mark price, oldest first; index and premium lines are left absent.
 func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchAggregatedKCandles(
 	executionContext context.Context, window kcandle.AggregatedKCandleFetchWindowVo,
-) ([]vo.ContractMarketKCandleVo, error) {
+) ([]contractkcandle.ContractMarketKCandleVo, error) {
 	tradedRows, tradedError := binanceContractMarketDataProxy.fetchRows(
 		executionContext, binanceContractMarketDataProxy.baseUrl, symbolParameter, window)
 	if tradedError != nil {
 		return nil, tradedError
 	}
 	if len(tradedRows) == 0 {
-		return []vo.ContractMarketKCandleVo{}, nil
+		return []contractkcandle.ContractMarketKCandleVo{}, nil
 	}
 
 	markPrices, markError := binanceContractMarketDataProxy.fetchPriceLine(
@@ -146,7 +146,7 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchAggre
 		return nil, markError
 	}
 
-	contractKCandles := make([]vo.ContractMarketKCandleVo, 0, len(tradedRows))
+	contractKCandles := make([]contractkcandle.ContractMarketKCandleVo, 0, len(tradedRows))
 	for _, tradedRow := range tradedRows {
 		contractKCandle, convertError := tradedRow.kLine.toContractMarketKCandleVo(window.Symbol)
 		if convertError != nil {

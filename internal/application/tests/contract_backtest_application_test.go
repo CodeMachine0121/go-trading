@@ -11,6 +11,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -36,7 +37,7 @@ type contractBacktestUnderTest struct {
 	tradingStrategyBacktestApplication *application.TradingStrategyBacktestApplication
 	contractBacktestService            *service.ContractBacktestService
 	runQueue                           backtestRunQueue
-	kCandleContractRepository          *mocks.MockIKCandleContractRepository
+	kCandleContractRepository          *contractkcandle.MockKCandleContractRepository
 	contractTradingSymbolRepository    *tradingsymbol.MockContractTradingSymbolRepository
 	contractIndicatorScriptProxy       *mocks.MockIContractIndicatorScriptProxy
 	tradingStrategyRepository          *mocks.MockITradingStrategyRepository
@@ -51,7 +52,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
-	kCandleContractRepository := mocks.NewMockIKCandleContractRepository(controller)
+	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(controller)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
@@ -144,10 +145,10 @@ func (fixture contractBacktestUnderTest) expectTheSymbolIsSpecified() {
 
 // expectHourlyContractBars stores one contract K candle per hour at these closes.
 func (fixture contractBacktestUnderTest) expectHourlyContractBars(closes ...string) {
-	kCandleContracts := make([]entities.KCandleContract, 0, len(closes))
+	kCandleContracts := make([]contractkcandle.KCandleContract, 0, len(closes))
 	for hour, closePrice := range closes {
 		price := decimal.RequireFromString(closePrice)
-		kCandleContracts = append(kCandleContracts, entities.KCandleContract{
+		kCandleContracts = append(kCandleContracts, contractkcandle.KCandleContract{
 			Symbol:   "BTCUSDT",
 			OpenTime: backtestStart.Add(time.Duration(hour) * time.Hour),
 			Open:     price, High: price, Low: price, Close: price,

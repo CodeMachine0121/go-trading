@@ -7,15 +7,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-func contractBarsWithClosePrices(closePrices ...float64) []vo.ContractKCandleVo {
-	contractKCandleVos := make([]vo.ContractKCandleVo, 0, len(closePrices))
+func contractBarsWithClosePrices(closePrices ...float64) []contractkcandle.ContractKCandleVo {
+	contractKCandleVos := make([]contractkcandle.ContractKCandleVo, 0, len(closePrices))
 	for index, closePrice := range closePrices {
-		contractKCandleVos = append(contractKCandleVos, vo.ContractKCandleVo{
+		contractKCandleVos = append(contractKCandleVos, contractkcandle.ContractKCandleVo{
 			KCandleVo: kcandle.KCandleVo{
 				Symbol:              "BTCUSDT",
 				OpenTimeUnixSeconds: int64(1000 + index*3600),
@@ -53,8 +53,8 @@ func TestContractExecuteReadsTheSpotFiguresUnderTheirSpotNames(t *testing.T) {
 
 func TestContractExecuteReadsTheFiguresOnlyAContractBarCarries(t *testing.T) {
 	contractBars := contractBarsWithClosePrices(100)
-	contractBars[0].Mark = vo.PriceLineVo{High: 106}
-	contractBars[0].PremiumIndex = vo.PriceLineVo{Low: -0.0009}
+	contractBars[0].Mark = contractkcandle.PriceLineVo{High: 106}
+	contractBars[0].PremiumIndex = contractkcandle.PriceLineVo{Low: -0.0009}
 	contractBars[0].FundingRate = 0.0001
 	contractBars[0].FundingSettledInBar = true
 	contractBars[0].OpenInterest = 5000
@@ -200,9 +200,9 @@ func Calculate(data []indicator.ContractKCandle) map[string]float64 {
 
 func TestAContractScriptReadsTheFootprintOfEachBar(t *testing.T) {
 	bars := contractBarsWithClosePrices(100)
-	bars[0].Footprint = vo.OrderFlowFootprintVo{
+	bars[0].Footprint = contractkcandle.OrderFlowFootprintVo{
 		PriceStep: 10,
-		Levels: []vo.OrderFlowPriceLevelVo{
+		Levels: []contractkcandle.OrderFlowPriceLevelVo{
 			{Price: 84150, BuyVolume: 2, SellVolume: 1, TradeCount: 2},
 			{Price: 84160, BuyVolume: 3, SellVolume: 0.5, TradeCount: 4},
 		},

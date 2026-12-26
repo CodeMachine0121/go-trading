@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -151,7 +152,7 @@ func TestSymbolScreeningPeriodWarmsUpByTheScriptsOwnLookBack(t *testing.T) {
 
 func TestContractReplayInputFiltersWhatAReplayReads(t *testing.T) {
 	start := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
-	kCandles := []entities.KCandleContract{{OpenTime: start}, {OpenTime: start.Add(4 * time.Hour)}, {OpenTime: start.Add(8 * time.Hour)}}
+	kCandles := []contractkcandle.KCandleContract{{OpenTime: start}, {OpenTime: start.Add(4 * time.Hour)}, {OpenTime: start.Add(8 * time.Hour)}}
 	settlements := []contractmarketdata.ContractFundingRateSettlement{
 		{SettlementTime: start.Add(-8 * time.Hour)}, {SettlementTime: start}, {SettlementTime: start.Add(8 * time.Hour)},
 	}

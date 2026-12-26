@@ -15,6 +15,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
@@ -63,7 +64,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 	maintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
 	fundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	kCandleContractRepository := mocks.NewMockIKCandleContractRepository(mockController)
+	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
 	kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(kcandle.PriceExtremesVo{}, nil).AnyTimes()

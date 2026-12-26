@@ -19,6 +19,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
@@ -146,15 +147,15 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 				mocks.NewMockIIndicatorScriptProxy(mockController),
 				clockProxy, marketCatalog, 1000, nil),
 			service.NewContractIndicatorCalculationService(
-				mocks.NewMockIKCandleContractRepository(mockController), mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
+				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 				contractmarketdata.NewMockContractPositionStatisticRepository(mockController),
 				mocks.NewMockIContractIndicatorScriptProxy(mockController), noOrderFlowService(t),
 				clockProxy, marketCatalog, 1000, nil),
 			kcandle.NewKCandleService(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, 1000, nil),
-			service.NewKCandleContractService(
-				mocks.NewMockIKCandleContractRepository(mockController), mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
+			contractkcandle.NewKCandleContractService(
+				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy.Now, marketCatalog, 1000, nil),
 			service.NewTradeJournalLinkService(
 				user.NewMockOpaqueIdentifierProxy(mockController), nil, nil, "https://app.example.com"),

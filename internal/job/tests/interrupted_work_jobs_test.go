@@ -9,6 +9,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -49,7 +50,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(controller)
 	historySyncRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(2, nil).AnyTimes()
-	contractHistorySyncRepository := mocks.NewMockIKCandleContractHistorySyncRunRepository(controller)
+	contractHistorySyncRepository := contractkcandle.NewMockKCandleContractHistorySyncRunRepository(controller)
 	contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(3, nil).AnyTimes()
 	backtestRunRepository := mocks.NewMockIBacktestRunRepository(controller)
@@ -77,9 +78,9 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 			kcandle.NewKCandleIngestionService(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
 				tradingsymbol.NewMockTradingSymbolRepository(controller), kcandle.NewMockMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep,
 				catalog, 5, 24*time.Hour, 2, "replica-a"),
-			service.NewContractKCandleIngestionService(mocks.NewMockIKCandleContractRepository(controller),
+			contractkcandle.NewContractKCandleIngestionService(contractkcandle.NewMockKCandleContractRepository(controller),
 				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(controller),
-				mocks.NewMockIContractMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep, catalog, 5, 24*time.Hour, nil, 2, "replica-a"),
+				contractkcandle.NewMockContractMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep, catalog, 5, 24*time.Hour, nil, 2, "replica-a"),
 			service.NewBacktestRunService(backtestRunRepository, mocks.NewMockIBacktestRunResultRepository(controller),
 				mocks.NewMockITransactionRepository(controller), clockProxy, nil, nil, nil,
 				nil, nil, domains.NewBacktestRunAdmissionDomain(3), "replica-a", 30*time.Minute, 0, 100, time.Minute),

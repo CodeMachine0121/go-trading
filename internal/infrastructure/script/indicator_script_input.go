@@ -3,7 +3,7 @@ package script
 import (
 	"reflect"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -28,10 +28,10 @@ var contractIndicatorScriptInput = indicatorScriptInput{
 	marketKind: "contractKCandle",
 	typeName:   "ContractKCandle",
 	types: map[string]reflect.Value{
-		"ContractKCandle": reflect.ValueOf((*vo.ContractKCandleVo)(nil)),
-		"PriceLine":       reflect.ValueOf((*vo.PriceLineVo)(nil)),
-		"Footprint":       reflect.ValueOf((*vo.OrderFlowFootprintVo)(nil)),
-		"PriceLevel":      reflect.ValueOf((*vo.OrderFlowPriceLevelVo)(nil)),
+		"ContractKCandle": reflect.ValueOf((*contractkcandle.ContractKCandleVo)(nil)),
+		"PriceLine":       reflect.ValueOf((*contractkcandle.PriceLineVo)(nil)),
+		"Footprint":       reflect.ValueOf((*contractkcandle.OrderFlowFootprintVo)(nil)),
+		"PriceLevel":      reflect.ValueOf((*contractkcandle.OrderFlowPriceLevelVo)(nil)),
 		"KCandle":         reflect.ValueOf((*kcandle.KCandleVo)(nil)),
 	},
 }

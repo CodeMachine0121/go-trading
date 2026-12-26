@@ -6,7 +6,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 )
 
 // tradeCountIndex is contract-only because spot K candles do not record the trade count.
@@ -28,18 +28,18 @@ func (figures priceLineFigures) toNullDecimals() (
 }
 
 // toContractMarketKCandleVo converts the traded klines, leaving mark, index and premium figures absent for the merge to fill; the optional volumes are always present on this venue.
-func (kLine binanceKLine) toContractMarketKCandleVo(symbol string) (vo.ContractMarketKCandleVo, error) {
+func (kLine binanceKLine) toContractMarketKCandleVo(symbol string) (contractkcandle.ContractMarketKCandleVo, error) {
 	marketKCandle, convertError := kLine.toMarketKCandleVo(symbol)
 	if convertError != nil {
-		return vo.ContractMarketKCandleVo{}, convertError
+		return contractkcandle.ContractMarketKCandleVo{}, convertError
 	}
 
 	tradeCount, tradeCountError := kLine.tradeCount()
 	if tradeCountError != nil {
-		return vo.ContractMarketKCandleVo{}, tradeCountError
+		return contractkcandle.ContractMarketKCandleVo{}, tradeCountError
 	}
 
-	return vo.ContractMarketKCandleVo{
+	return contractkcandle.ContractMarketKCandleVo{
 		Symbol:              marketKCandle.Symbol,
 		OpenTime:            marketKCandle.OpenTime,
 		Open:                marketKCandle.Open,

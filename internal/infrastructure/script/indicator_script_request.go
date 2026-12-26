@@ -10,9 +10,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -78,7 +78,7 @@ func (header indicatorScriptRequestHeader) answer(
 			input:            spotIndicatorScriptInput,
 		}.answer(decoder, emitElement)
 	case contractIndicatorScriptInput.marketKind:
-		return indicatorScriptRunner[vo.ContractKCandleVo]{
+		return indicatorScriptRunner[contractkcandle.ContractKCandleVo]{
 			executionTimeout: header.ExecutionTimeout,
 			input:            contractIndicatorScriptInput,
 		}.answer(decoder, emitElement)

@@ -10,6 +10,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -70,7 +71,7 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 		}).AnyTimes()
 
 	marketDataService := service.NewSymbolScreeningMarketDataService(
-		underTest.kCandleRepository, underTest.settlementRepository, mocks.NewMockIContractMarketDataProxy(controller),
+		underTest.kCandleRepository, underTest.settlementRepository, contractkcandle.NewMockContractMarketDataProxy(controller),
 		symbolLookupProxy, contractmarketdata.NewMockContractFundingRateProxy(controller), marginTierProxy, clockProxy)
 	underTest.application = application.NewSymbolScreeningApplication(
 		service.NewSymbolScreeningProfileService(mocks.NewMockISymbolScreeningProfileRepository(controller),

@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
@@ -38,9 +38,9 @@ func orderFlowAlignment(
 ) domains.ContractKCandleAlignmentDomain {
 	t.Helper()
 
-	newestFirst := make([]entities.KCandleContract, 0)
+	newestFirst := make([]contractkcandle.KCandleContract, 0)
 	for openTime := last; !openTime.Before(first); openTime = openTime.Add(-time.Minute) {
-		newestFirst = append(newestFirst, entities.KCandleContract{
+		newestFirst = append(newestFirst, contractkcandle.KCandleContract{
 			Symbol: "BTCUSDT", OpenTime: openTime,
 			Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
 			Low: decimal.NewFromInt(100), Close: decimal.NewFromInt(100),
@@ -89,7 +89,7 @@ func gatheredDay(
 func footprintsOf(
 	t *testing.T, alignment domains.ContractKCandleAlignmentDomain, priceStep domains.OrderFlowPriceStepDomain,
 	days ...domains.ContractOrderFlowDayDomain,
-) []vo.OrderFlowFootprintVo {
+) []contractkcandle.OrderFlowFootprintVo {
 	t.Helper()
 
 	reach, reachError := alignment.OrderFlowReach(priceStep)
@@ -97,7 +97,7 @@ func footprintsOf(
 	bars, footprintError := reach.Footprinting(alignment.Aligning(nil, nil), days)
 	require.NoError(t, footprintError)
 
-	footprints := make([]vo.OrderFlowFootprintVo, 0, len(bars))
+	footprints := make([]contractkcandle.OrderFlowFootprintVo, 0, len(bars))
 	for _, bar := range bars {
 		footprints = append(footprints, bar.Footprint)
 	}
@@ -116,9 +116,9 @@ func TestAMinuteIsTalliedByPriceLevel(t *testing.T) {
 
 	footprints := footprintsOf(t, alignment, priceStep, day)
 
-	assert.Equal(t, []vo.OrderFlowFootprintVo{{
+	assert.Equal(t, []contractkcandle.OrderFlowFootprintVo{{
 		PriceStep: 10,
-		Levels: []vo.OrderFlowPriceLevelVo{
+		Levels: []contractkcandle.OrderFlowPriceLevelVo{
 			{Price: 84150, BuyVolume: 2, SellVolume: 1, TradeCount: 2},
 			{Price: 84160, BuyVolume: 3, SellVolume: 0, TradeCount: 1},
 		},
@@ -138,7 +138,7 @@ func TestATradeOnTheCloseBelongsToTheNextBar(t *testing.T) {
 
 	require.Len(t, footprints, 2)
 	assert.Empty(t, footprints[0].Levels, "09:00 那一格沒有這筆成交")
-	assert.Equal(t, []vo.OrderFlowPriceLevelVo{{Price: 84150, BuyVolume: 2, TradeCount: 1}}, footprints[1].Levels)
+	assert.Equal(t, []contractkcandle.OrderFlowPriceLevelVo{{Price: 84150, BuyVolume: 2, TradeCount: 1}}, footprints[1].Levels)
 }
 
 func TestACoarserBarAddsTheSameLevelAcrossItsMinutes(t *testing.T) {
@@ -152,7 +152,7 @@ func TestACoarserBarAddsTheSameLevelAcrossItsMinutes(t *testing.T) {
 	footprints := footprintsOf(t, alignment, priceStep, day)
 
 	require.Len(t, footprints, 1)
-	assert.Equal(t, []vo.OrderFlowPriceLevelVo{{Price: 84150, BuyVolume: 4, TradeCount: 2}}, footprints[0].Levels)
+	assert.Equal(t, []contractkcandle.OrderFlowPriceLevelVo{{Price: 84150, BuyVolume: 4, TradeCount: 2}}, footprints[0].Levels)
 }
 
 func TestABarWithNoTradesHasAnEmptyFootprintAtThisRunsStep(t *testing.T) {

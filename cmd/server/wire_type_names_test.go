@@ -21,6 +21,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
@@ -36,8 +37,8 @@ var bodyReadingRoutes = []struct {
 	{"POST /chat", models.AssistantAskRequest{}},
 	{"POST /contract-backtests", models.ContractBacktestRequest{}},
 	{"POST /contract-indicator-calculations", models.IndicatorCalculationRequest{}},
-	{"POST /contract-k-candles", models.KCandleContractRequest{}},
-	{"PUT /contract-k-candles/:symbol/:openTime", models.KCandleContractRequest{}},
+	{"POST /contract-k-candles", contractkcandle.KCandleContractRequest{}},
+	{"PUT /contract-k-candles/:symbol/:openTime", contractkcandle.KCandleContractRequest{}},
 	{"POST /contract-k-candles/backfill", kcandle.KCandleBackfillRequest{}},
 	{"POST /contract-k-candles/history", kcandle.KCandleHistorySyncRequest{}},
 	{"POST /contract-trade-records", models.ContractTradeRecordRequest{}},

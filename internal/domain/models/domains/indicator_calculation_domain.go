@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -153,9 +153,9 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) SelectInputCandles(
 
 // SelectContractInput applies SelectInputCandles' rules to contract candles, returning an alignment still to be completed with funding and positioning.
 func (indicatorCalculationDomain IndicatorCalculationDomain) SelectContractInput(
-	newestFirstKCandleContracts []entities.KCandleContract,
+	newestFirstKCandleContracts []contractkcandle.KCandleContract,
 ) (ContractKCandleAlignmentDomain, error) {
-	buckets := NewKCandleContractSeriesDomain(
+	buckets := contractkcandle.NewKCandleContractSeriesDomain(
 		indicatorCalculationDomain.symbol,
 		indicatorCalculationDomain.interval,
 		newestFirstKCandleContracts,

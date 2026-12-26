@@ -11,12 +11,12 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -29,7 +29,7 @@ var errStorageUnavailable = errors.New("storage unavailable")
 
 // contractBacktestServiceMocks answer normally unless a case makes one fail.
 type contractBacktestServiceMocks struct {
-	kCandleContractRepository    *mocks.MockIKCandleContractRepository
+	kCandleContractRepository    *contractkcandle.MockKCandleContractRepository
 	settlementRepository         *contractmarketdata.MockContractFundingRateSettlementRepository
 	statisticRepository          *contractmarketdata.MockContractPositionStatisticRepository
 	tradingSymbolRepository      *tradingsymbol.MockContractTradingSymbolRepository
@@ -55,7 +55,7 @@ func newContractBacktestServiceWarmingUp(
 ) *service.ContractBacktestService {
 	controller := gomock.NewController(t)
 	boundaries := contractBacktestServiceMocks{
-		kCandleContractRepository:    mocks.NewMockIKCandleContractRepository(controller),
+		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(controller),
 		settlementRepository:         contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
 		statisticRepository:          contractmarketdata.NewMockContractPositionStatisticRepository(controller),
 		tradingSymbolRepository:      tradingsymbol.NewMockContractTradingSymbolRepository(controller),
@@ -77,10 +77,10 @@ func newContractBacktestServiceWarmingUp(
 	boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
 
-	kCandleContracts := make([]entities.KCandleContract, 0, 2)
+	kCandleContracts := make([]contractkcandle.KCandleContract, 0, 2)
 	for hour := range 2 {
 		price := decimal.NewFromInt(100)
-		kCandleContracts = append(kCandleContracts, entities.KCandleContract{
+		kCandleContracts = append(kCandleContracts, contractkcandle.KCandleContract{
 			Symbol: "BTCUSDT", OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
@@ -227,7 +227,7 @@ func TestContractBacktestServiceRefusals(t *testing.T) {
 	t.Run("a stretch too short for two bars is refused", func(t *testing.T) {
 		contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
 			boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return([]entities.KCandleContract{}, nil)
+				Return([]contractkcandle.KCandleContract{}, nil)
 		})
 
 		_, err := contractBacktestService.RunContractBacktest(context.Background(), contractBacktestServiceRequest(), nil)
@@ -276,13 +276,13 @@ func archivedTrade(at time.Time, price int64) func(context.Context, string, time
 }
 
 func TestAContractReplayHandsEveryBarItsFootprint(t *testing.T) {
-	replayedBars := []vo.ContractKCandleVo{}
+	replayedBars := []contractkcandle.ContractKCandleVo{}
 	contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
 		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestServiceStart, gomock.Any()).
 			DoAndReturn(archivedTrade(contractBacktestServiceStart.Add(30*time.Minute), 104))
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []vo.ContractKCandleVo,
+			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 				_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 				replayedBars = bars
 
@@ -298,8 +298,8 @@ func TestAContractReplayHandsEveryBarItsFootprint(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Len(t, replayedBars, 2)
-	assert.Equal(t, vo.OrderFlowFootprintVo{
-		PriceStep: 10, Levels: []vo.OrderFlowPriceLevelVo{{Price: 100, BuyVolume: 1, TradeCount: 1}},
+	assert.Equal(t, contractkcandle.OrderFlowFootprintVo{
+		PriceStep: 10, Levels: []contractkcandle.OrderFlowPriceLevelVo{{Price: 100, BuyVolume: 1, TradeCount: 1}},
 		Delta: 1, PointOfControl: 100,
 	}, replayedBars[0].Footprint)
 	assert.Equal(t, 10.0, replayedBars[1].Footprint.PriceStep)
@@ -307,10 +307,10 @@ func TestAContractReplayHandsEveryBarItsFootprint(t *testing.T) {
 }
 
 // replayingWith captures the bars each replay of a source is handed, holding every bar.
-func replayingWith(captured *[][]vo.ContractKCandleVo) func(context.Context, string, domains.IndicatorResultTypeDomain,
-	[]vo.ContractKCandleVo, domains.StrategyScriptParametersDomain, domaininterface.IReplayProgressSink,
+func replayingWith(captured *[][]contractkcandle.ContractKCandleVo) func(context.Context, string, domains.IndicatorResultTypeDomain,
+	[]contractkcandle.ContractKCandleVo, domains.StrategyScriptParametersDomain, domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error) {
-	return func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []vo.ContractKCandleVo,
+	return func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 		_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 	) ([]map[string]vo.IndicatorValueVo, error) {
 		*captured = append(*captured, bars)
@@ -322,7 +322,7 @@ func replayingWith(captured *[][]vo.ContractKCandleVo) func(context.Context, str
 }
 
 func TestEachTradingStrategySourceReadsFootprintsAtItsOwnPriceStep(t *testing.T) {
-	captured := [][]vo.ContractKCandleVo{}
+	captured := [][]contractkcandle.ContractKCandleVo{}
 	contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
 		boundaries.tradeHistoryProxy.EXPECT().VisitDailyTrades(gomock.Any(), "BTCUSDT", contractBacktestServiceStart, gomock.Any()).
 			DoAndReturn(archivedTrade(contractBacktestServiceStart.Add(30*time.Minute), 104)).Times(2)
@@ -429,10 +429,10 @@ func TestTheUpFrontOrderFlowCheckCountsTheDefaultWarmUpTheReplayWillAdd(t *testi
 // A paces at one hour and B reads four hours merged from the same contract K candles; B's first bar
 // finishes with the fourth hour, so the replay can only go long there.
 func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t *testing.T) {
-	hourlyCandles := make([]entities.KCandleContract, 0, 8)
+	hourlyCandles := make([]contractkcandle.KCandleContract, 0, 8)
 	for hour := range 8 {
 		price := decimal.NewFromInt(int64(100 + 10*hour))
-		hourlyCandles = append(hourlyCandles, entities.KCandleContract{
+		hourlyCandles = append(hourlyCandles, contractkcandle.KCandleContract{
 			Symbol: "BTCUSDT", OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
@@ -448,7 +448,7 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 			Return(hourlyCandles, nil)
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []vo.ContractKCandleVo,
+			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 				_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 			) ([]map[string]vo.IndicatorValueVo, error) {
 				answer := answers[len(barCountsBySource)]
@@ -490,7 +490,7 @@ func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.
 	contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []vo.ContractKCandleVo,
+			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 				_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 			) ([]map[string]vo.IndicatorValueVo, error) {
 				executedBarCounts = append(executedBarCounts, len(bars))
@@ -536,16 +536,16 @@ func TestAContractTradingStrategyRefusesACoarseLookbackBeyondOneReplay(t *testin
 
 // B reads four hours and declares order flow, so it is handed four-hour bars carrying that bar's whole footprint.
 func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) {
-	hourlyCandles := make([]entities.KCandleContract, 0, 8)
+	hourlyCandles := make([]contractkcandle.KCandleContract, 0, 8)
 	for hour := range 8 {
 		price := decimal.NewFromInt(100)
-		hourlyCandles = append(hourlyCandles, entities.KCandleContract{
+		hourlyCandles = append(hourlyCandles, contractkcandle.KCandleContract{
 			Symbol: "BTCUSDT", OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
 		})
 	}
-	captured := [][]vo.ContractKCandleVo{}
+	captured := [][]contractkcandle.ContractKCandleVo{}
 	contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
 		boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(hourlyCandles, nil)
@@ -553,7 +553,7 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 			DoAndReturn(archivedTrade(contractBacktestServiceStart.Add(150*time.Minute), 104))
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []vo.ContractKCandleVo,
+			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 				_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 			) ([]map[string]vo.IndicatorValueVo, error) {
 				captured = append(captured, bars)
@@ -581,8 +581,8 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 	require.Len(t, captured, 2)
 	require.Len(t, captured[1], 2)
 	assert.Equal(t, contractBacktestServiceStart.Unix(), captured[1][0].OpenTimeUnixSeconds)
-	assert.Equal(t, vo.OrderFlowFootprintVo{
-		PriceStep: 10, Levels: []vo.OrderFlowPriceLevelVo{{Price: 100, BuyVolume: 1, TradeCount: 1}},
+	assert.Equal(t, contractkcandle.OrderFlowFootprintVo{
+		PriceStep: 10, Levels: []contractkcandle.OrderFlowPriceLevelVo{{Price: 100, BuyVolume: 1, TradeCount: 1}},
 		Delta: 1, PointOfControl: 100,
 	}, captured[1][0].Footprint)
 	assert.Empty(t, captured[1][1].Footprint.Levels)
@@ -591,10 +591,10 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 // B reads four hours and looks back two of them, so the read reaches eight hours before the start: B's
 // script sees both warm-up bars and already says buy on the very first traded hour.
 func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *testing.T) {
-	hourlyCandles := make([]entities.KCandleContract, 0, 16)
+	hourlyCandles := make([]contractkcandle.KCandleContract, 0, 16)
 	for hour := -8; hour < 8; hour++ {
 		price := decimal.NewFromInt(int64(108 + hour))
-		hourlyCandles = append(hourlyCandles, entities.KCandleContract{
+		hourlyCandles = append(hourlyCandles, contractkcandle.KCandleContract{
 			Symbol: "BTCUSDT", OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price,
@@ -604,14 +604,14 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 	barCountsBySource := []int{}
 	contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
 		boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]entities.KCandleContract, error) {
+			DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.KCandleContract, error) {
 				readQuery = query
 
 				return hourlyCandles, nil
 			})
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []vo.ContractKCandleVo,
+			DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 				_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 			) ([]map[string]vo.IndicatorValueVo, error) {
 				isPaceSource := len(barCountsBySource) == 0

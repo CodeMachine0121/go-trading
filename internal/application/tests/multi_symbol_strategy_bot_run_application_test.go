@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -310,14 +311,14 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 		latestCandle.Symbol = symbol
 		latestCandle.Close = decimal.RequireFromString(closePrice)
 		underTest.kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), symbol, 1).
-			Return([]entities.KCandleContract{latestCandle}, nil).AnyTimes()
+			Return([]contractkcandle.KCandleContract{latestCandle}, nil).AnyTimes()
 	}
 
 	underTest.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			bars []vo.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+			bars []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			closePrice := decimal.NewFromFloat(bars[len(bars)-1].Close).String()
 

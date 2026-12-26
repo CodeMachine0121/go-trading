@@ -4,9 +4,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -16,18 +15,18 @@ import (
 type ContractKCandleAlignmentDomain struct {
 	interval market.AggregationIntervalDomain
 	// buckets are oldest first and never empty.
-	buckets []dto.KCandleContractDto
+	buckets []contractkcandle.KCandleContractDto
 }
 
 // NewContractKCandleAlignmentDomain takes buckets oldest first; only buckets with a contract K candle become bars, whatever settlements or statistics the stretch holds.
 func NewContractKCandleAlignmentDomain(
-	interval market.AggregationIntervalDomain, buckets []dto.KCandleContractDto,
+	interval market.AggregationIntervalDomain, buckets []contractkcandle.KCandleContractDto,
 ) ContractKCandleAlignmentDomain {
 	return ContractKCandleAlignmentDomain{interval: interval, buckets: buckets}
 }
 
 // Buckets are the finished bars, oldest first and never empty.
-func (alignmentDomain ContractKCandleAlignmentDomain) Buckets() []dto.KCandleContractDto {
+func (alignmentDomain ContractKCandleAlignmentDomain) Buckets() []contractkcandle.KCandleContractDto {
 	return alignmentDomain.buckets
 }
 
@@ -69,7 +68,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) StatisticReadLimit() int {
 func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 	statistics []contractmarketdata.ContractPositionStatistic,
-) []vo.ContractKCandleVo {
+) []contractkcandle.ContractKCandleVo {
 	earliestFirstSettlements := slices.Clone(settlements)
 	slices.SortFunc(earliestFirstSettlements, func(former, latter contractmarketdata.ContractFundingRateSettlement) int {
 		return former.SettlementTime.Compare(latter.SettlementTime)
@@ -79,7 +78,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
 		return former.StatisticTime.Compare(latter.StatisticTime)
 	})
 
-	contractKCandleVos := make([]vo.ContractKCandleVo, 0, len(alignmentDomain.buckets))
+	contractKCandleVos := make([]contractkcandle.ContractKCandleVo, 0, len(alignmentDomain.buckets))
 	settlementsBeforeClose := 0
 	statisticsBeforeClose := 0
 	for _, bucket := range alignmentDomain.buckets {
@@ -95,7 +94,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
 			statisticsBeforeClose++
 		}
 
-		contractKCandleVo := vo.ContractKCandleVo{
+		contractKCandleVo := contractkcandle.ContractKCandleVo{
 			KCandleVo: kcandle.KCandleVo{
 				Symbol:              bucket.Symbol,
 				OpenTimeUnixSeconds: bucketStart.Unix(),
@@ -109,19 +108,19 @@ func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
 				TakerBuyQuoteVolume: bucket.TakerBuyQuoteVolume.InexactFloat64(),
 			},
 			TradeCount: bucket.TradeCount,
-			Mark: vo.PriceLineVo{
+			Mark: contractkcandle.PriceLineVo{
 				Open:  bucket.MarkOpen.InexactFloat64(),
 				High:  bucket.MarkHigh.InexactFloat64(),
 				Low:   bucket.MarkLow.InexactFloat64(),
 				Close: bucket.MarkClose.InexactFloat64(),
 			},
-			Index: vo.PriceLineVo{
+			Index: contractkcandle.PriceLineVo{
 				Open:  kcandle.NewOptionalFigureDomain(bucket.IndexOpen).AsScriptFigure(),
 				High:  kcandle.NewOptionalFigureDomain(bucket.IndexHigh).AsScriptFigure(),
 				Low:   kcandle.NewOptionalFigureDomain(bucket.IndexLow).AsScriptFigure(),
 				Close: kcandle.NewOptionalFigureDomain(bucket.IndexClose).AsScriptFigure(),
 			},
-			PremiumIndex: vo.PriceLineVo{
+			PremiumIndex: contractkcandle.PriceLineVo{
 				Open:  kcandle.NewOptionalFigureDomain(bucket.PremiumIndexOpen).AsScriptFigure(),
 				High:  kcandle.NewOptionalFigureDomain(bucket.PremiumIndexHigh).AsScriptFigure(),
 				Low:   kcandle.NewOptionalFigureDomain(bucket.PremiumIndexLow).AsScriptFigure(),

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -23,7 +24,7 @@ const symbolScreeningSettlementFreshness = 8 * time.Hour
 type SymbolScreeningMarketDataService struct {
 	kCandleRepository          domaininterface.ISymbolScreeningKCandleRepository
 	settlementRepository       domaininterface.ISymbolScreeningFundingRateSettlementRepository
-	contractMarketDataProxy    domaininterface.IContractMarketDataProxy
+	contractMarketDataProxy    contractkcandle.IContractMarketDataProxy
 	contractSymbolLookupProxy  tradingsymbol.IContractSymbolLookupProxy
 	contractFundingRateProxy   contractmarketdata.IContractFundingRateProxy
 	maintenanceMarginTierProxy contractmarketdata.IContractMaintenanceMarginTierProxy
@@ -33,7 +34,7 @@ type SymbolScreeningMarketDataService struct {
 func NewSymbolScreeningMarketDataService(
 	kCandleRepository domaininterface.ISymbolScreeningKCandleRepository,
 	settlementRepository domaininterface.ISymbolScreeningFundingRateSettlementRepository,
-	contractMarketDataProxy domaininterface.IContractMarketDataProxy,
+	contractMarketDataProxy contractkcandle.IContractMarketDataProxy,
 	contractSymbolLookupProxy tradingsymbol.IContractSymbolLookupProxy,
 	contractFundingRateProxy contractmarketdata.IContractFundingRateProxy,
 	maintenanceMarginTierProxy contractmarketdata.IContractMaintenanceMarginTierProxy,
@@ -76,7 +77,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 	symbol string,
 	period domains.SymbolScreeningPeriodDomain,
 	marginTiers []contractmarketdata.ContractMaintenanceMarginTierVo,
-) (tradingsymbol.ContractSymbolListingVo, []entities.KCandleContract, domains.ContractReplayInputDomain, error) {
+) (tradingsymbol.ContractSymbolListingVo, []contractkcandle.KCandleContract, domains.ContractReplayInputDomain, error) {
 	listing, lookUpError := marketDataService.contractSymbolLookupProxy.LookUpSymbol(executionContext, symbol)
 	if lookUpError != nil {
 		return tradingsymbol.ContractSymbolListingVo{}, nil, domains.ContractReplayInputDomain{}, fmt.Errorf("行情取不到：%w", lookUpError)
@@ -173,7 +174,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 		storedSettlements = append(storedSettlements, keptSettlements...)
 	}
 
-	kCandleContracts := make([]entities.KCandleContract, 0, len(stored))
+	kCandleContracts := make([]contractkcandle.KCandleContract, 0, len(stored))
 	for _, kCandle := range stored {
 		kCandleContracts = append(kCandleContracts, kCandle.ToKCandleContract())
 	}

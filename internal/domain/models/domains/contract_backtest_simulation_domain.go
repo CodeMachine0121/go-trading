@@ -6,6 +6,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -19,7 +20,7 @@ type ContractBacktestSimulationDomain struct {
 	fillTiming     BacktestFillTimingDomain
 	tradingRules   ContractTradingRulesDomain
 	interval       market.AggregationIntervalDomain
-	buckets        []dto.KCandleContractDto
+	buckets        []contractkcandle.KCandleContractDto
 	// signals holds exactly one opinion per bar.
 	signals     []SignalDomain
 	settlements []contractmarketdata.ContractFundingRateSettlement
@@ -32,7 +33,7 @@ func NewContractBacktestSimulationDomain(
 	fillTiming BacktestFillTimingDomain,
 	tradingRules ContractTradingRulesDomain,
 	interval market.AggregationIntervalDomain,
-	buckets []dto.KCandleContractDto,
+	buckets []contractkcandle.KCandleContractDto,
 	signals []SignalDomain,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 ) ContractBacktestSimulationDomain {

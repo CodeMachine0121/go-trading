@@ -14,6 +14,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -32,14 +33,14 @@ func orderFlowDay(month time.Month, day int) time.Time {
 
 type orderFlowUnderTest struct {
 	indicatorCalculationApplication *application.IndicatorCalculationApplication
-	kCandleContractRepository       *mocks.MockIKCandleContractRepository
-	summaryDayRepository            *mocks.MockIKCandleContractSummaryDayRepository
+	kCandleContractRepository       *contractkcandle.MockKCandleContractRepository
+	summaryDayRepository            *contractkcandle.MockKCandleContractSummaryDayRepository
 	contractIndicatorScriptProxy    *mocks.MockIContractIndicatorScriptProxy
 	tradeHistoryProxy               *mocks.MockIContractTradeHistoryProxy
 	now                             *time.Time
 	lock                            *sync.Mutex
 	// footprintsSeen holds the footprints of every bar handed to the script, one list per run.
-	footprintsSeen *[][]vo.OrderFlowFootprintVo
+	footprintsSeen *[][]contractkcandle.OrderFlowFootprintVo
 }
 
 // newOrderFlowUnderTest wires the real contract calculation and order flow services; only storage, the clock, the script runner and the trade history are mocked.
@@ -47,13 +48,13 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 	controller := gomock.NewController(t)
 	now := orderFlowToday
 	fixture := orderFlowUnderTest{
-		kCandleContractRepository:    mocks.NewMockIKCandleContractRepository(controller),
-		summaryDayRepository:         mocks.NewMockIKCandleContractSummaryDayRepository(controller),
+		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(controller),
+		summaryDayRepository:         contractkcandle.NewMockKCandleContractSummaryDayRepository(controller),
 		contractIndicatorScriptProxy: mocks.NewMockIContractIndicatorScriptProxy(controller),
 		tradeHistoryProxy:            mocks.NewMockIContractTradeHistoryProxy(controller),
 		now:                          &now,
 		lock:                         &sync.Mutex{},
-		footprintsSeen:               &[][]vo.OrderFlowFootprintVo{},
+		footprintsSeen:               &[][]contractkcandle.OrderFlowFootprintVo{},
 	}
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time {
@@ -72,9 +73,9 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 	statisticRepository.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fixture.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []vo.ContractKCandleVo,
+		DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 			_ domains.StrategyScriptParametersDomain) (map[string]vo.IndicatorValueVo, error) {
-			footprints := make([]vo.OrderFlowFootprintVo, 0, len(bars))
+			footprints := make([]contractkcandle.OrderFlowFootprintVo, 0, len(bars))
 			for _, bar := range bars {
 				footprints = append(footprints, bar.Footprint)
 			}
@@ -112,7 +113,7 @@ func (fixture orderFlowUnderTest) storesContractCandles(openTimes ...time.Time) 
 		storedContractCandlesAt(openTimes...))
 }
 
-func (fixture orderFlowUnderTest) lastFootprints() []vo.OrderFlowFootprintVo {
+func (fixture orderFlowUnderTest) lastFootprints() []contractkcandle.OrderFlowFootprintVo {
 	fixture.lock.Lock()
 	defer fixture.lock.Unlock()
 
@@ -174,9 +175,9 @@ func TestTodaysBarsCarryFootprintsAtThisRunsPriceStep(t *testing.T) {
 		t.Context(), indicatorViewerID, carryingOrderFlow(t, 10), requestDto)
 
 	require.NoError(t, err)
-	assert.Equal(t, []vo.OrderFlowFootprintVo{
-		{PriceStep: 25, Levels: []vo.OrderFlowPriceLevelVo{{Price: 84150, BuyVolume: 1, TradeCount: 1}}, Delta: 1, PointOfControl: 84150},
-		{PriceStep: 25, Levels: []vo.OrderFlowPriceLevelVo{}},
+	assert.Equal(t, []contractkcandle.OrderFlowFootprintVo{
+		{PriceStep: 25, Levels: []contractkcandle.OrderFlowPriceLevelVo{{Price: 84150, BuyVolume: 1, TradeCount: 1}}, Delta: 1, PointOfControl: 84150},
+		{PriceStep: 25, Levels: []contractkcandle.OrderFlowPriceLevelVo{}},
 	}, fixture.lastFootprints())
 }
 
@@ -188,7 +189,7 @@ func TestAScriptWithoutAnOrderFlowPriceStepAsksForNoTrades(t *testing.T) {
 		t.Context(), indicatorViewerID, carrying(t, "no order flow"), orderFlowRequest("1m", at14(9, 14), orderFlowToday))
 
 	require.NoError(t, err)
-	assert.Equal(t, []vo.OrderFlowFootprintVo{{}}, fixture.lastFootprints())
+	assert.Equal(t, []contractkcandle.OrderFlowFootprintVo{{}}, fixture.lastFootprints())
 }
 
 func TestEndedDaysComeFromTheirArchive(t *testing.T) {

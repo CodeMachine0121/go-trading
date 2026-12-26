@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -20,7 +21,7 @@ import (
 // the body is read. The controllers here have nothing behind them: a request that got any further would answer 500.
 func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing.T) {
 	kCandleHandler := kcandle.NewKCandleHandler(nil)
-	contractKCandleController := controller.NewKCandleContractController(nil)
+	contractKCandleController := contractkcandle.NewKCandleContractController(nil)
 	backtestController := controller.NewBacktestController(nil)
 	strategyBacktestController := controller.NewTradingStrategyBacktestController(nil)
 	strategyBotController := controller.NewStrategyBotController(nil, nil)

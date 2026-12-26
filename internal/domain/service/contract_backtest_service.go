@@ -4,19 +4,18 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // ContractBacktestService is the application layer's only entry point for contract replays on an isolated account; it only sequences the domain steps.
 type ContractBacktestService struct {
-	kCandleContractRepository               domaininterface.IKCandleContractRepository
+	kCandleContractRepository               contractkcandle.IKCandleContractRepository
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	contractPositionStatisticRepository     contractmarketdata.IContractPositionStatisticRepository
 	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
@@ -29,7 +28,7 @@ type ContractBacktestService struct {
 }
 
 func NewContractBacktestService(
-	kCandleContractRepository domaininterface.IKCandleContractRepository,
+	kCandleContractRepository contractkcandle.IKCandleContractRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	contractPositionStatisticRepository contractmarketdata.IContractPositionStatisticRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
@@ -209,7 +208,7 @@ func (contractBacktestService *ContractBacktestService) replayContractScript(
 	script string,
 	contractBacktestDomain domains.ContractBacktestDomain,
 	alignment domains.ContractKCandleAlignmentDomain,
-	alignedBars []vo.ContractKCandleVo,
+	alignedBars []contractkcandle.ContractKCandleVo,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 	progress domaininterface.IReplayProgressSink,
 ) (dto.ContractBacktestResultDto, error) {
@@ -347,10 +346,10 @@ func (contractBacktestService *ContractBacktestService) readReplayBars(
 	executionContext context.Context, contractBacktestDomain domains.ContractBacktestDomain,
 ) (
 	domains.ContractKCandleAlignmentDomain,
-	[]vo.ContractKCandleVo,
+	[]contractkcandle.ContractKCandleVo,
 	[]contractmarketdata.ContractFundingRateSettlement,
 	[]contractmarketdata.ContractPositionStatistic,
-	[]entities.KCandleContract,
+	[]contractkcandle.KCandleContract,
 	error,
 ) {
 	kCandleContracts, findCandlesError := contractBacktestService.kCandleContractRepository.FindInRange(

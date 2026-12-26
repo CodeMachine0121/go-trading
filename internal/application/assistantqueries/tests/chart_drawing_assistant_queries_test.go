@@ -13,6 +13,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -51,8 +52,8 @@ func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistan
 		chartDrawingBoardRepository,
 		kcandle.NewKCandleService(kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller),
 			tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, queryMaxResults, nil),
-		service.NewKCandleContractService(mocks.NewMockIKCandleContractRepository(controller),
-			mocks.NewMockIKCandleContractSummaryDayRepository(controller),
+		contractkcandle.NewKCandleContractService(contractkcandle.NewMockKCandleContractRepository(controller),
+			contractkcandle.NewMockKCandleContractSummaryDayRepository(controller),
 			tradingsymbol.NewMockContractTradingSymbolRepository(controller), clockProxy.Now, marketCatalog, queryMaxResults, nil),
 		assistantDrawingLimits))
 

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 )
 
 const (
@@ -84,8 +84,8 @@ func (reachDomain OrderFlowReachDomain) PriceStep() OrderFlowPriceStepDomain {
 
 // Footprinting gives each bar the trades of its own minutes (open included, close excluded), the same level in different minutes added together; the days must cover every bar.
 func (reachDomain OrderFlowReachDomain) Footprinting(
-	bars []vo.ContractKCandleVo, days []ContractOrderFlowDayDomain,
-) ([]vo.ContractKCandleVo, error) {
+	bars []contractkcandle.ContractKCandleVo, days []ContractOrderFlowDayDomain,
+) ([]contractkcandle.ContractKCandleVo, error) {
 	earliestFirstDays := slices.Clone(days)
 	slices.SortFunc(earliestFirstDays, func(former, latter ContractOrderFlowDayDomain) int {
 		return former.dayStart.Compare(latter.dayStart)
@@ -96,7 +96,7 @@ func (reachDomain OrderFlowReachDomain) Footprinting(
 	}
 
 	intervalSeconds := int64(reachDomain.interval / time.Second)
-	footprintedBars := make([]vo.ContractKCandleVo, 0, len(bars))
+	footprintedBars := make([]contractkcandle.ContractKCandleVo, 0, len(bars))
 	levelCount := 0
 	nextMinute := 0
 	for _, bar := range bars {
@@ -139,15 +139,15 @@ func (reachDomain OrderFlowReachDomain) Footprinting(
 		}
 		slices.SortFunc(levels, cmp.Compare[int64])
 
-		footprint := vo.OrderFlowFootprintVo{
+		footprint := contractkcandle.OrderFlowFootprintVo{
 			PriceStep: reachDomain.priceStep.Value(),
-			Levels:    make([]vo.OrderFlowPriceLevelVo, 0, len(levels)),
+			Levels:    make([]contractkcandle.OrderFlowPriceLevelVo, 0, len(levels)),
 		}
 		busiestVolume := 0.0
 		for _, level := range levels {
 			tally := tallies[level]
 			price := reachDomain.priceStep.PriceOf(level)
-			footprint.Levels = append(footprint.Levels, vo.OrderFlowPriceLevelVo{
+			footprint.Levels = append(footprint.Levels, contractkcandle.OrderFlowPriceLevelVo{
 				Price:      price,
 				BuyVolume:  tally.buyVolume,
 				SellVolume: tally.sellVolume,

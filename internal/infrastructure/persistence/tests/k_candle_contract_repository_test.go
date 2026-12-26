@@ -9,14 +9,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-func contractCandleAt(symbol string, openTime time.Time, closePrice string) entities.KCandleContract {
-	return entities.KCandleContract{
+func contractCandleAt(symbol string, openTime time.Time, closePrice string) contractkcandle.KCandleContract {
+	return contractkcandle.KCandleContract{
 		Symbol:              symbol,
 		OpenTime:            openTime,
 		Open:                decimal.RequireFromString("100"),
@@ -48,7 +47,7 @@ func storedFigure(value string) decimal.NullDecimal {
 }
 
 // candleStoredBeforeTheLaterLines is a contract K candle stored before index price and premium index existed.
-func candleStoredBeforeTheLaterLines(symbol string, openTime time.Time, closePrice string) entities.KCandleContract {
+func candleStoredBeforeTheLaterLines(symbol string, openTime time.Time, closePrice string) contractkcandle.KCandleContract {
 	return withoutPremiumIndex(withoutIndexPrice(contractCandleAt(symbol, openTime, closePrice)))
 }
 
@@ -109,7 +108,7 @@ func TestKCandleContractRepositoryDeleteLeavesTheSpotCandleAlone(t *testing.T) {
 
 	require.NoError(t, deleteError)
 	_, readContractError := contractRepository.FindOne(t.Context(), "BTCUSDT", at(9, 0))
-	assert.ErrorIs(t, readContractError, domains.ErrKCandleContractNotFound)
+	assert.ErrorIs(t, readContractError, contractkcandle.ErrKCandleContractNotFound)
 	storedSpot, readSpotError := spotRepository.FindOne(t.Context(), "BTCUSDT", at(9, 0))
 	require.NoError(t, readSpotError)
 	assert.True(t, decimal.RequireFromString("100").Equal(storedSpot.Close))
@@ -161,7 +160,7 @@ func TestKCandleContractRepositorySaveAllIfAbsentLeavesHeldCandlesUntouched(t *t
 		t.Context(), contractCandleAt("BTCUSDT", at(9, 0), "100"))
 	require.NoError(t, heldError)
 
-	storedCount, saveError := contractRepository.SaveAllIfAbsent(t.Context(), []entities.KCandleContract{
+	storedCount, saveError := contractRepository.SaveAllIfAbsent(t.Context(), []contractkcandle.KCandleContract{
 		contractCandleAt("BTCUSDT", at(9, 0), "999"),
 		contractCandleAt("BTCUSDT", at(9, 1), "101"),
 	})
@@ -178,7 +177,7 @@ func TestKCandleContractRepositorySaveAllIfAbsentAcceptsAnEmptyBatch(t *testing.
 	contractRepository := persistence.NewKCandleContractRepository(database)
 
 	storedCount, saveError := contractRepository.SaveAllIfAbsent(
-		t.Context(), []entities.KCandleContract{})
+		t.Context(), []contractkcandle.KCandleContract{})
 
 	require.NoError(t, saveError)
 	assert.Equal(t, 0, storedCount)
@@ -187,7 +186,7 @@ func TestKCandleContractRepositorySaveAllIfAbsentAcceptsAnEmptyBatch(t *testing.
 func TestKCandleContractRepositoryReadsARangeEarliestFirst(t *testing.T) {
 	database := newTestDatabase(t)
 	contractRepository := persistence.NewKCandleContractRepository(database)
-	_, saveError := contractRepository.SaveAllIfAbsent(t.Context(), []entities.KCandleContract{
+	_, saveError := contractRepository.SaveAllIfAbsent(t.Context(), []contractkcandle.KCandleContract{
 		contractCandleAt("BTCUSDT", at(9, 2), "102"),
 		contractCandleAt("BTCUSDT", at(9, 0), "100"),
 		contractCandleAt("BTCUSDT", at(9, 1), "101"),
@@ -208,7 +207,7 @@ func TestKCandleContractRepositoryReadsARangeEarliestFirst(t *testing.T) {
 func TestKCandleContractRepositoryReadsTheLatestCandlesNewestFirst(t *testing.T) {
 	database := newTestDatabase(t)
 	contractRepository := persistence.NewKCandleContractRepository(database)
-	_, saveError := contractRepository.SaveAllIfAbsent(t.Context(), []entities.KCandleContract{
+	_, saveError := contractRepository.SaveAllIfAbsent(t.Context(), []contractkcandle.KCandleContract{
 		contractCandleAt("BTCUSDT", at(9, 0), "100"),
 		contractCandleAt("BTCUSDT", at(9, 1), "101"),
 	})
@@ -248,9 +247,9 @@ func TestKCandleContractRepositoryReportsNotFound(t *testing.T) {
 	_, updateError := contractRepository.Update(t.Context(), contractCandleAt("BTCUSDT", at(9, 0), "100"))
 	deleteError := contractRepository.Delete(t.Context(), "BTCUSDT", at(9, 0))
 
-	assert.ErrorIs(t, readError, domains.ErrKCandleContractNotFound)
-	assert.ErrorIs(t, updateError, domains.ErrKCandleContractNotFound)
-	assert.ErrorIs(t, deleteError, domains.ErrKCandleContractNotFound)
+	assert.ErrorIs(t, readError, contractkcandle.ErrKCandleContractNotFound)
+	assert.ErrorIs(t, updateError, contractkcandle.ErrKCandleContractNotFound)
+	assert.ErrorIs(t, deleteError, contractkcandle.ErrKCandleContractNotFound)
 }
 
 func TestKCandleContractRepositorySaysSoWhenStorageIsUnreachable(t *testing.T) {
@@ -262,7 +261,7 @@ func TestKCandleContractRepositorySaysSoWhenStorageIsUnreachable(t *testing.T) {
 
 	_, saveError := contractRepository.Save(t.Context(), contractCandleAt("BTCUSDT", at(9, 0), "100"))
 	_, batchError := contractRepository.SaveAllIfAbsent(
-		t.Context(), []entities.KCandleContract{contractCandleAt("BTCUSDT", at(9, 0), "100")})
+		t.Context(), []contractkcandle.KCandleContract{contractCandleAt("BTCUSDT", at(9, 0), "100")})
 	_, countError := contractRepository.CountInRange(t.Context(), "BTCUSDT", at(9, 0), at(9, 2))
 	_, updateError := contractRepository.Update(t.Context(), contractCandleAt("BTCUSDT", at(9, 0), "100"))
 	_, findOneError := contractRepository.FindOne(t.Context(), "BTCUSDT", at(9, 0))
@@ -279,14 +278,14 @@ func TestKCandleContractRepositorySaysSoWhenStorageIsUnreachable(t *testing.T) {
 	}
 }
 
-func withoutIndexPrice(candle entities.KCandleContract) entities.KCandleContract {
+func withoutIndexPrice(candle contractkcandle.KCandleContract) contractkcandle.KCandleContract {
 	candle.IndexOpen, candle.IndexHigh = decimal.NullDecimal{}, decimal.NullDecimal{}
 	candle.IndexLow, candle.IndexClose = decimal.NullDecimal{}, decimal.NullDecimal{}
 
 	return candle
 }
 
-func withoutPremiumIndex(candle entities.KCandleContract) entities.KCandleContract {
+func withoutPremiumIndex(candle contractkcandle.KCandleContract) contractkcandle.KCandleContract {
 	candle.PremiumIndexOpen, candle.PremiumIndexHigh = decimal.NullDecimal{}, decimal.NullDecimal{}
 	candle.PremiumIndexLow, candle.PremiumIndexClose = decimal.NullDecimal{}, decimal.NullDecimal{}
 
@@ -296,7 +295,7 @@ func withoutPremiumIndex(candle entities.KCandleContract) entities.KCandleContra
 func TestKCandleContractRepositoryCountsOnlyCandlesCarryingBothLaterLines(t *testing.T) {
 	database := newTestDatabase(t)
 	contractRepository := persistence.NewKCandleContractRepository(database)
-	for _, candle := range []entities.KCandleContract{
+	for _, candle := range []contractkcandle.KCandleContract{
 		contractCandleAt("BTCUSDT", at(9, 0), "100"),
 		candleStoredBeforeTheLaterLines("BTCUSDT", at(9, 1), "100"),
 		contractCandleAt("BTCUSDT", at(9, 2), "100"),
@@ -317,7 +316,7 @@ func TestKCandleContractRepositoryCountsOnlyCandlesCarryingBothLaterLines(t *tes
 func TestKCandleContractRepositorySaveAllIfAbsentFillsInOnlyTheLinesAnOldCandleLacks(t *testing.T) {
 	testCases := []struct {
 		name       string
-		heldCandle entities.KCandleContract
+		heldCandle contractkcandle.KCandleContract
 	}{
 		{name: "兩組都缺", heldCandle: candleStoredBeforeTheLaterLines("BTCUSDT", at(9, 0), "100")},
 		{name: "只缺指數價格", heldCandle: withoutIndexPrice(contractCandleAt("BTCUSDT", at(9, 0), "100"))},
@@ -335,7 +334,7 @@ func TestKCandleContractRepositorySaveAllIfAbsentFillsInOnlyTheLinesAnOldCandleL
 			refetched.TradeCount = 1
 
 			storedCount, saveError := contractRepository.SaveAllIfAbsent(
-				t.Context(), []entities.KCandleContract{refetched})
+				t.Context(), []contractkcandle.KCandleContract{refetched})
 
 			require.NoError(t, saveError)
 			assert.Equal(t, 1, storedCount)
@@ -368,7 +367,7 @@ func TestKCandleContractRepositorySaveAllIfAbsentLeavesACompleteCandleExactlyAsI
 	refetched.PremiumIndexClose = storedFigure("0.5")
 
 	storedCount, saveError := contractRepository.SaveAllIfAbsent(
-		t.Context(), []entities.KCandleContract{refetched})
+		t.Context(), []contractkcandle.KCandleContract{refetched})
 
 	require.NoError(t, saveError)
 	assert.Equal(t, 0, storedCount)

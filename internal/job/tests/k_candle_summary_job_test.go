@@ -10,6 +10,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
@@ -41,8 +42,8 @@ func newSummaryJobUnderTest(
 	summaryJob := job.NewKCandleSummaryJob(
 		application.NewKCandleSummaryApplication(service.NewKCandleSummaryService(
 			kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController),
-			mocks.NewMockIKCandleContractRepository(mockController),
-			mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
+			contractkcandle.NewMockKCandleContractRepository(mockController),
+			contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 			tradingSymbolRepository, contractTradingSymbolRepository, clockProxy,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), nil, nil)),
 		jobLeadershipApplication, testInterval)

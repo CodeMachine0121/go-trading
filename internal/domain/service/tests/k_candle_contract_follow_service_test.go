@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -192,7 +193,7 @@ func TestOnlyAContractOnTheContractWatchlistIsFollowed(t *testing.T) {
 			expectedError:   domains.ErrContractTradingSymbolNotWatched,
 			expectedWording: "DOGEUSDT 不在合約追蹤名單上——請先把它加進合約追蹤名單"},
 		{name: "no contract named at all", symbol: "  ",
-			expectedError: domains.ErrKCandleContractValidation},
+			expectedError: contractkcandle.ErrKCandleContractValidation},
 	}
 
 	for _, testCase := range testCases {

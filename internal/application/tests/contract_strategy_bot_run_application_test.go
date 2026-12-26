@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -62,7 +63,7 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, script string, _ domains.IndicatorResultTypeDomain,
-			_ []vo.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+			_ []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			return map[string]vo.IndicatorValueVo{
 				vo.SignalIndicatorKey: {Signal: signalsByScript[script]},
@@ -88,7 +89,7 @@ func (underTest strategyBotRunUnderTest) expectTheContractsLatestCandle(closePri
 	latestCandle.Close = decimal.RequireFromString(closePrice)
 
 	underTest.kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandleContract{latestCandle}, nil)
+		Return([]contractkcandle.KCandleContract{latestCandle}, nil)
 }
 
 func TestStrategyBotRunApplicationRunsAContractBotOverContractBars(t *testing.T) {
@@ -268,7 +269,7 @@ func (underTest strategyBotRunUnderTest) expectTheVenue(
 func TestStrategyBotRunApplicationSkipsAContractRoundWithNoCandleToGoBy(t *testing.T) {
 	testCases := []struct {
 		name          string
-		storedCandles []entities.KCandleContract
+		storedCandles []contractkcandle.KCandleContract
 		readError     error
 	}{
 		{name: "nothing stored", storedCandles: nil},
@@ -419,7 +420,7 @@ func (underTest strategyBotRunUnderTest) expectOrderFlowSources(
 				}, extraParameters...),
 			}, nil
 		}).AnyTimes()
-	newestFirst := []entities.KCandleContract{}
+	newestFirst := []contractkcandle.KCandleContract{}
 	for index := len(storedOpenTimes) - 1; index >= 0; index-- {
 		newestFirst = append(newestFirst, storedContractCandlesAt(storedOpenTimes[index])...)
 	}
@@ -499,11 +500,11 @@ func TestAContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
 			return nil
 		})
 	// The two sources run at once, so what they saw is collected under a lock.
-	footprintsSeen := []vo.OrderFlowFootprintVo{}
+	footprintsSeen := []contractkcandle.OrderFlowFootprintVo{}
 	footprintsLock := sync.Mutex{}
 	underTest.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []vo.ContractKCandleVo,
+		DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 			_ domains.StrategyScriptParametersDomain) (map[string]vo.IndicatorValueVo, error) {
 			footprintsLock.Lock()
 			defer footprintsLock.Unlock()

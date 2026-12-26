@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -26,13 +26,13 @@ func NewKCandleContractHistorySyncRunRepository(
 
 // Save writes the whole row; a run has a single writer goroutine, so nothing else can be overwritten.
 func (kCandleContractHistorySyncRunRepository *KCandleContractHistorySyncRunRepository) Save(
-	executionContext context.Context, syncRun entities.KCandleContractHistorySyncRun,
-) (entities.KCandleContractHistorySyncRun, error) {
+	executionContext context.Context, syncRun contractkcandle.KCandleContractHistorySyncRun,
+) (contractkcandle.KCandleContractHistorySyncRun, error) {
 	// Counts are named explicitly so zero values are written rather than skipped.
 	saved := kCandleContractHistorySyncRunRepository.database.WithContext(executionContext).
 		Select("*").Omit("ID").Save(&syncRun)
 	if saved.Error != nil {
-		return entities.KCandleContractHistorySyncRun{},
+		return contractkcandle.KCandleContractHistorySyncRun{},
 			kCandleContractHistorySyncRunRepository.writeFailureOf(saved.Error, syncRun.Symbol)
 	}
 
@@ -55,17 +55,17 @@ func (kCandleContractHistorySyncRunRepository *KCandleContractHistorySyncRunRepo
 
 func (kCandleContractHistorySyncRunRepository *KCandleContractHistorySyncRunRepository) FindOne(
 	executionContext context.Context, id uint,
-) (entities.KCandleContractHistorySyncRun, bool, error) {
-	syncRun := entities.KCandleContractHistorySyncRun{}
+) (contractkcandle.KCandleContractHistorySyncRun, bool, error) {
+	syncRun := contractkcandle.KCandleContractHistorySyncRun{}
 
 	found := kCandleContractHistorySyncRunRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
 		First(&syncRun)
 	if errors.Is(found.Error, gorm.ErrRecordNotFound) {
-		return entities.KCandleContractHistorySyncRun{}, false, nil
+		return contractkcandle.KCandleContractHistorySyncRun{}, false, nil
 	}
 	if found.Error != nil {
-		return entities.KCandleContractHistorySyncRun{}, false,
+		return contractkcandle.KCandleContractHistorySyncRun{}, false,
 			fmt.Errorf("find contract k candle history sync run: %w", found.Error)
 	}
 
@@ -77,7 +77,7 @@ func (kCandleContractHistorySyncRunRepository *KCandleContractHistorySyncRunRepo
 ) (int, error) {
 	runningCount := int64(0)
 	counted := kCandleContractHistorySyncRunRepository.database.WithContext(executionContext).
-		Model(&entities.KCandleContractHistorySyncRun{}).
+		Model(&contractkcandle.KCandleContractHistorySyncRun{}).
 		Where(clause.Eq{Column: "status", Value: string(kcandle.KCandleHistorySyncRunning)}).
 		Count(&runningCount)
 	if counted.Error != nil {
@@ -99,11 +99,11 @@ func (kCandleContractHistorySyncRunRepository *KCandleContractHistorySyncRunRepo
 
 	// The finish time is set too, so a swept run does not look still in flight.
 	swept := kCandleContractHistorySyncRunRepository.database.WithContext(executionContext).
-		Model(&entities.KCandleContractHistorySyncRun{}).
+		Model(&contractkcandle.KCandleContractHistorySyncRun{}).
 		Where(clause.Eq{Column: "status", Value: string(kcandle.KCandleHistorySyncRunning)}).
 		Where(clause.Not(clause.IN{Column: "replica_name", Values: liveReplicaValues})).
 		Select("status", "failure_reason", "finished_at").
-		Updates(entities.KCandleContractHistorySyncRun{
+		Updates(contractkcandle.KCandleContractHistorySyncRun{
 			Status:        string(kcandle.KCandleHistorySyncFailed),
 			FailureReason: reason,
 			FinishedAt:    &finishedAt,

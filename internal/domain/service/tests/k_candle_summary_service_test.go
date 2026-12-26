@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -22,8 +22,8 @@ type summaryServiceUnderTest struct {
 	service                      *service.KCandleSummaryService
 	kCandleRepository            *kcandle.MockKCandleRepository
 	summaryDayRepository         *kcandle.MockKCandleSummaryDayRepository
-	kCandleContractRepository    *mocks.MockIKCandleContractRepository
-	contractSummaryDayRepository *mocks.MockIKCandleContractSummaryDayRepository
+	kCandleContractRepository    *contractkcandle.MockKCandleContractRepository
+	contractSummaryDayRepository *contractkcandle.MockKCandleContractSummaryDayRepository
 }
 
 func newSummaryServiceUnderTest(
@@ -41,8 +41,8 @@ func newSummaryServiceUnderTest(
 	underTest := summaryServiceUnderTest{
 		kCandleRepository:            kcandle.NewMockKCandleRepository(mockController),
 		summaryDayRepository:         kcandle.NewMockKCandleSummaryDayRepository(mockController),
-		kCandleContractRepository:    mocks.NewMockIKCandleContractRepository(mockController),
-		contractSummaryDayRepository: mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
+		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(mockController),
+		contractSummaryDayRepository: contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 	}
 	underTest.service = service.NewKCandleSummaryService(
 		underTest.kCandleRepository, underTest.summaryDayRepository,
@@ -87,15 +87,15 @@ func TestBackgroundRoundSkipsDaysAlreadySummarizedForAWatchedContract(t *testing
 		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}})
 	underTest.contractSummaryDayRepository.EXPECT().
 		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, octoberDay(16), octoberDay(18)).
-		Return([]entities.KCandleContractSummaryDay{{Symbol: "BTCUSDT", Day: octoberDay(17), Revision: 1, Summarized: true}}, nil)
+		Return([]contractkcandle.KCandleContractSummaryDay{{Symbol: "BTCUSDT", Day: octoberDay(17), Revision: 1, Summarized: true}}, nil)
 	underTest.kCandleContractRepository.EXPECT().
 		FindInRange(gomock.Any(), stretchOf(octoberDay(16), octoberDay(18).Add(-time.Microsecond)), 1).
-		Return([]entities.KCandleContract{contractMinuteAt(octoberDay(16), "100", "1")}, nil)
+		Return([]contractkcandle.KCandleContract{contractMinuteAt(octoberDay(16), "100", "1")}, nil)
 	underTest.kCandleContractRepository.EXPECT().
 		FindInRange(gomock.Any(), stretchOf(octoberDay(16), octoberDay(16).Add(lastMicrosecondOfADay)), minutesInADay).
-		Return([]entities.KCandleContract{contractMinuteAt(octoberDay(16).Add(time.Hour), "100", "1")}, nil)
+		Return([]contractkcandle.KCandleContract{contractMinuteAt(octoberDay(16).Add(time.Hour), "100", "1")}, nil)
 	underTest.contractSummaryDayRepository.EXPECT().
-		SaveSummarized(gomock.Any(), gomock.Cond(func(summaryDay entities.KCandleContractSummaryDay) bool {
+		SaveSummarized(gomock.Any(), gomock.Cond(func(summaryDay contractkcandle.KCandleContractSummaryDay) bool {
 			return summaryDay.Day.Equal(octoberDay(16)) && len(summaryDay.Summaries) == 2
 		})).
 		Return(true, nil)
@@ -113,7 +113,7 @@ func TestBackgroundRoundGoesOnPastASymbolThatFailsAndReportsIt(t *testing.T) {
 		Return(nil, readFailure)
 	underTest.contractSummaryDayRepository.EXPECT().
 		FindDaysInRange(gomock.Any(), "ETHUSDT", market.AggregationIntervalOneDay, octoberDay(16), octoberDay(18)).
-		Return([]entities.KCandleContractSummaryDay{
+		Return([]contractkcandle.KCandleContractSummaryDay{
 			{Symbol: "ETHUSDT", Day: octoberDay(16), Summarized: true},
 			{Symbol: "ETHUSDT", Day: octoberDay(17), Summarized: true},
 		}, nil)
@@ -149,7 +149,7 @@ func TestBackgroundRoundReportsAnUnreadableWatchlist(t *testing.T) {
 			clockProxy.EXPECT().Now().Return(summarizedSeriesNow).AnyTimes()
 			summaryService := service.NewKCandleSummaryService(
 				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController),
-				mocks.NewMockIKCandleContractRepository(mockController), mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
+				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingSymbolRepository, contractTradingSymbolRepository, clockProxy,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), nil, nil)
 

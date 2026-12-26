@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 )
 
 // SymbolScreeningKCandle is a venue-aggregated candle kept apart from the followed minute candles, stamped with when it was fetched so it can expire.
@@ -35,8 +37,8 @@ func (symbolScreeningKCandle SymbolScreeningKCandle) TableName() string {
 	return "SymbolScreeningKCandles"
 }
 
-func (symbolScreeningKCandle SymbolScreeningKCandle) ToKCandleContract() KCandleContract {
-	return KCandleContract{
+func (symbolScreeningKCandle SymbolScreeningKCandle) ToKCandleContract() contractkcandle.KCandleContract {
+	return contractkcandle.KCandleContract{
 		Symbol:              symbolScreeningKCandle.Symbol,
 		OpenTime:            symbolScreeningKCandle.OpenTime.UTC(),
 		Open:                symbolScreeningKCandle.Open,

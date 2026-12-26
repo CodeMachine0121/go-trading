@@ -8,10 +8,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -125,8 +125,8 @@ func contractReplayBarDuration(aggregationInterval string) time.Duration {
 	return time.Minute
 }
 
-func contractReplayCandles(aggregationInterval string, bars []contractReplayBar) []entities.KCandleContract {
-	kCandleContracts := make([]entities.KCandleContract, 0, len(bars))
+func contractReplayCandles(aggregationInterval string, bars []contractReplayBar) []contractkcandle.KCandleContract {
+	kCandleContracts := make([]contractkcandle.KCandleContract, 0, len(bars))
 	for barIndex, bar := range bars {
 		high, low := bar.high, bar.low
 		if high == 0 {
@@ -153,7 +153,7 @@ func contractReplayCandles(aggregationInterval string, bars []contractReplayBar)
 			markClose = bar.close
 		}
 
-		kCandleContracts = append(kCandleContracts, entities.KCandleContract{
+		kCandleContracts = append(kCandleContracts, contractkcandle.KCandleContract{
 			Symbol:    "BTCUSDT",
 			OpenTime:  contractReplayStart.Add(time.Duration(barIndex) * contractReplayBarDuration(aggregationInterval)),
 			Open:      decimal.NewFromFloat(open),

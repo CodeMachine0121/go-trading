@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -210,13 +210,13 @@ func TestContractIndexFilledInLaterInvalidatesTheDay(t *testing.T) {
 	_, seedError := kCandleContractRepository.Save(
 		t.Context(), candleStoredBeforeTheLaterLines("BTCUSDT", openTime, "100"))
 	require.NoError(t, seedError)
-	summarizedDay := entities.KCandleContractSummaryDay{Symbol: "BTCUSDT", Day: firstOfMarch, Revision: 1}
+	summarizedDay := contractkcandle.KCandleContractSummaryDay{Symbol: "BTCUSDT", Day: firstOfMarch, Revision: 1}
 	isStored, summarizeError := contractSummaryDayRepository.SaveSummarized(t.Context(), summarizedDay)
 	require.NoError(t, summarizeError)
 	require.True(t, isStored)
 
 	_, fillError := kCandleContractRepository.SaveAllIfAbsent(
-		t.Context(), []entities.KCandleContract{contractCandleAt("BTCUSDT", openTime, "100")})
+		t.Context(), []contractkcandle.KCandleContract{contractCandleAt("BTCUSDT", openTime, "100")})
 	require.NoError(t, fillError)
 
 	summaryDays, findError := contractSummaryDayRepository.FindDaysInRange(t.Context(), "BTCUSDT",
@@ -229,13 +229,13 @@ func TestContractIndexFilledInLaterInvalidatesTheDay(t *testing.T) {
 func TestContractDaySummarizedIsReadBackWithItsSummaries(t *testing.T) {
 	database := newTestDatabase(t)
 	contractSummaryDayRepository := persistence.NewKCandleContractSummaryDayRepository(database)
-	summary := entities.KCandleContractSummary{
+	summary := contractkcandle.KCandleContractSummary{
 		Symbol: "BTCUSDT", Interval: string(market.AggregationIntervalOneDay), OpenTime: firstOfMarch,
 		Close: decimal.RequireFromString("105"), TradeCount: 42,
 	}
 
-	isStored, saveError := contractSummaryDayRepository.SaveSummarized(t.Context(), entities.KCandleContractSummaryDay{
-		Symbol: "BTCUSDT", Day: firstOfMarch, Summaries: []entities.KCandleContractSummary{summary},
+	isStored, saveError := contractSummaryDayRepository.SaveSummarized(t.Context(), contractkcandle.KCandleContractSummaryDay{
+		Symbol: "BTCUSDT", Day: firstOfMarch, Summaries: []contractkcandle.KCandleContractSummary{summary},
 	})
 	require.NoError(t, saveError)
 
@@ -292,7 +292,7 @@ func TestSummaryAndMinuteWritesReportAStorageThatCannotBeReached(t *testing.T) {
 			return writeError
 		},
 		"save contract minutes if absent": func() error {
-			_, writeError := kCandleContractRepository.SaveAllIfAbsent(unreachable, []entities.KCandleContract{contractMinute})
+			_, writeError := kCandleContractRepository.SaveAllIfAbsent(unreachable, []contractkcandle.KCandleContract{contractMinute})
 			return writeError
 		},
 		"update a contract minute": func() error {
@@ -318,7 +318,7 @@ func TestSummaryAndMinuteWritesReportAStorageThatCannotBeReached(t *testing.T) {
 		},
 		"summarize a contract day": func() error {
 			_, writeError := contractSummaryDayRepository.SaveSummarized(unreachable,
-				entities.KCandleContractSummaryDay{Symbol: "BTCUSDT", Day: firstOfMarch})
+				contractkcandle.KCandleContractSummaryDay{Symbol: "BTCUSDT", Day: firstOfMarch})
 			return writeError
 		},
 	}
@@ -334,8 +334,8 @@ func TestDaySummarizedWithTwoCandlesForOneHourIsNotStored(t *testing.T) {
 	database := newTestDatabase(t)
 	duplicatedHour := summarizedSpotDay(firstOfMarch, 0)
 	duplicatedHour.Summaries = append(duplicatedHour.Summaries, duplicatedHour.Summaries[0])
-	contractDuplicatedHour := entities.KCandleContractSummaryDay{Symbol: "BTCUSDT", Day: firstOfMarch,
-		Summaries: []entities.KCandleContractSummary{
+	contractDuplicatedHour := contractkcandle.KCandleContractSummaryDay{Symbol: "BTCUSDT", Day: firstOfMarch,
+		Summaries: []contractkcandle.KCandleContractSummary{
 			{Symbol: "BTCUSDT", Interval: "1h", OpenTime: firstOfMarch},
 			{Symbol: "BTCUSDT", Interval: "1h", OpenTime: firstOfMarch},
 		}}
@@ -385,7 +385,7 @@ func TestMinuteWritesTheStorageRefusesLeaveTheDaySummarized(t *testing.T) {
 		"save new contract minutes": func() error {
 			overflowingNew := contractCandleAt("BTCUSDT", firstOfMarch.Add(time.Hour), "100")
 			overflowingNew.Close = overflowing
-			_, writeError := kCandleContractRepository.SaveAllIfAbsent(t.Context(), []entities.KCandleContract{overflowingNew})
+			_, writeError := kCandleContractRepository.SaveAllIfAbsent(t.Context(), []contractkcandle.KCandleContract{overflowingNew})
 			return writeError
 		},
 		"update a contract minute": func() error {
@@ -412,7 +412,7 @@ func TestContractMergeReadBeforeAMinuteChangedIsNotStored(t *testing.T) {
 	require.NoError(t, laterWriteError)
 
 	isStored, saveError := contractSummaryDayRepository.SaveSummarized(t.Context(),
-		entities.KCandleContractSummaryDay{Symbol: "BTCUSDT", Day: firstOfMarch, Revision: 1})
+		contractkcandle.KCandleContractSummaryDay{Symbol: "BTCUSDT", Day: firstOfMarch, Revision: 1})
 	require.NoError(t, saveError)
 
 	assert.False(t, isStored, "two writes moved the revision past the one the merge read")

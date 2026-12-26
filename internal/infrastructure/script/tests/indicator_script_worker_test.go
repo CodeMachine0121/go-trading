@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
@@ -49,7 +49,7 @@ type workerValue struct {
 type workerContractRequest struct {
 	Script     string
 	ResultType string
-	Input      []vo.ContractKCandleVo
+	Input      []contractkcandle.ContractKCandleVo
 }
 
 type workerResponse struct {
@@ -274,7 +274,7 @@ func Calculate(data []indicator.ContractKCandle) map[string]float64 {
 }
 `,
 		ResultType: "float",
-		Input:      []vo.ContractKCandleVo{{FundingRate: 0.0001}, {FundingRate: 0.0003}},
+		Input:      []contractkcandle.ContractKCandleVo{{FundingRate: 0.0001}, {FundingRate: 0.0003}},
 	}), &output)
 
 	var response workerResponse

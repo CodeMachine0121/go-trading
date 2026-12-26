@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm/clause"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -482,7 +483,7 @@ func TestKCandleContractRepositoryFindsPriceExtremes(t *testing.T) {
 	second.Low = decimal.RequireFromString("100100")
 	outside := contractCandleAt("BTCUSDT", journalOpenedAt.Add(time.Hour), "200000")
 	outside.High = decimal.RequireFromString("200000")
-	_, storeError := repository.SaveAllIfAbsent(t.Context(), []entities.KCandleContract{first, second, outside})
+	_, storeError := repository.SaveAllIfAbsent(t.Context(), []contractkcandle.KCandleContract{first, second, outside})
 	require.NoError(t, storeError)
 
 	extremes, findError := repository.FindPriceExtremesInRange(

@@ -8,9 +8,9 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // contractOrderFlowConcurrentDays is how many days one run gathers at once; the proxy separately limits archive downloads across all runs.
@@ -39,9 +39,9 @@ func NewContractOrderFlowService(
 func (contractOrderFlowService *ContractOrderFlowService) AttachFootprints(
 	executionContext context.Context,
 	reach domains.OrderFlowReachDomain,
-	bars []vo.ContractKCandleVo,
+	bars []contractkcandle.ContractKCandleVo,
 	preparationAllowance time.Duration,
-) ([]vo.ContractKCandleVo, error) {
+) ([]contractkcandle.ContractKCandleVo, error) {
 	if reach.NeedsNothing() {
 		return bars, nil
 	}

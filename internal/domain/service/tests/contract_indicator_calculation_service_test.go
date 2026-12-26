@@ -12,11 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -30,9 +30,9 @@ func onTheDay(hour int, minute int) time.Time {
 }
 
 // aStoredContractCandle has ordinary figures; each test changes only what its outcome depends on.
-func aStoredContractCandle(openTime time.Time) entities.KCandleContract {
+func aStoredContractCandle(openTime time.Time) contractkcandle.KCandleContract {
 	figure := decimal.RequireFromString("100")
-	return entities.KCandleContract{
+	return contractkcandle.KCandleContract{
 		Symbol: "BTCUSDT", OpenTime: openTime,
 		Open: figure, High: figure, Low: figure, Close: figure,
 		Volume: decimal.RequireFromString("1"), QuoteVolume: decimal.RequireFromString("100"),
@@ -49,8 +49,8 @@ func aStoredContractCandle(openTime time.Time) entities.KCandleContract {
 }
 
 // oneCandleAtEachHour stores one candle per listed hour, so each hour is its own one-hour bar.
-func oneCandleAtEachHour(hours ...int) []entities.KCandleContract {
-	kCandleContracts := make([]entities.KCandleContract, 0, len(hours))
+func oneCandleAtEachHour(hours ...int) []contractkcandle.KCandleContract {
+	kCandleContracts := make([]contractkcandle.KCandleContract, 0, len(hours))
 	for _, hour := range hours {
 		kCandleContracts = append(kCandleContracts, aStoredContractCandle(onTheDay(hour, 0)))
 	}
@@ -79,8 +79,8 @@ func hourlyRequest(startHour int, endHour int) dto.IndicatorCalculationRequestDt
 
 type contractCalculationUnderTest struct {
 	contractIndicatorCalculationService     *service.ContractIndicatorCalculationService
-	kCandleContractRepository               *mocks.MockIKCandleContractRepository
-	kCandleContractSummaryDayRepository     *mocks.MockIKCandleContractSummaryDayRepository
+	kCandleContractRepository               *contractkcandle.MockKCandleContractRepository
+	kCandleContractSummaryDayRepository     *contractkcandle.MockKCandleContractSummaryDayRepository
 	contractFundingRateSettlementRepository *contractmarketdata.MockContractFundingRateSettlementRepository
 	contractPositionStatisticRepository     *contractmarketdata.MockContractPositionStatisticRepository
 	contractIndicatorScriptProxy            *mocks.MockIContractIndicatorScriptProxy
@@ -88,8 +88,8 @@ type contractCalculationUnderTest struct {
 
 func newContractCalculationUnderTest(t *testing.T) contractCalculationUnderTest {
 	controller := gomock.NewController(t)
-	kCandleContractRepository := mocks.NewMockIKCandleContractRepository(controller)
-	kCandleContractSummaryDayRepository := mocks.NewMockIKCandleContractSummaryDayRepository(controller)
+	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(controller)
+	kCandleContractSummaryDayRepository := contractkcandle.NewMockKCandleContractSummaryDayRepository(controller)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
 	contractIndicatorScriptProxy := mocks.NewMockIContractIndicatorScriptProxy(controller)
@@ -113,20 +113,20 @@ func newContractCalculationUnderTest(t *testing.T) contractCalculationUnderTest 
 func (fixture contractCalculationUnderTest) barsHandedToTheScript(
 	t *testing.T,
 	requestDto dto.IndicatorCalculationRequestDto,
-	kCandleContracts []entities.KCandleContract,
+	kCandleContracts []contractkcandle.KCandleContract,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 	statistics []contractmarketdata.ContractPositionStatistic,
-) []vo.ContractKCandleVo {
+) []contractkcandle.ContractKCandleVo {
 	t.Helper()
 	fixture.holdContractCandles(kCandleContracts)
 	fixture.holdSettlements(settlements)
 	fixture.holdStatistics(statistics)
-	handedBars := []vo.ContractKCandleVo{}
+	handedBars := []contractkcandle.ContractKCandleVo{}
 	fixture.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			contractKCandleVos []vo.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+			contractKCandleVos []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			handedBars = contractKCandleVos
 			return map[string]vo.IndicatorValueVo{}, nil
@@ -139,31 +139,31 @@ func (fixture contractCalculationUnderTest) barsHandedToTheScript(
 }
 
 // holdContractCandles stubs storage holding exactly these minutes and no summarized day yet, so every read path answers from them.
-func (fixture contractCalculationUnderTest) holdContractCandles(kCandleContracts []entities.KCandleContract) {
+func (fixture contractCalculationUnderTest) holdContractCandles(kCandleContracts []contractkcandle.KCandleContract) {
 	fixture.kCandleContractRepository.EXPECT().
 		FindLatestBefore(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]entities.KCandleContract, error) {
-			newestFirst := []entities.KCandleContract{}
+		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]contractkcandle.KCandleContract, error) {
+			newestFirst := []contractkcandle.KCandleContract{}
 			for _, kCandleContract := range kCandleContracts {
 				if kCandleContract.OpenTime.Before(cutoffTime) {
 					newestFirst = append(newestFirst, kCandleContract)
 				}
 			}
-			slices.SortFunc(newestFirst, func(former, latter entities.KCandleContract) int {
+			slices.SortFunc(newestFirst, func(former, latter contractkcandle.KCandleContract) int {
 				return latter.OpenTime.Compare(former.OpenTime)
 			})
 			return newestFirst[:min(limit, len(newestFirst))], nil
 		}).AnyTimes()
 	fixture.kCandleContractRepository.EXPECT().
 		FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
-			earliestFirst := []entities.KCandleContract{}
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.KCandleContract, error) {
+			earliestFirst := []contractkcandle.KCandleContract{}
 			for _, kCandleContract := range kCandleContracts {
 				if !kCandleContract.OpenTime.Before(query.StartTime()) && !kCandleContract.OpenTime.After(query.EndTime()) {
 					earliestFirst = append(earliestFirst, kCandleContract)
 				}
 			}
-			slices.SortFunc(earliestFirst, func(former, latter entities.KCandleContract) int {
+			slices.SortFunc(earliestFirst, func(former, latter contractkcandle.KCandleContract) int {
 				return former.OpenTime.Compare(latter.OpenTime)
 			})
 			return earliestFirst[:min(limit, len(earliestFirst))], nil
@@ -227,7 +227,7 @@ func (fixture contractCalculationUnderTest) holdSettlements(settlements []contra
 		}).AnyTimes()
 }
 
-func barOpeningAt(t *testing.T, bars []vo.ContractKCandleVo, openTime time.Time) vo.ContractKCandleVo {
+func barOpeningAt(t *testing.T, bars []contractkcandle.ContractKCandleVo, openTime time.Time) contractkcandle.ContractKCandleVo {
 	t.Helper()
 	for _, bar := range bars {
 		if bar.OpenTimeUnixSeconds == openTime.Unix() {
@@ -236,11 +236,11 @@ func barOpeningAt(t *testing.T, bars []vo.ContractKCandleVo, openTime time.Time)
 	}
 	require.Failf(t, "no such bar", "the script saw no bar opening at %s", openTime)
 
-	return vo.ContractKCandleVo{}
+	return contractkcandle.ContractKCandleVo{}
 }
 
 func TestContractCalculationMergesABucketOfContractCandlesIntoOneBar(t *testing.T) {
-	sixtyMinutes := make([]entities.KCandleContract, 0, 60)
+	sixtyMinutes := make([]contractkcandle.KCandleContract, 0, 60)
 	for minute := range 60 {
 		kCandleContract := aStoredContractCandle(onTheDay(9, minute))
 		sixtyMinutes = append(sixtyMinutes, kCandleContract)
@@ -268,13 +268,13 @@ func TestContractCalculationMergesABucketOfContractCandlesIntoOneBar(t *testing.
 	assert.Equal(t, 3000.0, bar.TakerBuyQuoteVolume)
 	assert.Equal(t, 106.0, bar.Mark.High)
 	assert.Equal(t, -0.0009, bar.PremiumIndex.Low)
-	assert.Equal(t, vo.PriceLineVo{Open: 99, High: 107, Low: 95, Close: 104}, bar.Index)
+	assert.Equal(t, contractkcandle.PriceLineVo{Open: 99, High: 107, Low: 95, Close: 104}, bar.Index)
 	assert.Equal(t, onTheDay(9, 0).Unix(), bar.OpenTimeUnixSeconds)
 	assert.Equal(t, "BTCUSDT", bar.Symbol)
 }
 
 func TestContractCalculationGivesZeroForLinesAnOldCandleNeverHad(t *testing.T) {
-	sixtyMinutes := make([]entities.KCandleContract, 0, 60)
+	sixtyMinutes := make([]contractkcandle.KCandleContract, 0, 60)
 	for minute := range 60 {
 		sixtyMinutes = append(sixtyMinutes, aStoredContractCandle(onTheDay(9, minute)))
 	}
@@ -291,9 +291,9 @@ func TestContractCalculationGivesZeroForLinesAnOldCandleNeverHad(t *testing.T) {
 		t, hourlyRequest(9, 10), sixtyMinutes, nil, nil)
 
 	require.Len(t, bars, 1)
-	assert.Equal(t, vo.PriceLineVo{}, bars[0].Index)
-	assert.Equal(t, vo.PriceLineVo{}, bars[0].PremiumIndex)
-	assert.Equal(t, vo.PriceLineVo{Open: 100, High: 100, Low: 100, Close: 100}, bars[0].Mark)
+	assert.Equal(t, contractkcandle.PriceLineVo{}, bars[0].Index)
+	assert.Equal(t, contractkcandle.PriceLineVo{}, bars[0].PremiumIndex)
+	assert.Equal(t, contractkcandle.PriceLineVo{Open: 100, High: 100, Low: 100, Close: 100}, bars[0].Mark)
 }
 
 func TestContractCalculationFeedsTheLatestBarsWhenMoreAreStoredThanAskedFor(t *testing.T) {
@@ -319,7 +319,7 @@ func TestContractCalculationCarriesTheFundingRateInForceAtEachClose(t *testing.T
 	testCases := []struct {
 		name                string
 		request             dto.IndicatorCalculationRequestDto
-		kCandleContracts    []entities.KCandleContract
+		kCandleContracts    []contractkcandle.KCandleContract
 		settlements         []contractmarketdata.ContractFundingRateSettlement
 		barOpen             time.Time
 		expectedFundingRate float64
@@ -396,7 +396,7 @@ func TestContractCalculationTakesTheLastOfSeveralSettlementsInsideOneBar(t *test
 		Symbol: "BTCUSDT", AggregationInterval: "1d",
 		StartTime: time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC), EndTime: onTheDay(0, 0), Script: "the script",
 	}
-	theDayBefore := []entities.KCandleContract{aStoredContractCandle(time.Date(2026, 8, 28, 12, 0, 0, 0, time.UTC))}
+	theDayBefore := []contractkcandle.KCandleContract{aStoredContractCandle(time.Date(2026, 8, 28, 12, 0, 0, 0, time.UTC))}
 
 	bars := newContractCalculationUnderTest(t).barsHandedToTheScript(t, dailyRequest, theDayBefore,
 		[]contractmarketdata.ContractFundingRateSettlement{
@@ -422,8 +422,8 @@ func TestContractCalculationCarriesTheLatestRecentEnoughPositionStatistic(t *tes
 			StartTime: onTheDay(9, startMinute), EndTime: onTheDay(9, endMinute), Script: "the script",
 		}
 	}
-	oneCandleAtEachMinute := func(minutes ...int) []entities.KCandleContract {
-		kCandleContracts := make([]entities.KCandleContract, 0, len(minutes))
+	oneCandleAtEachMinute := func(minutes ...int) []contractkcandle.KCandleContract {
+		kCandleContracts := make([]contractkcandle.KCandleContract, 0, len(minutes))
 		for _, minute := range minutes {
 			kCandleContracts = append(kCandleContracts, aStoredContractCandle(onTheDay(9, minute)))
 		}
@@ -433,7 +433,7 @@ func TestContractCalculationCarriesTheLatestRecentEnoughPositionStatistic(t *tes
 	testCases := []struct {
 		name                 string
 		request              dto.IndicatorCalculationRequestDto
-		kCandleContracts     []entities.KCandleContract
+		kCandleContracts     []contractkcandle.KCandleContract
 		statistics           []contractmarketdata.ContractPositionStatistic
 		barOpen              time.Time
 		expectedOpenInterest float64
@@ -567,7 +567,7 @@ func TestContractCalculationNeverReadsTheBucketStillRunning(t *testing.T) {
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			contractKCandleVos []vo.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+			contractKCandleVos []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			assert.Equal(t, onTheDay(8, 0).Unix(), contractKCandleVos[len(contractKCandleVos)-1].OpenTimeUnixSeconds)
 			return map[string]vo.IndicatorValueVo{}, nil
@@ -583,7 +583,7 @@ func TestContractCalculationNeverReadsTheBucketStillRunning(t *testing.T) {
 func TestContractCalculationRefusesAStretchTooThinForOneValue(t *testing.T) {
 	testCases := []struct {
 		name              string
-		kCandleContracts  []entities.KCandleContract
+		kCandleContracts  []contractkcandle.KCandleContract
 		parameters        []dto.StrategyScriptParameterWriteDto
 		expectedAvailable int
 		expectedMinimum   int
@@ -645,7 +645,7 @@ func TestContractCalculationAnswersInTheSpotCalculationsShape(t *testing.T) {
 
 	t.Run("an interval left out is one minute", func(t *testing.T) {
 		fixture := newContractCalculationUnderTest(t)
-		fixture.holdContractCandles([]entities.KCandleContract{aStoredContractCandle(onTheDay(9, 5))})
+		fixture.holdContractCandles([]contractkcandle.KCandleContract{aStoredContractCandle(onTheDay(9, 5))})
 		fixture.holdSettlements(nil)
 		fixture.holdStatistics(nil)
 		fixture.contractIndicatorScriptProxy.EXPECT().
@@ -821,7 +821,7 @@ func everyStatisticFigure(statisticTime time.Time) contractmarketdata.ContractPo
 	}
 }
 
-func assertCarriesNoPositionStatistic(t *testing.T, bar vo.ContractKCandleVo) {
+func assertCarriesNoPositionStatistic(t *testing.T, bar contractkcandle.ContractKCandleVo) {
 	t.Helper()
 	assert.Zero(t, bar.OpenInterest)
 	assert.Zero(t, bar.OpenInterestValue)
@@ -841,7 +841,7 @@ func TestContractCalculationCarriesAllZerosForAStatisticThatIsNotRecentEnough(t 
 		}
 
 		bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
-			t, requestDto, []entities.KCandleContract{aStoredContractCandle(onTheDay(9, 5))},
+			t, requestDto, []contractkcandle.KCandleContract{aStoredContractCandle(onTheDay(9, 5))},
 			nil, []contractmarketdata.ContractPositionStatistic{everyStatisticFigure(onTheDay(9, 0))})
 
 		assertCarriesNoPositionStatistic(t, barOpeningAt(t, bars, onTheDay(9, 5)))
@@ -869,7 +869,7 @@ func TestContractCalculationAnswersAStretchBeforeStatisticsWereRecordedWithFundi
 }
 
 func TestContractCalculationMergesPricesAndVolumesAsUsualBesideAnOldCandle(t *testing.T) {
-	sixtyMinutes := make([]entities.KCandleContract, 0, 60)
+	sixtyMinutes := make([]contractkcandle.KCandleContract, 0, 60)
 	for minute := range 60 {
 		sixtyMinutes = append(sixtyMinutes, aStoredContractCandle(onTheDay(9, minute)))
 	}
@@ -887,8 +887,8 @@ func TestContractCalculationMergesPricesAndVolumesAsUsualBesideAnOldCandle(t *te
 	assert.Equal(t, 60.0, bars[0].Volume)
 	assert.Equal(t, 6000.0, bars[0].QuoteVolume)
 	assert.Equal(t, int64(12000), bars[0].TradeCount)
-	assert.Equal(t, vo.PriceLineVo{}, bars[0].Index)
-	assert.Equal(t, vo.PriceLineVo{}, bars[0].PremiumIndex)
+	assert.Equal(t, contractkcandle.PriceLineVo{}, bars[0].Index)
+	assert.Equal(t, contractkcandle.PriceLineVo{}, bars[0].PremiumIndex)
 }
 
 func TestContractCalculationReachesPastAHaltUntilEnoughDaysAreFound(t *testing.T) {
@@ -896,7 +896,7 @@ func TestContractCalculationReachesPastAHaltUntilEnoughDaysAreFound(t *testing.T
 		Symbol: "BTCUSDT", AggregationInterval: "1d",
 		StartTime: time.Date(2026, 8, 26, 0, 0, 0, 0, time.UTC), EndTime: onTheDay(0, 0), Script: "the script",
 	}
-	held := []entities.KCandleContract{
+	held := []contractkcandle.KCandleContract{
 		aStoredContractCandle(time.Date(2026, 8, 29, 1, 0, 0, 0, time.UTC)),
 		aStoredContractCandle(time.Date(2026, 8, 28, 1, 0, 0, 0, time.UTC)),
 		aStoredContractCandle(time.Date(2026, 8, 5, 1, 0, 0, 0, time.UTC)),
@@ -915,29 +915,29 @@ func TestContractCalculationReachesPastAHaltUntilEnoughDaysAreFound(t *testing.T
 func TestContractCalculationTakesFinishedDaysFromTheirSummaries(t *testing.T) {
 	fixture := newContractCalculationUnderTest(t)
 	theDay := time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC)
-	minutes := []entities.KCandleContract{aStoredContractCandle(theDay.Add(time.Hour)), aStoredContractCandle(theDay.Add(2 * time.Hour))}
+	minutes := []contractkcandle.KCandleContract{aStoredContractCandle(theDay.Add(time.Hour)), aStoredContractCandle(theDay.Add(2 * time.Hour))}
 	minutes[1].Close = decimal.RequireFromString("120")
 	fixture.kCandleContractSummaryDayRepository.EXPECT().
 		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay, theDay, theDay.Add(24*time.Hour)).
-		DoAndReturn(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) ([]entities.KCandleContractSummaryDay, error) {
-			summaryDay := domains.NewKCandleContractSummaryDayDomain("BTCUSDT", theDay, 1, minutes).ToEntity()
-			dailySummaries := []entities.KCandleContractSummary{}
+		DoAndReturn(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) ([]contractkcandle.KCandleContractSummaryDay, error) {
+			summaryDay := contractkcandle.NewKCandleContractSummaryDayDomain("BTCUSDT", theDay, 1, minutes).ToEntity()
+			dailySummaries := []contractkcandle.KCandleContractSummary{}
 			for _, summary := range summaryDay.Summaries {
 				if summary.Interval == string(market.AggregationIntervalOneDay) {
 					dailySummaries = append(dailySummaries, summary)
 				}
 			}
 			summaryDay.Summaries = dailySummaries
-			return []entities.KCandleContractSummaryDay{summaryDay}, nil
+			return []contractkcandle.KCandleContractSummaryDay{summaryDay}, nil
 		})
 	fixture.holdSettlements(nil)
 	fixture.holdStatistics(nil)
-	handedBars := []vo.ContractKCandleVo{}
+	handedBars := []contractkcandle.ContractKCandleVo{}
 	fixture.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			contractKCandleVos []vo.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+			contractKCandleVos []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			handedBars = contractKCandleVos
 			return map[string]vo.IndicatorValueVo{}, nil

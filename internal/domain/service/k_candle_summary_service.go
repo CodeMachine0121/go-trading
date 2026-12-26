@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -19,7 +19,7 @@ const recentSummaryWindow = 48 * time.Hour
 // KCandleSummaryService fills watched symbols' recently finished days ahead of viewers; older gaps are filled when someone looks at them.
 type KCandleSummaryService struct {
 	summarizedSeriesReader          kcandle.KCandleSummarizedSeriesReader
-	contractSummarizedSeriesReader  KCandleContractSummarizedSeriesReader
+	contractSummarizedSeriesReader  contractkcandle.KCandleContractSummarizedSeriesReader
 	tradingSymbolRepository         tradingsymbol.ITradingSymbolRepository
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
 	clockProxy                      domaininterface.IClockProxy
@@ -29,19 +29,19 @@ type KCandleSummaryService struct {
 func NewKCandleSummaryService(
 	kCandleRepository kcandle.IKCandleRepository,
 	kCandleSummaryDayRepository kcandle.IKCandleSummaryDayRepository,
-	kCandleContractRepository domaininterface.IKCandleContractRepository,
-	kCandleContractSummaryDayRepository domaininterface.IKCandleContractSummaryDayRepository,
+	kCandleContractRepository contractkcandle.IKCandleContractRepository,
+	kCandleContractSummaryDayRepository contractkcandle.IKCandleContractSummaryDayRepository,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,
 	spotSummaryFlight *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay],
-	contractSummaryFlight *kcandle.KCandleSummaryFlight[entities.KCandleContractSummaryDay],
+	contractSummaryFlight *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay],
 ) *KCandleSummaryService {
 	return &KCandleSummaryService{
 		summarizedSeriesReader: kcandle.NewKCandleSummarizedSeriesReader(
 			kCandleRepository, kCandleSummaryDayRepository, spotSummaryFlight),
-		contractSummarizedSeriesReader: NewKCandleContractSummarizedSeriesReader(
+		contractSummarizedSeriesReader: contractkcandle.NewKCandleContractSummarizedSeriesReader(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, contractSummaryFlight),
 		tradingSymbolRepository:         tradingSymbolRepository,
 		contractTradingSymbolRepository: contractTradingSymbolRepository,

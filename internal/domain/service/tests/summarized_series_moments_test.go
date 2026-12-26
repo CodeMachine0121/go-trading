@@ -6,7 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -37,8 +37,8 @@ func (matcher stretchMatcher) String() string {
 	return "stretch " + matcher.startTime.String() + " – " + matcher.endTime.String()
 }
 
-func contractMinuteAt(openTime time.Time, closePrice string, volume string) entities.KCandleContract {
-	return entities.KCandleContract{
+func contractMinuteAt(openTime time.Time, closePrice string, volume string) contractkcandle.KCandleContract {
+	return contractkcandle.KCandleContract{
 		Symbol: "BTCUSDT", OpenTime: openTime,
 		Open: decimal.RequireFromString(closePrice), High: decimal.RequireFromString(closePrice),
 		Low: decimal.RequireFromString(closePrice), Close: decimal.RequireFromString(closePrice),

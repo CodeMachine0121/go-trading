@@ -13,11 +13,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -112,7 +112,7 @@ func TestContractReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	stopsSlowly := func(boundaries contractBacktestServiceMocks) {
 		boundaries.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(aScriptOutlastingItsAllowance[vo.ContractKCandleVo])
+			DoAndReturn(aScriptOutlastingItsAllowance[contractkcandle.ContractKCandleVo])
 	}
 
 	t.Run("replaying a script", func(t *testing.T) {
@@ -146,7 +146,7 @@ func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				DoAndReturn(func(
 					executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-					contractKCandles []vo.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+					contractKCandles []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
 					_ domaininterface.IReplayProgressSink,
 				) ([]map[string]vo.IndicatorValueVo, error) {
 					select {
@@ -224,7 +224,7 @@ func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	readsSlowly := func(boundaries contractBacktestServiceMocks) {
 		boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]entities.KCandleContract, error) {
+			DoAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]contractkcandle.KCandleContract, error) {
 				<-executionContext.Done()
 
 				return nil, executionContext.Err()
@@ -277,7 +277,7 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 			func(boundaries contractBacktestServiceMocks) {
 				boundaries.contractIndicatorScriptProxy.EXPECT().
 					ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					DoAndReturn(neverGivenACompartment[vo.ContractKCandleVo])
+					DoAndReturn(neverGivenACompartment[contractkcandle.ContractKCandleVo])
 			})
 		requestDto := contractBacktestServiceRequest()
 		requestDto.TimeAllowance = replayTimeAllowanceUnderTest

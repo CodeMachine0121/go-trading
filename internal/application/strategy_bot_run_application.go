@@ -8,6 +8,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -33,7 +34,7 @@ type StrategyBotRunApplication struct {
 	indicatorCalculationService         *service.IndicatorCalculationService
 	contractIndicatorCalculationService *service.ContractIndicatorCalculationService
 	kCandleService                      *kcandle.KCandleService
-	kCandleContractService              *service.KCandleContractService
+	kCandleContractService              *contractkcandle.KCandleContractService
 	tradeJournalLinkService             *service.TradeJournalLinkService
 	clockProxy                          domaininterface.IClockProxy
 	// replicaName is who this replica's round claims say is running the bot.
@@ -51,7 +52,7 @@ func NewStrategyBotRunApplication(
 	indicatorCalculationService *service.IndicatorCalculationService,
 	contractIndicatorCalculationService *service.ContractIndicatorCalculationService,
 	kCandleService *kcandle.KCandleService,
-	kCandleContractService *service.KCandleContractService,
+	kCandleContractService *contractkcandle.KCandleContractService,
 	tradeJournalLinkService *service.TradeJournalLinkService,
 	clockProxy domaininterface.IClockProxy,
 	replicaName string,

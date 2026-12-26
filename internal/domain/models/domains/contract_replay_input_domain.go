@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -15,7 +15,7 @@ type ContractReplayInputDomain struct {
 	symbol        string
 	specification tradingsymbol.ContractTradingSpecificationVo
 	marginTiers   []contractmarketdata.ContractMaintenanceMarginTierVo
-	kCandles      []entities.KCandleContract
+	kCandles      []contractkcandle.KCandleContract
 	settlements   []contractmarketdata.ContractFundingRateSettlement
 	confirmedAt   time.Time
 }
@@ -24,7 +24,7 @@ func NewContractReplayInputDomain(
 	symbol string,
 	specification tradingsymbol.ContractTradingSpecificationVo,
 	marginTiers []contractmarketdata.ContractMaintenanceMarginTierVo,
-	kCandles []entities.KCandleContract,
+	kCandles []contractkcandle.KCandleContract,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 	confirmedAt time.Time,
 ) ContractReplayInputDomain {
@@ -71,8 +71,8 @@ func (replayInputDomain ContractReplayInputDomain) TradingRules() (ContractTradi
 	return NewReplayContractTradingRulesDomain(contractTradingSymbol, true, storedTiers)
 }
 
-func (replayInputDomain ContractReplayInputDomain) CandlesIn(query kcandle.KCandleQueryDomain) []entities.KCandleContract {
-	inside := make([]entities.KCandleContract, 0, len(replayInputDomain.kCandles))
+func (replayInputDomain ContractReplayInputDomain) CandlesIn(query kcandle.KCandleQueryDomain) []contractkcandle.KCandleContract {
+	inside := make([]contractkcandle.KCandleContract, 0, len(replayInputDomain.kCandles))
 	for _, kCandle := range replayInputDomain.kCandles {
 		if !kCandle.OpenTime.Before(query.StartTime()) && !kCandle.OpenTime.After(query.EndTime()) {
 			inside = append(inside, kCandle)

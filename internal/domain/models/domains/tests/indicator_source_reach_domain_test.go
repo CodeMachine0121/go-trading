@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -20,10 +20,10 @@ func summaryRangeOf(startTime string, endTime string) [2]time.Time {
 	return [2]time.Time{momentAt(startTime), momentAt(endTime)}
 }
 
-func contractCandlesAt(openTimes ...string) []entities.KCandleContract {
-	kCandleContracts := make([]entities.KCandleContract, 0, len(openTimes))
+func contractCandlesAt(openTimes ...string) []contractkcandle.KCandleContract {
+	kCandleContracts := make([]contractkcandle.KCandleContract, 0, len(openTimes))
 	for _, openTime := range openTimes {
-		kCandleContracts = append(kCandleContracts, entities.KCandleContract{Symbol: "BTCUSDT", OpenTime: momentAt(openTime)})
+		kCandleContracts = append(kCandleContracts, contractkcandle.KCandleContract{Symbol: "BTCUSDT", OpenTime: momentAt(openTime)})
 	}
 
 	return kCandleContracts

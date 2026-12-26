@@ -7,8 +7,8 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -18,7 +18,7 @@ const symbolScreeningQuoteAsset = "USDT"
 type SymbolScreeningBasicConditionDomain struct {
 	symbol                         string
 	listing                        tradingsymbol.ContractSymbolListingVo
-	kCandles                       []entities.KCandleContract
+	kCandles                       []contractkcandle.KCandleContract
 	period                         SymbolScreeningPeriodDomain
 	minimumAverageDailyQuoteVolume decimal.Decimal
 }
@@ -26,7 +26,7 @@ type SymbolScreeningBasicConditionDomain struct {
 func NewSymbolScreeningBasicConditionDomain(
 	symbol string,
 	listing tradingsymbol.ContractSymbolListingVo,
-	kCandles []entities.KCandleContract,
+	kCandles []contractkcandle.KCandleContract,
 	period SymbolScreeningPeriodDomain,
 	minimumAverageDailyQuoteVolume decimal.Decimal,
 ) SymbolScreeningBasicConditionDomain {

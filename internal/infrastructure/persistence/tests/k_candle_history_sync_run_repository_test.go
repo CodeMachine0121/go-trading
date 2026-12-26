@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
@@ -202,7 +202,7 @@ func TestCountingRunningHistorySyncsLeavesTheEndedOnesOut(t *testing.T) {
 
 	// A contract run draws on another venue's allowance, so it must not take a spot place.
 	_, contractError := persistence.NewKCandleContractHistorySyncRunRepository(database).Save(
-		t.Context(), entities.KCandleContractHistorySyncRun{
+		t.Context(), contractkcandle.KCandleContractHistorySyncRun{
 			Symbol:       "XRPUSDT",
 			LookbackDays: 30,
 			Status:       string(kcandle.KCandleHistorySyncRunning),

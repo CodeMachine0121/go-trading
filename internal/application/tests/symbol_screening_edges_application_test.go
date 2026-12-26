@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -358,7 +359,7 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 // prepares feeds the market data service exactly what a test names, so each of its branches can be reached.
 func (underTest symbolScreeningUnderTest) prepares(
 	symbol string, listing tradingsymbol.ContractSymbolListingVo, stored []entities.SymbolScreeningKCandle,
-	fetched []vo.ContractMarketKCandleVo, fetchError error, settlementError error,
+	fetched []contractkcandle.ContractMarketKCandleVo, fetchError error, settlementError error,
 ) {
 	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), symbol).Return(listing, nil)
 	underTest.kCandleRepository.EXPECT().FindInRange(gomock.Any(), symbol, "1d", gomock.Any(), gomock.Any()).
@@ -403,7 +404,7 @@ func TestSymbolScreeningMarketDataBranches(t *testing.T) {
 		name            string
 		listing         tradingsymbol.ContractSymbolListingVo
 		stored          []entities.SymbolScreeningKCandle
-		fetched         []vo.ContractMarketKCandleVo
+		fetched         []contractkcandle.ContractMarketKCandleVo
 		fetchError      error
 		settlementError error
 		expectedStatus  string
@@ -511,7 +512,7 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 		underTest.isTrading("LINKUSDT", 0.01)
 		underTest.contractScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(context.Context, string, domains.IndicatorResultTypeDomain, []vo.ContractKCandleVo,
+			DoAndReturn(func(context.Context, string, domains.IndicatorResultTypeDomain, []contractkcandle.ContractKCandleVo,
 				domains.StrategyScriptParametersDomain, domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 				panic("the compartment fell over")
 			})
@@ -532,7 +533,7 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 			underTest.isTrading("LINKUSDT", 0.01)
 			underTest.contractScriptProxy.EXPECT().
 				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				DoAndReturn(func(executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain, _ []vo.ContractKCandleVo,
+				DoAndReturn(func(executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain, _ []contractkcandle.ContractKCandleVo,
 					_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 					<-executionContext.Done()
 					return nil, executionContext.Err()
@@ -814,7 +815,7 @@ func TestSymbolScreeningReplaysWithoutPositionStatisticsAndLeavesTheFollowedList
 	sawOpenInterest := make(chan bool, 8)
 	underTest.contractScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []vo.ContractKCandleVo,
+		DoAndReturn(func(_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 			_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 			anyOpenInterest := false
 			for _, bar := range bars {

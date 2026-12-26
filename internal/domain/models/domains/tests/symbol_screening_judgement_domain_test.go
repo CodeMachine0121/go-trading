@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -29,10 +30,10 @@ func aScreeningPeriod(historyDays int, segmentCount int) domains.SymbolScreening
 	return domains.NewSymbolScreeningPeriodDomain(aScreeningSnapshot(historyDays, segmentCount), screeningNow, 0)
 }
 
-func dailyCandlesSince(firstOpen time.Time, quoteVolume decimal.Decimal) []entities.KCandleContract {
-	kCandles := []entities.KCandleContract{}
+func dailyCandlesSince(firstOpen time.Time, quoteVolume decimal.Decimal) []contractkcandle.KCandleContract {
+	kCandles := []contractkcandle.KCandleContract{}
 	for openTime := firstOpen; openTime.Before(screeningPeriodEnd); openTime = openTime.Add(24 * time.Hour) {
-		kCandles = append(kCandles, entities.KCandleContract{OpenTime: openTime, QuoteVolume: quoteVolume})
+		kCandles = append(kCandles, contractkcandle.KCandleContract{OpenTime: openTime, QuoteVolume: quoteVolume})
 	}
 
 	return kCandles
@@ -47,7 +48,7 @@ func TestSymbolScreeningBasicConditionInOrder(t *testing.T) {
 		name            string
 		symbol          string
 		listing         tradingsymbol.ContractSymbolListingVo
-		kCandles        []entities.KCandleContract
+		kCandles        []contractkcandle.KCandleContract
 		expectedPassed  bool
 		expectedMessage string
 	}{

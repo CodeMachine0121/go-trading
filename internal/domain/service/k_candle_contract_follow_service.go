@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	_interface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -59,7 +60,7 @@ func (kCandleContractFollowService *KCandleContractFollowService) WatchKCandleCo
 ) (<-chan dto.KCandleFollowUpdateDto, error) {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
-		return nil, fmt.Errorf("%w: %w", domains.ErrKCandleContractValidation, symbolError)
+		return nil, fmt.Errorf("%w: %w", contractkcandle.ErrKCandleContractValidation, symbolError)
 	}
 
 	contractTradingSymbol, isRegistered, findError := kCandleContractFollowService.

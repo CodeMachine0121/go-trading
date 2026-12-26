@@ -13,11 +13,11 @@ import (
 	"go.uber.org/mock/gomock"
 	"gorm.io/gorm"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
@@ -76,7 +76,7 @@ func seededMinutes(start time.Time, end time.Time, isTraded func(time.Time) bool
 func seedContractCandles(t testing.TB, database *gorm.DB, symbol string, minutes []time.Time, random *rand.Rand) {
 	t.Helper()
 	repository := persistence.NewKCandleContractRepository(database)
-	batch := make([]entities.KCandleContract, 0, readsSeedBatchSize)
+	batch := make([]contractkcandle.KCandleContract, 0, readsSeedBatchSize)
 	flush := func() {
 		_, saveError := repository.SaveAllIfAbsent(t.Context(), batch)
 		require.NoError(t, saveError)
@@ -85,7 +85,7 @@ func seedContractCandles(t testing.TB, database *gorm.DB, symbol string, minutes
 	for _, minute := range minutes {
 		low := readsFigure(random, 90)
 		high := readsFigure(random, 110)
-		batch = append(batch, entities.KCandleContract{
+		batch = append(batch, contractkcandle.KCandleContract{
 			Symbol: symbol, OpenTime: minute,
 			Open: readsFigure(random, 100), High: high, Low: low, Close: readsFigure(random, 100),
 			Volume: readsFigure(random, 5), QuoteVolume: readsFigure(random, 500),
@@ -171,19 +171,19 @@ func seedPositioningAndFunding(
 type contractReadsUnderTest struct {
 	database           *gorm.DB
 	calculationService *service.ContractIndicatorCalculationService
-	handedBars         *[]vo.ContractKCandleVo
+	handedBars         *[]contractkcandle.ContractKCandleVo
 }
 
 func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) contractReadsUnderTest {
 	controller := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(now).AnyTimes()
-	handedBars := &[]vo.ContractKCandleVo{}
+	handedBars := &[]contractkcandle.ContractKCandleVo{}
 	scriptProxy := mocks.NewMockIContractIndicatorScriptProxy(controller)
 	scriptProxy.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			bars []vo.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
+			bars []contractkcandle.ContractKCandleVo, _ domains.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			*handedBars = bars
 			return map[string]vo.IndicatorValueVo{}, nil
@@ -207,7 +207,7 @@ func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) c
 // barsFromSummaries is the calculation as it now reads.
 func (underTest contractReadsUnderTest) barsFromSummaries(
 	executionContext context.Context, requestDto dto.IndicatorCalculationRequestDto,
-) ([]vo.ContractKCandleVo, error) {
+) ([]contractkcandle.ContractKCandleVo, error) {
 	*underTest.handedBars = nil
 	_, calculationError := underTest.calculationService.CalculateContractIndicator(executionContext, requestDto)
 
@@ -217,7 +217,7 @@ func (underTest contractReadsUnderTest) barsFromSummaries(
 // barsFromMinutes is the calculation as it read before: the latest minutes by count and every statistic over the stretch, one read after another.
 func (underTest contractReadsUnderTest) barsFromMinutes(
 	executionContext context.Context, requestDto dto.IndicatorCalculationRequestDto, now time.Time,
-) ([]vo.ContractKCandleVo, error) {
+) ([]contractkcandle.ContractKCandleVo, error) {
 	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
 		requestDto, readsMarketCatalog().MarketOf(string(market.MarketCrypto)), readsMaxCandleCount, now)
 	if validationError != nil {

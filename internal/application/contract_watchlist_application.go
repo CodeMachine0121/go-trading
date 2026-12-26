@@ -5,14 +5,14 @@ import (
 	"errors"
 	"log"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type ContractWatchlistApplication struct {
 	contractTradingSymbolService     *tradingsymbol.ContractTradingSymbolService
-	contractKCandleIngestionService  *service.ContractKCandleIngestionService
+	contractKCandleIngestionService  *contractkcandle.ContractKCandleIngestionService
 	contractFundingRateService       *contractmarketdata.ContractFundingRateService
 	contractPositionStatisticService *contractmarketdata.ContractPositionStatisticService
 	maintenanceMarginTierService     *contractmarketdata.ContractMaintenanceMarginTierService
@@ -20,7 +20,7 @@ type ContractWatchlistApplication struct {
 
 func NewContractWatchlistApplication(
 	contractTradingSymbolService *tradingsymbol.ContractTradingSymbolService,
-	contractKCandleIngestionService *service.ContractKCandleIngestionService,
+	contractKCandleIngestionService *contractkcandle.ContractKCandleIngestionService,
 	contractFundingRateService *contractmarketdata.ContractFundingRateService,
 	contractPositionStatisticService *contractmarketdata.ContractPositionStatisticService,
 	maintenanceMarginTierService *contractmarketdata.ContractMaintenanceMarginTierService,

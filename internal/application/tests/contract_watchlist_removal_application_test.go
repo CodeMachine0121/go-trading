@@ -10,6 +10,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -32,7 +33,7 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), clockProxy.Now, 1000)
 	watchlistApplication := application.NewContractWatchlistApplication(
 		tradingsymbol.NewContractTradingSymbolService(symbolRepository,
-			mocks.NewMockIKCandleContractRepository(mockController),
+			contractkcandle.NewMockKCandleContractRepository(mockController),
 			tradingsymbol.NewMockContractSymbolLookupProxy(mockController), clockProxy.Now),
 		nil, fundingRateService, positionStatisticService, nil)
 	symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").

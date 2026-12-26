@@ -10,6 +10,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
@@ -45,7 +46,7 @@ type symbolScreeningUnderTest struct {
 	kCandleRepository    *mocks.MockISymbolScreeningKCandleRepository
 	settlementRepository *mocks.MockISymbolScreeningFundingRateSettlementRepository
 	strategyScriptRepo   *mocks.MockIStrategyScriptRepository
-	marketDataProxy      *mocks.MockIContractMarketDataProxy
+	marketDataProxy      *contractkcandle.MockContractMarketDataProxy
 	symbolLookupProxy    *tradingsymbol.MockContractSymbolLookupProxy
 	fundingRateProxy     *contractmarketdata.MockContractFundingRateProxy
 	marginTierProxy      *contractmarketdata.MockContractMaintenanceMarginTierProxy
@@ -76,7 +77,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		kCandleRepository:    mocks.NewMockISymbolScreeningKCandleRepository(controller),
 		settlementRepository: mocks.NewMockISymbolScreeningFundingRateSettlementRepository(controller),
 		strategyScriptRepo:   mocks.NewMockIStrategyScriptRepository(controller),
-		marketDataProxy:      mocks.NewMockIContractMarketDataProxy(controller),
+		marketDataProxy:      contractkcandle.NewMockContractMarketDataProxy(controller),
 		symbolLookupProxy:    tradingsymbol.NewMockContractSymbolLookupProxy(controller),
 		fundingRateProxy:     contractmarketdata.NewMockContractFundingRateProxy(controller),
 		marginTierProxy:      contractmarketdata.NewMockContractMaintenanceMarginTierProxy(controller),
@@ -90,7 +91,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 	}
 
 	contractBacktestService := service.NewContractBacktestService(
-		mocks.NewMockIKCandleContractRepository(controller), contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
+		contractkcandle.NewMockKCandleContractRepository(controller), contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
 		contractmarketdata.NewMockContractPositionStatisticRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller), underTest.contractScriptProxy,
 		noOrderFlowService(t), clockProxy, 50000, 0)
@@ -236,17 +237,17 @@ func (underTest symbolScreeningUnderTest) isTrading(symbol string, dailyChange f
 		Return(nil, nil).AnyTimes()
 	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Cond(
 		func(window kcandle.AggregatedKCandleFetchWindowVo) bool { return window.Symbol == symbol })).
-		DoAndReturn(func(_ context.Context, window kcandle.AggregatedKCandleFetchWindowVo) ([]vo.ContractMarketKCandleVo, error) {
+		DoAndReturn(func(_ context.Context, window kcandle.AggregatedKCandleFetchWindowVo) ([]contractkcandle.ContractMarketKCandleVo, error) {
 			return dailyBars(symbol, window.StartTime, dailyChange), nil
 		}).AnyTimes()
 }
 
-func dailyBars(symbol string, firstOpen time.Time, dailyChange float64) []vo.ContractMarketKCandleVo {
-	bars := []vo.ContractMarketKCandleVo{}
+func dailyBars(symbol string, firstOpen time.Time, dailyChange float64) []contractkcandle.ContractMarketKCandleVo {
+	bars := []contractkcandle.ContractMarketKCandleVo{}
 	price := decimal.NewFromInt(100)
 	for openTime := firstOpen.Add(-400 * screeningDay); openTime.Before(screeningPeriodEnd); openTime = openTime.Add(screeningDay) {
 		next := price.Mul(decimal.NewFromFloat(1 + dailyChange))
-		bars = append(bars, vo.ContractMarketKCandleVo{
+		bars = append(bars, contractkcandle.ContractMarketKCandleVo{
 			Symbol: symbol, OpenTime: openTime, Open: price, High: decimal.Max(price, next), Low: decimal.Min(price, next),
 			Close: next, Volume: decimal.NewFromInt(1_000_000), QuoteVolume: decimal.NewFromInt(100_000_000),
 			MarkOpen: decimal.NewNullDecimal(price), MarkHigh: decimal.NewNullDecimal(decimal.Max(price, next)),
@@ -263,7 +264,7 @@ func (underTest symbolScreeningUnderTest) scriptTradesEveryTenBars() {
 	underTest.contractScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []vo.ContractKCandleVo,
+			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, bars []contractkcandle.ContractKCandleVo,
 			_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			signals := make([]vo.SignalVo, 0, len(bars))

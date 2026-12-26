@@ -11,6 +11,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -36,7 +37,7 @@ type contractTradeJournalApplicationUnderTest struct {
 	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository *contractmarketdata.MockContractFundingRateSettlementRepository
-	kCandleContractRepository               *mocks.MockIKCandleContractRepository
+	kCandleContractRepository               *contractkcandle.MockKCandleContractRepository
 	strategyBotRepository                   *mocks.MockIStrategyBotRepository
 	strategyBotRunRecordRepository          *mocks.MockIStrategyBotRunRecordRepository
 }
@@ -51,7 +52,7 @@ func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJour
 		contractTradingSymbolRepository:         tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 		contractMaintenanceMarginTierRepository: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
 		contractFundingRateSettlementRepository: contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
-		kCandleContractRepository:               mocks.NewMockIKCandleContractRepository(mockController),
+		kCandleContractRepository:               contractkcandle.NewMockKCandleContractRepository(mockController),
 		strategyBotRepository:                   mocks.NewMockIStrategyBotRepository(mockController),
 		strategyBotRunRecordRepository:          mocks.NewMockIStrategyBotRunRecordRepository(mockController),
 	}
@@ -79,7 +80,7 @@ func (fixture contractTradeJournalApplicationUnderTest) quietMarket() {
 	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
 	fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).
-		Return([]entities.KCandleContract{}, nil).AnyTimes()
+		Return([]contractkcandle.KCandleContract{}, nil).AnyTimes()
 	fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(kcandle.PriceExtremesVo{}, nil).AnyTimes()
 	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
@@ -571,7 +572,7 @@ func TestContractTradeJournalApplicationGetTrade(t *testing.T) {
 				FundingRate: decimal.RequireFromString("0.0001"), MarkPrice: percentage("100000"),
 			}}, nil)
 		fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"BTCUSDT"}).
-			Return([]entities.KCandleContract{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil)
+			Return([]contractkcandle.KCandleContract{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil)
 		fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), "BTCUSDT", journalEntryAt, journalMoment).
 			Return(kcandle.PriceExtremesVo{HighestPrice: decimal.RequireFromString("100960"), LowestPrice: decimal.RequireFromString("97110"), Has: true}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(stored, nil)
@@ -976,7 +977,7 @@ func TestContractTradeJournalApplicationReadsMarketFactsOncePerPage(t *testing.T
 					{Symbol: "ETHUSDT", StartTime: journalEntryAt, EndTime: closedAt},
 				}).Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Times(1)
 				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"BTCUSDT"}).
-					Return([]entities.KCandleContract{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil).Times(1)
+					Return([]contractkcandle.KCandleContract{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil).Times(1)
 			},
 			verify: func(t *testing.T, page dto.ContractTradeRecordPageDto) {
 				require.Len(t, page.Trades, 3)

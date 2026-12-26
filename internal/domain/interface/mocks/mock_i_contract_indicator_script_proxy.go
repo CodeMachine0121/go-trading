@@ -13,6 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
+	contractkcandle "github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	_interface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	domains "github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -44,7 +45,7 @@ func (m *MockIContractIndicatorScriptProxy) EXPECT() *MockIContractIndicatorScri
 }
 
 // Execute mocks base method.
-func (m *MockIContractIndicatorScriptProxy) Execute(executionContext context.Context, script string, resultType domains.IndicatorResultTypeDomain, contractKCandles []vo.ContractKCandleVo, parameters domains.StrategyScriptParametersDomain) (map[string]vo.IndicatorValueVo, error) {
+func (m *MockIContractIndicatorScriptProxy) Execute(executionContext context.Context, script string, resultType domains.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters domains.StrategyScriptParametersDomain) (map[string]vo.IndicatorValueVo, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Execute", executionContext, script, resultType, contractKCandles, parameters)
 	ret0, _ := ret[0].(map[string]vo.IndicatorValueVo)
@@ -59,7 +60,7 @@ func (mr *MockIContractIndicatorScriptProxyMockRecorder) Execute(executionContex
 }
 
 // ExecuteForEachCandle mocks base method.
-func (m *MockIContractIndicatorScriptProxy) ExecuteForEachCandle(executionContext context.Context, script string, resultType domains.IndicatorResultTypeDomain, contractKCandles []vo.ContractKCandleVo, parameters domains.StrategyScriptParametersDomain, progress _interface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+func (m *MockIContractIndicatorScriptProxy) ExecuteForEachCandle(executionContext context.Context, script string, resultType domains.IndicatorResultTypeDomain, contractKCandles []contractkcandle.ContractKCandleVo, parameters domains.StrategyScriptParametersDomain, progress _interface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ExecuteForEachCandle", executionContext, script, resultType, contractKCandles, parameters, progress)
 	ret0, _ := ret[0].([]map[string]vo.IndicatorValueVo)

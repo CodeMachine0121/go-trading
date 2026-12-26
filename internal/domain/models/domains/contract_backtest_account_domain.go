@@ -5,6 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -33,7 +34,7 @@ func NewContractBacktestAccountDomain(
 
 // SettleFundingWithin applies the bar's own settlements (from its open up to but excluding its close) to the position carried into it; a settlement without a mark price uses the bar's mark close.
 func (accountDomain *ContractBacktestAccountDomain) SettleFundingWithin(
-	bucket dto.KCandleContractDto, settlements []contractmarketdata.ContractFundingRateSettlement,
+	bucket contractkcandle.KCandleContractDto, settlements []contractmarketdata.ContractFundingRateSettlement,
 ) {
 	if !accountDomain.hasOpenPosition {
 		return
@@ -51,7 +52,7 @@ func (accountDomain *ContractBacktestAccountDomain) SettleFundingWithin(
 
 // ApplyExitLevels closes the open position if the bar reached its stop, liquidation price or take profit.
 func (accountDomain *ContractBacktestAccountDomain) ApplyExitLevels(
-	bucket dto.KCandleContractDto, candleTime time.Time,
+	bucket contractkcandle.KCandleContractDto, candleTime time.Time,
 ) {
 	if !accountDomain.hasOpenPosition {
 		return

@@ -16,6 +16,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
@@ -57,7 +58,7 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 	marketDataService := service.NewSymbolScreeningMarketDataService(
 		mocks.NewMockISymbolScreeningKCandleRepository(mockController),
 		mocks.NewMockISymbolScreeningFundingRateSettlementRepository(mockController),
-		mocks.NewMockIContractMarketDataProxy(mockController), tradingsymbol.NewMockContractSymbolLookupProxy(mockController),
+		contractkcandle.NewMockContractMarketDataProxy(mockController), tradingsymbol.NewMockContractSymbolLookupProxy(mockController),
 		contractmarketdata.NewMockContractFundingRateProxy(mockController), contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController),
 		clockProxy)
 	screeningController := controller.NewSymbolScreeningController(application.NewSymbolScreeningApplication(

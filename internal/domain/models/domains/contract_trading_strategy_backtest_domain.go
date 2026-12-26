@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -86,7 +86,7 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceIsAtPa
 // SourceAlignment is what a source coarser than the pace reads: its own finished bars from the same
 // contract K candles; false when not one of its bars has finished within what was read.
 func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SourceAlignment(
-	index int, kCandleContracts []entities.KCandleContract,
+	index int, kCandleContracts []contractkcandle.KCandleContract,
 ) (ContractKCandleAlignmentDomain, bool) {
 	return strategyBacktestDomain.contractBacktest.FinishedAlignmentAt(
 		strategyBacktestDomain.sources.SourceInterval(index), kCandleContracts)

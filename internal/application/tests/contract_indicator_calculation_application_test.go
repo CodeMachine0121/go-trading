@@ -12,6 +12,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -36,7 +37,7 @@ type contractIndicatorUnderTest struct {
 	indicatorCalculationApplication *application.IndicatorCalculationApplication
 	kCandleRepository               *kcandle.MockKCandleRepository
 	indicatorScriptProxy            *mocks.MockIIndicatorScriptProxy
-	kCandleContractRepository       *mocks.MockIKCandleContractRepository
+	kCandleContractRepository       *contractkcandle.MockKCandleContractRepository
 	contractIndicatorScriptProxy    *mocks.MockIContractIndicatorScriptProxy
 }
 
@@ -69,7 +70,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 
-	kCandleContractRepository := mocks.NewMockIKCandleContractRepository(controller)
+	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(controller)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
@@ -89,7 +90,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy, marketCatalog,
 				queryMaxResults, nil),
 			service.NewContractIndicatorCalculationService(
-				kCandleContractRepository, mocks.NewMockIKCandleContractSummaryDayRepository(controller), contractFundingRateSettlementRepository, contractPositionStatisticRepository,
+				kCandleContractRepository, contractkcandle.NewMockKCandleContractSummaryDayRepository(controller), contractFundingRateSettlementRepository, contractPositionStatisticRepository,
 				contractIndicatorScriptProxy, noOrderFlowService(t), clockProxy, marketCatalog, queryMaxResults, nil)),
 		kCandleRepository:            kCandleRepository,
 		indicatorScriptProxy:         indicatorScriptProxy,
@@ -100,33 +101,33 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 
 // holdingContractCandles answers every read of the symbol's contract candles, by count or by range, from these stored minutes, with no day summarized yet.
 func holdingContractCandles(
-	kCandleContractRepository *mocks.MockIKCandleContractRepository,
-	summaryDayRepository *mocks.MockIKCandleContractSummaryDayRepository,
+	kCandleContractRepository *contractkcandle.MockKCandleContractRepository,
+	summaryDayRepository *contractkcandle.MockKCandleContractSummaryDayRepository,
 	symbol string,
-	kCandleContracts []entities.KCandleContract,
+	kCandleContracts []contractkcandle.KCandleContract,
 ) {
 	kCandleContractRepository.EXPECT().FindLatestBefore(gomock.Any(), symbol, gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]entities.KCandleContract, error) {
-			newestFirst := []entities.KCandleContract{}
+		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]contractkcandle.KCandleContract, error) {
+			newestFirst := []contractkcandle.KCandleContract{}
 			for _, kCandleContract := range kCandleContracts {
 				if kCandleContract.OpenTime.Before(cutoffTime) {
 					newestFirst = append(newestFirst, kCandleContract)
 				}
 			}
-			slices.SortFunc(newestFirst, func(former, latter entities.KCandleContract) int {
+			slices.SortFunc(newestFirst, func(former, latter contractkcandle.KCandleContract) int {
 				return latter.OpenTime.Compare(former.OpenTime)
 			})
 			return newestFirst[:min(limit, len(newestFirst))], nil
 		}).AnyTimes()
 	kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), querying(symbol), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
-			earliestFirst := []entities.KCandleContract{}
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]contractkcandle.KCandleContract, error) {
+			earliestFirst := []contractkcandle.KCandleContract{}
 			for _, kCandleContract := range kCandleContracts {
 				if !kCandleContract.OpenTime.Before(query.StartTime()) && !kCandleContract.OpenTime.After(query.EndTime()) {
 					earliestFirst = append(earliestFirst, kCandleContract)
 				}
 			}
-			slices.SortFunc(earliestFirst, func(former, latter entities.KCandleContract) int {
+			slices.SortFunc(earliestFirst, func(former, latter contractkcandle.KCandleContract) int {
 				return former.OpenTime.Compare(latter.OpenTime)
 			})
 			return earliestFirst[:min(limit, len(earliestFirst))], nil
@@ -142,11 +143,11 @@ func querying(symbol string) gomock.Matcher {
 }
 
 // storedContractCandlesAt are complete contract K candles at those moments.
-func storedContractCandlesAt(openTimes ...time.Time) []entities.KCandleContract {
-	kCandleContracts := make([]entities.KCandleContract, 0, len(openTimes))
+func storedContractCandlesAt(openTimes ...time.Time) []contractkcandle.KCandleContract {
+	kCandleContracts := make([]contractkcandle.KCandleContract, 0, len(openTimes))
 	for _, openTime := range openTimes {
 		figure := decimal.RequireFromString("100")
-		kCandleContracts = append(kCandleContracts, entities.KCandleContract{
+		kCandleContracts = append(kCandleContracts, contractkcandle.KCandleContract{
 			Symbol: "BTCUSDT", OpenTime: openTime, Open: figure, High: figure, Low: figure, Close: figure,
 			MarkOpen: figure, MarkHigh: figure, MarkLow: figure, MarkClose: figure,
 		})

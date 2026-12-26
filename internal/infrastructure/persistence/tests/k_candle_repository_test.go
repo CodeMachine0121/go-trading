@@ -13,6 +13,7 @@ import (
 	"gorm.io/gorm/logger"
 
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
@@ -80,14 +81,14 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&kcandle.KCandleHistorySyncRun{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
-		Delete(&entities.KCandleContract{}).Error)
+		Delete(&contractkcandle.KCandleContract{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&entities.SymbolScreeningKCandle{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&entities.SymbolScreeningFundingRateSettlement{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&tradingsymbol.ContractTradingSymbol{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
-		Delete(&entities.KCandleContractHistorySyncRun{}).Error)
+		Delete(&contractkcandle.KCandleContractHistorySyncRun{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&contractmarketdata.ContractFundingRateSettlement{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
@@ -104,7 +105,7 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 		Delete(&entities.LiveKCandleSnapshot{}).Error)
 	for _, summaryTable := range []any{
 		&kcandle.KCandleSummaryDay{}, &kcandle.KCandleSummary{},
-		&entities.KCandleContractSummaryDay{}, &entities.KCandleContractSummary{},
+		&contractkcandle.KCandleContractSummaryDay{}, &contractkcandle.KCandleContractSummary{},
 	} {
 		require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(summaryTable).Error)
 	}

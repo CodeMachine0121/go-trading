@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -143,8 +143,8 @@ func symbolNamesOf(contractTradingSymbols []tradingsymbol.ContractTradingSymbol)
 	return names
 }
 
-func runningContractSyncRun(symbol string) entities.KCandleContractHistorySyncRun {
-	return entities.KCandleContractHistorySyncRun{
+func runningContractSyncRun(symbol string) contractkcandle.KCandleContractHistorySyncRun {
+	return contractkcandle.KCandleContractHistorySyncRun{
 		Symbol:       symbol,
 		LookbackDays: 30,
 		Status:       string(kcandle.KCandleHistorySyncRunning),

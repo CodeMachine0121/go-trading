@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -34,7 +35,7 @@ type ContractTradeJournalService struct {
 	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
-	kCandleContractRepository               domaininterface.IKCandleContractRepository
+	kCandleContractRepository               contractkcandle.IKCandleContractRepository
 	clockProxy                              domaininterface.IClockProxy
 }
 
@@ -46,7 +47,7 @@ func NewContractTradeJournalService(
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
-	kCandleContractRepository domaininterface.IKCandleContractRepository,
+	kCandleContractRepository contractkcandle.IKCandleContractRepository,
 	clockProxy domaininterface.IClockProxy,
 ) *ContractTradeJournalService {
 	return &ContractTradeJournalService{

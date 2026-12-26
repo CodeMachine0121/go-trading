@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 )
 
@@ -74,7 +74,7 @@ func TestABrokenScriptIsAnsweredWithTheSameTypeNames(t *testing.T) {
 func failureOfContractScript(t *testing.T, statement string) string {
 	t.Helper()
 	bars := contractBarsWithClosePrices(100)
-	bars[0].Footprint.Levels = []vo.OrderFlowPriceLevelVo{{}}
+	bars[0].Footprint.Levels = []contractkcandle.OrderFlowPriceLevelVo{{}}
 	var output bytes.Buffer
 	exitCode := script.NewIndicatorScriptWorker().Serve(sealedContractInput(t, workerContractRequest{
 		ResultType: "float", Input: bars, Script: fmt.Sprintf(`package main

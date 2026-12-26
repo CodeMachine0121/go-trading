@@ -6,18 +6,18 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // ContractIndicatorCalculationService is the application layer's only entry point for running indicator scripts over contract bars; request rules are the spot calculation's, with a round-the-clock calendar.
 type ContractIndicatorCalculationService struct {
-	summarizedSeriesReader                  KCandleContractSummarizedSeriesReader
+	summarizedSeriesReader                  contractkcandle.KCandleContractSummarizedSeriesReader
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	contractPositionStatisticRepository     contractmarketdata.IContractPositionStatisticRepository
 	contractIndicatorScriptProxy            domaininterface.IContractIndicatorScriptProxy
@@ -28,8 +28,8 @@ type ContractIndicatorCalculationService struct {
 }
 
 func NewContractIndicatorCalculationService(
-	kCandleContractRepository domaininterface.IKCandleContractRepository,
-	kCandleContractSummaryDayRepository domaininterface.IKCandleContractSummaryDayRepository,
+	kCandleContractRepository contractkcandle.IKCandleContractRepository,
+	kCandleContractSummaryDayRepository contractkcandle.IKCandleContractSummaryDayRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	contractPositionStatisticRepository contractmarketdata.IContractPositionStatisticRepository,
 	contractIndicatorScriptProxy domaininterface.IContractIndicatorScriptProxy,
@@ -37,10 +37,10 @@ func NewContractIndicatorCalculationService(
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,
-	summaryFlight *kcandle.KCandleSummaryFlight[entities.KCandleContractSummaryDay],
+	summaryFlight *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay],
 ) *ContractIndicatorCalculationService {
 	return &ContractIndicatorCalculationService{
-		summarizedSeriesReader: NewKCandleContractSummarizedSeriesReader(
+		summarizedSeriesReader: contractkcandle.NewKCandleContractSummarizedSeriesReader(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, summaryFlight),
 		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
 		contractPositionStatisticRepository:     contractPositionStatisticRepository,

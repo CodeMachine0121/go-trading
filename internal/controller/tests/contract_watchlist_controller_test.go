@@ -13,12 +13,9 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -29,18 +26,18 @@ var errWatchlistStorageUnreachable = errors.New("storage unreachable")
 
 type contractWatchlistRouterUnderTest struct {
 	engine           *gin.Engine
-	candleRepository *mocks.MockIKCandleContractRepository
+	candleRepository *contractkcandle.MockKCandleContractRepository
 	symbolRepository *tradingsymbol.MockContractTradingSymbolRepository
-	marketDataProxy  *mocks.MockIContractMarketDataProxy
+	marketDataProxy  *contractkcandle.MockContractMarketDataProxy
 	lookupProxy      *tradingsymbol.MockContractSymbolLookupProxy
 }
 
 func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	candleRepository := mocks.NewMockIKCandleContractRepository(mockController)
+	candleRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	marketDataProxy := mocks.NewMockIContractMarketDataProxy(mockController)
+	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(mockController)
 	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(mockController)
 	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
 	fundingRateProxy := contractmarketdata.NewMockContractFundingRateProxy(mockController)
@@ -51,8 +48,8 @@ func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUn
 	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(
 		statisticRepository, symbolRepository, statisticProxy,
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, queryMaxResults)
-	ingestionService := service.NewContractKCandleIngestionService(
-		candleRepository, mocks.NewMockIKCandleContractHistorySyncRunRepository(mockController), symbolRepository,
+	ingestionService := contractkcandle.NewContractKCandleIngestionService(
+		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController), symbolRepository,
 		marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
@@ -140,9 +137,9 @@ func TestContractWatchlistResponses(t *testing.T) {
 		fixture.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 			tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
 		fixture.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-			Return([]entities.KCandleContract{}, nil)
+			Return([]contractkcandle.KCandleContract{}, nil)
 		fixture.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-			Return([]vo.ContractMarketKCandleVo{}, nil)
+			Return([]contractkcandle.ContractMarketKCandleVo{}, nil)
 
 		recorder := fixture.call(http.MethodPost, "/contract-watchlist", `{"symbol":"BTCUSDT"}`)
 

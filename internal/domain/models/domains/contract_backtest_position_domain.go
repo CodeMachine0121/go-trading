@@ -5,8 +5,8 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
@@ -122,7 +122,7 @@ func (positionDomain ContractBacktestPositionDomain) ValueAt(price decimal.Decim
 
 // ExitOn settles the open first (a mark open past liquidation liquidates, a traded open past the stop fills there), then the nearer of stop and liquidation within the bar, then the take profit.
 func (positionDomain ContractBacktestPositionDomain) ExitOn(
-	bucket dto.KCandleContractDto, exitTime time.Time,
+	bucket contractkcandle.KCandleContractDto, exitTime time.Time,
 ) (vo.ContractClosedTradeVo, bool) {
 	isShort := positionDomain.direction == vo.PositionDirectionShort
 	liquidationPrice := positionDomain.LiquidationPrice()

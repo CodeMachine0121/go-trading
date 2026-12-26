@@ -3,6 +3,7 @@ package _interface
 import (
 	"context"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
@@ -15,7 +16,7 @@ type IContractIndicatorScriptProxy interface {
 		executionContext context.Context,
 		script string,
 		resultType domains.IndicatorResultTypeDomain,
-		contractKCandles []vo.ContractKCandleVo,
+		contractKCandles []contractkcandle.ContractKCandleVo,
 		parameters domains.StrategyScriptParametersDomain,
 	) (map[string]vo.IndicatorValueVo, error)
 	// ExecuteForEachCandle runs the script once per bar over the bars up to it, no more than the declared look-back as a live round reads, in order; the first failure aborts with no partial result.
@@ -23,7 +24,7 @@ type IContractIndicatorScriptProxy interface {
 		executionContext context.Context,
 		script string,
 		resultType domains.IndicatorResultTypeDomain,
-		contractKCandles []vo.ContractKCandleVo,
+		contractKCandles []contractkcandle.ContractKCandleVo,
 		parameters domains.StrategyScriptParametersDomain,
 		progress IReplayProgressSink,
 	) ([]map[string]vo.IndicatorValueVo, error)

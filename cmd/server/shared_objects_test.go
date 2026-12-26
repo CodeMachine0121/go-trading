@@ -15,10 +15,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
@@ -48,9 +48,9 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*controller.ContractWatchlistController](),
 	reflect.TypeFor[*controller.IndicatorCalculationController](),
 	reflect.TypeFor[*kcandle.KCandleBackfillHandler](),
-	reflect.TypeFor[*controller.KCandleContractBackfillController](),
-	reflect.TypeFor[*controller.KCandleContractController](),
-	reflect.TypeFor[*controller.KCandleContractHistorySyncController](),
+	reflect.TypeFor[*contractkcandle.KCandleContractBackfillController](),
+	reflect.TypeFor[*contractkcandle.KCandleContractController](),
+	reflect.TypeFor[*contractkcandle.KCandleContractHistorySyncController](),
 	reflect.TypeFor[*kcandle.KCandleHandler](),
 	reflect.TypeFor[*controller.KCandleFollowController](),
 	reflect.TypeFor[*kcandle.KCandleHistorySyncHandler](),
@@ -168,7 +168,7 @@ func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 		{name: "spot summary flight", expectedCount: 1,
 			object: reflect.TypeFor[*kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay]]()},
 		{name: "contract summary flight", expectedCount: 1,
-			object: reflect.TypeFor[*kcandle.KCandleSummaryFlight[entities.KCandleContractSummaryDay]]()},
+			object: reflect.TypeFor[*kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay]]()},
 		{name: "order flow memory", object: reflect.TypeFor[*service.ContractOrderFlowMemory](), expectedCount: 1},
 		{name: "order flow", object: reflect.TypeFor[*service.ContractOrderFlowService](), expectedCount: 1},
 		{name: "contract symbol lookup", expectedCount: 1,
@@ -178,9 +178,9 @@ func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 		{name: "spot ingestion", object: reflect.TypeFor[*kcandle.KCandleIngestionApplication](), expectedCount: 1},
 		{name: "spot ingestion service", object: reflect.TypeFor[*kcandle.KCandleIngestionService](), expectedCount: 1},
 		{name: "contract ingestion", expectedCount: 1,
-			object: reflect.TypeFor[*application.KCandleContractIngestionApplication]()},
+			object: reflect.TypeFor[*contractkcandle.KCandleContractIngestionApplication]()},
 		{name: "contract ingestion service", expectedCount: 1,
-			object: reflect.TypeFor[*service.ContractKCandleIngestionService]()},
+			object: reflect.TypeFor[*contractkcandle.ContractKCandleIngestionService]()},
 		{name: "spot follow", object: reflect.TypeFor[*application.KCandleFollowApplication](), expectedCount: 1},
 		{name: "spot follow service", object: reflect.TypeFor[*service.KCandleFollowService](), expectedCount: 1},
 		{name: "contract follow", object: reflect.TypeFor[*application.KCandleContractFollowApplication](), expectedCount: 1},

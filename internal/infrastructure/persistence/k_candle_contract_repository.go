@@ -12,8 +12,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -36,7 +35,7 @@ var laterLineColumns = []string{
 // KCandleContractRepository uses its own table so contract and spot candles with the same symbol and minute do not overwrite each other.
 type KCandleContractRepository struct {
 	database            *gorm.DB
-	summaryInvalidation kCandleSummaryInvalidation[entities.KCandleContractSummaryDay, entities.KCandleContractSummary]
+	summaryInvalidation kCandleSummaryInvalidation[contractkcandle.KCandleContractSummaryDay, contractkcandle.KCandleContractSummary]
 }
 
 func NewKCandleContractRepository(database *gorm.DB) *KCandleContractRepository {
@@ -44,8 +43,8 @@ func NewKCandleContractRepository(database *gorm.DB) *KCandleContractRepository 
 }
 
 func (kCandleContractRepository *KCandleContractRepository) Save(
-	executionContext context.Context, kCandleContract entities.KCandleContract,
-) (entities.KCandleContract, error) {
+	executionContext context.Context, kCandleContract contractkcandle.KCandleContract,
+) (contractkcandle.KCandleContract, error) {
 	transactionError := kCandleContractRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
@@ -62,7 +61,7 @@ func (kCandleContractRepository *KCandleContractRepository) Save(
 				transaction, kCandleContract.Symbol, []time.Time{kCandleContract.OpenTime})
 		})
 	if transactionError != nil {
-		return entities.KCandleContract{}, transactionError
+		return contractkcandle.KCandleContract{}, transactionError
 	}
 
 	return kCandleContract, nil
@@ -70,7 +69,7 @@ func (kCandleContractRepository *KCandleContractRepository) Save(
 
 // SaveAllIfAbsent inserts new candles in one statement and fills in index and premium lines on old candles that lack them without touching other figures, counting both; an empty input skips the store because the driver rejects empty inserts.
 func (kCandleContractRepository *KCandleContractRepository) SaveAllIfAbsent(
-	executionContext context.Context, kCandleContracts []entities.KCandleContract,
+	executionContext context.Context, kCandleContracts []contractkcandle.KCandleContract,
 ) (int, error) {
 	if len(kCandleContracts) == 0 {
 		return 0, nil
@@ -85,9 +84,9 @@ func (kCandleContractRepository *KCandleContractRepository) SaveAllIfAbsent(
 					DoUpdates: clause.AssignmentColumns(laterLineColumns),
 					Where: clause.Where{Exprs: []clause.Expression{clause.Or(
 						clause.Eq{Column: clause.Column{
-							Table: entities.KCandleContract{}.TableName(), Name: "index_open"}, Value: nil},
+							Table: contractkcandle.KCandleContract{}.TableName(), Name: "index_open"}, Value: nil},
 						clause.Eq{Column: clause.Column{
-							Table: entities.KCandleContract{}.TableName(), Name: "premium_index_open"}, Value: nil},
+							Table: contractkcandle.KCandleContract{}.TableName(), Name: "premium_index_open"}, Value: nil},
 					)}},
 				}).
 				Create(&kCandleContracts)
@@ -126,7 +125,7 @@ func (kCandleContractRepository *KCandleContractRepository) CountInRange(
 	heldCount := int64(0)
 
 	result := kCandleContractRepository.database.WithContext(executionContext).
-		Model(&entities.KCandleContract{}).
+		Model(&contractkcandle.KCandleContract{}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Gte{Column: "open_time", Value: startTime.UTC()}).
 		Where(clause.Lte{Column: "open_time", Value: endTime.UTC()}).
@@ -141,13 +140,13 @@ func (kCandleContractRepository *KCandleContractRepository) CountInRange(
 }
 
 func (kCandleContractRepository *KCandleContractRepository) Update(
-	executionContext context.Context, kCandleContract entities.KCandleContract,
-) (entities.KCandleContract, error) {
+	executionContext context.Context, kCandleContract contractkcandle.KCandleContract,
+) (contractkcandle.KCandleContract, error) {
 	transactionError := kCandleContractRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
-				Model(&entities.KCandleContract{}).
-				Where(&entities.KCandleContract{
+				Model(&contractkcandle.KCandleContract{}).
+				Where(&contractkcandle.KCandleContract{
 					Symbol: kCandleContract.Symbol, OpenTime: kCandleContract.OpenTime,
 				}).
 				Select(contractFigureColumns).
@@ -156,14 +155,14 @@ func (kCandleContractRepository *KCandleContractRepository) Update(
 				return fmt.Errorf("update contract k candle: %w", result.Error)
 			}
 			if result.RowsAffected == 0 {
-				return domains.ErrKCandleContractNotFound
+				return contractkcandle.ErrKCandleContractNotFound
 			}
 
 			return kCandleContractRepository.summaryInvalidation.invalidate(
 				transaction, kCandleContract.Symbol, []time.Time{kCandleContract.OpenTime})
 		})
 	if transactionError != nil {
-		return entities.KCandleContract{}, transactionError
+		return contractkcandle.KCandleContract{}, transactionError
 	}
 
 	return kCandleContract, nil
@@ -171,17 +170,17 @@ func (kCandleContractRepository *KCandleContractRepository) Update(
 
 func (kCandleContractRepository *KCandleContractRepository) FindOne(
 	executionContext context.Context, symbol string, openTime time.Time,
-) (entities.KCandleContract, error) {
-	var kCandleContract entities.KCandleContract
+) (contractkcandle.KCandleContract, error) {
+	var kCandleContract contractkcandle.KCandleContract
 
 	result := kCandleContractRepository.database.WithContext(executionContext).
-		Where(&entities.KCandleContract{Symbol: symbol, OpenTime: openTime}).
+		Where(&contractkcandle.KCandleContract{Symbol: symbol, OpenTime: openTime}).
 		First(&kCandleContract)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.KCandleContract{}, domains.ErrKCandleContractNotFound
+		return contractkcandle.KCandleContract{}, contractkcandle.ErrKCandleContractNotFound
 	}
 	if result.Error != nil {
-		return entities.KCandleContract{}, fmt.Errorf("find contract k candle: %w", result.Error)
+		return contractkcandle.KCandleContract{}, fmt.Errorf("find contract k candle: %w", result.Error)
 	}
 
 	return kCandleContract, nil
@@ -190,8 +189,8 @@ func (kCandleContractRepository *KCandleContractRepository) FindOne(
 // FindInRange returns at most limit candles in the inclusive range, earliest first.
 func (kCandleContractRepository *KCandleContractRepository) FindInRange(
 	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
-) ([]entities.KCandleContract, error) {
-	kCandleContracts := make([]entities.KCandleContract, 0, min(limit, preallocationCeiling))
+) ([]contractkcandle.KCandleContract, error) {
+	kCandleContracts := make([]contractkcandle.KCandleContract, 0, min(limit, preallocationCeiling))
 
 	result := kCandleContractRepository.database.WithContext(executionContext).
 		Clauses(clause.Where{Exprs: []clause.Expression{
@@ -215,7 +214,7 @@ func (kCandleContractRepository *KCandleContractRepository) FindDistinctSymbols(
 	symbols := make([]string, 0)
 
 	result := kCandleContractRepository.database.WithContext(executionContext).
-		Model(&entities.KCandleContract{}).
+		Model(&contractkcandle.KCandleContract{}).
 		Distinct().
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "symbol"}}).
 		Pluck("symbol", &symbols)
@@ -229,11 +228,11 @@ func (kCandleContractRepository *KCandleContractRepository) FindDistinctSymbols(
 // FindLatest returns at most limit candles, newest first.
 func (kCandleContractRepository *KCandleContractRepository) FindLatest(
 	executionContext context.Context, symbol string, limit int,
-) ([]entities.KCandleContract, error) {
-	kCandleContracts := make([]entities.KCandleContract, 0, min(limit, preallocationCeiling))
+) ([]contractkcandle.KCandleContract, error) {
+	kCandleContracts := make([]contractkcandle.KCandleContract, 0, min(limit, preallocationCeiling))
 
 	result := kCandleContractRepository.database.WithContext(executionContext).
-		Where(&entities.KCandleContract{Symbol: symbol}).
+		Where(&contractkcandle.KCandleContract{Symbol: symbol}).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "open_time"}, Desc: true}).
 		Limit(limit).
 		Find(&kCandleContracts)
@@ -247,8 +246,8 @@ func (kCandleContractRepository *KCandleContractRepository) FindLatest(
 // FindLatestBefore returns at most limit candles strictly before the cut-off, newest first.
 func (kCandleContractRepository *KCandleContractRepository) FindLatestBefore(
 	executionContext context.Context, symbol string, cutoffTime time.Time, limit int,
-) ([]entities.KCandleContract, error) {
-	kCandleContracts := make([]entities.KCandleContract, 0, min(limit, preallocationCeiling))
+) ([]contractkcandle.KCandleContract, error) {
+	kCandleContracts := make([]contractkcandle.KCandleContract, 0, min(limit, preallocationCeiling))
 
 	result := kCandleContractRepository.database.WithContext(executionContext).
 		Clauses(clause.Where{Exprs: []clause.Expression{
@@ -271,13 +270,13 @@ func (kCandleContractRepository *KCandleContractRepository) Delete(
 	return kCandleContractRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
-				Where(&entities.KCandleContract{Symbol: symbol, OpenTime: openTime}).
-				Delete(&entities.KCandleContract{})
+				Where(&contractkcandle.KCandleContract{Symbol: symbol, OpenTime: openTime}).
+				Delete(&contractkcandle.KCandleContract{})
 			if result.Error != nil {
 				return fmt.Errorf("delete contract k candle: %w", result.Error)
 			}
 			if result.RowsAffected == 0 {
-				return domains.ErrKCandleContractNotFound
+				return contractkcandle.ErrKCandleContractNotFound
 			}
 
 			return kCandleContractRepository.summaryInvalidation.invalidate(transaction, symbol, []time.Time{openTime})
@@ -294,7 +293,7 @@ func (kCandleContractRepository *KCandleContractRepository) FindPriceExtremesInR
 	}{}
 
 	result := kCandleContractRepository.database.WithContext(executionContext).
-		Model(&entities.KCandleContract{}).
+		Model(&contractkcandle.KCandleContract{}).
 		Select("MAX(high) AS highest_price, MIN(low) AS lowest_price").
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Gte{Column: "open_time", Value: startTime.UTC()}).
@@ -316,12 +315,12 @@ func (kCandleContractRepository *KCandleContractRepository) FindPriceExtremesInR
 
 func (kCandleContractRepository *KCandleContractRepository) FindLatestBySymbols(
 	executionContext context.Context, symbols []string,
-) ([]entities.KCandleContract, error) {
+) ([]contractkcandle.KCandleContract, error) {
 	requestedSymbols := slices.Clone(symbols)
 	slices.Sort(requestedSymbols)
 	requestedSymbols = slices.Compact(requestedSymbols)
 
-	latestKCandleContracts := []entities.KCandleContract{}
+	latestKCandleContracts := []contractkcandle.KCandleContract{}
 	if len(requestedSymbols) == 0 {
 		return latestKCandleContracts, nil
 	}
@@ -338,7 +337,7 @@ func (kCandleContractRepository *KCandleContractRepository) FindLatestBySymbols(
 		Raw("SELECT latest.* FROM jsonb_array_elements_text(?::jsonb) AS requested(symbol) "+
 			"CROSS JOIN LATERAL (SELECT * FROM ? WHERE symbol = requested.symbol ORDER BY open_time DESC LIMIT 1) AS latest "+
 			"ORDER BY latest.symbol ASC",
-			string(encodedSymbols), clause.Table{Name: entities.KCandleContract{}.TableName()}).
+			string(encodedSymbols), clause.Table{Name: contractkcandle.KCandleContract{}.TableName()}).
 		Scan(&latestKCandleContracts)
 	if result.Error != nil {
 		return nil, fmt.Errorf("find latest contract K candles of several symbols: %w", result.Error)

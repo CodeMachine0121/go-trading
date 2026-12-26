@@ -12,6 +12,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -117,11 +118,11 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&entities.TradingStrategyConditionNode{},
 		&entities.StrategyBotRunRecord{},
 		&kcandle.KCandleHistorySyncRun{},
-		&entities.KCandleContract{},
-		&entities.KCandleContractSummaryDay{},
-		&entities.KCandleContractSummary{},
+		&contractkcandle.KCandleContract{},
+		&contractkcandle.KCandleContractSummaryDay{},
+		&contractkcandle.KCandleContractSummary{},
 		&tradingsymbol.ContractTradingSymbol{},
-		&entities.KCandleContractHistorySyncRun{},
+		&contractkcandle.KCandleContractHistorySyncRun{},
 		&contractmarketdata.ContractFundingRateSettlement{},
 		&contractmarketdata.ContractPositionStatistic{},
 		&contractmarketdata.ContractMaintenanceMarginTier{},
@@ -288,7 +289,7 @@ func (schemaMigrator *SchemaMigrator) createPartialIndexes() error {
 			"CREATE UNIQUE INDEX IF NOT EXISTS ? ON ? (symbol) WHERE status = '%s'",
 			kcandle.KCandleHistorySyncRunning),
 		clause.Column{Name: KCandleContractHistorySyncOneRunningPerSymbolIndex},
-		clause.Table{Name: entities.KCandleContractHistorySyncRun{}.TableName()},
+		clause.Table{Name: contractkcandle.KCandleContractHistorySyncRun{}.TableName()},
 	)
 	if createdContractHistorySyncIndex.Error != nil {
 		return fmt.Errorf("create index %s: %w",

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -18,14 +19,14 @@ const assistantBoardWriteAttempts = 3
 type ChartDrawingService struct {
 	chartDrawingBoardRepository domaininterface.IChartDrawingBoardRepository
 	kCandleService              *kcandle.KCandleService
-	kCandleContractService      *KCandleContractService
+	kCandleContractService      *contractkcandle.KCandleContractService
 	limits                      vo.ChartDrawingLimitsVo
 }
 
 func NewChartDrawingService(
 	chartDrawingBoardRepository domaininterface.IChartDrawingBoardRepository,
 	kCandleService *kcandle.KCandleService,
-	kCandleContractService *KCandleContractService,
+	kCandleContractService *contractkcandle.KCandleContractService,
 	limits vo.ChartDrawingLimitsVo,
 ) *ChartDrawingService {
 	return &ChartDrawingService{

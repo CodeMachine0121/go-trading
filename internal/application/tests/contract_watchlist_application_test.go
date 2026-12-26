@@ -12,11 +12,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -29,9 +26,9 @@ func contractWatchlistAt(hour int, minute int) time.Time {
 type contractWatchlistUnderTest struct {
 	symbolApplication    *tradingsymbol.ContractTradingSymbolApplication
 	watchlistApplication *application.ContractWatchlistApplication
-	candleRepository     *mocks.MockIKCandleContractRepository
+	candleRepository     *contractkcandle.MockKCandleContractRepository
 	symbolRepository     *tradingsymbol.MockContractTradingSymbolRepository
-	marketDataProxy      *mocks.MockIContractMarketDataProxy
+	marketDataProxy      *contractkcandle.MockContractMarketDataProxy
 	lookupProxy          *tradingsymbol.MockContractSymbolLookupProxy
 	settlementRepository *contractmarketdata.MockContractFundingRateSettlementRepository
 	fundingRateProxy     *contractmarketdata.MockContractFundingRateProxy
@@ -45,9 +42,9 @@ func newContractWatchlistUnderTest(t *testing.T) contractWatchlistUnderTest {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
-	candleRepository := mocks.NewMockIKCandleContractRepository(mockController)
+	candleRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	marketDataProxy := mocks.NewMockIContractMarketDataProxy(mockController)
+	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(mockController)
 	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(mockController)
 	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
 	fundingRateProxy := contractmarketdata.NewMockContractFundingRateProxy(mockController)
@@ -59,8 +56,8 @@ func newContractWatchlistUnderTest(t *testing.T) contractWatchlistUnderTest {
 	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(
 		statisticRepository, symbolRepository, statisticProxy,
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, queryMaxResults)
-	ingestionService := service.NewContractKCandleIngestionService(
-		candleRepository, mocks.NewMockIKCandleContractHistorySyncRunRepository(mockController), symbolRepository,
+	ingestionService := contractkcandle.NewContractKCandleIngestionService(
+		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController), symbolRepository,
 		marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
@@ -110,9 +107,9 @@ func TestContractApplicationCatchesAContractUpTheMomentItIsAdded(t *testing.T) {
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
 	underTest.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandleContract{}, nil)
+		Return([]contractkcandle.KCandleContract{}, nil)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		Return([]vo.ContractMarketKCandleVo{}, nil).Times(1)
+		Return([]contractkcandle.ContractMarketKCandleVo{}, nil).Times(1)
 	// Its whole funding rate history, from its first settlement.
 	underTest.settlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil)
@@ -205,9 +202,9 @@ func TestContractApplicationSaysWhichSeriesCouldNotBeCaughtUpWhenAContractIsAdde
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
 	underTest.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandleContract{}, nil)
+		Return([]contractkcandle.KCandleContract{}, nil)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-		Return([]vo.ContractMarketKCandleVo{}, nil)
+		Return([]contractkcandle.ContractMarketKCandleVo{}, nil)
 	underTest.settlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil)
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -236,8 +233,8 @@ func (underTest contractWatchlistUnderTest) addingBitcoinCatchesTheOtherSeriesUp
 	underTest.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
-	underTest.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).Return([]entities.KCandleContract{}, nil)
-	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Return([]vo.ContractMarketKCandleVo{}, nil)
+	underTest.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).Return([]contractkcandle.KCandleContract{}, nil)
+	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Return([]contractkcandle.ContractMarketKCandleVo{}, nil)
 	underTest.settlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
 		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil)
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)

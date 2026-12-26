@@ -12,6 +12,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -34,7 +35,7 @@ type chartDrawingApplicationUnderTest struct {
 	application                 *application.ChartDrawingApplication
 	chartDrawingBoardRepository *mocks.MockIChartDrawingBoardRepository
 	kCandleRepository           *kcandle.MockKCandleRepository
-	kCandleContractRepository   *mocks.MockIKCandleContractRepository
+	kCandleContractRepository   *contractkcandle.MockKCandleContractRepository
 }
 
 func newChartDrawingApplicationUnderTest(t *testing.T) chartDrawingApplicationUnderTest {
@@ -48,14 +49,14 @@ func newChartDrawingApplicationUnderTest(t *testing.T) chartDrawingApplicationUn
 	fixture := chartDrawingApplicationUnderTest{
 		chartDrawingBoardRepository: mocks.NewMockIChartDrawingBoardRepository(mockController),
 		kCandleRepository:           kcandle.NewMockKCandleRepository(mockController),
-		kCandleContractRepository:   mocks.NewMockIKCandleContractRepository(mockController),
+		kCandleContractRepository:   contractkcandle.NewMockKCandleContractRepository(mockController),
 	}
 	fixture.application = application.NewChartDrawingApplication(service.NewChartDrawingService(
 		fixture.chartDrawingBoardRepository,
 		kcandle.NewKCandleService(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController),
 			tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, 1000, nil),
-		service.NewKCandleContractService(fixture.kCandleContractRepository,
-			mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
+		contractkcandle.NewKCandleContractService(fixture.kCandleContractRepository,
+			contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 			tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy.Now, marketCatalog, 1000, nil),
 		vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20},
 	))
@@ -394,7 +395,7 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 	t.Run("a contract board pins anchors to contract candles", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
 		fixture.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]entities.KCandleContract{{
+			Return([]contractkcandle.KCandleContract{{
 				Symbol: "BTCUSDT", OpenTime: chartDrawingAnchorHour,
 				Open: decimal.RequireFromString("61500"), High: decimal.RequireFromString("62400"),
 				Low: decimal.RequireFromString("61150"), Close: decimal.RequireFromString("61850"),
@@ -436,8 +437,8 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 		taiwanApplication := application.NewChartDrawingApplication(service.NewChartDrawingService(
 			mocks.NewMockIChartDrawingBoardRepository(mockController),
 			kcandle.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, 1000, nil),
-			service.NewKCandleContractService(mocks.NewMockIKCandleContractRepository(mockController),
-				mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
+			contractkcandle.NewKCandleContractService(contractkcandle.NewMockKCandleContractRepository(mockController),
+				contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy.Now, marketCatalog, 1000, nil),
 			vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}))
 		saturday := time.Date(2026, 10, 17, 0, 0, 0, 0, time.UTC)

@@ -3,11 +3,8 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -21,19 +18,19 @@ type contractKCandleDeps struct {
 
 // contractKCandleFeature is what the contract K-candle feature offers to the others.
 type contractKCandleFeature struct {
-	service          *service.KCandleContractService
-	ingestion        *application.KCandleContractIngestionApplication
-	ingestionService *service.ContractKCandleIngestionService
-	summaryFlight    *kcandle.KCandleSummaryFlight[entities.KCandleContractSummaryDay]
+	service          *contractkcandle.KCandleContractService
+	ingestion        *contractkcandle.KCandleContractIngestionApplication
+	ingestionService *contractkcandle.ContractKCandleIngestionService
+	summaryFlight    *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay]
 }
 
 // register keeps contracts apart from spot all the way from the venue to the store: the same code is a different product
 // at each venue, and one shared table would let them overwrite each other.
 func (deps contractKCandleDeps) register(engine gin.IRouter) contractKCandleFeature {
 	// Shared across chart series, interactive/bot indicators, and the summary job so concurrent missing-day reads coalesce.
-	contractSummaryFlight := kcandle.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
+	contractSummaryFlight := kcandle.NewKCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay]()
 
-	contractKCandleIngestionService := service.NewContractKCandleIngestionService(
+	contractKCandleIngestionService := contractkcandle.NewContractKCandleIngestionService(
 		deps.stored.kCandleContract,
 		deps.stored.kCandleContractHistorySyncRun,
 		deps.stored.contractTradingSymbol,
@@ -45,11 +42,11 @@ func (deps contractKCandleDeps) register(engine gin.IRouter) contractKCandleFeat
 		deps.contractMarketData.PositionStatisticService,
 		deps.settings.ContractIngestion.HistorySyncMaxConcurrentSyncs, deps.settings.Replica.Name,
 	)
-	kCandleContractIngestionApplication := application.NewKCandleContractIngestionApplication(
+	kCandleContractIngestionApplication := contractkcandle.NewKCandleContractIngestionApplication(
 		contractKCandleIngestionService)
 
 	// Shared with the contract bots, which quote the newest candle as the reference price.
-	kCandleContractService := service.NewKCandleContractService(
+	kCandleContractService := contractkcandle.NewKCandleContractService(
 		deps.stored.kCandleContract,
 		deps.stored.kCandleContractSummaryDay,
 		deps.stored.contractTradingSymbol,
@@ -59,17 +56,17 @@ func (deps contractKCandleDeps) register(engine gin.IRouter) contractKCandleFeat
 		contractSummaryFlight,
 	)
 
-	kCandleContractController := controller.NewKCandleContractController(
-		application.NewKCandleContractApplication(kCandleContractService))
+	kCandleContractController := contractkcandle.NewKCandleContractController(
+		contractkcandle.NewKCandleContractApplication(kCandleContractService))
 
 	engine.POST("/contract-k-candles", deps.requiresSignIn, kCandleContractController.CreateKCandleContract)
 	engine.GET("/contract-k-candles", deps.requiresSignIn, kCandleContractController.GetKCandleContractsInRange)
 	engine.GET("/contract-k-candles/series", deps.requiresSignIn, kCandleContractController.GetKCandleContractSeries)
 	engine.POST("/contract-k-candles/backfill", deps.requiresSignIn,
-		controller.NewKCandleContractBackfillController(
+		contractkcandle.NewKCandleContractBackfillController(
 			kCandleContractIngestionApplication).CatchUpSymbol)
 
-	kCandleContractHistorySyncController := controller.NewKCandleContractHistorySyncController(
+	kCandleContractHistorySyncController := contractkcandle.NewKCandleContractHistorySyncController(
 		kCandleContractIngestionApplication,
 		deps.settings.ContractIngestion.HistorySyncMaxLookbackDays,
 	)

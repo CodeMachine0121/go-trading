@@ -12,6 +12,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
@@ -50,11 +51,11 @@ var persistedEntities = []schema.Tabler{
 	&entities.TradingStrategyConditionNode{},
 	&entities.StrategyBotRunRecord{},
 	&kcandle.KCandleHistorySyncRun{},
-	&entities.KCandleContract{},
-	&entities.KCandleContractSummaryDay{},
-	&entities.KCandleContractSummary{},
+	&contractkcandle.KCandleContract{},
+	&contractkcandle.KCandleContractSummaryDay{},
+	&contractkcandle.KCandleContractSummary{},
 	&tradingsymbol.ContractTradingSymbol{},
-	&entities.KCandleContractHistorySyncRun{},
+	&contractkcandle.KCandleContractHistorySyncRun{},
 	&contractmarketdata.ContractFundingRateSettlement{},
 	&contractmarketdata.ContractPositionStatistic{},
 	&contractmarketdata.ContractMaintenanceMarginTier{},

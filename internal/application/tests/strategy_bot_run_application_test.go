@@ -15,6 +15,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -97,8 +98,8 @@ type strategyBotRunUnderTest struct {
 	kCandleSummaryDayRepository             *kcandle.MockKCandleSummaryDayRepository
 	indicatorScriptProxy                    *mocks.MockIIndicatorScriptProxy
 	strategyScriptRepository                *mocks.MockIStrategyScriptRepository
-	kCandleContractRepository               *mocks.MockIKCandleContractRepository
-	kCandleContractSummaryDayRepository     *mocks.MockIKCandleContractSummaryDayRepository
+	kCandleContractRepository               *contractkcandle.MockKCandleContractRepository
+	kCandleContractSummaryDayRepository     *contractkcandle.MockKCandleContractSummaryDayRepository
 	contractIndicatorScriptProxy            *mocks.MockIContractIndicatorScriptProxy
 	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
@@ -238,8 +239,8 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 		}).AnyTimes()
 
 	// 只有合約機器人會讀到；資金費率與持倉統計與這些測試無關。
-	kCandleContractRepository := mocks.NewMockIKCandleContractRepository(controller)
-	kCandleContractSummaryDayRepository := mocks.NewMockIKCandleContractSummaryDayRepository(controller)
+	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(controller)
+	kCandleContractSummaryDayRepository := contractkcandle.NewMockKCandleContractSummaryDayRepository(controller)
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
@@ -290,7 +291,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 				marketCatalog, queryMaxResults, nil),
 			kcandle.NewKCandleService(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, queryMaxResults, nil),
-			service.NewKCandleContractService(
+			contractkcandle.NewKCandleContractService(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractTradingSymbolRepository, clockProxy.Now, marketCatalog, queryMaxResults, nil),
 			service.NewTradeJournalLinkService(
 				opaqueIdentifierProxy, nil, nil, "https://app.example.com"),

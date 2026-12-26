@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -28,9 +28,9 @@ func (kCandleContractSummaryDayRepository *KCandleContractSummaryDayRepository) 
 	interval market.AggregationIntervalVo,
 	startTime time.Time,
 	endTime time.Time,
-) ([]entities.KCandleContractSummaryDay, error) {
-	summaryDays := make([]entities.KCandleContractSummaryDay, 0)
-	summaries := make([]entities.KCandleContractSummary, 0)
+) ([]contractkcandle.KCandleContractSummaryDay, error) {
+	summaryDays := make([]contractkcandle.KCandleContractSummaryDay, 0)
+	summaries := make([]contractkcandle.KCandleContractSummary, 0)
 
 	// One snapshot for both reads, or an invalidation landing between them would show a summarized day with its summaries already gone.
 	transactionError := kCandleContractSummaryDayRepository.database.WithContext(executionContext).Transaction(
@@ -62,7 +62,7 @@ func (kCandleContractSummaryDayRepository *KCandleContractSummaryDayRepository) 
 		return nil, transactionError
 	}
 
-	summariesByDay := make(map[time.Time][]entities.KCandleContractSummary, len(summaryDays))
+	summariesByDay := make(map[time.Time][]contractkcandle.KCandleContractSummary, len(summaryDays))
 	for _, summary := range summaries {
 		day := summary.OpenTime.UTC().Truncate(kcandle.KCandleSummaryDayLength)
 		summariesByDay[day] = append(summariesByDay[day], summary)
@@ -78,7 +78,7 @@ func (kCandleContractSummaryDayRepository *KCandleContractSummaryDayRepository) 
 }
 
 func (kCandleContractSummaryDayRepository *KCandleContractSummaryDayRepository) SaveSummarized(
-	executionContext context.Context, summaryDay entities.KCandleContractSummaryDay,
+	executionContext context.Context, summaryDay contractkcandle.KCandleContractSummaryDay,
 ) (bool, error) {
 	isStored := false
 
@@ -91,12 +91,12 @@ func (kCandleContractSummaryDayRepository *KCandleContractSummaryDayRepository) 
 					DoUpdates: clause.Assignments(map[string]any{"summarized": true}),
 					Where: clause.Where{Exprs: []clause.Expression{
 						clause.Eq{Column: clause.Column{
-							Table: entities.KCandleContractSummaryDay{}.TableName(), Name: "revision"}, Value: summaryDay.Revision},
+							Table: contractkcandle.KCandleContractSummaryDay{}.TableName(), Name: "revision"}, Value: summaryDay.Revision},
 						clause.Eq{Column: clause.Column{
-							Table: entities.KCandleContractSummaryDay{}.TableName(), Name: "summarized"}, Value: false},
+							Table: contractkcandle.KCandleContractSummaryDay{}.TableName(), Name: "summarized"}, Value: false},
 					}},
 				}).
-				Create(&entities.KCandleContractSummaryDay{
+				Create(&contractkcandle.KCandleContractSummaryDay{
 					Symbol:     summaryDay.Symbol,
 					Day:        summaryDay.Day.UTC(),
 					Revision:   summaryDay.Revision,
