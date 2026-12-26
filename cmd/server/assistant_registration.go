@@ -23,7 +23,7 @@ type assistantDeps struct {
 	candles    kcandle.Feature
 	drawings   chartdrawing.Feature
 	scripts    strategyscript.Feature
-	indicators indicatorFeature
+	indicators indicator.Feature
 	strategies tradingStrategyFeature
 	backtests  backtestFeature
 }
@@ -53,7 +53,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 		assistantQueriesFor(
 			deps.symbols.Application,
 			deps.candles.Application,
-			deps.indicators.application,
+			deps.indicators.Application,
 			deps.scripts.Application,
 			deps.strategies.application,
 			deps.backtests.tradingStrategyBacktest,

@@ -19,48 +19,24 @@ type indicatorDeps struct {
 	scripts         strategyscript.Feature
 }
 
-// indicatorFeature is what the indicator feature offers to the others.
-type indicatorFeature struct {
-	application *indicator.IndicatorCalculationApplication
-}
-
-func (deps indicatorDeps) register(engine gin.IRouter) indicatorFeature {
-	indicatorCalculationService := indicator.NewIndicatorCalculationService(
-		deps.stored.kCandle,
-		deps.stored.kCandleSummaryDay,
-		deps.stored.tradingSymbol,
-		deps.outside.interactiveScripts.spot,
-		deps.clock.Now,
-		deps.markets,
-		deps.settings.KCandleQueryMaxResults,
-		deps.candles.SummaryFlight,
-	)
-
-	contractIndicatorCalculationService := indicator.NewContractIndicatorCalculationService(
-		deps.stored.kCandleContract,
-		deps.stored.kCandleContractSummaryDay,
-		deps.stored.contractFundingRateSettlement,
-		deps.stored.contractPositionStatistic,
-		deps.outside.interactiveScripts.contract,
-		deps.orderFlow.service,
-		deps.clock.Now,
-		deps.markets,
-		deps.settings.KCandleQueryMaxResults,
-		deps.contractCandles.SummaryFlight,
-	)
-
-	indicatorCalculationApplication := indicator.NewIndicatorCalculationApplication(
-		deps.scripts.Service,
-		indicatorCalculationService,
-		contractIndicatorCalculationService,
-	)
-
-	indicatorCalculationHandler := indicator.NewIndicatorCalculationHandler(indicatorCalculationApplication)
-	engine.POST("/indicator-calculations", deps.requiresSignIn, indicatorCalculationHandler.CalculateIndicator)
-	engine.POST("/contract-indicator-calculations", deps.requiresSignIn,
-		indicatorCalculationHandler.CalculateContractIndicator)
-
-	return indicatorFeature{
-		application: indicatorCalculationApplication,
-	}
+func (deps indicatorDeps) register(engine gin.IRouter) indicator.Feature {
+	return indicator.Register(engine, indicator.Deps{
+		Scripts:                        deps.scripts.Service,
+		TradingSymbols:                 deps.stored.tradingSymbol,
+		KCandles:                       deps.stored.kCandle,
+		KCandleSummaryDays:             deps.stored.kCandleSummaryDay,
+		KCandleSummaryFlight:           deps.candles.SummaryFlight,
+		ContractKCandles:               deps.stored.kCandleContract,
+		ContractKCandleSummaryDays:     deps.stored.kCandleContractSummaryDay,
+		ContractKCandleSummaryFlight:   deps.contractCandles.SummaryFlight,
+		ContractFundingRateSettlements: deps.stored.contractFundingRateSettlement,
+		ContractPositionStatistics:     deps.stored.contractPositionStatistic,
+		ContractOrderFlow:              deps.orderFlow.service,
+		SpotScripts:                    deps.outside.interactiveScripts.spot,
+		ContractScripts:                deps.outside.interactiveScripts.contract,
+		Now:                            deps.clock.Now,
+		Markets:                        deps.markets,
+		MaxCandleCount:                 deps.settings.KCandleQueryMaxResults,
+		RequiresSignIn:                 deps.requiresSignIn,
+	})
 }

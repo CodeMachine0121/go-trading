@@ -8,11 +8,66 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
+
+// Deps is what the indicator feature needs of the rest of the program.
+type Deps struct {
+	// Scripts resolves the identifier of every script run.
+	Scripts        *strategyscript.StrategyScriptService
+	TradingSymbols ITradingSymbolReader
+
+	KCandles             kcandle.IKCandleRepository
+	KCandleSummaryDays   kcandle.IKCandleSummaryDayRepository
+	KCandleSummaryFlight *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay]
+
+	ContractKCandles               contractkcandle.IKCandleContractRepository
+	ContractKCandleSummaryDays     contractkcandle.IKCandleContractSummaryDayRepository
+	ContractKCandleSummaryFlight   *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay]
+	ContractFundingRateSettlements contractmarketdata.IContractFundingRateSettlementRepository
+	ContractPositionStatistics     contractmarketdata.IContractPositionStatisticRepository
+	ContractOrderFlow              *contractorderflow.ContractOrderFlowService
+
+	// SpotScripts and ContractScripts run what a person waits for, in compartments kept apart from background work.
+	SpotScripts     IIndicatorScriptProxy
+	ContractScripts IContractIndicatorScriptProxy
+
+	Now            func() time.Time
+	Markets        market.MarketCatalogDomain
+	MaxCandleCount int
+	RequiresSignIn gin.HandlerFunc
+}
+
+// Feature is what the indicator feature offers to the others: the assistant calculates through it.
+type Feature struct {
+	Application *IndicatorCalculationApplication
+}
+
+// Register builds the feature once and registers its routes.
+func Register(router gin.IRouter, deps Deps) Feature {
+	feature := Feature{Application: NewIndicatorCalculationApplication(
+		deps.Scripts,
+		NewIndicatorCalculationService(deps.KCandles, deps.KCandleSummaryDays, deps.TradingSymbols, deps.SpotScripts,
+			deps.Now, deps.Markets, deps.MaxCandleCount, deps.KCandleSummaryFlight),
+		NewContractIndicatorCalculationService(deps.ContractKCandles, deps.ContractKCandleSummaryDays,
+			deps.ContractFundingRateSettlements, deps.ContractPositionStatistics, deps.ContractScripts,
+			deps.ContractOrderFlow, deps.Now, deps.Markets, deps.MaxCandleCount, deps.ContractKCandleSummaryFlight),
+	)}
+
+	indicatorCalculationHandler := NewIndicatorCalculationHandler(feature.Application)
+	router.POST("/indicator-calculations", deps.RequiresSignIn, indicatorCalculationHandler.CalculateIndicator)
+	router.POST("/contract-indicator-calculations", deps.RequiresSignIn,
+		indicatorCalculationHandler.CalculateContractIndicator)
+
+	return feature
+}
 
 // IndicatorCalculationRequest either names a strategy script (whose declared result type and parameters win) or carries an unsaved one, never both; EndTime defaults to now and AggregationInterval to one minute.
 type IndicatorCalculationRequest struct {
