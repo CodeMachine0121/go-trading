@@ -1,0 +1,14 @@
+package connectorauthorization
+
+// ConnectorClientRegistrationRequest follows RFC 7591, hence snake_case.
+type ConnectorClientRegistrationRequest struct {
+	RedirectUris            []string `json:"redirect_uris"`
+	ClientName              string   `json:"client_name"`
+	GrantTypes              []string `json:"grant_types"`
+	ResponseTypes           []string `json:"response_types"`
+	TokenEndpointAuthMethod string   `json:"token_endpoint_auth_method"`
+}
+
+func (connectorClientRegistrationRequest ConnectorClientRegistrationRequest) ToRegistrationDto() ConnectorClientRegistrationDto {
+	return ConnectorClientRegistrationDto(connectorClientRegistrationRequest)
+}

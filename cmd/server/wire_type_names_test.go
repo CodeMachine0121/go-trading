@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -50,9 +51,9 @@ var bodyReadingRoutes = []struct {
 	{"PUT /k-candles/:symbol/:openTime", models.KCandleRequest{}},
 	{"POST /k-candles/backfill", models.KCandleBackfillRequest{}},
 	{"POST /k-candles/history", models.KCandleHistorySyncRequest{}},
-	{"POST /oauth/introspection", models.AccessTokenIntrospectionRequest{}},
-	{"POST /oauth/register", models.ConnectorClientRegistrationRequest{}},
-	{"POST /oauth/token", models.ConnectorTokenRequest{}},
+	{"POST /oauth/introspection", connectorauthorization.AccessTokenIntrospectionRequest{}},
+	{"POST /oauth/register", connectorauthorization.ConnectorClientRegistrationRequest{}},
+	{"POST /oauth/token", connectorauthorization.ConnectorTokenRequest{}},
 	{"POST /sessions", user.SignInRequest{}},
 	{"POST /sessions/renewal", user.SessionRenewalRequest{}},
 	{"POST /sessions/revocation", user.SessionRenewalRequest{}},

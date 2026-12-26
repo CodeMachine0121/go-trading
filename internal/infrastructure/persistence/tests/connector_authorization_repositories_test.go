@@ -11,18 +11,17 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 var decisionMoment = time.Date(2026, 9, 27, 8, 1, 2, 0, time.UTC)
 
-func aStoredConnectorClient(t *testing.T, database *gorm.DB, clientIdentifier string) entities.ConnectorClient {
+func aStoredConnectorClient(t *testing.T, database *gorm.DB, clientIdentifier string) connectorauthorization.ConnectorClient {
 	t.Helper()
 
-	connectorClient, saveError := persistence.NewConnectorClientRepository(database).Save(t.Context(), entities.ConnectorClient{
+	connectorClient, saveError := persistence.NewConnectorClientRepository(database).Save(t.Context(), connectorauthorization.ConnectorClient{
 		ClientIdentifier: clientIdentifier, ClientName: "Claude Code",
 		RedirectUris: []string{"http://localhost:33418/callback", "http://127.0.0.1/cb"},
 		CreatedAt:    time.Now().UTC(),
@@ -32,11 +31,11 @@ func aStoredConnectorClient(t *testing.T, database *gorm.DB, clientIdentifier st
 	return connectorClient
 }
 
-func aStoredAuthorizationRequest(t *testing.T, database *gorm.DB, requestIdentifier string) entities.ConnectorAuthorizationRequest {
+func aStoredAuthorizationRequest(t *testing.T, database *gorm.DB, requestIdentifier string) connectorauthorization.ConnectorAuthorizationRequest {
 	t.Helper()
 
 	authorizationRequest, saveError := persistence.NewConnectorAuthorizationRequestRepository(database).Save(
-		t.Context(), entities.ConnectorAuthorizationRequest{
+		t.Context(), connectorauthorization.ConnectorAuthorizationRequest{
 			RequestIdentifier: requestIdentifier, ConnectorClientIdentifier: "client-A",
 			RedirectUri: "http://localhost:51000/callback", CodeChallenge: "a-challenge",
 			State: "abc", Resource: "https://mcp.example.com/mcp",
@@ -47,8 +46,8 @@ func aStoredAuthorizationRequest(t *testing.T, database *gorm.DB, requestIdentif
 	return authorizationRequest
 }
 
-func anAuthorizationCodeFor(userID uint, codeDigest string) entities.ConnectorAuthorizationCode {
-	return entities.ConnectorAuthorizationCode{
+func anAuthorizationCodeFor(userID uint, codeDigest string) connectorauthorization.ConnectorAuthorizationCode {
+	return connectorauthorization.ConnectorAuthorizationCode{
 		CodeDigest: codeDigest, UserID: userID, ConnectorClientIdentifier: "client-A",
 		RedirectUri: "http://localhost:51000/callback", CodeChallenge: "a-challenge",
 		Resource: "https://mcp.example.com/mcp", ExpiresAt: time.Now().Add(5 * time.Minute).UTC(),
@@ -68,7 +67,7 @@ func TestConnectorClientRepositoryFindsAConnectorByItsIdentifier(t *testing.T) {
 	assert.Equal(t, []string{"http://localhost:33418/callback", "http://127.0.0.1/cb"}, foundClient.RedirectUris)
 
 	_, missingError := connectorClientRepository.FindOneByClientIdentifier(t.Context(), "nobody")
-	assert.ErrorIs(t, missingError, domains.ErrConnectorClientNotFound)
+	assert.ErrorIs(t, missingError, connectorauthorization.ErrConnectorClientNotFound)
 }
 
 func TestConnectorAuthorizationRequestRepositoryFindsARequestByItsIdentifier(t *testing.T) {
@@ -85,7 +84,7 @@ func TestConnectorAuthorizationRequestRepositoryFindsARequestByItsIdentifier(t *
 	assert.Nil(t, foundRequest.DecidedAt)
 
 	_, missingError := requestRepository.FindOneByRequestIdentifier(t.Context(), "request-2")
-	assert.ErrorIs(t, missingError, domains.ErrConnectorAuthorizationRequestNotFound)
+	assert.ErrorIs(t, missingError, connectorauthorization.ErrConnectorAuthorizationRequestNotFound)
 }
 
 func TestConnectorAuthorizationRequestRepositoryApprovesOnceAndStoresTheCode(t *testing.T) {
@@ -107,9 +106,9 @@ func TestConnectorAuthorizationRequestRepositoryApprovesOnceAndStoresTheCode(t *
 	assert.Equal(t, owner.ID, storedCode.UserID)
 
 	secondError := requestRepository.Approve(t.Context(), savedRequest.ID, decisionMoment, anAuthorizationCodeFor(owner.ID, "code-2"))
-	assert.ErrorIs(t, secondError, domains.ErrConnectorAuthorizationRequestNotFound)
+	assert.ErrorIs(t, secondError, connectorauthorization.ErrConnectorAuthorizationRequestNotFound)
 	_, secondCodeError := persistence.NewConnectorAuthorizationCodeRepository(database).FindOneByDigest(t.Context(), "code-2")
-	assert.ErrorIs(t, secondCodeError, domains.ErrConnectorAuthorizationCodeNotFound, "輸掉的那一次不能留下授權碼")
+	assert.ErrorIs(t, secondCodeError, connectorauthorization.ErrConnectorAuthorizationCodeNotFound, "輸掉的那一次不能留下授權碼")
 }
 
 func TestConnectorAuthorizationRequestRepositoryLetsOnlyOneOfConcurrentDecisionsThrough(t *testing.T) {
@@ -135,7 +134,7 @@ func TestConnectorAuthorizationRequestRepositoryLetsOnlyOneOfConcurrentDecisions
 			succeeded++
 			continue
 		}
-		assert.ErrorIs(t, result, domains.ErrConnectorAuthorizationRequestNotFound)
+		assert.ErrorIs(t, result, connectorauthorization.ErrConnectorAuthorizationRequestNotFound)
 	}
 	assert.Equal(t, 1, succeeded)
 }
@@ -152,7 +151,7 @@ func TestConnectorAuthorizationRequestRepositoryDeniesOnce(t *testing.T) {
 	require.NotNil(t, deniedRequest.DecidedAt)
 	assert.True(t, decisionMoment.Equal(*deniedRequest.DecidedAt), "決定時刻要是呼叫端給的時刻")
 
-	assert.ErrorIs(t, requestRepository.Deny(t.Context(), savedRequest.ID, decisionMoment), domains.ErrConnectorAuthorizationRequestNotFound)
+	assert.ErrorIs(t, requestRepository.Deny(t.Context(), savedRequest.ID, decisionMoment), connectorauthorization.ErrConnectorAuthorizationRequestNotFound)
 }
 
 func TestConnectorAuthorizationCodeRepositoryRedeemsOnceAndRemembersTheChain(t *testing.T) {
@@ -181,7 +180,7 @@ func TestConnectorAuthorizationCodeRepositoryRedeemsOnceAndRemembersTheChain(t *
 	assert.Equal(t, "https://mcp.example.com/mcp", storedSession.Audience)
 
 	_, secondError := codeRepository.Redeem(t.Context(), storedCode.ID, sessionOf(owner.ID, "chain-2", "digest-2"))
-	assert.ErrorIs(t, secondError, domains.ErrConnectorAuthorizationCodeAlreadyRedeemed)
+	assert.ErrorIs(t, secondError, connectorauthorization.ErrConnectorAuthorizationCodeAlreadyRedeemed)
 	_, secondSessionError := persistence.NewSessionRepository(database).FindOneByDigest(t.Context(), "digest-2")
 	assert.ErrorIs(t, secondSessionError, user.ErrSessionNotFound, "輸掉的那一次不能留下登入階段")
 }
@@ -191,7 +190,7 @@ func TestConnectorAuthorizationCodeRepositoryFindsNothingForAnUnknownDigest(t *t
 
 	_, findError := persistence.NewConnectorAuthorizationCodeRepository(database).FindOneByDigest(t.Context(), "nothing")
 
-	assert.ErrorIs(t, findError, domains.ErrConnectorAuthorizationCodeNotFound)
+	assert.ErrorIs(t, findError, connectorauthorization.ErrConnectorAuthorizationCodeNotFound)
 }
 
 func TestConnectorAuthorizationRepositoriesReportStorageFailuresAsSuch(t *testing.T) {
@@ -210,7 +209,7 @@ func TestConnectorAuthorizationRepositoriesReportStorageFailuresAsSuch(t *testin
 		action func() error
 	}{
 		{name: "saving a connector", action: func() error {
-			_, err := connectorClientRepository.Save(cancelledContext, entities.ConnectorClient{ClientIdentifier: "client-B"})
+			_, err := connectorClientRepository.Save(cancelledContext, connectorauthorization.ConnectorClient{ClientIdentifier: "client-B"})
 			return err
 		}},
 		{name: "finding a connector", action: func() error {
@@ -218,7 +217,7 @@ func TestConnectorAuthorizationRepositoriesReportStorageFailuresAsSuch(t *testin
 			return err
 		}},
 		{name: "saving a request", action: func() error {
-			_, err := requestRepository.Save(cancelledContext, entities.ConnectorAuthorizationRequest{RequestIdentifier: "request-2"})
+			_, err := requestRepository.Save(cancelledContext, connectorauthorization.ConnectorAuthorizationRequest{RequestIdentifier: "request-2"})
 			return err
 		}},
 		{name: "finding a request", action: func() error {
@@ -295,5 +294,5 @@ func TestConnectorAuthorizationCodeRepositoryReportsAChainItCannotRecord(t *test
 		sessionOf(owner.ID, strings.Repeat("c", 65), "digest-1"))
 
 	require.Error(t, redeemError)
-	assert.NotErrorIs(t, redeemError, domains.ErrConnectorAuthorizationCodeAlreadyRedeemed)
+	assert.NotErrorIs(t, redeemError, connectorauthorization.ErrConnectorAuthorizationCodeAlreadyRedeemed)
 }

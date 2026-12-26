@@ -9,8 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 )
 
 type ConnectorAuthorizationRequestRepository struct {
@@ -22,12 +21,12 @@ func NewConnectorAuthorizationRequestRepository(database *gorm.DB) *ConnectorAut
 }
 
 func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepository) Save(
-	executionContext context.Context, authorizationRequest entities.ConnectorAuthorizationRequest,
-) (entities.ConnectorAuthorizationRequest, error) {
+	executionContext context.Context, authorizationRequest connectorauthorization.ConnectorAuthorizationRequest,
+) (connectorauthorization.ConnectorAuthorizationRequest, error) {
 	result := connectorAuthorizationRequestRepository.database.WithContext(executionContext).
 		Create(&authorizationRequest)
 	if result.Error != nil {
-		return entities.ConnectorAuthorizationRequest{}, fmt.Errorf(
+		return connectorauthorization.ConnectorAuthorizationRequest{}, fmt.Errorf(
 			"save connector authorization request: %w", result.Error)
 	}
 
@@ -36,17 +35,17 @@ func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepo
 
 func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepository) FindOneByRequestIdentifier(
 	executionContext context.Context, requestIdentifier string,
-) (entities.ConnectorAuthorizationRequest, error) {
-	authorizationRequest := entities.ConnectorAuthorizationRequest{}
+) (connectorauthorization.ConnectorAuthorizationRequest, error) {
+	authorizationRequest := connectorauthorization.ConnectorAuthorizationRequest{}
 
 	result := connectorAuthorizationRequestRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "request_identifier", Value: requestIdentifier}).
 		First(&authorizationRequest)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.ConnectorAuthorizationRequest{}, domains.ErrConnectorAuthorizationRequestNotFound
+		return connectorauthorization.ConnectorAuthorizationRequest{}, connectorauthorization.ErrConnectorAuthorizationRequestNotFound
 	}
 	if result.Error != nil {
-		return entities.ConnectorAuthorizationRequest{}, fmt.Errorf(
+		return connectorauthorization.ConnectorAuthorizationRequest{}, fmt.Errorf(
 			"find connector authorization request: %w", result.Error)
 	}
 
@@ -55,7 +54,7 @@ func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepo
 
 func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepository) Approve(
 	executionContext context.Context, requestID uint, decidedAt time.Time,
-	authorizationCode entities.ConnectorAuthorizationCode,
+	authorizationCode connectorauthorization.ConnectorAuthorizationCode,
 ) error {
 	return connectorAuthorizationRequestRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
@@ -84,7 +83,7 @@ func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepo
 	database *gorm.DB, requestID uint, decidedAt time.Time,
 ) error {
 	decided := database.
-		Model(&entities.ConnectorAuthorizationRequest{}).
+		Model(&connectorauthorization.ConnectorAuthorizationRequest{}).
 		Where(clause.Eq{Column: "id", Value: requestID}).
 		Where(clause.Eq{Column: "decided_at", Value: nil}).
 		Update("decided_at", decidedAt.UTC())
@@ -92,7 +91,7 @@ func (connectorAuthorizationRequestRepository *ConnectorAuthorizationRequestRepo
 		return fmt.Errorf("decide connector authorization request: %w", decided.Error)
 	}
 	if decided.RowsAffected == 0 {
-		return domains.ErrConnectorAuthorizationRequestNotFound
+		return connectorauthorization.ErrConnectorAuthorizationRequestNotFound
 	}
 
 	return nil

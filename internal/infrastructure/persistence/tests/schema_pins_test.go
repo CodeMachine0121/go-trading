@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm/schema"
 
+	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -30,9 +31,9 @@ var persistedEntities = []schema.Tabler{
 	&entities.AssistantCreatedSubject{},
 	&user.User{},
 	&user.Session{},
-	&entities.ConnectorClient{},
-	&entities.ConnectorAuthorizationRequest{},
-	&entities.ConnectorAuthorizationCode{},
+	&connectorauthorization.ConnectorClient{},
+	&connectorauthorization.ConnectorAuthorizationRequest{},
+	&connectorauthorization.ConnectorAuthorizationCode{},
 	&entities.PublishedStrategyScript{},
 	&entities.TelegramDelivery{},
 	&entities.BinanceTradingKey{},

@@ -8,8 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -23,17 +22,17 @@ func NewConnectorAuthorizationCodeRepository(database *gorm.DB) *ConnectorAuthor
 
 func (connectorAuthorizationCodeRepository *ConnectorAuthorizationCodeRepository) FindOneByDigest(
 	executionContext context.Context, codeDigest string,
-) (entities.ConnectorAuthorizationCode, error) {
-	authorizationCode := entities.ConnectorAuthorizationCode{}
+) (connectorauthorization.ConnectorAuthorizationCode, error) {
+	authorizationCode := connectorauthorization.ConnectorAuthorizationCode{}
 
 	result := connectorAuthorizationCodeRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "code_digest", Value: codeDigest}).
 		First(&authorizationCode)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.ConnectorAuthorizationCode{}, domains.ErrConnectorAuthorizationCodeNotFound
+		return connectorauthorization.ConnectorAuthorizationCode{}, connectorauthorization.ErrConnectorAuthorizationCodeNotFound
 	}
 	if result.Error != nil {
-		return entities.ConnectorAuthorizationCode{}, fmt.Errorf(
+		return connectorauthorization.ConnectorAuthorizationCode{}, fmt.Errorf(
 			"find connector authorization code: %w", result.Error)
 	}
 
@@ -46,7 +45,7 @@ func (connectorAuthorizationCodeRepository *ConnectorAuthorizationCodeRepository
 	transactionError := connectorAuthorizationCodeRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			redeemed := transaction.
-				Model(&entities.ConnectorAuthorizationCode{}).
+				Model(&connectorauthorization.ConnectorAuthorizationCode{}).
 				Where(clause.Eq{Column: "id", Value: codeID}).
 				Where(clause.Eq{Column: "session_chain_id", Value: ""}).
 				Update("session_chain_id", session.ChainID)
@@ -54,7 +53,7 @@ func (connectorAuthorizationCodeRepository *ConnectorAuthorizationCodeRepository
 				return fmt.Errorf("redeem connector authorization code: %w", redeemed.Error)
 			}
 			if redeemed.RowsAffected == 0 {
-				return domains.ErrConnectorAuthorizationCodeAlreadyRedeemed
+				return connectorauthorization.ErrConnectorAuthorizationCodeAlreadyRedeemed
 			}
 
 			if created := transaction.Create(&session); created.Error != nil {

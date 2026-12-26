@@ -5,10 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 )
 
 // connectorAuthorizationDeps is what the connector authorization feature needs of the rest of the program.
@@ -20,9 +17,9 @@ type connectorAuthorizationDeps struct {
 }
 
 func (deps connectorAuthorizationDeps) register(engine gin.IRouter) {
-	connectorAuthorizationController := controller.NewConnectorAuthorizationController(
-		application.NewConnectorAuthorizationApplication(
-			service.NewConnectorAuthorizationService(
+	connectorAuthorizationController := connectorauthorization.NewConnectorAuthorizationController(
+		connectorauthorization.NewConnectorAuthorizationApplication(
+			connectorauthorization.NewConnectorAuthorizationService(
 				deps.stored.connectorClient,
 				deps.stored.connectorAuthorizationRequest,
 				deps.stored.connectorAuthorizationCode,
@@ -33,7 +30,7 @@ func (deps connectorAuthorizationDeps) register(engine gin.IRouter) {
 				deps.outside.opaqueIdentifier,
 				deps.clock.Now,
 				deps.users.sessionLifetimes,
-				vo.ConnectorAuthorizationPolicyVo{
+				connectorauthorization.ConnectorAuthorizationPolicyVo{
 					PublicBaseUrl:       deps.settings.ConnectorAuthorization.PublicBaseUrl,
 					FrontendBaseUrl:     deps.settings.ConnectorAuthorization.FrontendBaseUrl,
 					RequestLifetime:     10 * time.Minute,

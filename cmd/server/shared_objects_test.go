@@ -13,6 +13,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -33,7 +34,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*controller.BacktestRunController](),
 	reflect.TypeFor[*controller.BinanceTradingKeyController](),
 	reflect.TypeFor[*controller.ChartDrawingController](),
-	reflect.TypeFor[*controller.ConnectorAuthorizationController](),
+	reflect.TypeFor[*connectorauthorization.ConnectorAuthorizationController](),
 	reflect.TypeFor[*controller.ContractFundingRateSettlementController](),
 	reflect.TypeFor[*controller.ContractMaintenanceMarginTierController](),
 	reflect.TypeFor[*controller.ContractPositionStatisticController](),
