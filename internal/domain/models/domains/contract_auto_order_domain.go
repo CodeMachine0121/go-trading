@@ -131,13 +131,13 @@ func (orderDomain ContractAutoOrderDomain) ClaimedBy(claimant string, claimedUnt
 }
 
 // NextStep reads what the bot holds now; a step already done is never asked for again, so an order resumed by another replica picks up where it stopped.
-func (orderDomain ContractAutoOrderDomain) NextStep(position vo.AutoOrderPositionVo) ContractAutoOrderStepVo {
+func (orderDomain ContractAutoOrderDomain) NextStep(botPosition vo.AutoOrderPositionVo) ContractAutoOrderStepVo {
 	order := orderDomain.order
 	target := vo.TargetPositionVo(order.TargetPosition)
-	holdsSomething := !orderDomain.isFlat(position)
+	holdsSomething := !orderDomain.isFlat(botPosition)
 
 	if !order.CloseDone && !order.OpenDone {
-		if holdsSomething && position.Direction == target {
+		if holdsSomething && botPosition.Direction == target {
 			return ContractAutoOrderStepSettle
 		}
 		if !holdsSomething && target == vo.TargetPositionFlat {
@@ -145,7 +145,7 @@ func (orderDomain ContractAutoOrderDomain) NextStep(position vo.AutoOrderPositio
 		}
 	}
 
-	if !order.CloseDone && holdsSomething && position.Direction != target {
+	if !order.CloseDone && holdsSomething && botPosition.Direction != target {
 		return ContractAutoOrderStepClose
 	}
 
@@ -196,16 +196,16 @@ func (orderDomain ContractAutoOrderDomain) RefusalToSend(
 
 // CloseOrderFor closes no more than the bot opened and no more than the venue still holds on that side; false means nothing is left to close.
 func (orderDomain ContractAutoOrderDomain) CloseOrderFor(
-	position vo.AutoOrderPositionVo, exchangePosition vo.ContractExchangePositionVo,
+	botPosition vo.AutoOrderPositionVo, exchangePosition vo.ContractExchangePositionVo,
 ) (vo.ContractMarketOrderVo, bool) {
 	held := exchangePosition.LongQuantity
 	side := vo.ContractOrderSideSell
-	if position.Direction == vo.TargetPositionShort {
+	if botPosition.Direction == vo.TargetPositionShort {
 		held = exchangePosition.ShortQuantity
 		side = vo.ContractOrderSideBuy
 	}
 
-	quantity := decimal.Min(position.Quantity, held)
+	quantity := decimal.Min(botPosition.Quantity, held)
 	if !quantity.IsPositive() {
 		return vo.ContractMarketOrderVo{}, false
 	}
@@ -217,9 +217,9 @@ func (orderDomain ContractAutoOrderDomain) CloseOrderFor(
 }
 
 // ProtectiveClientIDsOf are the orders guarding the bot's position, which are taken down before it is closed.
-func (orderDomain ContractAutoOrderDomain) ProtectiveClientIDsOf(position vo.AutoOrderPositionVo) []string {
+func (orderDomain ContractAutoOrderDomain) ProtectiveClientIDsOf(botPosition vo.AutoOrderPositionVo) []string {
 	clientIDs := []string{}
-	for _, clientID := range []string{position.StopLossClientID, position.TakeProfitClientID} {
+	for _, clientID := range []string{botPosition.StopLossClientID, botPosition.TakeProfitClientID} {
 		if clientID != "" {
 			clientIDs = append(clientIDs, clientID)
 		}
@@ -238,10 +238,10 @@ func (orderDomain ContractAutoOrderDomain) OpenClientOrderID() string {
 
 // AfterClose leaves the bot flat whatever was filled, since it closed everything of its own the venue still held.
 func (orderDomain ContractAutoOrderDomain) AfterClose(
-	position vo.AutoOrderPositionVo, fill vo.ContractOrderFillVo,
+	botPosition vo.AutoOrderPositionVo, fill vo.ContractOrderFillVo,
 ) (ContractAutoOrderDomain, vo.AutoOrderPositionVo) {
 	orderDomain.order.CloseDone = true
-	orderDomain.order.ClosedDirection = string(position.Direction)
+	orderDomain.order.ClosedDirection = string(botPosition.Direction)
 	orderDomain.order.ClosedQuantity = decimal.NewNullDecimal(fill.ExecutedQuantity)
 	orderDomain.order.CloseAveragePrice = decimal.NewNullDecimal(fill.AveragePrice)
 
@@ -250,10 +250,10 @@ func (orderDomain ContractAutoOrderDomain) AfterClose(
 
 // AfterCloseVanished is a close that found nothing left at the venue, most likely because a protective order already fired.
 func (orderDomain ContractAutoOrderDomain) AfterCloseVanished(
-	position vo.AutoOrderPositionVo,
+	botPosition vo.AutoOrderPositionVo,
 ) (ContractAutoOrderDomain, vo.AutoOrderPositionVo) {
 	orderDomain.order.CloseDone = true
-	orderDomain.order.ClosedDirection = string(position.Direction)
+	orderDomain.order.ClosedDirection = string(botPosition.Direction)
 	orderDomain.order.ClosePositionVanished = true
 
 	return orderDomain, vo.AutoOrderPositionVo{}
@@ -320,17 +320,17 @@ func (orderDomain ContractAutoOrderDomain) AwaitingEntry(state vo.ContractOrderS
 // ResolveEntry closes the book on an entry order that will execute no more: what it filled is the bot's position, guarded as any open is.
 // An entry that filled nothing settles the order as unfilled, and true says so.
 func (orderDomain ContractAutoOrderDomain) ResolveEntry(
-	position vo.AutoOrderPositionVo, state vo.ContractOrderStateVo, tickSize decimal.Decimal, now time.Time,
+	botPosition vo.AutoOrderPositionVo, state vo.ContractOrderStateVo, tickSize decimal.Decimal, now time.Time,
 ) (ContractAutoOrderDomain, vo.AutoOrderPositionVo, bool) {
 	orderDomain.order.EntryExecutedQuantity = decimal.NewNullDecimal(state.ExecutedQuantity)
 
 	if !state.ExecutedQuantity.IsPositive() {
 		orderDomain.order.EntryStatus = string(vo.ContractEntryUnfilled)
 		if orderDomain.order.CloseDone && !orderDomain.order.ClosePositionVanished {
-			return orderDomain.withOpenFailure(contractAutoOrderUnfilledReason, now), position, true
+			return orderDomain.withOpenFailure(contractAutoOrderUnfilledReason, now), botPosition, true
 		}
 
-		return orderDomain.settledAs(vo.ContractAutoOrderUnfilled, contractAutoOrderUnfilledReason, now), position, true
+		return orderDomain.settledAs(vo.ContractAutoOrderUnfilled, contractAutoOrderUnfilledReason, now), botPosition, true
 	}
 
 	orderDomain.order.EntryStatus = string(vo.ContractEntryFilled)
@@ -338,7 +338,7 @@ func (orderDomain ContractAutoOrderDomain) ResolveEntry(
 		orderDomain.order.EntryStatus = string(vo.ContractEntryPartiallyFilled)
 	}
 
-	filled, filledPosition := orderDomain.AfterOpen(position, vo.ContractOrderFillVo{
+	filled, filledPosition := orderDomain.AfterOpen(botPosition, vo.ContractOrderFillVo{
 		ExecutedQuantity: state.ExecutedQuantity, AveragePrice: state.AveragePrice,
 	}, tickSize, now)
 
@@ -368,7 +368,7 @@ func (orderDomain ContractAutoOrderDomain) OpenLeverage() int {
 
 // AfterOpen works the stop and target out from the actual fill, so the distances the owner set are measured from where he really got in.
 func (orderDomain ContractAutoOrderDomain) AfterOpen(
-	position vo.AutoOrderPositionVo, fill vo.ContractOrderFillVo, tickSize decimal.Decimal, now time.Time,
+	botPosition vo.AutoOrderPositionVo, fill vo.ContractOrderFillVo, tickSize decimal.Decimal, now time.Time,
 ) (ContractAutoOrderDomain, vo.AutoOrderPositionVo) {
 	order := orderDomain.order
 	isShort := vo.TargetPositionVo(order.TargetPosition) == vo.TargetPositionShort
@@ -409,7 +409,7 @@ func (orderDomain ContractAutoOrderDomain) AfterOpen(
 
 	return orderDomain, vo.AutoOrderPositionVo{
 		Direction: vo.TargetPositionVo(order.TargetPosition), Quantity: fill.ExecutedQuantity,
-		StopLossClientID: position.StopLossClientID, TakeProfitClientID: position.TakeProfitClientID,
+		StopLossClientID: botPosition.StopLossClientID, TakeProfitClientID: botPosition.TakeProfitClientID,
 	}
 }
 
@@ -453,7 +453,7 @@ func (orderDomain ContractAutoOrderDomain) MayKeepTryingProtectionAt(now time.Ti
 // AfterProtection records which protective orders are in place and hands their ids to the bot's position, so its next close takes them down.
 // An unconfirmed one counts as missing, since the owner cannot rely on it, but its id is kept too: if the venue did take it, the next close must still take it down.
 func (orderDomain ContractAutoOrderDomain) AfterProtection(
-	position vo.AutoOrderPositionVo, placed map[vo.ContractProtectiveOrderKindVo]bool,
+	botPosition vo.AutoOrderPositionVo, placed map[vo.ContractProtectiveOrderKindVo]bool,
 	unconfirmed map[vo.ContractProtectiveOrderKindVo]bool,
 ) (ContractAutoOrderDomain, vo.AutoOrderPositionVo) {
 	order := orderDomain.order
@@ -463,18 +463,18 @@ func (orderDomain ContractAutoOrderDomain) AfterProtection(
 		(order.TakeProfitPrice.Valid && !order.TakeProfitPlaced)
 	order.ProtectionDone = true
 
-	position.StopLossClientID = ""
+	botPosition.StopLossClientID = ""
 	if order.StopLossPlaced || (order.StopLossPrice.Valid && unconfirmed[vo.ContractProtectiveOrderStopLoss]) {
-		position.StopLossClientID = orderDomain.clientOrderID("sl")
+		botPosition.StopLossClientID = orderDomain.clientOrderID("sl")
 	}
-	position.TakeProfitClientID = ""
+	botPosition.TakeProfitClientID = ""
 	if order.TakeProfitPlaced || (order.TakeProfitPrice.Valid && unconfirmed[vo.ContractProtectiveOrderTakeProfit]) {
-		position.TakeProfitClientID = orderDomain.clientOrderID("tp")
+		botPosition.TakeProfitClientID = orderDomain.clientOrderID("tp")
 	}
 
 	orderDomain.order = order
 
-	return orderDomain, position
+	return orderDomain, botPosition
 }
 
 // Rescheduled hands the order back to wait, so whichever replica takes it next asks the venue before sending anything again.
@@ -495,16 +495,16 @@ func (orderDomain ContractAutoOrderDomain) waitingUntil(nextAttemptAt time.Time)
 }
 
 // Settled ends an order that reached NextStep's settle: everything it set out to do is done, or there was nothing it could do.
-func (orderDomain ContractAutoOrderDomain) Settled(position vo.AutoOrderPositionVo, now time.Time) ContractAutoOrderDomain {
+func (orderDomain ContractAutoOrderDomain) Settled(botPosition vo.AutoOrderPositionVo, now time.Time) ContractAutoOrderDomain {
 	order := orderDomain.order
 	target := vo.TargetPositionVo(order.TargetPosition)
 
 	if !order.CloseDone && !order.OpenDone {
-		if !orderDomain.isFlat(position) && position.Direction == target {
+		if !orderDomain.isFlat(botPosition) && botPosition.Direction == target {
 			return orderDomain.settledAs(vo.ContractAutoOrderNotPlaced,
 				fmt.Sprintf("已經持有%s倉，不加倉", orderDomain.directionInWords(target)), now)
 		}
-		if orderDomain.isFlat(position) && target == vo.TargetPositionFlat {
+		if orderDomain.isFlat(botPosition) && target == vo.TargetPositionFlat {
 			return orderDomain.settledAs(vo.ContractAutoOrderNotPlaced, "沒有自動開出的倉位，不需要平倉", now)
 		}
 	}
@@ -663,9 +663,9 @@ func (orderDomain ContractAutoOrderDomain) wantsProtection() bool {
 	return orderDomain.order.StopLossPrice.Valid || orderDomain.order.TakeProfitPrice.Valid
 }
 
-func (orderDomain ContractAutoOrderDomain) isFlat(position vo.AutoOrderPositionVo) bool {
-	return (position.Direction != vo.TargetPositionLong && position.Direction != vo.TargetPositionShort) ||
-		!position.Quantity.IsPositive()
+func (orderDomain ContractAutoOrderDomain) isFlat(botPosition vo.AutoOrderPositionVo) bool {
+	return (botPosition.Direction != vo.TargetPositionLong && botPosition.Direction != vo.TargetPositionShort) ||
+		!botPosition.Quantity.IsPositive()
 }
 
 func (orderDomain ContractAutoOrderDomain) clientOrderID(step string) string {

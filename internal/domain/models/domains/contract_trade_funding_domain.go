@@ -36,8 +36,8 @@ func (fundingDomain ContractTradeFundingDomain) FundingFor(
 	received := decimal.Zero
 	settlementCount := 0
 	for _, settlement := range facts.FundingSettlements {
-		position := fundingDomain.ledger.PositionAt(settlement.SettlementTime)
-		if !position.IsPositive() {
+		openQuantity := fundingDomain.ledger.PositionAt(settlement.SettlementTime)
+		if !openQuantity.IsPositive() {
 			continue
 		}
 
@@ -47,7 +47,7 @@ func (fundingDomain ContractTradeFundingDomain) FundingFor(
 			markPrice = settlement.MarkPrice.Decimal
 		}
 
-		payment := position.Mul(markPrice).Mul(settlement.FundingRate)
+		payment := openQuantity.Mul(markPrice).Mul(settlement.FundingRate)
 		if fundingDomain.direction == vo.PositionDirectionShort {
 			received = received.Add(payment)
 		} else {

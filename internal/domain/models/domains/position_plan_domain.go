@@ -198,7 +198,7 @@ func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
 
 	leverage := decimal.Max(positionPlanDomain.leverage, smallestStrategyBotLeverage)
 	direction := vo.PositionDirectionVo(plainPlan.Direction)
-	position, outcome := NewContractPositionTermsDomain(
+	contractPosition, outcome := NewContractPositionTermsDomain(
 		NewBacktestPositionTermsDomain(
 			positionPlanDomain.sizing, positionPlanDomain.exitLevels,
 			BacktestTransactionCostsDomain{}, BacktestSlippageDomain{}),
@@ -228,15 +228,15 @@ func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
 		}), true
 	}
 
-	notional := position.Quantity().Mul(position.EntryPrice())
-	exitPrices := position.ExitPrices()
+	notional := contractPosition.Quantity().Mul(contractPosition.EntryPrice())
+	exitPrices := contractPosition.ExitPrices()
 	// Judged on the tick-rounded price so a liquidation price of zero is never printed.
-	liquidationPrice := position.LiquidationPrice()
+	liquidationPrice := contractPosition.LiquidationPrice()
 	roundedLiquidationPrice := tradingRules.RoundedToTick(liquidationPrice)
 	cannotBeLiquidated := !liquidationPrice.IsPositive() || !roundedLiquidationPrice.IsPositive()
 
 	positionPlanDto := dto.PositionPlanDto{
-		Stake:                       position.OpeningMargin(),
+		Stake:                       contractPosition.OpeningMargin(),
 		Affordable:                  true,
 		StopLossPrice:               exitPrices.StopLossPrice,
 		HasStopLoss:                 exitPrices.HasStopLoss,
@@ -246,7 +246,7 @@ func (positionPlanDomain PositionPlanDomain) PlanOnContractVenue(
 		Leverage:                    leverage,
 		Notional:                    notional,
 		ForContract:                 true,
-		Quantity:                    position.Quantity(),
+		Quantity:                    contractPosition.Quantity(),
 		HasQuantity:                 true,
 		CannotBeLiquidated:          cannotBeLiquidated,
 		HasLiquidationPrice:         !cannotBeLiquidated,

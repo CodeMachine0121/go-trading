@@ -376,9 +376,9 @@ func (strategyBotRepository *StrategyBotRepository) DisableAutoOrderByOwner(
 
 // UpdateAutoOrderPosition writes only one watched symbol's position columns, so neither a rewrite nor a round can disturb what auto orders opened.
 func (strategyBotRepository *StrategyBotRepository) UpdateAutoOrderPosition(
-	executionContext context.Context, id uint, symbol string, position vo.AutoOrderPositionVo,
+	executionContext context.Context, id uint, symbol string, botPosition vo.AutoOrderPositionVo,
 ) error {
-	direction := string(position.Direction)
+	direction := string(botPosition.Direction)
 	if direction == string(vo.TargetPositionFlat) {
 		direction = ""
 	}
@@ -391,9 +391,9 @@ func (strategyBotRepository *StrategyBotRepository) UpdateAutoOrderPosition(
 			"auto_order_stop_loss_client_id", "auto_order_take_profit_client_id").
 		UpdateColumns(entities.StrategyBotWatchedSymbol{
 			AutoOrderPositionDirection:  direction,
-			AutoOrderPositionQuantity:   position.Quantity,
-			AutoOrderStopLossClientID:   position.StopLossClientID,
-			AutoOrderTakeProfitClientID: position.TakeProfitClientID,
+			AutoOrderPositionQuantity:   botPosition.Quantity,
+			AutoOrderStopLossClientID:   botPosition.StopLossClientID,
+			AutoOrderTakeProfitClientID: botPosition.TakeProfitClientID,
 		})
 	if result.Error != nil {
 		return fmt.Errorf("update strategy bot auto order position: %w", result.Error)

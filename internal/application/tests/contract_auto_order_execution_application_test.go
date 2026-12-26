@@ -136,12 +136,12 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	strategyBotRepository.EXPECT().FindOne(gomock.Any(), autoOrderBotID).
 		DoAndReturn(func(context.Context, uint) (entities.StrategyBot, error) { return bot, failures.findBot }).AnyTimes()
 	strategyBotRepository.EXPECT().UpdateAutoOrderPosition(gomock.Any(), autoOrderBotID, "BTCUSDT", gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, _ uint, _ string, position vo.AutoOrderPositionVo) error {
+		DoAndReturn(func(executionContext context.Context, _ uint, _ string, botPosition vo.AutoOrderPositionVo) error {
 			assert.True(t, isInsideTransaction(executionContext), "the bot's position is written outside the step's transaction")
 			if failures.position != nil {
 				return failures.position
 			}
-			positions = append(positions, position)
+			positions = append(positions, botPosition)
 
 			return nil
 		}).AnyTimes()
@@ -440,11 +440,11 @@ func TestAnAutoOrderOpensALongAndGuardsItFromTheFill(t *testing.T) {
 	assertFigure(t, "83725", settled.StopLossPrice)
 	assertFigure(t, "87550", settled.TakeProfitPrice)
 	assert.False(t, settled.ProtectionMissing)
-	position := underTest.lastPosition(t)
-	assert.Equal(t, vo.TargetPositionLong, position.Direction)
-	assert.True(t, position.Quantity.Equal(decimal.RequireFromString("0.002")))
-	assert.Equal(t, stopLossClientID, position.StopLossClientID)
-	assert.Equal(t, takeProfitClientID, position.TakeProfitClientID)
+	botPosition := underTest.lastPosition(t)
+	assert.Equal(t, vo.TargetPositionLong, botPosition.Direction)
+	assert.True(t, botPosition.Quantity.Equal(decimal.RequireFromString("0.002")))
+	assert.Equal(t, stopLossClientID, botPosition.StopLossClientID)
+	assert.Equal(t, takeProfitClientID, botPosition.TakeProfitClientID)
 
 	message := underTest.onlyMessage(t)
 	assert.Equal(t, string(vo.PendingMessageAutoOrder), message.Kind)
@@ -489,9 +489,9 @@ func TestAnAutoOrderTheVenueAlreadyFilledIsNotSentAgain(t *testing.T) {
 
 	underTest.execute(t)
 
-	position := underTest.lastPosition(t)
-	assert.Equal(t, vo.TargetPositionLong, position.Direction)
-	assert.True(t, position.Quantity.Equal(decimal.RequireFromString("0.002")))
+	botPosition := underTest.lastPosition(t)
+	assert.Equal(t, vo.TargetPositionLong, botPosition.Direction)
+	assert.True(t, botPosition.Quantity.Equal(decimal.RequireFromString("0.002")))
 	assert.Equal(t, string(vo.ContractAutoOrderFilled), underTest.lastSaved(t).Outcome)
 }
 
@@ -568,9 +568,9 @@ func TestAnAutoOrderClosesOnlyWhatTheBotOpened(t *testing.T) {
 
 			settled := underTest.lastSaved(t)
 			assert.Equal(t, string(vo.ContractAutoOrderFilled), settled.Outcome)
-			position := underTest.lastPosition(t)
-			assert.Empty(t, position.Direction)
-			assert.True(t, position.Quantity.IsZero())
+			botPosition := underTest.lastPosition(t)
+			assert.Empty(t, botPosition.Direction)
+			assert.True(t, botPosition.Quantity.IsZero())
 			assert.Contains(t, underTest.onlyMessage(t).Text, "平多")
 		})
 	}
@@ -649,9 +649,9 @@ func TestAnAutoOrderReversesByClosingThenOpening(t *testing.T) {
 
 	underTest.execute(t)
 
-	position := underTest.lastPosition(t)
-	assert.Equal(t, vo.TargetPositionShort, position.Direction)
-	assert.True(t, position.Quantity.Equal(decimal.RequireFromString("0.003")))
+	botPosition := underTest.lastPosition(t)
+	assert.Equal(t, vo.TargetPositionShort, botPosition.Direction)
+	assert.True(t, botPosition.Quantity.Equal(decimal.RequireFromString("0.003")))
 	assert.Equal(t, string(vo.ContractAutoOrderFilled), underTest.lastSaved(t).Outcome)
 	assert.Contains(t, underTest.onlyMessage(t).Text, "反手做空")
 }
@@ -974,10 +974,10 @@ func TestAnAutoOrderActsOnlyOnItsOwnSymbolsPosition(t *testing.T) {
 
 	underTest.execute(t)
 
-	position := underTest.lastPosition(t)
-	assert.Equal(t, vo.TargetPositionLong, position.Direction)
-	assert.True(t, position.Quantity.Equal(decimal.RequireFromString("0.002")))
-	assert.Equal(t, stopLossClientID, position.StopLossClientID)
+	botPosition := underTest.lastPosition(t)
+	assert.Equal(t, vo.TargetPositionLong, botPosition.Direction)
+	assert.True(t, botPosition.Quantity.Equal(decimal.RequireFromString("0.002")))
+	assert.Equal(t, stopLossClientID, botPosition.StopLossClientID)
 }
 
 // Closing one symbol closes only what the bot opened on that symbol, however large another symbol's position is.
@@ -997,7 +997,7 @@ func TestAnAutoOrderClosesOnlyItsOwnSymbolsPosition(t *testing.T) {
 
 	underTest.execute(t)
 
-	position := underTest.lastPosition(t)
-	assert.Empty(t, position.Direction)
-	assert.True(t, position.Quantity.IsZero())
+	botPosition := underTest.lastPosition(t)
+	assert.Empty(t, botPosition.Direction)
+	assert.True(t, botPosition.Quantity.IsZero())
 }
