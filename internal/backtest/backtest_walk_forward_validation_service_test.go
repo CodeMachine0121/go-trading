@@ -1,4 +1,4 @@
-package service_test
+package backtest
 
 import (
 	"context"
@@ -12,8 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -42,7 +40,7 @@ type walkForwardScript func(
 ) ([]map[string]indicator.IndicatorValueVo, error)
 
 type walkForwardServiceUnderTest struct {
-	walkForwardService *service.BacktestWalkForwardValidationService
+	walkForwardService *BacktestWalkForwardValidationService
 	replaysMutex       sync.Mutex
 	replays            []walkForwardReplay
 }
@@ -86,10 +84,10 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 			return script(executionContext, threshold, kCandles)
 		}).AnyTimes()
 
-	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now,
+	backtestService := NewBacktestService(kCandleRepository, indicatorScriptProxy, now,
 		tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
-	fixture.walkForwardService = service.NewBacktestWalkForwardValidationService(
-		service.NewBacktestParameterSweepService(backtestService, newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}), 100),
+	fixture.walkForwardService = NewBacktestWalkForwardValidationService(
+		NewBacktestParameterSweepService(backtestService, newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}), 100),
 		now, 100)
 
 	return fixture
@@ -122,8 +120,8 @@ func holdingForThreshold(_ context.Context, threshold float64, kCandles []kcandl
 }
 
 // walkForwardSpotScript sweeps the threshold over the four-day stretch, two-day tuning, one-day validation.
-func walkForwardSpotScript(thresholds ...int64) backtest.BacktestRunRequestDto {
-	request := backtest.BacktestRequestDto{
+func walkForwardSpotScript(thresholds ...int64) BacktestRunRequestDto {
+	request := BacktestRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
 		StartTime: walkForwardFirstDay, EndTime: walkForwardFirstDay.AddDate(0, 0, 4).Add(-time.Nanosecond),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
@@ -131,15 +129,15 @@ func walkForwardSpotScript(thresholds ...int64) backtest.BacktestRunRequestDto {
 		DefaultWarmupBarCount: walkForwardWarmupBarCount,
 	}
 
-	return backtest.BacktestRunRequestDto{
+	return BacktestRunRequestDto{
 		SpotScript:            &request,
-		ParameterSweep:        &backtest.ParameterSweepDto{Axes: []backtest.ParameterSweepAxisDto{sweepAxisListing("strategyScriptParameter", "門檻", thresholds...)}},
-		WalkForwardValidation: &backtest.WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
+		ParameterSweep:        &ParameterSweepDto{Axes: []ParameterSweepAxisDto{sweepAxisListing("strategyScriptParameter", "門檻", thresholds...)}},
+		WalkForwardValidation: &WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
 	}
 }
 
-func walkForwardRequest(run backtest.BacktestRunRequestDto) backtest.WalkForwardValidationRequestDto {
-	return backtest.WalkForwardValidationRequestDto{
+func walkForwardRequest(run BacktestRunRequestDto) WalkForwardValidationRequestDto {
+	return WalkForwardValidationRequestDto{
 		Kind: "spotScript", Request: run, SubmittedAt: backtestRunServiceNow, TimeAllowance: time.Minute,
 	}
 }
@@ -197,22 +195,22 @@ func TestWalkForwardValidationReplaysEveryBarOfEachStretch(t *testing.T) {
 		aggregationInterval        string
 		barLength                  time.Duration
 		dayCount                   int
-		validation                 backtest.WalkForwardValidationDto
+		validation                 WalkForwardValidationDto
 		expectedWindowCount        int
 		expectedTuningBarCount     int
 		expectedValidationBarCount int
 	}{
 		{name: "daily bars over a year", aggregationInterval: "1d", barLength: 24 * time.Hour, dayCount: 365,
-			validation:          backtest.WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30},
+			validation:          WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30},
 			expectedWindowCount: 6, expectedTuningBarCount: 180, expectedValidationBarCount: 30},
 		{name: "the shortest validation stretch daily bars can replay", aggregationInterval: "1d", barLength: 24 * time.Hour, dayCount: 31,
-			validation:          backtest.WalkForwardValidationDto{TuningStretchDays: 20, ValidationStretchDays: 2},
+			validation:          WalkForwardValidationDto{TuningStretchDays: 20, ValidationStretchDays: 2},
 			expectedWindowCount: 5, expectedTuningBarCount: 20, expectedValidationBarCount: 2},
 		{name: "four-hour bars over one-day validation stretches", aggregationInterval: "4h", barLength: 4 * time.Hour, dayCount: 4,
-			validation:          backtest.WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
+			validation:          WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
 			expectedWindowCount: 2, expectedTuningBarCount: 12, expectedValidationBarCount: 6},
 		{name: "hourly bars over one-day validation stretches", aggregationInterval: "1h", barLength: time.Hour, dayCount: 4,
-			validation:          backtest.WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
+			validation:          WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
 			expectedWindowCount: 2, expectedTuningBarCount: 48, expectedValidationBarCount: 24},
 	}
 
@@ -331,7 +329,7 @@ func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 			cancelled, walkForwardRequest(walkForwardSpotScript(10, 20)), nil)
 
 		require.ErrorIs(t, err, context.Canceled)
-		assert.NotErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
+		assert.NotErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 		assert.Nil(t, resultDto.Windows)
 	})
 	t.Run("the allowance running out", func(t *testing.T) {
@@ -341,7 +339,7 @@ func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 
 		resultDto, err := fixture.walkForwardService.RunWalkForwardValidation(t.Context(), requestDto, nil)
 
-		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 		assert.Nil(t, resultDto.Windows)
 	})
 	t.Run("the allowance running out on a validation stretch", func(t *testing.T) {
@@ -359,7 +357,7 @@ func TestWalkForwardValidationEndsWithNoResultWhenStopped(t *testing.T) {
 
 		_, err := fixture.walkForwardService.RunWalkForwardValidation(t.Context(), requestDto, nil)
 
-		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 		assert.Less(t, time.Since(started), 5*time.Second)
 	})
 }
@@ -371,11 +369,11 @@ func TestWalkForwardValidationRefusesAStoredRequestItCannotRun(t *testing.T) {
 	withUnreadableAxis.ParameterSweep.Axes[0].Field = "initialCapital"
 	testCases := []struct {
 		name          string
-		request       backtest.BacktestRunRequestDto
+		request       BacktestRunRequestDto
 		expectedError error
 	}{
-		{name: "an unreadable walk-forward validation", request: withoutWalkForward, expectedError: backtest.ErrWalkForwardValidationInvalid},
-		{name: "an unreadable sweep axis", request: withUnreadableAxis, expectedError: backtest.ErrParameterSweepInvalid},
+		{name: "an unreadable walk-forward validation", request: withoutWalkForward, expectedError: ErrWalkForwardValidationInvalid},
+		{name: "an unreadable sweep axis", request: withUnreadableAxis, expectedError: ErrParameterSweepInvalid},
 	}
 
 	for _, testCase := range testCases {
@@ -406,17 +404,17 @@ func TestWalkForwardValidationIsJudgedAtSubmit(t *testing.T) {
 	endingTomorrow.SpotScript.EndTime = backtestRunServiceNow.Add(48 * time.Hour)
 	testCases := []struct {
 		name          string
-		request       backtest.BacktestRunRequestDto
+		request       BacktestRunRequestDto
 		expectedError error
 		expectedPart  string
 	}{
 		{name: "accepted", request: walkForwardSpotScript(10, 20)},
-		{name: "no sweep", request: withoutSweep, expectedError: backtest.ErrWalkForwardValidationInvalid, expectedPart: "掃描軸"},
-		{name: "an unreadable axis", request: withUnreadableAxis, expectedError: backtest.ErrParameterSweepInvalid},
+		{name: "no sweep", request: withoutSweep, expectedError: ErrWalkForwardValidationInvalid, expectedPart: "掃描軸"},
+		{name: "an unreadable axis", request: withUnreadableAxis, expectedError: ErrParameterSweepInvalid},
 		{name: "more trials than the sweep's cell cap", request: tooManyTrials,
-			expectedError: backtest.ErrWalkForwardValidationInvalid, expectedPart: "這次是 102 次"},
+			expectedError: ErrWalkForwardValidationInvalid, expectedPart: "這次是 102 次"},
 		{name: "a stretch that ends in the future", request: endingTomorrow,
-			expectedError: backtest.ErrWalkForwardValidationInvalid, expectedPart: "放不下任何一個窗格"},
+			expectedError: ErrWalkForwardValidationInvalid, expectedPart: "放不下任何一個窗格"},
 	}
 
 	for _, testCase := range testCases {

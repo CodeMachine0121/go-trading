@@ -20,7 +20,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -93,16 +92,16 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 
 	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
-	backtestService := service.NewBacktestService(
+	backtestService := backtest.NewBacktestService(
 		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(mockController),
 		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestRouterQueryMaxResults, 0)
-	contractBacktestService := service.NewContractBacktestService(
+	contractBacktestService := backtest.NewContractBacktestService(
 		kCandleContractRepository, settlementRepository, statisticRepository,
 		contractTradingSymbolReader, tierRepository, contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, backtestRouterQueryMaxResults, 0)
 
 	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestService, contractBacktestService)
-	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
-	walkForwardService := service.NewBacktestWalkForwardValidationService(parameterSweepService, now, 100)
+	parameterSweepService := backtest.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
+	walkForwardService := backtest.NewBacktestWalkForwardValidationService(parameterSweepService, now, 100)
 
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
 		strategyScriptService, backtestService, contractBacktestService, runs.backtestRunService, parameterSweepService,
@@ -110,7 +109,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	tradingStrategyBacktestController := controller.NewTradingStrategyBacktestController(
 		application.NewTradingStrategyBacktestApplication(
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewBacktestSignalSourceService(strategyScriptService), backtestService, contractBacktestService, runs.backtestRunService,
+			backtest.NewBacktestSignalSourceService(strategyScriptService), backtestService, contractBacktestService, runs.backtestRunService,
 			parameterSweepService, walkForwardService, nil, time.Minute))
 
 	engine := gin.New()

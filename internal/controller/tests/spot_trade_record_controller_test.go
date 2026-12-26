@@ -15,6 +15,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -70,10 +71,10 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 			fixture.strategyBotRepository, "https://console.example")),
 		application.NewSpotTradeLiveComparisonApplication(
 			journalService, tradingstrategy.NewTradingStrategyService(fixture.tradingStrategyRepository),
-			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
+			backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 				strategyscript.NewMockStrategyScriptRepository(mockController),
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
-			service.NewBacktestService(kCandleRepository, indicator.NewMockIndicatorScriptProxy(mockController),
+			backtest.NewBacktestService(kCandleRepository, indicator.NewMockIndicatorScriptProxy(mockController),
 				clockProxy.Now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), time.Minute),
 	)
 

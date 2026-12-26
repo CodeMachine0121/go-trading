@@ -4,29 +4,28 @@ import (
 	"context"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 type BacktestApplication struct {
 	strategyScriptService   *strategyscript.StrategyScriptService
-	backtestService         *service.BacktestService
-	contractBacktestService *service.ContractBacktestService
-	backtestRunService      *service.BacktestRunService
-	parameterSweepService   *service.BacktestParameterSweepService
-	walkForwardService      *service.BacktestWalkForwardValidationService
-	portfolioService        *service.BacktestPortfolioService
+	backtestService         *backtest.BacktestService
+	contractBacktestService *backtest.ContractBacktestService
+	backtestRunService      *backtest.BacktestRunService
+	parameterSweepService   *backtest.BacktestParameterSweepService
+	walkForwardService      *backtest.BacktestWalkForwardValidationService
+	portfolioService        *backtest.BacktestPortfolioService
 }
 
 func NewBacktestApplication(
 	strategyScriptService *strategyscript.StrategyScriptService,
-	backtestService *service.BacktestService,
-	contractBacktestService *service.ContractBacktestService,
-	backtestRunService *service.BacktestRunService,
-	parameterSweepService *service.BacktestParameterSweepService,
-	walkForwardService *service.BacktestWalkForwardValidationService,
-	portfolioService *service.BacktestPortfolioService,
+	backtestService *backtest.BacktestService,
+	contractBacktestService *backtest.ContractBacktestService,
+	backtestRunService *backtest.BacktestRunService,
+	parameterSweepService *backtest.BacktestParameterSweepService,
+	walkForwardService *backtest.BacktestWalkForwardValidationService,
+	portfolioService *backtest.BacktestPortfolioService,
 ) *BacktestApplication {
 	return &BacktestApplication{
 		strategyScriptService:   strategyScriptService,

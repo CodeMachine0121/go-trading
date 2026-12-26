@@ -1,4 +1,4 @@
-package service_test
+package backtest
 
 import (
 	"context"
@@ -11,14 +11,13 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-func sweptSpotScriptRun(stopLossPercentages ...int64) backtest.BacktestRunRequestDto {
+func sweptSpotScriptRun(stopLossPercentages ...int64) BacktestRunRequestDto {
 	run := spotScriptRun()
-	run.ParameterSweep = &backtest.ParameterSweepDto{Axes: []backtest.ParameterSweepAxisDto{
+	run.ParameterSweep = &ParameterSweepDto{Axes: []ParameterSweepAxisDto{
 		sweepAxisListing("stopLossPercentage", "", stopLossPercentages...),
 	}}
 
@@ -27,10 +26,10 @@ func sweptSpotScriptRun(stopLossPercentages ...int64) backtest.BacktestRunReques
 
 func TestBacktestRunnerStoresASweepsMatrixInPlaceOfAReport(t *testing.T) {
 	fixture := newBacktestRunServiceUnderTest(t, time.Minute, 1, buyingThenSelling)
-	fixture.queueHolds(backtest.BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
-	stored := backtest.BacktestRunResult{}
+	fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
+	stored := BacktestRunResult{}
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, result backtest.BacktestRunResult) error {
+		DoAndReturn(func(_ context.Context, result BacktestRunResult) error {
 			stored = result
 			return nil
 		})
@@ -56,7 +55,7 @@ func TestBacktestRunnerFailsASweepPastItsAllowanceWithNoMatrix(t *testing.T) {
 	started := make(chan struct{})
 	// The single-run allowance is long, so only the sweep's own allowance can end it.
 	fixture := newBacktestRunServiceAllowing(t, time.Minute, time.Hour, 30*time.Millisecond, 1, waitingForTheEnd(started))
-	fixture.queueHolds(backtest.BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
+	fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 	ending := fixture.claimAndWaitForTheEnding(t)
@@ -68,8 +67,8 @@ func TestBacktestRunnerFailsASweepPastItsAllowanceWithNoMatrix(t *testing.T) {
 func TestBacktestRunnerStoresNoMatrixForACancelledSweep(t *testing.T) {
 	started := make(chan struct{})
 	fixture := newBacktestRunServiceUnderTest(t, time.Minute, 1, waitingForTheEnd(started))
-	fixture.stillRunning = func(backtest.BacktestRun) bool { return false }
-	fixture.queueHolds(backtest.BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
+	fixture.stillRunning = func(BacktestRun) bool { return false }
+	fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 	fixture.claim(t)
@@ -88,7 +87,7 @@ func TestBacktestRunnerGivesASweepItsOwnAllowanceRatherThanASingleRuns(t *testin
 			time.Sleep(40 * time.Millisecond)
 			return buyingThenSelling(executionContext, kCandles, progress)
 		})
-	fixture.queueHolds(backtest.BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
+	fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
 
 	ending := fixture.claimAndWaitForTheEnding(t)
@@ -117,10 +116,10 @@ func TestBacktestRunnerCompletesASweepWhoseCellsFail(t *testing.T) {
 				}
 				return buyingThenSelling(executionContext, kCandles, progress)
 			})
-			fixture.queueHolds(backtest.BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
-			stored := backtest.BacktestRunResult{}
+			fixture.queueHolds(BacktestRunSpotScript, sweptSpotScriptRun(50, 60))
+			stored := BacktestRunResult{}
 			fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, result backtest.BacktestRunResult) error {
+				DoAndReturn(func(_ context.Context, result BacktestRunResult) error {
 					stored = result
 					return nil
 				})

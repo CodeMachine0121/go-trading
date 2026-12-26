@@ -1,4 +1,4 @@
-package service_test
+package backtest
 
 import (
 	"context"
@@ -11,8 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -20,8 +18,8 @@ import (
 
 // endedPortfolioRun claims one queued portfolio run and reports how it ended and what it stored.
 func endedPortfolioRun(
-	t *testing.T, request backtest.BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
-) (backtest.BacktestRun, *backtest.BacktestRunResult) {
+	t *testing.T, request BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
+) (BacktestRun, *BacktestRunResult) {
 	t.Helper()
 	writes, stored := portfolioRunWrites(t, request, closes, timeAllowance, replay)
 
@@ -30,38 +28,38 @@ func endedPortfolioRun(
 
 // portfolioRunWrites is endedPortfolioRun with every write along the way, the ending last; progress is written every 100 bars.
 func portfolioRunWrites(
-	t *testing.T, request backtest.BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
-) ([]backtest.BacktestRun, *backtest.BacktestRunResult) {
+	t *testing.T, request BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
+) ([]BacktestRun, *BacktestRunResult) {
 	t.Helper()
 	controller := gomock.NewController(t)
 	now := func() time.Time { return backtestRunServiceNow }
-	transactionRepository := backtest.NewMockTransactionRepository(controller)
+	transactionRepository := NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
 		}).AnyTimes()
-	queued := claimedBacktestRun(backtest.BacktestRunSpotScript, request, backtest.BacktestRunQueued)
-	runRepository := backtest.NewMockBacktestRunRepository(controller)
+	queued := claimedBacktestRun(BacktestRunSpotScript, request, BacktestRunQueued)
+	runRepository := NewMockBacktestRunRepository(controller)
 	runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(queued, true, nil)
 	runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
-	writesMutex, writes := sync.Mutex{}, make([]backtest.BacktestRun, 0)
+	writesMutex, writes := sync.Mutex{}, make([]BacktestRun, 0)
 	runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, write backtest.BacktestRun) (bool, error) {
+		DoAndReturn(func(_ context.Context, write BacktestRun) (bool, error) {
 			writesMutex.Lock()
 			defer writesMutex.Unlock()
 			writes = append(writes, write)
 			return true, nil
 		}).AnyTimes()
-	var stored *backtest.BacktestRunResult
-	resultRepository := backtest.NewMockBacktestRunResultRepository(controller)
+	var stored *BacktestRunResult
+	resultRepository := NewMockBacktestRunResultRepository(controller)
 	resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, result backtest.BacktestRunResult) error {
+		DoAndReturn(func(_ context.Context, result BacktestRunResult) error {
 			stored = &result
 			return nil
 		}).AnyTimes()
 	portfolioService := newPortfolioService(t, closes, portfolioSymbolReader(t, nil, nil), replay)
-	backtestRunService := service.NewBacktestRunService(runRepository, resultRepository, transactionRepository, now, testsupport.NeverSleeps(t),
-		nil, nil, nil, nil, portfolioService, backtest.NewBacktestRunAdmissionDomain(3), "replica-a",
+	backtestRunService := NewBacktestRunService(runRepository, resultRepository, transactionRepository, now, testsupport.NeverSleeps(t),
+		nil, nil, nil, nil, portfolioService, NewBacktestRunAdmissionDomain(3), "replica-a",
 		timeAllowance, timeAllowance, 100, time.Minute)
 
 	claimed, claimError := backtestRunService.ClaimAndRun(t.Context())

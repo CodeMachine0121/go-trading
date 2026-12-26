@@ -1,4 +1,4 @@
-package service_test
+package backtest
 
 import (
 	"context"
@@ -15,8 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -28,7 +26,7 @@ import (
 var goldenReportStart = time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 
 // goldenReportService replays eight days that open below and close above each other, buying on days one and five and selling on day three.
-func goldenReportService(t *testing.T) *service.BacktestService {
+func goldenReportService(t *testing.T) *BacktestService {
 	t.Helper()
 	controller := gomock.NewController(t)
 
@@ -65,7 +63,7 @@ func goldenReportService(t *testing.T) *service.BacktestService {
 		})
 	now := func() time.Time { return goldenReportStart.AddDate(0, 1, 0) }
 
-	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now,
+	return NewBacktestService(kCandleRepository, indicatorScriptProxy, now,
 		tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 }
 
@@ -88,14 +86,14 @@ func TestSinglePositionReportKeepsItsJson(t *testing.T) {
 	testCases := []struct {
 		name       string
 		goldenFile string
-		request    func(*backtest.BacktestRequestDto)
+		request    func(*BacktestRequestDto)
 	}{
-		{"filling at the close", "single_position_close.golden.json", func(*backtest.BacktestRequestDto) {}},
-		{"naming the single position out loud", "single_position_close.golden.json", func(requestDto *backtest.BacktestRequestDto) {
+		{"filling at the close", "single_position_close.golden.json", func(*BacktestRequestDto) {}},
+		{"naming the single position out loud", "single_position_close.golden.json", func(requestDto *BacktestRequestDto) {
 			requestDto.Execution.ExecutionMode = "singlePosition"
 		}},
 		{"filling at the next open, split for validation", "single_position_next_open_split.golden.json",
-			func(requestDto *backtest.BacktestRequestDto) {
+			func(requestDto *BacktestRequestDto) {
 				requestDto.FillTiming = "nextOpen"
 				requestDto.ValidationStartTime = goldenReportStart.AddDate(0, 0, 4)
 				requestDto.StopLossPercentage = decimal.NewFromInt(4)
@@ -104,7 +102,7 @@ func TestSinglePositionReportKeepsItsJson(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			requestDto := backtest.BacktestRequestDto{
+			requestDto := BacktestRequestDto{
 				Symbol: "BTCUSDT", AggregationInterval: "1d", Script: "the script",
 				StartTime: goldenReportStart, EndTime: goldenReportStart.AddDate(0, 0, 8),
 				InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
@@ -116,7 +114,7 @@ func TestSinglePositionReportKeepsItsJson(t *testing.T) {
 
 			resultDto, replayError := goldenReportService(t).RunBacktest(context.Background(), requestDto, nil)
 			require.NoError(t, replayError)
-			report, encodeError := json.MarshalIndent(backtest.BacktestRunResultDto{Spot: &resultDto}, "", "  ")
+			report, encodeError := json.MarshalIndent(BacktestRunResultDto{Spot: &resultDto}, "", "  ")
 			require.NoError(t, encodeError)
 
 			goldenReport, readError := os.ReadFile(filepath.Join("testdata", testCase.goldenFile))

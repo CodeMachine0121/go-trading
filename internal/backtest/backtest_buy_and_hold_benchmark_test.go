@@ -1,4 +1,4 @@
-package service_test
+package backtest
 
 import (
 	"context"
@@ -9,13 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func TestEveryReplayCarriesTheBuyAndHoldBenchmark(t *testing.T) {
-	registeredAsTaiwanStock := func(tradingSymbolReader *backtest.MockTradingSymbolReader) {
+	registeredAsTaiwanStock := func(tradingSymbolReader *MockTradingSymbolReader) {
 		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
 			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
 	}
@@ -23,16 +22,16 @@ func TestEveryReplayCarriesTheBuyAndHoldBenchmark(t *testing.T) {
 	testCases := []struct {
 		name string
 		// The strategy buys all in at the first close and holds, exactly as the benchmark does.
-		replay          func(*testing.T) (backtest.BacktestSummaryDto, error)
+		replay          func(*testing.T) (BacktestSummaryDto, error)
 		wantTotalReturn float64
 	}{
-		{"replaying a script", func(t *testing.T) (backtest.BacktestSummaryDto, error) {
+		{"replaying a script", func(t *testing.T) (BacktestSummaryDto, error) {
 			resultDto, err := riskAdjustedBacktestService(t, registeredAsTaiwanStock, true).
 				RunBacktest(context.Background(), riskAdjustedScriptRequest(), nil)
 
 			return resultDto.Summary, err
 		}, 0.089},
-		{"replaying a trading strategy", func(t *testing.T) (backtest.BacktestSummaryDto, error) {
+		{"replaying a trading strategy", func(t *testing.T) (BacktestSummaryDto, error) {
 			resultDto, err := riskAdjustedBacktestService(t, registeredAsTaiwanStock, true).
 				RunTradingStrategyBacktest(context.Background(), riskAdjustedStrategyRequest(), nil)
 
@@ -54,15 +53,15 @@ func TestEveryReplayCarriesTheBuyAndHoldBenchmark(t *testing.T) {
 
 	contractTestCases := []struct {
 		name   string
-		replay func(*testing.T) (backtest.ContractBacktestSummaryDto, error)
+		replay func(*testing.T) (ContractBacktestSummaryDto, error)
 	}{
-		{"replaying a contract script", func(t *testing.T) (backtest.ContractBacktestSummaryDto, error) {
+		{"replaying a contract script", func(t *testing.T) (ContractBacktestSummaryDto, error) {
 			resultDto, err := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}).
 				RunContractBacktest(context.Background(), contractBacktestServiceRequest(), nil)
 
 			return resultDto.Summary, err
 		}},
-		{"replaying a contract trading strategy", func(t *testing.T) (backtest.ContractBacktestSummaryDto, error) {
+		{"replaying a contract trading strategy", func(t *testing.T) (ContractBacktestSummaryDto, error) {
 			resultDto, err := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}).
 				RunContractTradingStrategyBacktest(context.Background(), contractTradingStrategyBacktestServiceRequest(), nil)
 

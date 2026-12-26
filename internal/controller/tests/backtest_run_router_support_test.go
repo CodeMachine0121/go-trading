@@ -8,7 +8,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
@@ -19,7 +18,7 @@ const (
 
 // routerBacktestRuns is the real run service over mocked storage; a submit that should leave nothing behind simply never expects a save.
 type routerBacktestRuns struct {
-	backtestRunService *service.BacktestRunService
+	backtestRunService *backtest.BacktestRunService
 	runRepository      *backtest.MockBacktestRunRepository
 	resultRepository   *backtest.MockBacktestRunResultRepository
 }
@@ -29,8 +28,8 @@ func newRouterBacktestRuns(
 	mockController *gomock.Controller,
 	now func() time.Time,
 	sleep func(time.Duration),
-	backtestService *service.BacktestService,
-	contractBacktestService *service.ContractBacktestService,
+	backtestService *backtest.BacktestService,
+	contractBacktestService *backtest.ContractBacktestService,
 ) routerBacktestRuns {
 	t.Helper()
 	runRepository := backtest.NewMockBacktestRunRepository(mockController)
@@ -42,7 +41,7 @@ func newRouterBacktestRuns(
 		}).AnyTimes()
 
 	return routerBacktestRuns{
-		backtestRunService: service.NewBacktestRunService(
+		backtestRunService: backtest.NewBacktestRunService(
 			runRepository, resultRepository, transactionRepository, now, sleep,
 			backtestService, contractBacktestService, nil,
 			nil, nil, backtest.NewBacktestRunAdmissionDomain(routerBacktestRunOwnerActiveLimit),

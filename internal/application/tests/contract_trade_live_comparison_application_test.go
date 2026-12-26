@@ -11,6 +11,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
@@ -84,8 +85,8 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 			maintenanceMarginTierRepository, fundingRateSettlementRepository, fixture.kCandleContractRepository,
 			clockProxy),
 		tradingstrategy.NewTradingStrategyService(fixture.tradingStrategyRepository),
-		service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(fixture.strategyScriptRepository, publishedStrategyScriptRepository)),
-		service.NewContractBacktestService(
+		backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(fixture.strategyScriptRepository, publishedStrategyScriptRepository)),
+		backtest.NewContractBacktestService(
 			fixture.kCandleContractRepository, fundingRateSettlementRepository, positionStatisticRepository,
 			fixture.contractTradingSymbolRepository, maintenanceMarginTierRepository,
 			fixture.contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), clockProxy.Now, queryMaxResults, 0), onDemandAllowance,

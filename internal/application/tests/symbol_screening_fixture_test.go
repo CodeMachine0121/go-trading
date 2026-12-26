@@ -10,6 +10,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
@@ -92,7 +93,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		unfinishedCancelled:  make(chan uint, 1),
 	}
 
-	contractBacktestService := service.NewContractBacktestService(
+	contractBacktestService := backtest.NewContractBacktestService(
 		contractkcandle.NewMockKCandleContractRepository(controller), contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
 		contractmarketdata.NewMockContractPositionStatisticRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller), underTest.contractScriptProxy,

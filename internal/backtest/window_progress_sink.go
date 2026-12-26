@@ -1,4 +1,4 @@
-package service
+package backtest
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"

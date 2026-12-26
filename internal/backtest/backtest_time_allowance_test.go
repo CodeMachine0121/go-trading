@@ -1,4 +1,4 @@
-package service_test
+package backtest
 
 import (
 	"context"
@@ -13,9 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -60,26 +58,26 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(aScriptOutlastingItsAllowance[kcandle.KCandleVo]).AnyTimes()
 	now := func() time.Time { return contractBacktestServiceStart.Add(24 * time.Hour) }
-	backtestService := service.NewBacktestService(
+	backtestService := NewBacktestService(
 		kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 
 	t.Run("replaying a script", func(t *testing.T) {
-		_, err := backtestService.RunBacktest(context.Background(), backtest.BacktestRequestDto{
+		_, err := backtestService.RunBacktest(context.Background(), BacktestRequestDto{
 			Symbol: "BTCUSDT", AggregationInterval: "1h",
 			StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
 			Script: "the script", InitialCapital: decimal.NewFromInt(10000),
 			TimeAllowance: replayTimeAllowanceUnderTest,
 		}, nil)
 
-		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 		assert.Contains(t, err.Error(), "0.02 秒")
 	})
 
 	t.Run("replaying a trading strategy", func(t *testing.T) {
-		_, err := backtestService.RunTradingStrategyBacktest(context.Background(), backtest.TradingStrategyBacktestRequestDto{
+		_, err := backtestService.RunTradingStrategyBacktest(context.Background(), TradingStrategyBacktestRequestDto{
 			Symbol:    "BTCUSDT",
 			StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
-			SignalSources: []backtest.ResolvedSignalSourceDto{
+			SignalSources: []ResolvedSignalSourceDto{
 				{Label: "A", AggregationInterval: "1h", Script: "the script"},
 			},
 			BuyCondition:   tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
@@ -88,14 +86,14 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 			TimeAllowance:  replayTimeAllowanceUnderTest,
 		}, nil)
 
-		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 	})
 
 	t.Run("whoever asked giving up is not the allowance running out", func(t *testing.T) {
 		askerContext, giveUp := context.WithCancel(context.Background())
 		giveUp()
 
-		_, err := backtestService.RunBacktest(askerContext, backtest.BacktestRequestDto{
+		_, err := backtestService.RunBacktest(askerContext, BacktestRequestDto{
 			Symbol: "BTCUSDT", AggregationInterval: "1h",
 			StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
 			Script: "the script", InitialCapital: decimal.NewFromInt(10000),
@@ -103,7 +101,7 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 		}, nil)
 
 		require.Error(t, err)
-		assert.NotErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
+		assert.NotErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 	})
 }
 
@@ -121,7 +119,7 @@ func TestContractReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 
 		_, err := contractBacktestService.RunContractBacktest(context.Background(), requestDto, nil)
 
-		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 		assert.Contains(t, err.Error(), "0.02 秒")
 	})
 
@@ -132,7 +130,7 @@ func TestContractReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 
 		_, err := contractBacktestService.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
 
-		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 	})
 }
 
@@ -163,7 +161,7 @@ func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 				}).Times(2)
 		}
 		requestDto := contractTradingStrategyBacktestServiceRequest()
-		requestDto.SignalSources = append(requestDto.SignalSources, backtest.ResolvedSignalSourceDto{
+		requestDto.SignalSources = append(requestDto.SignalSources, ResolvedSignalSourceDto{
 			Label: "B", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle",
 		})
 
@@ -172,7 +170,7 @@ func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 
 		_, err := contractBacktestService.RunContractTradingStrategyBacktest(context.Background(), requestDto, nil)
 
-		require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
+		require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 	})
 }
 
@@ -206,17 +204,17 @@ func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 			return nil, executionContext.Err()
 		})
 	now := func() time.Time { return contractBacktestServiceStart.Add(24 * time.Hour) }
-	backtestService := service.NewBacktestService(
+	backtestService := NewBacktestService(
 		kCandleRepository, indicator.NewMockIndicatorScriptProxy(controller), now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 
-	_, err := backtestService.RunBacktest(context.Background(), backtest.BacktestRequestDto{
+	_, err := backtestService.RunBacktest(context.Background(), BacktestRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
 		StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000),
 		TimeAllowance: replayTimeAllowanceUnderTest,
 	}, nil)
 
-	require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
+	require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 }
 
 func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
@@ -234,7 +232,7 @@ func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 
 	_, err := newContractBacktestServiceUnderTest(t, readsSlowly).RunContractBacktest(context.Background(), requestDto, nil)
 
-	require.ErrorIs(t, err, backtest.ErrBacktestTimeAllowanceSpent)
+	require.ErrorIs(t, err, ErrBacktestTimeAllowanceSpent)
 }
 
 // neverGivenACompartment waits out the allowance for a compartment slot, as the script proxy does when every slot stays taken.
@@ -259,9 +257,9 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 			DoAndReturn(neverGivenACompartment[kcandle.KCandleVo])
 		now := func() time.Time { return contractBacktestServiceStart.Add(24 * time.Hour) }
 
-		_, err := service.NewBacktestService(
+		_, err := NewBacktestService(
 			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0,
-		).RunBacktest(executionContext, backtest.BacktestRequestDto{
+		).RunBacktest(executionContext, BacktestRequestDto{
 			Symbol: "BTCUSDT", AggregationInterval: "1h",
 			StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
 			Script: "the script", InitialCapital: decimal.NewFromInt(10000),
@@ -297,13 +295,13 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 		unexpected    error
 	}{
 		{name: "a spot replay that waits out its allowance", replay: spotReplay, caller: callerWaiting,
-			expectedError: backtest.ErrBacktestTimeAllowanceSpent, unexpected: indicator.ErrIndicatorScriptCompartmentsBusy},
+			expectedError: ErrBacktestTimeAllowanceSpent, unexpected: indicator.ErrIndicatorScriptCompartmentsBusy},
 		{name: "a contract replay that waits out its allowance", replay: contractReplay, caller: callerWaiting,
-			expectedError: backtest.ErrBacktestTimeAllowanceSpent, unexpected: indicator.ErrIndicatorScriptCompartmentsBusy},
+			expectedError: ErrBacktestTimeAllowanceSpent, unexpected: indicator.ErrIndicatorScriptCompartmentsBusy},
 		{name: "a spot replay whose caller gives up waiting", replay: spotReplay, caller: callerGivingUpFirst,
-			expectedError: indicator.ErrIndicatorScriptCompartmentsBusy, unexpected: backtest.ErrBacktestTimeAllowanceSpent},
+			expectedError: indicator.ErrIndicatorScriptCompartmentsBusy, unexpected: ErrBacktestTimeAllowanceSpent},
 		{name: "a contract replay whose caller gives up waiting", replay: contractReplay, caller: callerGivingUpFirst,
-			expectedError: indicator.ErrIndicatorScriptCompartmentsBusy, unexpected: backtest.ErrBacktestTimeAllowanceSpent},
+			expectedError: indicator.ErrIndicatorScriptCompartmentsBusy, unexpected: ErrBacktestTimeAllowanceSpent},
 	}
 
 	for _, testCase := range testCases {

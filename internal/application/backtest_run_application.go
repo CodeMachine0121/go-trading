@@ -5,17 +5,16 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
 type BacktestRunApplication struct {
-	backtestRunService *service.BacktestRunService
+	backtestRunService *backtest.BacktestRunService
 	workerCount        int
 	retention          time.Duration
 }
 
 func NewBacktestRunApplication(
-	backtestRunService *service.BacktestRunService, workerCount int, retention time.Duration,
+	backtestRunService *backtest.BacktestRunService, workerCount int, retention time.Duration,
 ) *BacktestRunApplication {
 	return &BacktestRunApplication{
 		backtestRunService: backtestRunService,

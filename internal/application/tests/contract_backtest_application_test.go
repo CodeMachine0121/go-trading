@@ -14,7 +14,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -37,7 +36,7 @@ const (
 type contractBacktestUnderTest struct {
 	backtestApplication                *application.BacktestApplication
 	tradingStrategyBacktestApplication *application.TradingStrategyBacktestApplication
-	contractBacktestService            *service.ContractBacktestService
+	contractBacktestService            *backtest.ContractBacktestService
 	runQueue                           backtestRunQueue
 	kCandleContractRepository          *contractkcandle.MockKCandleContractRepository
 	contractTradingSymbolReader        *backtest.MockContractTradingSymbolReader
@@ -90,8 +89,8 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 
 	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
-	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
-	contractBacktestService := service.NewContractBacktestService(
+	backtestService := backtest.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
+	contractBacktestService := backtest.NewContractBacktestService(
 		kCandleContractRepository,
 		contractFundingRateSettlementRepository,
 		contractPositionStatisticRepository,
@@ -105,9 +104,9 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	runQueue := newBacktestRunQueue(controller)
 	backtestRunService := newQueueingBacktestRunService(t, controller, runQueue, backtestService, contractBacktestService)
 
-	parameterSweepService := service.NewBacktestParameterSweepService(
+	parameterSweepService := backtest.NewBacktestParameterSweepService(
 		backtestService, contractBacktestService, parameterSweepMaximumCellCount)
-	walkForwardService := service.NewBacktestWalkForwardValidationService(
+	walkForwardService := backtest.NewBacktestWalkForwardValidationService(
 		parameterSweepService, now, parameterSweepMaximumCellCount)
 
 	return contractBacktestUnderTest{
@@ -116,7 +115,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 			walkForwardService, nil),
 		tradingStrategyBacktestApplication: application.NewTradingStrategyBacktestApplication(
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewBacktestSignalSourceService(strategyScriptService), backtestService, contractBacktestService, backtestRunService, parameterSweepService,
+			backtest.NewBacktestSignalSourceService(strategyScriptService), backtestService, contractBacktestService, backtestRunService, parameterSweepService,
 			walkForwardService, nil, time.Minute),
 		contractBacktestService:      contractBacktestService,
 		runQueue:                     runQueue,
@@ -462,7 +461,7 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 			Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound)
 		tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository,
+			backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository,
 				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
 			nil, nil, nil, nil, nil, nil, time.Minute)
 

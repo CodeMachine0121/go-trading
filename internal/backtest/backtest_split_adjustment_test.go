@@ -1,4 +1,4 @@
-package service_test
+package backtest
 
 import (
 	"context"
@@ -11,8 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -24,7 +22,7 @@ import (
 var splitStart = time.Date(2025, 6, 16, 0, 0, 0, 0, time.UTC)
 
 // splitBacktestService stores a stock at 188 for two days and at 47 for the two after its 1-for-4 split; every price a script reads lands in seenCloses.
-func splitBacktestService(t *testing.T, registeredMarket market.MarketVo, seenCloses *[]float64) *service.BacktestService {
+func splitBacktestService(t *testing.T, registeredMarket market.MarketVo, seenCloses *[]float64) *BacktestService {
 	t.Helper()
 	controller := gomock.NewController(t)
 
@@ -54,11 +52,11 @@ func splitBacktestService(t *testing.T, registeredMarket market.MarketVo, seenCl
 			return buyingFirstThenHolding(executionContext, script, resultType, replayedKCandles, parameters, progress)
 		}).AnyTimes()
 	now := func() time.Time { return splitStart.AddDate(0, 1, 0) }
-	tradingSymbolReader := backtest.NewMockTradingSymbolReader(controller)
+	tradingSymbolReader := NewMockTradingSymbolReader(controller)
 	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "0050").
 		Return(tradingsymbol.TradingSymbol{Symbol: "0050", Market: string(registeredMarket)}, true, nil)
 
-	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingSymbolReader,
+	return NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingSymbolReader,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 			market.MarketCrypto:      {},
 			market.MarketTaiwanStock: {DailyPriceLimitRate: decimal.RequireFromString("0.1")},
@@ -69,14 +67,14 @@ func splitBacktestService(t *testing.T, registeredMarket market.MarketVo, seenCl
 func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 	splitTime := time.Date(2025, 6, 18, 1, 0, 0, 0, time.UTC)
 	startTime, endTime := splitTime.Add(-24*time.Hour), splitTime.Add(30*time.Minute)
-	scriptRequest := backtest.BacktestRequestDto{
+	scriptRequest := BacktestRequestDto{
 		Symbol: "0050", AggregationInterval: "1h", Script: "the script",
 		StartTime: startTime, EndTime: endTime, InitialCapital: decimal.NewFromInt(18800),
 	}
-	portfolio := &backtest.BacktestPortfolioDto{Symbols: []string{"0050"}, Weights: []decimal.Decimal{decimal.NewFromInt(1)}}
-	strategyRequest := backtest.TradingStrategyBacktestRequestDto{
+	portfolio := &BacktestPortfolioDto{Symbols: []string{"0050"}, Weights: []decimal.Decimal{decimal.NewFromInt(1)}}
+	strategyRequest := TradingStrategyBacktestRequestDto{
 		Symbol: "0050", StartTime: startTime, EndTime: endTime, InitialCapital: decimal.NewFromInt(18800),
-		SignalSources: []backtest.ResolvedSignalSourceDto{
+		SignalSources: []ResolvedSignalSourceDto{
 			{Label: "A", AggregationInterval: "1h", Script: "fine"},
 			{Label: "B", AggregationInterval: "4h", Script: "coarse"},
 		},
@@ -85,21 +83,21 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 	}
 	testCases := []struct {
 		name string
-		run  func(*service.BacktestService, *service.BacktestPortfolioService) (backtest.BacktestResultDto, error)
+		run  func(*BacktestService, *BacktestPortfolioService) (BacktestResultDto, error)
 	}{
-		{"a script", func(backtestService *service.BacktestService, _ *service.BacktestPortfolioService) (backtest.BacktestResultDto, error) {
+		{"a script", func(backtestService *BacktestService, _ *BacktestPortfolioService) (BacktestResultDto, error) {
 			return backtestService.RunBacktest(t.Context(), scriptRequest, nil)
 		}},
-		{"a trading strategy", func(backtestService *service.BacktestService, _ *service.BacktestPortfolioService) (backtest.BacktestResultDto, error) {
+		{"a trading strategy", func(backtestService *BacktestService, _ *BacktestPortfolioService) (BacktestResultDto, error) {
 			return backtestService.RunTradingStrategyBacktest(t.Context(), strategyRequest, nil)
 		}},
-		{"a script portfolio", func(_ *service.BacktestService, portfolioService *service.BacktestPortfolioService) (backtest.BacktestResultDto, error) {
-			return portfolioService.RunPortfolioBacktest(t.Context(), backtest.BacktestPortfolioRequestDto{
-				Request: backtest.BacktestRunRequestDto{SpotScript: &scriptRequest, Portfolio: portfolio}}, nil)
+		{"a script portfolio", func(_ *BacktestService, portfolioService *BacktestPortfolioService) (BacktestResultDto, error) {
+			return portfolioService.RunPortfolioBacktest(t.Context(), BacktestPortfolioRequestDto{
+				Request: BacktestRunRequestDto{SpotScript: &scriptRequest, Portfolio: portfolio}}, nil)
 		}},
-		{"a trading strategy portfolio", func(_ *service.BacktestService, portfolioService *service.BacktestPortfolioService) (backtest.BacktestResultDto, error) {
-			return portfolioService.RunPortfolioBacktest(t.Context(), backtest.BacktestPortfolioRequestDto{
-				Request: backtest.BacktestRunRequestDto{SpotTradingStrategy: &strategyRequest, Portfolio: portfolio}}, nil)
+		{"a trading strategy portfolio", func(_ *BacktestService, portfolioService *BacktestPortfolioService) (BacktestResultDto, error) {
+			return portfolioService.RunPortfolioBacktest(t.Context(), BacktestPortfolioRequestDto{
+				Request: BacktestRunRequestDto{SpotTradingStrategy: &strategyRequest, Portfolio: portfolio}}, nil)
 		}},
 	}
 
@@ -137,11 +135,11 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 			tradingSymbolReader := portfolioSymbolReader(t, portfolioMarkets{"0050": market.MarketTaiwanStock}, nil)
 			marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 				market.MarketCrypto: {}, market.MarketTaiwanStock: {DailyPriceLimitRate: decimal.RequireFromString("0.1")}})
-			backtestService := service.NewBacktestService(
+			backtestService := NewBacktestService(
 				kCandleRepository, indicatorScriptProxy, now, tradingSymbolReader, marketCatalog, 1000, 0)
 
 			resultDto, replayError := testCase.run(backtestService,
-				service.NewBacktestPortfolioService(backtestService, tradingSymbolReader, marketCatalog))
+				NewBacktestPortfolioService(backtestService, tradingSymbolReader, marketCatalog))
 
 			require.NoError(t, replayError)
 			require.NotEmpty(t, seenCloses)
@@ -157,17 +155,17 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 
 func TestASplitDoesNotDistortTheReport(t *testing.T) {
 	splitEnd := splitStart.AddDate(0, 0, 4)
-	runScript := func(backtestService *service.BacktestService) (backtest.BacktestResultDto, error) {
-		return backtestService.RunBacktest(context.Background(), backtest.BacktestRequestDto{
+	runScript := func(backtestService *BacktestService) (BacktestResultDto, error) {
+		return backtestService.RunBacktest(context.Background(), BacktestRequestDto{
 			Symbol: "0050", AggregationInterval: "1d", Script: "the script",
 			StartTime: splitStart, EndTime: splitEnd, InitialCapital: decimal.NewFromInt(10000),
 		}, nil)
 	}
-	runStrategy := func(backtestService *service.BacktestService) (backtest.BacktestResultDto, error) {
+	runStrategy := func(backtestService *BacktestService) (BacktestResultDto, error) {
 		// The finer source sets the pace, so the daily one has to aggregate the stored candles itself.
-		return backtestService.RunTradingStrategyBacktest(context.Background(), backtest.TradingStrategyBacktestRequestDto{
+		return backtestService.RunTradingStrategyBacktest(context.Background(), TradingStrategyBacktestRequestDto{
 			Symbol: "0050", StartTime: splitStart, EndTime: splitEnd, InitialCapital: decimal.NewFromInt(10000),
-			SignalSources: []backtest.ResolvedSignalSourceDto{
+			SignalSources: []ResolvedSignalSourceDto{
 				{Label: "A", AggregationInterval: "4h", Script: "fine"},
 				{Label: "B", AggregationInterval: "1d", Script: "coarse"},
 			},
@@ -176,7 +174,7 @@ func TestASplitDoesNotDistortTheReport(t *testing.T) {
 		}, nil)
 	}
 
-	for name, run := range map[string]func(*service.BacktestService) (backtest.BacktestResultDto, error){
+	for name, run := range map[string]func(*BacktestService) (BacktestResultDto, error){
 		"a script": runScript, "a trading strategy": runStrategy,
 	} {
 		t.Run(name+" on a Taiwan stock reads one price throughout", func(t *testing.T) {

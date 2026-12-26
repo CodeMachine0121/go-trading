@@ -16,7 +16,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -70,16 +69,16 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	backtestService := service.NewBacktestService(
+	backtestService := backtest.NewBacktestService(
 		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(mockController),
 		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestRouterQueryMaxResults, 0)
 	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestService, nil)
-	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, nil, 100)
+	parameterSweepService := backtest.NewBacktestParameterSweepService(backtestService, nil, 100)
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
 		strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 		backtestService, nil, runs.backtestRunService, parameterSweepService,
-		service.NewBacktestWalkForwardValidationService(parameterSweepService, now, 100),
-		service.NewBacktestPortfolioService(backtestService, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog())))
+		backtest.NewBacktestWalkForwardValidationService(parameterSweepService, now, 100),
+		backtest.NewBacktestPortfolioService(backtestService, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog())))
 
 	engine := gin.New()
 	engine.POST("/backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestController.SubmitBacktest)

@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -15,7 +16,7 @@ type InterruptedWorkApplication struct {
 	assistantConversationService    *service.AssistantConversationService
 	kCandleIngestionService         *kcandle.KCandleIngestionService
 	contractKCandleIngestionService *contractkcandle.ContractKCandleIngestionService
-	backtestRunService              *service.BacktestRunService
+	backtestRunService              *backtest.BacktestRunService
 	symbolScreeningRunService       *service.SymbolScreeningRunService
 }
 
@@ -24,7 +25,7 @@ func NewInterruptedWorkApplication(
 	assistantConversationService *service.AssistantConversationService,
 	kCandleIngestionService *kcandle.KCandleIngestionService,
 	contractKCandleIngestionService *contractkcandle.ContractKCandleIngestionService,
-	backtestRunService *service.BacktestRunService,
+	backtestRunService *backtest.BacktestRunService,
 	symbolScreeningRunService *service.SymbolScreeningRunService,
 ) *InterruptedWorkApplication {
 	return &InterruptedWorkApplication{

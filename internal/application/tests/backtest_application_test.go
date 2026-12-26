@@ -13,7 +13,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -37,7 +36,7 @@ const (
 
 type backtestUnderTest struct {
 	backtestApplication  *application.BacktestApplication
-	backtestService      *service.BacktestService
+	backtestService      *backtest.BacktestService
 	runQueue             backtestRunQueue
 	kCandleRepository    *kcandle.MockKCandleRepository
 	indicatorScriptProxy *indicator.MockIndicatorScriptProxy
@@ -60,7 +59,7 @@ func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	backtestService := service.NewBacktestService(
+	backtestService := backtest.NewBacktestService(
 		kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
 	runQueue := newBacktestRunQueue(controller)
 
@@ -473,7 +472,7 @@ func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) back
 			Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 	}
 
-	backtestService := service.NewBacktestService(
+	backtestService := backtest.NewBacktestService(
 		kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
 	runQueue := newBacktestRunQueue(controller)
 

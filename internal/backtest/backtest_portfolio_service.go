@@ -1,10 +1,9 @@
-package service
+package backtest
 
 import (
 	"context"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -12,13 +11,13 @@ import (
 // BacktestPortfolioService replays one request over several symbols, one after another, and reports them as one.
 type BacktestPortfolioService struct {
 	backtestService     *BacktestService
-	tradingSymbolReader backtest.ITradingSymbolReader
+	tradingSymbolReader ITradingSymbolReader
 	marketCatalogDomain market.MarketCatalogDomain
 }
 
 func NewBacktestPortfolioService(
 	backtestService *BacktestService,
-	tradingSymbolReader backtest.ITradingSymbolReader,
+	tradingSymbolReader ITradingSymbolReader,
 	marketCatalogDomain market.MarketCatalogDomain,
 ) *BacktestPortfolioService {
 	return &BacktestPortfolioService{
@@ -30,9 +29,9 @@ func NewBacktestPortfolioService(
 
 // ValidatePortfolioBacktest judges every symbol's share exactly as a replay would before reading any candle, so nothing invalid is ever queued.
 func (portfolioService *BacktestPortfolioService) ValidatePortfolioBacktest(
-	executionContext context.Context, request backtest.BacktestRunRequestDto,
+	executionContext context.Context, request BacktestRunRequestDto,
 ) error {
-	portfolio, portfolioError := backtest.NewBacktestPortfolioDomain(request)
+	portfolio, portfolioError := NewBacktestPortfolioDomain(request)
 	if portfolioError != nil {
 		return portfolioError
 	}
@@ -67,24 +66,24 @@ func (portfolioService *BacktestPortfolioService) ValidatePortfolioBacktest(
 // RunPortfolioBacktest gives up on the first symbol that cannot be replayed, naming it, since a portfolio missing one is a different portfolio.
 func (portfolioService *BacktestPortfolioService) RunPortfolioBacktest(
 	executionContext context.Context,
-	requestDto backtest.BacktestPortfolioRequestDto,
+	requestDto BacktestPortfolioRequestDto,
 	progress indicator.IReplayProgressSink,
-) (backtest.BacktestResultDto, error) {
-	allowance := backtest.NewReplayAllowanceDomain(requestDto.TimeAllowance)
+) (BacktestResultDto, error) {
+	allowance := NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	portfolioContext, stopReplaying := allowance.Bound(executionContext)
 	defer stopReplaying()
 
-	portfolio, portfolioError := backtest.NewBacktestPortfolioDomain(requestDto.Request)
+	portfolio, portfolioError := NewBacktestPortfolioDomain(requestDto.Request)
 	if portfolioError != nil {
-		return backtest.BacktestResultDto{}, portfolioError
+		return BacktestResultDto{}, portfolioError
 	}
 
 	symbols := portfolio.Symbols()
-	sleeves := make([]backtest.BacktestSleeveDomain, 0, len(symbols))
+	sleeves := make([]BacktestSleeveDomain, 0, len(symbols))
 	for symbolIndex, symbol := range symbols {
 		sleeveRequest := portfolio.SleeveRequest(symbolIndex)
 		sleeveProgress := newSweepProgressSink(progress, symbolIndex, len(symbols))
-		var sleeve backtest.BacktestSleeveDomain
+		var sleeve BacktestSleeveDomain
 		var sleeveError error
 		if sleeveRequest.SpotScript != nil {
 			sleeve, sleeveError = portfolioService.backtestService.RunBacktestSleeve(
@@ -94,7 +93,7 @@ func (portfolioService *BacktestPortfolioService) RunPortfolioBacktest(
 				portfolioContext, *sleeveRequest.SpotTradingStrategy, sleeveProgress)
 		}
 		if sleeveError != nil {
-			return backtest.BacktestResultDto{}, allowance.RefusalFor(
+			return BacktestResultDto{}, allowance.RefusalFor(
 				portfolioContext, fmt.Errorf("投資組合裡的 %s 重演不了：%w", symbol, sleeveError))
 		}
 		sleeves = append(sleeves, sleeve)

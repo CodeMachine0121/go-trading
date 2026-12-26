@@ -6,7 +6,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -25,14 +24,14 @@ type backtestFeature struct {
 	runs                    *application.BacktestRunApplication
 	tradingStrategyBacktest *application.TradingStrategyBacktestApplication
 
-	runService      *service.BacktestRunService
-	service         *service.BacktestService
-	contractService *service.ContractBacktestService
-	signalSource    *service.BacktestSignalSourceService
+	runService      *backtest.BacktestRunService
+	service         *backtest.BacktestService
+	contractService *backtest.ContractBacktestService
+	signalSource    *backtest.BacktestSignalSourceService
 }
 
 func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
-	backtestService := service.NewBacktestService(
+	backtestService := backtest.NewBacktestService(
 		deps.stored.kCandle,
 		deps.outside.backgroundBatchScripts.spot,
 		deps.clock.Now,
@@ -42,7 +41,7 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 		deps.settings.BacktestDefaultWarmupBarCount,
 	)
 
-	contractBacktestService := service.NewContractBacktestService(
+	contractBacktestService := backtest.NewContractBacktestService(
 		deps.stored.kCandleContract,
 		deps.stored.contractFundingRateSettlement,
 		deps.stored.contractPositionStatistic,
@@ -55,20 +54,20 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 		deps.settings.BacktestDefaultWarmupBarCount,
 	)
 
-	backtestParameterSweepService := service.NewBacktestParameterSweepService(
+	backtestParameterSweepService := backtest.NewBacktestParameterSweepService(
 		backtestService, contractBacktestService, deps.settings.BacktestRun.ParameterSweepMaximumCellCount)
 	// A walk-forward validation's trial cap is the sweep's own cell cap.
-	backtestWalkForwardValidationService := service.NewBacktestWalkForwardValidationService(
+	backtestWalkForwardValidationService := backtest.NewBacktestWalkForwardValidationService(
 		backtestParameterSweepService, deps.clock.Now,
 		deps.settings.BacktestRun.ParameterSweepMaximumCellCount)
 
-	backtestPortfolioService := service.NewBacktestPortfolioService(
+	backtestPortfolioService := backtest.NewBacktestPortfolioService(
 		backtestService,
 		deps.stored.tradingSymbol,
 		deps.markets,
 	)
 
-	backtestRunService := service.NewBacktestRunService(
+	backtestRunService := backtest.NewBacktestRunService(
 		deps.stored.backtestRun,
 		deps.stored.backtestRunResult,
 		deps.stored.transaction,
@@ -100,7 +99,7 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 	engine.GET("/backtest-runs/:id", deps.requiresSignIn, backtestRunController.GetRun)
 	engine.POST("/backtest-runs/:id/cancel", deps.requiresSignIn, backtestRunController.CancelRun)
 
-	backtestSignalSourceService := service.NewBacktestSignalSourceService(deps.scripts.Service)
+	backtestSignalSourceService := backtest.NewBacktestSignalSourceService(deps.scripts.Service)
 	tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
 		deps.strategies.Service,
 		backtestSignalSourceService,

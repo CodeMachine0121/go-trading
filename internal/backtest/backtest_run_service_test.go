@@ -1,4 +1,4 @@
-package service_test
+package backtest
 
 import (
 	"context"
@@ -13,8 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -34,15 +32,15 @@ type scriptReplay func(
 ) ([]map[string]indicator.IndicatorValueVo, error)
 
 type backtestRunServiceUnderTest struct {
-	backtestRunService *service.BacktestRunService
+	backtestRunService *BacktestRunService
 	// sleep stands in for the wait between two looks at a run; nothing waits unless the test says so.
 	sleep            func(time.Duration)
-	runRepository    *backtest.MockBacktestRunRepository
-	resultRepository *backtest.MockBacktestRunResultRepository
+	runRepository    *MockBacktestRunRepository
+	resultRepository *MockBacktestRunResultRepository
 	writesMutex      sync.Mutex
-	writes           []backtest.BacktestRun
+	writes           []BacktestRun
 	// stillRunning answers each conditional write; false is a run cancelled or swept meanwhile.
-	stillRunning func(write backtest.BacktestRun) bool
+	stillRunning func(write BacktestRun) bool
 }
 
 func newBacktestRunServiceUnderTest(
@@ -105,7 +103,7 @@ func newBacktestRunServiceReading(
 		) ([]map[string]indicator.IndicatorValueVo, error) {
 			return replay(executionContext, kCandles, progress)
 		}).AnyTimes()
-	transactionRepository := backtest.NewMockTransactionRepository(controller)
+	transactionRepository := NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
@@ -113,56 +111,56 @@ func newBacktestRunServiceReading(
 
 	fixture := &backtestRunServiceUnderTest{
 		sleep:            testsupport.NeverSleeps(t),
-		runRepository:    backtest.NewMockBacktestRunRepository(controller),
-		resultRepository: backtest.NewMockBacktestRunResultRepository(controller),
-		stillRunning:     func(backtest.BacktestRun) bool { return true },
+		runRepository:    NewMockBacktestRunRepository(controller),
+		resultRepository: NewMockBacktestRunResultRepository(controller),
+		stillRunning:     func(BacktestRun) bool { return true },
 	}
 	fixture.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, write backtest.BacktestRun) (bool, error) {
+		DoAndReturn(func(_ context.Context, write BacktestRun) (bool, error) {
 			fixture.writesMutex.Lock()
 			defer fixture.writesMutex.Unlock()
 			fixture.writes = append(fixture.writes, write)
 			return fixture.stillRunning(write), nil
 		}).AnyTimes()
-	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
+	backtestService := NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 	contractBacktestService := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {})
-	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
-	fixture.backtestRunService = service.NewBacktestRunService(
+	parameterSweepService := NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
+	fixture.backtestRunService = NewBacktestRunService(
 		fixture.runRepository, fixture.resultRepository, transactionRepository, now,
 		func(pause time.Duration) { fixture.sleep(pause) },
 		backtestService, contractBacktestService, parameterSweepService,
-		service.NewBacktestWalkForwardValidationService(parameterSweepService, now, 100), nil,
-		backtest.NewBacktestRunAdmissionDomain(3), "replica-a", timeAllowance, parameterSweepTimeAllowance, progressWriteEveryBars,
+		NewBacktestWalkForwardValidationService(parameterSweepService, now, 100), nil,
+		NewBacktestRunAdmissionDomain(3), "replica-a", timeAllowance, parameterSweepTimeAllowance, progressWriteEveryBars,
 		statusCheckInterval)
 
 	return fixture
 }
 
 // queueHolds makes the next claim hand over a run of the given kind and request.
-func (fixture *backtestRunServiceUnderTest) queueHolds(kind backtest.BacktestRunKindVo, request backtest.BacktestRunRequestDto) {
-	queued := claimedBacktestRun(kind, request, backtest.BacktestRunQueued)
+func (fixture *backtestRunServiceUnderTest) queueHolds(kind BacktestRunKindVo, request BacktestRunRequestDto) {
+	queued := claimedBacktestRun(kind, request, BacktestRunQueued)
 	queued.ReplicaName, queued.StartedAt = "", nil
 	fixture.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(queued, true, nil)
-	fixture.runRepository.EXPECT().SaveClaim(gomock.Any(), claimedBacktestRun(kind, request, backtest.BacktestRunRunning)).
+	fixture.runRepository.EXPECT().SaveClaim(gomock.Any(), claimedBacktestRun(kind, request, BacktestRunRunning)).
 		Return(nil)
 }
 
 func claimedBacktestRun(
-	kind backtest.BacktestRunKindVo, request backtest.BacktestRunRequestDto, status backtest.BacktestRunStatusVo,
-) backtest.BacktestRun {
+	kind BacktestRunKindVo, request BacktestRunRequestDto, status BacktestRunStatusVo,
+) BacktestRun {
 	startedAt := backtestRunServiceNow
 
-	return backtest.BacktestRun{
+	return BacktestRun{
 		ID: claimedBacktestRunID, OwnerID: 1, Kind: string(kind), Request: request,
 		Status: string(status), ReplicaName: "replica-a", StartedAt: &startedAt, SubmittedAt: backtestRunServiceNow,
 	}
 }
 
-func (fixture *backtestRunServiceUnderTest) writtenSoFar() []backtest.BacktestRun {
+func (fixture *backtestRunServiceUnderTest) writtenSoFar() []BacktestRun {
 	fixture.writesMutex.Lock()
 	defer fixture.writesMutex.Unlock()
 
-	return append([]backtest.BacktestRun{}, fixture.writes...)
+	return append([]BacktestRun{}, fixture.writes...)
 }
 
 func (fixture *backtestRunServiceUnderTest) claim(t *testing.T) {
@@ -176,7 +174,7 @@ func (fixture *backtestRunServiceUnderTest) runnerHasEnded() bool {
 	return fixture.backtestRunService.RunningCount() == 0
 }
 
-func (fixture *backtestRunServiceUnderTest) claimAndWaitForTheEnding(t *testing.T) backtest.BacktestRun {
+func (fixture *backtestRunServiceUnderTest) claimAndWaitForTheEnding(t *testing.T) BacktestRun {
 	t.Helper()
 	claimed, err := fixture.backtestRunService.ClaimAndRun(t.Context())
 	require.NoError(t, err)
@@ -187,7 +185,7 @@ func (fixture *backtestRunServiceUnderTest) claimAndWaitForTheEnding(t *testing.
 	return fixture.lastWrite(t)
 }
 
-func (fixture *backtestRunServiceUnderTest) lastWrite(t *testing.T) backtest.BacktestRun {
+func (fixture *backtestRunServiceUnderTest) lastWrite(t *testing.T) BacktestRun {
 	t.Helper()
 	fixture.writesMutex.Lock()
 	defer fixture.writesMutex.Unlock()
@@ -196,8 +194,8 @@ func (fixture *backtestRunServiceUnderTest) lastWrite(t *testing.T) backtest.Bac
 	return fixture.writes[len(fixture.writes)-1]
 }
 
-func spotScriptRun() backtest.BacktestRunRequestDto {
-	return backtest.BacktestRunRequestDto{SpotScript: &backtest.BacktestRequestDto{
+func spotScriptRun() BacktestRunRequestDto {
+	return BacktestRunRequestDto{SpotScript: &BacktestRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
 		StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
@@ -240,10 +238,10 @@ func waitingForTheEnd(started chan<- struct{}) scriptReplay {
 
 func TestBacktestRunnerStoresTheReportAndTheHeadlineFiguresOfASuccess(t *testing.T) {
 	fixture := newBacktestRunServiceUnderTest(t, time.Minute, 100, buyingThenSelling)
-	fixture.queueHolds(backtest.BacktestRunSpotScript, spotScriptRun())
-	stored := backtest.BacktestRunResult{}
+	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
+	stored := BacktestRunResult{}
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, result backtest.BacktestRunResult) error {
+		DoAndReturn(func(_ context.Context, result BacktestRunResult) error {
 			stored = result
 			return nil
 		})
@@ -269,31 +267,31 @@ func TestBacktestRunnerReplaysEveryKindItCanBeGiven(t *testing.T) {
 	contractStrategyRequest := contractTradingStrategyBacktestServiceRequest()
 	testCases := []struct {
 		name             string
-		kind             backtest.BacktestRunKindVo
-		request          backtest.BacktestRunRequestDto
+		kind             BacktestRunKindVo
+		request          BacktestRunRequestDto
 		expectedContract bool
 	}{
-		{name: "a spot trading strategy", kind: backtest.BacktestRunSpotTradingStrategy,
-			request: backtest.BacktestRunRequestDto{SpotTradingStrategy: &backtest.TradingStrategyBacktestRequestDto{
+		{name: "a spot trading strategy", kind: BacktestRunSpotTradingStrategy,
+			request: BacktestRunRequestDto{SpotTradingStrategy: &TradingStrategyBacktestRequestDto{
 				Symbol: "BTCUSDT", StartTime: spotRequest.StartTime, EndTime: spotRequest.EndTime,
-				SignalSources:  []backtest.ResolvedSignalSourceDto{{Label: "A", AggregationInterval: "1h", Script: "s"}},
+				SignalSources:  []ResolvedSignalSourceDto{{Label: "A", AggregationInterval: "1h", Script: "s"}},
 				BuyCondition:   tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
 				SellCondition:  tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
 				InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
 			}}},
-		{name: "a contract script", kind: backtest.BacktestRunContractScript,
-			request: backtest.BacktestRunRequestDto{ContractScript: &contractRequest}, expectedContract: true},
-		{name: "a contract trading strategy", kind: backtest.BacktestRunContractTradingStrategy,
-			request: backtest.BacktestRunRequestDto{ContractTradingStrategy: &contractStrategyRequest}, expectedContract: true},
+		{name: "a contract script", kind: BacktestRunContractScript,
+			request: BacktestRunRequestDto{ContractScript: &contractRequest}, expectedContract: true},
+		{name: "a contract trading strategy", kind: BacktestRunContractTradingStrategy,
+			request: BacktestRunRequestDto{ContractTradingStrategy: &contractStrategyRequest}, expectedContract: true},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newBacktestRunServiceUnderTest(t, time.Minute, 100, buyingThenSelling)
 			fixture.queueHolds(testCase.kind, testCase.request)
-			stored := backtest.BacktestRunResult{}
+			stored := BacktestRunResult{}
 			fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, result backtest.BacktestRunResult) error {
+				DoAndReturn(func(_ context.Context, result BacktestRunResult) error {
 					stored = result
 					return nil
 				})
@@ -311,19 +309,19 @@ func TestBacktestRunnerEndsAFailureWithItsReason(t *testing.T) {
 	testCases := []struct {
 		name           string
 		timeAllowance  time.Duration
-		kind           backtest.BacktestRunKindVo
+		kind           BacktestRunKindVo
 		replay         scriptReplay
 		expectedReason string
 	}{
 		{
-			name: "the script failing midway keeps its words", timeAllowance: time.Minute, kind: backtest.BacktestRunSpotScript,
+			name: "the script failing midway keeps its words", timeAllowance: time.Minute, kind: BacktestRunSpotScript,
 			replay: func(context.Context, []kcandle.KCandleVo, indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 				return nil, errors.New("算式執行失敗：除以零")
 			},
 			expectedReason: "算式執行失敗：除以零",
 		},
 		{
-			name: "running past the time allowance", timeAllowance: 20 * time.Millisecond, kind: backtest.BacktestRunSpotScript,
+			name: "running past the time allowance", timeAllowance: 20 * time.Millisecond, kind: BacktestRunSpotScript,
 			replay: func(executionContext context.Context, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 				<-executionContext.Done()
 				return nil, errors.New("stopped")
@@ -332,7 +330,7 @@ func TestBacktestRunnerEndsAFailureWithItsReason(t *testing.T) {
 		},
 		{
 			name: "waiting the whole allowance for a compartment", timeAllowance: 20 * time.Millisecond,
-			kind: backtest.BacktestRunSpotScript,
+			kind: BacktestRunSpotScript,
 			replay: func(executionContext context.Context, _ []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 				<-executionContext.Done()
 				return nil, fmt.Errorf("%w: 算式隔間目前全數忙碌中，請稍後再試", indicator.ErrIndicatorScriptCompartmentsBusy)
@@ -340,7 +338,7 @@ func TestBacktestRunnerEndsAFailureWithItsReason(t *testing.T) {
 			expectedReason: "超過時間上限",
 		},
 		{
-			name: "the replay breaking down", timeAllowance: time.Minute, kind: backtest.BacktestRunSpotScript,
+			name: "the replay breaking down", timeAllowance: time.Minute, kind: BacktestRunSpotScript,
 			replay: func(context.Context, []kcandle.KCandleVo, indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 				panic("index out of range")
 			},
@@ -376,7 +374,7 @@ func TestBacktestRunnerWritesProgressEverySoManyBarsAndAtTheEnd(t *testing.T) {
 		return nil, errors.New("stop here")
 	}
 	fixture := newBacktestRunServiceUnderTest(t, time.Minute, 2, fiveBars)
-	fixture.queueHolds(backtest.BacktestRunSpotScript, spotScriptRun())
+	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 
 	fixture.claimAndWaitForTheEnding(t)
 
@@ -394,8 +392,8 @@ func TestBacktestRunnerWritesProgressEverySoManyBarsAndAtTheEnd(t *testing.T) {
 func TestBacktestRunnerStopsAndStoresNothingOnceItsRunIsCancelled(t *testing.T) {
 	started := make(chan struct{})
 	fixture := newBacktestRunServiceUnderTest(t, time.Minute, 1, waitingForTheEnd(started))
-	fixture.stillRunning = func(backtest.BacktestRun) bool { return false }
-	fixture.queueHolds(backtest.BacktestRunSpotScript, spotScriptRun())
+	fixture.stillRunning = func(BacktestRun) bool { return false }
+	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 
 	claimed, err := fixture.backtestRunService.ClaimAndRun(t.Context())
 	require.NoError(t, err)
@@ -409,7 +407,7 @@ func TestBacktestRunnerStopsAndStoresNothingOnceItsRunIsCancelled(t *testing.T) 
 func TestBacktestRunnerOnAGracefulStopMarksItsRunInterrupted(t *testing.T) {
 	started := make(chan struct{})
 	fixture := newBacktestRunServiceUnderTest(t, time.Minute, 100, waitingForTheEnd(started))
-	fixture.queueHolds(backtest.BacktestRunSpotScript, spotScriptRun())
+	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 	claimed, err := fixture.backtestRunService.ClaimAndRun(t.Context())
 	require.NoError(t, err)
 	require.True(t, claimed)
@@ -426,27 +424,27 @@ func TestBacktestRunnerOnAGracefulStopMarksItsRunInterrupted(t *testing.T) {
 func TestBacktestRunServiceClaimsNothingFromAnEmptyQueue(t *testing.T) {
 	testCases := []struct {
 		name          string
-		expectations  func(runRepository *backtest.MockBacktestRunRepository)
+		expectations  func(runRepository *MockBacktestRunRepository)
 		expectedError error
 	}{
 		{
 			name: "nothing queued",
-			expectations: func(runRepository *backtest.MockBacktestRunRepository) {
-				runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(backtest.BacktestRun{}, false, nil)
+			expectations: func(runRepository *MockBacktestRunRepository) {
+				runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(BacktestRun{}, false, nil)
 			},
 		},
 		{
 			name: "the queue unreadable",
-			expectations: func(runRepository *backtest.MockBacktestRunRepository) {
-				runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(backtest.BacktestRun{}, false, errStorageUnavailable)
+			expectations: func(runRepository *MockBacktestRunRepository) {
+				runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(BacktestRun{}, false, errStorageUnavailable)
 			},
 			expectedError: errStorageUnavailable,
 		},
 		{
 			name: "the claim not saved",
-			expectations: func(runRepository *backtest.MockBacktestRunRepository) {
+			expectations: func(runRepository *MockBacktestRunRepository) {
 				runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-					Return(backtest.BacktestRun{ID: claimedBacktestRunID, Status: string(backtest.BacktestRunQueued)}, true, nil)
+					Return(BacktestRun{ID: claimedBacktestRunID, Status: string(BacktestRunQueued)}, true, nil)
 				runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(errStorageUnavailable)
 			},
 			expectedError: errStorageUnavailable,
@@ -496,7 +494,7 @@ func TestBacktestRunnerFailsAStretchWithNoCandlesInTheRefusalsOwnWords(t *testin
 	emptyStretch := spotScriptRun()
 	emptyStretch.SpotScript.StartTime = contractBacktestServiceStart.Add(12 * time.Hour)
 	emptyStretch.SpotScript.EndTime = contractBacktestServiceStart.Add(16 * time.Hour)
-	fixture.queueHolds(backtest.BacktestRunSpotScript, emptyStretch)
+	fixture.queueHolds(BacktestRunSpotScript, emptyStretch)
 
 	ending := fixture.claimAndWaitForTheEnding(t)
 
@@ -548,7 +546,7 @@ func TestBacktestRunnerEndsConsistentlyWhileProgressIsStillArriving(t *testing.T
 			name: "the owner cancelling", timeAllowance: time.Minute,
 			stop: func(t *testing.T, fixture *backtestRunServiceUnderTest) {
 				fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
-					Return(claimedBacktestRun(backtest.BacktestRunSpotScript, spotScriptRun(), backtest.BacktestRunRunning), true, nil)
+					Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning), true, nil)
 				fixture.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).Return(true, nil)
 				require.Eventually(t, func() bool { return len(fixture.writtenSoFar()) > 0 },
 					5*time.Second, time.Millisecond)
@@ -562,7 +560,7 @@ func TestBacktestRunnerEndsConsistentlyWhileProgressIsStillArriving(t *testing.T
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newBacktestRunServiceUnderTest(t, testCase.timeAllowance, 1, progressStillArriving(t))
-			fixture.queueHolds(backtest.BacktestRunSpotScript, spotScriptRun())
+			fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 			fixture.claim(t)
 
 			testCase.stop(t, fixture)
@@ -571,7 +569,7 @@ func TestBacktestRunnerEndsConsistentlyWhileProgressIsStillArriving(t *testing.T
 			writesAtTheEnd := fixture.writtenSoFar()
 			time.Sleep(20 * time.Millisecond)
 			assert.Equal(t, writesAtTheEnd, fixture.writtenSoFar(), "nothing is written once the run has ended")
-			closingWrites := []backtest.BacktestRun{}
+			closingWrites := []BacktestRun{}
 			for _, write := range writesAtTheEnd {
 				if write.Status != "running" {
 					closingWrites = append(closingWrites, write)
@@ -607,7 +605,7 @@ func TestBacktestRunnerStopsPromptlyOnceItsRunIsCancelled(t *testing.T) {
 			name: "cancelled on another replica, seen at the next status check", statusCheckInterval: 20 * time.Millisecond,
 			cancel: func(_ *testing.T, fixture *backtestRunServiceUnderTest) {
 				fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
-					Return(claimedBacktestRun(backtest.BacktestRunSpotScript, spotScriptRun(), backtest.BacktestRunCancelled), true, nil).
+					Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunCancelled), true, nil).
 					MinTimes(1)
 			},
 		},
@@ -615,7 +613,7 @@ func TestBacktestRunnerStopsPromptlyOnceItsRunIsCancelled(t *testing.T) {
 			name: "cancelled on this replica, stopped at once", statusCheckInterval: time.Minute,
 			cancel: func(t *testing.T, fixture *backtestRunServiceUnderTest) {
 				fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
-					Return(claimedBacktestRun(backtest.BacktestRunSpotScript, spotScriptRun(), backtest.BacktestRunRunning), true, nil)
+					Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning), true, nil)
 				fixture.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).Return(true, nil)
 
 				_, err := fixture.backtestRunService.Cancel(t.Context(), 1, claimedBacktestRunID)
@@ -628,7 +626,7 @@ func TestBacktestRunnerStopsPromptlyOnceItsRunIsCancelled(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newBacktestRunServiceCheckingStatusEvery(
 				t, testCase.statusCheckInterval, time.Minute, 1, blockedBeforeAnyProgress)
-			fixture.queueHolds(backtest.BacktestRunSpotScript, spotScriptRun())
+			fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 			fixture.claim(t)
 
 			testCase.cancel(t, fixture)
@@ -647,10 +645,10 @@ func TestBacktestRunnerKeepsReplayingWhileItsRunIsStillRunningHere(t *testing.T)
 			return buyingThenSelling(executionContext, kCandles, progress)
 		})
 	fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
-		Return(claimedBacktestRun(backtest.BacktestRunSpotScript, spotScriptRun(), backtest.BacktestRunRunning), true, nil).
+		Return(claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning), true, nil).
 		AnyTimes()
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
-	fixture.queueHolds(backtest.BacktestRunSpotScript, spotScriptRun())
+	fixture.queueHolds(BacktestRunSpotScript, spotScriptRun())
 
 	ending := fixture.claimAndWaitForTheEnding(t)
 
@@ -659,7 +657,7 @@ func TestBacktestRunnerKeepsReplayingWhileItsRunIsStillRunningHere(t *testing.T)
 
 func TestBacktestRunServiceAnswersAWaitingReadOnceWaitingIsStopped(t *testing.T) {
 	fixture := newBacktestRunServiceUnderTest(t, time.Minute, 100, buyingThenSelling)
-	running := claimedBacktestRun(backtest.BacktestRunSpotScript, spotScriptRun(), backtest.BacktestRunRunning)
+	running := claimedBacktestRun(BacktestRunSpotScript, spotScriptRun(), BacktestRunRunning)
 	fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
 		Return(running, true, nil).Times(3)
 	pauses := []time.Duration{}

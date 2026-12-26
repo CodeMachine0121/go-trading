@@ -67,7 +67,7 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 				contractkcandle.NewMockContractMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep, catalog, 5, 24*time.Hour, nil, 2,
 				thisSweepingReplica),
-			service.NewBacktestRunService(
+			backtest.NewBacktestRunService(
 				backtestRunRepository, backtest.NewMockBacktestRunResultRepository(controller),
 				backtest.NewMockTransactionRepository(controller), clockProxy.Now, clockProxy.Sleep, nil, nil, nil,
 				nil, nil, backtest.NewBacktestRunAdmissionDomain(3), thisSweepingReplica, 30*time.Minute, 0, 100, time.Minute),

@@ -12,7 +12,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -56,9 +55,9 @@ func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUn
 	return tradingStrategyBacktestUnderTest{
 		application: application.NewTradingStrategyBacktestApplication(
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
+			backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository)),
-			service.NewBacktestService(
+			backtest.NewBacktestService(
 				kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute),
 		kCandleRepository:         kCandleRepository,
 		indicatorScriptProxy:      indicatorScriptProxy,
@@ -349,9 +348,9 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 
 	backtestApplication := application.NewTradingStrategyBacktestApplication(
 		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-		service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
+		backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 			strategyScriptRepository, publishedStrategyScriptRepository)),
-		service.NewBacktestService(
+		backtest.NewBacktestService(
 			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute)
 
 	_, err := backtestApplication.RunTradingStrategyBacktest(

@@ -1,4 +1,4 @@
-package service
+package backtest
 
 import (
 	"context"
@@ -7,8 +7,6 @@ import (
 	"runtime/debug"
 	"sync"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
 )
 
 // backtestRunWriteTimeout keeps a stuck database from holding a runner, and with it a graceful stop, forever.
@@ -18,21 +16,21 @@ type backtestRunner struct {
 	backtestRunService *BacktestRunService
 	backtestRunID      uint
 	ownerID            uint
-	kind               backtest.BacktestRunKindVo
-	request            backtest.BacktestRunRequestDto
+	kind               BacktestRunKindVo
+	request            BacktestRunRequestDto
 	// replayContext is not derived from any request, so the replay outlives the submit.
 	replayContext context.Context
 	stopReplaying context.CancelFunc
 	// progressMutex guards the run's state, which the proxy's reader goroutine may still be advancing after a cancel or a timeout.
 	progressMutex   sync.Mutex
-	backtestRun     backtest.BacktestRunDomain
+	backtestRun     BacktestRunDomain
 	writtenBarCount int
 	ended           bool
 	interrupted     bool
 	cancelled       bool
 }
 
-func newBacktestRunner(backtestRunService *BacktestRunService, run backtest.BacktestRunDomain) *backtestRunner {
+func newBacktestRunner(backtestRunService *BacktestRunService, run BacktestRunDomain) *backtestRunner {
 	replayContext, stopReplaying := context.WithCancel(context.Background())
 	claimed := run.ToEntity()
 
@@ -55,7 +53,7 @@ func (backtestRunner *backtestRunner) run() {
 	defer func() {
 		if panicValue := recover(); panicValue != nil {
 			log.Printf("backtest run %d panicked: %v\n%s", backtestRunner.backtestRunID, panicValue, debug.Stack())
-			backtestRunner.end(backtest.ErrBacktestRunBrokeDown, backtest.BacktestRunSummaryDto{}, nil)
+			backtestRunner.end(ErrBacktestRunBrokeDown, BacktestRunSummaryDto{}, nil)
 		}
 	}()
 	go backtestRunner.watchForCancellation()
@@ -64,30 +62,30 @@ func (backtestRunner *backtestRunner) run() {
 	if backtestRunner.request.WalkForwardValidation != nil {
 		resultDto, walkForwardError := service.walkForwardValidationService.RunWalkForwardValidation(
 			backtestRunner.replayContext,
-			backtest.WalkForwardValidationRequestDto{
+			WalkForwardValidationRequestDto{
 				Kind:          string(backtestRunner.kind),
 				Request:       backtestRunner.request,
 				SubmittedAt:   backtestRunner.backtestRun.ToEntity().SubmittedAt,
 				TimeAllowance: service.parameterSweepTimeAllowance,
 			}, windowProgressSink{whole: backtestRunner, barsPerWindow: service.progressWriteEveryBars})
-		backtestRunner.end(walkForwardError, backtest.BacktestRunSummaryDto{
+		backtestRunner.end(walkForwardError, BacktestRunSummaryDto{
 			CombinedValidationReturnRate: resultDto.CombinedValidationReturnRate,
 			WalkForwardEfficiency:        resultDto.WalkForwardEfficiency,
-		}, &backtest.BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, WalkForwardValidationResult: &resultDto})
+		}, &BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, WalkForwardValidationResult: &resultDto})
 
 		return
 	}
 	// A sweep is one run whose matrix replaces the single report; it ends through the same paths.
 	if backtestRunner.request.ParameterSweep != nil {
 		resultDto, sweepError := service.parameterSweepService.RunSweep(backtestRunner.replayContext,
-			backtest.ParameterSweepRequestDto{
+			ParameterSweepRequestDto{
 				Kind:          string(backtestRunner.kind),
 				Request:       backtestRunner.request,
 				Sweep:         *backtestRunner.request.ParameterSweep,
 				TimeAllowance: service.parameterSweepTimeAllowance,
 			}, backtestRunner)
-		backtestRunner.end(sweepError, backtest.BacktestRunSummaryDto{},
-			&backtest.BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, ParameterSweepResult: &resultDto})
+		backtestRunner.end(sweepError, BacktestRunSummaryDto{},
+			&BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, ParameterSweepResult: &resultDto})
 
 		return
 	}
@@ -95,45 +93,45 @@ func (backtestRunner *backtestRunner) run() {
 	// A portfolio is one run whose symbols share one report and one allowance.
 	if backtestRunner.request.Portfolio != nil {
 		resultDto, portfolioError := service.portfolioService.RunPortfolioBacktest(backtestRunner.replayContext,
-			backtest.BacktestPortfolioRequestDto{Request: backtestRunner.request, TimeAllowance: service.timeAllowance},
+			BacktestPortfolioRequestDto{Request: backtestRunner.request, TimeAllowance: service.timeAllowance},
 			backtestRunner)
 		backtestRunner.end(portfolioError, resultDto.ToBacktestRunSummaryDto(),
-			&backtest.BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, SpotResult: &resultDto})
+			&BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, SpotResult: &resultDto})
 
 		return
 	}
 
 	switch backtestRunner.kind {
-	case backtest.BacktestRunSpotScript:
+	case BacktestRunSpotScript:
 		requestDto := *backtestRunner.request.SpotScript
 		requestDto.TimeAllowance = service.timeAllowance
 		resultDto, replayError := service.backtestService.RunBacktest(
 			backtestRunner.replayContext, requestDto, backtestRunner)
 		backtestRunner.end(replayError, resultDto.ToBacktestRunSummaryDto(),
-			&backtest.BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, SpotResult: &resultDto})
-	case backtest.BacktestRunSpotTradingStrategy:
+			&BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, SpotResult: &resultDto})
+	case BacktestRunSpotTradingStrategy:
 		requestDto := *backtestRunner.request.SpotTradingStrategy
 		requestDto.TimeAllowance = service.timeAllowance
 		resultDto, replayError := service.backtestService.RunTradingStrategyBacktest(
 			backtestRunner.replayContext, requestDto, backtestRunner)
 		backtestRunner.end(replayError, resultDto.ToBacktestRunSummaryDto(),
-			&backtest.BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, SpotResult: &resultDto})
-	case backtest.BacktestRunContractScript:
+			&BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, SpotResult: &resultDto})
+	case BacktestRunContractScript:
 		requestDto := *backtestRunner.request.ContractScript
 		requestDto.TimeAllowance = service.timeAllowance
 		resultDto, replayError := service.contractBacktestService.RunContractBacktest(
 			backtestRunner.replayContext, requestDto, backtestRunner)
 		backtestRunner.end(replayError, resultDto.ToBacktestRunSummaryDto(),
-			&backtest.BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, ContractResult: &resultDto})
-	case backtest.BacktestRunContractTradingStrategy:
+			&BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, ContractResult: &resultDto})
+	case BacktestRunContractTradingStrategy:
 		requestDto := *backtestRunner.request.ContractTradingStrategy
 		requestDto.TimeAllowance = service.timeAllowance
 		resultDto, replayError := service.contractBacktestService.RunContractTradingStrategyBacktest(
 			backtestRunner.replayContext, requestDto, backtestRunner)
 		backtestRunner.end(replayError, resultDto.ToBacktestRunSummaryDto(),
-			&backtest.BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, ContractResult: &resultDto})
+			&BacktestRunResult{BacktestRunID: backtestRunner.backtestRunID, ContractResult: &resultDto})
 	default:
-		backtestRunner.end(errors.New("認不得的回測種類，這筆沒有跑"), backtest.BacktestRunSummaryDto{}, nil)
+		backtestRunner.end(errors.New("認不得的回測種類，這筆沒有跑"), BacktestRunSummaryDto{}, nil)
 	}
 }
 
@@ -160,7 +158,7 @@ func (backtestRunner *backtestRunner) watchForCancellation() {
 			}
 			continue
 		}
-		if !found || stored.Status != string(backtest.BacktestRunRunning) || stored.ReplicaName != service.replicaName {
+		if !found || stored.Status != string(BacktestRunRunning) || stored.ReplicaName != service.replicaName {
 			backtestRunner.cancel()
 			return
 		}
@@ -218,7 +216,7 @@ func (backtestRunner *backtestRunner) interrupt() {
 
 // end derives the ending from the run's current state under the lock; a refused write means the run was cancelled or swept meanwhile, so the report is dropped.
 func (backtestRunner *backtestRunner) end(
-	replayError error, summary backtest.BacktestRunSummaryDto, result *backtest.BacktestRunResult,
+	replayError error, summary BacktestRunSummaryDto, result *BacktestRunResult,
 ) {
 	backtestRunner.progressMutex.Lock()
 	defer backtestRunner.progressMutex.Unlock()

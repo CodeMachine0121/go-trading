@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -14,25 +13,25 @@ import (
 // services to replay a strategy over past market data.
 type TradingStrategyBacktestApplication struct {
 	tradingStrategyService  *tradingstrategy.TradingStrategyService
-	signalSourceService     *service.BacktestSignalSourceService
-	backtestService         *service.BacktestService
-	contractBacktestService *service.ContractBacktestService
-	backtestRunService      *service.BacktestRunService
-	parameterSweepService   *service.BacktestParameterSweepService
-	walkForwardService      *service.BacktestWalkForwardValidationService
-	portfolioService        *service.BacktestPortfolioService
+	signalSourceService     *backtest.BacktestSignalSourceService
+	backtestService         *backtest.BacktestService
+	contractBacktestService *backtest.ContractBacktestService
+	backtestRunService      *backtest.BacktestRunService
+	parameterSweepService   *backtest.BacktestParameterSweepService
+	walkForwardService      *backtest.BacktestWalkForwardValidationService
+	portfolioService        *backtest.BacktestPortfolioService
 	onDemandAllowance       time.Duration
 }
 
 func NewTradingStrategyBacktestApplication(
 	tradingStrategyService *tradingstrategy.TradingStrategyService,
-	signalSourceService *service.BacktestSignalSourceService,
-	backtestService *service.BacktestService,
-	contractBacktestService *service.ContractBacktestService,
-	backtestRunService *service.BacktestRunService,
-	parameterSweepService *service.BacktestParameterSweepService,
-	walkForwardService *service.BacktestWalkForwardValidationService,
-	portfolioService *service.BacktestPortfolioService,
+	signalSourceService *backtest.BacktestSignalSourceService,
+	backtestService *backtest.BacktestService,
+	contractBacktestService *backtest.ContractBacktestService,
+	backtestRunService *backtest.BacktestRunService,
+	parameterSweepService *backtest.BacktestParameterSweepService,
+	walkForwardService *backtest.BacktestWalkForwardValidationService,
+	portfolioService *backtest.BacktestPortfolioService,
 	onDemandAllowance time.Duration,
 ) *TradingStrategyBacktestApplication {
 	return &TradingStrategyBacktestApplication{

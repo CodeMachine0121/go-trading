@@ -13,6 +13,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
@@ -194,7 +195,7 @@ func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 		{name: "contract follow", object: reflect.TypeFor[*livefollow.KCandleContractFollowApplication](), expectedCount: 1},
 		{name: "contract follow service", object: reflect.TypeFor[*livefollow.KCandleContractFollowService](), expectedCount: 1},
 		{name: "backtest run", object: reflect.TypeFor[*application.BacktestRunApplication](), expectedCount: 1},
-		{name: "backtest run service", object: reflect.TypeFor[*service.BacktestRunService](), expectedCount: 1},
+		{name: "backtest run service", object: reflect.TypeFor[*backtest.BacktestRunService](), expectedCount: 1},
 		{name: "symbol screening", object: reflect.TypeFor[*application.SymbolScreeningApplication](), expectedCount: 1},
 		{name: "symbol screening run service", object: reflect.TypeFor[*service.SymbolScreeningRunService](), expectedCount: 1},
 		{name: "bot round", object: reflect.TypeFor[*application.StrategyBotRunApplication](), expectedCount: 1},

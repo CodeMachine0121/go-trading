@@ -1,4 +1,4 @@
-package service_test
+package backtest
 
 import (
 	"context"
@@ -12,8 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -71,8 +69,8 @@ func riskAdjustedMarketCatalog() market.MarketCatalogDomain {
 }
 
 func riskAdjustedBacktestService(
-	t *testing.T, lookUpSymbol func(*backtest.MockTradingSymbolReader), readsCandles bool,
-) *service.BacktestService {
+	t *testing.T, lookUpSymbol func(*MockTradingSymbolReader), readsCandles bool,
+) *BacktestService {
 	t.Helper()
 
 	controller := gomock.NewController(t)
@@ -86,26 +84,26 @@ func riskAdjustedBacktestService(
 			DoAndReturn(buyingFirstThenHolding)
 	}
 	now := func() time.Time { return contractBacktestServiceStart.Add(30 * 24 * time.Hour) }
-	tradingSymbolReader := backtest.NewMockTradingSymbolReader(controller)
+	tradingSymbolReader := NewMockTradingSymbolReader(controller)
 	lookUpSymbol(tradingSymbolReader)
 
-	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now,
+	return NewBacktestService(kCandleRepository, indicatorScriptProxy, now,
 		tradingSymbolReader, riskAdjustedMarketCatalog(), 1000, 0)
 }
 
-func riskAdjustedScriptRequest() backtest.BacktestRequestDto {
-	return backtest.BacktestRequestDto{
+func riskAdjustedScriptRequest() BacktestRequestDto {
+	return BacktestRequestDto{
 		Symbol: "2330", AggregationInterval: "1h",
 		StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(72 * time.Hour),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
 	}
 }
 
-func riskAdjustedStrategyRequest() backtest.TradingStrategyBacktestRequestDto {
-	return backtest.TradingStrategyBacktestRequestDto{
+func riskAdjustedStrategyRequest() TradingStrategyBacktestRequestDto {
+	return TradingStrategyBacktestRequestDto{
 		Symbol:    "2330",
 		StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(72 * time.Hour),
-		SignalSources: []backtest.ResolvedSignalSourceDto{
+		SignalSources: []ResolvedSignalSourceDto{
 			{Label: "A", AggregationInterval: "1h", Script: "the script"},
 		},
 		BuyCondition:       tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
@@ -124,31 +122,31 @@ func roundedToTwoPlaces(t *testing.T, ratio *float64) float64 {
 }
 
 func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
-	registeredAs := func(market string) func(*backtest.MockTradingSymbolReader) {
-		return func(tradingSymbolReader *backtest.MockTradingSymbolReader) {
+	registeredAs := func(market string) func(*MockTradingSymbolReader) {
+		return func(tradingSymbolReader *MockTradingSymbolReader) {
 			tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
 				Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: market}, true, nil)
 		}
 	}
-	unregistered := func(tradingSymbolReader *backtest.MockTradingSymbolReader) {
+	unregistered := func(tradingSymbolReader *MockTradingSymbolReader) {
 		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
 			Return(tradingsymbol.TradingSymbol{}, false, nil)
 	}
 
 	replays := []struct {
 		name   string
-		replay func(*service.BacktestService) (backtest.BacktestResultDto, error)
+		replay func(*BacktestService) (BacktestResultDto, error)
 	}{
-		{"replaying a script", func(backtestService *service.BacktestService) (backtest.BacktestResultDto, error) {
+		{"replaying a script", func(backtestService *BacktestService) (BacktestResultDto, error) {
 			return backtestService.RunBacktest(context.Background(), riskAdjustedScriptRequest(), nil)
 		}},
-		{"replaying a trading strategy", func(backtestService *service.BacktestService) (backtest.BacktestResultDto, error) {
+		{"replaying a trading strategy", func(backtestService *BacktestService) (BacktestResultDto, error) {
 			return backtestService.RunTradingStrategyBacktest(context.Background(), riskAdjustedStrategyRequest(), nil)
 		}},
 	}
 	testCases := []struct {
 		name            string
-		lookUpSymbol    func(*backtest.MockTradingSymbolReader)
+		lookUpSymbol    func(*MockTradingSymbolReader)
 		expectedSharpe  float64
 		expectedSortino float64
 	}{
@@ -171,7 +169,7 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 
 		t.Run(replay.name+": a failed market lookup ends the replay before any candle is read", func(t *testing.T) {
 			_, err := replay.replay(riskAdjustedBacktestService(t,
-				func(tradingSymbolReader *backtest.MockTradingSymbolReader) {
+				func(tradingSymbolReader *MockTradingSymbolReader) {
 					tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
 						Return(tradingsymbol.TradingSymbol{}, false, errSymbolLookupFailed)
 				}, false))
@@ -182,22 +180,22 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 }
 
 func TestSpotReplaysFindALowercaseSymbolsMarket(t *testing.T) {
-	registeredAsTaiwanStock := func(tradingSymbolReader *backtest.MockTradingSymbolReader) {
+	registeredAsTaiwanStock := func(tradingSymbolReader *MockTradingSymbolReader) {
 		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "00631L").
 			Return(tradingsymbol.TradingSymbol{Symbol: "00631L", Market: string(market.MarketTaiwanStock)}, true, nil)
 	}
 
 	testCases := []struct {
 		name   string
-		replay func(*service.BacktestService) (backtest.BacktestResultDto, error)
+		replay func(*BacktestService) (BacktestResultDto, error)
 	}{
-		{"replaying a script", func(backtestService *service.BacktestService) (backtest.BacktestResultDto, error) {
+		{"replaying a script", func(backtestService *BacktestService) (BacktestResultDto, error) {
 			requestDto := riskAdjustedScriptRequest()
 			requestDto.Symbol = "00631l"
 
 			return backtestService.RunBacktest(context.Background(), requestDto, nil)
 		}},
-		{"replaying a trading strategy", func(backtestService *service.BacktestService) (backtest.BacktestResultDto, error) {
+		{"replaying a trading strategy", func(backtestService *BacktestService) (BacktestResultDto, error) {
 			requestDto := riskAdjustedStrategyRequest()
 			requestDto.Symbol = "00631l"
 

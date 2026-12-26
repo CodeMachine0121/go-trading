@@ -8,7 +8,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
@@ -56,9 +55,9 @@ func newQueueingBacktestRunService(
 	t *testing.T,
 	controller *gomock.Controller,
 	queue backtestRunQueue,
-	backtestService *service.BacktestService,
-	contractBacktestService *service.ContractBacktestService,
-) *service.BacktestRunService {
+	backtestService *backtest.BacktestService,
+	contractBacktestService *backtest.ContractBacktestService,
+) *backtest.BacktestRunService {
 	t.Helper()
 	transactionRepository := backtest.NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
@@ -67,7 +66,7 @@ func newQueueingBacktestRunService(
 		}).AnyTimes()
 	now := func() time.Time { return backtestNow }
 
-	return service.NewBacktestRunService(
+	return backtest.NewBacktestRunService(
 		queue.runRepository, queue.resultRepository, transactionRepository, now, testsupport.NeverSleeps(t),
 		backtestService, contractBacktestService, nil,
 		nil, nil, backtest.NewBacktestRunAdmissionDomain(backtestRunOwnerActiveLimit),

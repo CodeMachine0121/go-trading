@@ -12,7 +12,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -56,10 +55,10 @@ func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWo
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
 		}).AnyTimes()
-	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
+	backtestService := backtest.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
 
 	return backtestRunWorkersUnderTest{
-		backtestRunApplication: application.NewBacktestRunApplication(service.NewBacktestRunService(
+		backtestRunApplication: application.NewBacktestRunApplication(backtest.NewBacktestRunService(
 			runRepository, backtest.NewMockBacktestRunResultRepository(controller), transactionRepository, now, testsupport.NeverSleeps(t),
 			backtestService, nil, nil, nil, nil, backtest.NewBacktestRunAdmissionDomain(3), "replica-a", time.Minute, 0, 100, time.Minute),
 			workerCount, 30*24*time.Hour),

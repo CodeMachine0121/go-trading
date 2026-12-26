@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -25,7 +26,7 @@ type SymbolScreeningRunService struct {
 	transactionRepository   domaininterface.ITransactionRepository
 	clockProxy              domaininterface.IClockProxy
 	marketDataService       *SymbolScreeningMarketDataService
-	contractBacktestService *ContractBacktestService
+	contractBacktestService *backtest.ContractBacktestService
 	replicaName             string
 	maximumCandidateCount   int
 	timeAllowance           time.Duration
@@ -43,7 +44,7 @@ func NewSymbolScreeningRunService(
 	transactionRepository domaininterface.ITransactionRepository,
 	clockProxy domaininterface.IClockProxy,
 	marketDataService *SymbolScreeningMarketDataService,
-	contractBacktestService *ContractBacktestService,
+	contractBacktestService *backtest.ContractBacktestService,
 	replicaName string,
 	maximumCandidateCount int,
 	timeAllowance time.Duration,

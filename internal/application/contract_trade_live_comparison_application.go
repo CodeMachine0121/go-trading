@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -14,16 +15,16 @@ import (
 type ContractTradeLiveComparisonApplication struct {
 	contractTradeJournalService *service.ContractTradeJournalService
 	tradingStrategyService      *tradingstrategy.TradingStrategyService
-	signalSourceService         *service.BacktestSignalSourceService
-	contractBacktestService     *service.ContractBacktestService
+	signalSourceService         *backtest.BacktestSignalSourceService
+	contractBacktestService     *backtest.ContractBacktestService
 	onDemandAllowance           time.Duration
 }
 
 func NewContractTradeLiveComparisonApplication(
 	contractTradeJournalService *service.ContractTradeJournalService,
 	tradingStrategyService *tradingstrategy.TradingStrategyService,
-	signalSourceService *service.BacktestSignalSourceService,
-	contractBacktestService *service.ContractBacktestService,
+	signalSourceService *backtest.BacktestSignalSourceService,
+	contractBacktestService *backtest.ContractBacktestService,
 	onDemandAllowance time.Duration,
 ) *ContractTradeLiveComparisonApplication {
 	return &ContractTradeLiveComparisonApplication{
