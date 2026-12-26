@@ -9,8 +9,5 @@ type BinanceTradingKeyRequest struct {
 }
 
 func (binanceTradingKeyRequest BinanceTradingKeyRequest) ToBinanceTradingKeyWriteDto() dto.BinanceTradingKeyWriteDto {
-	return dto.BinanceTradingKeyWriteDto{
-		ApiKey:    binanceTradingKeyRequest.ApiKey,
-		SecretKey: binanceTradingKeyRequest.SecretKey,
-	}
+	return dto.BinanceTradingKeyWriteDto(binanceTradingKeyRequest)
 }
