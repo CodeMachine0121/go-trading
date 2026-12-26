@@ -4,9 +4,6 @@ import (
 	"context"
 	"log"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/kcandlesummary"
-	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 // KCandleSummaryJob summarizes the watched symbols' recently finished days on start and every interval, only while this replica is on duty.
@@ -15,8 +12,8 @@ type KCandleSummaryJob struct {
 }
 
 func NewKCandleSummaryJob(
-	kCandleSummaryApplication *kcandlesummary.KCandleSummaryApplication,
-	jobLeadershipApplication *replica.JobLeadershipApplication,
+	kCandleSummaryApplication IKCandleSummaryRunner,
+	jobLeadershipApplication IJobLeadershipReader,
 	interval time.Duration,
 ) *KCandleSummaryJob {
 	return &KCandleSummaryJob{repeatingRound: newRepeatingRound(interval,

@@ -4,21 +4,18 @@ import (
 	"context"
 	"log"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/replica"
-	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 // SymbolScreeningRunWorkerJob screens on the duty replica only, which keeps the whole system to one run at a time; losing duty or stopping cuts the run off as interrupted.
 type SymbolScreeningRunWorkerJob struct {
 	*repeatingRound
-	screeningApplication *symbolscreening.SymbolScreeningApplication
+	screeningApplication ISymbolScreeningRunner
 	finished             chan struct{}
 }
 
 func NewSymbolScreeningRunWorkerJob(
-	screeningApplication *symbolscreening.SymbolScreeningApplication,
-	jobLeadershipApplication *replica.JobLeadershipApplication,
+	screeningApplication ISymbolScreeningRunner,
+	jobLeadershipApplication IJobLeadershipReader,
 	interval time.Duration,
 ) *SymbolScreeningRunWorkerJob {
 	return &SymbolScreeningRunWorkerJob{

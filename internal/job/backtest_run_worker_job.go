@@ -4,19 +4,17 @@ import (
 	"context"
 	"log"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/backtest"
 )
 
 // BacktestRunWorkerJob fills this replica's worker places from the queue every few seconds, on every replica; once stopped it cuts the runs in flight off and marks them interrupted.
 type BacktestRunWorkerJob struct {
 	*repeatingRound
-	backtestRunApplication *backtest.BacktestRunApplication
+	backtestRunApplication IBacktestRunner
 	finished               chan struct{}
 }
 
 func NewBacktestRunWorkerJob(
-	backtestRunApplication *backtest.BacktestRunApplication, interval time.Duration,
+	backtestRunApplication IBacktestRunner, interval time.Duration,
 ) *BacktestRunWorkerJob {
 	return &BacktestRunWorkerJob{
 		repeatingRound: newRepeatingRound(interval, func(executionContext context.Context) {

@@ -4,8 +4,6 @@ import (
 	"context"
 	"log"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 // ReplicaHeartbeatJob says this replica is alive, and runs even with background jobs switched off:
@@ -15,7 +13,7 @@ type ReplicaHeartbeatJob struct {
 }
 
 func NewReplicaHeartbeatJob(
-	interruptedWorkApplication *replica.InterruptedWorkApplication, interval time.Duration,
+	interruptedWorkApplication IReplicaHeartbeatRecorder, interval time.Duration,
 ) *ReplicaHeartbeatJob {
 	return &ReplicaHeartbeatJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {

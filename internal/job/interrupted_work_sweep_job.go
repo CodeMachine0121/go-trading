@@ -17,8 +17,8 @@ type InterruptedWorkSweepJob struct {
 }
 
 func NewInterruptedWorkSweepJob(
-	interruptedWorkApplication *replica.InterruptedWorkApplication,
-	jobLeadershipApplication *replica.JobLeadershipApplication,
+	interruptedWorkApplication IInterruptedWorkSweeper,
+	jobLeadershipApplication IJobLeadershipReader,
 	interval time.Duration,
 ) *InterruptedWorkSweepJob {
 	return &InterruptedWorkSweepJob{repeatingRound: newRepeatingRound(interval,

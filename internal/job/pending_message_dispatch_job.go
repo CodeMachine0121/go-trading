@@ -4,8 +4,6 @@ import (
 	"context"
 	"log"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 )
 
 // PendingMessageDispatchJob sends queued bot messages every few seconds on every replica; a batch cut off mid-send leaves its messages claimed, and they are sent again once the claim runs out.
@@ -14,7 +12,7 @@ type PendingMessageDispatchJob struct {
 }
 
 func NewPendingMessageDispatchJob(
-	pendingMessageDispatchApplication *pendingmessage.PendingMessageDispatchApplication, interval time.Duration,
+	pendingMessageDispatchApplication IPendingMessageDispatcher, interval time.Duration,
 ) *PendingMessageDispatchJob {
 	return &PendingMessageDispatchJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {

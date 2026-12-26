@@ -6,16 +6,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
-	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 // ContractKCandleIngestionJob backfills before keeping up, and is separate from the spot job so one venue's failures cannot stall the other.
 // Like the spot job it works only on duty and backfills again on every return to duty.
 type ContractKCandleIngestionJob struct {
-	kCandleContractIngestionApplication *contractkcandle.KCandleContractIngestionApplication
-	jobLeadershipApplication            *replica.JobLeadershipApplication
+	kCandleContractIngestionApplication IKCandleIngestionRunner
+	jobLeadershipApplication            IJobLeadershipReader
 	interval                            time.Duration
 	done                                chan struct{}
 	// finished closes when the job's goroutine has returned, in-flight round included.
@@ -27,8 +25,8 @@ type ContractKCandleIngestionJob struct {
 
 // NewContractKCandleIngestionJob reads the watched contracts afresh each round.
 func NewContractKCandleIngestionJob(
-	kCandleContractIngestionApplication *contractkcandle.KCandleContractIngestionApplication,
-	jobLeadershipApplication *replica.JobLeadershipApplication,
+	kCandleContractIngestionApplication IKCandleIngestionRunner,
+	jobLeadershipApplication IJobLeadershipReader,
 	interval time.Duration,
 ) *ContractKCandleIngestionJob {
 	done := make(chan struct{})

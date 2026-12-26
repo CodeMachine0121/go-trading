@@ -8,7 +8,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
-	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 // KCandleIngestionInterval must equal the K candle length or candles would be skipped; it is not a tuning knob.
@@ -17,8 +16,8 @@ const KCandleIngestionInterval = market.KCandleInterval
 // KCandleIngestionJob backfills before keeping up, in one job so the ordering is sequential code.
 // It works only while this replica is on duty, and backfills again on every return to duty to close the handover gap.
 type KCandleIngestionJob struct {
-	kCandleIngestionApplication *kcandle.KCandleIngestionApplication
-	jobLeadershipApplication    *replica.JobLeadershipApplication
+	kCandleIngestionApplication IKCandleIngestionRunner
+	jobLeadershipApplication    IJobLeadershipReader
 	interval                    time.Duration
 	done                        chan struct{}
 	// finished closes when the job's goroutine has returned, in-flight round included.
@@ -30,8 +29,8 @@ type KCandleIngestionJob struct {
 
 // NewKCandleIngestionJob reads the watched markets afresh each round.
 func NewKCandleIngestionJob(
-	kCandleIngestionApplication *kcandle.KCandleIngestionApplication,
-	jobLeadershipApplication *replica.JobLeadershipApplication,
+	kCandleIngestionApplication IKCandleIngestionRunner,
+	jobLeadershipApplication IJobLeadershipReader,
 	interval time.Duration,
 ) *KCandleIngestionJob {
 	done := make(chan struct{})

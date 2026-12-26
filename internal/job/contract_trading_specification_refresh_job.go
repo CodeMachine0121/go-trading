@@ -4,9 +4,6 @@ import (
 	"context"
 	"log"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/replica"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // ContractTradingSpecificationRefreshJob refreshes trading specifications on start and every interval.
@@ -16,8 +13,8 @@ type ContractTradingSpecificationRefreshJob struct {
 }
 
 func NewContractTradingSpecificationRefreshJob(
-	contractTradingSymbolApplication *tradingsymbol.ContractTradingSymbolApplication,
-	jobLeadershipApplication *replica.JobLeadershipApplication,
+	contractTradingSymbolApplication IContractTradingSpecificationRefresher,
+	jobLeadershipApplication IJobLeadershipReader,
 	interval time.Duration,
 ) *ContractTradingSpecificationRefreshJob {
 	return &ContractTradingSpecificationRefreshJob{repeatingRound: newRepeatingRound(interval,

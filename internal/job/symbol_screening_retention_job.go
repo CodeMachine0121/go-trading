@@ -4,9 +4,6 @@ import (
 	"context"
 	"log"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/replica"
-	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 // SymbolScreeningRetentionInterval is hourly: runs are kept for months and data for weeks.
@@ -18,8 +15,8 @@ type SymbolScreeningRetentionJob struct {
 }
 
 func NewSymbolScreeningRetentionJob(
-	screeningApplication *symbolscreening.SymbolScreeningApplication,
-	jobLeadershipApplication *replica.JobLeadershipApplication,
+	screeningApplication IExpiredSymbolScreeningDeleter,
+	jobLeadershipApplication IJobLeadershipReader,
 	interval time.Duration,
 ) *SymbolScreeningRetentionJob {
 	return &SymbolScreeningRetentionJob{repeatingRound: newRepeatingRound(interval,

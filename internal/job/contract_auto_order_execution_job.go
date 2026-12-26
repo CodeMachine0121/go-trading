@@ -4,8 +4,6 @@ import (
 	"context"
 	"log"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 )
 
 // ContractAutoOrderExecutionJob carries out queued auto orders every few seconds on every replica; an order cut off mid-way stays claimed and is resumed once the claim runs out.
@@ -14,7 +12,7 @@ type ContractAutoOrderExecutionJob struct {
 }
 
 func NewContractAutoOrderExecutionJob(
-	contractAutoOrderExecutionApplication *autoorder.ContractAutoOrderExecutionApplication, interval time.Duration,
+	contractAutoOrderExecutionApplication IContractAutoOrderExecutor, interval time.Duration,
 ) *ContractAutoOrderExecutionJob {
 	return &ContractAutoOrderExecutionJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {
