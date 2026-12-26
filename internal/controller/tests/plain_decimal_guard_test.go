@@ -50,7 +50,7 @@ func TestNoRequestOrAssistantArgumentReadsAnAmountAsAPlainDecimal(t *testing.T) 
 }
 
 func TestThePlainDecimalSearchSeesThroughEveryDisguise(t *testing.T) {
-	exports := exportDataOf(t, []string{"../models"})
+	exports := exportDataOf(t, []string{"../../utilities/submitteddecimal"})
 	tests := []struct {
 		name     string
 		source   string
