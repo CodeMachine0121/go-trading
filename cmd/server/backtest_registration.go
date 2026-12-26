@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // backtestDeps is what the backtest feature needs of the rest of the program.
@@ -14,7 +15,7 @@ type backtestDeps struct {
 	foundation
 	signInGuards
 	orderFlow  contractOrderFlowFeature
-	scripts    strategyScriptFeature
+	scripts    strategyscript.Feature
 	strategies tradingStrategyFeature
 }
 
@@ -87,7 +88,7 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 		backtestRunService, deps.settings.BacktestRun.WorkerCount, deps.settings.BacktestRun.Retention)
 
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
-		deps.scripts.service, backtestService, contractBacktestService, backtestRunService,
+		deps.scripts.Service, backtestService, contractBacktestService, backtestRunService,
 		backtestParameterSweepService, backtestWalkForwardValidationService, backtestPortfolioService))
 	engine.POST("/backtests", deps.requiresSignIn, backtestController.SubmitBacktest)
 	engine.POST("/contract-backtests", deps.requiresSignIn, backtestController.SubmitContractBacktest)
@@ -97,7 +98,7 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 	engine.GET("/backtest-runs/:id", deps.requiresSignIn, backtestRunController.GetRun)
 	engine.POST("/backtest-runs/:id/cancel", deps.requiresSignIn, backtestRunController.CancelRun)
 
-	backtestSignalSourceService := service.NewBacktestSignalSourceService(deps.scripts.service)
+	backtestSignalSourceService := service.NewBacktestSignalSourceService(deps.scripts.Service)
 	tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
 		deps.strategies.service,
 		backtestSignalSourceService,

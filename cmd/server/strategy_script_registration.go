@@ -13,42 +13,15 @@ type strategyScriptDeps struct {
 	above upwardServices
 }
 
-// strategyScriptFeature is what the strategy script feature offers to the others.
-type strategyScriptFeature struct {
-	application *strategyscript.StrategyScriptApplication
-	service     *strategyscript.StrategyScriptService
-}
-
-func (deps strategyScriptDeps) register(engine gin.IRouter) strategyScriptFeature {
-	strategyScriptApplication := strategyscript.NewStrategyScriptApplication(
-		deps.above.strategyScript, deps.above.strategyBot, deps.above.tradingStrategy, deps.above.symbolScreeningProfile)
-
-	strategyScriptHandler := strategyscript.NewStrategyScriptHandler(strategyScriptApplication)
-
-	engine.POST("/strategy-scripts", deps.requiresSignIn, strategyScriptHandler.CreateStrategyScript)
-	engine.GET("/strategy-scripts", deps.requiresSignIn, strategyScriptHandler.ListAvailableStrategyScripts)
-	engine.GET("/strategy-scripts/:id", deps.requiresSignIn, strategyScriptHandler.GetStrategyScript)
-	engine.PUT("/strategy-scripts/:id", deps.requiresSignIn, strategyScriptHandler.UpdateStrategyScript)
-	engine.PUT("/strategy-scripts/:id/usage", deps.requiresSignIn, strategyScriptHandler.SwitchStrategyScriptUsage)
-	engine.DELETE("/strategy-scripts/:id", deps.requiresSignIn, strategyScriptHandler.DeleteStrategyScript)
-
-	strategyScriptMarketplaceHandler := strategyscript.NewStrategyScriptMarketplaceHandler(
-		strategyscript.NewStrategyScriptMarketplaceApplication(
-			strategyscript.NewStrategyScriptMarketplaceService(
-				deps.stored.strategyScript,
-				deps.stored.publishedStrategyScript,
-				deps.clock.Now,
-			),
-		),
-	)
-
-	engine.POST("/strategy-scripts/:id/publication", deps.requiresSignIn, strategyScriptMarketplaceHandler.PublishStrategyScript)
-	engine.DELETE("/strategy-scripts/:id/publication", deps.requiresSignIn, strategyScriptMarketplaceHandler.WithdrawStrategyScript)
-	engine.GET("/marketplace/strategy-scripts", deps.requiresSignIn, strategyScriptMarketplaceHandler.BrowseMarketplace)
-	engine.POST("/marketplace/strategy-scripts/:id/adoption", deps.requiresSignIn, strategyScriptMarketplaceHandler.AdoptStrategyScript)
-
-	return strategyScriptFeature{
-		application: strategyScriptApplication,
-		service:     deps.above.strategyScript,
-	}
+func (deps strategyScriptDeps) register(engine gin.IRouter) strategyscript.Feature {
+	return strategyscript.Register(engine, strategyscript.Deps{
+		Scripts:           deps.above.strategyScript,
+		StoredScripts:     deps.stored.strategyScript,
+		PublishedScripts:  deps.stored.publishedStrategyScript,
+		StrategyBots:      deps.above.strategyBot,
+		TradingStrategies: deps.above.tradingStrategy,
+		ScreeningProfiles: deps.above.symbolScreeningProfile,
+		Now:               deps.clock.Now,
+		RequiresSignIn:    deps.requiresSignIn,
+	})
 }

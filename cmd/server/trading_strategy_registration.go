@@ -6,6 +6,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // tradingStrategyDeps is what the trading strategy feature needs of the rest of the program.
@@ -13,7 +14,7 @@ type tradingStrategyDeps struct {
 	foundation
 	signInGuards
 	above   upwardServices
-	scripts strategyScriptFeature
+	scripts strategyscript.Feature
 }
 
 // tradingStrategyFeature is what the trading strategy feature offers to the others.
@@ -25,7 +26,7 @@ type tradingStrategyFeature struct {
 func (deps tradingStrategyDeps) register(engine gin.IRouter) tradingStrategyFeature {
 	tradingStrategyApplication := application.NewTradingStrategyApplication(
 		deps.above.tradingStrategy,
-		deps.scripts.service,
+		deps.scripts.Service,
 		deps.above.strategyBot,
 	)
 

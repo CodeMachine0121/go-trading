@@ -5,12 +5,64 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
+
+// Deps is what the strategy script feature needs of the rest of the program.
+type Deps struct {
+	// Scripts is the one service every script run resolves its identifier through.
+	Scripts          *StrategyScriptService
+	StoredScripts    IStrategyScriptRepository
+	PublishedScripts IPublishedStrategyScriptRepository
+
+	// These say what still uses a script.
+	StrategyBots      IStrategyBotReferenceReader
+	TradingStrategies ITradingStrategyNameReader
+	ScreeningProfiles ISymbolScreeningProfileNameReader
+
+	Now            func() time.Time
+	RequiresSignIn gin.HandlerFunc
+}
+
+// Feature is what the strategy script feature offers to the others.
+type Feature struct {
+	Application *StrategyScriptApplication
+	Service     *StrategyScriptService
+}
+
+// Register builds the feature once and registers its routes.
+func Register(router gin.IRouter, deps Deps) Feature {
+	feature := Feature{
+		Application: NewStrategyScriptApplication(
+			deps.Scripts, deps.StrategyBots, deps.TradingStrategies, deps.ScreeningProfiles),
+		Service: deps.Scripts,
+	}
+
+	strategyScriptHandler := NewStrategyScriptHandler(feature.Application)
+	router.POST("/strategy-scripts", deps.RequiresSignIn, strategyScriptHandler.CreateStrategyScript)
+	router.GET("/strategy-scripts", deps.RequiresSignIn, strategyScriptHandler.ListAvailableStrategyScripts)
+	router.GET("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.GetStrategyScript)
+	router.PUT("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.UpdateStrategyScript)
+	router.PUT("/strategy-scripts/:id/usage", deps.RequiresSignIn, strategyScriptHandler.SwitchStrategyScriptUsage)
+	router.DELETE("/strategy-scripts/:id", deps.RequiresSignIn, strategyScriptHandler.DeleteStrategyScript)
+
+	strategyScriptMarketplaceHandler := NewStrategyScriptMarketplaceHandler(NewStrategyScriptMarketplaceApplication(
+		NewStrategyScriptMarketplaceService(deps.StoredScripts, deps.PublishedScripts, deps.Now)))
+	router.POST("/strategy-scripts/:id/publication", deps.RequiresSignIn,
+		strategyScriptMarketplaceHandler.PublishStrategyScript)
+	router.DELETE("/strategy-scripts/:id/publication", deps.RequiresSignIn,
+		strategyScriptMarketplaceHandler.WithdrawStrategyScript)
+	router.GET("/marketplace/strategy-scripts", deps.RequiresSignIn, strategyScriptMarketplaceHandler.BrowseMarketplace)
+	router.POST("/marketplace/strategy-scripts/:id/adoption", deps.RequiresSignIn,
+		strategyScriptMarketplaceHandler.AdoptStrategyScript)
+
+	return feature
+}
 
 // StrategyScriptRequest serves both save and full rewrite; the ID comes from the path, and candle interval and count belong to a calculation, not the script.
 type StrategyScriptRequest struct {

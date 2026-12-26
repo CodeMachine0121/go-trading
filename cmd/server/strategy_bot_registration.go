@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // strategyBotDeps is what the strategy bot feature needs of the rest of the program.
@@ -21,7 +22,7 @@ type strategyBotDeps struct {
 	contractCandles contractkcandle.Feature
 	orderFlow       contractOrderFlowFeature
 	pendingMessages pendingMessageFeature
-	scripts         strategyScriptFeature
+	scripts         strategyscript.Feature
 	strategies      tradingStrategyFeature
 }
 
@@ -34,7 +35,7 @@ func (deps strategyBotDeps) register(engine gin.IRouter) strategyBotFeature {
 	strategyBotRunApplication := application.NewStrategyBotRunApplication(
 		deps.above.strategyBot,
 		deps.strategies.service,
-		deps.scripts.service,
+		deps.scripts.Service,
 		service.NewIndicatorCalculationService(
 			deps.stored.kCandle,
 			deps.stored.kCandleSummaryDay,
