@@ -89,7 +89,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 		backtest.NewContractBacktestService(
 			fixture.kCandleContractRepository, fundingRateSettlementRepository, positionStatisticRepository,
 			fixture.contractTradingSymbolRepository, maintenanceMarginTierRepository,
-			fixture.contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), clockProxy.Now, queryMaxResults, 0), onDemandAllowance,
+			fixture.contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), clockProxy.Now, journalQueryMaxResults, 0), onDemandAllowance,
 	)
 
 	return fixture

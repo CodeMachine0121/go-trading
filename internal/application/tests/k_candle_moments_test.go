@@ -8,7 +8,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-const queryMaxResults = 1000
+const (
+	thisReplicaName = "go-trading-7d9f-abcde"
+	queryMaxResults = 1000
+)
 
 func at(hour int, minute int) time.Time {
 	return time.Date(2026, 8, 29, hour, minute, 0, 0, time.UTC)

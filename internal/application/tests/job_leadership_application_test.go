@@ -16,7 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
-const thisReplicaName = "go-trading-7d9f-abcde"
+const leadershipReplicaName = "go-trading-7d9f-abcde"
 
 var (
 	renewedAt        = time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)
@@ -48,7 +48,7 @@ func newJobLeadershipApplicationUnderTest(t *testing.T) jobLeadershipApplication
 	return jobLeadershipApplicationUnderTest{
 		jobLeadershipApplication: application.NewJobLeadershipApplication(service.NewJobLeadershipService(
 			jobLeadershipLeaseRepository, clockProxy,
-			domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), thisReplicaName)),
+			domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), leadershipReplicaName)),
 		jobLeadershipLeaseRepository: jobLeadershipLeaseRepository,
 		clock:                        clock,
 	}
@@ -69,7 +69,7 @@ func TestJobLeadershipApplicationTrustsTheDutyUntilJustBeforeTheLeaseEnds(t *tes
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newJobLeadershipApplicationUnderTest(t)
 			underTest.jobLeadershipLeaseRepository.EXPECT().
-				Acquire(gomock.Any(), gomock.Any(), thisReplicaName, renewedAt, leaseStoredUntil).
+				Acquire(gomock.Any(), gomock.Any(), leadershipReplicaName, renewedAt, leaseStoredUntil).
 				Return(true, nil)
 
 			_, renewError := underTest.jobLeadershipApplication.RenewLeadership(t.Context())
@@ -140,7 +140,7 @@ func TestJobLeadershipApplicationReleaseGivesTheDutyBack(t *testing.T) {
 		Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(true, nil)
 	_, _ = underTest.jobLeadershipApplication.RenewLeadership(t.Context())
 	underTest.jobLeadershipLeaseRepository.EXPECT().
-		Release(gomock.Any(), gomock.Any(), thisReplicaName).Return(nil)
+		Release(gomock.Any(), gomock.Any(), leadershipReplicaName).Return(nil)
 
 	released, releaseError := underTest.jobLeadershipApplication.ReleaseLeadership(t.Context())
 

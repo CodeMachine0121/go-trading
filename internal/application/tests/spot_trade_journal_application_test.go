@@ -31,6 +31,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
+// journalQueryMaxResults is how many candles a replay beside a journal may read.
+const journalQueryMaxResults = 1000
+
 var spotBoughtAt = time.Date(2026, 9, 24, 1, 5, 0, 0, time.UTC)
 
 type spotTradeJournalApplicationUnderTest struct {
@@ -747,7 +750,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 				tradingStrategyRepository, tradingsymbol.NewMockTradingSymbolRepository(controller), kCandleRepository, clockProxy),
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
-			backtest.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy.Now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0),
+			backtest.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy.Now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), journalQueryMaxResults, 0),
 			onDemandAllowance)
 
 		return comparisonApplication, spotTradeRecordRepository, tradingStrategyRepository, strategyScriptRepository,
