@@ -6,7 +6,7 @@ import (
 	"os"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/assistant"
+	claude "github.com/CodeMachine0121/go-trading/internal/infrastructure/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
@@ -52,7 +52,7 @@ type proxies struct {
 	telegramMessage        *messaging.TelegramMessageDeliveryProxy
 	tradingKeyVerification *exchange.BinanceTradingKeyVerificationProxy
 	contractOrder          *exchange.BinanceContractOrderProxy
-	assistant              *assistant.ClaudeAssistantProxy
+	assistant              *claude.ClaudeAssistantProxy
 }
 
 // indicatorScriptProxies runs the scripts of one workload, over spot and over contract candles.
@@ -207,7 +207,7 @@ func newProxies(
 			&http.Client{Timeout: applicationConfig.AutoOrder.RequestTimeout, Transport: outboundTransport},
 			systemClock,
 		),
-		assistant: assistant.NewClaudeAssistantProxy(
+		assistant: claude.NewClaudeAssistantProxy(
 			applicationConfig.Assistant.ApiKey,
 			applicationConfig.Assistant.Model,
 			applicationConfig.Assistant.Effort,
