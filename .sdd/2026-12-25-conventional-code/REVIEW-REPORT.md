@@ -979,3 +979,91 @@ None noted in this diff.
 ### Next
 
 Wave 4 **PASS** (0 Important, 0 Nit, CI green on `5b7b0e30`). Ready to proceed to Wave 5 (`tradingsymbol`).
+
+---
+
+## Wave 5 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `7f6a4a67..d3bafb3f`, 9 commits, the first included.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `7f6a4a67` | `refactor(watchlist): leave the lists of trading symbols to the trading symbol feature` | 74: the split, and those who build either half |
+| `932800bf` | `refactor(trading-symbol): take the time from a function` | 31: the two services and those who build them |
+| `8a0b2e42` | `refactor(trading-symbol): ask of the candles only which symbols they hold` | 20: two interfaces, the two services, tests |
+| `252c61be` | `test(trading-symbol): give the helpers of its tests names of their own` | 20, tests only |
+| `233f4d5c` | `refactor(trading-symbol): move it to its feature folder` | **0 differ** |
+| `23c2a1c3` | `refactor(trading-symbol): gather it into role files` | **0 differ** |
+| `c2d482f7` | `refactor(trading-symbol): call its controllers handlers` | 3: the receiver's name; **0 differ** when it is renamed too |
+| `1899ca4e` | `refactor(trading-symbol): register its own routes` | 11: `Deps`, `Feature`, `Register`, the callers |
+| `d3bafb3f` | `test: keep the unregistered trading symbols of the tests in one place` | 34, tests and `testsupport` only |
+
+Read with these `-rename`s: the move commit `MockIXxx=MockXxx`, `NewMockIXxx=NewMockXxx` and `MockIXxxMockRecorder=MockXxxMockRecorder`; the
+handler commit `XxxController=XxxHandler` and `NewXxxController=NewXxxHandler`.
+
+### Behaviour
+
+- **The split (`7f6a4a67`):** the two controllers that both listed trading symbols and changed a watchlist are four now. The routes that
+  list belong to `tradingsymbol`; `POST` and `DELETE` of the two watchlists stay in the old layers until `watchlist` moves.
+- **One golden changed:** `route_handlers.golden.txt`, only the owner's name: 4 lines in the split, 2 in the handler commit.
+  `route_guards.golden.txt` and every other golden are byte-identical.
+
+### For the reviewer
+
+1. **`IKCandleSymbolLister` and `IContractKCandleSymbolLister`** are the two interfaces that point up. They use no type of the candles.
+2. **`tradingsymbol.Feature`** is a struct with four fields rather than four results: the most a function may return is three.
+3. **`internal/testsupport/tradingsymboltest`** is a folder of its own: the tests inside `tradingsymbol` import `testsupport`, so that
+   one may not import `tradingsymbol`.
+4. `TestTradingSymbolApplicationAddToWatchlist` is now `TestWatchlistApplicationAddToWatchlist`. Its body asks the same.
+
+## Wave 6 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `bc7413c3..04aba324`, 9 commits, the first included. The commit of these two sections comes after them and changes
+  documents only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `bc7413c3` | `refactor(k-candle): take the time and the wait from functions` | 44: the two services, the runner, those who build them |
+| `3f5df35f` | `refactor(k-candle): ask of the trading symbols only what it uses` | 27: two interfaces, the two services, those who build them |
+| `6b5441ab` | `test(k-candle): part its tests from the ones of the contracts and the indicators` | 58, tests and `testsupport` only |
+| `39961e31` | `refactor(k-candle): convert the request that holds the same fields as its DTO` | 1 |
+| `fe7902c8` | `refactor(k-candle): move it to its feature folder` | 17: 16 added test helpers in `helpers_test.go`, and `agreedExceptions`; no production declaration |
+| `60fb9e68` | `refactor(k-candle): gather it into role files` | **0 differ** |
+| `c7974033` | `refactor(k-candle): call its controllers handlers` | 18: the receiver's and a variable's name, `agreedExceptions` |
+| `b37757a6` | `refactor(k-candle): register its own routes` | 21: `Deps`, `Feature`, `Register`, the callers |
+| `04aba324` | `test(k-candle): write a moment and a hand-written candle the same way everywhere` | 16, tests only |
+
+Read with the same `-rename`s as wave 5.
+
+### Behaviour
+
+- **One ingestion:** `Register` builds one `KCandleIngestionService` and hands it to the routes, the background job, the watchlists and the
+  sweep of interrupted work, as before. `shared_objects_test.go` passes; only the names of its types changed.
+- **`sleep` beside `now`:** both come from the same clock as before. The wait between two attempts to write how a sync ended is still two seconds.
+- **Names that leak:** `wire_type_names.golden.txt` is unchanged. A script still reads `vo.KCandleVo` and a refused body `models.KCandleRequest`.
+- **One golden changed:** nine lines of `route_handlers.golden.txt`, only the owner's name.
+
+### For the reviewer
+
+1. **`ITradingSymbolReader` and `ITradingSymbolRegistrar`** replace the whole repository of trading symbols. `NewKCandleService` therefore
+   takes the same object twice.
+2. **`helpers_test.go`** copies what the tests of the contract candles set up too. Those tests stay until `contractkcandle` moves.
+3. **Tests that stay:** `indicator_source_reach_domain_test.go` and `indicator_summary_flight_test.go` drive the indicator calculation, which
+   stands above the candles. They go with `indicator`.
+4. **A clock that must be read exactly twice** was a mock with `gomock.InOrder`. It is a function over two moments now, which fails on
+   a third reading and asserts that both were taken.
+5. `testsupport.NeverSleeps` keeps what the clock mock did for tests without a `Sleep` expectation: a wait fails the test.
+
+## Waves 5 and 6 — checks
+
+- Every one of the 18 commits passed the whole gate by itself, checked out in a clone: build, vet (also with the tags), lint, `singleuse`, all mocks
+  deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped, in six parts on databases of
+  their own) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- `postman/`, `go.mod`, `.github/`, `test/`, `README.md` and `testdata/` apart from `route_handlers.golden.txt`: no change.
+- No expected value edited: the added and removed lines of tests with `expected`, `assert`, `require` or a mock's answer were compared with the package
+  names taken out. What is left is renamed helpers and variables, the clock mocks that became functions, and the assertions of the clock in point 4.
+- Tests in `cmd` and `internal`: 3,187 before and after. None is gone; one is renamed.
+- `singleuse` baseline: 141, as before; six entries follow their package.
+- **A stale line, not touched:** the architecture file lists `tools/testshards/`, and no such folder exists.
