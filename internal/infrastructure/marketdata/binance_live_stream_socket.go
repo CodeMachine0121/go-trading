@@ -9,6 +9,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // binanceLiveStreamSocket is one physical websocket behind a logical connection; rotation swaps it, so frames it reads are tagged with its generation.
@@ -103,7 +104,8 @@ func (socket *binanceLiveStreamSocket) read(owner *binanceLiveStreamConnection) 
 
 		var message binanceLiveStreamMessage
 		if decodeError := json.Unmarshal(body, &message); decodeError != nil {
-			log.Printf("live market data: unreadable message from %s: %v", owner.baseUrl, decodeError)
+			log.Printf("live market data: unreadable message from %s: %v",
+				owner.baseUrl, wiretypename.Keep(decodeError, wiretypename.MarketData))
 
 			return
 		}
