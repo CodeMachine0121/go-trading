@@ -22,44 +22,44 @@ var (
 	ssePingFrame = []byte(": ping\n\n")
 )
 
-// KCandleFollowController streams live spot and contract K candle updates as server-sent events, only translating what the application hands it.
-type KCandleFollowController struct {
+// KCandleFollowHandler streams live spot and contract K candle updates as server-sent events, only translating what the application hands it.
+type KCandleFollowHandler struct {
 	kCandleFollowApplication         *KCandleFollowApplication
 	kCandleContractFollowApplication *KCandleContractFollowApplication
 	heartbeatInterval                time.Duration
 }
 
 // KCandleFollowControllerOption adjusts the controller; only tests need one.
-type KCandleFollowControllerOption func(*KCandleFollowController)
+type KCandleFollowControllerOption func(*KCandleFollowHandler)
 
 // WithHeartbeatInterval sets how long a stream may stay silent before a ping; zero or less keeps the default.
 func WithHeartbeatInterval(heartbeatInterval time.Duration) KCandleFollowControllerOption {
-	return func(kCandleFollowController *KCandleFollowController) {
+	return func(kCandleFollowHandler *KCandleFollowHandler) {
 		if heartbeatInterval > 0 {
-			kCandleFollowController.heartbeatInterval = heartbeatInterval
+			kCandleFollowHandler.heartbeatInterval = heartbeatInterval
 		}
 	}
 }
 
-func NewKCandleFollowController(
+func NewKCandleFollowHandler(
 	kCandleFollowApplication *KCandleFollowApplication,
 	kCandleContractFollowApplication *KCandleContractFollowApplication,
 	options ...KCandleFollowControllerOption,
-) *KCandleFollowController {
-	kCandleFollowController := &KCandleFollowController{
+) *KCandleFollowHandler {
+	kCandleFollowHandler := &KCandleFollowHandler{
 		kCandleFollowApplication:         kCandleFollowApplication,
 		kCandleContractFollowApplication: kCandleContractFollowApplication,
 		heartbeatInterval:                defaultSseHeartbeatInterval,
 	}
 	for _, option := range options {
-		option(kCandleFollowController)
+		option(kCandleFollowHandler)
 	}
 
-	return kCandleFollowController
+	return kCandleFollowHandler
 }
 
 // WatchKCandles handles GET /k-candles/live?symbol=BTCUSDT.
-func (kCandleFollowController *KCandleFollowController) WatchKCandles(ginContext *gin.Context) {
+func (kCandleFollowHandler *KCandleFollowHandler) WatchKCandles(ginContext *gin.Context) {
 	symbol := ginContext.Query("symbol")
 	if symbol == "" {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "請指定交易標的"})
@@ -67,14 +67,14 @@ func (kCandleFollowController *KCandleFollowController) WatchKCandles(ginContext
 		return
 	}
 
-	updates, watchError := kCandleFollowController.kCandleFollowApplication.
+	updates, watchError := kCandleFollowHandler.kCandleFollowApplication.
 		WatchKCandles(ginContext.Request.Context(), symbol)
 
-	kCandleFollowController.stream(ginContext, updates, watchError)
+	kCandleFollowHandler.stream(ginContext, updates, watchError)
 }
 
 // WatchKCandleContracts handles GET /contract-k-candles/live?symbol=BTCUSDT, never following the spot market of the same code.
-func (kCandleFollowController *KCandleFollowController) WatchKCandleContracts(ginContext *gin.Context) {
+func (kCandleFollowHandler *KCandleFollowHandler) WatchKCandleContracts(ginContext *gin.Context) {
 	symbol := ginContext.Query("symbol")
 	if symbol == "" {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "請指定合約標的"})
@@ -82,14 +82,14 @@ func (kCandleFollowController *KCandleFollowController) WatchKCandleContracts(gi
 		return
 	}
 
-	updates, watchError := kCandleFollowController.kCandleContractFollowApplication.
+	updates, watchError := kCandleFollowHandler.kCandleContractFollowApplication.
 		WatchKCandleContracts(ginContext.Request.Context(), symbol)
 
-	kCandleFollowController.stream(ginContext, updates, watchError)
+	kCandleFollowHandler.stream(ginContext, updates, watchError)
 }
 
 // stream answers a refused follow with the matching status, otherwise writes each update as an SSE event, and a ping comment whenever the stream has been silent for a heartbeat interval, until the updates or the request end.
-func (kCandleFollowController *KCandleFollowController) stream(
+func (kCandleFollowHandler *KCandleFollowHandler) stream(
 	ginContext *gin.Context, updates <-chan KCandleFollowUpdateDto, watchError error,
 ) {
 	if watchError != nil {
@@ -117,7 +117,7 @@ func (kCandleFollowController *KCandleFollowController) stream(
 	// Written by hand because gin's streaming helper relies on the deprecated CloseNotify; the request context covers every way a request ends.
 	requestEnded := ginContext.Request.Context().Done()
 	// Every write, event or ping, stays on this goroutine; a ping is sent only after a full interval of silence.
-	heartbeat := time.NewTicker(kCandleFollowController.heartbeatInterval)
+	heartbeat := time.NewTicker(kCandleFollowHandler.heartbeatInterval)
 	defer heartbeat.Stop()
 	for {
 		select {
@@ -155,7 +155,7 @@ func (kCandleFollowController *KCandleFollowController) stream(
 				return
 			}
 			ginContext.Writer.Flush()
-			heartbeat.Reset(kCandleFollowController.heartbeatInterval)
+			heartbeat.Reset(kCandleFollowHandler.heartbeatInterval)
 		}
 	}
 }

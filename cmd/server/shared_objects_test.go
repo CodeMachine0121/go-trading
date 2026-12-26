@@ -54,7 +54,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*contractkcandle.KCandleContractHandler](),
 	reflect.TypeFor[*contractkcandle.KCandleContractHistorySyncHandler](),
 	reflect.TypeFor[*kcandle.KCandleHandler](),
-	reflect.TypeFor[*livefollow.KCandleFollowController](),
+	reflect.TypeFor[*livefollow.KCandleFollowHandler](),
 	reflect.TypeFor[*kcandle.KCandleHistorySyncHandler](),
 	reflect.TypeFor[*controller.SpotTradeRecordController](),
 	reflect.TypeFor[*controller.StrategyBotController](),

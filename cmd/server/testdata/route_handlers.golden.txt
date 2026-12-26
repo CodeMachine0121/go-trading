@@ -19,7 +19,7 @@ PUT /contract-k-candles/:symbol/:openTime | KCandleContractHandler.UpdateKCandle
 POST /contract-k-candles/backfill | KCandleContractBackfillHandler.CatchUpSymbol
 POST /contract-k-candles/history | KCandleContractHistorySyncHandler.StartSymbolHistorySync
 GET /contract-k-candles/history/:id | KCandleContractHistorySyncHandler.GetSymbolHistorySync
-GET /contract-k-candles/live | KCandleFollowController.WatchKCandleContracts
+GET /contract-k-candles/live | KCandleFollowHandler.WatchKCandleContracts
 GET /contract-k-candles/series | KCandleContractHandler.GetKCandleContractSeries
 GET /contract-maintenance-margin-tiers | ContractMaintenanceMarginTierHandler.GetTiers
 GET /contract-position-statistics | ContractPositionStatisticHandler.GetStatisticsInRange
@@ -50,7 +50,7 @@ PUT /k-candles/:symbol/:openTime | KCandleHandler.UpdateKCandle
 POST /k-candles/backfill | KCandleBackfillHandler.CatchUpSymbol
 POST /k-candles/history | KCandleHistorySyncHandler.StartSymbolHistorySync
 GET /k-candles/history/:id | KCandleHistorySyncHandler.GetSymbolHistorySync
-GET /k-candles/live | KCandleFollowController.WatchKCandles
+GET /k-candles/live | KCandleFollowHandler.WatchKCandles
 GET /k-candles/series | KCandleHandler.GetKCandleSeries
 GET /marketplace/strategy-scripts | StrategyScriptMarketplaceController.BrowseMarketplace
 POST /marketplace/strategy-scripts/:id/adoption | StrategyScriptMarketplaceController.AdoptStrategyScript

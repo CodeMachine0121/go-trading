@@ -72,12 +72,12 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second)
 	t.Cleanup(spotFollowService.Stop)
 
-	followController := NewKCandleFollowController(
+	followHandler := NewKCandleFollowHandler(
 		NewKCandleFollowApplication(spotFollowService),
 		NewKCandleContractFollowApplication(contractFollowService))
 	engine := gin.New()
-	engine.GET("/k-candles/live", followController.WatchKCandles)
-	engine.GET("/contract-k-candles/live", followController.WatchKCandleContracts)
+	engine.GET("/k-candles/live", followHandler.WatchKCandles)
+	engine.GET("/contract-k-candles/live", followHandler.WatchKCandleContracts)
 
 	return contractFollowRouterUnderTest{
 		engine: engine, liveKCandles: liveKCandles, stop: contractFollowService.Stop,

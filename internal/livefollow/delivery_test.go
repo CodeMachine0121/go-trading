@@ -122,7 +122,7 @@ func newFollowRouterUnderTest(
 	t.Cleanup(kCandleFollowService.Stop)
 
 	engine := gin.New()
-	engine.GET("/k-candles/live", NewKCandleFollowController(
+	engine.GET("/k-candles/live", NewKCandleFollowHandler(
 		NewKCandleFollowApplication(kCandleFollowService), nil, options...).WatchKCandles)
 
 	return followRouterUnderTest{
@@ -383,7 +383,7 @@ func TestWatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 	t.Cleanup(kCandleFollowService.Stop)
 
 	engine := gin.New()
-	engine.GET("/k-candles/live", NewKCandleFollowController(
+	engine.GET("/k-candles/live", NewKCandleFollowHandler(
 		NewKCandleFollowApplication(kCandleFollowService), nil).WatchKCandles)
 
 	recorder := httptest.NewRecorder()

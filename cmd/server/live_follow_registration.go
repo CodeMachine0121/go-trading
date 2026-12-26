@@ -50,11 +50,11 @@ func (deps liveFollowDeps) register(engine gin.IRouter) liveFollowFeature {
 			deps.settings.LiveFollow.MaximumRetryDelay,
 		))
 
-	kCandleFollowController := livefollow.NewKCandleFollowController(
+	kCandleFollowHandler := livefollow.NewKCandleFollowHandler(
 		kCandleFollowApplication, kCandleContractFollowApplication)
-	engine.GET("/k-candles/live", deps.requiresSignIn, deps.liveStream, kCandleFollowController.WatchKCandles)
+	engine.GET("/k-candles/live", deps.requiresSignIn, deps.liveStream, kCandleFollowHandler.WatchKCandles)
 	engine.GET("/contract-k-candles/live", deps.requiresSignIn, deps.liveStream,
-		kCandleFollowController.WatchKCandleContracts)
+		kCandleFollowHandler.WatchKCandleContracts)
 
 	return liveFollowFeature{spot: kCandleFollowApplication, contract: kCandleContractFollowApplication}
 }
