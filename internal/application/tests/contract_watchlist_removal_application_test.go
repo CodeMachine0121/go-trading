@@ -12,7 +12,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -24,17 +23,16 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
 	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 23, 10, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 9, 23, 10, 0, 0, 0, time.UTC) }
 	fundingRateService := contractmarketdata.NewContractFundingRateService(settlementRepository, symbolRepository,
-		contractmarketdata.NewMockContractFundingRateProxy(mockController), clockProxy.Now, 1000)
+		contractmarketdata.NewMockContractFundingRateProxy(mockController), now, 1000)
 	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(statisticRepository, symbolRepository,
 		contractmarketdata.NewMockContractPositionStatisticProxy(mockController),
-		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), clockProxy.Now, 1000)
+		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
 	watchlistApplication := application.NewContractWatchlistApplication(
 		tradingsymbol.NewContractTradingSymbolService(symbolRepository,
 			contractkcandle.NewMockKCandleContractRepository(mockController),
-			tradingsymbol.NewMockContractSymbolLookupProxy(mockController), clockProxy.Now),
+			tradingsymbol.NewMockContractSymbolLookupProxy(mockController), now),
 		nil, fundingRateService, positionStatisticService, nil)
 	symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)

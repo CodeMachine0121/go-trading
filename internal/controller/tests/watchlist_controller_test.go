@@ -40,11 +40,11 @@ func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 		application.NewWatchlistApplication(
 			tradingsymbol.NewTradingSymbolService(
 				tradingSymbolRepository, kCandleRepository,
-				symbolLookupProxy, watchlistNow,
-				watchlistMarketCatalog()), kcandle.NewKCandleIngestionService(
+				symbolLookupProxy, watchlistChangedAt,
+				roundTheClockMarketCatalog()), kcandle.NewKCandleIngestionService(
 				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository,
-				marketDataProxy, watchlistNow, testsupport.NeverSleeps(t),
-				watchlistMarketCatalog(), 5, time.Hour, 2, "replica-under-test")))
+				marketDataProxy, watchlistChangedAt, testsupport.NeverSleeps(t),
+				roundTheClockMarketCatalog(), 5, time.Hour, 2, "replica-under-test")))
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
@@ -60,12 +60,12 @@ func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 	}
 }
 
-// watchlistNow is a fixed moment, so registration times are stated rather than read from the wall clock.
-func watchlistNow() time.Time {
+// watchlistChangedAt is a fixed moment, so registration times are stated rather than read from the wall clock.
+func watchlistChangedAt() time.Time {
 	return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
 }
 
-func watchlistMarketCatalog() market.MarketCatalogDomain {
+func roundTheClockMarketCatalog() market.MarketCatalogDomain {
 	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 		market.MarketCrypto: {},
 	})

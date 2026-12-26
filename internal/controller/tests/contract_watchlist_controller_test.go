@@ -44,10 +44,10 @@ func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUn
 	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
 	statisticProxy := contractmarketdata.NewMockContractPositionStatisticProxy(mockController)
 	tierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController)
-	now := func() time.Time { return at(12, 0) }
+	now := func() time.Time { return time.Date(2026, 8, 29, 12, 0, 0, 0, time.UTC) }
 	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(
 		statisticRepository, symbolRepository, statisticProxy,
-		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, queryMaxResults)
+		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
 	ingestionService := contractkcandle.NewContractKCandleIngestionService(
 		candleRepository, contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController), symbolRepository,
 		marketDataProxy, now, testsupport.NeverSleeps(t),
@@ -61,7 +61,7 @@ func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUn
 			symbolService,
 			ingestionService,
 			contractmarketdata.NewContractFundingRateService(
-				settlementRepository, symbolRepository, fundingRateProxy, now, queryMaxResults),
+				settlementRepository, symbolRepository, fundingRateProxy, now, 1000),
 			positionStatisticService,
 			contractmarketdata.NewContractMaintenanceMarginTierService(
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController), symbolRepository,
