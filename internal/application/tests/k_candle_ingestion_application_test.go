@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -56,12 +57,11 @@ func newIngestionApplicationUnderTest(t *testing.T) ingestionApplicationUnderTes
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	marketDataProxy := mocks.NewMockIMarketDataProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(ingestionAt(9, 7)).AnyTimes()
+	now := func() time.Time { return ingestionAt(9, 7) }
 
 	return ingestionApplicationUnderTest{
 		application: application.NewKCandleIngestionApplication(service.NewKCandleIngestionService(
-			kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, clockProxy,
+			kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
 			ingestionMarketCatalog(), ingestionRoundCandleCount, ingestionLookback, 2, "replica-under-test")),
 		kCandleRepository:       kCandleRepository,
 		tradingSymbolRepository: tradingSymbolRepository,

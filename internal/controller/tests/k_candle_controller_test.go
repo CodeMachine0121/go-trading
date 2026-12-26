@@ -56,8 +56,7 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(at(12, 0)).AnyTimes()
+	now := func() time.Time { return at(12, 0) }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	// 這份測試的每一檔都全天候交易，所以每一分鐘都算數。
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
@@ -67,7 +66,7 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 
 	kCandleController := controller.NewKCandleController(application.NewKCandleApplication(
 		service.NewKCandleService(
-			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository, clockProxy, cryptoOnlyCatalog(), queryMaxResults, nil)))
+			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository, now, cryptoOnlyCatalog(), queryMaxResults, nil)))
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()

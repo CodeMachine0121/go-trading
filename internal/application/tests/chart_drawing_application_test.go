@@ -52,7 +52,7 @@ func newChartDrawingApplicationUnderTest(t *testing.T) chartDrawingApplicationUn
 	fixture.application = application.NewChartDrawingApplication(service.NewChartDrawingService(
 		fixture.chartDrawingBoardRepository,
 		service.NewKCandleService(fixture.kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController),
-			tradingSymbolRepository, clockProxy, marketCatalog, 1000, nil),
+			tradingSymbolRepository, clockProxy.Now, marketCatalog, 1000, nil),
 		service.NewKCandleContractService(fixture.kCandleContractRepository,
 			mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
 			tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),
@@ -434,7 +434,7 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 		marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}, market.MarketTaiwanStock: {}})
 		taiwanApplication := application.NewChartDrawingApplication(service.NewChartDrawingService(
 			mocks.NewMockIChartDrawingBoardRepository(mockController),
-			service.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, clockProxy, marketCatalog, 1000, nil),
+			service.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, 1000, nil),
 			service.NewKCandleContractService(mocks.NewMockIKCandleContractRepository(mockController),
 				mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),

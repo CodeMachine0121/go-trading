@@ -101,7 +101,7 @@ func (kCandleHistorySyncRunner *kCandleHistorySyncRunner) recordEnding(
 	executionContext context.Context, failureReason string,
 ) {
 	// Read now so the recorded duration is real.
-	finishedAt := kCandleHistorySyncRunner.kCandleIngestionService.clockProxy.Now()
+	finishedAt := kCandleHistorySyncRunner.kCandleIngestionService.now()
 
 	syncRun := kCandleHistorySyncRunner.progressedRun()
 	syncRun.FetchFailureReason = kCandleHistorySyncRunner.symbolReport.FetchFailureReason
@@ -130,7 +130,7 @@ func (kCandleHistorySyncRunner *kCandleHistorySyncRunner) save(
 			syncRun.ID, saveError)
 
 		if attempt+1 < attempts {
-			kCandleHistorySyncRunner.kCandleIngestionService.clockProxy.Sleep(
+			kCandleHistorySyncRunner.kCandleIngestionService.sleep(
 				betweenWriteAttempts)
 		}
 	}

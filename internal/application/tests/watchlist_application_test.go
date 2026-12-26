@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -42,7 +43,7 @@ func newWatchlistApplicationUnderTest(t *testing.T) watchlistApplicationUnderTes
 				symbolLookupProxy, watchlistNow,
 				watchlistMarketCatalog()), service.NewKCandleIngestionService(
 				kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(controller), tradingSymbolRepository,
-				marketDataProxy, watchlistClockProxy(controller),
+				marketDataProxy, watchlistNow, testsupport.NeverSleeps(t),
 				watchlistMarketCatalog(), 5, time.Hour, 2, "replica-under-test")),
 		tradingSymbolRepository: tradingSymbolRepository,
 		kCandleRepository:       kCandleRepository,
@@ -75,14 +76,6 @@ func watchlistMarketCatalog() market.MarketCatalogDomain {
 			SymbolsPerLiveChannel:      5,
 		},
 	})
-}
-
-// watchlistClockProxy stamps registrations with a moment the test states.
-func watchlistClockProxy(controller *gomock.Controller) *mocks.MockIClockProxy {
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(watchlistNow()).AnyTimes()
-
-	return clockProxy
 }
 
 func TestWatchlistApplicationAddToWatchlist(t *testing.T) {

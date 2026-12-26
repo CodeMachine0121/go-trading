@@ -46,7 +46,7 @@ func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 				symbolLookupProxy, watchlistNow,
 				watchlistMarketCatalog()), service.NewKCandleIngestionService(
 				kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository,
-				marketDataProxy, watchlistClockProxy(mockController),
+				marketDataProxy, watchlistNow, testsupport.NeverSleeps(t),
 				watchlistMarketCatalog(), 5, time.Hour, 2, "replica-under-test")))
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
@@ -72,14 +72,6 @@ func watchlistMarketCatalog() market.MarketCatalogDomain {
 	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 		market.MarketCrypto: {},
 	})
-}
-
-// watchlistClockProxy stamps registrations with a fixed moment.
-func watchlistClockProxy(controller *gomock.Controller) *mocks.MockIClockProxy {
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(watchlistNow()).AnyTimes()
-
-	return clockProxy
 }
 
 func TestChangingTheWatchlistRefusesAVisitor(t *testing.T) {

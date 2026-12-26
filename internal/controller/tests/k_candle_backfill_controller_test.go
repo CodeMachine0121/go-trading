@@ -37,13 +37,12 @@ func newBackfillRouterUnderTest(t *testing.T) backfillRouterUnderTest {
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
 	marketDataProxy := mocks.NewMockIMarketDataProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC) }
 
 	backfillController := controller.NewKCandleBackfillController(
 		application.NewKCandleIngestionApplication(
 			service.NewKCandleIngestionService(
-				kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, clockProxy,
+				kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 					market.MarketCrypto: {},
 				}), 5, time.Hour, 2, "replica-under-test")))

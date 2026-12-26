@@ -17,7 +17,7 @@ type KCandleService struct {
 	kCandleRepository       domaininterface.IKCandleRepository
 	summarizedSeriesReader  KCandleSummarizedSeriesReader
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
-	clockProxy              domaininterface.IClockProxy
+	now                     func() time.Time
 	marketCatalogDomain     market.MarketCatalogDomain
 	queryMaxResults         int
 }
@@ -26,7 +26,7 @@ func NewKCandleService(
 	kCandleRepository domaininterface.IKCandleRepository,
 	kCandleSummaryDayRepository domaininterface.IKCandleSummaryDayRepository,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 	queryMaxResults int,
 	summaryFlight *KCandleSummaryFlight[entities.KCandleSummaryDay],
@@ -36,7 +36,7 @@ func NewKCandleService(
 		summarizedSeriesReader: NewKCandleSummarizedSeriesReader(
 			kCandleRepository, kCandleSummaryDayRepository, summaryFlight),
 		tradingSymbolRepository: tradingSymbolRepository,
-		clockProxy:              clockProxy,
+		now:                     now,
 		marketCatalogDomain:     marketCatalogDomain,
 		queryMaxResults:         queryMaxResults,
 	}
@@ -46,7 +46,7 @@ func NewKCandleService(
 func (kCandleService *KCandleService) SaveKCandle(
 	executionContext context.Context, writeDto dto.KCandleWriteDto,
 ) (dto.KCandleDto, error) {
-	kCandleDomain, validationError := domains.NewKCandleDomain(writeDto, kCandleService.clockProxy.Now())
+	kCandleDomain, validationError := domains.NewKCandleDomain(writeDto, kCandleService.now())
 	if validationError != nil {
 		return dto.KCandleDto{}, validationError
 	}
@@ -115,7 +115,7 @@ func (kCandleService *KCandleService) GetKCandleSeries(
 	}
 
 	sourceCandles, readError := kCandleService.summarizedSeriesReader.read(
-		executionContext, seriesQueryDomain, kCandleService.clockProxy.Now())
+		executionContext, seriesQueryDomain, kCandleService.now())
 	if readError != nil {
 		return dto.KCandleSeriesDto{}, readError
 	}
@@ -168,7 +168,7 @@ func (kCandleService *KCandleService) GetLatestKCandle(
 func (kCandleService *KCandleService) UpdateKCandle(
 	executionContext context.Context, writeDto dto.KCandleWriteDto,
 ) (dto.KCandleDto, error) {
-	kCandleDomain, validationError := domains.NewKCandleDomain(writeDto, kCandleService.clockProxy.Now())
+	kCandleDomain, validationError := domains.NewKCandleDomain(writeDto, kCandleService.now())
 	if validationError != nil {
 		return dto.KCandleDto{}, validationError
 	}

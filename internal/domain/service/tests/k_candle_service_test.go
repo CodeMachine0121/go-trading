@@ -69,8 +69,7 @@ type serviceUnderTest struct {
 func newServiceUnderTest(t *testing.T) serviceUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+	now := func() time.Time { return currentTime }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
@@ -78,7 +77,7 @@ func newServiceUnderTest(t *testing.T) serviceUnderTest {
 
 	return serviceUnderTest{
 		kCandleService: service.NewKCandleService(
-			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, clockProxy, marketCatalog(), queryMaxResults, nil),
+			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, now, marketCatalog(), queryMaxResults, nil),
 		kCandleRepository:       kCandleRepository,
 		tradingSymbolRepository: tradingSymbolRepository,
 	}
@@ -500,11 +499,10 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
 			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market)}, true, nil)
-		clockProxy := mocks.NewMockIClockProxy(controller)
-		clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+		now := func() time.Time { return currentTime }
 
 		return service.NewKCandleService(
-			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, clockProxy, marketCatalog(), queryMaxResults, nil,
+			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, now, marketCatalog(), queryMaxResults, nil,
 		), kCandleRepository
 	}
 
@@ -543,11 +541,10 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
 			Return(tradingsymbol.TradingSymbol{}, false, errors.New("資料庫讀不到"))
-		clockProxy := mocks.NewMockIClockProxy(controller)
-		clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+		now := func() time.Time { return currentTime }
 
 		kCandleService := service.NewKCandleService(
-			mocks.NewMockIKCandleRepository(controller), mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, clockProxy,
+			mocks.NewMockIKCandleRepository(controller), mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, now,
 			marketCatalog(), queryMaxResults, nil)
 
 		_, err := kCandleService.GetKCandleSeries(t.Context(), dto.KCandleSeriesQueryDto{

@@ -24,7 +24,8 @@ type KCandleIngestionService struct {
 	kCandleHistorySyncRunRepository domaininterface.IKCandleHistorySyncRunRepository
 	tradingSymbolRepository         tradingsymbol.ITradingSymbolRepository
 	marketDataProxy                 domaininterface.IMarketDataProxy
-	clockProxy                      domaininterface.IClockProxy
+	now                             func() time.Time
+	sleep                           func(time.Duration)
 	marketCatalogDomain             market.MarketCatalogDomain
 	roundCandleCount                int
 	backfillLookback                time.Duration
@@ -41,7 +42,8 @@ func NewKCandleIngestionService(
 	kCandleHistorySyncRunRepository domaininterface.IKCandleHistorySyncRunRepository,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	marketDataProxy domaininterface.IMarketDataProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
+	sleep func(time.Duration),
 	marketCatalogDomain market.MarketCatalogDomain,
 	roundCandleCount int,
 	backfillLookback time.Duration,
@@ -53,7 +55,8 @@ func NewKCandleIngestionService(
 		kCandleHistorySyncRunRepository: kCandleHistorySyncRunRepository,
 		tradingSymbolRepository:         tradingSymbolRepository,
 		marketDataProxy:                 marketDataProxy,
-		clockProxy:                      clockProxy,
+		now:                             now,
+		sleep:                           sleep,
 		marketCatalogDomain:             marketCatalogDomain,
 		roundCandleCount:                roundCandleCount,
 		backfillLookback:                backfillLookback,
@@ -206,7 +209,7 @@ func (kCandleIngestionService *KCandleIngestionService) FailInterruptedHistorySy
 ) (int, error) {
 	return kCandleIngestionService.kCandleHistorySyncRunRepository.FailRunningOutside(
 		executionContext, liveReplicaNames, kCandleHistorySyncInterrupted,
-		kCandleIngestionService.clockProxy.Now())
+		kCandleIngestionService.now())
 }
 
 // syncSymbolHistory walks the stretch chunk by chunk so memory stays flat and a failed run keeps the chunks already stored, skipping chunks already complete.
@@ -369,7 +372,7 @@ func (kCandleIngestionService *KCandleIngestionService) buildIngestionDomain() (
 	domains.KCandleIngestionDomain, error,
 ) {
 	return domains.NewKCandleIngestionDomain(
-		kCandleIngestionService.clockProxy.Now(),
+		kCandleIngestionService.now(),
 		kCandleIngestionService.roundCandleCount,
 		kCandleIngestionService.backfillLookback,
 	)

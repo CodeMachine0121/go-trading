@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -98,14 +99,12 @@ func newIngestionUnderTest(t *testing.T, currentTime time.Time) ingestionUnderTe
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	marketDataProxy := mocks.NewMockIMarketDataProxy(mockController)
 	movingClock := &movingClock{currentTime: currentTime}
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().DoAndReturn(movingClock.now).AnyTimes()
-	// Sleep is stubbed so back-off never slows the tests.
-	clockProxy.EXPECT().Sleep(gomock.Any()).AnyTimes()
+	// Waiting is stubbed so back-off never slows the tests.
+	sleep := func(time.Duration) {}
 
 	return ingestionUnderTest{
 		clock: movingClock, service: service.NewKCandleIngestionService(
-			kCandleRepository, historySyncRunRepository, tradingSymbolRepository, marketDataProxy, clockProxy,
+			kCandleRepository, historySyncRunRepository, tradingSymbolRepository, marketDataProxy, movingClock.now, sleep,
 			ingestionMarketCatalog(), roundCandleCount, lookback, 2, "replica-under-test"),
 		kCandleRepository:        kCandleRepository,
 		historySyncRunRepository: historySyncRunRepository,
@@ -566,15 +565,14 @@ func TestBothUseCasesRefuseToRunOnAnUnusableCandleCount(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			mockController := gomock.NewController(t)
-			clockProxy := mocks.NewMockIClockProxy(mockController)
-			clockProxy.EXPECT().Now().Return(ingestionAt(9, 7, 0)).AnyTimes()
+			now := func() time.Time { return ingestionAt(9, 7, 0) }
 			// No watchlist expectation is set, so an unworkable run reaching storage fails the test.
 			ingestionService := service.NewKCandleIngestionService(
 				mocks.NewMockIKCandleRepository(mockController),
 				mocks.NewMockIKCandleHistorySyncRunRepository(mockController),
 				tradingsymbol.NewMockTradingSymbolRepository(mockController),
 				mocks.NewMockIMarketDataProxy(mockController),
-				clockProxy, ingestionMarketCatalog(), 0, lookback, 2, "replica-under-test")
+				now, testsupport.NeverSleeps(t), ingestionMarketCatalog(), 0, lookback, 2, "replica-under-test")
 
 			report, runError := testCase.run(ingestionService)
 
@@ -588,13 +586,16 @@ func TestTheNextRoundRefillsWhatAFailedRoundMissed(t *testing.T) {
 	mockController := gomock.NewController(t)
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
 	marketDataProxy := mocks.NewMockIMarketDataProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
 
-	// Time advances one candle between rounds, so the second asks for a new window.
-	gomock.InOrder(
-		clockProxy.EXPECT().Now().Return(ingestionAt(9, 7, 20)),
-		clockProxy.EXPECT().Now().Return(ingestionAt(9, 8, 20)),
-	)
+	// Time advances one candle between rounds, so the second asks for a new window; each round reads the time once.
+	moments := []time.Time{ingestionAt(9, 7, 20), ingestionAt(9, 8, 20)}
+	now := func() time.Time {
+		require.NotEmpty(t, moments)
+		moment := moments[0]
+		moments = moments[1:]
+
+		return moment
+	}
 	marketDataProxy.EXPECT().
 		FetchKCandles(gomock.Any(), market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, ingestionAt(9, 2, 0), ingestionAt(9, 6, 0))).
 		Return(nil, errSourceUnreachable)
@@ -611,7 +612,7 @@ func TestTheNextRoundRefillsWhatAFailedRoundMissed(t *testing.T) {
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	historySyncRunRepository := mocks.NewMockIKCandleHistorySyncRunRepository(mockController)
 	underTest := ingestionUnderTest{service: service.NewKCandleIngestionService(
-		kCandleRepository, historySyncRunRepository, tradingSymbolRepository, marketDataProxy, clockProxy,
+		kCandleRepository, historySyncRunRepository, tradingSymbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
 		ingestionMarketCatalog(), roundCandleCount, lookback, 2, "replica-under-test"),
 		kCandleRepository:       kCandleRepository,
 		tradingSymbolRepository: tradingSymbolRepository,
@@ -625,6 +626,7 @@ func TestTheNextRoundRefillsWhatAFailedRoundMissed(t *testing.T) {
 
 	require.NoError(t, failedError)
 	require.NoError(t, recoveredError)
+	assert.Empty(t, moments)
 	assert.Equal(t, 0, reportFor(t, failedReport, "BTCUSDT").StoredCount)
 	assert.Contains(t, saved.all(), ingestionAt(9, 6, 0))
 	assert.Equal(t, 5, reportFor(t, recoveredReport, "BTCUSDT").StoredCount)
