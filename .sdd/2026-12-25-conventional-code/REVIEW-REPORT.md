@@ -1723,3 +1723,77 @@ lists them with their places of today and after the move. The waves that move th
 ### Next
 
 Wave 11 (`autoorder`) **PASS** (0 Important, 0 Nit, 1 Pre-existing; CI green on `3d324f45`). Ready to proceed to Wave 12 (`backtest`).
+
+---
+
+## Wave 12 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `b3dd4d2c..1266f748`, 13 commits, the first included. The commit of these sections comes after them and changes this document only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `b3dd4d2c` | `docs(review): count the auto order files outside its feature as sensitive` | documents only |
+| `8a8ab707` | `refactor(backtest): take the time and the wait from functions` | 74: four services, the runner's `end`, their registration, and the tests that build them |
+| `0cfdc8e2` | `refactor(backtest): declare the transaction its runs are written in` | 9: the added interface and its mock, and the tests that build the run service; the service's own type differs by its qualifier only |
+| `8a15a5c7` | `refactor(backtest): ask of the symbols only how one is registered` | 40: three services, two added interfaces with their mocks, tests |
+| `21f3119e` | `test(backtest): part its tests from the ones of what stands beside and above it` | 83: tests and `testsupport` only |
+| `8c10ee45` | `refactor(backtest): keep the name of its folder free inside the calculations` | 3: a local `backtest` is now `backtestDomain` |
+| `de87182f` | `refactor(backtest): move what its reports and requests carry into a folder of its own` | 1: `agreedExceptions` |
+| `ee321c1a` | `refactor(backtest): move the calculations and the runs that keep their results` | **0 differ** with the renames below |
+| `cb1f92f0` | `refactor(backtest): move the replays, the queue and the runner beside them` | 1: `agreedExceptions` |
+| `0ac828d3` | `refactor(backtest): move what submits and reads them over HTTP` | 1: `agreedExceptions` |
+| `ad51bacc` | `refactor(backtest): gather its files by role` | **0 differ** |
+| `c9fe6ebc` | `refactor(backtest): call what answers over HTTP a handler` | 1 with the renames below: a test whose local `strategyBacktestController` follows |
+| `1266f748` | `refactor(backtest): register its routes where it lives` | 17: `Deps`, `Feature`, `Register`, and the registrations in `cmd/server` that read the feature |
+
+- `ee321c1a` is read with `-rename MockIXxx=MockXxx`, `-rename NewMockIXxx=NewMockXxx` and `-rename MockIXxxMockRecorder=MockXxxMockRecorder` for
+  `BacktestRunRepository` and `BacktestRunResultRepository`.
+- `c9fe6ebc` is read with `-rename XxxController=XxxHandler`, `-rename NewXxxController=NewXxxHandler` and the same for the lower-case name, for
+  `Backtest`, `BacktestRun` and `TradingStrategyBacktest`.
+
+### Every production line that changed by more than a package qualifier or a rename
+
+| Where | Before → after | Reason |
+|---|---|---|
+| Fields, parameters and assignments of the spot, contract, walk-forward and run services | `clockProxy IClockProxy` → `now func() time.Time`; the run service also gets `sleep func(time.Duration)` | A feature may not import `domain/interface` |
+| Every call in those services and in `backtestRunner.end` | `clockProxy.Now()` → `now()`; `clockProxy.Sleep(…)` → `sleep(…)` | The same. Every call is at the same place |
+| Field, parameter and type of the run service | `domaininterface.ITransactionRepository` → the feature's own, method and comment copied | The original stays for those who have not moved |
+| Fields, parameters and types of the spot, portfolio and contract services | `ITradingSymbolRepository` and `IContractTradingSymbolRepository` → `ITradingSymbolReader` and `IContractTradingSymbolReader` | They call `FindBySymbol` only. The same repositories stand behind both |
+| `ToSleeve`, `NewContractBacktestDomain`, `NewTradingStrategyBacktestDomain` | local `backtest` → `backtestDomain` | The local would hide the package name |
+| `cmd/server/backtest_registration.go` → `Register` in `delivery.go` | The same constructions with the same arguments, then the same seven routes behind the same guard | Step c. `foundation` became the named fields of `Deps` |
+| `cmd/server`: assistant, screening, trade journal, replica, jobs, shutdown | `backtestFeature` → `backtest.Feature`, its fields exported; `signalSource` → `SignalSourceService` | The same objects |
+| `//go:generate` lines of the interfaces | New source, destination and mock names | The mocks are beside the interfaces |
+
+### Behaviour
+
+- **Results:** no line of a simulation, fill, fee, rounding, metric or their texts changed, apart from the local renamed in the three functions above.
+- **Goldens:** seven lines of `route_handlers.golden.txt`, in the owner-name column only, in `c9fe6ebc`. The two golden reports of the
+  spot replays moved with their test, byte for byte.
+
+### For the reviewer
+
+1. **Four move commits, not the five of the design.** The design parts them into spot, contract, recurring deposit and portfolio, sweep and
+   walk-forward, and runs. The compiler does not allow that: the spot replay uses the recurring deposits and the portfolio, and the contract
+   replays, the walk-forward validation and the runs use unexported names of the spot replay. Exporting them only to part the commits would have been
+   a change of its own. So they go by layer: data, calculations with the runs' model, services, HTTP.
+2. **`stored_json_golden_test.go` and its samples stay in `domain/models/dto/tests`.** One walker checks the stored JSON of several features, and an old
+   layer may import a moved feature.
+3. **`externalTestImports` has no new entry:** every moved test is in package `backtest`.
+4. **`21f3119e` turns three table cases into three tests** (an unknown sizing mode twice, a contract without a specification once), because their tables
+   also hold cases of the strategy bots. Inputs, statuses and texts are the same.
+5. **`signal_source_usecase.go`** is not in the feature map: the service is younger than the map.
+6. **Left for their own waves:** the two repositories in `persistence` and the two jobs.
+
+## Wave 12 — checks
+
+- Every one of the 13 commits passed the whole gate by itself, checked out in a clone, one gate at a time: build, vet (also with the tags), lint,
+  `singleuse`, all mocks deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped) and
+  acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- Two commits were red the first time and were amended before anything was pushed: the parted tests left an unused constant, and the first move
+  left one mock with an import line the generator writes differently.
+- Golden lines changed: 7, listed above. `route_guards.golden.txt` is byte-identical. `test/` and `postman/`: no change.
+- No expected value edited. Names of constants in the assertions changed, and three assertions on the length of the pauses replace the ones the
+  clock mock made.
+- Tests by name: none gone, three new. In `cmd` and `internal`: 3,195 before, 3,198 after.
+- `singleuse` baseline: 141, as before; three entries follow their package.
