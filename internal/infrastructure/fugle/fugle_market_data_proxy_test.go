@@ -1,4 +1,4 @@
-package marketdata_test
+package fugle
 
 import (
 	"fmt"
@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -122,12 +121,12 @@ func (source *fugleSourceUnderTest) askedHistorical() []*http.Request {
 
 func (source *fugleSourceUnderTest) proxyAt(
 	t *testing.T, currentTime time.Time,
-) *marketdata.FugleMarketDataProxy {
+) *FugleMarketDataProxy {
 	t.Helper()
 
 	now := func() time.Time { return currentTime }
 
-	return marketdata.NewFugleMarketDataProxy(
+	return NewFugleMarketDataProxy(
 		source.server.URL+"/intraday", source.server.URL+"/historical",
 		"a-key", taipeiMarket(), now, fugleRequestTimeout, venuehttp.NewRequestPacer(0))
 }
@@ -314,7 +313,7 @@ func TestFugleReportsASourceThatWillNotAnswer(t *testing.T) {
 			server := httptest.NewServer(testCase.handle)
 			t.Cleanup(server.Close)
 			now := func() time.Time { return taipeiAt(t, "2026-09-08T10:07:00+08:00") }
-			fugleMarketDataProxy := marketdata.NewFugleMarketDataProxy(
+			fugleMarketDataProxy := NewFugleMarketDataProxy(
 				server.URL+"/intraday", server.URL+"/historical",
 				"a-key", taipeiMarket(), now, fugleRequestTimeout, venuehttp.NewRequestPacer(0))
 
@@ -362,7 +361,7 @@ func TestFugleSaysWhenItHoldsNothingForTheDayAskedAbout(t *testing.T) {
 			t.Cleanup(server.Close)
 			now := func() time.Time { return taipeiAt(t, testCase.currentTime) }
 
-			_, fetchError := marketdata.NewFugleMarketDataProxy(
+			_, fetchError := NewFugleMarketDataProxy(
 				server.URL+"/intraday", server.URL+"/historical",
 				"a-key", taipeiMarket(), now, fugleRequestTimeout, venuehttp.NewRequestPacer(0),
 			).FetchKCandles(t.Context(), fugleWindow(t, testCase.startTime, testCase.endTime))
@@ -398,7 +397,7 @@ func TestFugleAnswersWhetherASymbolExists(t *testing.T) {
 				}))
 			t.Cleanup(server.Close)
 
-			listing, lookupError := marketdata.NewFugleSymbolLookupProxy(
+			listing, lookupError := NewFugleSymbolLookupProxy(
 				server.URL+"/ticker", "a-key", fugleRequestTimeout, venuehttp.NewRequestPacer(0)).
 				LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
@@ -423,7 +422,7 @@ func TestFugleCarriesTheCompanyNameOutOfTheSameAnswer(t *testing.T) {
 		}))
 	t.Cleanup(server.Close)
 
-	listing, lookupError := marketdata.NewFugleSymbolLookupProxy(
+	listing, lookupError := NewFugleSymbolLookupProxy(
 		server.URL+"/ticker", "a-key", fugleRequestTimeout, venuehttp.NewRequestPacer(0)).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
@@ -440,7 +439,7 @@ func TestFugleStillWatchesASymbolWhoseNameItCouldNotRead(t *testing.T) {
 		}))
 	t.Cleanup(server.Close)
 
-	listing, lookupError := marketdata.NewFugleSymbolLookupProxy(
+	listing, lookupError := NewFugleSymbolLookupProxy(
 		server.URL+"/ticker", "a-key", fugleRequestTimeout, venuehttp.NewRequestPacer(0)).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
@@ -450,7 +449,7 @@ func TestFugleStillWatchesASymbolWhoseNameItCouldNotRead(t *testing.T) {
 }
 
 func TestFugleReportsALookupItCannotReach(t *testing.T) {
-	_, lookupError := marketdata.NewFugleSymbolLookupProxy(
+	_, lookupError := NewFugleSymbolLookupProxy(
 		"http://127.0.0.1:1/ticker", "a-key", 50*time.Millisecond, venuehttp.NewRequestPacer(0)).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
@@ -461,7 +460,7 @@ func TestFugleReportsAnAddressItCannotEvenAskAt(t *testing.T) {
 	// A misconfigured address must fail rather than report an empty market.
 	now := func() time.Time { return taipeiAt(t, "2026-09-08T10:07:00+08:00") }
 
-	_, fetchError := marketdata.NewFugleMarketDataProxy(
+	_, fetchError := NewFugleMarketDataProxy(
 		"http://\x7f/intraday", "http://\x7f/historical",
 		"a-key", taipeiMarket(), now, fugleRequestTimeout, venuehttp.NewRequestPacer(0),
 	).FetchKCandles(t.Context(), fugleWindow(
@@ -475,7 +474,7 @@ func TestFugleReportsASourceItCannotReach(t *testing.T) {
 	// Unreachable is a refusal, never a closed day.
 	now := func() time.Time { return taipeiAt(t, "2026-09-08T10:07:00+08:00") }
 
-	_, fetchError := marketdata.NewFugleMarketDataProxy(
+	_, fetchError := NewFugleMarketDataProxy(
 		"http://127.0.0.1:1/intraday", "http://127.0.0.1:1/historical",
 		"a-key", taipeiMarket(), now, 50*time.Millisecond, venuehttp.NewRequestPacer(0),
 	).FetchKCandles(t.Context(), fugleWindow(
@@ -486,7 +485,7 @@ func TestFugleReportsASourceItCannotReach(t *testing.T) {
 }
 
 func TestFugleReportsALookupAddressItCannotEvenAskAt(t *testing.T) {
-	_, lookupError := marketdata.NewFugleSymbolLookupProxy("http://\x7f/ticker", "a-key", fugleRequestTimeout, venuehttp.NewRequestPacer(0)).
+	_, lookupError := NewFugleSymbolLookupProxy("http://\x7f/ticker", "a-key", fugleRequestTimeout, venuehttp.NewRequestPacer(0)).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
 	require.Error(t, lookupError)

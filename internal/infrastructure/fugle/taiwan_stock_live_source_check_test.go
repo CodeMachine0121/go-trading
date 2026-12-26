@@ -2,9 +2,9 @@
 
 // This file reaches the real venue to check what hand-written fixtures cannot, so it runs only on demand during a trading session:
 //
-//	TAIWAN_STOCK_API_KEY=... go test ./internal/infrastructure/marketdata/tests/ \
+//	TAIWAN_STOCK_API_KEY=... go test ./internal/infrastructure/fugle/ \
 //	  -tags livecheck -run TestAgainstTheRealVenue -v -timeout 10m
-package marketdata_test
+package fugle
 
 import (
 	"context"
@@ -18,7 +18,6 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -47,7 +46,7 @@ func TestAgainstTheRealVenue(t *testing.T) {
 		context.Background(), liveCheckDuration)
 	defer stopFollowing()
 
-	liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
+	liveKCandles, followError := NewFugleIntradayLiveMarketDataProxy(
 		"https://api.fugle.tw/marketdata/v1.0/stock/intraday/candles",
 		apiKey, 5*time.Second, 55, 30*time.Second, 10*time.Second,
 		venuehttp.NewRequestPacer(55),

@@ -1,4 +1,4 @@
-package marketdata_test
+package fugle
 
 import (
 	"bytes"
@@ -16,7 +16,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -105,7 +104,7 @@ func followFugleIntraday(
 	executionContext, stopFollowing := context.WithCancel(context.Background())
 	t.Cleanup(stopFollowing)
 
-	liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
+	liveKCandles, followError := NewFugleIntradayLiveMarketDataProxy(
 		source.server.URL, "a-key", time.Millisecond, 0, time.Hour,
 		2*time.Second, venuehttp.NewRequestPacer(0),
 	).FollowKCandles(executionContext,
@@ -241,7 +240,7 @@ func TestAVenueThatWillNotAnswerNeverHandsBackAFeed(t *testing.T) {
 			executionContext, stopFollowing := context.WithCancel(context.Background())
 			t.Cleanup(stopFollowing)
 
-			liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
+			liveKCandles, followError := NewFugleIntradayLiveMarketDataProxy(
 				source.server.URL, "a-key", time.Millisecond, 0, time.Hour,
 				2*time.Second, venuehttp.NewRequestPacer(0),
 			).FollowKCandles(executionContext,
@@ -282,7 +281,7 @@ func TestAFollowSlowsItselfToWhatTheVenueAllowanceAffords(t *testing.T) {
 	t.Cleanup(stopFollowing)
 
 	// Sixty a minute across six symbols allows at most one round every six seconds.
-	liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
+	liveKCandles, followError := NewFugleIntradayLiveMarketDataProxy(
 		source.server.URL, "a-key", time.Millisecond, 60, time.Hour,
 		2*time.Second, venuehttp.NewRequestPacer(0),
 	).FollowKCandles(executionContext, tradingsymbol.NewLiveFollowChannelVo(
@@ -314,7 +313,7 @@ func TestACandleWithAnUnreadableDateEndsTheRound(t *testing.T) {
 		`"high":1,"low":1,"close":1,"volume":1,"average":1}]}`
 
 	executionContext, _ := contextWithCancel(t)
-	liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
+	liveKCandles, followError := NewFugleIntradayLiveMarketDataProxy(
 		source.server.URL, "a-key", time.Millisecond, 0, time.Hour,
 		2*time.Second, venuehttp.NewRequestPacer(0),
 	).FollowKCandles(executionContext,
@@ -349,7 +348,7 @@ func TestAFollowThatCannotEvenBeAttemptedIsRefusedAtOnce(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
+			liveKCandles, followError := NewFugleIntradayLiveMarketDataProxy(
 				testCase.sourceUrl, "a-key", time.Millisecond, 0, time.Hour,
 				2*time.Second, testCase.pacer,
 			).FollowKCandles(testCase.executionContext,
@@ -369,7 +368,7 @@ func TestEndingAFollowWaitingForItsNextRoundEndsItAtOnce(t *testing.T) {
 	executionContext, stopFollowing := context.WithCancel(context.Background())
 	t.Cleanup(stopFollowing)
 
-	liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
+	liveKCandles, followError := NewFugleIntradayLiveMarketDataProxy(
 		source.server.URL, "a-key", time.Hour, 0, 2*time.Hour,
 		2*time.Second, venuehttp.NewRequestPacer(0),
 	).FollowKCandles(executionContext,
@@ -436,7 +435,7 @@ func TestAWatchlistTooLongForTheAllowanceIsSaidOutLoud(t *testing.T) {
 
 	executionContext, _ := contextWithCancel(t)
 	// Sixty symbols at sixty a minute is one round a minute, longer than the quiet timeout.
-	_, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
+	_, followError := NewFugleIntradayLiveMarketDataProxy(
 		source.server.URL, "a-key", time.Millisecond, 60, 30*time.Second,
 		2*time.Second, venuehttp.NewRequestPacer(0),
 	).FollowKCandles(executionContext,

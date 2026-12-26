@@ -1,4 +1,4 @@
-package marketdata
+package fugle
 
 import (
 	"encoding/json"

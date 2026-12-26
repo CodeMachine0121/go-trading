@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/claude"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/fugle"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketrouting"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
@@ -111,7 +112,7 @@ func newProxies(
 			map[market.MarketVo]kcandle.IMarketDataProxy{
 				market.MarketCrypto: marketdata.NewBinanceMarketDataProxy(
 					ingestion.MarketDataBaseUrl, ingestion.MarketDataRequestTimeout, venuePacers.crypto),
-				market.MarketTaiwanStock: marketdata.NewFugleMarketDataProxy(
+				market.MarketTaiwanStock: fugle.NewFugleMarketDataProxy(
 					taiwanStock.IntradayCandlesUrl,
 					taiwanStock.HistoricalCandlesUrl,
 					taiwanStock.ApiKey,
@@ -126,14 +127,14 @@ func newProxies(
 			map[market.MarketVo]tradingsymbol.ISymbolLookupProxy{
 				market.MarketCrypto: marketdata.NewBinanceSymbolLookupProxy(
 					ingestion.SymbolCatalogUrl, ingestion.MarketDataRequestTimeout, venuePacers.crypto),
-				market.MarketTaiwanStock: marketdata.NewFugleSymbolLookupProxy(
+				market.MarketTaiwanStock: fugle.NewFugleSymbolLookupProxy(
 					taiwanStock.TickerUrl, taiwanStock.ApiKey, taiwanStock.RequestTimeout, venuePacers.taiwanStock),
 			}),
 		liveMarketData: marketrouting.NewMarketRoutedLiveMarketDataProxy(
 			map[market.MarketVo]livefollow.ILiveMarketDataProxy{
 				market.MarketCrypto: marketdata.NewBinanceLiveMarketDataProxy(liveFollow.MarketDataStreamUrl),
 				// Same venue and pacer as stored history, so live and stored figures agree and share one allowance.
-				market.MarketTaiwanStock: marketdata.NewFugleIntradayLiveMarketDataProxy(
+				market.MarketTaiwanStock: fugle.NewFugleIntradayLiveMarketDataProxy(
 					taiwanStock.IntradayCandlesUrl,
 					taiwanStock.ApiKey,
 					taiwanStock.LiveCandleInterval,

@@ -1,4 +1,4 @@
-package marketdata_test
+package fugle
 
 import (
 	"net/http"
@@ -8,7 +8,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
@@ -34,7 +33,7 @@ func TestAnUnreadableFugleAnswerIsReportedWithTheSameTypeNames(t *testing.T) {
 			}))
 			t.Cleanup(server.Close)
 			askedAt := taipeiAt(t, "2026-07-01T13:00:00+08:00")
-			fugleMarketDataProxy := marketdata.NewFugleMarketDataProxy(
+			fugleMarketDataProxy := NewFugleMarketDataProxy(
 				server.URL, server.URL, "key", taipeiMarket(), func() time.Time { return askedAt },
 				time.Second, venuehttp.NewRequestPacer(0))
 
