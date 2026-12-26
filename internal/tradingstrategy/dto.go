@@ -1,6 +1,32 @@
 package tradingstrategy
 
-import "github.com/CodeMachine0121/go-trading/internal/strategyscript"
+import (
+	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+)
+
+// TradingStrategyDto returns condition trees nested, reassembled from their stored flat rows.
+type TradingStrategyDto struct {
+	ID uint `json:"id"`
+	// OwnerID is never serialized; rounds use it to resolve scripts as the bot's owner.
+	OwnerID uint   `json:"-"`
+	Name    string `json:"name"`
+	// MarketDataKind is kCandle or contractKCandle.
+	MarketDataKind string                           `json:"marketDataKind"`
+	SignalSources  []TradingStrategySignalSourceDto `json:"signalSources"`
+	BuyCondition   TradingStrategyConditionDto      `json:"buyCondition"`
+	SellCondition  TradingStrategyConditionDto      `json:"sellCondition"`
+	CreatedAt      time.Time                        `json:"createdAt"`
+	UpdatedAt      time.Time                        `json:"updatedAt"`
+}
+
+// TradingStrategyReferencesDto reads running and all bot names together so rewrite and
+// delete refusals see one consistent moment, and names tell the user which bot to deal with.
+type TradingStrategyReferencesDto struct {
+	TotalCount      int
+	RunningBotNames []string
+}
 
 // TradingStrategyWriteDto is unvalidated input shared by create and rewrite; ID is zero on
 // create and OwnerID comes from the signed-in user.

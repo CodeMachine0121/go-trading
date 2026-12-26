@@ -51,10 +51,9 @@ var (
 		"strategyscript/delivery_test.go": {
 			"domain/interface/mocks", "domain/models/entities", "domain/models/vo", "domain/service", "tradingstrategy",
 		},
-		"tradingstrategy/trading_strategy_application_test.go": {
+		"tradingstrategy/usecase_test.go": {
 			"domain/interface/mocks", "domain/models/entities", "domain/models/vo", "domain/service",
 		},
-		"tradingstrategy/rewrite_inspection_application_test.go": {"domain/models/vo"},
 		"tradingstrategy/delivery_test.go": {
 			"domain/interface/mocks", "domain/models/entities", "domain/models/vo", "domain/service",
 		},
