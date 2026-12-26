@@ -819,3 +819,75 @@ None noted in this diff.
 Wave 3 **PASS** (0 Important, 2 Nit, CI green on `bb954fd`). Pattern for stateful, routed, sensitive moves (`d → a → b → c`, explicit `Deps`, `Register` returning ≤3 shared values, `externalTestImports` allowlist, `internal/testsupport` for shared helpers, and full `go generate ./...` mock regeneration after each move) is verified. Ready to proceed to Wave 4 (`connectorauthorization`, `telegramdelivery`, `binancetradingkey`).
 
 ---
+
+## Wave 4 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `dc3f99ad..b718b8f3`, 23 commits, the first included. The commit of this section comes after them and changes documents only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `dc3f99ad` | `test(user): pin how the bearer token is read from a header` | 2, both new tests |
+| `d7cb7088` | `refactor(bearer-header): read the header of a sign-in in one place` | 10: the two old readers go, `bearerheader.AccessToken` comes |
+| `b33e87a0` | `test: open the door for a signed-in user in one place` | 148, tests and `testsupport` only |
+| `797497af` | `refactor(connector-authorization): take the time from a function` | 13: the service and those who build it |
+| `68f1b113` | `test(connector-authorization): give the moment of its rules a name of its own` | 11, tests only |
+| `cb802dc4` | `refactor(connector-authorization): convert the registration that holds the same fields as its DTO` | 1 |
+| `f911cdb5` | `refactor(connector-authorization): move it to its feature folder` | **0 differ** |
+| `a1d55712` | `refactor(connector-authorization): gather it into role files` | **0 differ** |
+| `a26ca6e4` | `refactor(connector-authorization): call its controller a handler` | 12: the receiver's name |
+| `0e1e858b` | `refactor(connector-authorization): ask of the user feature only what it uses` | 15: the interfaces, the service, three test helpers |
+| `996ff000` | `refactor(connector-authorization): register its own routes` | 6 |
+| `3c9e840b` | `refactor(telegram-delivery): convert the requests that hold the same fields as their DTO` | 2 |
+| `f9cb5164` | `refactor(telegram-delivery): move it to its feature folder` | 1: `agreedExceptions` |
+| `59f1d022` | `refactor(telegram-delivery): gather it into role files` | **0 differ** |
+| `abe97cd0` | `refactor(telegram-delivery): call its controller a handler` | 7: the receiver's name |
+| `d917a15a` | `refactor(telegram-delivery): give its sealing interface the name every feature uses` | **0 differ** |
+| `c454eba9` | `refactor(telegram-delivery): register its own routes` | 3: `Deps`, `Register`, the caller |
+| `bbd8c375` | `refactor(binance-trading-key): convert the request that holds the same fields as its DTO` | 1 |
+| `07a67f5d` | `test(strategy-bot): keep the test of what a bot's key must cover beside the bot's rule` | **0 differ** |
+| `f58f98fb` | `refactor(binance-trading-key): move it to its feature folder` | **0 differ** |
+| `2ab77fc2` | `refactor(binance-trading-key): gather it into role files` | **0 differ** |
+| `5eb878ef` | `refactor(binance-trading-key): call its controller a handler` | 7: the receiver's name |
+| `b718b8f3` | `refactor(binance-trading-key): register its own routes` | 4: `Deps`, `Register`, the caller, one comment |
+
+Read with these `-rename`s, and only the feature's own: the move commits `MockIXxx=MockXxx` and `NewMockIXxx=NewMockXxx`; the
+handler commits `XxxController=XxxHandler` and `NewXxxController=NewXxxHandler`; `d917a15a` `BotTokenSeal…=SecretSeal…` for the
+interface, the field and the three names of the mock.
+
+**No same-binary proof this time.** The names of an interface and of a handler are kept in the binary, so `d917a15a` and the
+handler renames give another one. `declarationdiff` with `-rename` is the proof for them.
+
+### Behaviour
+
+- **One golden changed:** sixteen lines of `route_handlers.golden.txt`, only the owner's name, in the three handler commits (8, 4 and 4
+  lines, each listed in its commit message). `route_guards.golden.txt` and every other golden are byte-identical.
+- `testdata/` apart from that, `postman/`, `go.mod`, `.github/`, `test/` and `README.md`: no change.
+- No expected value edited: every added and removed line of a test with `expected`, `assert`, `require` or a status was compared with the
+  package names taken out. What is left is `signedInViewerID` → `testsupport.SignedInViewerID`, `connectorMoment` →
+  `connectorRuleMoment` and the lines of the new tests.
+- **The bearer header:** both readers were pinned through their middleware with 26 headers (case, tabs, repeated and Unicode spaces, no
+  token) in `dc3f99ad`, before `d7cb7088` replaced them.
+
+### Checks
+
+- Every one of the 23 commits passed the whole gate by itself, all but `d7cb7088` checked out in a clone: build, vet (also with the tags), lint,
+  `singleuse`, all mocks deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped) and
+  acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI). `d7cb7088` was checked in the working tree before it was committed.
+- From `0e1e858b` on, and for `dc3f99ad`, the storage tests ran in three parts, each on a database of its own; the parts add up to the same 485.
+- Tests in `cmd` and `internal`: 3,184 → 3,187. None is gone; three are new.
+- `singleuse` baseline: 141, as before; the entry of `botTokenTail` follows its package.
+
+### For the reviewer
+
+1. **`IUserReader`, `IUserIdentityRecaller`, `ISessionRotator`, `ISessionChainRevoker`** and three proxies are the connector's own
+   interfaces for the calls it makes of `user`. They still name `user.User`, an entity: that is the exception the
+   architecture file allows for now, and no import is new.
+2. **A stub changed in `0e1e858b`:** two test helpers passed `nil` for the identity memory. A `nil` in an interface would panic, so they pass
+   `user.NewUserIdentityMemory(now, 0, 0)`, which remembers nothing.
+3. **`connectorauthorization.IntrospectionPath`** is exported because the rate limit has to know the same path.
+4. **`07a67f5d`:** `TestTradableMarketsDomainRequireCovering` drives `StrategyBotAutoOrderDomain`, which is not moved yet. Inside
+   `binancetradingkey` it would close an import circle, so it stands with the bot's tests, unchanged.
+5. `ContractAutoOrderService` uses `binancetradingkey.ISecretSealProxy` until `autoorder` moves and gets its own.
+6. **Not in `FEATURE-MAP.csv`:** `connector_tokens_domain.go` went to `connectorauthorization/token_domain.go`.
+7. `internal/telegramdelivery/**` is now a Sensitive path. It was not listed before, though it handles a sealed token.
