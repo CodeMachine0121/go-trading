@@ -2318,3 +2318,99 @@ its place of today and after the move, `internal/infrastructure/claude/**`.
 ### Next
 
 Wave 14 (`tradejournal`) **PASS** (0 Important, 0 Nit, 0 Pre-existing) and Wave 15 (`symbolscreening`, `assistant`, `replica`) **PASS** (0 Important, 1 Nit, 0 Pre-existing; CI green on `51946686910`). All 27 features have moved; ready to proceed to Wave 16 (infrastructure folders, including adding `internal/infrastructure/assistant/**` as Sensitive per lead decision).
+
+---
+
+## Wave 16 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `a4e857d2..4fe2fe01`, 23 commits, the first included. The commit of these sections comes after them and changes this document only.
+- **What moved:** `persistence` → `postgres`; `marketdata` and `exchange` → `binance`, `fugle`, `marketrouting` and `venuehttp`; `script` → `yaegi`;
+  `assistant` → `claude`; `messaging` → `telegram`. `security` stays. `clock` is gone. The tests stand beside the code, in the same package.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `a4e857d2` | `docs(review): count what speaks to Claude as sensitive` | **0 differ**: documents only |
+| `40fad71a` | `docs(readme): point at where the assistant's rules live now` | **0 differ**: `README.md` only |
+| `08481035` | `refactor(security): take the time from a function` | 8: the caching token proxy, its tests, the composition root |
+| `968efd4a` | `refactor(exchange): take the time from a function` | 18: the order and key check proxies, their tests, `newProxies` |
+| `b8992615` | `refactor(market-data): take the time from a function` | 34: the margin tier, contract symbol and Fugle proxies, their tests, `newProxies` |
+| `98d19812` | `refactor(server): tell the time with a function instead of a clock object` | 38: `cmd`, the clock that goes, three storage test helpers |
+| `bba26da2` | `refactor(telegram): name the folder that sends messages after its provider` | 1: `agreedExceptions` |
+| `2d4f1ade` | `refactor(claude): name the folder that speaks to Claude after its provider` | 1: `agreedExceptions` |
+| `846fc419` | `refactor(yaegi): name the folder that runs the scripts after its interpreter` | 2: `agreedExceptions`, `externalTestImports` |
+| `b6e424b0` | `refactor(market-data): let another package ask for the client the venues share` | 14: `newHttpClient` → `NewHttpClient` and its 12 callers |
+| `89ffb66e` | `refactor(market-data): let Fugle's live candles wait in a buffer of their own` | 2: the new constant and the method that uses it |
+| `7b81ee17` | `test(market-data): part the tests of Fugle and of the routing from Binance's` | 18: tests only |
+| `98708e20` | `refactor(venuehttp): give what every venue's client shares a folder of its own` | **0 differ** |
+| `f1fe3d92` | `refactor(marketrouting): give the choice of a venue by market a folder of its own` | **0 differ** |
+| `edc28cc8` | `refactor(fugle): give the Taiwan stock venue a folder of its own` | 1: `agreedExceptions` |
+| `2caa443d` | `refactor(market-data): pin the type name the live feed writes to the log` | 1: `binanceLiveStreamSocket.read` |
+| `40529454` | `refactor(binance): give the crypto venue a folder of its own` | 1: `agreedExceptions` |
+| `cfc4e8d0` | `refactor(binance): put orders and key checks beside the venue's market data` | 2: `agreedExceptions`, one of two equal `signedRequestWindow` |
+| `785245cc` | `test(postgres): tell the tests' stored figure from the one of production` | 5: tests only |
+| `48bd6dfd` | `refactor(postgres): name the folder that stores after its database` | 2: `agreedExceptions`, the relative path in `storedSampleText` |
+| `e7e3442b` | `test(security): put the tests beside what they test` | **0 differ** |
+| `9b395dff` | `docs(rules): say that the infrastructure folders have moved` | **0 differ**: documents only |
+| `4fe2fe01` | `test(binance): hold the type name the live feed writes to the log` | 1 added: the test |
+
+### Sensitive paths: entries changed in `.sdd/REVIEW.md`
+
+| Commit | Before | After |
+|---|---|---|
+| `a4e857d2` | not listed | `internal/infrastructure/assistant/**`, later `claude/**` (lead decision) |
+| `2d4f1ade` | `internal/infrastructure/assistant/**` | `internal/infrastructure/claude/**` |
+| `846fc419` | `internal/infrastructure/script/**` | `internal/infrastructure/yaegi/**` |
+| `cfc4e8d0` | `internal/infrastructure/exchange/**` | `internal/infrastructure/binance/binance_contract_order_*.go`, `internal/infrastructure/binance/binance_trading_key_*.go` |
+| `48bd6dfd` | `internal/infrastructure/persistence/contract_auto_order_repository.go` | `internal/infrastructure/postgres/contract_auto_order_repository.go` |
+| `48bd6dfd` | `internal/infrastructure/persistence/schema_migrator.go`, `…/database.go` | `internal/infrastructure/postgres/schema_migrator.go`, `…/database.go` |
+| `9b395dff` | `internal/infrastructure/security/**`, "Moves with: infrastructure" | the same path, "does not move" |
+
+### Every production line that changed by more than a package qualifier or a rename
+
+| Where | Before → after | Reason |
+|---|---|---|
+| Six proxies: order, key check, margin tier, contract symbol lookup, Fugle market data, caching token | `clockProxy` → `now func() time.Time`; `clockProxy.Now()` → `now()`, also in the `nil` checks of the symbol lookup | One way to tell the time. Each call is at the same place; the timestamp of a signed request is still that moment in milliseconds |
+| `cmd/server` and `cmd/migrate` | `SystemClockProxy` → `currentTime()`, still `time.Now().UTC()`; `clock.Sleep` → `time.Sleep`, which is all it did | Nothing in production needs the clock object any more |
+| `cmd/server/proxies.go` | `newProxies` lost its clock parameter; the import alias `claude` is gone | The folder has that name now |
+| `venuehttp.NewHttpClient` | Was `newHttpClient`; got a comment | Two packages use it. The pooled transport is still one object |
+| `FugleIntradayLiveMarketDataProxy.FollowKCandles` | `liveKCandleBufferSize` → `fugleLiveKCandleBufferSize`, both 16 | The constant stands with Binance |
+| `signedRequestWindow` in the margin tier proxy | Removed; the equal one (5 s) of the key check proxy is used | One package cannot declare it twice. It stands in a Sensitive file |
+| `binanceLiveStreamSocket.read` | The decode error goes through `wiretypename.Keep(…, wiretypename.MarketData)` | Its log line names a type with its package, so the move would have changed it |
+
+Nothing else changed in `internal/infrastructure`: in `postgres`, `telegram`, `claude` and `yaegi` no production line differs but the package clause.
+
+### Behaviour
+
+- **Database:** no SQL, name or tag changed. `schema.golden.txt` moved byte-identical.
+- **Orders:** signing, retries, limits and texts are as they were. The order and key check proxies differ by the clock only.
+- **Goldens:** no line changed in any of them.
+- **CI:** the memory-cap step runs `./internal/infrastructure/yaegi/...`, changed in the same commit as the move.
+
+### For the reviewer
+
+1. **Please look at `cfc4e8d0` and `968efd4a` first.** They touch what signs real orders.
+2. **`2caa443d` keeps a log line, not an answer.** `4fe2fe01` holds it; the test was seen failing without the pin, with `binance.` in the text.
+3. **`claude_assistant_proxy.go`, `toolsFor`:** its error would name `claude.toolSchema` instead of `assistant.toolSchema`. It is not pinned: the schemas
+   are constants of ours, and it fails only if one of them is no JSON object.
+4. **Three tests more, one less:** the Fugle rows of the type name test stand in a test of their own, the log line has one, and
+   `TestCurrentTimeIsNowInUtc` took the place of `TestSystemClockProxyNow`. No case was dropped.
+5. **For the lead, not changed here:** two files that hold a secret are not Sensitive, and were not before. `internal/infrastructure/telegram/**` puts the bot token
+   in the address it calls. `binance/binance_contract_maintenance_margin_tier_proxy.go` signs with the account's secret.
+6. **For wave 17:** `domain/interface.IClockProxy` and its mock are used by the tests of `internal/job` only.
+
+## Wave 16 — checks
+
+- Every one of the 23 commits passed the whole gate by itself, checked out in a clone, one gate at a time: build, vet (also with the tags), lint,
+  `singleuse`, all mocks deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped) and
+  acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- Golden lines changed: 0. All 22 golden files have the same content as at `d9dad65c`; `schema.golden.txt` only moved. `test/` and `postman/`: no change.
+- No expected value edited. All assertions and mock expectations of the tests were compared before and after, with package names taken out: what is left is
+  the clock's mock expectations, which are gone, and two assertions that are new.
+- Tests by name: gone `TestSystemClockProxyNow`; new `TestCurrentTimeIsNowInUtc`, `TestAnUnreadableFugleAnswerIsReportedWithTheSameTypeNames` and
+  `TestAMessageOfAnotherShapeIsLoggedWithTheSameTypeName`. In `cmd` and `internal`: 3,198 before, 3,200 after, and never fewer in between.
+- `singleuse` baseline: 140 → 140. The exceptions follow their package.
+- The memory cap of the script sandbox is proved on Linux only, so by CI and not by the local gate.
+
+---
+
