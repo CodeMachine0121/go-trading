@@ -1168,3 +1168,126 @@ Read with the same `-rename`s as wave 5.
 ### Next
 
 Wave 5 (`tradingsymbol`) **PASS** and Wave 6 (`kcandle`) **PASS** (0 Important, 0 Nit; CI green on `9b0fa25a`). Ready to proceed to Wave 7 (`contractmarketdata`, `contractkcandle`, `kcandlesummary`).
+
+---
+
+## Wave 7 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `7298bc19..46e7b3b6`, 17 commits, the first included.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `7298bc19` | `refactor(contract-market-data): take the time from a function` | 30: the three services, those who build them, `testsupport.NeverReadsTime` |
+| `fbc1e03a` | `refactor(contract-market-data): ask of the contracts only what it uses` | 7: one interface, the three services |
+| `e9fb1716` | `refactor(contract-market-data): move it to its feature folder` | 3: added test helpers; no production declaration |
+| `3ccc8dc8` | `refactor(contract-market-data): gather it into role files` | **0 differ** |
+| `d22f6a01` | `refactor(contract-market-data): call its controllers handlers` | **0 differ** |
+| `cbd50e42` | `refactor(contract-market-data): register its own routes` | 11: `Deps`, `Feature`, `Register`, the callers |
+| `cf9c0796` | `refactor(contract-k-candle): take the time and the wait from functions` | 33: the two services, the runner, those who build them |
+| `bc58c612` | `refactor(contract-k-candle): ask of the contracts only what it uses` | 9: two interfaces, the two services |
+| `1eed3a4b` | `test(contract-k-candle): part its tests from the ones of the watchlist` | 27, tests only |
+| `ae438d8a` | `refactor(contract-k-candle): move it to its feature folder` | 12: 11 added test helpers, and `agreedExceptions`; no production declaration |
+| `e4e7f213` | `refactor(contract-k-candle): gather it into role files` | **0 differ** |
+| `009a8a8a` | `refactor(contract-k-candle): call its controllers handlers` | **0 differ** |
+| `8fe6f245` | `refactor(contract-k-candle): register its own routes` | 20: `Deps`, `Feature`, `Register`, the callers |
+| `b5b16096` | `refactor(k-candle-summary): take the time from a function` | 7: the service and those who build it |
+| `2dce406c` | `refactor(k-candle-summary): ask of the trading symbols only which are followed` | 5: two interfaces, the service |
+| `e0c53d9f` | `refactor(k-candle-summary): move it to its feature folder` | 7: added test helpers; no production declaration |
+| `46e7b3b6` | `refactor(k-candle-summary): gather it into role files` | **0 differ** |
+
+Read with these `-rename`s: the move commits `MockIXxx=MockXxx`, `NewMockIXxx=NewMockXxx` and `MockIXxxMockRecorder=MockXxxMockRecorder`;
+the handler commits `XxxController=XxxHandler`, `NewXxxController=NewXxxHandler` and the names of the receivers and variables.
+
+### Behaviour
+
+- **One of each:** the routes, the three jobs, the watchlist and the history sync use the same market data services as before; the chart
+  series, the indicators and the summary round share one summary flight. `shared_objects_test.go` passes.
+- **Names that leak:** `wire_type_names.golden.txt` is unchanged. A script still reads `vo.ContractKCandleVo`, `vo.PriceLineVo` and the
+  footprint types, and a refused body still names `models.`.
+- **Route order:** `/contract-k-candles/history` is still registered before `/:symbol/:openTime`.
+- **One golden changed:** 12 lines of `route_handlers.golden.txt`, only the owner's name.
+
+### For the reviewer
+
+1. **`kcandlesummary` has no step c:** it has no route. `cmd/server/k_candle_summary_registration.go` builds it as before.
+2. **`TestChangingTheContractWatchlistRefusesAVisitor` is new:** the test of refused visitors asked the candle routes and the watchlist
+   routes in one table. Each feature has its own rows now; no row is gone.
+3. **Copied test helpers:** `queryMaxResults`, `at`, `stretchOf` and the moments of a day are in `helpers_test.go` of each feature that needs
+   them, because a test in one package cannot use those of another.
+4. **`PositionStatistics` is a concrete service** in `contractkcandle.Deps`, as it was before the move. The level below may be used directly.
+
+## Wave 8 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `0ef88ac0..9b8ed811`, 28 commits, the first included. The commit of these sections comes after them and changes documents only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `0ef88ac0` | `refactor(position): free the name of the package to come` | 23: a local name in each, no other change |
+| `f10b3edc` | `test(position): keep the helpers of the backtest tests beside them` | 5, tests only |
+| `465b48c0` | `refactor(position): move it to its feature folder` | 1: `agreedExceptions` |
+| `9b82f2ff` | `refactor(position): gather it into role files` | **0 differ** |
+| `16990f7d` | `refactor(contract-order-flow): take the time from a function` | 14: the service and those who build it |
+| `272b0ed0` | `test(contract-order-flow): build the bars of its tests without a calculation` | 19, tests only |
+| `9f099c2c` | `refactor(contract-order-flow): move it to its feature folder` | 1: `agreedExceptions` |
+| `1df48a51` | `refactor(contract-order-flow): gather it into role files` | **0 differ** |
+| `0fbf4ef0` | `test: keep the order flow nobody asks for in one place` | 14, tests and `testsupport` only |
+| `ab074a61` | `refactor(live-follow): take the time from a function` | 37: the two services, the feed, the relay, those who build them |
+| `e192e872` | `refactor(live-follow): ask of the symbols and candles only what it uses` | 13: three interfaces, the two services, the persistence |
+| `6d7aeb1f` | `test(live-follow): read the time from functions, and part what two folders share` | 32, tests only |
+| `ed94d278` | `refactor(live-follow): move it to its feature folder` | 2: `agreedExceptions`, and one of three copies of a test helper gone |
+| `426bd891` | `refactor(live-follow): gather it into role files` | **0 differ** |
+| `6ac4e968` | `refactor(live-follow): call its controller a handler` | **0 differ** |
+| `a1644d3d` | `refactor(live-follow): register its own routes` | 10: `Deps`, `Feature`, `Register`, the callers |
+| `57abcc0d` | `test(watchlist): let its tests stand on their own` | 8, tests only |
+| `9f57b3bf` | `refactor(watchlist): move it to its feature folder` | **0 differ** |
+| `78f343d9` | `refactor(watchlist): gather it into role files` | **0 differ** |
+| `df69184b` | `refactor(watchlist): call its controllers handlers` | **0 differ** |
+| `5e0b5583` | `refactor(watchlist): register its own routes` | 3: `Deps`, `Register`, the caller |
+| `f0c215e5` | `test(chart-drawing): read the time from functions` | 3, tests only |
+| `7a7d3c69` | `refactor(chart-drawing): move it to its feature folder` | **0 differ** |
+| `3cbdd32e` | `refactor(chart-drawing): gather it into role files` | **0 differ** |
+| `6de81a03` | `refactor(chart-drawing): call its controller a handler` | **0 differ** |
+| `2dd5fcb3` | `refactor(chart-drawing): register its own routes` | 7: `Deps`, `Feature`, `Register`, the callers |
+| `686a72fa` | `refactor(live-follow): name the option after the handler it adjusts` | 1: the comment of the renamed type |
+| `9b8ed811` | `docs: say where the default trading symbols are listed now` | documents only |
+
+Read with the same `-rename`s as wave 7, and `686a72fa` with `KCandleFollowControllerOption=KCandleFollowHandlerOption`.
+
+### Behaviour
+
+- **Order flow:** still one memory with one budget, shared by the indicators, the backtests and the bots. Its limits (31 days, 1,000 levels a
+  bar, 2,000,000 a run) and what it says when it refuses are untouched.
+- **Live streams:** still one line per symbol or roster channel, one relay for a replica off duty, and one queue that stores. The shutdown stops spot,
+  then contracts. The limit on open streams still guards both routes, after the sign-in.
+- **Watchlist:** adding still catches up at once: the candles, then for a contract the funding rates, the position statistics and the margin
+  ladders, in that order. A failed catch-up is logged and does not fail the request.
+- **Chart drawings:** saving a whole board still asks for a web sign-in; the other three routes ask for a sign-in. The assistant draws through the
+  same object as the routes. The stored columns and JSON are pinned by tests that did not change.
+- **One golden changed:** 10 lines of `route_handlers.golden.txt`, only the owner's name. `route_guards.golden.txt` is byte-identical.
+
+### For the reviewer
+
+1. **`position` and `contractorderflow` have no step c:** neither has a route. `position` has no service either, so nothing registers it.
+2. **The tests of the footprints (`272b0ed0`)** made their bars through the indicator calculation, which stands above. They state the bars and their
+   interval now; every expected value is the same. What the indicator adds, the reach of its bars, has the new test
+   `TestTheOrderFlowReachOfBarsSpansTheDaysTheyTouch`.
+3. **A counter that became atomic (`6d7aeb1f`):** one test of the contract stream counted the readings of its clock in a plain `int` inside
+   a mock. Several goroutines read that clock, so the function that replaced the mock counts atomically.
+4. **`IKCandleSaver`** is a new name for a consumer interface: live follow only saves closed candles.
+5. **`internal/testsupport/contractorderflowtest`** replaces four equal copies of one helper, the way `tradingsymboltest` did.
+6. **`watchlist` and `chartdrawing`** hold the concrete services of the levels below them, as they did before.
+7. **A line of the README from wave 5** still named the old file of the default trading symbols. `9b8ed811` corrects it.
+
+## Waves 7 and 8 — checks
+
+- Every one of the 45 commits passed the whole gate by itself, checked out in a clone: build, vet (also with the tags), lint, `singleuse`, all mocks
+  deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped, in six parts on databases of
+  their own) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- `postman/`, `go.mod`, `.github/`, `test/` and `testdata/` apart from `route_handlers.golden.txt`: no change.
+- No expected value edited: the added and removed lines of tests with `expected`, `assert`, `require` or a mock's answer were compared with the package
+  names taken out. What is left is renamed helpers and variables, the clock mocks that became functions, and the two new tests.
+- Tests in `cmd` and `internal`: 3,187 before, 3,189 after. None is gone.
+- `singleuse` baseline: 141, as before; the entries follow their package.
+- `.sdd/REVIEW.md`: none of the eight features is on a sensitive path, so its table does not change.
