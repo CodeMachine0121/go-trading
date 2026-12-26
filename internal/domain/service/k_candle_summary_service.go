@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // recentSummaryWindow is how far back each round looks: the last two finished days, so yesterday is summarized again after late corrections to its final minutes voided it.
@@ -17,12 +17,12 @@ const recentSummaryWindow = 48 * time.Hour
 
 // KCandleSummaryService fills watched symbols' recently finished days ahead of viewers; older gaps are filled when someone looks at them.
 type KCandleSummaryService struct {
-	summarizedSeriesReader          kcandle.KCandleSummarizedSeriesReader
-	contractSummarizedSeriesReader  contractkcandle.KCandleContractSummarizedSeriesReader
-	tradingSymbolRepository         tradingsymbol.ITradingSymbolRepository
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
-	now                             func() time.Time
-	marketCatalogDomain             market.MarketCatalogDomain
+	summarizedSeriesReader             kcandle.KCandleSummarizedSeriesReader
+	contractSummarizedSeriesReader     contractkcandle.KCandleContractSummarizedSeriesReader
+	watchedTradingSymbolLister         domaininterface.IWatchedTradingSymbolLister
+	watchedContractTradingSymbolLister domaininterface.IWatchedContractTradingSymbolLister
+	now                                func() time.Time
+	marketCatalogDomain                market.MarketCatalogDomain
 }
 
 func NewKCandleSummaryService(
@@ -30,8 +30,8 @@ func NewKCandleSummaryService(
 	kCandleSummaryDayRepository kcandle.IKCandleSummaryDayRepository,
 	kCandleContractRepository contractkcandle.IKCandleContractRepository,
 	kCandleContractSummaryDayRepository contractkcandle.IKCandleContractSummaryDayRepository,
-	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
+	watchedTradingSymbolLister domaininterface.IWatchedTradingSymbolLister,
+	watchedContractTradingSymbolLister domaininterface.IWatchedContractTradingSymbolLister,
 	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 	spotSummaryFlight *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay],
@@ -42,10 +42,10 @@ func NewKCandleSummaryService(
 			kCandleRepository, kCandleSummaryDayRepository, spotSummaryFlight),
 		contractSummarizedSeriesReader: contractkcandle.NewKCandleContractSummarizedSeriesReader(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, contractSummaryFlight),
-		tradingSymbolRepository:         tradingSymbolRepository,
-		contractTradingSymbolRepository: contractTradingSymbolRepository,
-		now:                             now,
-		marketCatalogDomain:             marketCatalogDomain,
+		watchedTradingSymbolLister:         watchedTradingSymbolLister,
+		watchedContractTradingSymbolLister: watchedContractTradingSymbolLister,
+		now:                                now,
+		marketCatalogDomain:                marketCatalogDomain,
 	}
 }
 
@@ -59,11 +59,11 @@ func (kCandleSummaryService *KCandleSummaryService) SummarizeRecentDays(executio
 	}
 	recentDayCount := int(recentSummaryWindow/kcandle.KCandleSummaryDayLength) + 1
 
-	watchedSymbols, findError := kCandleSummaryService.tradingSymbolRepository.FindWatched(executionContext)
+	watchedSymbols, findError := kCandleSummaryService.watchedTradingSymbolLister.FindWatched(executionContext)
 	if findError != nil {
 		return findError
 	}
-	watchedContracts, findContractsError := kCandleSummaryService.contractTradingSymbolRepository.
+	watchedContracts, findContractsError := kCandleSummaryService.watchedContractTradingSymbolLister.
 		FindWatched(executionContext)
 	if findContractsError != nil {
 		return findContractsError
