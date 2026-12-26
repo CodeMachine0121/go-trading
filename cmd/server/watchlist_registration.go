@@ -3,12 +3,11 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
+	"github.com/CodeMachine0121/go-trading/internal/watchlist"
 )
 
 // watchlistDeps is what the watchlist feature needs of the rest of the program.
@@ -22,7 +21,7 @@ type watchlistDeps struct {
 }
 
 func (deps watchlistDeps) register(engine gin.IRouter) {
-	watchlistController := controller.NewWatchlistController(application.NewWatchlistApplication(
+	watchlistController := watchlist.NewWatchlistController(watchlist.NewWatchlistApplication(
 		deps.symbols.Service,
 		deps.candles.IngestionService,
 	))
@@ -30,7 +29,7 @@ func (deps watchlistDeps) register(engine gin.IRouter) {
 	engine.POST("/watchlist", deps.requiresSignIn, watchlistController.AddToWatchlist)
 	engine.DELETE("/watchlist/:symbol", deps.requiresSignIn, watchlistController.RemoveFromWatchlist)
 
-	contractWatchlistController := controller.NewContractWatchlistController(application.NewContractWatchlistApplication(
+	contractWatchlistController := watchlist.NewContractWatchlistController(watchlist.NewContractWatchlistApplication(
 		deps.symbols.ContractService,
 		deps.contractCandles.IngestionService,
 		deps.contractMarketData.FundingRateService,

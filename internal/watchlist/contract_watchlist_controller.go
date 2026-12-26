@@ -1,4 +1,4 @@
-package controller
+package watchlist
 
 import (
 	"errors"
@@ -6,19 +6,17 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // ContractWatchlistController changes a list separate from the spot one, so the same code can be followed on both venues.
 type ContractWatchlistController struct {
-	contractWatchlistApplication *application.ContractWatchlistApplication
+	contractWatchlistApplication *ContractWatchlistApplication
 }
 
 func NewContractWatchlistController(
-	contractWatchlistApplication *application.ContractWatchlistApplication,
+	contractWatchlistApplication *ContractWatchlistApplication,
 ) *ContractWatchlistController {
 	return &ContractWatchlistController{
 		contractWatchlistApplication: contractWatchlistApplication,
@@ -29,7 +27,7 @@ func NewContractWatchlistController(
 func (contractWatchlistController *ContractWatchlistController) AddToWatchlist(
 	ginContext *gin.Context,
 ) {
-	var watchlistEntryRequest models.ContractWatchlistEntryRequest
+	var watchlistEntryRequest ContractWatchlistEntryRequest
 	if bindError := ginContext.ShouldBindJSON(&watchlistEntryRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 

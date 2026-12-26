@@ -1,4 +1,4 @@
-package application_test
+package watchlist
 
 import (
 	"testing"
@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -29,7 +28,7 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(statisticRepository, symbolRepository,
 		contractmarketdata.NewMockContractPositionStatisticProxy(mockController),
 		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)
-	watchlistApplication := application.NewContractWatchlistApplication(
+	watchlistApplication := NewContractWatchlistApplication(
 		tradingsymbol.NewContractTradingSymbolService(symbolRepository,
 			contractkcandle.NewMockKCandleContractRepository(mockController),
 			tradingsymbol.NewMockContractSymbolLookupProxy(mockController), now),

@@ -30,6 +30,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
+	"github.com/CodeMachine0121/go-trading/internal/watchlist"
 )
 
 // handlerOwners are the types whose methods answer or guard a route. A handler only shows the name of its owner, so the
@@ -47,7 +48,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*contractmarketdata.ContractPositionStatisticHandler](),
 	reflect.TypeFor[*controller.ContractTradeRecordController](),
 	reflect.TypeFor[*tradingsymbol.ContractTradingSymbolHandler](),
-	reflect.TypeFor[*controller.ContractWatchlistController](),
+	reflect.TypeFor[*watchlist.ContractWatchlistController](),
 	reflect.TypeFor[*controller.IndicatorCalculationController](),
 	reflect.TypeFor[*kcandle.KCandleBackfillHandler](),
 	reflect.TypeFor[*contractkcandle.KCandleContractBackfillHandler](),
@@ -66,7 +67,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*controller.TradingStrategyBacktestController](),
 	reflect.TypeFor[*controller.TradingStrategyController](),
 	reflect.TypeFor[*tradingsymbol.TradingSymbolHandler](),
-	reflect.TypeFor[*controller.WatchlistController](),
+	reflect.TypeFor[*watchlist.WatchlistController](),
 	reflect.TypeFor[*user.UserHandler](),
 	reflect.TypeFor[*user.AuthenticationMiddleware](),
 	reflect.TypeFor[*middlewares.CorsMiddleware](),

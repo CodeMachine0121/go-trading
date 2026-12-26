@@ -1,4 +1,4 @@
-package controller
+package watchlist
 
 import (
 	"errors"
@@ -6,25 +6,23 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type WatchlistController struct {
-	watchlistApplication *application.WatchlistApplication
+	watchlistApplication *WatchlistApplication
 }
 
 func NewWatchlistController(
-	watchlistApplication *application.WatchlistApplication,
+	watchlistApplication *WatchlistApplication,
 ) *WatchlistController {
 	return &WatchlistController{watchlistApplication: watchlistApplication}
 }
 
 // AddToWatchlist handles POST /watchlist; invalid names and unknown codes are the caller's to fix, while an unreachable market means retry later.
 func (watchlistController *WatchlistController) AddToWatchlist(ginContext *gin.Context) {
-	var watchlistEntryRequest models.WatchlistEntryRequest
+	var watchlistEntryRequest WatchlistEntryRequest
 	if bindError := ginContext.ShouldBindJSON(&watchlistEntryRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 

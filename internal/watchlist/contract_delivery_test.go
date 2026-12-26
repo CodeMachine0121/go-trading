@@ -1,4 +1,4 @@
-package controller_test
+package watchlist
 
 import (
 	"errors"
@@ -12,10 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -56,8 +54,8 @@ func newContractWatchlistRouterUnderTest(t *testing.T) contractWatchlistRouterUn
 	symbolService := tradingsymbol.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, now)
 	symbolController := tradingsymbol.NewContractTradingSymbolHandler(
 		tradingsymbol.NewContractTradingSymbolApplication(symbolService))
-	watchlistController := controller.NewContractWatchlistController(
-		application.NewContractWatchlistApplication(
+	watchlistController := NewContractWatchlistController(
+		NewContractWatchlistApplication(
 			symbolService,
 			ingestionService,
 			contractmarketdata.NewContractFundingRateService(

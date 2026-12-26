@@ -26,6 +26,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/user"
+	"github.com/CodeMachine0121/go-trading/internal/watchlist"
 )
 
 // bodyReadingRoutes are the routes that read a body, each with the type it is read into.
@@ -49,7 +50,7 @@ var bodyReadingRoutes = []struct {
 	{"PUT /contract-trade-records/:id/plan", models.ContractTradePlanRequest{}},
 	{"PUT /contract-trade-records/:id/review", models.ContractTradeReviewRequest{}},
 	{"PUT /contract-trade-records/:id/setup-tags", models.ContractTradeSetupTagsRequest{}},
-	{"POST /contract-watchlist", models.ContractWatchlistEntryRequest{}},
+	{"POST /contract-watchlist", watchlist.ContractWatchlistEntryRequest{}},
 	{"POST /indicator-calculations", models.IndicatorCalculationRequest{}},
 	{"POST /k-candles", kcandle.KCandleRequest{}},
 	{"PUT /k-candles/:symbol/:openTime", kcandle.KCandleRequest{}},
@@ -91,7 +92,7 @@ var bodyReadingRoutes = []struct {
 	{"PUT /users/me/trade-journal-settings", models.TradeJournalSettingRequest{}},
 	{"POST /users/me/trade-tags", models.TradeTagRequest{}},
 	{"PUT /users/me/trade-tags/:id", models.TradeTagRenameRequest{}},
-	{"POST /watchlist", models.WatchlistEntryRequest{}},
+	{"POST /watchlist", watchlist.WatchlistEntryRequest{}},
 }
 
 // malformedBodies walks a request type and notes every type of ours it holds.

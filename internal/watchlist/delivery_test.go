@@ -1,4 +1,4 @@
-package controller_test
+package watchlist
 
 import (
 	"context"
@@ -12,8 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -36,8 +34,8 @@ func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 	symbolLookupProxy := tradingsymbol.NewMockSymbolLookupProxy(mockController)
 	marketDataProxy := kcandle.NewMockMarketDataProxy(mockController)
 
-	watchlistController := controller.NewWatchlistController(
-		application.NewWatchlistApplication(
+	watchlistController := NewWatchlistController(
+		NewWatchlistApplication(
 			tradingsymbol.NewTradingSymbolService(
 				tradingSymbolRepository, kCandleRepository,
 				symbolLookupProxy, watchlistChangedAt,

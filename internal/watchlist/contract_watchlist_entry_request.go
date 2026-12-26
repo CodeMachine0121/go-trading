@@ -1,4 +1,4 @@
-package models
+package watchlist
 
 // ContractWatchlistEntryRequest carries only the code, since this list serves a single venue.
 type ContractWatchlistEntryRequest struct {

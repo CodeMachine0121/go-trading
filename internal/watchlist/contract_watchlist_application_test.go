@@ -1,4 +1,4 @@
-package application_test
+package watchlist
 
 import (
 	"errors"
@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -25,7 +24,7 @@ func contractWatchlistAt(hour int, minute int) time.Time {
 
 type contractWatchlistUnderTest struct {
 	symbolApplication    *tradingsymbol.ContractTradingSymbolApplication
-	watchlistApplication *application.ContractWatchlistApplication
+	watchlistApplication *ContractWatchlistApplication
 	candleRepository     *contractkcandle.MockKCandleContractRepository
 	symbolRepository     *tradingsymbol.MockContractTradingSymbolRepository
 	marketDataProxy      *contractkcandle.MockContractMarketDataProxy
@@ -65,7 +64,7 @@ func newContractWatchlistUnderTest(t *testing.T) contractWatchlistUnderTest {
 
 	return contractWatchlistUnderTest{
 		symbolApplication: tradingsymbol.NewContractTradingSymbolApplication(symbolService),
-		watchlistApplication: application.NewContractWatchlistApplication(
+		watchlistApplication: NewContractWatchlistApplication(
 			symbolService,
 			ingestionService,
 			contractmarketdata.NewContractFundingRateService(

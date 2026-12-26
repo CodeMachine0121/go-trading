@@ -1,4 +1,4 @@
-package models
+package watchlist
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
