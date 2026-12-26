@@ -2310,6 +2310,11 @@ Wave 13 (`strategybot`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green o
 - **Sensitive paths touched:** `.sdd/REVIEW.md` (`50e218af`, broadens `strategybot` to `internal/strategybot/**`), `internal/infrastructure/persistence/schema_migrator.go` (qualifier-only updates in both waves, 0 logic diffs), `internal/strategybot/round_usecase_test.go` (import/qualifier update `service.` → `tradejournal.`), and `internal/infrastructure/assistant/claude_assistant_proxy.go` + test (qualifier-only `vo.` → `assistant.`; becoming Sensitive in Wave 16 per lead decision).
 - **Secrets / policy:** None (automated scan across all non-move production commits found 0 hardcoded secrets, 0 raw SQL additions, 0 floating-point money fields, 0 `any`/`interface{}` data polymorphism, and 0 `time.Now()`/`time.Sleep()` calls; all 141 route guards including `RequiresAdministrator` on screening and `RequiresSignIn` on journal/assistant remain byte-identical).
 
+### Lead decision on the Sensitive path of the assistant's proxy
+
+`internal/infrastructure/assistant/**` is a Sensitive path from now on: it calls Claude with the API key. The table of `.sdd/REVIEW.md` lists it with
+its place of today and after the move, `internal/infrastructure/claude/**`.
+
 ### Next
 
 Wave 14 (`tradejournal`) **PASS** (0 Important, 0 Nit, 0 Pre-existing) and Wave 15 (`symbolscreening`, `assistant`, `replica`) **PASS** (0 Important, 1 Nit, 0 Pre-existing; CI green on `51946686910`). All 27 features have moved; ready to proceed to Wave 16 (infrastructure folders, including adding `internal/infrastructure/assistant/**` as Sensitive per lead decision).
