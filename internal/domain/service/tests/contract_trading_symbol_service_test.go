@@ -18,10 +18,10 @@ import (
 )
 
 type contractSymbolUnderTest struct {
-	service          *service.ContractTradingSymbolService
-	symbolRepository *mocks.MockIContractTradingSymbolRepository
-	candleRepository *mocks.MockIKCandleContractRepository
-	lookupProxy      *mocks.MockIContractSymbolLookupProxy
+	service            *service.ContractTradingSymbolService
+	symbolRepository   *mocks.MockIContractTradingSymbolRepository
+	candleSymbolLister *mocks.MockIContractKCandleSymbolLister
+	lookupProxy        *mocks.MockIContractSymbolLookupProxy
 }
 
 func newContractSymbolUnderTest(t *testing.T) contractSymbolUnderTest {
@@ -29,16 +29,16 @@ func newContractSymbolUnderTest(t *testing.T) contractSymbolUnderTest {
 
 	mockController := gomock.NewController(t)
 	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
-	candleRepository := mocks.NewMockIKCandleContractRepository(mockController)
+	candleSymbolLister := mocks.NewMockIContractKCandleSymbolLister(mockController)
 	lookupProxy := mocks.NewMockIContractSymbolLookupProxy(mockController)
 	now := func() time.Time { return specificationConfirmedAt }
 
 	return contractSymbolUnderTest{
 		service: service.NewContractTradingSymbolService(
-			symbolRepository, candleRepository, lookupProxy, now),
-		symbolRepository: symbolRepository,
-		candleRepository: candleRepository,
-		lookupProxy:      lookupProxy,
+			symbolRepository, candleSymbolLister, lookupProxy, now),
+		symbolRepository:   symbolRepository,
+		candleSymbolLister: candleSymbolLister,
+		lookupProxy:        lookupProxy,
 	}
 }
 
@@ -155,7 +155,7 @@ func TestContractTradingSymbolServiceBackfillsHeldSymbolsIdempotently(t *testing
 		underTest := newContractSymbolUnderTest(t)
 		underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
 			[]entities.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
-		underTest.candleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return(
+		underTest.candleSymbolLister.EXPECT().FindDistinctSymbols(gomock.Any()).Return(
 			[]string{"BTCUSDT", "ETHUSDT", "1000PEPEUSDT"}, nil)
 		underTest.symbolRepository.EXPECT().RegisterAll(gomock.Any(), []entities.ContractTradingSymbol{
 			{Symbol: "ETHUSDT", IsWatched: false},
@@ -172,7 +172,7 @@ func TestContractTradingSymbolServiceBackfillsHeldSymbolsIdempotently(t *testing
 		underTest := newContractSymbolUnderTest(t)
 		underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
 			[]entities.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
-		underTest.candleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return(
+		underTest.candleSymbolLister.EXPECT().FindDistinctSymbols(gomock.Any()).Return(
 			[]string{"BTCUSDT"}, nil)
 		underTest.symbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).Times(0)
 
@@ -185,7 +185,7 @@ func TestContractTradingSymbolServiceBackfillsHeldSymbolsIdempotently(t *testing
 	t.Run("propagates storage failures", func(t *testing.T) {
 		underTest := newContractSymbolUnderTest(t)
 		underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return([]entities.ContractTradingSymbol{}, nil)
-		underTest.candleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return(nil, errSourceUnreachable)
+		underTest.candleSymbolLister.EXPECT().FindDistinctSymbols(gomock.Any()).Return(nil, errSourceUnreachable)
 
 		_, err := underTest.service.RegisterHeldContractTradingSymbols(t.Context())
 

@@ -24,7 +24,7 @@ var registrationTime = time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
 type tradingSymbolServiceUnderTest struct {
 	tradingSymbolService    *service.TradingSymbolService
 	tradingSymbolRepository *mocks.MockITradingSymbolRepository
-	kCandleRepository       *mocks.MockIKCandleRepository
+	kCandleSymbolLister     *mocks.MockIKCandleSymbolLister
 	symbolLookupProxy       *mocks.MockISymbolLookupProxy
 }
 
@@ -40,15 +40,15 @@ func newTradingSymbolServiceUnderTestAt(
 ) tradingSymbolServiceUnderTest {
 	controller := gomock.NewController(t)
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleSymbolLister := mocks.NewMockIKCandleSymbolLister(controller)
 	symbolLookupProxy := mocks.NewMockISymbolLookupProxy(controller)
 	now := func() time.Time { return currentTime }
 
 	return tradingSymbolServiceUnderTest{
 		tradingSymbolService: service.NewTradingSymbolService(
-			tradingSymbolRepository, kCandleRepository, symbolLookupProxy, now, testMarketCatalog()),
+			tradingSymbolRepository, kCandleSymbolLister, symbolLookupProxy, now, testMarketCatalog()),
 		tradingSymbolRepository: tradingSymbolRepository,
-		kCandleRepository:       kCandleRepository,
+		kCandleSymbolLister:     kCandleSymbolLister,
 		symbolLookupProxy:       symbolLookupProxy,
 	}
 }
@@ -151,7 +151,7 @@ func TestRegisterHeldTradingSymbols(t *testing.T) {
 		fixture := newTradingSymbolServiceUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
 			FindAll(gomock.Any()).Return(registered("BTCUSDT"), nil)
-		fixture.kCandleRepository.EXPECT().
+		fixture.kCandleSymbolLister.EXPECT().
 			FindDistinctSymbols(gomock.Any()).Return([]string{"BTCUSDT", "XRPUSDT", "ADAUSDT"}, nil)
 		fixture.tradingSymbolRepository.EXPECT().
 			RegisterAll(gomock.Any(), []entities.TradingSymbol{
@@ -169,7 +169,7 @@ func TestRegisterHeldTradingSymbols(t *testing.T) {
 		fixture := newTradingSymbolServiceUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().
 			FindAll(gomock.Any()).Return(registered("BTCUSDT", "ETHUSDT"), nil)
-		fixture.kCandleRepository.EXPECT().
+		fixture.kCandleSymbolLister.EXPECT().
 			FindDistinctSymbols(gomock.Any()).Return([]string{"BTCUSDT", "ETHUSDT"}, nil)
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).Times(0)
 
@@ -189,13 +189,13 @@ func TestRegisterHeldTradingSymbols(t *testing.T) {
 
 		fixture = newTradingSymbolServiceUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return(registered(), nil)
-		fixture.kCandleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return(nil, storageFailure)
+		fixture.kCandleSymbolLister.EXPECT().FindDistinctSymbols(gomock.Any()).Return(nil, storageFailure)
 		_, err = fixture.tradingSymbolService.RegisterHeldTradingSymbols(t.Context())
 		assert.ErrorIs(t, err, storageFailure)
 
 		fixture = newTradingSymbolServiceUnderTest(t)
 		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return(registered(), nil)
-		fixture.kCandleRepository.EXPECT().FindDistinctSymbols(gomock.Any()).Return([]string{"XRPUSDT"}, nil)
+		fixture.kCandleSymbolLister.EXPECT().FindDistinctSymbols(gomock.Any()).Return([]string{"XRPUSDT"}, nil)
 		fixture.tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).Return(storageFailure)
 		_, err = fixture.tradingSymbolService.RegisterHeldTradingSymbols(t.Context())
 		assert.ErrorIs(t, err, storageFailure)

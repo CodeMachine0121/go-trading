@@ -21,7 +21,7 @@ var defaultTradingSymbols = []string{"BTCUSDT", "ETHUSDT"}
 
 type TradingSymbolService struct {
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository
-	kCandleRepository       domaininterface.IKCandleRepository
+	kCandleSymbolLister     domaininterface.IKCandleSymbolLister
 	symbolLookupProxy       domaininterface.ISymbolLookupProxy
 	now                     func() time.Time
 	marketCatalogDomain     market.MarketCatalogDomain
@@ -29,14 +29,14 @@ type TradingSymbolService struct {
 
 func NewTradingSymbolService(
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
-	kCandleRepository domaininterface.IKCandleRepository,
+	kCandleSymbolLister domaininterface.IKCandleSymbolLister,
 	symbolLookupProxy domaininterface.ISymbolLookupProxy,
 	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 ) *TradingSymbolService {
 	return &TradingSymbolService{
 		tradingSymbolRepository: tradingSymbolRepository,
-		kCandleRepository:       kCandleRepository,
+		kCandleSymbolLister:     kCandleSymbolLister,
 		symbolLookupProxy:       symbolLookupProxy,
 		now:                     now,
 		marketCatalogDomain:     marketCatalogDomain,
@@ -104,7 +104,7 @@ func (tradingSymbolService *TradingSymbolService) RegisterHeldTradingSymbols(
 		return nil, findRegisteredError
 	}
 
-	heldSymbols, findHeldError := tradingSymbolService.kCandleRepository.FindDistinctSymbols(executionContext)
+	heldSymbols, findHeldError := tradingSymbolService.kCandleSymbolLister.FindDistinctSymbols(executionContext)
 	if findHeldError != nil {
 		return nil, findHeldError
 	}

@@ -17,20 +17,20 @@ import (
 // ContractTradingSymbolService is the application layer's only entry point for perpetual contracts; it is independent of the spot list, as the same code names a different instrument per venue.
 type ContractTradingSymbolService struct {
 	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
-	kCandleContractRepository       domaininterface.IKCandleContractRepository
+	contractKCandleSymbolLister     domaininterface.IContractKCandleSymbolLister
 	contractSymbolLookupProxy       domaininterface.IContractSymbolLookupProxy
 	now                             func() time.Time
 }
 
 func NewContractTradingSymbolService(
 	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
-	kCandleContractRepository domaininterface.IKCandleContractRepository,
+	contractKCandleSymbolLister domaininterface.IContractKCandleSymbolLister,
 	contractSymbolLookupProxy domaininterface.IContractSymbolLookupProxy,
 	now func() time.Time,
 ) *ContractTradingSymbolService {
 	return &ContractTradingSymbolService{
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
-		kCandleContractRepository:       kCandleContractRepository,
+		contractKCandleSymbolLister:     contractKCandleSymbolLister,
 		contractSymbolLookupProxy:       contractSymbolLookupProxy,
 		now:                             now,
 	}
@@ -76,7 +76,7 @@ func (contractTradingSymbolService *ContractTradingSymbolService) RegisterHeldCo
 	}
 
 	heldSymbols, findHeldError := contractTradingSymbolService.
-		kCandleContractRepository.FindDistinctSymbols(executionContext)
+		contractKCandleSymbolLister.FindDistinctSymbols(executionContext)
 	if findHeldError != nil {
 		return nil, findHeldError
 	}

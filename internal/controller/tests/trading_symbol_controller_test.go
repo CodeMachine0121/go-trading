@@ -33,7 +33,7 @@ func newTradingSymbolRouterUnderTest(t *testing.T) tradingSymbolRouterUnderTest 
 	tradingSymbolController := controller.NewTradingSymbolController(
 		application.NewTradingSymbolApplication(
 			service.NewTradingSymbolService(
-				tradingSymbolRepository, mocks.NewMockIKCandleRepository(mockController),
+				tradingSymbolRepository, mocks.NewMockIKCandleSymbolLister(mockController),
 				mocks.NewMockISymbolLookupProxy(mockController), tradingSymbolNow,
 				tradingSymbolMarketCatalog())))
 

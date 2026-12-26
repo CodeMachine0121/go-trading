@@ -28,7 +28,7 @@ func newTradingSymbolApplicationUnderTest(t *testing.T) tradingSymbolApplication
 	return tradingSymbolApplicationUnderTest{
 		tradingSymbolApplication: application.NewTradingSymbolApplication(
 			service.NewTradingSymbolService(
-				tradingSymbolRepository, mocks.NewMockIKCandleRepository(controller),
+				tradingSymbolRepository, mocks.NewMockIKCandleSymbolLister(controller),
 				mocks.NewMockISymbolLookupProxy(controller), tradingSymbolNow,
 				tradingSymbolMarketCatalog())),
 		tradingSymbolRepository: tradingSymbolRepository,

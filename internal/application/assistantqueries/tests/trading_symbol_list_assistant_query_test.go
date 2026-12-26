@@ -20,24 +20,21 @@ import (
 type tradingSymbolListAssistantQueryUnderTest struct {
 	assistantQuery          *assistantqueries.TradingSymbolListAssistantQuery
 	tradingSymbolRepository *mocks.MockITradingSymbolRepository
-	kCandleRepository       *mocks.MockIKCandleRepository
 }
 
 // newTradingSymbolListAssistantQueryUnderTest mocks only storage, so the assistant gets what a person's own request would.
 func newTradingSymbolListAssistantQueryUnderTest(t *testing.T) tradingSymbolListAssistantQueryUnderTest {
 	controller := gomock.NewController(t)
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
 
 	return tradingSymbolListAssistantQueryUnderTest{
 		assistantQuery: assistantqueries.NewTradingSymbolListAssistantQuery(
 			application.NewTradingSymbolApplication(
 				service.NewTradingSymbolService(
-					tradingSymbolRepository, kCandleRepository,
+					tradingSymbolRepository, mocks.NewMockIKCandleSymbolLister(controller),
 					mocks.NewMockISymbolLookupProxy(controller), tradingSymbolNow,
 					tradingSymbolMarketCatalog()))),
 		tradingSymbolRepository: tradingSymbolRepository,
-		kCandleRepository:       kCandleRepository,
 	}
 }
 

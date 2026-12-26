@@ -129,7 +129,7 @@ func newSpecificationRefreshJobUnderTest(
 		application.NewContractTradingSymbolApplication(
 			service.NewContractTradingSymbolService(
 				watchlistSignalling(mockController, rounds, nil),
-				mocks.NewMockIKCandleContractRepository(mockController), lookupProxy,
+				mocks.NewMockIContractKCandleSymbolLister(mockController), lookupProxy,
 				func() time.Time { return currentTime })),
 		jobLeadershipApplication, testInterval)
 	t.Cleanup(refreshJob.Stop)

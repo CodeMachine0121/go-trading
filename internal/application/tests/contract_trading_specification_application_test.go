@@ -31,7 +31,7 @@ func TestContractTradingSymbolApplicationRefreshesSpecificationsThroughToStorage
 	symbolRepository.EXPECT().SaveTradingSpecifications(gomock.Any(), gomock.Len(1)).Return(nil)
 	symbolApplication := application.NewContractTradingSymbolApplication(
 		service.NewContractTradingSymbolService(
-			symbolRepository, mocks.NewMockIKCandleContractRepository(mockController), lookupProxy, now))
+			symbolRepository, mocks.NewMockIContractKCandleSymbolLister(mockController), lookupProxy, now))
 
 	refreshedCount, refreshError := symbolApplication.RefreshTradingSpecifications(t.Context())
 
