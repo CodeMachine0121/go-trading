@@ -1,8 +1,6 @@
 package backtest
 
-import (
-	"github.com/CodeMachine0121/go-trading/internal/indicator"
-)
+import "github.com/CodeMachine0121/go-trading/internal/indicator"
 
 // sourceReplayProgress relays one signal source's bar count as a share of the whole replay, so a strategy with three sources reports a single 0 to 100.
 type sourceReplayProgress struct {
