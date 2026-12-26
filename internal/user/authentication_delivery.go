@@ -5,6 +5,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/CodeMachine0121/go-trading/internal/utilities/bearerheader"
 )
 
 // Unexported and read only through CurrentUserID so no handler can misspell the key.
@@ -77,5 +79,5 @@ func CurrentUserID(ginContext *gin.Context) uint {
 }
 
 func bearerTokenOf(ginContext *gin.Context) string {
-	return NewBearerAuthorizationDomain(ginContext.GetHeader("Authorization")).AccessToken()
+	return bearerheader.AccessToken(ginContext.GetHeader("Authorization"))
 }

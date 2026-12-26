@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/CodeMachine0121/go-trading/internal/utilities/bearerheader"
 )
 
 // Deps is what the request admission feature needs of the rest of the program.
@@ -126,7 +128,7 @@ func (requestRateLimitMiddleware *RequestRateLimitMiddleware) admitOrRefuse(
 // requesterOf reads the address through the engine's trusted-proxy settings, never the raw forwarding headers.
 func requesterOf(ginContext *gin.Context) RequesterDto {
 	return RequesterDto{
-		AccessToken:   NewRequesterAuthorizationDomain(ginContext.GetHeader("Authorization")).AccessToken(),
+		AccessToken:   bearerheader.AccessToken(ginContext.GetHeader("Authorization")),
 		ClientAddress: ginContext.ClientIP(),
 	}
 }

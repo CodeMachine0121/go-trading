@@ -105,7 +105,8 @@ go-trading/
 │   ├── utilities/             # 不得已的純技術工具
 │   │   ├── wiretypename/      # 型別搬家後，回答裡仍顯示舊的 package 名稱
 │   │   ├── nullabledecimal/   # 把可以沒有值的精確小數轉成資料庫欄位，以及轉回來
-│   │   └── submitteddecimal/  # 外面送進來的數字：位數與大小先檢查過，才變成精確小數
+│   │   ├── submitteddecimal/  # 外面送進來的數字：位數與大小先檢查過，才變成精確小數
+│   │   └── bearerheader/      # 從 Authorization 標頭取出 Bearer token
 │   └── infrastructure/        # 基礎設施實作
 │       ├── postgres/          # GORM + PostgreSQL 的 Repository 實作、連線、SchemaMigrator
 │       ├── binance/           # 幣安行情、下單與金鑰驗證的 Proxy
