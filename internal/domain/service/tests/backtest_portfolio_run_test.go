@@ -64,7 +64,7 @@ func portfolioRunWrites(
 			stored = &result
 			return nil
 		}).AnyTimes()
-	portfolioService := newPortfolioService(t, closes, portfolioSymbolRepository(t, nil, nil), replay)
+	portfolioService := newPortfolioService(t, closes, portfolioSymbolReader(t, nil, nil), replay)
 	backtestRunService := service.NewBacktestRunService(runRepository, resultRepository, transactionRepository, now, testsupport.NeverSleeps(t),
 		nil, nil, nil, nil, portfolioService, domains.NewBacktestRunAdmissionDomain(3), "replica-a",
 		timeAllowance, timeAllowance, 100, time.Minute)

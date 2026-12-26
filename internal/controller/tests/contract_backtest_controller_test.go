@@ -16,6 +16,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
@@ -49,10 +50,10 @@ const contractBacktestBody = `{
 }`
 
 type contractBacktestRouterUnderTest struct {
-	engine                          *gin.Engine
-	runs                            routerBacktestRuns
-	contractTradingSymbolRepository *tradingsymbol.MockContractTradingSymbolRepository
-	tradingStrategyRepository       *tradingstrategy.MockTradingStrategyRepository
+	engine                      *gin.Engine
+	runs                        routerBacktestRuns
+	contractTradingSymbolReader *backtest.MockContractTradingSymbolReader
+	tradingStrategyRepository   *tradingstrategy.MockTradingStrategyRepository
 }
 
 func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnderTest {
@@ -69,7 +70,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
 	statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractPositionStatistic{}, nil).AnyTimes()
-	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+	contractTradingSymbolReader := backtest.NewMockContractTradingSymbolReader(mockController)
 	tierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController)
 	tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
@@ -97,7 +98,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
 	contractBacktestService := service.NewContractBacktestService(
 		kCandleContractRepository, settlementRepository, statisticRepository,
-		contractTradingSymbolRepository, tierRepository, contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, queryMaxResults, 0)
+		contractTradingSymbolReader, tierRepository, contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, queryMaxResults, 0)
 
 	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestService, contractBacktestService)
 	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
@@ -118,10 +119,10 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 		tradingStrategyBacktestController.SubmitContractTradingStrategyBacktest)
 
 	return contractBacktestRouterUnderTest{
-		engine:                          engine,
-		runs:                            runs,
-		contractTradingSymbolRepository: contractTradingSymbolRepository,
-		tradingStrategyRepository:       tradingStrategyRepository,
+		engine:                      engine,
+		runs:                        runs,
+		contractTradingSymbolReader: contractTradingSymbolReader,
+		tradingStrategyRepository:   tradingStrategyRepository,
 	}
 }
 
@@ -138,7 +139,7 @@ func (fixture contractBacktestRouterUnderTest) post(path string, body string) *h
 func (fixture contractBacktestRouterUnderTest) expectASpecifiedSymbol() {
 	confirmedAt := backtestRouterStart
 	fundingIntervalHours := 8
-	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+	fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{
 			Symbol:                 "BTCUSDT",
 			QuantityStep:           decimal.NewNullDecimal(decimal.RequireFromString("0.001")),

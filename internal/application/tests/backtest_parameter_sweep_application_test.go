@@ -225,7 +225,7 @@ func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testin
 		fixture := newContractBacktestUnderTest(t)
 		fixture.runQueue.queuesNothing()
 		fixture.expectTheSymbolIsSpecified()
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 			Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageDown)
 
 		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID,
@@ -266,7 +266,7 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 			Return(aContractTradingStrategy("contractKCandle"), nil)
 		fixture.runQueue.queuesNothing()
 		fixture.expectTheSymbolIsSpecified()
-		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 			Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageDown)
 
 		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(

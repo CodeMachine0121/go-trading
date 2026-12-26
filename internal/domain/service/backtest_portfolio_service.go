@@ -4,29 +4,29 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // BacktestPortfolioService replays one request over several symbols, one after another, and reports them as one.
 type BacktestPortfolioService struct {
-	backtestService         *BacktestService
-	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
-	marketCatalogDomain     market.MarketCatalogDomain
+	backtestService     *BacktestService
+	tradingSymbolReader backtest.ITradingSymbolReader
+	marketCatalogDomain market.MarketCatalogDomain
 }
 
 func NewBacktestPortfolioService(
 	backtestService *BacktestService,
-	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
+	tradingSymbolReader backtest.ITradingSymbolReader,
 	marketCatalogDomain market.MarketCatalogDomain,
 ) *BacktestPortfolioService {
 	return &BacktestPortfolioService{
-		backtestService:         backtestService,
-		tradingSymbolRepository: tradingSymbolRepository,
-		marketCatalogDomain:     marketCatalogDomain,
+		backtestService:     backtestService,
+		tradingSymbolReader: tradingSymbolReader,
+		marketCatalogDomain: marketCatalogDomain,
 	}
 }
 
@@ -55,7 +55,7 @@ func (portfolioService *BacktestPortfolioService) ValidatePortfolioBacktest(
 			}
 		}
 
-		registeredSymbol, _, findSymbolError := portfolioService.tradingSymbolRepository.FindBySymbol(
+		registeredSymbol, _, findSymbolError := portfolioService.tradingSymbolReader.FindBySymbol(
 			executionContext, symbol)
 		if findSymbolError != nil {
 			return findSymbolError

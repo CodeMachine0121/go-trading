@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -29,9 +30,9 @@ var portfolioCloses = map[string][]int64{
 
 type portfolioMarkets map[string]market.MarketVo
 
-func portfolioSymbolRepository(t *testing.T, markets portfolioMarkets, findError error) tradingsymbol.ITradingSymbolRepository {
+func portfolioSymbolReader(t *testing.T, markets portfolioMarkets, findError error) backtest.ITradingSymbolReader {
 	t.Helper()
-	repository := tradingsymbol.NewMockTradingSymbolRepository(gomock.NewController(t))
+	repository := backtest.NewMockTradingSymbolReader(gomock.NewController(t))
 	repository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
 			market, isRegistered := markets[symbol]
@@ -47,7 +48,7 @@ func portfolioMarketCatalog() market.MarketCatalogDomain {
 }
 
 func newPortfolioService(
-	t *testing.T, closes map[string][]int64, symbolRepository tradingsymbol.ITradingSymbolRepository, replay scriptReplay,
+	t *testing.T, closes map[string][]int64, symbolRepository backtest.ITradingSymbolReader, replay scriptReplay,
 ) *service.BacktestPortfolioService {
 	t.Helper()
 	controller := gomock.NewController(t)
@@ -130,7 +131,7 @@ func TestPortfolioReplaysEverySymbolIntoOneReport(t *testing.T) {
 		"a trading strategy": strategyPortfolioRun("0050", "2330", "2454"),
 	} {
 		t.Run(name, func(t *testing.T) {
-			portfolioService := newPortfolioService(t, portfolioCloses, portfolioSymbolRepository(t, nil, nil), buyingAndHolding)
+			portfolioService := newPortfolioService(t, portfolioCloses, portfolioSymbolReader(t, nil, nil), buyingAndHolding)
 			progress := indicator.NewMockReplayProgressSink(gomock.NewController(t))
 			gomock.InOrder(progress.EXPECT().ReplayAdvanced(3, 9), progress.EXPECT().ReplayAdvanced(6, 9),
 				progress.EXPECT().ReplayAdvanced(9, 9))
@@ -150,7 +151,7 @@ func TestPortfolioReplaysEverySymbolIntoOneReport(t *testing.T) {
 func TestPortfolioCountsTheConflictsOfEverySymbol(t *testing.T) {
 	request := strategyPortfolioRun("0050", "2330", "2454")
 	request.SpotTradingStrategy.SellCondition = request.SpotTradingStrategy.BuyCondition
-	portfolioService := newPortfolioService(t, portfolioCloses, portfolioSymbolRepository(t, nil, nil), buyingAndHolding)
+	portfolioService := newPortfolioService(t, portfolioCloses, portfolioSymbolReader(t, nil, nil), buyingAndHolding)
 
 	resultDto, portfolioError := portfolioService.RunPortfolioBacktest(
 		t.Context(), dto.BacktestPortfolioRequestDto{Request: request}, nil)
@@ -188,7 +189,7 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			portfolioService := newPortfolioService(t, testCase.closes, portfolioSymbolRepository(t, nil, nil), testCase.replay)
+			portfolioService := newPortfolioService(t, testCase.closes, portfolioSymbolReader(t, nil, nil), testCase.replay)
 
 			resultDto, portfolioError := portfolioService.RunPortfolioBacktest(
 				t.Context(), dto.BacktestPortfolioRequestDto{Request: testCase.request}, nil)
@@ -204,7 +205,7 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 
 func TestOneAllowanceBoundsTheWholePortfolio(t *testing.T) {
 	replayedSymbols := make([]string, 0)
-	portfolioService := newPortfolioService(t, portfolioCloses, portfolioSymbolRepository(t, nil, nil),
+	portfolioService := newPortfolioService(t, portfolioCloses, portfolioSymbolReader(t, nil, nil),
 		func(executionContext context.Context, kCandles []kcandle.KCandleVo, _ indicator.IReplayProgressSink) ([]map[string]indicator.IndicatorValueVo, error) {
 			replayedSymbols = append(replayedSymbols, kCandles[0].Symbol)
 			if kCandles[0].Symbol == "2330" {
@@ -249,7 +250,7 @@ func TestValidatePortfolioBacktest(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			portfolioService := newPortfolioService(
-				t, nil, portfolioSymbolRepository(t, testCase.markets, testCase.findError), buyingAndHolding)
+				t, nil, portfolioSymbolReader(t, testCase.markets, testCase.findError), buyingAndHolding)
 
 			validationError := portfolioService.ValidatePortfolioBacktest(t.Context(), testCase.request)
 

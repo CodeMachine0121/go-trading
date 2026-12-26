@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
@@ -34,7 +35,7 @@ type contractBacktestServiceMocks struct {
 	kCandleContractRepository    *contractkcandle.MockKCandleContractRepository
 	settlementRepository         *contractmarketdata.MockContractFundingRateSettlementRepository
 	statisticRepository          *contractmarketdata.MockContractPositionStatisticRepository
-	tradingSymbolRepository      *tradingsymbol.MockContractTradingSymbolRepository
+	tradingSymbolReader          *backtest.MockContractTradingSymbolReader
 	tierRepository               *contractmarketdata.MockContractMaintenanceMarginTierRepository
 	contractIndicatorScriptProxy *indicator.MockContractIndicatorScriptProxy
 	tradeHistoryProxy            *contractorderflow.MockContractTradeHistoryProxy
@@ -60,7 +61,7 @@ func newContractBacktestServiceWarmingUp(
 		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(controller),
 		settlementRepository:         contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
 		statisticRepository:          contractmarketdata.NewMockContractPositionStatisticRepository(controller),
-		tradingSymbolRepository:      tradingsymbol.NewMockContractTradingSymbolRepository(controller),
+		tradingSymbolReader:          backtest.NewMockContractTradingSymbolReader(controller),
 		tierRepository:               contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 		contractIndicatorScriptProxy: indicator.NewMockContractIndicatorScriptProxy(controller),
 		tradeHistoryProxy:            contractorderflow.NewMockContractTradeHistoryProxy(controller),
@@ -69,7 +70,7 @@ func newContractBacktestServiceWarmingUp(
 
 	confirmedAt := contractBacktestServiceStart
 	fundingIntervalHours := 8
-	boundaries.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+	boundaries.tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{
 			Symbol:                 "BTCUSDT",
 			MaintenanceMarginRate:  decimal.NewNullDecimal(decimal.RequireFromString("0.005")),
@@ -109,7 +110,7 @@ func newContractBacktestServiceWarmingUp(
 		boundaries.kCandleContractRepository,
 		boundaries.settlementRepository,
 		boundaries.statisticRepository,
-		boundaries.tradingSymbolRepository,
+		boundaries.tradingSymbolReader,
 		boundaries.tierRepository,
 		boundaries.contractIndicatorScriptProxy,
 		contractorderflow.NewContractOrderFlowService(boundaries.tradeHistoryProxy, now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
@@ -149,7 +150,7 @@ func contractTradingStrategyBacktestServiceRequest() dto.ContractTradingStrategy
 func contractBacktestServiceFailures() []contractBacktestServiceFailure {
 	return []contractBacktestServiceFailure{
 		{name: "the symbol cannot be read", failWith: func(boundaries contractBacktestServiceMocks) {
-			boundaries.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
+			boundaries.tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 				Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageUnavailable)
 		}},
 		{name: "the ladder cannot be read", failWith: func(boundaries contractBacktestServiceMocks) {
@@ -215,7 +216,7 @@ func TestContractBacktestServiceRefusals(t *testing.T) {
 
 	t.Run("a trading strategy on a symbol without a specification is refused", func(t *testing.T) {
 		contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
-			boundaries.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
+			boundaries.tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 				Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
 		})
 

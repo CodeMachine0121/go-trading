@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
@@ -13,7 +14,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // ContractBacktestService is the application layer's only entry point for contract replays on an isolated account; it only sequences the domain steps.
@@ -21,7 +21,7 @@ type ContractBacktestService struct {
 	kCandleContractRepository               contractkcandle.IKCandleContractRepository
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	contractPositionStatisticRepository     contractmarketdata.IContractPositionStatisticRepository
-	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
+	contractTradingSymbolReader             backtest.IContractTradingSymbolReader
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
 	contractIndicatorScriptProxy            indicator.IContractIndicatorScriptProxy
 	contractOrderFlowService                *contractorderflow.ContractOrderFlowService
@@ -34,7 +34,7 @@ func NewContractBacktestService(
 	kCandleContractRepository contractkcandle.IKCandleContractRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	contractPositionStatisticRepository contractmarketdata.IContractPositionStatisticRepository,
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
+	contractTradingSymbolReader backtest.IContractTradingSymbolReader,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
 	contractIndicatorScriptProxy indicator.IContractIndicatorScriptProxy,
 	contractOrderFlowService *contractorderflow.ContractOrderFlowService,
@@ -46,7 +46,7 @@ func NewContractBacktestService(
 		kCandleContractRepository:               kCandleContractRepository,
 		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
 		contractPositionStatisticRepository:     contractPositionStatisticRepository,
-		contractTradingSymbolRepository:         contractTradingSymbolRepository,
+		contractTradingSymbolReader:             contractTradingSymbolReader,
 		contractMaintenanceMarginTierRepository: contractMaintenanceMarginTierRepository,
 		contractIndicatorScriptProxy:            contractIndicatorScriptProxy,
 		contractOrderFlowService:                contractOrderFlowService,
@@ -330,7 +330,7 @@ func (contractBacktestService *ContractBacktestService) readTradingRules(
 	}
 
 	contractTradingSymbol, isRegistered, findSymbolError := contractBacktestService.
-		contractTradingSymbolRepository.FindBySymbol(executionContext, contractSymbol.Value())
+		contractTradingSymbolReader.FindBySymbol(executionContext, contractSymbol.Value())
 	if findSymbolError != nil {
 		return position.ContractTradingRulesDomain{}, findSymbolError
 	}

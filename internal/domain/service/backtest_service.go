@@ -4,13 +4,13 @@ import (
 	"context"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // BacktestService is the application layer's only entry point for replaying strategy scripts over past market data; it only sequences the domain steps.
@@ -18,30 +18,30 @@ type BacktestService struct {
 	kCandleRepository    kcandle.IKCandleRepository
 	indicatorScriptProxy indicator.IIndicatorScriptProxy
 	now                  func() time.Time
-	// tradingSymbolRepository and marketCatalogDomain only tell a replay which market's year to annualise by.
-	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
-	marketCatalogDomain     market.MarketCatalogDomain
-	maxCandleCount          int
-	defaultWarmupBarCount   int
+	// tradingSymbolReader and marketCatalogDomain only tell a replay which market's year to annualise by.
+	tradingSymbolReader   backtest.ITradingSymbolReader
+	marketCatalogDomain   market.MarketCatalogDomain
+	maxCandleCount        int
+	defaultWarmupBarCount int
 }
 
 func NewBacktestService(
 	kCandleRepository kcandle.IKCandleRepository,
 	indicatorScriptProxy indicator.IIndicatorScriptProxy,
 	now func() time.Time,
-	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
+	tradingSymbolReader backtest.ITradingSymbolReader,
 	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,
 	defaultWarmupBarCount int,
 ) *BacktestService {
 	return &BacktestService{
-		kCandleRepository:       kCandleRepository,
-		indicatorScriptProxy:    indicatorScriptProxy,
-		now:                     now,
-		tradingSymbolRepository: tradingSymbolRepository,
-		marketCatalogDomain:     marketCatalogDomain,
-		maxCandleCount:          maxCandleCount,
-		defaultWarmupBarCount:   defaultWarmupBarCount,
+		kCandleRepository:     kCandleRepository,
+		indicatorScriptProxy:  indicatorScriptProxy,
+		now:                   now,
+		tradingSymbolReader:   tradingSymbolReader,
+		marketCatalogDomain:   marketCatalogDomain,
+		maxCandleCount:        maxCandleCount,
+		defaultWarmupBarCount: defaultWarmupBarCount,
 	}
 }
 
@@ -257,7 +257,7 @@ func (backtestService *BacktestService) replayTradingStrategy(
 func (backtestService *BacktestService) marketOf(
 	executionContext context.Context, symbol string,
 ) (market.MarketDomain, error) {
-	registeredSymbol, _, findSymbolError := backtestService.tradingSymbolRepository.
+	registeredSymbol, _, findSymbolError := backtestService.tradingSymbolReader.
 		FindBySymbol(executionContext, symbol)
 	if findSymbolError != nil {
 		return market.MarketDomain{}, findSymbolError

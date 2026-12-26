@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -71,7 +72,7 @@ func riskAdjustedMarketCatalog() market.MarketCatalogDomain {
 }
 
 func riskAdjustedBacktestService(
-	t *testing.T, lookUpSymbol func(*tradingsymbol.MockTradingSymbolRepository), readsCandles bool,
+	t *testing.T, lookUpSymbol func(*backtest.MockTradingSymbolReader), readsCandles bool,
 ) *service.BacktestService {
 	t.Helper()
 
@@ -86,11 +87,11 @@ func riskAdjustedBacktestService(
 			DoAndReturn(buyingFirstThenHolding)
 	}
 	now := func() time.Time { return contractBacktestServiceStart.Add(30 * 24 * time.Hour) }
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
-	lookUpSymbol(tradingSymbolRepository)
+	tradingSymbolReader := backtest.NewMockTradingSymbolReader(controller)
+	lookUpSymbol(tradingSymbolReader)
 
 	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now,
-		tradingSymbolRepository, riskAdjustedMarketCatalog(), 1000, 0)
+		tradingSymbolReader, riskAdjustedMarketCatalog(), 1000, 0)
 }
 
 func riskAdjustedScriptRequest() dto.BacktestRequestDto {
@@ -124,14 +125,14 @@ func roundedToTwoPlaces(t *testing.T, ratio *float64) float64 {
 }
 
 func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
-	registeredAs := func(market string) func(*tradingsymbol.MockTradingSymbolRepository) {
-		return func(tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository) {
-			tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
+	registeredAs := func(market string) func(*backtest.MockTradingSymbolReader) {
+		return func(tradingSymbolReader *backtest.MockTradingSymbolReader) {
+			tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
 				Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: market}, true, nil)
 		}
 	}
-	unregistered := func(tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository) {
-		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
+	unregistered := func(tradingSymbolReader *backtest.MockTradingSymbolReader) {
+		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
 			Return(tradingsymbol.TradingSymbol{}, false, nil)
 	}
 
@@ -148,7 +149,7 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 	}
 	testCases := []struct {
 		name            string
-		lookUpSymbol    func(*tradingsymbol.MockTradingSymbolRepository)
+		lookUpSymbol    func(*backtest.MockTradingSymbolReader)
 		expectedSharpe  float64
 		expectedSortino float64
 	}{
@@ -171,8 +172,8 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 
 		t.Run(replay.name+": a failed market lookup ends the replay before any candle is read", func(t *testing.T) {
 			_, err := replay.replay(riskAdjustedBacktestService(t,
-				func(tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository) {
-					tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
+				func(tradingSymbolReader *backtest.MockTradingSymbolReader) {
+					tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
 						Return(tradingsymbol.TradingSymbol{}, false, errSymbolLookupFailed)
 				}, false))
 
@@ -182,8 +183,8 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 }
 
 func TestSpotReplaysFindALowercaseSymbolsMarket(t *testing.T) {
-	registeredAsTaiwanStock := func(tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository) {
-		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "00631L").
+	registeredAsTaiwanStock := func(tradingSymbolReader *backtest.MockTradingSymbolReader) {
+		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "00631L").
 			Return(tradingsymbol.TradingSymbol{Symbol: "00631L", Market: string(market.MarketTaiwanStock)}, true, nil)
 	}
 

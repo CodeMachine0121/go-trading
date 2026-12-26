@@ -60,7 +60,7 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 			name: "replaying a contract without a trading specification",
 			answer: func(t *testing.T) *httptest.ResponseRecorder {
 				fixture := newContractBacktestRouterUnderTest(t)
-				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+				fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 					Return(tradingsymbol.ContractTradingSymbol{}, false, nil).AnyTimes()
 
 				return fixture.post("/contract-backtests", fmt.Sprintf(contractBacktestBody, contractRouterScriptID, ""))
