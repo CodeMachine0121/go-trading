@@ -22,7 +22,7 @@ import (
 type ContractKCandleIngestionService struct {
 	kCandleContractRepository               domaininterface.IKCandleContractRepository
 	kCandleContractHistorySyncRunRepository domaininterface.IKCandleContractHistorySyncRunRepository
-	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
+	contractTradingSymbolReader             domaininterface.IContractTradingSymbolReader
 	contractMarketDataProxy                 domaininterface.IContractMarketDataProxy
 	now                                     func() time.Time
 	sleep                                   func(time.Duration)
@@ -42,7 +42,7 @@ type ContractKCandleIngestionService struct {
 func NewContractKCandleIngestionService(
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
 	kCandleContractHistorySyncRunRepository domaininterface.IKCandleContractHistorySyncRunRepository,
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
+	contractTradingSymbolReader domaininterface.IContractTradingSymbolReader,
 	contractMarketDataProxy domaininterface.IContractMarketDataProxy,
 	now func() time.Time,
 	sleep func(time.Duration),
@@ -56,7 +56,7 @@ func NewContractKCandleIngestionService(
 	return &ContractKCandleIngestionService{
 		kCandleContractRepository:               kCandleContractRepository,
 		kCandleContractHistorySyncRunRepository: kCandleContractHistorySyncRunRepository,
-		contractTradingSymbolRepository:         contractTradingSymbolRepository,
+		contractTradingSymbolReader:             contractTradingSymbolReader,
 		contractMarketDataProxy:                 contractMarketDataProxy,
 		now:                                     now,
 		sleep:                                   sleep,
@@ -289,7 +289,7 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) reachSym
 	}
 
 	registeredSymbol, isRegistered, findError := contractKCandleIngestionService.
-		contractTradingSymbolRepository.FindBySymbol(executionContext, contractSymbol.Value())
+		contractTradingSymbolReader.FindBySymbol(executionContext, contractSymbol.Value())
 	if findError != nil {
 		return tradingsymbol.ContractTradingSymbol{}, kcandle.KCandleIngestionDomain{}, findError
 	}
@@ -332,7 +332,7 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) prepareR
 		return nil, kcandle.KCandleIngestionDomain{}, buildError
 	}
 
-	watchedSymbols, findError := contractKCandleIngestionService.contractTradingSymbolRepository.
+	watchedSymbols, findError := contractKCandleIngestionService.contractTradingSymbolReader.
 		FindWatched(executionContext)
 	if findError != nil {
 		return nil, kcandle.KCandleIngestionDomain{}, findError
