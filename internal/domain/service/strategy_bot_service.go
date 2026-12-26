@@ -23,14 +23,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // It deliberately cannot reach scripts, K candles or Telegram (the application layer joins those); the contract readers are needed only to validate contract bots and plan contract positions.
 type StrategyBotService struct {
 	strategyBotRepository                   domaininterface.IStrategyBotRepository
 	strategyBotRunRecordRepository          domaininterface.IStrategyBotRunRecordRepository
-	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
+	contractTradingSymbolReader             strategybot.IContractTradingSymbolReader
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	pendingMessageRepository                pendingmessage.IPendingMessageRepository
@@ -43,7 +42,7 @@ type StrategyBotService struct {
 func NewStrategyBotService(
 	strategyBotRepository domaininterface.IStrategyBotRepository,
 	strategyBotRunRecordRepository domaininterface.IStrategyBotRunRecordRepository,
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
+	contractTradingSymbolReader strategybot.IContractTradingSymbolReader,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	pendingMessageRepository pendingmessage.IPendingMessageRepository,
@@ -54,7 +53,7 @@ func NewStrategyBotService(
 	return &StrategyBotService{
 		strategyBotRepository:                   strategyBotRepository,
 		strategyBotRunRecordRepository:          strategyBotRunRecordRepository,
-		contractTradingSymbolRepository:         contractTradingSymbolRepository,
+		contractTradingSymbolReader:             contractTradingSymbolReader,
 		contractMaintenanceMarginTierRepository: contractMaintenanceMarginTierRepository,
 		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
 		pendingMessageRepository:                pendingMessageRepository,
@@ -541,7 +540,7 @@ func (strategyBotService *StrategyBotService) PlanRoundPosition(
 	}
 
 	contractTradingSymbol, isRegistered, findSymbolError := strategyBotService.
-		contractTradingSymbolRepository.FindBySymbol(executionContext, round.Symbol)
+		contractTradingSymbolReader.FindBySymbol(executionContext, round.Symbol)
 	maintenanceMarginTiers, findTiersError := strategyBotService.
 		contractMaintenanceMarginTierRepository.FindBySymbol(executionContext, round.Symbol)
 	if findTiersError != nil {
@@ -782,7 +781,7 @@ func (strategyBotService *StrategyBotService) settle(
 	// Every symbol must pass, since each one trades with the bot's whole plan.
 	for _, symbol := range strategyBotDomain.Symbols() {
 		contractTradingSymbol, isRegistered, findSymbolError := strategyBotService.
-			contractTradingSymbolRepository.FindBySymbol(executionContext, symbol)
+			contractTradingSymbolReader.FindBySymbol(executionContext, symbol)
 		if findSymbolError != nil {
 			return domains.StrategyBotDomain{}, findSymbolError
 		}
