@@ -1714,6 +1714,12 @@ None.
    - `cmd/server/auto_order_registration.go:20-42` (folding into `cmd/server/dependencies.go` in Wave 17), which wires `ContractAutoOrderService` (`deps.clock.Now`, `deps.stored.strategyBot`, `deps.stored.transaction`, `deps.outside.contractOrder`, timeouts).
    - *Scenario:* A small future PR (≤300 lines) weakening an affordability/minimum-notional guard in `ContractAutoOrderIntentDomain.openQuantity`, dropping the `WHERE claimed_by = ?` ownership filter in `ContractAutoOrderRepository.SaveProgress`, or miswiring `auto_order_registration.go` would not match any Sensitive path in `.sdd/REVIEW.md` and would be classified `Low` risk by `/pr-prep` instead of `High`. (Not a regression of Wave 11 — none of these files matched the dropped `application`/`domain/service` rows either, matching all earlier moved Sensitive features; worth considering for `.sdd/REVIEW.md` in Waves 13/16/35.)
 
+### Lead decision on the Pre-existing finding
+
+The four files it names are Sensitive paths from now on, although no wave has moved them yet: `contract_auto_order_intent_domain.go`,
+`strategy_bot_auto_order_domain.go`, `contract_auto_order_repository.go` and `cmd/server/auto_order_registration.go`. The table of `.sdd/REVIEW.md`
+lists them with their places of today and after the move. The waves that move them (13, 16 and 17) delete the old path, as for every other row.
+
 ### Next
 
 Wave 11 (`autoorder`) **PASS** (0 Important, 0 Nit, 1 Pre-existing; CI green on `3d324f45`). Ready to proceed to Wave 12 (`backtest`).
