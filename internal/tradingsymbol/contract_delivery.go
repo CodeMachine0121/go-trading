@@ -6,24 +6,24 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// ContractTradingSymbolController is a listing separate from the spot one, so the same code can be followed on both venues without changing the spot listing.
-type ContractTradingSymbolController struct {
+// ContractTradingSymbolHandler is a listing separate from the spot one, so the same code can be followed on both venues without changing the spot listing.
+type ContractTradingSymbolHandler struct {
 	contractTradingSymbolApplication *ContractTradingSymbolApplication
 }
 
-func NewContractTradingSymbolController(
+func NewContractTradingSymbolHandler(
 	contractTradingSymbolApplication *ContractTradingSymbolApplication,
-) *ContractTradingSymbolController {
-	return &ContractTradingSymbolController{
+) *ContractTradingSymbolHandler {
+	return &ContractTradingSymbolHandler{
 		contractTradingSymbolApplication: contractTradingSymbolApplication,
 	}
 }
 
 // ListContractTradingSymbols handles GET /contract-trading-symbols.
-func (contractTradingSymbolController *ContractTradingSymbolController) ListContractTradingSymbols(
+func (contractTradingSymbolHandler *ContractTradingSymbolHandler) ListContractTradingSymbols(
 	ginContext *gin.Context,
 ) {
-	contractTradingSymbolDtos, findError := contractTradingSymbolController.
+	contractTradingSymbolDtos, findError := contractTradingSymbolHandler.
 		contractTradingSymbolApplication.ListContractTradingSymbols(ginContext.Request.Context())
 	if findError != nil {
 		ginContext.JSON(http.StatusBadGateway, gin.H{"message": findError.Error()})

@@ -37,7 +37,7 @@ PUT /contract-trade-records/:id/review | ContractTradeRecordController.WriteRevi
 PUT /contract-trade-records/:id/setup-tags | ContractTradeRecordController.AssignSetupTags
 GET /contract-trade-records/journal-links/:identifier | ContractTradeRecordController.PrepareJournalLink
 GET /contract-trade-records/statistics | ContractTradeRecordController.GetStatistics
-GET /contract-trading-symbols | ContractTradingSymbolController.ListContractTradingSymbols
+GET /contract-trading-symbols | ContractTradingSymbolHandler.ListContractTradingSymbols
 POST /contract-watchlist | ContractWatchlistController.AddToWatchlist
 DELETE /contract-watchlist/:symbol | ContractWatchlistController.RemoveFromWatchlist
 GET /health | registerRoutes.func1
@@ -115,7 +115,7 @@ POST /trading-strategies/:id/backtests | TradingStrategyBacktestController.Submi
 POST /trading-strategies/:id/contract-backtests | TradingStrategyBacktestController.SubmitContractTradingStrategyBacktest
 GET /trading-strategies/:id/contract-trade-comparison | ContractTradeRecordController.CompareWithBacktest
 GET /trading-strategies/:id/spot-trade-comparison | SpotTradeRecordController.CompareWithBacktest
-GET /trading-symbols | TradingSymbolController.ListTradingSymbols
+GET /trading-symbols | TradingSymbolHandler.ListTradingSymbols
 POST /users | UserHandler.RegisterUser
 GET /users/me | UserHandler.GetCurrentUser
 DELETE /users/me/binance-trading-key | BinanceTradingKeyHandler.RemoveTradingKey

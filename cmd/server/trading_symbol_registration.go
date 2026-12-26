@@ -31,7 +31,7 @@ func (deps tradingSymbolDeps) register(engine gin.IRouter) tradingSymbolFeature 
 	tradingSymbolApplication := tradingsymbol.NewTradingSymbolApplication(tradingSymbolService)
 
 	engine.GET("/trading-symbols", deps.requiresSignIn,
-		tradingsymbol.NewTradingSymbolController(tradingSymbolApplication).ListTradingSymbols)
+		tradingsymbol.NewTradingSymbolHandler(tradingSymbolApplication).ListTradingSymbols)
 
 	contractTradingSymbolService := tradingsymbol.NewContractTradingSymbolService(
 		deps.stored.contractTradingSymbol,
@@ -42,7 +42,7 @@ func (deps tradingSymbolDeps) register(engine gin.IRouter) tradingSymbolFeature 
 	contractTradingSymbolApplication := tradingsymbol.NewContractTradingSymbolApplication(contractTradingSymbolService)
 
 	engine.GET("/contract-trading-symbols", deps.requiresSignIn,
-		tradingsymbol.NewContractTradingSymbolController(contractTradingSymbolApplication).ListContractTradingSymbols)
+		tradingsymbol.NewContractTradingSymbolHandler(contractTradingSymbolApplication).ListContractTradingSymbols)
 
 	return tradingSymbolFeature{
 		application:         tradingSymbolApplication,

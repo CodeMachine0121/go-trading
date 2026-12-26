@@ -6,19 +6,19 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type TradingSymbolController struct {
+type TradingSymbolHandler struct {
 	tradingSymbolApplication *TradingSymbolApplication
 }
 
-func NewTradingSymbolController(
+func NewTradingSymbolHandler(
 	tradingSymbolApplication *TradingSymbolApplication,
-) *TradingSymbolController {
-	return &TradingSymbolController{tradingSymbolApplication: tradingSymbolApplication}
+) *TradingSymbolHandler {
+	return &TradingSymbolHandler{tradingSymbolApplication: tradingSymbolApplication}
 }
 
 // ListTradingSymbols handles GET /trading-symbols.
-func (tradingSymbolController *TradingSymbolController) ListTradingSymbols(ginContext *gin.Context) {
-	tradingSymbolDtos, err := tradingSymbolController.tradingSymbolApplication.ListTradingSymbols(ginContext.Request.Context())
+func (tradingSymbolHandler *TradingSymbolHandler) ListTradingSymbols(ginContext *gin.Context) {
+	tradingSymbolDtos, err := tradingSymbolHandler.tradingSymbolApplication.ListTradingSymbols(ginContext.Request.Context())
 	if err != nil {
 		ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})
 		return
