@@ -22,7 +22,7 @@ import (
 type KCandleIngestionService struct {
 	kCandleRepository               domaininterface.IKCandleRepository
 	kCandleHistorySyncRunRepository domaininterface.IKCandleHistorySyncRunRepository
-	tradingSymbolRepository         tradingsymbol.ITradingSymbolRepository
+	tradingSymbolReader             domaininterface.ITradingSymbolReader
 	marketDataProxy                 domaininterface.IMarketDataProxy
 	now                             func() time.Time
 	sleep                           func(time.Duration)
@@ -40,7 +40,7 @@ type KCandleIngestionService struct {
 func NewKCandleIngestionService(
 	kCandleRepository domaininterface.IKCandleRepository,
 	kCandleHistorySyncRunRepository domaininterface.IKCandleHistorySyncRunRepository,
-	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
+	tradingSymbolReader domaininterface.ITradingSymbolReader,
 	marketDataProxy domaininterface.IMarketDataProxy,
 	now func() time.Time,
 	sleep func(time.Duration),
@@ -53,7 +53,7 @@ func NewKCandleIngestionService(
 	return &KCandleIngestionService{
 		kCandleRepository:               kCandleRepository,
 		kCandleHistorySyncRunRepository: kCandleHistorySyncRunRepository,
-		tradingSymbolRepository:         tradingSymbolRepository,
+		tradingSymbolReader:             tradingSymbolReader,
 		marketDataProxy:                 marketDataProxy,
 		now:                             now,
 		sleep:                           sleep,
@@ -309,7 +309,7 @@ func (kCandleIngestionService *KCandleIngestionService) reachSymbolOnDemand(
 		return tradingsymbol.TradingSymbol{}, domains.KCandleIngestionDomain{}, buildError
 	}
 
-	registeredSymbol, isRegistered, findError := kCandleIngestionService.tradingSymbolRepository.
+	registeredSymbol, isRegistered, findError := kCandleIngestionService.tradingSymbolReader.
 		FindBySymbol(executionContext, tradingSymbolDomain.Value())
 	if findError != nil {
 		return tradingsymbol.TradingSymbol{}, domains.KCandleIngestionDomain{}, findError
@@ -358,7 +358,7 @@ func (kCandleIngestionService *KCandleIngestionService) prepareRun(
 		return nil, domains.KCandleIngestionDomain{}, buildError
 	}
 
-	watchedSymbols, findError := kCandleIngestionService.tradingSymbolRepository.FindWatched(
+	watchedSymbols, findError := kCandleIngestionService.tradingSymbolReader.FindWatched(
 		executionContext)
 	if findError != nil {
 		return nil, domains.KCandleIngestionDomain{}, findError

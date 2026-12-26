@@ -97,7 +97,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			service.NewKCandleService(
-				kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository, clockProxy.Now,
+				kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			service.NewKCandleContractService(

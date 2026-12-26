@@ -358,7 +358,7 @@ func newSummarizedSpotSeriesUnderTest(t *testing.T) summarizedSpotSeriesUnderTes
 	now := func() time.Time { return summarizedSeriesNow }
 
 	return summarizedSpotSeriesUnderTest{
-		service: service.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, now,
+		service: service.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, nil),
 		kCandleRepository:    kCandleRepository,
 		summaryDayRepository: summaryDayRepository,
@@ -623,7 +623,7 @@ func TestSpotSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
 
 	spotFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
 	kCandleService := service.NewKCandleService(
-		kCandleRepository, summaryDayRepository, tradingSymbolRepository, now,
+		kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, spotFlight)
 
 	dayMinutes := []entities.KCandle{
@@ -711,7 +711,7 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 
 	sharedFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
 	kCandleService := service.NewKCandleService(
-		kCandleRepository, summaryDayRepository, tradingSymbolRepository, clockProxy.Now, catalog, 1000, sharedFlight)
+		kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, catalog, 1000, sharedFlight)
 	indicatorService := service.NewIndicatorCalculationService(
 		kCandleRepository, summaryDayRepository, tradingSymbolRepository, scriptProxy, clockProxy, catalog, 1000, sharedFlight)
 

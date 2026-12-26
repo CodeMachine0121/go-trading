@@ -32,7 +32,7 @@ func TestGetKCandleSeriesAgainstStorage(t *testing.T) {
 
 		// 未登錄的交易標的視為永不收盤的市場，所以每一分鐘都算數。
 		return service.NewKCandleService(
-			kCandleRepository, persistence.NewKCandleSummaryDayRepository(database), persistence.NewTradingSymbolRepository(database), clockProxy.Now,
+			kCandleRepository, persistence.NewKCandleSummaryDayRepository(database), persistence.NewTradingSymbolRepository(database), persistence.NewTradingSymbolRepository(database), clockProxy.Now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			1000, nil)
 	}

@@ -49,7 +49,7 @@ func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistan
 	chartDrawingApplication := application.NewChartDrawingApplication(service.NewChartDrawingService(
 		chartDrawingBoardRepository,
 		service.NewKCandleService(kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller),
-			tradingSymbolRepository, clockProxy.Now, marketCatalog, queryMaxResults, nil),
+			tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, queryMaxResults, nil),
 		service.NewKCandleContractService(mocks.NewMockIKCandleContractRepository(controller),
 			mocks.NewMockIKCandleContractSummaryDayRepository(controller),
 			tradingsymbol.NewMockContractTradingSymbolRepository(controller), clockProxy, marketCatalog, queryMaxResults, nil),

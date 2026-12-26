@@ -32,6 +32,7 @@ func (deps kCandleDeps) register(engine gin.IRouter) kCandleFeature {
 		deps.stored.kCandle,
 		deps.stored.kCandleSummaryDay,
 		deps.stored.tradingSymbol,
+		deps.stored.tradingSymbol,
 		deps.clock.Now,
 		deps.markets,
 		deps.settings.KCandleQueryMaxResults,

@@ -14,18 +14,20 @@ import (
 )
 
 type KCandleService struct {
-	kCandleRepository       domaininterface.IKCandleRepository
-	summarizedSeriesReader  KCandleSummarizedSeriesReader
-	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
-	now                     func() time.Time
-	marketCatalogDomain     market.MarketCatalogDomain
-	queryMaxResults         int
+	kCandleRepository      domaininterface.IKCandleRepository
+	summarizedSeriesReader KCandleSummarizedSeriesReader
+	tradingSymbolReader    domaininterface.ITradingSymbolReader
+	tradingSymbolRegistrar domaininterface.ITradingSymbolRegistrar
+	now                    func() time.Time
+	marketCatalogDomain    market.MarketCatalogDomain
+	queryMaxResults        int
 }
 
 func NewKCandleService(
 	kCandleRepository domaininterface.IKCandleRepository,
 	kCandleSummaryDayRepository domaininterface.IKCandleSummaryDayRepository,
-	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
+	tradingSymbolReader domaininterface.ITradingSymbolReader,
+	tradingSymbolRegistrar domaininterface.ITradingSymbolRegistrar,
 	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 	queryMaxResults int,
@@ -35,10 +37,11 @@ func NewKCandleService(
 		kCandleRepository: kCandleRepository,
 		summarizedSeriesReader: NewKCandleSummarizedSeriesReader(
 			kCandleRepository, kCandleSummaryDayRepository, summaryFlight),
-		tradingSymbolRepository: tradingSymbolRepository,
-		now:                     now,
-		marketCatalogDomain:     marketCatalogDomain,
-		queryMaxResults:         queryMaxResults,
+		tradingSymbolReader:    tradingSymbolReader,
+		tradingSymbolRegistrar: tradingSymbolRegistrar,
+		now:                    now,
+		marketCatalogDomain:    marketCatalogDomain,
+		queryMaxResults:        queryMaxResults,
 	}
 }
 
@@ -57,7 +60,7 @@ func (kCandleService *KCandleService) SaveKCandle(
 	}
 
 	// Register the symbol as unwatched if not already known so hand-saved candles stay discoverable without scanning k_candles.
-	if registerError := kCandleService.tradingSymbolRepository.RegisterAll(
+	if registerError := kCandleService.tradingSymbolRegistrar.RegisterAll(
 		executionContext, []tradingsymbol.TradingSymbol{{Symbol: savedKCandle.Symbol}}); registerError != nil {
 		return dto.KCandleDto{}, registerError
 	}
@@ -99,7 +102,7 @@ func (kCandleService *KCandleService) GetKCandleSeries(
 	executionContext context.Context, seriesQueryDto dto.KCandleSeriesQueryDto,
 ) (dto.KCandleSeriesDto, error) {
 	// The symbol's market sizes the range; an unregistered symbol reads as the round-the-clock market rather than being refused.
-	registeredSymbol, _, findSymbolError := kCandleService.tradingSymbolRepository.
+	registeredSymbol, _, findSymbolError := kCandleService.tradingSymbolReader.
 		FindBySymbol(executionContext, seriesQueryDto.Symbol)
 	if findSymbolError != nil {
 		return dto.KCandleSeriesDto{}, findSymbolError

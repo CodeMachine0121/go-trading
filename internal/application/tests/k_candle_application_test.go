@@ -69,7 +69,7 @@ func newApplicationUnderTest(t *testing.T) applicationUnderTest {
 		Return(nil).AnyTimes()
 
 	kCandleService := service.NewKCandleService(
-		kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, now, cryptoOnlyCatalog(), queryMaxResults, nil)
+		kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, cryptoOnlyCatalog(), queryMaxResults, nil)
 
 	return applicationUnderTest{
 		kCandleApplication: application.NewKCandleApplication(kCandleService),
