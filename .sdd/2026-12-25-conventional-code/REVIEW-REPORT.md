@@ -2505,3 +2505,94 @@ Two more places that hold a secret are Sensitive paths from now on, and the tabl
 Wave 16 (infrastructure folders) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `51981132958`). Ready to proceed to Wave 17 (`job`, `registerFeatures`, empty layers removal, and adding `internal/infrastructure/telegram/**` and `internal/infrastructure/binance/binance_contract_maintenance_margin_tier_proxy.go` to `.sdd/REVIEW.md` Sensitive paths per lead decision).
 
 
+---
+
+## Wave 17 — implementer
+
+- **Date:** 2026-12-27
+- **Range:** `d79236f5..b4664fe2`, 13 commits, the first included. The commit of these sections comes after them and changes this document only.
+- **What changed place:** the jobs say what they need in `internal/job/repository.go`; `cmd/server/dependencies.go` builds and registers every feature in
+  `registerFeatures`; the CORS middleware and the checks that span every feature stand in `cmd/server`, the samples of stored JSON in
+  `internal/infrastructure/postgres`. `internal/{application,controller,domain}` are gone.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `d79236f5` | `docs(review): count two more places that hold a secret as sensitive` | **0 differ**: documents only |
+| `c3f9038e` | `refactor(pendingmessage): test with the transaction the strategy bots declare` | 3: the unused interface that goes, tests |
+| `b6d268a5` | `test(job): take the time from a function` | 13: the clock interface that goes, tests |
+| `b0610f2d` | `refactor(job): keep the interface of a job beside the jobs` | **0 differ** (mock names mapped) |
+| `4c2340d1` | `refactor(job): declare what the jobs need of the features` | 41: 17 interfaces added, 18 constructors and 6 structs that take them |
+| `e15d576e` | `test(job): put the tests beside the jobs` | **0 differ** |
+| `a2cb3deb` | `refactor(job): call the scheduler a scheduler` | 1: `JobScheduler` got a comment (names mapped) |
+| `9ac648d2` | `refactor(server): put the CORS middleware beside the engine it guards` | 2: the two guard tests that name its folder |
+| `9680494c` | `test(server): keep the checks that span every feature beside the wiring` | 2: relative paths in a test |
+| `8c12baf7` | `test(postgres): keep the samples of stored JSON beside the storage` | 2: relative paths in tests |
+| `dbae098e` | `refactor: remove the empty layers` | 2: the import level test |
+| `6a039a5b` | `refactor(server): register every feature in one place` | 70: 63 `…Deps`, wrapper types and `register` methods gone, 7 changed |
+| `b4664fe2` | `docs(rules): say that the code has moved` | **0 differ**: documents only |
+
+### Lead decision on services a lower feature asks
+
+DESIGN said that dependencies that point up are set afterwards with `SetXxx`. There is no construction cycle, so no setter is needed, and one would fail only
+at run time, in `autoorder` too. **Decision:** the five services are built first inside `registerFeatures` and passed to constructors; `SetXxx` only where a
+construction cycle leaves no other way. DESIGN (wave 17) and the architecture rules say so now.
+
+### Sensitive paths: entries changed in `.sdd/REVIEW.md`
+
+| Commit | Before | After |
+|---|---|---|
+| `d79236f5` | not listed | `internal/infrastructure/telegram/**`, `internal/infrastructure/binance/binance_contract_maintenance_margin_tier_proxy.go` (lead decision) |
+| `9ac648d2` | `internal/controller/middlewares/**` | `cmd/server/cors_middleware.go` |
+| `6a039a5b` | `cmd/server/auto_order_registration.go` | `cmd/server/dependencies.go`, which wires every feature: any change to it is `High` from now on |
+| `b4664fe2` | three columns: today, after the move, moves with | one column. The set of 24 paths is the same, and each one exists |
+
+### Every production line that changed by more than a package qualifier or a rename
+
+| Where | Before → after | Reason |
+|---|---|---|
+| 18 jobs in `internal/job` | Parameters and fields name an interface of `repository.go` instead of a concrete application | The consumer says what it needs. No statement in any `Start`, `Stop` or round changed |
+| `cmd/server/dependencies.go` | `registerRoutes`, 25 `register` methods, `foundation` and `newUpwardServices` → one `registerFeatures` | One place, no layers of wrappers. The order of the calls is the same; all 299 fields given to the features are there, with the same values |
+| `cmd/server/dependencies.go` | The market catalogue is built before the request guards instead of after `/health` | It is a value made of the settings; nothing can tell |
+| `cmd/server/background_jobs.go`, `main.go` | `features.replicas.interruptedWork` → `features.interruptedWork`, likewise `pendingMessages`, `autoOrders`, `summaries` | The wrapper types with one field are gone |
+| `cmd/server/background_jobs.go` | `jobLeadershipApplicationFor` stands here | Its file is gone; its content is the same |
+| `internal/job/scheduler.go` | A comment on the type | It had none |
+| `Makefile` | The comment above `mock` | It named a folder that is gone |
+
+### Behaviour
+
+- **Jobs:** which jobs are built, their order, intervals, switches and the lease are untouched: in `background_jobs.go` only field names differ.
+- **Start and stop:** `main.go` and `serve.go` differ by names only.
+- **Routes and guards:** `route_guards.golden.txt` is byte-identical. `route_handlers.golden.txt` changed in one line, in the owner column, in the commit of
+  the rename (`6a039a5b`): `GET /health | registerRoutes.func1` → `registerFeatures.func1`.
+
+### `singleuse`
+
+Baseline 140 → 139: `cmd/server.registerRoutes` left it. One agreed exception, with its own reason: `cmd/server.registerFeatures`. No method that frames a
+lock was made an exception; those stay in the baseline until the shape waves reach them.
+
+### For the reviewer
+
+1. **Please read `6a039a5b` first**, field by field against the files it removes. It gives `autoorder` and `strategybot` what they place orders with.
+   `TestRoutesAndBackgroundJobsShareWhatMustExistOnce` holds that nothing is built twice.
+2. **Test expectations that changed on purpose, none loosened:**
+   - `import_levels_test.go`: an import of an old layer is refused now, because the folder has no level. Its row that used `application/run.go` as the example of
+     an allowed outer folder uses `job/scan_job.go`; a new row holds that `application` is refused.
+   - `TestClientAddressIsBelievedOnlyFromTrustedProxies` mounts the whole program instead of the request guards alone. Same rows, same addresses.
+   - The job tests where the clock mock allowed no `Sleep` now fail in the `sleep` they pass, so they are as strict as before.
+3. **`TestCorsMiddleware…` and the guard tests** are in package `main`; nothing in production can import them.
+
+## Wave 17 — checks
+
+- Every one of the 13 commits passed the whole gate by itself, checked out in a clone, one gate at a time: build, vet (also with the tags), lint,
+  `singleuse`, all mocks deleted and generated again without a difference, all tests with `-race` and a PostgreSQL (9,459 tests and subtests passed at the
+  end, no storage test skipped) and acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- Skipped in every local gate, before and after: the three memory-cap tests of the script sandbox, which need Linux, and
+  `TestContractExecuteForEachCandleKeepsEachRunAsCheapOnALongReplay`, which skips itself under `-race`. CI runs all four in a step of their own.
+- Tests by name, in `cmd` and `internal`: 3,200 at every commit. From `9680494c~1` to the end the list of names is the same. One subtest is new, the old
+  layer that comes back.
+- Goldens, by content: against `d530008d` only the `GET /health` line of `route_handlers.golden.txt` differs. Against `d97d9bc` that file is the only one
+  that differs too, in its owner column. The schema and every sample of stored JSON are byte-identical. `test/`, `postman/`, `go.mod` and `.github/`: no change.
+- All assertions and mock expectations were compared before and after, with package names taken out. Gone: the 15 expectations of the clock mock, and one
+  `require.NoError(t, refusal)` that `mountProgram` makes instead.
+- `go-trading-mcp` (`c751ce0`): `backendanswers -check` on `b4664fe2`: all 23 answers equal the recorded ones.
+- `singleuse` baseline: 140 → 139, and one agreed exception, `cmd/server.registerFeatures`.
