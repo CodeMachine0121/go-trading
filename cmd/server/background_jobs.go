@@ -29,7 +29,7 @@ func backgroundJobsFor(
 
 	// Its own job so a stalled ingestion round cannot delay a market that has just opened.
 	liveFollowRosterJob := job.NewLiveFollowRosterJob(
-		features.follows.spot, jobLeadershipApplication, job.LiveFollowRosterInterval,
+		features.follows.Spot, jobLeadershipApplication, job.LiveFollowRosterInterval,
 		// Half the duty's safety margin, so a replica leaving duty lets go of the places, refresh included,
 		// before the next replica can take the duty and the places.
 		applicationConfig.JobLeadership.SafetyMargin/2)

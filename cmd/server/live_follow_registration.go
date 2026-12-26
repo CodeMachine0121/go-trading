@@ -13,54 +13,22 @@ type liveFollowDeps struct {
 	liveStream gin.HandlerFunc
 }
 
-// liveFollowFeature is what the live follow feature offers to the others: a job keeps the spot roster going, and the
-// shutdown stops both.
-type liveFollowFeature struct {
-	spot     *livefollow.KCandleFollowApplication
-	contract *livefollow.KCandleContractFollowApplication
-}
-
-func (deps liveFollowDeps) register(engine gin.IRouter) liveFollowFeature {
-	// Live follow only shortens the wait for viewers; the scheduled round still stores every closed candle.
-	kCandleFollowService := livefollow.NewKCandleFollowService(
-		deps.outside.liveMarketData,
-		deps.stored.kCandle,
-		deps.stored.tradingSymbol,
-		deps.clock.Now,
-		deps.markets,
-		deps.settings.LiveFollow.UpdateIntervalCeiling,
-		deps.settings.LiveFollow.QuietTimeout,
-		deps.settings.LiveFollow.MaximumRetryDelay,
-		// Off duty, a roster is followed from what the replica on duty saw.
-		deps.stored.liveKCandleSnapshot,
-		deps.settings.LiveFollow.RelayInterval,
-	)
-
-	kCandleFollowApplication := livefollow.NewKCandleFollowApplication(kCandleFollowService)
-
-	// Reuses the spot stream proxy at the contract address; nothing is stored because a contract candle
-	// needs four readings that only the ingestion round collects.
-	kCandleContractFollowApplication := livefollow.NewKCandleContractFollowApplication(
-		livefollow.NewKCandleContractFollowService(
-			deps.outside.contractLiveMarketData,
-			deps.stored.contractTradingSymbol,
-			deps.clock.Now,
-			deps.settings.LiveFollow.UpdateIntervalCeiling,
-			deps.settings.LiveFollow.QuietTimeout,
-			deps.settings.LiveFollow.MaximumRetryDelay,
-		))
-
-	kCandleFollowHandler := livefollow.NewKCandleFollowHandler(
-		kCandleFollowApplication, kCandleContractFollowApplication)
-	engine.GET("/k-candles/live", deps.requiresSignIn, deps.liveStream, kCandleFollowHandler.WatchKCandles)
-	engine.GET("/contract-k-candles/live", deps.requiresSignIn, deps.liveStream,
-		kCandleFollowHandler.WatchKCandleContracts)
-
-	return liveFollowFeature{spot: kCandleFollowApplication, contract: kCandleContractFollowApplication}
-}
-
-// Stop ends every live follow, each of which holds a request open.
-func (feature liveFollowFeature) Stop() {
-	feature.spot.Stop()
-	feature.contract.Stop()
+func (deps liveFollowDeps) register(engine gin.IRouter) livefollow.Feature {
+	return livefollow.Register(engine, livefollow.Deps{
+		LiveMarketData: deps.outside.liveMarketData,
+		KCandles:       deps.stored.kCandle,
+		TradingSymbols: deps.stored.tradingSymbol,
+		Snapshots:      deps.stored.liveKCandleSnapshot,
+		// The spot stream proxy at the contract address.
+		ContractLiveMarketData: deps.outside.contractLiveMarketData,
+		ContractTradingSymbols: deps.stored.contractTradingSymbol,
+		Now:                    deps.clock.Now,
+		Markets:                deps.markets,
+		UpdateIntervalCeiling:  deps.settings.LiveFollow.UpdateIntervalCeiling,
+		QuietTimeout:           deps.settings.LiveFollow.QuietTimeout,
+		MaximumRetryDelay:      deps.settings.LiveFollow.MaximumRetryDelay,
+		RelayInterval:          deps.settings.LiveFollow.RelayInterval,
+		RequiresSignIn:         deps.requiresSignIn,
+		LiveStream:             deps.liveStream,
+	})
 }

@@ -9,13 +9,14 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 )
 
 // mountedProgram is what the composition root hands to the rest of the program besides the routes. The use cases stand
 // beside the jobs because some jobs only keep a function of theirs.
 type mountedProgram struct {
 	backgroundJobs  []domaininterface.IBackgroundJob
-	liveFollows     liveFollowFeature
+	liveFollows     livefollow.Feature
 	backtestRuns    *application.BacktestRunApplication
 	screenings      *application.SymbolScreeningApplication
 	botRounds       *application.StrategyBotRunApplication

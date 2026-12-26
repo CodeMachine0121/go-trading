@@ -9,8 +9,65 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
+
+// Deps is what the live follow feature needs of the rest of the program.
+type Deps struct {
+	LiveMarketData         ILiveMarketDataProxy
+	KCandles               IKCandleSaver
+	TradingSymbols         ITradingSymbolReader
+	Snapshots              ILiveKCandleSnapshotRepository
+	ContractLiveMarketData ILiveMarketDataProxy
+	ContractTradingSymbols IContractTradingSymbolReader
+
+	Now     func() time.Time
+	Markets market.MarketCatalogDomain
+
+	UpdateIntervalCeiling time.Duration
+	QuietTimeout          time.Duration
+	MaximumRetryDelay     time.Duration
+	RelayInterval         time.Duration
+
+	RequiresSignIn gin.HandlerFunc
+	// LiveStream limits how many live streams may be open at once.
+	LiveStream gin.HandlerFunc
+}
+
+// Feature is what the live follow feature offers to the others: a job keeps the spot roster going, and the shutdown
+// stops both.
+type Feature struct {
+	Spot     *KCandleFollowApplication
+	Contract *KCandleContractFollowApplication
+}
+
+// Register builds the feature once and registers its routes. Live follow only shortens the wait for viewers; the
+// scheduled round still stores every closed candle.
+func Register(router gin.IRouter, deps Deps) Feature {
+	feature := Feature{
+		// Off duty, a roster is followed from what the replica on duty saw.
+		Spot: NewKCandleFollowApplication(NewKCandleFollowService(deps.LiveMarketData, deps.KCandles, deps.TradingSymbols,
+			deps.Now, deps.Markets, deps.UpdateIntervalCeiling, deps.QuietTimeout, deps.MaximumRetryDelay,
+			deps.Snapshots, deps.RelayInterval)),
+		// Nothing is stored here, because a contract candle needs four readings that only the ingestion round collects.
+		Contract: NewKCandleContractFollowApplication(NewKCandleContractFollowService(deps.ContractLiveMarketData,
+			deps.ContractTradingSymbols, deps.Now, deps.UpdateIntervalCeiling, deps.QuietTimeout, deps.MaximumRetryDelay)),
+	}
+
+	kCandleFollowHandler := NewKCandleFollowHandler(feature.Spot, feature.Contract)
+	router.GET("/k-candles/live", deps.RequiresSignIn, deps.LiveStream, kCandleFollowHandler.WatchKCandles)
+	router.GET("/contract-k-candles/live", deps.RequiresSignIn, deps.LiveStream,
+		kCandleFollowHandler.WatchKCandleContracts)
+
+	return feature
+}
+
+// Stop ends every live follow, each of which holds a request open.
+func (feature Feature) Stop() {
+	feature.Spot.Stop()
+	feature.Contract.Stop()
+}
 
 // defaultSseHeartbeatInterval keeps a quiet stream under Cloudflare's ~100 s idle cut-off with room for three misses.
 const defaultSseHeartbeatInterval = 25 * time.Second

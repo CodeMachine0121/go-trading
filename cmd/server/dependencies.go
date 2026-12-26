@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -31,7 +32,7 @@ type registeredFeatures struct {
 	contractMarketData contractmarketdata.Feature
 	contractCandles    contractkcandle.Feature
 	summaries          kCandleSummaryFeature
-	follows            liveFollowFeature
+	follows            livefollow.Feature
 	pendingMessages    pendingMessageFeature
 	autoOrders         autoOrderFeature
 	backtests          backtestFeature
