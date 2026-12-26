@@ -12,72 +12,23 @@ type kCandleDeps struct {
 	signInGuards
 }
 
-// kCandleFeature is what the K-candle feature offers to the others.
-type kCandleFeature struct {
-	application      *kcandle.KCandleApplication
-	service          *kcandle.KCandleService
-	ingestion        *kcandle.KCandleIngestionApplication
-	ingestionService *kcandle.KCandleIngestionService
-	summaryFlight    *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay]
-}
-
-func (deps kCandleDeps) register(engine gin.IRouter) kCandleFeature {
-	// Shared across chart series, interactive/bot indicators, and the summary job so concurrent missing-day reads coalesce.
-	spotSummaryFlight := kcandle.NewKCandleSummaryFlight[kcandle.KCandleSummaryDay]()
-
-	kCandleService := kcandle.NewKCandleService(
-		deps.stored.kCandle,
-		deps.stored.kCandleSummaryDay,
-		deps.stored.tradingSymbol,
-		deps.stored.tradingSymbol,
-		deps.clock.Now,
-		deps.markets,
-		deps.settings.KCandleQueryMaxResults,
-		spotSummaryFlight,
-	)
-
-	kCandleApplication := kcandle.NewKCandleApplication(kCandleService)
-
-	kCandleHandler := kcandle.NewKCandleHandler(kCandleApplication)
-
-	engine.POST("/k-candles", deps.requiresSignIn, kCandleHandler.CreateKCandle)
-	engine.GET("/k-candles", deps.requiresSignIn, kCandleHandler.GetKCandlesInRange)
-	engine.GET("/k-candles/series", deps.requiresSignIn, kCandleHandler.GetKCandleSeries)
-	engine.GET("/k-candles/:symbol/:openTime", deps.requiresSignIn, kCandleHandler.GetKCandle)
-	engine.PUT("/k-candles/:symbol/:openTime", deps.requiresSignIn, kCandleHandler.UpdateKCandle)
-	engine.DELETE("/k-candles/:symbol/:openTime", deps.requiresSignIn, kCandleHandler.DeleteKCandle)
-
-	// 與背景工作共用同一份實例，否則「今天休市」會各記各的。
-	kCandleIngestionService := kcandle.NewKCandleIngestionService(
-		deps.stored.kCandle,
-		deps.stored.kCandleHistorySyncRun,
-		deps.stored.tradingSymbol,
-		deps.outside.marketData,
-		deps.clock.Now,
-		deps.clock.Sleep,
-		deps.markets,
-		deps.settings.Ingestion.RoundCandleCount,
-		deps.settings.Ingestion.BackfillLookback,
-		deps.settings.Ingestion.HistorySyncMaxConcurrentSyncs, deps.settings.Replica.Name,
-	)
-	kCandleIngestionApplication := kcandle.NewKCandleIngestionApplication(kCandleIngestionService)
-
-	engine.POST("/k-candles/backfill", deps.requiresSignIn,
-		kcandle.NewKCandleBackfillHandler(kCandleIngestionApplication).CatchUpSymbol)
-
-	// 歷史同步先回 202 與一筆輪次，因為長區間抓取要數千次請求，進度由下面的查詢路由取得。
-	kCandleHistorySyncHandler := kcandle.NewKCandleHistorySyncHandler(
-		kCandleIngestionApplication,
-		deps.settings.Ingestion.HistorySyncMaxLookbackDays,
-	)
-	engine.POST("/k-candles/history", deps.requiresSignIn, kCandleHistorySyncHandler.StartSymbolHistorySync)
-	engine.GET("/k-candles/history/:id", deps.requiresSignIn, kCandleHistorySyncHandler.GetSymbolHistorySync)
-
-	return kCandleFeature{
-		application:      kCandleApplication,
-		service:          kCandleService,
-		ingestion:        kCandleIngestionApplication,
-		ingestionService: kCandleIngestionService,
-		summaryFlight:    spotSummaryFlight,
-	}
+func (deps kCandleDeps) register(engine gin.IRouter) kcandle.Feature {
+	return kcandle.Register(engine, kcandle.Deps{
+		KCandles:                      deps.stored.kCandle,
+		SummaryDays:                   deps.stored.kCandleSummaryDay,
+		HistorySyncRuns:               deps.stored.kCandleHistorySyncRun,
+		MarketData:                    deps.outside.marketData,
+		TradingSymbols:                deps.stored.tradingSymbol,
+		TradingSymbolRegistrar:        deps.stored.tradingSymbol,
+		Now:                           deps.clock.Now,
+		Sleep:                         deps.clock.Sleep,
+		Markets:                       deps.markets,
+		ReplicaName:                   deps.settings.Replica.Name,
+		QueryMaxResults:               deps.settings.KCandleQueryMaxResults,
+		RoundCandleCount:              deps.settings.Ingestion.RoundCandleCount,
+		BackfillLookback:              deps.settings.Ingestion.BackfillLookback,
+		HistorySyncMaxLookbackDays:    deps.settings.Ingestion.HistorySyncMaxLookbackDays,
+		HistorySyncMaxConcurrentSyncs: deps.settings.Ingestion.HistorySyncMaxConcurrentSyncs,
+		RequiresSignIn:                deps.requiresSignIn,
+	})
 }

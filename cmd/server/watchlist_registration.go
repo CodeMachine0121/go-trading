@@ -5,6 +5,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -13,7 +14,7 @@ type watchlistDeps struct {
 	foundation
 	signInGuards
 	symbols            tradingsymbol.Feature
-	candles            kCandleFeature
+	candles            kcandle.Feature
 	contractCandles    contractKCandleFeature
 	contractMarketData contractMarketDataFeature
 }
@@ -21,7 +22,7 @@ type watchlistDeps struct {
 func (deps watchlistDeps) register(engine gin.IRouter) {
 	watchlistController := controller.NewWatchlistController(application.NewWatchlistApplication(
 		deps.symbols.Service,
-		deps.candles.ingestionService,
+		deps.candles.IngestionService,
 	))
 
 	engine.POST("/watchlist", deps.requiresSignIn, watchlistController.AddToWatchlist)

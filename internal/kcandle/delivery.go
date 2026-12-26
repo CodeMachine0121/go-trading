@@ -8,9 +8,83 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
+
+// Deps is what the K-candle feature needs of the rest of the program.
+type Deps struct {
+	KCandles               IKCandleRepository
+	SummaryDays            IKCandleSummaryDayRepository
+	HistorySyncRuns        IKCandleHistorySyncRunRepository
+	MarketData             IMarketDataProxy
+	TradingSymbols         ITradingSymbolReader
+	TradingSymbolRegistrar ITradingSymbolRegistrar
+
+	Now     func() time.Time
+	Sleep   func(time.Duration)
+	Markets market.MarketCatalogDomain
+	// ReplicaName marks the history syncs this replica runs.
+	ReplicaName string
+
+	QueryMaxResults               int
+	RoundCandleCount              int
+	BackfillLookback              time.Duration
+	HistorySyncMaxLookbackDays    int
+	HistorySyncMaxConcurrentSyncs int
+
+	RequiresSignIn gin.HandlerFunc
+}
+
+// Feature is what the K-candle feature offers to the others.
+type Feature struct {
+	Application *KCandleApplication
+	Service     *KCandleService
+	// Ingestion and IngestionService are the ones the routes use: a market presumed closed today has to be so for the
+	// background round too.
+	Ingestion        *KCandleIngestionApplication
+	IngestionService *KCandleIngestionService
+	// SummaryFlight is shared by the chart series, the indicators and the summary round, so that concurrent reads of a
+	// day not merged yet merge it once.
+	SummaryFlight *KCandleSummaryFlight[KCandleSummaryDay]
+}
+
+// Register builds the feature once and registers its routes.
+func Register(router gin.IRouter, deps Deps) Feature {
+	summaryFlight := NewKCandleSummaryFlight[KCandleSummaryDay]()
+	kCandleService := NewKCandleService(deps.KCandles, deps.SummaryDays, deps.TradingSymbols,
+		deps.TradingSymbolRegistrar, deps.Now, deps.Markets, deps.QueryMaxResults, summaryFlight)
+	ingestionService := NewKCandleIngestionService(deps.KCandles, deps.HistorySyncRuns, deps.TradingSymbols,
+		deps.MarketData, deps.Now, deps.Sleep, deps.Markets, deps.RoundCandleCount, deps.BackfillLookback,
+		deps.HistorySyncMaxConcurrentSyncs, deps.ReplicaName)
+	feature := Feature{
+		Application:      NewKCandleApplication(kCandleService),
+		Service:          kCandleService,
+		Ingestion:        NewKCandleIngestionApplication(ingestionService),
+		IngestionService: ingestionService,
+		SummaryFlight:    summaryFlight,
+	}
+
+	kCandleHandler := NewKCandleHandler(feature.Application)
+	router.POST("/k-candles", deps.RequiresSignIn, kCandleHandler.CreateKCandle)
+	router.GET("/k-candles", deps.RequiresSignIn, kCandleHandler.GetKCandlesInRange)
+	router.GET("/k-candles/series", deps.RequiresSignIn, kCandleHandler.GetKCandleSeries)
+	router.GET("/k-candles/:symbol/:openTime", deps.RequiresSignIn, kCandleHandler.GetKCandle)
+	router.PUT("/k-candles/:symbol/:openTime", deps.RequiresSignIn, kCandleHandler.UpdateKCandle)
+	router.DELETE("/k-candles/:symbol/:openTime", deps.RequiresSignIn, kCandleHandler.DeleteKCandle)
+
+	router.POST("/k-candles/backfill", deps.RequiresSignIn,
+		NewKCandleBackfillHandler(feature.Ingestion).CatchUpSymbol)
+
+	// A history sync answers 202 with its run at once, for a long stretch takes thousands of requests; the second route
+	// tells how far it got.
+	historySyncHandler := NewKCandleHistorySyncHandler(feature.Ingestion, deps.HistorySyncMaxLookbackDays)
+	router.POST("/k-candles/history", deps.RequiresSignIn, historySyncHandler.StartSymbolHistorySync)
+	router.GET("/k-candles/history/:id", deps.RequiresSignIn, historySyncHandler.GetSymbolHistorySync)
+
+	return feature
+}
 
 // KCandleRequest's body symbol and open time must match the path on update.
 type KCandleRequest struct {

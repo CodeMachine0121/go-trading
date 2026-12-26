@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -24,7 +25,7 @@ const (
 // instances the routes use, such as the ingestion that remembers which markets are closed today.
 type registeredFeatures struct {
 	symbols            tradingsymbol.Feature
-	candles            kCandleFeature
+	candles            kcandle.Feature
 	contractMarketData contractMarketDataFeature
 	contractCandles    contractKCandleFeature
 	summaries          kCandleSummaryFeature

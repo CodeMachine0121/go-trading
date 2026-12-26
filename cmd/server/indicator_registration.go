@@ -6,13 +6,14 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // indicatorDeps is what the indicator feature needs of the rest of the program.
 type indicatorDeps struct {
 	foundation
 	signInGuards
-	candles         kCandleFeature
+	candles         kcandle.Feature
 	contractCandles contractKCandleFeature
 	orderFlow       contractOrderFlowFeature
 	scripts         strategyScriptFeature
@@ -32,7 +33,7 @@ func (deps indicatorDeps) register(engine gin.IRouter) indicatorFeature {
 		deps.clock,
 		deps.markets,
 		deps.settings.KCandleQueryMaxResults,
-		deps.candles.summaryFlight,
+		deps.candles.SummaryFlight,
 	)
 
 	contractIndicatorCalculationService := service.NewContractIndicatorCalculationService(

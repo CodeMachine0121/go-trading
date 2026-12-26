@@ -6,6 +6,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // strategyBotDeps is what the strategy bot feature needs of the rest of the program.
@@ -15,7 +16,7 @@ type strategyBotDeps struct {
 	above           upwardServices
 	telegram        telegramDeliveryFeature
 	tradingKeys     binanceTradingKeyFeature
-	candles         kCandleFeature
+	candles         kcandle.Feature
 	contractCandles contractKCandleFeature
 	orderFlow       contractOrderFlowFeature
 	pendingMessages pendingMessageFeature
@@ -41,7 +42,7 @@ func (deps strategyBotDeps) register(engine gin.IRouter) strategyBotFeature {
 			deps.clock,
 			deps.markets,
 			deps.settings.KCandleQueryMaxResults,
-			deps.candles.summaryFlight,
+			deps.candles.SummaryFlight,
 		),
 		service.NewContractIndicatorCalculationService(
 			deps.stored.kCandleContract,
@@ -55,7 +56,7 @@ func (deps strategyBotDeps) register(engine gin.IRouter) strategyBotFeature {
 			deps.settings.KCandleQueryMaxResults,
 			deps.contractCandles.summaryFlight,
 		),
-		deps.candles.service,
+		deps.candles.Service,
 		deps.contractCandles.service,
 		deps.above.tradeJournalLink,
 		deps.clock,

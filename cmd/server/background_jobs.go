@@ -21,7 +21,7 @@ func backgroundJobsFor(
 	}
 
 	kCandleIngestionJob := job.NewKCandleIngestionJob(
-		features.candles.ingestion, jobLeadershipApplication, job.KCandleIngestionInterval)
+		features.candles.Ingestion, jobLeadershipApplication, job.KCandleIngestionInterval)
 
 	// Separate from the spot round so one unresponsive venue cannot hold up the other.
 	contractKCandleIngestionJob := job.NewContractKCandleIngestionJob(

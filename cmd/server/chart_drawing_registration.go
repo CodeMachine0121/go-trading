@@ -6,13 +6,14 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // chartDrawingDeps is what the chart drawing feature needs of the rest of the program.
 type chartDrawingDeps struct {
 	foundation
 	signInGuards
-	candles         kCandleFeature
+	candles         kcandle.Feature
 	contractCandles contractKCandleFeature
 }
 
@@ -24,7 +25,7 @@ type chartDrawingFeature struct {
 func (deps chartDrawingDeps) register(engine gin.IRouter) chartDrawingFeature {
 	chartDrawingApplication := application.NewChartDrawingApplication(service.NewChartDrawingService(
 		deps.stored.chartDrawingBoard,
-		deps.candles.service,
+		deps.candles.Service,
 		deps.contractCandles.service,
 		deps.settings.ChartDrawingLimits,
 	))

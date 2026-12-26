@@ -18,7 +18,7 @@ type assistantDeps struct {
 	foundation
 	signInGuards
 	symbols    tradingsymbol.Feature
-	candles    kCandleFeature
+	candles    kcandle.Feature
 	drawings   chartDrawingFeature
 	scripts    strategyScriptFeature
 	indicators indicatorFeature
@@ -50,7 +50,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 		deps.outside.assistant,
 		assistantQueriesFor(
 			deps.symbols.Application,
-			deps.candles.application,
+			deps.candles.Application,
 			deps.indicators.application,
 			deps.scripts.application,
 			deps.strategies.application,
