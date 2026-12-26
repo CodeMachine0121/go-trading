@@ -10,7 +10,7 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
-// The contract features set up the same moments and stretches; each side keeps its own.
+// What several test files of the K candles set up the same way.
 
 const (
 	roundCandleCount = 5

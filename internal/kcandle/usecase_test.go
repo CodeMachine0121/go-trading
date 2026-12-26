@@ -551,16 +551,6 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 	})
 }
 
-func handWrittenKCandleAt(openTime time.Time, closePrice string) KCandleWriteDto {
-	kCandle := kCandleAt(openTime, closePrice)
-	return KCandleWriteDto{
-		Symbol: kCandle.Symbol, OpenTime: kCandle.OpenTime,
-		Open: kCandle.Open, High: kCandle.High, Low: kCandle.Low, Close: kCandle.Close,
-		Volume: kCandle.Volume, QuoteVolume: kCandle.QuoteVolume,
-		TakerBuyBaseVolume: kCandle.TakerBuyBaseVolume, TakerBuyQuoteVolume: kCandle.TakerBuyQuoteVolume,
-	}
-}
-
 type applicationUnderTest struct {
 	kCandleApplication *KCandleApplication
 	kCandleRepository  *MockKCandleRepository
@@ -593,7 +583,7 @@ func TestKCandleApplicationSave(t *testing.T) {
 		fixture := newApplicationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(kCandleAt(at(9, 0), "120"), nil)
 
-		kCandleDto, err := fixture.kCandleApplication.SaveKCandle(t.Context(), handWrittenKCandleAt(at(9, 0), "120"))
+		kCandleDto, err := fixture.kCandleApplication.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
 
 		assert.NoError(t, err)
 		assert.Equal(t, "BTCUSDT", kCandleDto.Symbol)
@@ -604,7 +594,7 @@ func TestKCandleApplicationSave(t *testing.T) {
 		fixture := newApplicationUnderTest(t)
 
 		_, err := fixture.kCandleApplication.SaveKCandle(
-			t.Context(), handWrittenKCandleAt(at(9, 3).Add(30*time.Second), "120"))
+			t.Context(), writeDtoAt(at(9, 3).Add(30*time.Second), "120"))
 
 		assert.ErrorIs(t, err, ErrKCandleValidation)
 		assert.Contains(t, err.Error(), "起始時間必須落在1分鐘刻度上")
@@ -613,7 +603,7 @@ func TestKCandleApplicationSave(t *testing.T) {
 	t.Run("refuses a candle whose open time points into the future", func(t *testing.T) {
 		fixture := newApplicationUnderTest(t)
 
-		_, err := fixture.kCandleApplication.SaveKCandle(t.Context(), handWrittenKCandleAt(at(12, 5), "120"))
+		_, err := fixture.kCandleApplication.SaveKCandle(t.Context(), writeDtoAt(at(12, 5), "120"))
 
 		assert.ErrorIs(t, err, ErrKCandleValidation)
 		assert.Contains(t, err.Error(), "起始時間不得指向未來")
@@ -702,7 +692,7 @@ func TestKCandleApplicationGetUpdateDelete(t *testing.T) {
 		fixture := newApplicationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().Update(gomock.Any(), gomock.Any()).Return(kCandleAt(at(9, 0), "120"), nil)
 
-		kCandleDto, err := fixture.kCandleApplication.UpdateKCandle(t.Context(), handWrittenKCandleAt(at(9, 0), "120"))
+		kCandleDto, err := fixture.kCandleApplication.UpdateKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
 
 		assert.NoError(t, err)
 		assert.True(t, decimal.RequireFromString("120").Equal(kCandleDto.Close))
