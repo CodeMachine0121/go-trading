@@ -51,15 +51,15 @@ func (deps contractMarketDataDeps) register(engine gin.IRouter) contractMarketDa
 	contractPositionStatisticApplication := contractmarketdata.NewContractPositionStatisticApplication(
 		contractPositionStatisticService)
 	engine.GET("/contract-funding-rate-settlements", deps.requiresSignIn,
-		contractmarketdata.NewContractFundingRateSettlementController(
+		contractmarketdata.NewContractFundingRateSettlementHandler(
 			contractFundingRateApplication).GetSettlementsInRange)
 	contractMaintenanceMarginTierApplication := contractmarketdata.NewContractMaintenanceMarginTierApplication(
 		contractMaintenanceMarginTierService)
 	engine.GET("/contract-maintenance-margin-tiers", deps.requiresSignIn,
-		contractmarketdata.NewContractMaintenanceMarginTierController(
+		contractmarketdata.NewContractMaintenanceMarginTierHandler(
 			contractMaintenanceMarginTierApplication).GetTiers)
 	engine.GET("/contract-position-statistics", deps.requiresSignIn,
-		contractmarketdata.NewContractPositionStatisticController(
+		contractmarketdata.NewContractPositionStatisticHandler(
 			contractPositionStatisticApplication).GetStatisticsInRange)
 
 	return contractMarketDataFeature{

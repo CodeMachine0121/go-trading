@@ -10,20 +10,20 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-type ContractFundingRateSettlementController struct {
+type ContractFundingRateSettlementHandler struct {
 	contractFundingRateApplication *ContractFundingRateApplication
 }
 
-func NewContractFundingRateSettlementController(
+func NewContractFundingRateSettlementHandler(
 	contractFundingRateApplication *ContractFundingRateApplication,
-) *ContractFundingRateSettlementController {
-	return &ContractFundingRateSettlementController{
+) *ContractFundingRateSettlementHandler {
+	return &ContractFundingRateSettlementHandler{
 		contractFundingRateApplication: contractFundingRateApplication,
 	}
 }
 
 // GetSettlementsInRange handles GET /contract-funding-rate-settlements.
-func (settlementController *ContractFundingRateSettlementController) GetSettlementsInRange(
+func (settlementHandler *ContractFundingRateSettlementHandler) GetSettlementsInRange(
 	ginContext *gin.Context,
 ) {
 	startTime, startTimeError := time.Parse(time.RFC3339, ginContext.Query("startTime"))
@@ -40,7 +40,7 @@ func (settlementController *ContractFundingRateSettlementController) GetSettleme
 		return
 	}
 
-	settlementDtos, findError := settlementController.contractFundingRateApplication.
+	settlementDtos, findError := settlementHandler.contractFundingRateApplication.
 		GetSettlementsInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,

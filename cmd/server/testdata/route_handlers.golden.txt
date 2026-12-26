@@ -9,7 +9,7 @@ GET /chat/conversations/:id | AssistantConversationController.GetConversation
 POST /chat/pending-revisions/:id/confirm | AssistantPendingRevisionController.ConfirmPendingRevision
 POST /chat/pending-revisions/:id/reject | AssistantPendingRevisionController.RejectPendingRevision
 POST /contract-backtests | BacktestController.SubmitContractBacktest
-GET /contract-funding-rate-settlements | ContractFundingRateSettlementController.GetSettlementsInRange
+GET /contract-funding-rate-settlements | ContractFundingRateSettlementHandler.GetSettlementsInRange
 POST /contract-indicator-calculations | IndicatorCalculationController.CalculateContractIndicator
 GET /contract-k-candles | KCandleContractController.GetKCandleContractsInRange
 POST /contract-k-candles | KCandleContractController.CreateKCandleContract
@@ -21,8 +21,8 @@ POST /contract-k-candles/history | KCandleContractHistorySyncController.StartSym
 GET /contract-k-candles/history/:id | KCandleContractHistorySyncController.GetSymbolHistorySync
 GET /contract-k-candles/live | KCandleFollowController.WatchKCandleContracts
 GET /contract-k-candles/series | KCandleContractController.GetKCandleContractSeries
-GET /contract-maintenance-margin-tiers | ContractMaintenanceMarginTierController.GetTiers
-GET /contract-position-statistics | ContractPositionStatisticController.GetStatisticsInRange
+GET /contract-maintenance-margin-tiers | ContractMaintenanceMarginTierHandler.GetTiers
+GET /contract-position-statistics | ContractPositionStatisticHandler.GetStatisticsInRange
 GET /contract-trade-records | ContractTradeRecordController.ListTrades
 POST /contract-trade-records | ContractTradeRecordController.RecordTrade
 DELETE /contract-trade-records/:id | ContractTradeRecordController.DeleteTrade

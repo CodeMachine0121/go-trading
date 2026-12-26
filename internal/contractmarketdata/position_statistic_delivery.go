@@ -10,18 +10,18 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-type ContractPositionStatisticController struct {
+type ContractPositionStatisticHandler struct {
 	positionStatisticApplication *ContractPositionStatisticApplication
 }
 
-func NewContractPositionStatisticController(
+func NewContractPositionStatisticHandler(
 	positionStatisticApplication *ContractPositionStatisticApplication,
-) *ContractPositionStatisticController {
-	return &ContractPositionStatisticController{positionStatisticApplication: positionStatisticApplication}
+) *ContractPositionStatisticHandler {
+	return &ContractPositionStatisticHandler{positionStatisticApplication: positionStatisticApplication}
 }
 
 // GetStatisticsInRange handles GET /contract-position-statistics.
-func (statisticController *ContractPositionStatisticController) GetStatisticsInRange(
+func (statisticHandler *ContractPositionStatisticHandler) GetStatisticsInRange(
 	ginContext *gin.Context,
 ) {
 	startTime, startTimeError := time.Parse(time.RFC3339, ginContext.Query("startTime"))
@@ -38,7 +38,7 @@ func (statisticController *ContractPositionStatisticController) GetStatisticsInR
 		return
 	}
 
-	statisticDtos, findError := statisticController.positionStatisticApplication.
+	statisticDtos, findError := statisticHandler.positionStatisticApplication.
 		GetStatisticsInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,
