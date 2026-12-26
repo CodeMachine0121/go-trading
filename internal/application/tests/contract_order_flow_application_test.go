@@ -57,13 +57,12 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 		lock:                         &sync.Mutex{},
 		footprintsSeen:               &[][]contractkcandle.OrderFlowFootprintVo{},
 	}
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time {
+	readsTime := func() time.Time {
 		fixture.lock.Lock()
 		defer fixture.lock.Unlock()
 
 		return *fixture.now
-	}).AnyTimes()
+	}
 
 	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
@@ -95,9 +94,9 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 		service.NewContractIndicatorCalculationService(
 			fixture.kCandleContractRepository, fixture.summaryDayRepository, settlementRepository, statisticRepository,
 			fixture.contractIndicatorScriptProxy,
-			contractorderflow.NewContractOrderFlowService(fixture.tradeHistoryProxy, clockProxy.Now,
+			contractorderflow.NewContractOrderFlowService(fixture.tradeHistoryProxy, readsTime,
 				contractorderflow.NewContractOrderFlowMemory(memoryBudgetBytes)),
-			clockProxy, marketCatalog, 100_000, nil))
+			readsTime, marketCatalog, 100_000, nil))
 
 	return fixture
 }

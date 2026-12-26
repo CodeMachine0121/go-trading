@@ -201,7 +201,7 @@ func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) c
 			scriptProxy,
 			contractorderflow.NewContractOrderFlowService(contractorderflow.NewMockContractTradeHistoryProxy(controller), clockProxy.Now,
 				contractorderflow.NewContractOrderFlowMemory(1<<20)),
-			clockProxy, readsMarketCatalog(), readsMaxCandleCount, nil),
+			clockProxy.Now, readsMarketCatalog(), readsMaxCandleCount, nil),
 		handedBars: handedBars,
 	}
 }
@@ -356,7 +356,7 @@ func newSpotReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) spotR
 		database: database,
 		calculationService: service.NewIndicatorCalculationService(
 			persistence.NewKCandleRepository(database), persistence.NewKCandleSummaryDayRepository(database),
-			persistence.NewTradingSymbolRepository(database), scriptProxy, clockProxy,
+			persistence.NewTradingSymbolRepository(database), scriptProxy, clockProxy.Now,
 			readsMarketCatalog(), readsMaxCandleCount, nil),
 		handedCandles: handedCandles,
 	}

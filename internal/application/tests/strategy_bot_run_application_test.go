@@ -284,13 +284,13 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 			service.NewTradingStrategyService(tradingStrategyRepository),
 			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewIndicatorCalculationService(
-				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy,
+				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy.Now,
 				marketCatalog, queryMaxResults, nil),
 			service.NewContractIndicatorCalculationService(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository,
 				contractPositionStatisticRepository, contractIndicatorScriptProxy,
 				contractorderflow.NewContractOrderFlowService(tradeHistoryProxy, clockProxy.Now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
-				clockProxy,
+				clockProxy.Now,
 				marketCatalog, queryMaxResults, nil),
 			kcandle.NewKCandleService(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, queryMaxResults, nil),

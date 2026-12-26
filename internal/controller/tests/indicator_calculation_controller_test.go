@@ -77,14 +77,13 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(indicatorRouterNow).AnyTimes()
+	now := func() time.Time { return indicatorRouterNow }
 
 	indicatorCalculationController := controller.NewIndicatorCalculationController(
 		application.NewIndicatorCalculationApplication(
 			indicatorRouterStrategyScriptStore(mockController, declaredResultType),
 			service.NewIndicatorCalculationService(
-				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy,
+				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, now,
 				market.NewMarketCatalogDomain(
 					map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				queryMaxResults, nil),
@@ -421,15 +420,14 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
 		Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 14, 0, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 9, 14, 0, 0, 0, 0, time.UTC) }
 
 	indicatorCalculationController := controller.NewIndicatorCalculationController(
 		application.NewIndicatorCalculationApplication(
 			indicatorRouterStrategyScriptStore(mockController, ""),
 			service.NewIndicatorCalculationService(
 				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
-				mocks.NewMockIIndicatorScriptProxy(mockController), clockProxy,
+				mocks.NewMockIIndicatorScriptProxy(mockController), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 					market.MarketTaiwanStock: {
 						TradingSession: market.TradingSessionVo{

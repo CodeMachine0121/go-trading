@@ -91,14 +91,14 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 				strategyscript.NewMockStrategyScriptRepository(mockController), publishedStrategyScriptRepository),
 			service.NewIndicatorCalculationService(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
-				mocks.NewMockIIndicatorScriptProxy(mockController), clockProxy,
+				mocks.NewMockIIndicatorScriptProxy(mockController), clockProxy.Now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			service.NewContractIndicatorCalculationService(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 				contractmarketdata.NewMockContractPositionStatisticRepository(mockController),
-				mocks.NewMockIContractIndicatorScriptProxy(mockController), contractorderflowtest.NoOrderFlow(t), clockProxy,
+				mocks.NewMockIContractIndicatorScriptProxy(mockController), contractorderflowtest.NoOrderFlow(t), clockProxy.Now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			kcandle.NewKCandleService(

@@ -45,8 +45,7 @@ type contractIndicatorUnderTest struct {
 // newContractIndicatorUnderTest mocks only storage, the clock and the two script runners.
 func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(indicatorNow).AnyTimes()
+	now := func() time.Time { return indicatorNow }
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
@@ -88,11 +87,11 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 		indicatorCalculationApplication: application.NewIndicatorCalculationApplication(
 			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewIndicatorCalculationService(
-				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy, marketCatalog,
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, now, marketCatalog,
 				queryMaxResults, nil),
 			service.NewContractIndicatorCalculationService(
 				kCandleContractRepository, contractkcandle.NewMockKCandleContractSummaryDayRepository(controller), contractFundingRateSettlementRepository, contractPositionStatisticRepository,
-				contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), clockProxy, marketCatalog, queryMaxResults, nil)),
+				contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, marketCatalog, queryMaxResults, nil)),
 		kCandleRepository:            kCandleRepository,
 		indicatorScriptProxy:         indicatorScriptProxy,
 		kCandleContractRepository:    kCandleContractRepository,

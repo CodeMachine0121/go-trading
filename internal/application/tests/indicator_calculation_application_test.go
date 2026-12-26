@@ -52,8 +52,7 @@ func newIndicatorUnderTest(t *testing.T) indicatorUnderTest {
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(indicatorNow).AnyTimes()
+	now := func() time.Time { return indicatorNow }
 
 	// The identifier resolves to the caller's own script; resolution rules are covered in their own
 	// tests.
@@ -74,7 +73,7 @@ func newIndicatorUnderTest(t *testing.T) indicatorUnderTest {
 		indicatorCalculationApplication: application.NewIndicatorCalculationApplication(
 			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewIndicatorCalculationService(
-				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy,
+				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				queryMaxResults, nil),
 			// Nothing here calculates over contract bars; that use case has its own tests.

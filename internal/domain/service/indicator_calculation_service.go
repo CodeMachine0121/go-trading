@@ -16,7 +16,7 @@ type IndicatorCalculationService struct {
 	summarizedSeriesReader  kcandle.KCandleSummarizedSeriesReader
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
 	indicatorScriptProxy    domaininterface.IIndicatorScriptProxy
-	clockProxy              domaininterface.IClockProxy
+	now                     func() time.Time
 	marketCatalogDomain     market.MarketCatalogDomain
 	maxCandleCount          int
 }
@@ -26,7 +26,7 @@ func NewIndicatorCalculationService(
 	kCandleSummaryDayRepository kcandle.IKCandleSummaryDayRepository,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	indicatorScriptProxy domaininterface.IIndicatorScriptProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,
 	summaryFlight *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay],
@@ -36,7 +36,7 @@ func NewIndicatorCalculationService(
 			kCandleRepository, kCandleSummaryDayRepository, summaryFlight),
 		tradingSymbolRepository: tradingSymbolRepository,
 		indicatorScriptProxy:    indicatorScriptProxy,
-		clockProxy:              clockProxy,
+		now:                     now,
 		marketCatalogDomain:     marketCatalogDomain,
 		maxCandleCount:          maxCandleCount,
 	}
@@ -57,7 +57,7 @@ func (indicatorCalculationService *IndicatorCalculationService) CalculateIndicat
 
 	marketDomain := indicatorCalculationService.marketCatalogDomain.MarketOf(registeredSymbol.Market)
 
-	now := indicatorCalculationService.clockProxy.Now()
+	now := indicatorCalculationService.now()
 	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
 		requestDto,
 		marketDomain,

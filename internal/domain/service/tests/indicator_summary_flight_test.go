@@ -28,17 +28,15 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	scriptProxy := mocks.NewMockIIndicatorScriptProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
 	// Fixed at 2026-10-12T00:00:00Z so both a 1d series and a 1-bar 1d indicator calculation target octoberDay(11).
-	now := octoberDay(12)
-	clockProxy.EXPECT().Now().Return(now).AnyTimes()
+	now := func() time.Time { return octoberDay(12) }
 	catalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
 	sharedFlight := kcandle.NewKCandleSummaryFlight[kcandle.KCandleSummaryDay]()
 	kCandleService := kcandle.NewKCandleService(
-		kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, catalog, 1000, sharedFlight)
+		kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now, catalog, 1000, sharedFlight)
 	indicatorService := service.NewIndicatorCalculationService(
-		kCandleRepository, summaryDayRepository, tradingSymbolRepository, scriptProxy, clockProxy, catalog, 1000, sharedFlight)
+		kCandleRepository, summaryDayRepository, tradingSymbolRepository, scriptProxy, now, catalog, 1000, sharedFlight)
 
 	price := decimal.RequireFromString("105")
 	dayMinutes := []kcandle.KCandle{{

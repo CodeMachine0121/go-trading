@@ -23,7 +23,7 @@ type ContractIndicatorCalculationService struct {
 	contractPositionStatisticRepository     contractmarketdata.IContractPositionStatisticRepository
 	contractIndicatorScriptProxy            domaininterface.IContractIndicatorScriptProxy
 	contractOrderFlowService                *contractorderflow.ContractOrderFlowService
-	clockProxy                              domaininterface.IClockProxy
+	now                                     func() time.Time
 	roundTheClockMarket                     market.MarketDomain
 	maxCandleCount                          int
 }
@@ -35,7 +35,7 @@ func NewContractIndicatorCalculationService(
 	contractPositionStatisticRepository contractmarketdata.IContractPositionStatisticRepository,
 	contractIndicatorScriptProxy domaininterface.IContractIndicatorScriptProxy,
 	contractOrderFlowService *contractorderflow.ContractOrderFlowService,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,
 	summaryFlight *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay],
@@ -47,7 +47,7 @@ func NewContractIndicatorCalculationService(
 		contractPositionStatisticRepository:     contractPositionStatisticRepository,
 		contractIndicatorScriptProxy:            contractIndicatorScriptProxy,
 		contractOrderFlowService:                contractOrderFlowService,
-		clockProxy:                              clockProxy,
+		now:                                     now,
 		roundTheClockMarket:                     marketCatalogDomain.MarketOf(string(market.MarketCrypto)),
 		maxCandleCount:                          maxCandleCount,
 	}
@@ -57,7 +57,7 @@ func NewContractIndicatorCalculationService(
 func (contractIndicatorCalculationService *ContractIndicatorCalculationService) CalculateContractIndicator(
 	executionContext context.Context, requestDto dto.IndicatorCalculationRequestDto,
 ) (dto.IndicatorCalculationResultDto, error) {
-	now := contractIndicatorCalculationService.clockProxy.Now()
+	now := contractIndicatorCalculationService.now()
 	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
 		requestDto,
 		contractIndicatorCalculationService.roundTheClockMarket,

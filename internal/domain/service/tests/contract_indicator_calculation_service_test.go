@@ -96,13 +96,12 @@ func newContractCalculationUnderTest(t *testing.T) contractCalculationUnderTest 
 	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
 	contractIndicatorScriptProxy := mocks.NewMockIContractIndicatorScriptProxy(controller)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(contractCalculationNow).AnyTimes()
+	now := func() time.Time { return contractCalculationNow }
 
 	return contractCalculationUnderTest{
 		contractIndicatorCalculationService: service.NewContractIndicatorCalculationService(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository, contractPositionStatisticRepository,
-			contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), clockProxy,
+			contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), maxCandleCount, nil),
 		kCandleContractRepository:               kCandleContractRepository,
 		kCandleContractSummaryDayRepository:     kCandleContractSummaryDayRepository,

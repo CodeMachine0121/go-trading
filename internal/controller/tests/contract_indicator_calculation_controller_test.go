@@ -43,8 +43,7 @@ type contractIndicatorRouterUnderTest struct {
 func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(indicatorRouterNow).AnyTimes()
+	now := func() time.Time { return indicatorRouterNow }
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractRouterSpotStrategyScriptID).
@@ -79,8 +78,8 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 			service.NewContractIndicatorCalculationService(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository, contractPositionStatisticRepository,
 				contractIndicatorScriptProxy,
-				contractorderflow.NewContractOrderFlowService(tradeHistoryProxy, clockProxy.Now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
-				clockProxy,
+				contractorderflow.NewContractOrderFlowService(tradeHistoryProxy, now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
+				now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				queryMaxResults, nil)))
 
