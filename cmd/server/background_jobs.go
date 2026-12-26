@@ -36,7 +36,7 @@ func backgroundJobsFor(
 
 	// One scan over stored bot state rather than a goroutine per bot, so a restart loses at most one interval.
 	strategyBotScanJob := job.NewStrategyBotScanJob(
-		features.bots.run, applicationConfig.StrategyBot.ScanInterval)
+		features.bots.Rounds, applicationConfig.StrategyBot.ScanInterval)
 
 	// On every replica, beside the scans that queue the messages.
 	pendingMessageDispatchJob := job.NewPendingMessageDispatchJob(

@@ -5,15 +5,120 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
+
+// Deps is what the strategy bot feature needs of the rest of the program.
+type Deps struct {
+	// Service is built before the features: lower ones ask it whether a bot still uses what they keep.
+	Service    *StrategyBotService
+	Scripts    *strategyscript.StrategyScriptService
+	Strategies *tradingstrategy.TradingStrategyService
+	// JournalLinks invites a round's reader to record the trade it suggests.
+	JournalLinks IJournalLinkOfferer
+
+	TelegramDelivery *telegramdelivery.TelegramDeliveryService
+	TradingKeys      *binancetradingkey.BinanceTradingKeyService
+	PendingMessages  *pendingmessage.PendingMessageService
+
+	TradingSymbols       indicator.ITradingSymbolReader
+	KCandleService       *kcandle.KCandleService
+	KCandles             kcandle.IKCandleRepository
+	KCandleSummaryDays   kcandle.IKCandleSummaryDayRepository
+	KCandleSummaryFlight *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay]
+
+	ContractKCandleService         *contractkcandle.KCandleContractService
+	ContractKCandles               contractkcandle.IKCandleContractRepository
+	ContractKCandleSummaryDays     contractkcandle.IKCandleContractSummaryDayRepository
+	ContractKCandleSummaryFlight   *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay]
+	ContractFundingRateSettlements contractmarketdata.IContractFundingRateSettlementRepository
+	ContractPositionStatistics     contractmarketdata.IContractPositionStatisticRepository
+	ContractOrderFlow              *contractorderflow.ContractOrderFlowService
+
+	// SpotScripts and ContractScripts run in the compartments of the bots, apart from what a person waits for.
+	SpotScripts     indicator.IIndicatorScriptProxy
+	ContractScripts indicator.IContractIndicatorScriptProxy
+
+	Now            func() time.Time
+	Markets        market.MarketCatalogDomain
+	MaxCandleCount int
+	// ReplicaName marks the rounds this replica plays.
+	ReplicaName         string
+	MaxConcurrentRounds int
+	RoundTimeout        time.Duration
+	// OrderFlowPreparationAllowance bounds how long a contract round waits for its order flow.
+	OrderFlowPreparationAllowance time.Duration
+
+	RequiresSignIn gin.HandlerFunc
+	// RequiresWebSignIn refuses a connector.
+	RequiresWebSignIn gin.HandlerFunc
+}
+
+// Feature is what the strategy bot feature offers to the others.
+type Feature struct {
+	// Rounds is the one the run-now route uses: the scan plays its rounds through it too.
+	Rounds *StrategyBotRunApplication
+}
+
+// Register builds the feature once and registers its routes.
+func Register(router gin.IRouter, deps Deps) Feature {
+	feature := Feature{Rounds: NewStrategyBotRunApplication(
+		deps.Service,
+		deps.Strategies,
+		deps.Scripts,
+		indicator.NewIndicatorCalculationService(deps.KCandles, deps.KCandleSummaryDays, deps.TradingSymbols,
+			deps.SpotScripts, deps.Now, deps.Markets, deps.MaxCandleCount, deps.KCandleSummaryFlight),
+		indicator.NewContractIndicatorCalculationService(deps.ContractKCandles, deps.ContractKCandleSummaryDays,
+			deps.ContractFundingRateSettlements, deps.ContractPositionStatistics, deps.ContractScripts,
+			deps.ContractOrderFlow, deps.Now, deps.Markets, deps.MaxCandleCount, deps.ContractKCandleSummaryFlight),
+		deps.KCandleService,
+		deps.ContractKCandleService,
+		deps.JournalLinks,
+		deps.Now,
+		deps.ReplicaName,
+		deps.MaxConcurrentRounds,
+		deps.RoundTimeout,
+		deps.OrderFlowPreparationAllowance,
+	)}
+
+	strategyBotHandler := NewStrategyBotHandler(
+		NewStrategyBotApplication(
+			deps.Service, deps.Strategies, deps.TelegramDelivery, deps.TradingKeys, deps.PendingMessages),
+		feature.Rounds)
+	router.POST("/strategy-bots", deps.RequiresSignIn, strategyBotHandler.CreateStrategyBot)
+	router.GET("/strategy-bots", deps.RequiresSignIn, strategyBotHandler.ListStrategyBots)
+	router.GET("/strategy-bots/:id", deps.RequiresSignIn, strategyBotHandler.GetStrategyBot)
+	router.PUT("/strategy-bots/:id", deps.RequiresSignIn, strategyBotHandler.UpdateStrategyBot)
+	router.DELETE("/strategy-bots/:id", deps.RequiresSignIn, strategyBotHandler.DeleteStrategyBot)
+	// Power is an idempotent subresource; named /power rather than /run to avoid confusion with /runs.
+	router.POST("/strategy-bots/:id/power", deps.RequiresSignIn, strategyBotHandler.StartStrategyBot)
+	router.DELETE("/strategy-bots/:id/power", deps.RequiresSignIn, strategyBotHandler.StopStrategyBot)
+	router.GET("/strategy-bots/:id/runs", deps.RequiresSignIn, strategyBotHandler.ListRunRecords)
+	// 立刻跑一輪，與排程那一輪走完全同一條路。
+	router.POST("/strategy-bots/:id/runs", deps.RequiresSignIn, strategyBotHandler.RunRoundNow)
+	// Letting a bot use real money must be pressed by the person, never by a connector.
+	router.POST("/strategy-bots/:id/auto-order", deps.RequiresWebSignIn, strategyBotHandler.EnableAutoOrder)
+	router.DELETE("/strategy-bots/:id/auto-order", deps.RequiresWebSignIn, strategyBotHandler.DisableAutoOrder)
+
+	return feature
+}
 
 type StrategyBotHandler struct {
 	strategyBotApplication *StrategyBotApplication

@@ -42,7 +42,7 @@ func mountProgram(t *testing.T, engine *gin.Engine) mountedProgram {
 		liveFollows:     features.follows,
 		backtestRuns:    features.backtests.Runs,
 		screenings:      features.screenings.application,
-		botRounds:       features.bots.run,
+		botRounds:       features.bots.Rounds,
 		pendingMessages: features.pendingMessages.dispatch,
 		autoOrders:      features.autoOrders.contractExecution,
 		interrupted:     features.replicas.interruptedWork,

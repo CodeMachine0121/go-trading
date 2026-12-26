@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -37,7 +38,7 @@ type registeredFeatures struct {
 	pendingMessages    pendingMessageFeature
 	autoOrders         autoOrderFeature
 	backtests          backtest.Feature
-	bots               strategyBotFeature
+	bots               strategybot.Feature
 	screenings         symbolScreeningFeature
 	replicas           replicaFeature
 }
