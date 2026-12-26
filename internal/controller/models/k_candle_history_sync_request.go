@@ -10,8 +10,5 @@ type KCandleHistorySyncRequest struct {
 }
 
 func (kCandleHistorySyncRequest KCandleHistorySyncRequest) ToSyncDto() dto.KCandleHistorySyncDto {
-	return dto.KCandleHistorySyncDto{
-		Symbol:       kCandleHistorySyncRequest.Symbol,
-		LookbackDays: kCandleHistorySyncRequest.LookbackDays,
-	}
+	return dto.KCandleHistorySyncDto(kCandleHistorySyncRequest)
 }
