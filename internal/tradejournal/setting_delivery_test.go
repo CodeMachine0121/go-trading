@@ -1,4 +1,4 @@
-package controller_test
+package tradejournal
 
 import (
 	"context"
@@ -13,16 +13,14 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
-	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 )
 
 type tradeJournalSettingRouterUnderTest struct {
 	engine                        *gin.Engine
-	tradeJournalSettingRepository *tradejournal.MockTradeJournalSettingRepository
-	tradeTagRepository            *tradejournal.MockTradeTagRepository
-	contractTradeRecordRepository *tradejournal.MockContractTradeRecordRepository
+	tradeJournalSettingRepository *MockTradeJournalSettingRepository
+	tradeTagRepository            *MockTradeTagRepository
+	contractTradeRecordRepository *MockContractTradeRecordRepository
 }
 
 func newTradeJournalSettingRouterUnderTest(t *testing.T) tradeJournalSettingRouterUnderTest {
@@ -30,14 +28,14 @@ func newTradeJournalSettingRouterUnderTest(t *testing.T) tradeJournalSettingRout
 	mockController := gomock.NewController(t)
 	now := func() time.Time { return time.Date(2026, 9, 27, 10, 0, 0, 0, time.UTC) }
 	fixture := tradeJournalSettingRouterUnderTest{
-		tradeJournalSettingRepository: tradejournal.NewMockTradeJournalSettingRepository(mockController),
-		tradeTagRepository:            tradejournal.NewMockTradeTagRepository(mockController),
-		contractTradeRecordRepository: tradejournal.NewMockContractTradeRecordRepository(mockController),
+		tradeJournalSettingRepository: NewMockTradeJournalSettingRepository(mockController),
+		tradeTagRepository:            NewMockTradeTagRepository(mockController),
+		contractTradeRecordRepository: NewMockContractTradeRecordRepository(mockController),
 	}
-	spotTradeRecordRepository := tradejournal.NewMockSpotTradeRecordRepository(mockController)
+	spotTradeRecordRepository := NewMockSpotTradeRecordRepository(mockController)
 	spotTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), gomock.Any()).Return(int64(0), nil).AnyTimes()
-	settingController := controller.NewTradeJournalSettingController(tradejournal.NewTradeJournalSettingApplication(
-		tradejournal.NewTradeJournalSettingService(
+	settingController := NewTradeJournalSettingController(NewTradeJournalSettingApplication(
+		NewTradeJournalSettingService(
 			fixture.tradeJournalSettingRepository, fixture.tradeTagRepository, fixture.contractTradeRecordRepository,
 			spotTradeRecordRepository, now)))
 
@@ -67,9 +65,9 @@ func (fixture tradeJournalSettingRouterUnderTest) send(method string, path strin
 func TestTradeJournalSettingRouterFeeRates(t *testing.T) {
 	fixture := newTradeJournalSettingRouterUnderTest(t)
 	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-		Return(tradejournal.TradeJournalSetting{}, false, nil).Times(3)
+		Return(TradeJournalSetting{}, false, nil).Times(3)
 	fixture.tradeJournalSettingRepository.EXPECT().SaveFeeRates(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, setting tradejournal.TradeJournalSetting) (tradejournal.TradeJournalSetting, error) {
+		DoAndReturn(func(_ context.Context, setting TradeJournalSetting) (TradeJournalSetting, error) {
 			return setting, nil
 		})
 
@@ -89,7 +87,7 @@ func TestTradeJournalSettingRouterFeeRates(t *testing.T) {
 func TestTradeJournalSettingRouterFailsAsABadGateway(t *testing.T) {
 	fixture := newTradeJournalSettingRouterUnderTest(t)
 	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-		Return(tradejournal.TradeJournalSetting{}, false, context.DeadlineExceeded).Times(3)
+		Return(TradeJournalSetting{}, false, context.DeadlineExceeded).Times(3)
 
 	assert.Equal(t, http.StatusBadGateway, fixture.send(http.MethodGet, "/users/me/trade-journal-settings", "").Code)
 	assert.Equal(t, http.StatusBadGateway, fixture.send(http.MethodPut, "/users/me/trade-journal-settings", `{}`).Code)
@@ -100,14 +98,14 @@ func TestTradeJournalSettingRouterTags(t *testing.T) {
 	t.Run("tags are listed, created, renamed and deleted", func(t *testing.T) {
 		fixture := newTradeJournalSettingRouterUnderTest(t)
 		seededAt := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
-		ownTag := tradejournal.TradeTag{ID: 5, OwnerID: testsupport.SignedInViewerID, Kind: "setup", Name: "突破"}
+		ownTag := TradeTag{ID: 5, OwnerID: testsupport.SignedInViewerID, Kind: "setup", Name: "突破"}
 		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-			Return(tradejournal.TradeJournalSetting{DefaultMistakeTagsSeededAt: &seededAt}, true, nil)
-		fixture.tradeTagRepository.EXPECT().FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).Return([]tradejournal.TradeTag{ownTag}, nil)
+			Return(TradeJournalSetting{DefaultMistakeTagsSeededAt: &seededAt}, true, nil)
+		fixture.tradeTagRepository.EXPECT().FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).Return([]TradeTag{ownTag}, nil)
 		fixture.tradeTagRepository.EXPECT().Create(gomock.Any(), gomock.Any()).Return(ownTag, nil)
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(ownTag, nil).Times(2)
 		fixture.tradeTagRepository.EXPECT().Rename(gomock.Any(), uint(5), "回踩").
-			Return(tradejournal.TradeTag{ID: 5, OwnerID: testsupport.SignedInViewerID, Kind: "setup", Name: "回踩"}, nil)
+			Return(TradeTag{ID: 5, OwnerID: testsupport.SignedInViewerID, Kind: "setup", Name: "回踩"}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), uint(5)).Return(int64(0), nil)
 		fixture.tradeTagRepository.EXPECT().Delete(gomock.Any(), uint(5)).Return(nil)
 
@@ -126,11 +124,11 @@ func TestTradeJournalSettingRouterTags(t *testing.T) {
 
 	t.Run("a duplicate or a tag in use answers 409, somebody else's 404, bad input 400", func(t *testing.T) {
 		fixture := newTradeJournalSettingRouterUnderTest(t)
-		ownTag := tradejournal.TradeTag{ID: 5, OwnerID: testsupport.SignedInViewerID, Kind: "mistake", Name: "移動止損"}
-		fixture.tradeTagRepository.EXPECT().Create(gomock.Any(), gomock.Any()).Return(tradejournal.TradeTag{}, tradejournal.ErrTradeTagNameConflict)
+		ownTag := TradeTag{ID: 5, OwnerID: testsupport.SignedInViewerID, Kind: "mistake", Name: "移動止損"}
+		fixture.tradeTagRepository.EXPECT().Create(gomock.Any(), gomock.Any()).Return(TradeTag{}, ErrTradeTagNameConflict)
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(ownTag, nil)
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), uint(5)).Return(int64(4), nil)
-		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(6)).Return(tradejournal.TradeTag{ID: 6, OwnerID: 99}, nil)
+		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(6)).Return(TradeTag{ID: 6, OwnerID: 99}, nil)
 
 		duplicate := fixture.send(http.MethodPost, "/users/me/trade-tags", `{"kind":"setup","name":"突破"}`)
 		inUse := fixture.send(http.MethodDelete, "/users/me/trade-tags/5", "")

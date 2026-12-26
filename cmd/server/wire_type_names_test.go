@@ -30,6 +30,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/watchlist"
@@ -48,14 +49,14 @@ var bodyReadingRoutes = []struct {
 	{"PUT /contract-k-candles/:symbol/:openTime", contractkcandle.KCandleContractRequest{}},
 	{"POST /contract-k-candles/backfill", kcandle.KCandleBackfillRequest{}},
 	{"POST /contract-k-candles/history", kcandle.KCandleHistorySyncRequest{}},
-	{"POST /contract-trade-records", models.ContractTradeRecordRequest{}},
-	{"POST /contract-trade-records/:id/fills", models.ContractTradeFillRequest{}},
-	{"PUT /contract-trade-records/:id/fills/:fillId", models.ContractTradeFillRequest{}},
-	{"POST /contract-trade-records/:id/fills/batch", models.ContractTradeFillBatchRequest{}},
-	{"POST /contract-trade-records/:id/notes", models.ContractTradeNoteRequest{}},
-	{"PUT /contract-trade-records/:id/plan", models.ContractTradePlanRequest{}},
-	{"PUT /contract-trade-records/:id/review", models.ContractTradeReviewRequest{}},
-	{"PUT /contract-trade-records/:id/setup-tags", models.ContractTradeSetupTagsRequest{}},
+	{"POST /contract-trade-records", tradejournal.ContractTradeRecordRequest{}},
+	{"POST /contract-trade-records/:id/fills", tradejournal.ContractTradeFillRequest{}},
+	{"PUT /contract-trade-records/:id/fills/:fillId", tradejournal.ContractTradeFillRequest{}},
+	{"POST /contract-trade-records/:id/fills/batch", tradejournal.ContractTradeFillBatchRequest{}},
+	{"POST /contract-trade-records/:id/notes", tradejournal.ContractTradeNoteRequest{}},
+	{"PUT /contract-trade-records/:id/plan", tradejournal.ContractTradePlanRequest{}},
+	{"PUT /contract-trade-records/:id/review", tradejournal.ContractTradeReviewRequest{}},
+	{"PUT /contract-trade-records/:id/setup-tags", tradejournal.ContractTradeSetupTagsRequest{}},
 	{"POST /contract-watchlist", watchlist.ContractWatchlistEntryRequest{}},
 	{"POST /indicator-calculations", indicator.IndicatorCalculationRequest{}},
 	{"POST /k-candles", kcandle.KCandleRequest{}},
@@ -68,14 +69,14 @@ var bodyReadingRoutes = []struct {
 	{"POST /sessions", user.SignInRequest{}},
 	{"POST /sessions/renewal", user.SessionRenewalRequest{}},
 	{"POST /sessions/revocation", user.SessionRenewalRequest{}},
-	{"POST /spot-trade-records", models.SpotTradeRecordRequest{}},
-	{"POST /spot-trade-records/:id/fills", models.SpotTradeFillRequest{}},
-	{"PUT /spot-trade-records/:id/fills/:fillId", models.SpotTradeFillRequest{}},
-	{"POST /spot-trade-records/:id/fills/batch", models.SpotTradeFillBatchRequest{}},
-	{"POST /spot-trade-records/:id/notes", models.SpotTradeNoteRequest{}},
-	{"PUT /spot-trade-records/:id/plan", models.SpotTradePlanRequest{}},
-	{"PUT /spot-trade-records/:id/review", models.SpotTradeReviewRequest{}},
-	{"PUT /spot-trade-records/:id/setup-tags", models.SpotTradeSetupTagsRequest{}},
+	{"POST /spot-trade-records", tradejournal.SpotTradeRecordRequest{}},
+	{"POST /spot-trade-records/:id/fills", tradejournal.SpotTradeFillRequest{}},
+	{"PUT /spot-trade-records/:id/fills/:fillId", tradejournal.SpotTradeFillRequest{}},
+	{"POST /spot-trade-records/:id/fills/batch", tradejournal.SpotTradeFillBatchRequest{}},
+	{"POST /spot-trade-records/:id/notes", tradejournal.SpotTradeNoteRequest{}},
+	{"PUT /spot-trade-records/:id/plan", tradejournal.SpotTradePlanRequest{}},
+	{"PUT /spot-trade-records/:id/review", tradejournal.SpotTradeReviewRequest{}},
+	{"PUT /spot-trade-records/:id/setup-tags", tradejournal.SpotTradeSetupTagsRequest{}},
 	{"POST /strategy-bots", strategybot.StrategyBotRequest{}},
 	{"PUT /strategy-bots/:id", strategybot.StrategyBotRequest{}},
 	{"POST /strategy-scripts", strategyscript.StrategyScriptRequest{}},
@@ -95,9 +96,9 @@ var bodyReadingRoutes = []struct {
 	{"POST /users/me/password", user.PasswordChangeRequest{}},
 	{"PUT /users/me/telegram-delivery", telegramdelivery.TelegramDeliveryRequest{}},
 	{"POST /users/me/telegram-delivery/test-message", telegramdelivery.TestMessageRequest{}},
-	{"PUT /users/me/trade-journal-settings", models.TradeJournalSettingRequest{}},
-	{"POST /users/me/trade-tags", models.TradeTagRequest{}},
-	{"PUT /users/me/trade-tags/:id", models.TradeTagRenameRequest{}},
+	{"PUT /users/me/trade-journal-settings", tradejournal.TradeJournalSettingRequest{}},
+	{"POST /users/me/trade-tags", tradejournal.TradeTagRequest{}},
+	{"PUT /users/me/trade-tags/:id", tradejournal.TradeTagRenameRequest{}},
 	{"POST /watchlist", watchlist.WatchlistEntryRequest{}},
 }
 

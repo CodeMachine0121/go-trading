@@ -1,4 +1,4 @@
-package controller_test
+package tradejournal
 
 import (
 	"context"
@@ -15,14 +15,12 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
-	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -30,8 +28,8 @@ import (
 
 type spotTradeRouterUnderTest struct {
 	engine                         *gin.Engine
-	spotTradeRecordRepository      *tradejournal.MockSpotTradeRecordRepository
-	tradeTagRepository             *tradejournal.MockTradeTagRepository
+	spotTradeRecordRepository      *MockSpotTradeRecordRepository
+	tradeTagRepository             *MockTradeTagRepository
 	tradingStrategyRepository      *tradingstrategy.MockTradingStrategyRepository
 	strategyBotRunRecordRepository *strategybot.MockStrategyBotRunRecordRepository
 	strategyBotRepository          *strategybot.MockStrategyBotRepository
@@ -42,8 +40,8 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 	mockController := gomock.NewController(t)
 	now := func() time.Time { return tradeRouterNow }
 	fixture := spotTradeRouterUnderTest{
-		spotTradeRecordRepository:      tradejournal.NewMockSpotTradeRecordRepository(mockController),
-		tradeTagRepository:             tradejournal.NewMockTradeTagRepository(mockController),
+		spotTradeRecordRepository:      NewMockSpotTradeRecordRepository(mockController),
+		tradeTagRepository:             NewMockTradeTagRepository(mockController),
 		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(mockController),
 		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(mockController),
 		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(mockController),
@@ -57,14 +55,14 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 		Return(kcandle.PriceExtremesVo{}, nil).AnyTimes()
 	fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 
-	journalService := tradejournal.NewSpotTradeJournalService(
+	journalService := NewSpotTradeJournalService(
 		fixture.spotTradeRecordRepository, fixture.tradeTagRepository, fixture.tradingStrategyRepository,
 		tradingSymbolRepository, kCandleRepository, now)
-	recordController := controller.NewSpotTradeRecordController(
-		tradejournal.NewSpotTradeJournalApplication(journalService, tradejournal.NewTradeJournalLinkService(
+	recordController := NewSpotTradeRecordController(
+		NewSpotTradeJournalApplication(journalService, NewTradeJournalLinkService(
 			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
 			fixture.strategyBotRepository, "https://console.example")),
-		tradejournal.NewSpotTradeLiveComparisonApplication(
+		NewSpotTradeLiveComparisonApplication(
 			journalService, tradingstrategy.NewTradingStrategyService(fixture.tradingStrategyRepository),
 			backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 				strategyscript.NewMockStrategyScriptRepository(mockController),
@@ -105,19 +103,19 @@ func (fixture spotTradeRouterUnderTest) send(method string, path string, body st
 	return response
 }
 
-func aHeldSpotTradeOf(ownerID uint) tradejournal.SpotTradeRecord {
+func aHeldSpotTradeOf(ownerID uint) SpotTradeRecord {
 	boughtAt := tradeRouterNow.Add(-time.Hour)
 
-	return tradejournal.SpotTradeRecord{
+	return SpotTradeRecord{
 		ID: 5, OwnerID: ownerID, Symbol: "2330", Market: "taiwanStock", Status: "open", OpenedAt: boughtAt,
-		Fills: []tradejournal.SpotTradeFill{
+		Fills: []SpotTradeFill{
 			{ID: 1, Kind: "buy", FilledAt: boughtAt, Price: decimal.RequireFromString("1050"), Quantity: decimal.RequireFromString("1000")},
 			{ID: 2, Kind: "buy", FilledAt: boughtAt, Price: decimal.RequireFromString("1060"), Quantity: decimal.RequireFromString("100")},
 		},
 	}
 }
 
-func echoingSpotSave(_ context.Context, record tradejournal.SpotTradeRecord) (tradejournal.SpotTradeRecord, error) {
+func echoingSpotSave(_ context.Context, record SpotTradeRecord) (SpotTradeRecord, error) {
 	return record, nil
 }
 
@@ -125,9 +123,9 @@ func TestSpotTradeRouterRecordTrade(t *testing.T) {
 	t.Run("a trade is recorded and answered with the json field names", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(tradejournal.SpotTradeRecord{}, false, nil)
+			Return(SpotTradeRecord{}, false, nil)
 		fixture.spotTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, record tradejournal.SpotTradeRecord) (tradejournal.SpotTradeRecord, error) {
+			DoAndReturn(func(_ context.Context, record SpotTradeRecord) (SpotTradeRecord, error) {
 				record.ID = 31
 				return record, nil
 			})
@@ -171,9 +169,9 @@ func TestSpotTradeRouterRecordTrade(t *testing.T) {
 	t.Run("a racing second holding answers 409 without an identifier", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(tradejournal.SpotTradeRecord{}, false, nil)
+			Return(SpotTradeRecord{}, false, nil)
 		fixture.spotTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).
-			Return(tradejournal.SpotTradeRecord{}, tradejournal.SpotTradeOpenHoldingExists("2330", 0))
+			Return(SpotTradeRecord{}, SpotTradeOpenHoldingExists("2330", 0))
 
 		response := fixture.send(http.MethodPost, "/spot-trade-records", `{"symbol":"2330","firstBuyFill":{"price":"1","quantity":"1"}}`)
 
@@ -185,9 +183,9 @@ func TestSpotTradeRouterRecordTrade(t *testing.T) {
 func TestSpotTradeRouterReads(t *testing.T) {
 	t.Run("the list narrows by the query and falls back on an unreadable limit", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), testsupport.SignedInViewerID, tradejournal.TradeListFilterVo{
+		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), testsupport.SignedInViewerID, TradeListFilterVo{
 			Status: "closed", Symbol: "2330", Market: "taiwanStock", Limit: 20,
-		}).Return([]tradejournal.SpotTradeRecord{}, int64(0), nil)
+		}).Return([]SpotTradeRecord{}, int64(0), nil)
 
 		response := fixture.send(http.MethodGet, "/spot-trade-records?status=closed&symbol=2330&market=taiwanStock&limit=many", ``)
 
@@ -220,7 +218,7 @@ func TestSpotTradeRouterReads(t *testing.T) {
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
 			Return(strategybot.StrategyBot{ID: 3, OwnerID: testsupport.SignedInViewerID, WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{{Symbol: "2330"}}, MarketDataKind: "kCandle"}, nil)
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), testsupport.SignedInViewerID, "2330").
-			Return(tradejournal.SpotTradeRecord{}, false, nil)
+			Return(SpotTradeRecord{}, false, nil)
 
 		prefill := fixture.send(http.MethodGet, "/spot-trade-records/journal-links/abc", ``)
 		forgotten := fixture.send(http.MethodGet, "/spot-trade-records/journal-links/gone", ``)
@@ -234,7 +232,7 @@ func TestSpotTradeRouterReads(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil)
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(6)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID+1), nil)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(tradejournal.SpotTradeRecord{}, context.DeadlineExceeded)
+		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(SpotTradeRecord{}, context.DeadlineExceeded)
 
 		own := fixture.send(http.MethodGet, "/spot-trade-records/5", ``)
 		strangers := fixture.send(http.MethodGet, "/spot-trade-records/6", ``)
@@ -381,9 +379,9 @@ func TestSpotTradeRouterTakesSeveralFillsAtOnce(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(tradejournal.SpotTradeRecord{}, false, nil)
+			Return(SpotTradeRecord{}, false, nil)
 		fixture.spotTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, record tradejournal.SpotTradeRecord) (tradejournal.SpotTradeRecord, error) {
+			DoAndReturn(func(_ context.Context, record SpotTradeRecord) (SpotTradeRecord, error) {
 				record.ID = 31
 				return record, nil
 			})

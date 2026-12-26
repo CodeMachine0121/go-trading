@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 )
 
 // Comparing a number such as 1e100000000 takes many seconds and nothing can interrupt it, so it has to be refused while
@@ -28,9 +29,9 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 	backtestHandler := backtest.NewBacktestHandler(nil)
 	strategyBacktestHandler := backtest.NewTradingStrategyBacktestHandler(nil)
 	strategyBotHandler := strategybot.NewStrategyBotHandler(nil, nil)
-	spotTradeController := controller.NewSpotTradeRecordController(nil, nil)
-	contractTradeController := controller.NewContractTradeRecordController(nil, nil)
-	journalSettingController := controller.NewTradeJournalSettingController(nil)
+	spotTradeController := tradejournal.NewSpotTradeRecordController(nil, nil)
+	contractTradeController := tradejournal.NewContractTradeRecordController(nil, nil)
+	journalSettingController := tradejournal.NewTradeJournalSettingController(nil)
 	screeningController := controller.NewSymbolScreeningController(nil)
 	chartDrawingHandler := chartdrawing.NewChartDrawingHandler(nil)
 

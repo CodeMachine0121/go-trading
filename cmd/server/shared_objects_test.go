@@ -34,6 +34,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -53,7 +54,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*contractmarketdata.ContractFundingRateSettlementHandler](),
 	reflect.TypeFor[*contractmarketdata.ContractMaintenanceMarginTierHandler](),
 	reflect.TypeFor[*contractmarketdata.ContractPositionStatisticHandler](),
-	reflect.TypeFor[*controller.ContractTradeRecordController](),
+	reflect.TypeFor[*tradejournal.ContractTradeRecordController](),
 	reflect.TypeFor[*tradingsymbol.ContractTradingSymbolHandler](),
 	reflect.TypeFor[*watchlist.ContractWatchlistHandler](),
 	reflect.TypeFor[*indicator.IndicatorCalculationHandler](),
@@ -64,13 +65,13 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*kcandle.KCandleHandler](),
 	reflect.TypeFor[*livefollow.KCandleFollowHandler](),
 	reflect.TypeFor[*kcandle.KCandleHistorySyncHandler](),
-	reflect.TypeFor[*controller.SpotTradeRecordController](),
+	reflect.TypeFor[*tradejournal.SpotTradeRecordController](),
 	reflect.TypeFor[*strategybot.StrategyBotHandler](),
 	reflect.TypeFor[*strategyscript.StrategyScriptHandler](),
 	reflect.TypeFor[*strategyscript.StrategyScriptMarketplaceHandler](),
 	reflect.TypeFor[*controller.SymbolScreeningController](),
 	reflect.TypeFor[*telegramdelivery.TelegramDeliveryHandler](),
-	reflect.TypeFor[*controller.TradeJournalSettingController](),
+	reflect.TypeFor[*tradejournal.TradeJournalSettingController](),
 	reflect.TypeFor[*backtest.TradingStrategyBacktestHandler](),
 	reflect.TypeFor[*tradingstrategy.TradingStrategyHandler](),
 	reflect.TypeFor[*tradingsymbol.TradingSymbolHandler](),

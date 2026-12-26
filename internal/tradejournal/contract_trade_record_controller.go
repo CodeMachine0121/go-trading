@@ -1,4 +1,4 @@
-package controller
+package tradejournal
 
 import (
 	"errors"
@@ -8,36 +8,34 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-type SpotTradeRecordController struct {
-	spotTradeJournalApplication        *tradejournal.SpotTradeJournalApplication
-	spotTradeLiveComparisonApplication *tradejournal.SpotTradeLiveComparisonApplication
+type ContractTradeRecordController struct {
+	contractTradeJournalApplication        *ContractTradeJournalApplication
+	contractTradeLiveComparisonApplication *ContractTradeLiveComparisonApplication
 }
 
-func NewSpotTradeRecordController(
-	spotTradeJournalApplication *tradejournal.SpotTradeJournalApplication,
-	spotTradeLiveComparisonApplication *tradejournal.SpotTradeLiveComparisonApplication,
-) *SpotTradeRecordController {
-	return &SpotTradeRecordController{
-		spotTradeJournalApplication:        spotTradeJournalApplication,
-		spotTradeLiveComparisonApplication: spotTradeLiveComparisonApplication,
+func NewContractTradeRecordController(
+	contractTradeJournalApplication *ContractTradeJournalApplication,
+	contractTradeLiveComparisonApplication *ContractTradeLiveComparisonApplication,
+) *ContractTradeRecordController {
+	return &ContractTradeRecordController{
+		contractTradeJournalApplication:        contractTradeJournalApplication,
+		contractTradeLiveComparisonApplication: contractTradeLiveComparisonApplication,
 	}
 }
 
-func (recordController *SpotTradeRecordController) RecordTrade(ginContext *gin.Context) {
-	var recordRequest models.SpotTradeRecordRequest
+func (recordController *ContractTradeRecordController) RecordTrade(ginContext *gin.Context) {
+	var recordRequest ContractTradeRecordRequest
 	if bindError := ginContext.ShouldBindJSON(&recordRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	recordDto, err := recordController.spotTradeJournalApplication.RecordTrade(
+	recordDto, err := recordController.contractTradeJournalApplication.RecordTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), recordRequest.ToWriteDto())
 	if err != nil {
 		recordController.respondWithError(ginContext, err)
@@ -48,14 +46,13 @@ func (recordController *SpotTradeRecordController) RecordTrade(ginContext *gin.C
 }
 
 // ListTrades reads limit leniently: an unreadable limit falls back to the default rather than failing the list.
-func (recordController *SpotTradeRecordController) ListTrades(ginContext *gin.Context) {
+func (recordController *ContractTradeRecordController) ListTrades(ginContext *gin.Context) {
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 
-	pageDto, err := recordController.spotTradeJournalApplication.ListTrades(
-		ginContext.Request.Context(), user.CurrentUserID(ginContext), tradejournal.SpotTradeListQueryDto{
+	pageDto, err := recordController.contractTradeJournalApplication.ListTrades(
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), ContractTradeListQueryDto{
 			Status: ginContext.Query("status"),
 			Symbol: ginContext.Query("symbol"),
-			Market: ginContext.Query("market"),
 			Period: ginContext.Query("period"),
 			Limit:  limit,
 		})
@@ -67,8 +64,8 @@ func (recordController *SpotTradeRecordController) ListTrades(ginContext *gin.Co
 	ginContext.JSON(http.StatusOK, pageDto)
 }
 
-func (recordController *SpotTradeRecordController) GetStatistics(ginContext *gin.Context) {
-	statisticsDto, err := recordController.spotTradeJournalApplication.GetStatistics(
+func (recordController *ContractTradeRecordController) GetStatistics(ginContext *gin.Context) {
+	statisticsDto, err := recordController.contractTradeJournalApplication.GetStatistics(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), ginContext.Query("period"))
 	if err != nil {
 		recordController.respondWithError(ginContext, err)
@@ -79,8 +76,8 @@ func (recordController *SpotTradeRecordController) GetStatistics(ginContext *gin
 }
 
 // PrepareJournalLink records nothing; it only reads what the link would fill in.
-func (recordController *SpotTradeRecordController) PrepareJournalLink(ginContext *gin.Context) {
-	prefillDto, err := recordController.spotTradeJournalApplication.PrepareJournalLink(
+func (recordController *ContractTradeRecordController) PrepareJournalLink(ginContext *gin.Context) {
+	prefillDto, err := recordController.contractTradeJournalApplication.PrepareJournalLink(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), ginContext.Param("identifier"))
 	if err != nil {
 		recordController.respondWithError(ginContext, err)
@@ -90,24 +87,24 @@ func (recordController *SpotTradeRecordController) PrepareJournalLink(ginContext
 	ginContext.JSON(http.StatusOK, prefillDto)
 }
 
-func (recordController *SpotTradeRecordController) GetTrade(ginContext *gin.Context) {
+func (recordController *ContractTradeRecordController) GetTrade(ginContext *gin.Context) {
 	id, idIsReadable := recordController.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	recordDto, err := recordController.spotTradeJournalApplication.GetTrade(
+	recordDto, err := recordController.contractTradeJournalApplication.GetTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	recordController.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *SpotTradeRecordController) DeleteTrade(ginContext *gin.Context) {
+func (recordController *ContractTradeRecordController) DeleteTrade(ginContext *gin.Context) {
 	id, idIsReadable := recordController.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	if err := recordController.spotTradeJournalApplication.DeleteTrade(
+	if err := recordController.contractTradeJournalApplication.DeleteTrade(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
 		recordController.respondWithError(ginContext, err)
 		return
@@ -116,41 +113,41 @@ func (recordController *SpotTradeRecordController) DeleteTrade(ginContext *gin.C
 	ginContext.Status(http.StatusNoContent)
 }
 
-func (recordController *SpotTradeRecordController) AddFill(ginContext *gin.Context) {
+func (recordController *ContractTradeRecordController) AddFill(ginContext *gin.Context) {
 	id, idIsReadable := recordController.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	var fillRequest models.SpotTradeFillRequest
+	var fillRequest ContractTradeFillRequest
 	if bindError := ginContext.ShouldBindJSON(&fillRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	recordDto, err := recordController.spotTradeJournalApplication.AddFill(
+	recordDto, err := recordController.contractTradeJournalApplication.AddFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillRequest.ToWriteDto())
 	recordController.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *SpotTradeRecordController) AddFills(ginContext *gin.Context) {
+func (recordController *ContractTradeRecordController) AddFills(ginContext *gin.Context) {
 	id, idIsReadable := recordController.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	var batchRequest models.SpotTradeFillBatchRequest
+	var batchRequest ContractTradeFillBatchRequest
 	if bindError := ginContext.ShouldBindJSON(&batchRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	recordDto, err := recordController.spotTradeJournalApplication.AddFills(
+	recordDto, err := recordController.contractTradeJournalApplication.AddFills(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, batchRequest.ToWriteDtos())
 	recordController.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *SpotTradeRecordController) AmendFill(ginContext *gin.Context) {
+func (recordController *ContractTradeRecordController) AmendFill(ginContext *gin.Context) {
 	id, idIsReadable := recordController.readID(ginContext, "id")
 	if !idIsReadable {
 		return
@@ -160,18 +157,18 @@ func (recordController *SpotTradeRecordController) AmendFill(ginContext *gin.Con
 		return
 	}
 
-	var fillRequest models.SpotTradeFillRequest
+	var fillRequest ContractTradeFillRequest
 	if bindError := ginContext.ShouldBindJSON(&fillRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	recordDto, err := recordController.spotTradeJournalApplication.AmendFill(
+	recordDto, err := recordController.contractTradeJournalApplication.AmendFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillID, fillRequest.ToWriteDto())
 	recordController.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *SpotTradeRecordController) RemoveFill(ginContext *gin.Context) {
+func (recordController *ContractTradeRecordController) RemoveFill(ginContext *gin.Context) {
 	id, idIsReadable := recordController.readID(ginContext, "id")
 	if !idIsReadable {
 		return
@@ -181,86 +178,86 @@ func (recordController *SpotTradeRecordController) RemoveFill(ginContext *gin.Co
 		return
 	}
 
-	recordDto, err := recordController.spotTradeJournalApplication.RemoveFill(
+	recordDto, err := recordController.contractTradeJournalApplication.RemoveFill(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, fillID)
 	recordController.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *SpotTradeRecordController) AmendPlan(ginContext *gin.Context) {
+func (recordController *ContractTradeRecordController) AmendPlan(ginContext *gin.Context) {
 	id, idIsReadable := recordController.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	var planRequest models.SpotTradePlanRequest
+	var planRequest ContractTradePlanRequest
 	if bindError := ginContext.ShouldBindJSON(&planRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	recordDto, err := recordController.spotTradeJournalApplication.AmendPlan(
+	recordDto, err := recordController.contractTradeJournalApplication.AmendPlan(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, planRequest.ToWriteDto())
 	recordController.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *SpotTradeRecordController) AddNote(ginContext *gin.Context) {
+func (recordController *ContractTradeRecordController) AddNote(ginContext *gin.Context) {
 	id, idIsReadable := recordController.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	var noteRequest models.SpotTradeNoteRequest
+	var noteRequest ContractTradeNoteRequest
 	if bindError := ginContext.ShouldBindJSON(&noteRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	recordDto, err := recordController.spotTradeJournalApplication.AddNote(
+	recordDto, err := recordController.contractTradeJournalApplication.AddNote(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, noteRequest.Content)
 	recordController.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *SpotTradeRecordController) WriteReview(ginContext *gin.Context) {
+func (recordController *ContractTradeRecordController) WriteReview(ginContext *gin.Context) {
 	id, idIsReadable := recordController.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	var reviewRequest models.SpotTradeReviewRequest
+	var reviewRequest ContractTradeReviewRequest
 	if bindError := ginContext.ShouldBindJSON(&reviewRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	recordDto, err := recordController.spotTradeJournalApplication.WriteReview(
+	recordDto, err := recordController.contractTradeJournalApplication.WriteReview(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, reviewRequest.ToWriteDto())
 	recordController.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *SpotTradeRecordController) AssignSetupTags(ginContext *gin.Context) {
+func (recordController *ContractTradeRecordController) AssignSetupTags(ginContext *gin.Context) {
 	id, idIsReadable := recordController.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	var setupTagsRequest models.SpotTradeSetupTagsRequest
+	var setupTagsRequest ContractTradeSetupTagsRequest
 	if bindError := ginContext.ShouldBindJSON(&setupTagsRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	recordDto, err := recordController.spotTradeJournalApplication.AssignSetupTags(
+	recordDto, err := recordController.contractTradeJournalApplication.AssignSetupTags(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, setupTagsRequest.SetupTagIDs)
 	recordController.respondWithTrade(ginContext, recordDto, err)
 }
 
-func (recordController *SpotTradeRecordController) CompareWithBacktest(ginContext *gin.Context) {
+func (recordController *ContractTradeRecordController) CompareWithBacktest(ginContext *gin.Context) {
 	tradingStrategyID, idIsReadable := recordController.readID(ginContext, "id")
 	if !idIsReadable {
 		return
 	}
 
-	comparisonDto, err := recordController.spotTradeLiveComparisonApplication.CompareWithBacktest(
+	comparisonDto, err := recordController.contractTradeLiveComparisonApplication.CompareWithBacktest(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), tradingStrategyID)
 	if err != nil {
 		recordController.respondWithError(ginContext, err)
@@ -270,8 +267,8 @@ func (recordController *SpotTradeRecordController) CompareWithBacktest(ginContex
 	ginContext.JSON(http.StatusOK, comparisonDto)
 }
 
-func (recordController *SpotTradeRecordController) respondWithTrade(
-	ginContext *gin.Context, recordDto tradejournal.SpotTradeRecordDto, err error,
+func (recordController *ContractTradeRecordController) respondWithTrade(
+	ginContext *gin.Context, recordDto ContractTradeRecordDto, err error,
 ) {
 	if err != nil {
 		recordController.respondWithError(ginContext, err)
@@ -282,7 +279,7 @@ func (recordController *SpotTradeRecordController) respondWithTrade(
 }
 
 // readID answers a bad request itself for zero, unreadable or wider-than-column identifiers; false means the response was already sent.
-func (recordController *SpotTradeRecordController) readID(ginContext *gin.Context, name string) (uint, bool) {
+func (recordController *ContractTradeRecordController) readID(ginContext *gin.Context, name string) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param(name), 10, strconv.IntSize)
 	if parseError != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "識別碼必須是正整數"})
@@ -292,20 +289,20 @@ func (recordController *SpotTradeRecordController) readID(ginContext *gin.Contex
 	return uint(id), true
 }
 
-func (recordController *SpotTradeRecordController) respondWithError(ginContext *gin.Context, err error) {
-	if errors.Is(err, tradejournal.ErrSpotTradeValidation) || errors.Is(err, tradejournal.ErrSpotTradeLocked) {
+func (recordController *ContractTradeRecordController) respondWithError(ginContext *gin.Context, err error) {
+	if errors.Is(err, ErrContractTradeValidation) || errors.Is(err, ErrContractTradeLocked) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, tradejournal.ErrSpotTradeNotFound) || errors.Is(err, tradejournal.ErrTradeTagNotFound) ||
-		errors.Is(err, tradingstrategy.ErrTradingStrategyNotFound) || errors.Is(err, tradejournal.ErrJournalLinkNotFound) {
+	if errors.Is(err, ErrContractTradeNotFound) || errors.Is(err, ErrTradeTagNotFound) ||
+		errors.Is(err, tradingstrategy.ErrTradingStrategyNotFound) || errors.Is(err, ErrJournalLinkNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
-	if openHoldingError, isOpenHolding := errors.AsType[tradejournal.SpotTradeOpenHoldingExistsError](err); isOpenHolding {
+	if openPositionError, isOpenPosition := errors.AsType[ContractTradeOpenPositionExistsError](err); isOpenPosition {
 		body := gin.H{"message": err.Error()}
-		if openHoldingError.OpenTradeID != 0 {
-			body["openTradeId"] = openHoldingError.OpenTradeID
+		if openPositionError.OpenTradeID != 0 {
+			body["openTradeId"] = openPositionError.OpenTradeID
 		}
 		ginContext.JSON(http.StatusConflict, body)
 		return

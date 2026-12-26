@@ -4,7 +4,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -30,7 +29,7 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 		deps.stored.kCandleContract,
 		deps.clock.Now,
 	)
-	contractTradeRecordController := controller.NewContractTradeRecordController(
+	contractTradeRecordController := tradejournal.NewContractTradeRecordController(
 		tradejournal.NewContractTradeJournalApplication(contractTradeJournalService, deps.above.tradeJournalLink),
 		tradejournal.NewContractTradeLiveComparisonApplication(
 			contractTradeJournalService, deps.strategies.Service, deps.backtests.SignalSourceService, deps.backtests.ContractService,
@@ -62,7 +61,7 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 		deps.stored.kCandle,
 		deps.clock.Now,
 	)
-	spotTradeRecordController := controller.NewSpotTradeRecordController(
+	spotTradeRecordController := tradejournal.NewSpotTradeRecordController(
 		tradejournal.NewSpotTradeJournalApplication(spotTradeJournalService, deps.above.tradeJournalLink),
 		tradejournal.NewSpotTradeLiveComparisonApplication(
 			spotTradeJournalService, deps.strategies.Service, deps.backtests.SignalSourceService, deps.backtests.Service,
@@ -86,7 +85,7 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 	engine.GET("/trading-strategies/:id/spot-trade-comparison", deps.requiresSignIn,
 		spotTradeRecordController.CompareWithBacktest)
 
-	tradeJournalSettingController := controller.NewTradeJournalSettingController(
+	tradeJournalSettingController := tradejournal.NewTradeJournalSettingController(
 		tradejournal.NewTradeJournalSettingApplication(tradejournal.NewTradeJournalSettingService(
 			deps.stored.tradeJournalSetting, deps.stored.tradeTag, deps.stored.contractTradeRecord, deps.stored.spotTradeRecord,
 			deps.clock.Now)))
