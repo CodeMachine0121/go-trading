@@ -54,8 +54,8 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 			return work(context.WithValue(executionContext, insideTransaction{}, true))
 		}).AnyTimes()
 	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(controller)
-	botTokenSealProxy := telegramdelivery.NewMockBotTokenSealProxy(controller)
-	botTokenSealProxy.EXPECT().Unseal("sealed").Return("the-token", nil).AnyTimes()
+	secretSealProxy := telegramdelivery.NewMockSecretSealProxy(controller)
+	secretSealProxy.EXPECT().Unseal("sealed").Return("the-token", nil).AnyTimes()
 	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(dispatchNow).AnyTimes()
@@ -72,7 +72,7 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 	return pendingMessageDispatchUnderTest{
 		dispatchApplication: application.NewPendingMessageDispatchApplication(service.NewPendingMessageService(
 			pendingMessageRepository, strategyBotService, strategyBotService,
-			telegramdelivery.NewTelegramDeliveryService(telegramDeliveryRepository, botTokenSealProxy, messageDeliveryProxy),
+			telegramdelivery.NewTelegramDeliveryService(telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy),
 			clockProxy, dispatchReplica, 2*time.Minute, 8)),
 		pendingMessageRepository:   pendingMessageRepository,
 		strategyBotRepository:      strategyBotRepository,

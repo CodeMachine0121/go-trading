@@ -25,7 +25,7 @@ var configuredAt = time.Date(2026, 9, 10, 8, 0, 0, 0, time.UTC)
 type telegramDeliveryApplicationUnderTest struct {
 	telegramDeliveryApplication *TelegramDeliveryApplication
 	telegramDeliveryRepository  *MockTelegramDeliveryRepository
-	botTokenSealProxy           *MockBotTokenSealProxy
+	secretSealProxy             *MockSecretSealProxy
 	messageDeliveryProxy        *MockMessageDeliveryProxy
 }
 
@@ -36,15 +36,15 @@ func newTelegramDeliveryApplicationUnderTest(
 ) telegramDeliveryApplicationUnderTest {
 	mockController := gomock.NewController(t)
 	telegramDeliveryRepository := NewMockTelegramDeliveryRepository(mockController)
-	botTokenSealProxy := NewMockBotTokenSealProxy(mockController)
+	secretSealProxy := NewMockSecretSealProxy(mockController)
 	messageDeliveryProxy := NewMockMessageDeliveryProxy(mockController)
 
 	return telegramDeliveryApplicationUnderTest{
 		telegramDeliveryApplication: NewTelegramDeliveryApplication(
 			NewTelegramDeliveryService(
-				telegramDeliveryRepository, botTokenSealProxy, messageDeliveryProxy)),
+				telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy)),
 		telegramDeliveryRepository: telegramDeliveryRepository,
-		botTokenSealProxy:          botTokenSealProxy,
+		secretSealProxy:            secretSealProxy,
 		messageDeliveryProxy:       messageDeliveryProxy,
 	}
 }
@@ -127,7 +127,7 @@ func TestTelegramDeliveryApplicationGetDeliverySetting(t *testing.T) {
 func TestTelegramDeliveryApplicationSaveDeliverySetting(t *testing.T) {
 	t.Run("the token is sealed before anything is written", func(t *testing.T) {
 		fixture := newTelegramDeliveryApplicationUnderTest(t)
-		fixture.botTokenSealProxy.EXPECT().
+		fixture.secretSealProxy.EXPECT().
 			Seal("123456:AAHqwertyuiop1234").
 			Return("the-sealed-token", nil)
 		fixture.telegramDeliveryRepository.EXPECT().
@@ -161,7 +161,7 @@ func TestTelegramDeliveryApplicationSaveDeliverySetting(t *testing.T) {
 	// Storing the token unsealed would work silently, so the refusal is the feature.
 	t.Run("with nothing to lock the token, nothing is written at all", func(t *testing.T) {
 		fixture := newTelegramDeliveryApplicationUnderTest(t)
-		fixture.botTokenSealProxy.EXPECT().
+		fixture.secretSealProxy.EXPECT().
 			Seal(gomock.Any()).
 			Return("", domainerror.ErrSecretSealUnavailable)
 
@@ -206,7 +206,7 @@ func TestTelegramDeliveryApplicationSaveDeliverySetting(t *testing.T) {
 	t.Run("a write that fails is reported", func(t *testing.T) {
 		fixture := newTelegramDeliveryApplicationUnderTest(t)
 		writeFailure := errors.New("the database is not there")
-		fixture.botTokenSealProxy.EXPECT().Seal(gomock.Any()).Return("the-sealed-token", nil)
+		fixture.secretSealProxy.EXPECT().Seal(gomock.Any()).Return("the-sealed-token", nil)
 		fixture.telegramDeliveryRepository.EXPECT().
 			Upsert(gomock.Any(), gomock.Any()).
 			Return(TelegramDelivery{}, writeFailure)
@@ -252,7 +252,7 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 		fixture.telegramDeliveryRepository.EXPECT().
 			FindOneByUser(gomock.Any(), deliveryOwnerID).
 			Return(aStoredDelivery(), nil)
-		fixture.botTokenSealProxy.EXPECT().
+		fixture.secretSealProxy.EXPECT().
 			Unseal("the-sealed-token").
 			Return("123456:AAHqwertyuiop1234", nil)
 		fixture.messageDeliveryProxy.EXPECT().
@@ -292,7 +292,7 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 				fixture.telegramDeliveryRepository.EXPECT().
 					FindOneByUser(gomock.Any(), deliveryOwnerID).
 					Return(aStoredDelivery(), nil)
-				fixture.botTokenSealProxy.EXPECT().
+				fixture.secretSealProxy.EXPECT().
 					Unseal(gomock.Any()).
 					Return("123456:AAH", nil)
 				fixture.messageDeliveryProxy.EXPECT().
@@ -313,7 +313,7 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 		fixture := newTelegramDeliveryApplicationUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
 			FindOneByUser(gomock.Any(), deliveryOwnerID).Return(aStoredDelivery(), nil)
-		fixture.botTokenSealProxy.EXPECT().Unseal(gomock.Any()).Return("123456:AAH", nil)
+		fixture.secretSealProxy.EXPECT().Unseal(gomock.Any()).Return("123456:AAH", nil)
 		fixture.messageDeliveryProxy.EXPECT().
 			Deliver(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(DeliveryResultVo{FailureReason: DeliveryFailureUnreachable, RetryAfter: 7 * time.Second}, nil)
@@ -375,7 +375,7 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 		fixture.telegramDeliveryRepository.EXPECT().
 			FindOneByUser(gomock.Any(), deliveryOwnerID).
 			Return(aStoredDelivery(), nil)
-		fixture.botTokenSealProxy.EXPECT().
+		fixture.secretSealProxy.EXPECT().
 			Unseal("the-sealed-token").
 			Return("", domainerror.ErrSecretSealUnavailable)
 
@@ -392,7 +392,7 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 		fixture.telegramDeliveryRepository.EXPECT().
 			FindOneByUser(gomock.Any(), deliveryOwnerID).
 			Return(aStoredDelivery(), nil)
-		fixture.botTokenSealProxy.EXPECT().Unseal(gomock.Any()).Return("123456:AAH", nil)
+		fixture.secretSealProxy.EXPECT().Unseal(gomock.Any()).Return("123456:AAH", nil)
 		fixture.messageDeliveryProxy.EXPECT().
 			Deliver(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(DeliveryResultVo{FailureReason: DeliveryFailureUnreachable}, deliverFailure)

@@ -2,7 +2,7 @@ package telegramdelivery
 
 import "context"
 
-//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=telegramdelivery -self_package=github.com/CodeMachine0121/go-trading/internal/telegramdelivery -mock_names=ITelegramDeliveryRepository=MockTelegramDeliveryRepository,IBotTokenSealProxy=MockBotTokenSealProxy,IMessageDeliveryProxy=MockMessageDeliveryProxy
+//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=telegramdelivery -self_package=github.com/CodeMachine0121/go-trading/internal/telegramdelivery -mock_names=ITelegramDeliveryRepository=MockTelegramDeliveryRepository,ISecretSealProxy=MockSecretSealProxy,IMessageDeliveryProxy=MockMessageDeliveryProxy
 
 // ITelegramDeliveryRepository keys every method by user, enforcing at most one setting per person.
 type ITelegramDeliveryRepository interface {
@@ -16,9 +16,9 @@ type ITelegramDeliveryRepository interface {
 	DeleteByUser(executionContext context.Context, userID uint) error
 }
 
-// IBotTokenSealProxy keeps the bot token of a delivery setting unreadable while it is stored.
+// ISecretSealProxy keeps the bot token of a delivery setting unreadable while it is stored.
 // Without a key both methods return ErrSecretSealUnavailable; there is deliberately no fallback that stores a token unencrypted.
-type IBotTokenSealProxy interface {
+type ISecretSealProxy interface {
 	// Seal is randomized, so the same token yields different results.
 	Seal(plaintext string) (string, error)
 	// Unseal errors on unreadable input rather than returning an empty token that would be sent as if real.
