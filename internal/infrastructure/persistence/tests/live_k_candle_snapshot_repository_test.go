@@ -8,16 +8,16 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 )
 
-func aSnapshot(symbol string, closePrice string, observedAt time.Time) entities.LiveKCandleSnapshot {
+func aSnapshot(symbol string, closePrice string, observedAt time.Time) livefollow.LiveKCandleSnapshot {
 	return aSnapshotOf(symbol, time.Date(2026, 10, 3, 1, 59, 0, 0, time.UTC), closePrice, observedAt)
 }
 
-func aSnapshotOf(symbol string, openTime time.Time, closePrice string, observedAt time.Time) entities.LiveKCandleSnapshot {
-	return entities.LiveKCandleSnapshot{
+func aSnapshotOf(symbol string, openTime time.Time, closePrice string, observedAt time.Time) livefollow.LiveKCandleSnapshot {
+	return livefollow.LiveKCandleSnapshot{
 		Symbol: symbol, OpenTime: openTime,
 		Open: decimal.RequireFromString("1000"), High: decimal.RequireFromString("1010"),
 		Low: decimal.RequireFromString("990"), Close: decimal.RequireFromString(closePrice),

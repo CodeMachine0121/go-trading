@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -77,7 +77,7 @@ func NewBinanceLiveMarketDataProxy(
 // FollowKCandles returns once the venue has acknowledged the symbol's stream, and the channel closes when the follow's context is done or its connection ends; channels with more than one symbol are refused, since one symbol per channel is the plan rule.
 func (binanceLiveMarketDataProxy *BinanceLiveMarketDataProxy) FollowKCandles(
 	executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
-) (<-chan vo.LiveKCandleVo, error) {
+) (<-chan livefollow.LiveKCandleVo, error) {
 	if len(channel.Symbols) != 1 {
 		return nil, fmt.Errorf(
 			"follow k candles for %s: this source follows one symbol to a channel, asked for %d",

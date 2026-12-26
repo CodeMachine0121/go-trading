@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -214,7 +214,7 @@ func aKLine(symbol string, closed bool, low string) string {
 
 func follow(
 	t *testing.T, proxy *marketdata.BinanceLiveMarketDataProxy, symbol string,
-) (<-chan vo.LiveKCandleVo, context.CancelFunc) {
+) (<-chan livefollow.LiveKCandleVo, context.CancelFunc) {
 	t.Helper()
 
 	followContext, cancel := context.WithCancel(t.Context())
@@ -227,7 +227,7 @@ func follow(
 	return liveKCandles, cancel
 }
 
-func receive(t *testing.T, liveKCandles <-chan vo.LiveKCandleVo) vo.LiveKCandleVo {
+func receive(t *testing.T, liveKCandles <-chan livefollow.LiveKCandleVo) livefollow.LiveKCandleVo {
 	t.Helper()
 
 	select {
@@ -238,11 +238,11 @@ func receive(t *testing.T, liveKCandles <-chan vo.LiveKCandleVo) vo.LiveKCandleV
 	case <-time.After(waitLimit):
 		require.FailNow(t, "no candle arrived")
 
-		return vo.LiveKCandleVo{}
+		return livefollow.LiveKCandleVo{}
 	}
 }
 
-func requireEnded(t *testing.T, liveKCandles <-chan vo.LiveKCandleVo) {
+func requireEnded(t *testing.T, liveKCandles <-chan livefollow.LiveKCandleVo) {
 	t.Helper()
 
 	deadline := time.After(waitLimit)
@@ -573,7 +573,7 @@ func TestCancellingTheFollowThatOpenedTheConnectionDoesNotEndIt(t *testing.T) {
 	assert.Equal(t, "ETHUSDT", receive(t, ether).Symbol, "開連線的那一檔結束了，連線還是要留給其他檔")
 }
 
-func requireStillOpen(t *testing.T, liveKCandles <-chan vo.LiveKCandleVo, because string) {
+func requireStillOpen(t *testing.T, liveKCandles <-chan livefollow.LiveKCandleVo, because string) {
 	t.Helper()
 
 	for {

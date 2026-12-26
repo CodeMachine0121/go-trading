@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -98,7 +98,7 @@ func (source *fugleIntradaySourceUnderTest) symbolsAsked() []string {
 
 func followFugleIntraday(
 	t *testing.T, source *fugleIntradaySourceUnderTest, symbols ...string,
-) (<-chan vo.LiveKCandleVo, context.CancelFunc) {
+) (<-chan livefollow.LiveKCandleVo, context.CancelFunc) {
 	t.Helper()
 
 	executionContext, stopFollowing := context.WithCancel(context.Background())
@@ -114,7 +114,7 @@ func followFugleIntraday(
 	return liveKCandles, stopFollowing
 }
 
-func nextKCandle(t *testing.T, liveKCandles <-chan vo.LiveKCandleVo) vo.LiveKCandleVo {
+func nextKCandle(t *testing.T, liveKCandles <-chan livefollow.LiveKCandleVo) livefollow.LiveKCandleVo {
 	t.Helper()
 
 	select {
@@ -125,7 +125,7 @@ func nextKCandle(t *testing.T, liveKCandles <-chan vo.LiveKCandleVo) vo.LiveKCan
 	case <-time.After(3 * time.Second):
 		t.Fatal("no candle arrived")
 
-		return vo.LiveKCandleVo{}
+		return livefollow.LiveKCandleVo{}
 	}
 }
 

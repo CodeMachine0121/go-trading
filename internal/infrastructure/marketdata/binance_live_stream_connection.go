@@ -12,7 +12,7 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 )
 
 const (
@@ -211,7 +211,7 @@ func (connection *binanceLiveStreamConnection) subscribe(
 
 	subscriber := &binanceLiveStreamSubscriber{
 		followContext: followContext,
-		liveKCandles:  make(chan vo.LiveKCandleVo, liveKCandleBufferSize),
+		liveKCandles:  make(chan livefollow.LiveKCandleVo, liveKCandleBufferSize),
 	}
 	subscription.subscribers[subscriber] = struct{}{}
 
@@ -311,7 +311,7 @@ func (connection *binanceLiveStreamConnection) reportReply(message binanceLiveSt
 
 // reportKLine fans a candle out to the stream's follows; a candle from a socket already rotated out is dropped, since its replacement carries the same stream. Delivery happens outside the mutex because a closed candle may wait for a slow follow.
 func (connection *binanceLiveStreamConnection) reportKLine(
-	liveKCandle vo.LiveKCandleVo, streamName string, generation int64,
+	liveKCandle livefollow.LiveKCandleVo, streamName string, generation int64,
 ) {
 	connection.mutex.Lock()
 	subscription, isFollowed := connection.streams[streamName]

@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -72,7 +73,7 @@ var persistedEntities = []schema.Tabler{
 	&entities.PendingMessage{},
 	&entities.ContractAutoOrder{},
 	&entities.ReplicaHeartbeat{},
-	&entities.LiveKCandleSnapshot{},
+	&livefollow.LiveKCandleSnapshot{},
 	&entities.BacktestRun{},
 	&entities.BacktestRunResult{},
 	&entities.SymbolScreeningProfile{},

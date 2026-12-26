@@ -12,9 +12,9 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -71,7 +71,7 @@ func fetchStoredMinute(t *testing.T, sourceUrl string) kcandle.MarketKCandleVo {
 	return marketKCandles[0]
 }
 
-func followLiveMinute(t *testing.T, sourceUrl string) vo.LiveKCandleVo {
+func followLiveMinute(t *testing.T, sourceUrl string) livefollow.LiveKCandleVo {
 	t.Helper()
 
 	executionContext, stopFollowing := contextWithCancel(t)

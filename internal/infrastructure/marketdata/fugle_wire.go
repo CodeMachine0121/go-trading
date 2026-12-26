@@ -8,8 +8,8 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -48,14 +48,14 @@ func (fugleCandle fugleCandle) toMarketKCandleVo(symbol string) (kcandle.MarketK
 }
 
 // toLiveKCandleVo does not decide finality (the live proxy does) and converts nothing, so live and stored candles match exactly.
-func (fugleCandle fugleCandle) toLiveKCandleVo(symbol string) (vo.LiveKCandleVo, error) {
+func (fugleCandle fugleCandle) toLiveKCandleVo(symbol string) (livefollow.LiveKCandleVo, error) {
 	openTime, parseError := time.Parse(time.RFC3339, fugleCandle.Date)
 	if parseError != nil {
-		return vo.LiveKCandleVo{}, fmt.Errorf(
+		return livefollow.LiveKCandleVo{}, fmt.Errorf(
 			"read open time from market source for %s: %w", symbol, parseError)
 	}
 
-	return vo.LiveKCandleVo{
+	return livefollow.LiveKCandleVo{
 		Symbol:   symbol,
 		OpenTime: openTime.UTC(),
 		Open:     fugleCandle.Open,

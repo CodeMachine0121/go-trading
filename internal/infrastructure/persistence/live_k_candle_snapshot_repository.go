@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 )
 
 type LiveKCandleSnapshotRepository struct {
@@ -20,7 +20,7 @@ func NewLiveKCandleSnapshotRepository(database *gorm.DB) *LiveKCandleSnapshotRep
 }
 
 func (liveKCandleSnapshotRepository *LiveKCandleSnapshotRepository) Save(
-	executionContext context.Context, snapshot entities.LiveKCandleSnapshot,
+	executionContext context.Context, snapshot livefollow.LiveKCandleSnapshot,
 ) error {
 	result := liveKCandleSnapshotRepository.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{
@@ -36,8 +36,8 @@ func (liveKCandleSnapshotRepository *LiveKCandleSnapshotRepository) Save(
 
 func (liveKCandleSnapshotRepository *LiveKCandleSnapshotRepository) FindObservedAfter(
 	executionContext context.Context, symbols []string, since time.Time,
-) ([]entities.LiveKCandleSnapshot, error) {
-	snapshots := []entities.LiveKCandleSnapshot{}
+) ([]livefollow.LiveKCandleSnapshot, error) {
+	snapshots := []livefollow.LiveKCandleSnapshot{}
 	if len(symbols) == 0 {
 		return snapshots, nil
 	}
@@ -66,7 +66,7 @@ func (liveKCandleSnapshotRepository *LiveKCandleSnapshotRepository) DeleteObserv
 ) error {
 	result := liveKCandleSnapshotRepository.database.WithContext(executionContext).
 		Where(clause.Lt{Column: "observed_at", Value: cutoff.UTC()}).
-		Delete(&entities.LiveKCandleSnapshot{})
+		Delete(&livefollow.LiveKCandleSnapshot{})
 	if result.Error != nil {
 		return fmt.Errorf("delete old live k candle snapshots: %w", result.Error)
 	}

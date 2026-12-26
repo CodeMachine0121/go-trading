@@ -3,9 +3,7 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 )
 
 // liveFollowDeps is what the live follow feature needs of the rest of the program.
@@ -18,13 +16,13 @@ type liveFollowDeps struct {
 // liveFollowFeature is what the live follow feature offers to the others: a job keeps the spot roster going, and the
 // shutdown stops both.
 type liveFollowFeature struct {
-	spot     *application.KCandleFollowApplication
-	contract *application.KCandleContractFollowApplication
+	spot     *livefollow.KCandleFollowApplication
+	contract *livefollow.KCandleContractFollowApplication
 }
 
 func (deps liveFollowDeps) register(engine gin.IRouter) liveFollowFeature {
 	// Live follow only shortens the wait for viewers; the scheduled round still stores every closed candle.
-	kCandleFollowService := service.NewKCandleFollowService(
+	kCandleFollowService := livefollow.NewKCandleFollowService(
 		deps.outside.liveMarketData,
 		deps.stored.kCandle,
 		deps.stored.tradingSymbol,
@@ -38,12 +36,12 @@ func (deps liveFollowDeps) register(engine gin.IRouter) liveFollowFeature {
 		deps.settings.LiveFollow.RelayInterval,
 	)
 
-	kCandleFollowApplication := application.NewKCandleFollowApplication(kCandleFollowService)
+	kCandleFollowApplication := livefollow.NewKCandleFollowApplication(kCandleFollowService)
 
 	// Reuses the spot stream proxy at the contract address; nothing is stored because a contract candle
 	// needs four readings that only the ingestion round collects.
-	kCandleContractFollowApplication := application.NewKCandleContractFollowApplication(
-		service.NewKCandleContractFollowService(
+	kCandleContractFollowApplication := livefollow.NewKCandleContractFollowApplication(
+		livefollow.NewKCandleContractFollowService(
 			deps.outside.contractLiveMarketData,
 			deps.stored.contractTradingSymbol,
 			deps.clock.Now,
@@ -52,7 +50,7 @@ func (deps liveFollowDeps) register(engine gin.IRouter) liveFollowFeature {
 			deps.settings.LiveFollow.MaximumRetryDelay,
 		))
 
-	kCandleFollowController := controller.NewKCandleFollowController(
+	kCandleFollowController := livefollow.NewKCandleFollowController(
 		kCandleFollowApplication, kCandleContractFollowApplication)
 	engine.GET("/k-candles/live", deps.requiresSignIn, deps.liveStream, kCandleFollowController.WatchKCandles)
 	engine.GET("/contract-k-candles/live", deps.requiresSignIn, deps.liveStream,

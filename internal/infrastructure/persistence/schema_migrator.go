@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
@@ -140,7 +141,7 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&entities.PendingMessage{},
 		&entities.ContractAutoOrder{},
 		&entities.ReplicaHeartbeat{},
-		&entities.LiveKCandleSnapshot{},
+		&livefollow.LiveKCandleSnapshot{},
 		&entities.BacktestRun{},
 		&entities.BacktestRunResult{},
 		&entities.SymbolScreeningProfile{},

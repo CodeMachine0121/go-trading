@@ -7,11 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	_interface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -50,14 +48,14 @@ func TestFetchingForAMarketWithNoSourceIsAFailureRatherThanNothing(t *testing.T)
 
 func TestFollowingIsSentToTheSourceThatServesTheTargetsMarket(t *testing.T) {
 	mockController := gomock.NewController(t)
-	taiwanSource := mocks.NewMockILiveMarketDataProxy(mockController)
-	cryptoSource := mocks.NewMockILiveMarketDataProxy(mockController)
+	taiwanSource := livefollow.NewMockLiveMarketDataProxy(mockController)
+	cryptoSource := livefollow.NewMockLiveMarketDataProxy(mockController)
 	target := tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"})
-	feed := make(chan vo.LiveKCandleVo)
+	feed := make(chan livefollow.LiveKCandleVo)
 	taiwanSource.EXPECT().FollowKCandles(gomock.Any(), target).Return(feed, nil)
 
 	liveKCandles, followError := marketdata.NewMarketRoutedLiveMarketDataProxy(
-		map[market.MarketVo]_interface.ILiveMarketDataProxy{
+		map[market.MarketVo]livefollow.ILiveMarketDataProxy{
 			market.MarketTaiwanStock: taiwanSource,
 			market.MarketCrypto:      cryptoSource,
 		}).FollowKCandles(t.Context(), target)
@@ -68,7 +66,7 @@ func TestFollowingIsSentToTheSourceThatServesTheTargetsMarket(t *testing.T) {
 
 func TestFollowingAMarketWithNoSourceIsAFailure(t *testing.T) {
 	_, followError := marketdata.NewMarketRoutedLiveMarketDataProxy(
-		map[market.MarketVo]_interface.ILiveMarketDataProxy{}).
+		map[market.MarketVo]livefollow.ILiveMarketDataProxy{}).
 		FollowKCandles(t.Context(), tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"}))
 
 	require.Error(t, followError)

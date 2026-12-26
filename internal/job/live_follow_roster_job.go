@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 )
 
 // LiveFollowRosterInterval matches the K candle length so a newly opened market waits at most one candle to be followed.
@@ -15,7 +16,7 @@ const LiveFollowRosterInterval = 5 * time.Minute
 // LiveFollowRosterJob is separate from ingestion so a slow ingestion round cannot delay following a newly opened market.
 // Only the replica on duty follows the roster from the source, since a market caps how many symbols can be followed at once; the others relay what it saw.
 type LiveFollowRosterJob struct {
-	kCandleFollowApplication *application.KCandleFollowApplication
+	kCandleFollowApplication *livefollow.KCandleFollowApplication
 	jobLeadershipApplication *application.JobLeadershipApplication
 	interval                 time.Duration
 	dutyCheckInterval        time.Duration
@@ -30,7 +31,7 @@ type LiveFollowRosterJob struct {
 }
 
 func NewLiveFollowRosterJob(
-	kCandleFollowApplication *application.KCandleFollowApplication,
+	kCandleFollowApplication *livefollow.KCandleFollowApplication,
 	jobLeadershipApplication *application.JobLeadershipApplication,
 	interval time.Duration,
 	dutyCheckInterval time.Duration,

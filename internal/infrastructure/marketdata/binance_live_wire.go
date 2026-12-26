@@ -8,7 +8,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 )
 
 // binanceLiveStreamMessage is every frame the live stream sends, decoded once: a kline event carries "e" and "k", a reply to a control request carries "id" and either "result" or a refusal.
@@ -79,13 +79,13 @@ type binanceLiveKLine struct {
 }
 
 // toLiveKCandleVo converts without validation; K candle rules are applied later to closed candles only.
-func (kLine binanceLiveKLine) toLiveKCandleVo() (vo.LiveKCandleVo, error) {
+func (kLine binanceLiveKLine) toLiveKCandleVo() (livefollow.LiveKCandleVo, error) {
 	figures, figureError := kLine.figures()
 	if figureError != nil {
-		return vo.LiveKCandleVo{}, figureError
+		return livefollow.LiveKCandleVo{}, figureError
 	}
 
-	return vo.LiveKCandleVo{
+	return livefollow.LiveKCandleVo{
 		Symbol:              kLine.Symbol,
 		OpenTime:            time.UnixMilli(kLine.OpenTimeMilliseconds).UTC(),
 		Open:                figures[0],

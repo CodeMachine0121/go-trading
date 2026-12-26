@@ -6,7 +6,6 @@ import (
 	"os"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
@@ -15,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -131,7 +131,7 @@ func newProxies(
 					taiwanStock.TickerUrl, taiwanStock.ApiKey, taiwanStock.RequestTimeout, venuePacers.taiwanStock),
 			}),
 		liveMarketData: marketdata.NewMarketRoutedLiveMarketDataProxy(
-			map[market.MarketVo]domaininterface.ILiveMarketDataProxy{
+			map[market.MarketVo]livefollow.ILiveMarketDataProxy{
 				market.MarketCrypto: marketdata.NewBinanceLiveMarketDataProxy(liveFollow.MarketDataStreamUrl),
 				// Same venue and pacer as stored history, so live and stored figures agree and share one allowance.
 				market.MarketTaiwanStock: marketdata.NewFugleIntradayLiveMarketDataProxy(

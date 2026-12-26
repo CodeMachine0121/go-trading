@@ -10,10 +10,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -23,7 +22,7 @@ var taiwanSessionMoment = time.Date(2026, 9, 7, 2, 0, 0, 0, time.UTC)
 
 type rosterJobUnderTest struct {
 	job           *job.LiveFollowRosterJob
-	followService *service.KCandleFollowService
+	followService *livefollow.KCandleFollowService
 	rosterReads   chan string
 	// sourceOpened and sourceEnded tick when a line to the source is opened and when it is let go.
 	sourceOpened chan string
@@ -46,16 +45,16 @@ func newRosterJobUnderTestEvery(
 	rosterReads := make(chan string, 256)
 	sourceOpened := make(chan string, 16)
 	sourceEnded := make(chan string, 16)
-	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
+	liveMarketDataProxy := livefollow.NewMockLiveMarketDataProxy(mockController)
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
+		func(executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan livefollow.LiveKCandleVo, error) {
 			sourceOpened <- channel.Key
 			go func() {
 				<-executionContext.Done()
 				sourceEnded <- channel.Key
 			}()
 
-			return make(chan vo.LiveKCandleVo), nil
+			return make(chan livefollow.LiveKCandleVo), nil
 		}).AnyTimes()
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).DoAndReturn(
@@ -68,7 +67,7 @@ func newRosterJobUnderTestEvery(
 		}).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(taiwanSessionMoment).AnyTimes()
-	followService := service.NewKCandleFollowService(
+	followService := livefollow.NewKCandleFollowService(
 		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController), tradingSymbolRepository, clockProxy.Now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 			market.MarketTaiwanStock: {
@@ -86,7 +85,7 @@ func newRosterJobUnderTestEvery(
 	t.Cleanup(followService.Stop)
 
 	rosterJob := job.NewLiveFollowRosterJob(
-		application.NewKCandleFollowApplication(followService), jobLeadershipApplication, interval, testInterval)
+		livefollow.NewKCandleFollowApplication(followService), jobLeadershipApplication, interval, testInterval)
 	t.Cleanup(rosterJob.Stop)
 
 	return rosterJobUnderTest{
@@ -135,10 +134,10 @@ func TestTheRosterJobLetsGoOfTheSourceAtTheNextDutyCheckAfterLeavingDuty(t *test
 }
 
 // allowingSnapshots is a snapshot store that accepts every live candle passed on and has none to relay.
-func allowingSnapshots(t *testing.T) *mocks.MockILiveKCandleSnapshotRepository {
+func allowingSnapshots(t *testing.T) *livefollow.MockLiveKCandleSnapshotRepository {
 	t.Helper()
 
-	snapshotRepository := mocks.NewMockILiveKCandleSnapshotRepository(gomock.NewController(t))
+	snapshotRepository := livefollow.NewMockLiveKCandleSnapshotRepository(gomock.NewController(t))
 	snapshotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	snapshotRepository.EXPECT().FindObservedAfter(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	snapshotRepository.EXPECT().DeleteObservedBefore(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()

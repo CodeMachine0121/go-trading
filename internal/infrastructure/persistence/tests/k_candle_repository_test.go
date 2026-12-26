@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -102,7 +103,7 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&entities.ReplicaHeartbeat{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
-		Delete(&entities.LiveKCandleSnapshot{}).Error)
+		Delete(&livefollow.LiveKCandleSnapshot{}).Error)
 	for _, summaryTable := range []any{
 		&kcandle.KCandleSummaryDay{}, &kcandle.KCandleSummary{},
 		&contractkcandle.KCandleContractSummaryDay{}, &contractkcandle.KCandleContractSummary{},

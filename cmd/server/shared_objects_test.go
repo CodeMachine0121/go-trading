@@ -25,6 +25,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/requestadmission"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -53,7 +54,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*contractkcandle.KCandleContractHandler](),
 	reflect.TypeFor[*contractkcandle.KCandleContractHistorySyncHandler](),
 	reflect.TypeFor[*kcandle.KCandleHandler](),
-	reflect.TypeFor[*controller.KCandleFollowController](),
+	reflect.TypeFor[*livefollow.KCandleFollowController](),
 	reflect.TypeFor[*kcandle.KCandleHistorySyncHandler](),
 	reflect.TypeFor[*controller.SpotTradeRecordController](),
 	reflect.TypeFor[*controller.StrategyBotController](),
@@ -182,10 +183,10 @@ func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 			object: reflect.TypeFor[*contractkcandle.KCandleContractIngestionApplication]()},
 		{name: "contract ingestion service", expectedCount: 1,
 			object: reflect.TypeFor[*contractkcandle.ContractKCandleIngestionService]()},
-		{name: "spot follow", object: reflect.TypeFor[*application.KCandleFollowApplication](), expectedCount: 1},
-		{name: "spot follow service", object: reflect.TypeFor[*service.KCandleFollowService](), expectedCount: 1},
-		{name: "contract follow", object: reflect.TypeFor[*application.KCandleContractFollowApplication](), expectedCount: 1},
-		{name: "contract follow service", object: reflect.TypeFor[*service.KCandleContractFollowService](), expectedCount: 1},
+		{name: "spot follow", object: reflect.TypeFor[*livefollow.KCandleFollowApplication](), expectedCount: 1},
+		{name: "spot follow service", object: reflect.TypeFor[*livefollow.KCandleFollowService](), expectedCount: 1},
+		{name: "contract follow", object: reflect.TypeFor[*livefollow.KCandleContractFollowApplication](), expectedCount: 1},
+		{name: "contract follow service", object: reflect.TypeFor[*livefollow.KCandleContractFollowService](), expectedCount: 1},
 		{name: "backtest run", object: reflect.TypeFor[*application.BacktestRunApplication](), expectedCount: 1},
 		{name: "backtest run service", object: reflect.TypeFor[*service.BacktestRunService](), expectedCount: 1},
 		{name: "symbol screening", object: reflect.TypeFor[*application.SymbolScreeningApplication](), expectedCount: 1},

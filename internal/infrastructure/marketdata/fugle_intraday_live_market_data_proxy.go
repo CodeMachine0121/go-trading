@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -50,7 +50,7 @@ func NewFugleIntradayLiveMarketDataProxy(
 // FollowKCandles polls until the feed ends, the context is done, or the venue stops answering, then closes the channel; the first round is fetched before returning.
 func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) FollowKCandles(
 	executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
-) (<-chan vo.LiveKCandleVo, error) {
+) (<-chan livefollow.LiveKCandleVo, error) {
 	pollInterval := fugleIntradayLiveMarketDataProxy.effectiveInterval(len(channel.Symbols))
 
 	firstRound, askError := fugleIntradayLiveMarketDataProxy.askAll(executionContext, channel)
@@ -58,7 +58,7 @@ func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) Follow
 		return nil, askError
 	}
 
-	liveKCandles := make(chan vo.LiveKCandleVo, liveKCandleBufferSize)
+	liveKCandles := make(chan livefollow.LiveKCandleVo, liveKCandleBufferSize)
 	go fugleIntradayLiveMarketDataProxy.poll(
 		executionContext, channel, pollInterval, firstRound, liveKCandles)
 
@@ -97,8 +97,8 @@ func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) poll(
 	executionContext context.Context,
 	channel tradingsymbol.LiveFollowChannelVo,
 	pollInterval time.Duration,
-	firstRound map[string][]vo.LiveKCandleVo,
-	liveKCandles chan<- vo.LiveKCandleVo,
+	firstRound map[string][]livefollow.LiveKCandleVo,
+	liveKCandles chan<- livefollow.LiveKCandleVo,
 ) {
 	defer close(liveKCandles)
 
@@ -140,9 +140,9 @@ func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) poll(
 // publish emits any just-finished minute before the forming one so charts never go backwards.
 func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) publish(
 	executionContext context.Context,
-	round map[string][]vo.LiveKCandleVo,
+	round map[string][]livefollow.LiveKCandleVo,
 	latestMinuteBySymbol map[string]time.Time,
-	liveKCandles chan<- vo.LiveKCandleVo,
+	liveKCandles chan<- livefollow.LiveKCandleVo,
 ) bool {
 	for symbol, reportedKCandles := range round {
 		if len(reportedKCandles) == 0 {
@@ -173,8 +173,8 @@ func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) publis
 
 func send(
 	executionContext context.Context,
-	liveKCandles chan<- vo.LiveKCandleVo,
-	liveKCandle vo.LiveKCandleVo,
+	liveKCandles chan<- livefollow.LiveKCandleVo,
+	liveKCandle livefollow.LiveKCandleVo,
 ) bool {
 	select {
 	case liveKCandles <- liveKCandle:
@@ -187,8 +187,8 @@ func send(
 // askAll requests every symbol and fails the whole round if any fails, so a symbol cannot silently stop updating.
 func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) askAll(
 	executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
-) (map[string][]vo.LiveKCandleVo, error) {
-	round := make(map[string][]vo.LiveKCandleVo, len(channel.Symbols))
+) (map[string][]livefollow.LiveKCandleVo, error) {
+	round := make(map[string][]livefollow.LiveKCandleVo, len(channel.Symbols))
 	for _, symbol := range channel.Symbols {
 		reportedKCandles, askError := fugleIntradayLiveMarketDataProxy.ask(
 			executionContext, symbol)
@@ -204,7 +204,7 @@ func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) askAll
 
 func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) ask(
 	executionContext context.Context, symbol string,
-) ([]vo.LiveKCandleVo, error) {
+) ([]livefollow.LiveKCandleVo, error) {
 	if waitError := fugleIntradayLiveMarketDataProxy.pacer.WaitForTurn(
 		executionContext); waitError != nil {
 		return nil, waitError
@@ -237,7 +237,7 @@ func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) ask(
 		return nil, decodeError
 	}
 
-	liveKCandles := make([]vo.LiveKCandleVo, 0, len(candlesAnswer.Data))
+	liveKCandles := make([]livefollow.LiveKCandleVo, 0, len(candlesAnswer.Data))
 	for _, reportedCandle := range candlesAnswer.Data {
 		liveKCandle, convertError := reportedCandle.toLiveKCandleVo(symbol)
 		if convertError != nil {

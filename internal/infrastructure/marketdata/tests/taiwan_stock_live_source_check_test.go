@@ -18,8 +18,8 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -54,7 +54,7 @@ func TestAgainstTheRealVenue(t *testing.T) {
 		tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, liveCheckSymbols))
 	require.NoError(t, followError)
 
-	finished := map[string]map[time.Time]vo.LiveKCandleVo{}
+	finished := map[string]map[time.Time]livefollow.LiveKCandleVo{}
 	formingCount := 0
 	for liveKCandle := range liveKCandles {
 		if !liveKCandle.Closed {
@@ -63,7 +63,7 @@ func TestAgainstTheRealVenue(t *testing.T) {
 			continue
 		}
 		if finished[liveKCandle.Symbol] == nil {
-			finished[liveKCandle.Symbol] = map[time.Time]vo.LiveKCandleVo{}
+			finished[liveKCandle.Symbol] = map[time.Time]livefollow.LiveKCandleVo{}
 		}
 		finished[liveKCandle.Symbol][liveKCandle.OpenTime.UTC()] = liveKCandle
 	}
