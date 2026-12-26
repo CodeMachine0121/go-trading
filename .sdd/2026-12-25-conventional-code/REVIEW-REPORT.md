@@ -1380,3 +1380,98 @@ Read with the same `-rename`s as wave 7, and `686a72fa` with `KCandleFollowContr
 ### Next
 
 Wave 7 (`contractmarketdata`, `contractkcandle`, `kcandlesummary`) **PASS** and Wave 8 (`position`, `contractorderflow`, `livefollow`, `watchlist`, `chartdrawing`) **PASS** (0 Important, 0 Nit; CI green on `713882b9`). Ready to proceed to Wave 9 (`strategyscript`, `indicator`).
+
+---
+
+## Wave 9 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `f66c14a2..b0e3d679`, 17 commits, the first included.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `f66c14a2` | `refactor(strategy-script): take the time from a function` | 7: the services and those who build them |
+| `d31f9375` | `refactor(strategy-script): ask of what uses scripts only what it needs` | 8: the small interfaces and their users |
+| `19add16a` | `test: keep the auto order repository nobody uses in one place` | 14, tests and `testsupport` only |
+| `55803e3e` | `test(strategy-script): part its tests from the ones of what stands above it` | 9, tests only |
+| `ea50b139` | `refactor(strategy-script): convert the requests that hold the same fields as their DTOs` | 2: `ToWriteDto`, `ToValueDto` |
+| `03e67027` | `refactor(strategy-script): move it to its feature folder` | 5: three added copies of test helpers, `agreedExceptions`, `externalTestImports` |
+| `75b51cf5` | `refactor(strategy-script): gather it into role files` | 1: file names in `externalTestImports` |
+| `ef782294` | `refactor(strategy-script): call its controllers handlers` | **0 differ** |
+| `4dc5fce2` | `refactor(strategy-script): register its own routes` | 15: `Deps`, `Feature`, `Register`, the callers |
+| `1d931963` | `refactor(indicator): take the time from a function` | 25: the services and those who build them |
+| `1831ccf2` | `refactor(indicator): ask of the symbols only which market one trades on` | 11: `ITradingSymbolReader`, the service, those who build it |
+| `76d03dbe` | `test: keep the stored candles and the owned scripts of several features in one place` | 30, tests and `testsupport` only |
+| `5d625b8a` | `test(indicator): part its tests from the ones of what stands above it` | 22, tests only |
+| `9e0842e5` | `refactor(indicator): move it to its feature folder` | 8: test helper copies, `agreedExceptions`, `externalTestImports` |
+| `751bb4f4` | `refactor(indicator): gather it into role files` | **0 differ** |
+| `054e452c` | `refactor(indicator): call its controller a handler` | 1: `agreedExceptions` |
+| `b0e3d679` | `refactor(indicator): register its own routes` | 7: `Deps`, `Feature`, `Register`, the callers |
+
+`9e0842e5` is read with `-rename MockITradingSymbolReader=MockTradingSymbolReader` and
+`-rename NewMockITradingSymbolReader=NewMockTradingSymbolReader`; without them it shows 17. The handler commits are read with their own renames.
+
+### Behaviour
+
+- **The script compartment (`internal/infrastructure/script`, a sensitive path):** its eight production files changed only the package in front of a
+  name. With imports and package names taken out, the removed and the added lines are the same. Limits, timeouts and texts are untouched.
+- **Goldens:** 12 lines of `route_handlers.golden.txt`, only the owner's name (10 for the scripts and the marketplace, 2 for the indicators).
+
+### For the reviewer
+
+1. **`ea50b139` is not a move.** The linter asks for a struct conversion once a request and its DTO share a package, so two
+   field-by-field copies became conversions first, by themselves.
+2. **Lower features are held as concrete services,** as in the earlier waves. The feature map suggested `IStrategyScriptResolver`; there is none.
+   Small interfaces exist only where a feature asks upwards, or used a whole repository for one question.
+3. **Tests that need an old layer or a feature above** are in `<feature>_test` and listed in `externalTestImports`:
+   three files of `strategyscript`, and one of `indicator`, which runs the real compartment.
+4. **Tests that were split:** `TestAnUnreadableStoredUsageIsRefusedWhereverItIsUsed` is now `…RefusedForScreening` and `…RefusedAsASignalSource`.
+   The rows about scripts in two tests shared by several controllers are now in `TestStrategyScriptRouterRefusesWordForWord`, with the same texts.
+5. **New shared test helpers:** `testsupport/{autoordertest,kcandletest,contractkcandletest,strategyscripttest}` replace equal copies.
+
+## Wave 10 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `96212fc7..65a6045c`, 9 commits, the first included. The commit of these sections comes after them and changes this document only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `96212fc7` | `refactor(trading-strategy): ask of the strategy bots only who follows a trading strategy` | 6: `IStrategyBotReferenceReader` and its users |
+| `26c7d858` | `test(trading-strategy): part its tests from the ones of the bots and the replays` | 34, tests only |
+| `bc4fae19` | `refactor(trading-strategy): move it to its feature folder` | 2: `agreedExceptions`, `externalTestImports` |
+| `04225f3c` | `refactor(trading-strategy): gather it into role files` | 1: file names in `externalTestImports` |
+| `37c17d59` | `refactor(trading-strategy): call its controller a handler` | **0 differ** |
+| `025d7438` | `refactor(trading-strategy): register its own routes` | 13: `Deps`, `Feature`, `Register`, the callers |
+| `8e8292c9` | `refactor(pending-message): take the time from a function` | 13: the service and those who build it |
+| `f7ca0610` | `refactor(pending-message): move it to its feature folder` | 4: two added copies of test helpers, `agreedExceptions`, `externalTestImports` |
+| `65a6045c` | `refactor(pending-message): gather it into role files` | **0 differ** |
+
+### Behaviour
+
+- **Trading strategies:** the same one service still serves the routes, the bots, the replays, the journal and the assistant.
+- **Pending messages:** the queue reads the clock at the same moments as before: when it looks, when it claims, when it settles.
+- **Goldens:** 5 lines of `route_handlers.golden.txt`, only the owner's name.
+
+### For the reviewer
+
+1. **`pendingmessage` has no step c:** it has no route.
+2. **External tests:** `usecase_test.go` and `delivery_test.go` of `tradingstrategy`, and `usecase_test.go` of `pendingmessage`. They build the service
+   of the strategy bots, which has not moved yet.
+3. **A test that was split:** `TestMarketDataKindForTradingStrategiesAndBots` asked about scripts, trading strategies and bots at once. It is now
+   `TestAScriptIsReplayableOnlyOverTheKindItEats`, `TestMarketDataKindOfARewrittenTradingStrategy`,
+   `TestATradingStrategyOfAnUnknownKindIsRefused` and `TestABotFollowsATradingStrategyOfItsOwnKind`.
+4. **The person in the application tests of `tradingstrategy`** has constants of that feature now, no longer the ones of the bot tests.
+
+## Waves 9 and 10 — checks
+
+- Every one of the 26 commits passed the whole gate by itself, checked out in a clone: build, vet (also with the tags), lint, `singleuse`, all mocks
+  deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped) and acceptance (20 passed;
+  the one that needs Linux skips on macOS and runs in CI).
+- `route_guards.golden.txt` and `wire_type_names.golden.txt` are byte-identical. `route_handlers.golden.txt`: 17 lines, only the owner's name.
+- `postman/`, `go.mod`, `go.sum`, `.github/` and `test/`: no change.
+- No expected value edited: the added and removed lines of tests with `expected`, `assert`, `require` or a mock's answer were compared with the package
+  names taken out. What is left is renamed helpers and variables, clock mocks that became functions, and the split tests above, whose
+  texts are the same.
+- Tests in `cmd` and `internal`: 3,189 before, 3,195 after. Two names are gone, both split as described.
+- `singleuse` baseline: 141, as before; the entries follow their package.
+- `.sdd/REVIEW.md`: neither wave moves a file on a sensitive path, so its table does not change.
