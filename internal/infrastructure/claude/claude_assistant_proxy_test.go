@@ -1,4 +1,4 @@
-package assistant_test
+package claude
 
 import (
 	"encoding/json"
@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
-	claude "github.com/CodeMachine0121/go-trading/internal/infrastructure/assistant"
 )
 
 type sentRequestBody struct {
@@ -46,7 +45,7 @@ type sentRequestBody struct {
 }
 
 type assistantUnderTest struct {
-	assistantProxy *claude.ClaudeAssistantProxy
+	assistantProxy *ClaudeAssistantProxy
 	sentRequest    *sentRequestBody
 }
 
@@ -74,7 +73,7 @@ func newAssistantUnderTest(
 	}
 
 	return assistantUnderTest{
-		assistantProxy: claude.NewClaudeAssistantProxy(
+		assistantProxy: NewClaudeAssistantProxy(
 			"test-key", "claude-opus-5", "low", standIn.URL, requestTimeout, nil),
 		sentRequest: sentRequest,
 	}

@@ -6,7 +6,7 @@ import (
 	"os"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	claude "github.com/CodeMachine0121/go-trading/internal/infrastructure/assistant"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/claude"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
