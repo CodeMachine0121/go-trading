@@ -1,11 +1,11 @@
-package _interface
+package replica
 
 import (
 	"context"
 	"time"
 )
 
-//go:generate go tool mockgen -source=i_replica_heartbeat_repository.go -destination=mocks/mock_i_replica_heartbeat_repository.go -package=mocks
+//go:generate go tool mockgen -source=i_replica_heartbeat_repository.go -destination=i_replica_heartbeat_repository_mock.go -package=replica -self_package=github.com/CodeMachine0121/go-trading/internal/replica -mock_names=IReplicaHeartbeatRepository=MockReplicaHeartbeatRepository
 
 // IReplicaHeartbeatRepository records which replicas are alive.
 type IReplicaHeartbeatRepository interface {

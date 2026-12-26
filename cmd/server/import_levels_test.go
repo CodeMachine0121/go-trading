@@ -48,8 +48,11 @@ var (
 		"autoorder/usecase_test.go":                 {"strategybot"},
 		"indicator/script_failure_delivery_test.go": {"infrastructure/script"},
 		"pendingmessage/usecase_test.go":            {"domain/interface/mocks", "strategybot"},
-		"strategybot/round_usecase_test.go":         {"tradejournal"},
-		"strategyscript/authorship_domain_test.go":  {"assistant", "indicator"},
+		"replica/interrupted_work_usecase_test.go": {
+			"assistant", "backtest", "contractkcandle", "kcandle", "market", "symbolscreening", "tradingsymbol",
+		},
+		"strategybot/round_usecase_test.go":        {"tradejournal"},
+		"strategyscript/authorship_domain_test.go": {"assistant", "indicator"},
 		"strategyscript/usecase_test.go": {
 			"strategybot", "symbolscreening", "tradingstrategy",
 		},

@@ -1,4 +1,4 @@
-package entities
+package replica
 
 import "time"
 

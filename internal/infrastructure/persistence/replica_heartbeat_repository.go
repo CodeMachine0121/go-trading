@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 type ReplicaHeartbeatRepository struct {
@@ -27,7 +27,7 @@ func (replicaHeartbeatRepository *ReplicaHeartbeatRepository) Beat(
 			Columns:   []clause.Column{{Name: "name"}},
 			DoUpdates: clause.AssignmentColumns([]string{"last_seen_at"}),
 		}).
-		Create(&entities.ReplicaHeartbeat{Name: replicaName, LastSeenAt: seenAt.UTC()})
+		Create(&replica.ReplicaHeartbeat{Name: replicaName, LastSeenAt: seenAt.UTC()})
 	if result.Error != nil {
 		return fmt.Errorf("record replica heartbeat: %w", result.Error)
 	}
@@ -41,7 +41,7 @@ func (replicaHeartbeatRepository *ReplicaHeartbeatRepository) FindSeenSince(
 	replicaNames := []string{}
 
 	result := replicaHeartbeatRepository.database.WithContext(executionContext).
-		Model(&entities.ReplicaHeartbeat{}).
+		Model(&replica.ReplicaHeartbeat{}).
 		Where(clause.Gte{Column: "last_seen_at", Value: since.UTC()}).
 		Pluck("name", &replicaNames)
 	if result.Error != nil {

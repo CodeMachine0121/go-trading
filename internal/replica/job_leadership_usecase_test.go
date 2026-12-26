@@ -1,4 +1,4 @@
-package application_test
+package replica
 
 import (
 	"errors"
@@ -8,12 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
-
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
 const leadershipReplicaName = "go-trading-7d9f-abcde"
@@ -28,8 +22,8 @@ var (
 )
 
 type jobLeadershipApplicationUnderTest struct {
-	jobLeadershipApplication     *application.JobLeadershipApplication
-	jobLeadershipLeaseRepository *mocks.MockIJobLeadershipLeaseRepository
+	jobLeadershipApplication     *JobLeadershipApplication
+	jobLeadershipLeaseRepository *MockJobLeadershipLeaseRepository
 	clock                        *movableClock
 }
 
@@ -40,13 +34,13 @@ type movableClock struct {
 
 func newJobLeadershipApplicationUnderTest(t *testing.T) jobLeadershipApplicationUnderTest {
 	mockController := gomock.NewController(t)
-	jobLeadershipLeaseRepository := mocks.NewMockIJobLeadershipLeaseRepository(mockController)
+	jobLeadershipLeaseRepository := NewMockJobLeadershipLeaseRepository(mockController)
 	clock := &movableClock{now: renewedAt}
 
 	return jobLeadershipApplicationUnderTest{
-		jobLeadershipApplication: application.NewJobLeadershipApplication(service.NewJobLeadershipService(
+		jobLeadershipApplication: NewJobLeadershipApplication(NewJobLeadershipService(
 			jobLeadershipLeaseRepository, func() time.Time { return clock.now },
-			domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), leadershipReplicaName)),
+			NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), leadershipReplicaName)),
 		jobLeadershipLeaseRepository: jobLeadershipLeaseRepository,
 		clock:                        clock,
 	}
@@ -86,27 +80,27 @@ func TestJobLeadershipApplicationRenewal(t *testing.T) {
 		acquired       bool
 		acquireError   error
 		expectedLeader bool
-		expectedChange dto.JobLeadershipChangeDto
+		expectedChange JobLeadershipChangeDto
 	}{
 		{
 			name: "a replica that wins becomes the leader", previouslyHeld: false, acquired: true,
-			expectedLeader: true, expectedChange: dto.JobLeadershipChangeDto{Gained: true},
+			expectedLeader: true, expectedChange: JobLeadershipChangeDto{Gained: true},
 		},
 		{
 			name: "a replica that loses to the holder is not the leader", previouslyHeld: false, acquired: false,
-			expectedLeader: false, expectedChange: dto.JobLeadershipChangeDto{},
+			expectedLeader: false, expectedChange: JobLeadershipChangeDto{},
 		},
 		{
 			name: "a leader still holding it reports no change", previouslyHeld: true, acquired: true,
-			expectedLeader: true, expectedChange: dto.JobLeadershipChangeDto{},
+			expectedLeader: true, expectedChange: JobLeadershipChangeDto{},
 		},
 		{
 			name: "a leader that is outbid reports the loss", previouslyHeld: true, acquired: false,
-			expectedLeader: false, expectedChange: dto.JobLeadershipChangeDto{Lost: true},
+			expectedLeader: false, expectedChange: JobLeadershipChangeDto{Lost: true},
 		},
 		{
 			name: "a leader whose renewal fails keeps the duty until its last renewal runs out", previouslyHeld: true,
-			acquireError: errLeaseStorage, expectedLeader: true, expectedChange: dto.JobLeadershipChangeDto{},
+			acquireError: errLeaseStorage, expectedLeader: true, expectedChange: JobLeadershipChangeDto{},
 		},
 	}
 
@@ -169,7 +163,7 @@ func TestJobLeadershipApplicationAFailedRenewalAfterTheCutoffReportsTheLoss(t *t
 	change, renewError := underTest.jobLeadershipApplication.RenewLeadership(t.Context())
 
 	assert.ErrorIs(t, renewError, errLeaseStorage)
-	assert.Equal(t, dto.JobLeadershipChangeDto{Lost: true}, change)
+	assert.Equal(t, JobLeadershipChangeDto{Lost: true}, change)
 	assert.False(t, underTest.jobLeadershipApplication.IsLeader())
 }
 
@@ -206,5 +200,5 @@ func TestJobLeadershipApplicationWinningTheDutyBackAfterItRanOutIsAGain(t *testi
 	change, renewError := underTest.jobLeadershipApplication.RenewLeadership(t.Context())
 
 	require.NoError(t, renewError)
-	assert.Equal(t, dto.JobLeadershipChangeDto{Gained: true}, change)
+	assert.Equal(t, JobLeadershipChangeDto{Gained: true}, change)
 }

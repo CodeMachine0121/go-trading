@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -17,7 +17,7 @@ type ContractTradingSpecificationRefreshJob struct {
 
 func NewContractTradingSpecificationRefreshJob(
 	contractTradingSymbolApplication *tradingsymbol.ContractTradingSymbolApplication,
-	jobLeadershipApplication *application.JobLeadershipApplication,
+	jobLeadershipApplication *replica.JobLeadershipApplication,
 	interval time.Duration,
 ) *ContractTradingSpecificationRefreshJob {
 	return &ContractTradingSpecificationRefreshJob{repeatingRound: newRepeatingRound(interval,

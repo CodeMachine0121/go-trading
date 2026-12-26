@@ -8,12 +8,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -29,7 +29,7 @@ type rosterJobUnderTest struct {
 	sourceEnded  chan string
 }
 
-func newRosterJobUnderTest(t *testing.T, jobLeadershipApplication *application.JobLeadershipApplication) rosterJobUnderTest {
+func newRosterJobUnderTest(t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication) rosterJobUnderTest {
 	t.Helper()
 
 	return newRosterJobUnderTestEvery(t, jobLeadershipApplication, testInterval)
@@ -37,7 +37,7 @@ func newRosterJobUnderTest(t *testing.T, jobLeadershipApplication *application.J
 
 // newRosterJobUnderTestEvery looks at the duty every test interval but refreshes the roster only every interval.
 func newRosterJobUnderTestEvery(
-	t *testing.T, jobLeadershipApplication *application.JobLeadershipApplication, interval time.Duration,
+	t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication, interval time.Duration,
 ) rosterJobUnderTest {
 	t.Helper()
 

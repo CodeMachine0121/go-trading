@@ -1,11 +1,11 @@
-package _interface
+package replica
 
 import (
 	"context"
 	"time"
 )
 
-//go:generate go tool mockgen -source=i_job_leadership_lease_repository.go -destination=mocks/mock_i_job_leadership_lease_repository.go -package=mocks
+//go:generate go tool mockgen -source=i_job_leadership_lease_repository.go -destination=i_job_leadership_lease_repository_mock.go -package=replica -self_package=github.com/CodeMachine0121/go-trading/internal/replica -mock_names=IJobLeadershipLeaseRepository=MockJobLeadershipLeaseRepository
 
 // IJobLeadershipLeaseRepository decides who is on duty in one conditional write, so two replicas can never both believe they won.
 type IJobLeadershipLeaseRepository interface {

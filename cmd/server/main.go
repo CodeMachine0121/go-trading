@@ -11,10 +11,10 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 func main() {
@@ -57,7 +57,7 @@ func main() {
 	if sweepError != nil {
 		log.Printf("failed to clear work interrupted by a vanished replica: %v", sweepError)
 	}
-	if interrupted != (dto.InterruptedWorkDto{}) {
+	if interrupted != (replica.InterruptedWorkDto{}) {
 		log.Printf("cleared work interrupted by a vanished replica: %d answer(s), %d history sync(s), "+
 			"%d contract history sync(s), %d backtest run(s), %d symbol screening run(s)", interrupted.Answers,
 			interrupted.HistorySyncs, interrupted.ContractHistorySyncs, interrupted.BacktestRuns,

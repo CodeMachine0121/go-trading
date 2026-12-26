@@ -8,8 +8,9 @@
 
 ## 遷移狀態
 
-> **程式碼正在搬。** 27 個 feature 裡**已搬完的有：`market`、`user`、`requestadmission`、`connectorauthorization`、`telegramdelivery`、`binancetradingkey`、`tradingsymbol`、`kcandle`、`contractmarketdata`、`contractkcandle`、`kcandlesummary`、`position`、`contractorderflow`、`livefollow`、`watchlist`、`chartdrawing`、`strategyscript`、`indicator`、`tradingstrategy`、`pendingmessage`、`autoorder`、`backtest`、`strategybot`、`tradejournal`、`symbolscreening`、`assistant`**。其餘仍在分層的資料夾裡（`controller`、`application`、`domain`、
-> `infrastructure`、`job`），本檔其餘各節對它們寫的是**目標**，不是現況。
+> **程式碼正在搬。** 27 個 feature **全部搬完了**。還留在舊的層資料夾裡的是：Repository 與 Proxy 的實作（`infrastructure`）、
+> 背景 job（`job`）、CORS middleware 與幾個跨 feature 的守門測試（`controller`）、三個共用介面與釘住文字和已存資料的測試（`domain`）。
+> 本檔其餘各節對它們寫的是**目標**，不是現況。
 
 **怎麼判斷一段程式碼搬了沒：看路徑。** 在 `internal/<feature>/`（下面目錄結構列出的 feature）裡就是已搬；在舊的層資料夾裡就是未搬。
 

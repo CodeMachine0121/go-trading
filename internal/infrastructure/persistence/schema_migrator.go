@@ -18,12 +18,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
@@ -145,10 +145,10 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&tradejournal.SpotTradeRecord{},
 		&tradejournal.SpotTradeFill{},
 		&tradejournal.SpotTradeNote{},
-		&entities.JobLeadershipLease{},
+		&replica.JobLeadershipLease{},
 		&pendingmessage.PendingMessage{},
 		&autoorder.ContractAutoOrder{},
-		&entities.ReplicaHeartbeat{},
+		&replica.ReplicaHeartbeat{},
 		&livefollow.LiveKCandleSnapshot{},
 		&backtest.BacktestRun{},
 		&backtest.BacktestRunResult{},

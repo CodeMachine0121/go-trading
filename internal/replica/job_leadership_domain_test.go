@@ -1,12 +1,10 @@
-package domains_test
+package replica
 
 import (
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 // leaseAcquiredAt and the moments below are written out so assertions state the requirement, not the arithmetic.
@@ -45,7 +43,7 @@ func TestJobLeadershipTermDomain(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			term := domains.NewJobLeadershipTermDomain(testCase.leaseDuration, testCase.safetyMargin)
+			term := NewJobLeadershipTermDomain(testCase.leaseDuration, testCase.safetyMargin)
 
 			assert.Equal(t, testCase.expectedExpiresAt, term.ExpiresAt(leaseAcquiredAt))
 			assert.Equal(t, testCase.expectedHeldUntil, term.HeldUntil(leaseAcquiredAt))

@@ -1,13 +1,9 @@
-package service
+package replica
 
 import (
 	"context"
 	"sync"
 	"time"
-
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 // jobLeadershipLeaseName names the single duty every replica competes for.
@@ -15,9 +11,9 @@ const jobLeadershipLeaseName = "background-jobs"
 
 // JobLeadershipService remembers whether this replica is on duty, so asking costs no storage read.
 type JobLeadershipService struct {
-	jobLeadershipLeaseRepository domaininterface.IJobLeadershipLeaseRepository
+	jobLeadershipLeaseRepository IJobLeadershipLeaseRepository
 	now                          func() time.Time
-	term                         domains.JobLeadershipTermDomain
+	term                         JobLeadershipTermDomain
 	replicaName                  string
 
 	mutex     sync.Mutex
@@ -26,9 +22,9 @@ type JobLeadershipService struct {
 }
 
 func NewJobLeadershipService(
-	jobLeadershipLeaseRepository domaininterface.IJobLeadershipLeaseRepository,
+	jobLeadershipLeaseRepository IJobLeadershipLeaseRepository,
 	now func() time.Time,
-	term domains.JobLeadershipTermDomain,
+	term JobLeadershipTermDomain,
 	replicaName string,
 ) *JobLeadershipService {
 	return &JobLeadershipService{
@@ -43,7 +39,7 @@ func NewJobLeadershipService(
 // A failed write counts as not renewed: the duty is kept only until the last successful renewal runs out, never extended.
 func (jobLeadershipService *JobLeadershipService) Renew(
 	executionContext context.Context,
-) (dto.JobLeadershipChangeDto, error) {
+) (JobLeadershipChangeDto, error) {
 	acquiredAt := jobLeadershipService.now()
 
 	acquired, acquireError := jobLeadershipService.jobLeadershipLeaseRepository.Acquire(
@@ -60,14 +56,14 @@ func (jobLeadershipService *JobLeadershipService) Renew(
 			jobLeadershipService.held = false
 		}
 
-		return dto.JobLeadershipChangeDto{Lost: ranOut}, acquireError
+		return JobLeadershipChangeDto{Lost: ranOut}, acquireError
 	}
 
 	wasHeld := jobLeadershipService.held
 	jobLeadershipService.held = acquired
 	jobLeadershipService.heldUntil = jobLeadershipService.term.HeldUntil(acquiredAt)
 
-	change := dto.JobLeadershipChangeDto{
+	change := JobLeadershipChangeDto{
 		Gained: !wasHeld && jobLeadershipService.held,
 		Lost:   wasHeld && !jobLeadershipService.held,
 	}

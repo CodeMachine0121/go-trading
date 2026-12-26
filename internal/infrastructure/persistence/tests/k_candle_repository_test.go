@@ -16,11 +16,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -101,11 +101,11 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&contractmarketdata.ContractMaintenanceMarginTier{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
-		Delete(&entities.JobLeadershipLease{}).Error)
+		Delete(&replica.JobLeadershipLease{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&pendingmessage.PendingMessage{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
-		Delete(&entities.ReplicaHeartbeat{}).Error)
+		Delete(&replica.ReplicaHeartbeat{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&livefollow.LiveKCandleSnapshot{}).Error)
 	for _, summaryTable := range []any{

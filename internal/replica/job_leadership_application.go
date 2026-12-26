@@ -1,24 +1,21 @@
-package application
+package replica
 
 import (
 	"context"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
 // JobLeadershipApplication is all a background job needs to know about replicas: whether this one is on duty.
 type JobLeadershipApplication struct {
-	jobLeadershipService *service.JobLeadershipService
+	jobLeadershipService *JobLeadershipService
 }
 
-func NewJobLeadershipApplication(jobLeadershipService *service.JobLeadershipService) *JobLeadershipApplication {
+func NewJobLeadershipApplication(jobLeadershipService *JobLeadershipService) *JobLeadershipApplication {
 	return &JobLeadershipApplication{jobLeadershipService: jobLeadershipService}
 }
 
 func (jobLeadershipApplication *JobLeadershipApplication) RenewLeadership(
 	executionContext context.Context,
-) (dto.JobLeadershipChangeDto, error) {
+) (JobLeadershipChangeDto, error) {
 	return jobLeadershipApplication.jobLeadershipService.Renew(executionContext)
 }
 

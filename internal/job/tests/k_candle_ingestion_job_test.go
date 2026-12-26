@@ -8,11 +8,11 @@ import (
 
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 
 	"github.com/stretchr/testify/assert"
@@ -46,7 +46,7 @@ func newJobUnderTest(t *testing.T, symbols []string) jobUnderTest {
 }
 
 func newJobUnderTestWith(
-	t *testing.T, symbols []string, jobLeadershipApplication *application.JobLeadershipApplication,
+	t *testing.T, symbols []string, jobLeadershipApplication *replica.JobLeadershipApplication,
 ) jobUnderTest {
 	t.Helper()
 

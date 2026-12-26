@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 // JobLeadershipLeaseJob keeps this replica's claim on duty fresh; it never gives the duty back on Stop,
@@ -15,7 +15,7 @@ type JobLeadershipLeaseJob struct {
 }
 
 func NewJobLeadershipLeaseJob(
-	jobLeadershipApplication *application.JobLeadershipApplication, interval time.Duration,
+	jobLeadershipApplication *replica.JobLeadershipApplication, interval time.Duration,
 ) *JobLeadershipLeaseJob {
 	return &JobLeadershipLeaseJob{repeatingRound: newRepeatingRound(interval,
 		func(executionContext context.Context) {

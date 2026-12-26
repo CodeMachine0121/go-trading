@@ -1,16 +1,16 @@
 package main
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 // backgroundJobsFor assembles the jobs this replica runs from what the features offer.
 func backgroundJobsFor(
 	applicationConfig config.ApplicationConfig,
-	jobLeadershipApplication *application.JobLeadershipApplication,
+	jobLeadershipApplication *replica.JobLeadershipApplication,
 	features registeredFeatures,
 ) []domaininterface.IBackgroundJob {
 	// The one job the switch does not turn off: a replica serving requests is alive whether or not it does background work.

@@ -11,10 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -57,7 +57,7 @@ func watchlistSignalling(
 }
 
 func newFundingRateJobUnderTest(
-	t *testing.T, jobLeadershipApplication *application.JobLeadershipApplication, venueError error, watchlistError error) seriesJobUnderTest {
+	t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication, venueError error, watchlistError error) seriesJobUnderTest {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
@@ -88,7 +88,7 @@ func newFundingRateJobUnderTest(
 }
 
 func newPositionStatisticJobUnderTest(
-	t *testing.T, jobLeadershipApplication *application.JobLeadershipApplication, venueError error) seriesJobUnderTest {
+	t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication, venueError error) seriesJobUnderTest {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
@@ -114,7 +114,7 @@ func newPositionStatisticJobUnderTest(
 }
 
 func newSpecificationRefreshJobUnderTest(
-	t *testing.T, jobLeadershipApplication *application.JobLeadershipApplication, catalogueError error) seriesJobUnderTest {
+	t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication, catalogueError error) seriesJobUnderTest {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
@@ -301,7 +301,7 @@ func TestASeriesJobStoppedDuringALongRoundRunsNoRoundAfterIt(t *testing.T) {
 }
 
 func newMarginTierRefreshJobUnderTest(
-	t *testing.T, jobLeadershipApplication *application.JobLeadershipApplication, fetchError error, ladders []contractmarketdata.ContractMaintenanceMarginLadderVo) seriesJobUnderTest {
+	t *testing.T, jobLeadershipApplication *replica.JobLeadershipApplication, fetchError error, ladders []contractmarketdata.ContractMaintenanceMarginLadderVo) seriesJobUnderTest {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
@@ -365,17 +365,17 @@ func TestTheMaintenanceMarginJobRefreshesOnStartAndEveryIntervalAndSaysWhatHappe
 }
 
 func TestEverySeriesJobDoesNothingWhileThisReplicaIsOffDuty(t *testing.T) {
-	builders := map[string]func(*application.JobLeadershipApplication) seriesJobUnderTest{
-		"資金費率": func(duty *application.JobLeadershipApplication) seriesJobUnderTest {
+	builders := map[string]func(*replica.JobLeadershipApplication) seriesJobUnderTest{
+		"資金費率": func(duty *replica.JobLeadershipApplication) seriesJobUnderTest {
 			return newFundingRateJobUnderTest(t, duty, nil, nil)
 		},
-		"持倉統計": func(duty *application.JobLeadershipApplication) seriesJobUnderTest {
+		"持倉統計": func(duty *replica.JobLeadershipApplication) seriesJobUnderTest {
 			return newPositionStatisticJobUnderTest(t, duty, nil)
 		},
-		"交易規格刷新": func(duty *application.JobLeadershipApplication) seriesJobUnderTest {
+		"交易規格刷新": func(duty *replica.JobLeadershipApplication) seriesJobUnderTest {
 			return newSpecificationRefreshJobUnderTest(t, duty, nil)
 		},
-		"維持保證金分級": func(duty *application.JobLeadershipApplication) seriesJobUnderTest {
+		"維持保證金分級": func(duty *replica.JobLeadershipApplication) seriesJobUnderTest {
 			return newMarginTierRefreshJobUnderTest(t, duty, nil, nil)
 		},
 	}

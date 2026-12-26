@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 // releasedLeaseExpiry is far enough in the past that any replica's clock reads the lease as expired.
@@ -26,7 +26,7 @@ func NewJobLeadershipLeaseRepository(database *gorm.DB) *JobLeadershipLeaseRepos
 func (jobLeadershipLeaseRepository *JobLeadershipLeaseRepository) Acquire(
 	executionContext context.Context, name string, holderName string, now time.Time, expiresAt time.Time,
 ) (bool, error) {
-	lease := entities.JobLeadershipLease{
+	lease := replica.JobLeadershipLease{
 		Name: name, HolderName: holderName, ExpiresAt: expiresAt.UTC(), UpdatedAt: now.UTC(),
 	}
 
@@ -55,7 +55,7 @@ func (jobLeadershipLeaseRepository *JobLeadershipLeaseRepository) Release(
 	executionContext context.Context, name string, holderName string,
 ) error {
 	result := jobLeadershipLeaseRepository.database.WithContext(executionContext).
-		Model(&entities.JobLeadershipLease{}).
+		Model(&replica.JobLeadershipLease{}).
 		Where(clause.Eq{Column: "name", Value: name}).
 		Where(clause.Eq{Column: "holder_name", Value: holderName}).
 		Update("expires_at", releasedLeaseExpiry)

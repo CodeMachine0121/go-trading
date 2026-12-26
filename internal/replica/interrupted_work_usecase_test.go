@@ -1,4 +1,4 @@
-package application_test
+package replica_test
 
 import (
 	"context"
@@ -10,15 +10,12 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -29,8 +26,8 @@ const thisSweepingReplica = "replica-this"
 var sweptAt = time.Date(2026, 10, 3, 8, 0, 0, 0, time.UTC)
 
 type interruptedWorkUnderTest struct {
-	interruptedWorkApplication    *application.InterruptedWorkApplication
-	replicaHeartbeatRepository    *mocks.MockIReplicaHeartbeatRepository
+	interruptedWorkApplication    *replica.InterruptedWorkApplication
+	replicaHeartbeatRepository    *replica.MockReplicaHeartbeatRepository
 	conversationRepository        *assistant.MockConversationRepository
 	historySyncRunRepository      *kcandle.MockKCandleHistorySyncRunRepository
 	contractHistorySyncRepository *contractkcandle.MockKCandleContractHistorySyncRunRepository
@@ -41,7 +38,7 @@ type interruptedWorkUnderTest struct {
 
 func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 	controller := gomock.NewController(t)
-	replicaHeartbeatRepository := mocks.NewMockIReplicaHeartbeatRepository(controller)
+	replicaHeartbeatRepository := replica.NewMockReplicaHeartbeatRepository(controller)
 	conversationRepository := assistant.NewMockConversationRepository(controller)
 	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(controller)
 	contractHistorySyncRepository := contractkcandle.NewMockKCandleContractHistorySyncRunRepository(controller)
@@ -57,8 +54,8 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 	catalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
 	return interruptedWorkUnderTest{
-		interruptedWorkApplication: application.NewInterruptedWorkApplication(
-			service.NewReplicaPresenceService(replicaHeartbeatRepository, now, thisSweepingReplica, 10*time.Second),
+		interruptedWorkApplication: replica.NewInterruptedWorkApplication(
+			replica.NewReplicaPresenceService(replicaHeartbeatRepository, now, thisSweepingReplica, 10*time.Second),
 			assistant.NewAssistantConversationService(conversationRepository, assistant.NewMockAssistantProxy(controller),
 				[]assistant.IAssistantQuery{}, now, 20, 8, 300000, 2000, thisSweepingReplica),
 			kcandle.NewKCandleIngestionService(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
@@ -111,7 +108,7 @@ func TestInterruptedWorkApplicationAtStartupSparesOnlyOtherLiveReplicas(t *testi
 	interrupted, sweepError := underTest.interruptedWorkApplication.FailWorkLeftByLastRun(t.Context())
 
 	require.NoError(t, sweepError)
-	assert.Equal(t, dto.InterruptedWorkDto{
+	assert.Equal(t, replica.InterruptedWorkDto{
 		Answers: 1, HistorySyncs: 2, ContractHistorySyncs: 3, BacktestRuns: 4, SymbolScreeningRuns: 5,
 	}, interrupted)
 }
@@ -146,7 +143,7 @@ func TestInterruptedWorkApplicationStopsAtTheFirstSweepThatFails(t *testing.T) {
 	testCases := []struct {
 		name     string
 		arrange  func(underTest interruptedWorkUnderTest)
-		expected dto.InterruptedWorkDto
+		expected replica.InterruptedWorkDto
 	}{
 		{
 			name: "answers could not be swept",
@@ -154,7 +151,7 @@ func TestInterruptedWorkApplicationStopsAtTheFirstSweepThatFails(t *testing.T) {
 				underTest.conversationRepository.EXPECT().FailRunningTurnsOutside(gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(0, errors.New("storage unavailable"))
 			},
-			expected: dto.InterruptedWorkDto{},
+			expected: replica.InterruptedWorkDto{},
 		},
 		{
 			name: "history syncs could not be swept",
@@ -164,7 +161,7 @@ func TestInterruptedWorkApplicationStopsAtTheFirstSweepThatFails(t *testing.T) {
 				underTest.historySyncRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(0, errors.New("storage unavailable"))
 			},
-			expected: dto.InterruptedWorkDto{Answers: 1},
+			expected: replica.InterruptedWorkDto{Answers: 1},
 		},
 		{
 			name: "contract history syncs could not be swept",
@@ -176,7 +173,7 @@ func TestInterruptedWorkApplicationStopsAtTheFirstSweepThatFails(t *testing.T) {
 				underTest.contractHistorySyncRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(0, errors.New("storage unavailable"))
 			},
-			expected: dto.InterruptedWorkDto{Answers: 1, HistorySyncs: 2},
+			expected: replica.InterruptedWorkDto{Answers: 1, HistorySyncs: 2},
 		},
 		{
 			name: "backtest runs could not be swept",
@@ -190,7 +187,7 @@ func TestInterruptedWorkApplicationStopsAtTheFirstSweepThatFails(t *testing.T) {
 				underTest.backtestRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(0, errors.New("storage unavailable"))
 			},
-			expected: dto.InterruptedWorkDto{Answers: 1, HistorySyncs: 2, ContractHistorySyncs: 3},
+			expected: replica.InterruptedWorkDto{Answers: 1, HistorySyncs: 2, ContractHistorySyncs: 3},
 		},
 		{
 			name: "symbol screening runs could not be swept",
@@ -206,7 +203,7 @@ func TestInterruptedWorkApplicationStopsAtTheFirstSweepThatFails(t *testing.T) {
 				underTest.screeningRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(nil, errors.New("storage unavailable"))
 			},
-			expected: dto.InterruptedWorkDto{Answers: 1, HistorySyncs: 2, ContractHistorySyncs: 3, BacktestRuns: 4},
+			expected: replica.InterruptedWorkDto{Answers: 1, HistorySyncs: 2, ContractHistorySyncs: 3, BacktestRuns: 4},
 		},
 		{
 			name: "the unfinished candidates of swept symbol screening runs could not be cancelled",
@@ -224,7 +221,7 @@ func TestInterruptedWorkApplicationStopsAtTheFirstSweepThatFails(t *testing.T) {
 				underTest.screeningCandidateRepository.EXPECT().CancelUnfinishedOfRuns(gomock.Any(), []uint{11}).
 					Return(errors.New("storage unavailable"))
 			},
-			expected: dto.InterruptedWorkDto{Answers: 1, HistorySyncs: 2, ContractHistorySyncs: 3, BacktestRuns: 4},
+			expected: replica.InterruptedWorkDto{Answers: 1, HistorySyncs: 2, ContractHistorySyncs: 3, BacktestRuns: 4},
 		},
 	}
 

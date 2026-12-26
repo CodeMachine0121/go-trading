@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/replica"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
@@ -18,7 +18,7 @@ type SymbolScreeningRunWorkerJob struct {
 
 func NewSymbolScreeningRunWorkerJob(
 	screeningApplication *symbolscreening.SymbolScreeningApplication,
-	jobLeadershipApplication *application.JobLeadershipApplication,
+	jobLeadershipApplication *replica.JobLeadershipApplication,
 	interval time.Duration,
 ) *SymbolScreeningRunWorkerJob {
 	return &SymbolScreeningRunWorkerJob{

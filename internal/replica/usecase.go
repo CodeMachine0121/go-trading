@@ -1,11 +1,9 @@
-package service
+package replica
 
 import (
 	"context"
 	"slices"
 	"time"
-
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 )
 
 // replicaHeartbeatsBeforeVanished is how many beats a replica may miss before its work counts as interrupted; one late beat is not a death.
@@ -13,14 +11,14 @@ const replicaHeartbeatsBeforeVanished = 3
 
 // ReplicaPresenceService says this replica is alive and which others are.
 type ReplicaPresenceService struct {
-	replicaHeartbeatRepository domaininterface.IReplicaHeartbeatRepository
+	replicaHeartbeatRepository IReplicaHeartbeatRepository
 	now                        func() time.Time
 	replicaName                string
 	beatInterval               time.Duration
 }
 
 func NewReplicaPresenceService(
-	replicaHeartbeatRepository domaininterface.IReplicaHeartbeatRepository,
+	replicaHeartbeatRepository IReplicaHeartbeatRepository,
 	now func() time.Time,
 	replicaName string,
 	beatInterval time.Duration,

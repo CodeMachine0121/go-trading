@@ -1,4 +1,4 @@
-package dto
+package replica
 
 // InterruptedWorkDto counts work found cut off because the replica doing it is gone.
 type InterruptedWorkDto struct {
