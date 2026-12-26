@@ -25,7 +25,8 @@ var marketDataTransport = func() *http.Transport {
 	return transport
 }()
 
-func newHttpClient(timeout time.Duration) *http.Client {
+// NewHttpClient gives a venue its own time limit and every venue the same pooled connections.
+func NewHttpClient(timeout time.Duration) *http.Client {
 	return &http.Client{
 		Timeout:   timeout,
 		Transport: marketDataTransport,

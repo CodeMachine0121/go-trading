@@ -56,7 +56,7 @@ func NewBinanceContractMaintenanceMarginTierProxy(
 		leverageBracketUrl: leverageBracketUrl,
 		apiKey:             apiKey,
 		apiSecret:          apiSecret,
-		httpClient:         newHttpClient(requestTimeout),
+		httpClient:         NewHttpClient(requestTimeout),
 		pacer:              pacer,
 		now:                now,
 	}

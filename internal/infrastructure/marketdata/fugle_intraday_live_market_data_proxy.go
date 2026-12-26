@@ -42,7 +42,7 @@ func NewFugleIntradayLiveMarketDataProxy(
 		pollInterval:      pollInterval,
 		requestsPerMinute: requestsPerMinute,
 		quietTimeout:      quietTimeout,
-		httpClient:        newHttpClient(requestTimeout),
+		httpClient:        NewHttpClient(requestTimeout),
 		pacer:             pacer,
 	}
 }

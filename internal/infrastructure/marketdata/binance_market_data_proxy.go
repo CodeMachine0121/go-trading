@@ -33,7 +33,7 @@ func NewBinanceMarketDataProxy(
 ) *BinanceMarketDataProxy {
 	return &BinanceMarketDataProxy{
 		baseUrl:    baseUrl,
-		httpClient: newHttpClient(requestTimeout),
+		httpClient: NewHttpClient(requestTimeout),
 		pacer:      pacer,
 	}
 }

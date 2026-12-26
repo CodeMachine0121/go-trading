@@ -45,7 +45,7 @@ func NewBinanceContractPositionStatisticArchiveProxy(
 ) *BinanceContractPositionStatisticArchiveProxy {
 	return &BinanceContractPositionStatisticArchiveProxy{
 		archiveBaseUrl: strings.TrimRight(archiveBaseUrl, "/"),
-		httpClient:     newHttpClient(requestTimeout),
+		httpClient:     NewHttpClient(requestTimeout),
 		pacer:          pacer,
 	}
 }

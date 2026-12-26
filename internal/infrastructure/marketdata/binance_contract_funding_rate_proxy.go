@@ -40,7 +40,7 @@ func NewBinanceContractFundingRateProxy(
 ) *BinanceContractFundingRateProxy {
 	return &BinanceContractFundingRateProxy{
 		fundingRateUrl: fundingRateUrl,
-		httpClient:     newHttpClient(requestTimeout),
+		httpClient:     NewHttpClient(requestTimeout),
 		pacer:          pacer,
 	}
 }

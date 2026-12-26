@@ -27,7 +27,7 @@ func NewFugleSymbolLookupProxy(
 	return &FugleSymbolLookupProxy{
 		tickerBaseUrl: tickerBaseUrl,
 		apiKey:        apiKey,
-		httpClient:    newHttpClient(requestTimeout),
+		httpClient:    NewHttpClient(requestTimeout),
 		pacer:         pacer,
 	}
 }

@@ -60,7 +60,7 @@ func NewBinanceContractPositionStatisticProxy(
 ) *BinanceContractPositionStatisticProxy {
 	return &BinanceContractPositionStatisticProxy{
 		statisticsBaseUrl: statisticsBaseUrl,
-		httpClient:        newHttpClient(requestTimeout),
+		httpClient:        NewHttpClient(requestTimeout),
 		pacer:             pacer,
 	}
 }

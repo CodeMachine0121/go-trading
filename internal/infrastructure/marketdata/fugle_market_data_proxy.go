@@ -44,7 +44,7 @@ func NewFugleMarketDataProxy(
 		apiKey:            apiKey,
 		marketDomain:      marketDomain,
 		now:               now,
-		httpClient:        newHttpClient(requestTimeout),
+		httpClient:        NewHttpClient(requestTimeout),
 		pacer:             pacer,
 	}
 }
