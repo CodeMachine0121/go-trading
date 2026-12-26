@@ -8,9 +8,12 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const (
@@ -199,4 +202,180 @@ func (profileDomain SymbolScreeningProfileDomain) ToSnapshot(
 		MinimumAverageDailyQuoteVolume: profile.MinimumAverageDailyQuoteVolume,
 		BaselineSymbols:                profile.BaselineSymbols,
 	}
+}
+
+const symbolScreeningQuoteAsset = "USDT"
+
+// SymbolScreeningBasicConditionDomain rules out what no replay can rescue, in order: not on the venue, not trading, too little history, too little turnover.
+type SymbolScreeningBasicConditionDomain struct {
+	symbol                         string
+	listing                        tradingsymbol.ContractSymbolListingVo
+	kCandles                       []contractkcandle.KCandleContract
+	period                         SymbolScreeningPeriodDomain
+	minimumAverageDailyQuoteVolume decimal.Decimal
+}
+
+func NewSymbolScreeningBasicConditionDomain(
+	symbol string,
+	listing tradingsymbol.ContractSymbolListingVo,
+	kCandles []contractkcandle.KCandleContract,
+	period SymbolScreeningPeriodDomain,
+	minimumAverageDailyQuoteVolume decimal.Decimal,
+) SymbolScreeningBasicConditionDomain {
+	return SymbolScreeningBasicConditionDomain{
+		symbol:                         symbol,
+		listing:                        listing,
+		kCandles:                       kCandles,
+		period:                         period,
+		minimumAverageDailyQuoteVolume: minimumAverageDailyQuoteVolume,
+	}
+}
+
+// Judge answers whether the candidate may go on to the replay; a refusal carries the reason in the words the administrator reads.
+func (basicConditionDomain SymbolScreeningBasicConditionDomain) Judge() (bool, string, SymbolScreeningFindingsDto) {
+	findings := SymbolScreeningFindingsDto{}
+	if !strings.HasSuffix(basicConditionDomain.symbol, symbolScreeningQuoteAsset) || !basicConditionDomain.listing.IsKnownToVenue {
+		return false, "幣安沒有這個 USDT 永續合約", findings
+	}
+	if !basicConditionDomain.listing.IsListed {
+		return false, ErrSymbolScreeningSymbolNotTrading.Error(), findings
+	}
+
+	period := basicConditionDomain.period
+	requiredDays := int(period.EndTime().Sub(period.StartTime()) / symbolScreeningDay)
+	historyDays := 0
+	firstOpenTime := time.Time{}
+	for _, kCandle := range basicConditionDomain.kCandles {
+		if firstOpenTime.IsZero() || kCandle.OpenTime.Before(firstOpenTime) {
+			firstOpenTime = kCandle.OpenTime
+		}
+	}
+	if !firstOpenTime.IsZero() {
+		historyDays = int(period.EndTime().Sub(firstOpenTime) / symbolScreeningDay)
+	}
+	findings.HistoryDays = &historyDays
+	if historyDays < requiredDays {
+		return false, fmt.Sprintf("歷史只有 %d 天，需要 %d 天", historyDays, requiredDays), findings
+	}
+
+	recentStart := period.EndTime().Add(-symbolScreeningRecentDays * symbolScreeningDay)
+	recentQuoteVolume := decimal.Zero
+	for _, kCandle := range basicConditionDomain.kCandles {
+		if !kCandle.OpenTime.Before(recentStart) && kCandle.OpenTime.Before(period.EndTime()) {
+			recentQuoteVolume = recentQuoteVolume.Add(kCandle.QuoteVolume)
+		}
+	}
+	averageDailyQuoteVolume := recentQuoteVolume.Div(decimal.NewFromInt(symbolScreeningRecentDays))
+	findings.AverageDailyQuoteVolume = &averageDailyQuoteVolume
+	if averageDailyQuoteVolume.LessThan(basicConditionDomain.minimumAverageDailyQuoteVolume) {
+		return false, fmt.Sprintf("最近 %d 天日均成交額 %s USDT，低於門檻 %s USDT", symbolScreeningRecentDays,
+			averageDailyQuoteVolume.Round(0).String(), basicConditionDomain.minimumAverageDailyQuoteVolume.String()), findings
+	}
+
+	return true, "", findings
+}
+
+// SymbolScreeningPortabilityDomain judges the unchanged strategy on every segment, in order: enough trades, most segments winning, still winning without the best one.
+type SymbolScreeningPortabilityDomain struct {
+	segments          []SymbolScreeningSegmentVo
+	results           []backtest.ContractBacktestResultDto
+	minimumTradeCount int
+}
+
+func NewSymbolScreeningPortabilityDomain(
+	segments []SymbolScreeningSegmentVo, results []backtest.ContractBacktestResultDto, minimumTradeCount int,
+) SymbolScreeningPortabilityDomain {
+	return SymbolScreeningPortabilityDomain{segments: segments, results: results, minimumTradeCount: minimumTradeCount}
+}
+
+// Judge adds the segment figures to the findings whatever the verdict, so a rejection can be checked by eye.
+func (portabilityDomain SymbolScreeningPortabilityDomain) Judge(
+	findings SymbolScreeningFindingsDto,
+) (bool, string, SymbolScreeningFindingsDto) {
+	closedTradeCount := 0
+	winningSegmentCount := 0
+	bestIndex := 0
+	segmentFindings := make([]SymbolScreeningSegmentFindingDto, 0, len(portabilityDomain.results))
+	for index, result := range portabilityDomain.results {
+		segment := portabilityDomain.segments[index]
+		returnRate := result.Summary.TotalReturnRate
+		segmentFindings = append(segmentFindings, SymbolScreeningSegmentFindingDto{
+			StartTime:        segment.StartTime,
+			EndTime:          segment.EndTime,
+			ReturnRate:       returnRate,
+			MaximumDrawdown:  result.Summary.MaximumDrawdown,
+			ClosedTradeCount: len(result.ClosedTrades),
+			LiquidationCount: result.Summary.LiquidationExitCount,
+		})
+		closedTradeCount += len(result.ClosedTrades)
+		if returnRate > 0 {
+			winningSegmentCount++
+		}
+		if returnRate > portabilityDomain.results[bestIndex].Summary.TotalReturnRate {
+			bestIndex = index
+		}
+	}
+
+	compounded := 1.0
+	for index, result := range portabilityDomain.results {
+		if index != bestIndex {
+			compounded *= 1 + result.Summary.TotalReturnRate
+		}
+	}
+	returnWithoutBestSegment := compounded - 1
+	findings.Segments = segmentFindings
+	findings.ReturnWithoutBestSegment = &returnWithoutBestSegment
+
+	switch {
+	case closedTradeCount < portabilityDomain.minimumTradeCount:
+		return false, fmt.Sprintf("交易太少，無法判斷（共 %d 筆，至少要 %d 筆）",
+			closedTradeCount, portabilityDomain.minimumTradeCount), findings
+	case winningSegmentCount*2 <= len(portabilityDomain.results):
+		return false, fmt.Sprintf("多數區段虧損（%d 段裡只有 %d 段賺錢）",
+			len(portabilityDomain.results), winningSegmentCount), findings
+	case returnWithoutBestSegment <= 0:
+		return false, fmt.Sprintf("去掉最好的一段就虧損（%.2f%%）", returnWithoutBestSegment*100), findings
+	}
+
+	return true, "", findings
+}
+
+// SymbolScreeningSymbolListDomain tidies a pasted list: full-width commas count, case and blanks do not, and the first of any repeat wins.
+type SymbolScreeningSymbolListDomain struct {
+	symbols []string
+}
+
+func NewSymbolScreeningSymbolListDomain(
+	pasted string, maximumCount int, allowsEmpty bool,
+) (SymbolScreeningSymbolListDomain, error) {
+	symbols := []string{}
+	seen := map[string]bool{}
+	for _, piece := range strings.Split(strings.ReplaceAll(pasted, "，", ","), ",") {
+		symbol := strings.ToUpper(strings.TrimSpace(piece))
+		if symbol == "" || seen[symbol] {
+			continue
+		}
+		for _, character := range symbol {
+			if (character < 'A' || character > 'Z') && (character < '0' || character > '9') {
+				return SymbolScreeningSymbolListDomain{}, fmt.Errorf(
+					"%w: %s 只能有英文字母與數字", ErrSymbolScreeningValidation, symbol)
+			}
+		}
+		seen[symbol] = true
+		symbols = append(symbols, symbol)
+	}
+
+	if len(symbols) == 0 && !allowsEmpty {
+		return SymbolScreeningSymbolListDomain{}, fmt.Errorf("%w: 沒有任何標的", ErrSymbolScreeningValidation)
+	}
+	if len(symbols) > maximumCount {
+		return SymbolScreeningSymbolListDomain{}, fmt.Errorf(
+			"%w: 一次最多 %d 個標的", ErrSymbolScreeningValidation, maximumCount)
+	}
+
+	return SymbolScreeningSymbolListDomain{symbols: symbols}, nil
+}
+
+func (symbolListDomain SymbolScreeningSymbolListDomain) Symbols() []string {
+	return symbolListDomain.symbols
 }

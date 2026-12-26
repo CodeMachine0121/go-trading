@@ -26,3 +26,20 @@ type SymbolScreeningProfileDto struct {
 	CreatedAt                      time.Time                                        `json:"createdAt"`
 	UpdatedAt                      time.Time                                        `json:"updatedAt"`
 }
+
+// SymbolScreeningProfileWriteDto leaves optional figures nil so the profile's defaults fill them.
+type SymbolScreeningProfileWriteDto struct {
+	Name                           string
+	StrategyScriptID               uint
+	ParameterValues                []strategyscript.StrategyScriptParameterValueDto
+	AggregationInterval            string
+	TradingMode                    string
+	Leverage                       *decimal.Decimal
+	EntryCostPercentage            *decimal.Decimal
+	SlippagePercentage             *decimal.Decimal
+	HistoryDays                    *int
+	SegmentCount                   *int
+	MinimumTradeCount              *int
+	MinimumAverageDailyQuoteVolume *decimal.Decimal
+	BaselineSymbols                []string
+}
