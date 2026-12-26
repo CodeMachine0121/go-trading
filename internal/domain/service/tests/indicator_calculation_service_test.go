@@ -71,7 +71,7 @@ type calculationUnderTest struct {
 	indicatorCalculationService *service.IndicatorCalculationService
 	kCandleRepository           *kcandle.MockKCandleRepository
 	kCandleSummaryDayRepository *kcandle.MockKCandleSummaryDayRepository
-	tradingSymbolRepository     *tradingsymbol.MockTradingSymbolRepository
+	tradingSymbolReader         *mocks.MockITradingSymbolReader
 	indicatorScriptProxy        *mocks.MockIIndicatorScriptProxy
 }
 
@@ -79,20 +79,20 @@ func newCalculationUnderTest(t *testing.T) calculationUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(controller)
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
+	tradingSymbolReader := mocks.NewMockITradingSymbolReader(controller)
 	// Symbols default to the round-the-clock market, which every stretch in this file assumes.
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
+	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	now := func() time.Time { return calculationNow }
 
 	return calculationUnderTest{
 		indicatorCalculationService: service.NewIndicatorCalculationService(
-			kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, now,
+			kCandleRepository, kCandleSummaryDayRepository, tradingSymbolReader, indicatorScriptProxy, now,
 			marketCatalog(), maxCandleCount, nil),
 		kCandleRepository:           kCandleRepository,
 		kCandleSummaryDayRepository: kCandleSummaryDayRepository,
-		tradingSymbolRepository:     tradingSymbolRepository,
+		tradingSymbolReader:         tradingSymbolReader,
 		indicatorScriptProxy:        indicatorScriptProxy,
 	}
 }
@@ -704,19 +704,19 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 
 		controller := gomock.NewController(t)
 		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
-		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
+		tradingSymbolReader := mocks.NewMockITradingSymbolReader(controller)
+		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
 			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market)}, true, nil)
 		indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 		now := func() time.Time { return askedAt }
 
 		return calculationUnderTest{
 			indicatorCalculationService: service.NewIndicatorCalculationService(
-				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, now,
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolReader, indicatorScriptProxy, now,
 				marketCatalog(), maxCandleCount, nil),
-			kCandleRepository:       kCandleRepository,
-			tradingSymbolRepository: tradingSymbolRepository,
-			indicatorScriptProxy:    indicatorScriptProxy,
+			kCandleRepository:    kCandleRepository,
+			tradingSymbolReader:  tradingSymbolReader,
+			indicatorScriptProxy: indicatorScriptProxy,
 		}
 	}
 
@@ -769,8 +769,8 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 	t.Run("a symbol nobody registered trades round the clock, as it always did", func(t *testing.T) {
 		controller := gomock.NewController(t)
 		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
-		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
+		tradingSymbolReader := mocks.NewMockITradingSymbolReader(controller)
+		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
 			Return(tradingsymbol.TradingSymbol{}, false, nil)
 		now := func() time.Time { return askedAt }
 		// 沒登錄的代號落到永不收盤的市場，所以整段二十四小時都算數：288 格加一。
@@ -779,7 +779,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 			Return([]kcandle.KCandle{}, nil)
 
 		indicatorCalculationService := service.NewIndicatorCalculationService(
-			kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository,
+			kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolReader,
 			mocks.NewMockIIndicatorScriptProxy(controller), now,
 			marketCatalog(), maxCandleCount, nil)
 
@@ -791,13 +791,13 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 
 	t.Run("storage refusing to say which market it is stops the calculation", func(t *testing.T) {
 		controller := gomock.NewController(t)
-		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
-		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
+		tradingSymbolReader := mocks.NewMockITradingSymbolReader(controller)
+		tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
 			Return(tradingsymbol.TradingSymbol{}, false, errors.New("資料庫讀不到"))
 		now := func() time.Time { return askedAt }
 
 		indicatorCalculationService := service.NewIndicatorCalculationService(
-			kcandle.NewMockKCandleRepository(controller), kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository,
+			kcandle.NewMockKCandleRepository(controller), kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolReader,
 			mocks.NewMockIIndicatorScriptProxy(controller), now,
 			marketCatalog(), maxCandleCount, nil)
 

@@ -9,22 +9,21 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type IndicatorCalculationService struct {
-	summarizedSeriesReader  kcandle.KCandleSummarizedSeriesReader
-	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
-	indicatorScriptProxy    domaininterface.IIndicatorScriptProxy
-	now                     func() time.Time
-	marketCatalogDomain     market.MarketCatalogDomain
-	maxCandleCount          int
+	summarizedSeriesReader kcandle.KCandleSummarizedSeriesReader
+	tradingSymbolReader    domaininterface.ITradingSymbolReader
+	indicatorScriptProxy   domaininterface.IIndicatorScriptProxy
+	now                    func() time.Time
+	marketCatalogDomain    market.MarketCatalogDomain
+	maxCandleCount         int
 }
 
 func NewIndicatorCalculationService(
 	kCandleRepository kcandle.IKCandleRepository,
 	kCandleSummaryDayRepository kcandle.IKCandleSummaryDayRepository,
-	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
+	tradingSymbolReader domaininterface.ITradingSymbolReader,
 	indicatorScriptProxy domaininterface.IIndicatorScriptProxy,
 	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
@@ -34,11 +33,11 @@ func NewIndicatorCalculationService(
 	return &IndicatorCalculationService{
 		summarizedSeriesReader: kcandle.NewKCandleSummarizedSeriesReader(
 			kCandleRepository, kCandleSummaryDayRepository, summaryFlight),
-		tradingSymbolRepository: tradingSymbolRepository,
-		indicatorScriptProxy:    indicatorScriptProxy,
-		now:                     now,
-		marketCatalogDomain:     marketCatalogDomain,
-		maxCandleCount:          maxCandleCount,
+		tradingSymbolReader:  tradingSymbolReader,
+		indicatorScriptProxy: indicatorScriptProxy,
+		now:                  now,
+		marketCatalogDomain:  marketCatalogDomain,
+		maxCandleCount:       maxCandleCount,
 	}
 }
 
@@ -49,7 +48,7 @@ func (indicatorCalculationService *IndicatorCalculationService) CalculateIndicat
 	executionContext context.Context, requestDto dto.IndicatorCalculationRequestDto,
 ) (dto.IndicatorCalculationResultDto, error) {
 	// An unregistered symbol reads as the round-the-clock market, matching its behaviour before markets existed.
-	registeredSymbol, _, findSymbolError := indicatorCalculationService.tradingSymbolRepository.
+	registeredSymbol, _, findSymbolError := indicatorCalculationService.tradingSymbolReader.
 		FindBySymbol(executionContext, requestDto.Symbol)
 	if findSymbolError != nil {
 		return dto.IndicatorCalculationResultDto{}, findSymbolError

@@ -48,8 +48,8 @@ func newIndicatorUnderTest(t *testing.T) indicatorUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(controller)
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
+	tradingSymbolReader := mocks.NewMockITradingSymbolReader(controller)
+	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	now := func() time.Time { return indicatorNow }
@@ -73,7 +73,7 @@ func newIndicatorUnderTest(t *testing.T) indicatorUnderTest {
 		indicatorCalculationApplication: application.NewIndicatorCalculationApplication(
 			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewIndicatorCalculationService(
-				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, now,
+				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolReader, indicatorScriptProxy, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				queryMaxResults, nil),
 			// Nothing here calculates over contract bars; that use case has its own tests.

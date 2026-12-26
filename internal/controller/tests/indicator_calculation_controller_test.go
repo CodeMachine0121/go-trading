@@ -72,9 +72,9 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 	mockController := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(mockController)
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
+	tradingSymbolReader := mocks.NewMockITradingSymbolReader(mockController)
 	// Every symbol here trades around the clock unless a case says otherwise.
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
+	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(mockController)
 	now := func() time.Time { return indicatorRouterNow }
@@ -83,7 +83,7 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 		application.NewIndicatorCalculationApplication(
 			indicatorRouterStrategyScriptStore(mockController, declaredResultType),
 			service.NewIndicatorCalculationService(
-				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, now,
+				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolReader, indicatorScriptProxy, now,
 				market.NewMarketCatalogDomain(
 					map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				queryMaxResults, nil),
@@ -417,8 +417,8 @@ func TestIndicatorCalculationRouterRefusesAnUnstorableSymbol(t *testing.T) {
 func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
+	tradingSymbolReader := mocks.NewMockITradingSymbolReader(mockController)
+	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "2330").
 		Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
 	now := func() time.Time { return time.Date(2026, 9, 14, 0, 0, 0, 0, time.UTC) }
 
@@ -426,7 +426,7 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 		application.NewIndicatorCalculationApplication(
 			indicatorRouterStrategyScriptStore(mockController, ""),
 			service.NewIndicatorCalculationService(
-				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
+				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolReader,
 				mocks.NewMockIIndicatorScriptProxy(mockController), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 					market.MarketTaiwanStock: {

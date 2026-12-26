@@ -65,8 +65,8 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
-	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
+	tradingSymbolReader := mocks.NewMockITradingSymbolReader(controller)
+	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 
@@ -87,7 +87,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 		indicatorCalculationApplication: application.NewIndicatorCalculationApplication(
 			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewIndicatorCalculationService(
-				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, now, marketCatalog,
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolReader, indicatorScriptProxy, now, marketCatalog,
 				queryMaxResults, nil),
 			service.NewContractIndicatorCalculationService(
 				kCandleContractRepository, contractkcandle.NewMockKCandleContractSummaryDayRepository(controller), contractFundingRateSettlementRepository, contractPositionStatisticRepository,
