@@ -1634,3 +1634,86 @@ registration. `ContractAutoOrderDomain`, the message, the entity, the DTOs, the 
 - No expected value edited. In the tests, the clock mock became a function, the mocks have their new names, and the constructor gets one argument more.
 - Tests in `cmd` and `internal`: 3,195 before, 3,195 after, with the same names.
 - `singleuse` baseline: 141, as before; seven entries follow their package.
+
+---
+
+## Wave 11 — review
+
+- **Verdict:** **PASS** (0 Important, 0 Nit, 1 Pre-existing)
+- **Range reviewed:** `67c4df5c..3d324f45` (6 commits total; working tree clean before report)
+  - **Wave 11 (`autoorder`):** `26b2f08c..522d0ca5` (5 commits, 66 files changed outside ignored mocks and `.sdd/`, +1,101 / -1,102)
+  - **Docs:** `3d324f45` (1 commit: `.sdd/2026-12-25-conventional-code/REVIEW-REPORT.md`, +64)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51923990998`, head `3d324f45`):**
+  - `CI/lint`: PASS (`golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; `mocks match the interfaces they are generated from` PASS; `the script memory cap was proved rather than skipped` PASS with 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (`storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped)
+  - `CI/vulnerabilities`: PASS
+  - `CI/publish`, `CI/deploy`, `CI/prune`: skipped (main-only)
+- **Ceiling:** Manual line-by-line audit of every changed production line and every production file in `internal/autoorder/` (real-money path; no external skill scripts run) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md` and `DESIGN.md` Wave 11. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `golangci-lint run` (0 issues), `go run ./tools/singleuse` (`-count-baseline` = 141), `tools/declarationdiff` across all 5 code commits (with mock `-rename`s on `9425e4d5`), import- and qualifier-stripped line equality across all 45 production `.go` files touched in `9425e4d5`, full before/after diff of `contract_auto_order_service.go` → `internal/autoorder/usecase.go`, automated assertion/expectation-line normalization diff across all modified `*_test.go` files, automated policy/secret/SQL/float-money/`time.Now` scan across all added production lines, `go test -list . ./cmd/... ./internal/...` (3,195) and `git grep '^func (Test|Benchmark)'` exact name parity (3,197 before/after), `go list` import graph for `internal/autoorder`, and `-race` tests on `internal/autoorder`, `internal/infrastructure/exchange/tests`, `internal/domain/models/{domains,entities}/tests`, `internal/domain/service/tests`, `internal/application/tests`, `internal/job/tests`, and `cmd/server` (import levels, route guards, route handlers, wire type names, shared objects, trusted proxies, request admission, background jobs). Storage tests, acceptance tests, script memory-cap proofs, and full mock regeneration parity relied on PR #138 CI (`51923990998`) and static inspection.
+
+### Lead decisions respected
+
+1. **Rename proof for binary-embedded names:** `tools/declarationdiff` with mock `-rename`s verifies `9425e4d5` (0 production declaration diffs).
+2. **Real-money scope isolation:** Wave 11 moves `autoorder` alone (`26b2f08c..522d0ca5`) in step order `d → a → b` (no step c: `autoorder` has no HTTP routes), with no unrelated changes in the range.
+
+### Contract audit — Wave 11 (`autoorder`, `26b2f08c..522d0ca5`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W11-1 | `26b2f08c` | `ContractAutoOrderService` replaces `IClockProxy` with `now func() time.Time`; all 13 `clockProxy.Now()` call sites stay at the exact same locations and evaluation moments; registration injects `deps.clock.Now` (the same `SystemClockProxy`, not `time.Now`). | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/autoorder/usecase_test.go` passes `func() time.Time { return now }` capturing the exact mutable `now` variable used by the former `clockProxy.EXPECT().Now()` stub. **Code:** All 13 call sites audited line-by-line in `internal/autoorder/usecase.go` (lines 87, 131, 165, 313, 334, 346, 372, 403, 438, 456, 505, 540, 570); `cmd/server/auto_order_registration.go:35` passes `deps.clock.Now` (`systemClock` from `cmd/server/dependencies.go:50,77`); zero `time.Now()` calls added. |
+| W11-2 | `7879e072` | `strategyBotRepository` splits into two consumer-side interfaces (`IStrategyBotPositionRecorder` and `IStrategyBotAutoOrderDisabler`) using only own/stdlib types, with identical method signatures, arguments, ambient transaction participation, and side-effect order; the same `*persistence.StrategyBotRepository` is wired to both. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/autoorder/usecase_test.go` wires the same `strategyBotRepository` mock to both constructor parameters; `isInsideTransaction` assertions preserved. **Code:** `internal/autoorder/repository.go:113-125` matches `internal/domain/interface/i_strategy_bot_repository.go:52-58` verbatim; `usecase.go:534-535` (`recordStep`) and `usecase.go:586-590` (`settle`) keep exact transaction context (`transactionContext`), arguments, claim-loss guard, and side-effect order (`SaveProgress` → `DisableAutoOrderByOwner` → `pendingMessageRepository.Enqueue`); `cmd/server/auto_order_registration.go:26-27` passes `deps.stored.strategyBot` twice; `*persistence.StrategyBotRepository` uses `database.within(executionContext)` in both methods (`strategy_bot_repository.go:356-408`). |
+| W11-3 | `c0666e6e` | `autoorder` declares its own `ITransactionRepository` with identical `Atomically` signature and semantics; `deps.stored.transaction` (`*persistence.TransactionRepository`) remains injected with unchanged isolation and rollback on error. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/autoorder/usecase_test.go` switches to `autoorder.NewMockTransactionRepository` with identical `insideTransaction{}` context-marking `DoAndReturn`. **Code:** `internal/autoorder/repository.go:100-104` matches `internal/domain/interface/i_transaction_repository.go` byte-for-byte; `cmd/server/auto_order_registration.go:31` still passes `deps.stored.transaction` (`*persistence.TransactionRepository`, `transaction_repository.go:17-29`, joining ambient tx or running GORM `.Transaction` with rollback on error); `recordStep` and `settle` transaction boundaries untouched. |
+| W11-4 | `9425e4d5`, `522d0ca5` | Pure 1-to-1 move into `internal/autoorder` and role-file gather produce 0 production declaration changes and identical production lines once imports/qualifiers are stripped; order sizing, pricing, tick rounding, leverage, exchange calls, retries, client order IDs, claims/locks, and texts are untouched. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/autoorder/{usecase,edges_usecase,limit_entry_usecase}_test.go`, `internal/infrastructure/exchange/tests/binance_contract_order_proxy_test.go`, and `cmd/server/import_levels_test.go` pass locally under `-race`; CI `51923990998` passed all 485 storage and 21 acceptance tests. **Code:** `declarationdiff` `c0666e6e..9425e4d5` (with mock `-rename`s) = 5 differ (3 test helpers, `agreedExceptions`, `externalTestImports`; **0 production decls**); `9425e4d5..522d0ca5` = **0 differ** (of 10,605); import/qualifier-stripped comparison across all 45 production `.go` files in `9425e4d5` = **0 diffs**. |
+| W11-5 | `67c4df5c..3d324f45` | Goldens byte-identical, 0 expected values edited, 3,195 tests with identical names, mocks in sync, `singleuse` baseline stays 141, `.sdd/REVIEW.md` covers all moved sensitive files without dropping prior coverage. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** 0 changes to `*.golden*`, `testdata/`, `postman/`, `go.mod`, `go.sum`, `.github/`, `test/`; `go test -list` = **3,195** (`git grep '^func (Test|Benchmark)'` = 3,197 exact identical name set); 0 edited expected values; `singleuse` = **141** (7 moved, 0 added); CI `51923990998` mocks in sync. **Code:** `.sdd/REVIEW.md:67` replaces both old paths with `internal/autoorder/**`, covering all 4 previously covered files plus `domain.go`/`entity.go`/`repository.go` (see Pre-existing P-1 below). |
+
+**Orphans:** None. Every file in `internal/autoorder/` matches `FEATURE-MAP.csv` plus Wave 1a B3's `bot_vo.go` (`AutoOrderBotVo`) and `helpers_test.go`. Zero `autoorder` production files remain in `internal/{application,controller,domain}` (only `strategybot`-owned `contract_auto_order_intent_domain.go` and `strategy_bot_auto_order_domain.go` remain for Wave 13).
+
+### Independent verification of key invariants
+
+1. **Clock replacement (`26b2f08c`) — all 13 call sites verified:**
+   - Every single replacement in `internal/autoorder/usecase.go` was read in context: `ExecuteDueAutoOrders` (`:87`), `execute` (`:131`, `:165`), `open` (`:313`), `recordEntryPlaced` (`:334`), `followEntry` (`:346`), `actOnEntry` (`:372`), `resolveEntry` (`:403`), `protect` (`:438`, preserving short-circuit evaluation after `call.Failure == ContractOrderFailureUncertain`), `refuseToSend` (`:456`), `fail` (`:505`), `reschedule` (`:540`), and `settle` (`:570`).
+   - `cmd/server/auto_order_registration.go:35` injects `deps.clock.Now`, backed by `systemClock := clock.NewSystemClockProxy()` (`cmd/server/dependencies.go:50,77`) — the exact same clock instance as before.
+2. **Split bot-write interfaces (`7879e072`) and transaction repository (`c0666e6e`):**
+   - `IStrategyBotPositionRecorder.UpdateAutoOrderPosition` and `IStrategyBotAutoOrderDisabler.DisableAutoOrderByOwner` (`internal/autoorder/repository.go:113-125`) match `IStrategyBotRepository` verbatim, use zero `strategybot` types, and receive the single `deps.stored.strategyBot` (`*persistence.StrategyBotRepository`) at `cmd/server/auto_order_registration.go:26-27`.
+   - Neither `UpdateAutoOrderPosition` (`usecase.go:534-535` in `recordStep`) nor `DisableAutoOrderByOwner` (`usecase.go:586-590` in `settle`) moved inside or outside a transaction, and side-effect order is identical (`SaveProgress` → `!held` check → `UpdateAutoOrderPosition` in `recordStep`; `SaveProgress` → `!held` check → `DisableAutoOrderByOwner` → `pendingMessageRepository.Enqueue` in `settle`).
+   - `autoorder.ITransactionRepository` (`internal/autoorder/repository.go:100-104`) is byte-identical to `domaininterface.ITransactionRepository` and remains wired to `deps.stored.transaction` (`*persistence.TransactionRepository`, `transaction_repository.go:17-29`), preserving ambient transaction joining, isolation, and rollback on error.
+3. **Pure move (`9425e4d5`), gather (`522d0ca5`), and full real-money code read:**
+   - `tools/declarationdiff` confirmed **0 production declaration changes** on `9425e4d5` (5 test/tool diffs: `assertFigure` kept in `contract_auto_order_queue_application_test.go`, `insideTransaction`/`isInsideTransaction` in `helpers_test.go`, 7 moved `agreedExceptions` entries, 3 `externalTestImports` entries) and **0 differ, of 10,605 names** on `522d0ca5`.
+   - Import- and qualifier-stripped comparison of all 45 production `.go` files touched in `9425e4d5` (moved files plus `cmd/server/auto_order_registration.go`, `strategy_bot_service.go`, `binance_contract_order_proxy.go`, `contract_auto_order_repository.go`, `strategy_bot_repository.go`, `schema_migrator.go`, `contract_auto_order_execution_job.go`, entities, DTOs) confirmed **0 non-qualifier diffs** (apart from `//go:generate` directives).
+   - Full line-by-line read of `internal/autoorder/{usecase,domain,repository,entity,run,step_outcome,dto,position_dto,vo,position_vo,bot_vo,contract_order_vo}.go` confirmed zero changes to order quantity, limit price or tick-size rounding (`Floor` for long, `Ceil` for short, `Round(0)` for SL/TP), leverage, exchange call sequences, retry windows (`5s`/`5m`/`2m`), client order IDs (`gt-ao-%d-{close,open,sl,tp}`), idempotency lookups, replica claim/lock guards (`Claim`, `SaveProgress`, `errContractAutoOrderClaimLost`, `executionTimeout - 1s` call deadline, `WithoutCancel` write deadline), or refusal/Telegram texts.
+   - `go list` and `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` confirm `internal/autoorder` (level 7) imports only lower-level features (`market` 0, `tradingsymbol` 1, `binancetradingkey` 2, `position` 5, `pendingmessage` 6) and `utilities/nullabledecimal`, with zero old-layer or infrastructure imports.
+4. **Goldens, tests, expectations, mocks, `singleuse`, and commit hygiene:**
+   - Zero golden files (`route_guards.golden.txt`, `route_handlers.golden.txt`, `wire_type_names.golden.txt`, `schema.golden.txt`), `testdata/`, `postman/`, `go.mod`, `go.sum`, `.github/`, `test/`, or `README.md` touched across `67c4df5c..3d324f45`.
+   - Automated assertion/expectation normalization diff across all modified `*_test.go` files confirmed **0 edited expected values** (only removal of the `clockProxy.EXPECT().Now()` line and retention of the byte-identical `assertFigure` helper in `contract_auto_order_queue_application_test.go`).
+   - Test count: `go test -list . ./cmd/... ./internal/...` = **3,195**; `git grep '^func (Test|Benchmark)'` = **3,197 before and 3,197 after**, with the exact identical sorted list of test names.
+   - Mocks in sync (consolidated `//go:generate go tool mockgen` in `internal/autoorder/repository.go` → `repository_mock.go`, old `domain/interface/mocks/mock_i_*` deleted, CI `51923990998` clean); `singleuse` baseline = **141** (7 moved, 0 added).
+   - All 6 commits in `67c4df5c..3d324f45` have author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>`, 0 `Co-Authored-By`, and English Conventional Commits; `3d324f45` modifies only `REVIEW-REPORT.md`.
+5. **Sensitive paths coverage (`.sdd/REVIEW.md:67`):**
+   - Verified zero files previously matched by the two dropped entries (`internal/application/contract_auto_order_execution_application.go`, `internal/domain/service/contract_auto_order_*.go`) remain outside `internal/autoorder/**`. All 4 moved files are covered, and `internal/autoorder/**` additionally expands Sensitive coverage to `domain.go` (679 lines of pricing, rounding, SL/TP, and refusal rules), `entity.go`, `repository.go`, `dto.go`, and `vo.go`. `internal/infrastructure/exchange/**`, `internal/infrastructure/security/**`, and `internal/binancetradingkey/**` remain Sensitive. See Pre-existing P-1 below for adjacent files that were never listed prior to Wave 11.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security regressions found.
+
+- **Sensitive paths touched:** `internal/autoorder/**`, `internal/infrastructure/exchange/binance_contract_order_proxy.go` (qualifier-only), `internal/infrastructure/persistence/schema_migrator.go` (qualifier-only), `.sdd/REVIEW.md`.
+- **Secrets / policy:** None (0 hits for hardcoded secrets, `float32`/`float64` money, raw SQL, `any`/`interface{}` data polymorphism, or `time.Now()` across all added production lines).
+
+#### Nit
+
+None.
+
+#### Pre-existing
+
+1. **`.sdd/REVIEW.md:67`** — Real-money adjacent files outside `internal/autoorder/**` were never listed in `.sdd/REVIEW.md` Sensitive paths prior to Wave 11 and remain uncovered:
+   - `internal/domain/models/domains/contract_auto_order_intent_domain.go:13-92` and `internal/domain/models/domains/strategy_bot_auto_order_domain.go:10-38` (moving to `internal/strategybot/auto_order_domain.go` in Wave 13), which compute `OpenQuantity`/`Leverage`/`TargetPosition` for real-money orders and gate enabling auto-order (`RequireEnableable`);
+   - `internal/infrastructure/persistence/contract_auto_order_repository.go:79-133` (moving to `internal/infrastructure/postgres/contract_auto_order_repository.go` in Wave 16), which enforces the single-replica `Claim` and `SaveProgress` ownership checks preventing duplicate order execution across replicas;
+   - `cmd/server/auto_order_registration.go:20-42` (folding into `cmd/server/dependencies.go` in Wave 17), which wires `ContractAutoOrderService` (`deps.clock.Now`, `deps.stored.strategyBot`, `deps.stored.transaction`, `deps.outside.contractOrder`, timeouts).
+   - *Scenario:* A small future PR (≤300 lines) weakening an affordability/minimum-notional guard in `ContractAutoOrderIntentDomain.openQuantity`, dropping the `WHERE claimed_by = ?` ownership filter in `ContractAutoOrderRepository.SaveProgress`, or miswiring `auto_order_registration.go` would not match any Sensitive path in `.sdd/REVIEW.md` and would be classified `Low` risk by `/pr-prep` instead of `High`. (Not a regression of Wave 11 — none of these files matched the dropped `application`/`domain/service` rows either, matching all earlier moved Sensitive features; worth considering for `.sdd/REVIEW.md` in Waves 13/16/35.)
+
+### Next
+
+Wave 11 (`autoorder`) **PASS** (0 Important, 0 Nit, 1 Pre-existing; CI green on `3d324f45`). Ready to proceed to Wave 12 (`backtest`).
