@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
@@ -10,7 +11,7 @@ import (
 type kCandleSummaryDeps struct {
 	foundation
 	candles         kcandle.Feature
-	contractCandles contractKCandleFeature
+	contractCandles contractkcandle.Feature
 }
 
 // kCandleSummaryFeature is what the K-candle summary feature offers to the others.
@@ -25,7 +26,7 @@ func (deps kCandleSummaryDeps) register() kCandleSummaryFeature {
 		deps.stored.kCandleContract, deps.stored.kCandleContractSummaryDay,
 		deps.stored.tradingSymbol, deps.stored.contractTradingSymbol,
 		deps.clock, deps.markets,
-		deps.candles.SummaryFlight, deps.contractCandles.summaryFlight))
+		deps.candles.SummaryFlight, deps.contractCandles.SummaryFlight))
 
 	return kCandleSummaryFeature{
 		application: kCandleSummaryApplication,

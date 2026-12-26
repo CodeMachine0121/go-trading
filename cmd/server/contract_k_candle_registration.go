@@ -5,87 +5,33 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // contractKCandleDeps is what the contract K-candle feature needs of the rest of the program.
 type contractKCandleDeps struct {
 	foundation
 	signInGuards
-	// contractMarketData is asked to fill in position statistics after a history sync.
 	contractMarketData contractmarketdata.Feature
 }
 
-// contractKCandleFeature is what the contract K-candle feature offers to the others.
-type contractKCandleFeature struct {
-	service          *contractkcandle.KCandleContractService
-	ingestion        *contractkcandle.KCandleContractIngestionApplication
-	ingestionService *contractkcandle.ContractKCandleIngestionService
-	summaryFlight    *kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay]
-}
-
-// register keeps contracts apart from spot all the way from the venue to the store: the same code is a different product
-// at each venue, and one shared table would let them overwrite each other.
-func (deps contractKCandleDeps) register(engine gin.IRouter) contractKCandleFeature {
-	// Shared across chart series, interactive/bot indicators, and the summary job so concurrent missing-day reads coalesce.
-	contractSummaryFlight := kcandle.NewKCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay]()
-
-	contractKCandleIngestionService := contractkcandle.NewContractKCandleIngestionService(
-		deps.stored.kCandleContract,
-		deps.stored.kCandleContractHistorySyncRun,
-		deps.stored.contractTradingSymbol,
-		deps.outside.contractMarketData,
-		deps.clock.Now, deps.clock.Sleep,
-		deps.markets,
-		deps.settings.ContractIngestion.RoundCandleCount,
-		deps.settings.ContractIngestion.BackfillLookback,
-		deps.contractMarketData.PositionStatisticService,
-		deps.settings.ContractIngestion.HistorySyncMaxConcurrentSyncs, deps.settings.Replica.Name,
-	)
-	kCandleContractIngestionApplication := contractkcandle.NewKCandleContractIngestionApplication(
-		contractKCandleIngestionService)
-
-	// Shared with the contract bots, which quote the newest candle as the reference price.
-	kCandleContractService := contractkcandle.NewKCandleContractService(
-		deps.stored.kCandleContract,
-		deps.stored.kCandleContractSummaryDay,
-		deps.stored.contractTradingSymbol,
-		deps.clock.Now,
-		deps.markets,
-		deps.settings.KCandleQueryMaxResults,
-		contractSummaryFlight,
-	)
-
-	kCandleContractHandler := contractkcandle.NewKCandleContractHandler(
-		contractkcandle.NewKCandleContractApplication(kCandleContractService))
-
-	engine.POST("/contract-k-candles", deps.requiresSignIn, kCandleContractHandler.CreateKCandleContract)
-	engine.GET("/contract-k-candles", deps.requiresSignIn, kCandleContractHandler.GetKCandleContractsInRange)
-	engine.GET("/contract-k-candles/series", deps.requiresSignIn, kCandleContractHandler.GetKCandleContractSeries)
-	engine.POST("/contract-k-candles/backfill", deps.requiresSignIn,
-		contractkcandle.NewKCandleContractBackfillHandler(
-			kCandleContractIngestionApplication).CatchUpSymbol)
-
-	kCandleContractHistorySyncHandler := contractkcandle.NewKCandleContractHistorySyncHandler(
-		kCandleContractIngestionApplication,
-		deps.settings.ContractIngestion.HistorySyncMaxLookbackDays,
-	)
-	// 必須在 :symbol/:openTime 之前註冊，否則 history 會被萬用路由吃掉。
-	engine.POST("/contract-k-candles/history", deps.requiresSignIn,
-		kCandleContractHistorySyncHandler.StartSymbolHistorySync)
-	engine.GET("/contract-k-candles/history/:id", deps.requiresSignIn,
-		kCandleContractHistorySyncHandler.GetSymbolHistorySync)
-	engine.GET("/contract-k-candles/:symbol/:openTime", deps.requiresSignIn,
-		kCandleContractHandler.GetKCandleContract)
-	engine.PUT("/contract-k-candles/:symbol/:openTime", deps.requiresSignIn,
-		kCandleContractHandler.UpdateKCandleContract)
-	engine.DELETE("/contract-k-candles/:symbol/:openTime", deps.requiresSignIn,
-		kCandleContractHandler.DeleteKCandleContract)
-
-	return contractKCandleFeature{
-		service:          kCandleContractService,
-		ingestion:        kCandleContractIngestionApplication,
-		ingestionService: contractKCandleIngestionService,
-		summaryFlight:    contractSummaryFlight,
-	}
+func (deps contractKCandleDeps) register(engine gin.IRouter) contractkcandle.Feature {
+	return contractkcandle.Register(engine, contractkcandle.Deps{
+		KCandles:                      deps.stored.kCandleContract,
+		SummaryDays:                   deps.stored.kCandleContractSummaryDay,
+		HistorySyncRuns:               deps.stored.kCandleContractHistorySyncRun,
+		MarketData:                    deps.outside.contractMarketData,
+		TradingSymbols:                deps.stored.contractTradingSymbol,
+		TradingSymbolRegistrar:        deps.stored.contractTradingSymbol,
+		PositionStatistics:            deps.contractMarketData.PositionStatisticService,
+		Now:                           deps.clock.Now,
+		Sleep:                         deps.clock.Sleep,
+		Markets:                       deps.markets,
+		ReplicaName:                   deps.settings.Replica.Name,
+		QueryMaxResults:               deps.settings.KCandleQueryMaxResults,
+		RoundCandleCount:              deps.settings.ContractIngestion.RoundCandleCount,
+		BackfillLookback:              deps.settings.ContractIngestion.BackfillLookback,
+		HistorySyncMaxLookbackDays:    deps.settings.ContractIngestion.HistorySyncMaxLookbackDays,
+		HistorySyncMaxConcurrentSyncs: deps.settings.ContractIngestion.HistorySyncMaxConcurrentSyncs,
+		RequiresSignIn:                deps.requiresSignIn,
+	})
 }

@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -16,7 +17,7 @@ type watchlistDeps struct {
 	signInGuards
 	symbols            tradingsymbol.Feature
 	candles            kcandle.Feature
-	contractCandles    contractKCandleFeature
+	contractCandles    contractkcandle.Feature
 	contractMarketData contractmarketdata.Feature
 }
 
@@ -31,7 +32,7 @@ func (deps watchlistDeps) register(engine gin.IRouter) {
 
 	contractWatchlistController := controller.NewContractWatchlistController(application.NewContractWatchlistApplication(
 		deps.symbols.ContractService,
-		deps.contractCandles.ingestionService,
+		deps.contractCandles.IngestionService,
 		deps.contractMarketData.FundingRateService,
 		deps.contractMarketData.PositionStatisticService,
 		deps.contractMarketData.MaintenanceMarginTierService,

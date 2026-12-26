@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -17,7 +18,7 @@ type strategyBotDeps struct {
 	telegram        telegramDeliveryFeature
 	tradingKeys     binanceTradingKeyFeature
 	candles         kcandle.Feature
-	contractCandles contractKCandleFeature
+	contractCandles contractkcandle.Feature
 	orderFlow       contractOrderFlowFeature
 	pendingMessages pendingMessageFeature
 	scripts         strategyScriptFeature
@@ -54,10 +55,10 @@ func (deps strategyBotDeps) register(engine gin.IRouter) strategyBotFeature {
 			deps.clock,
 			deps.markets,
 			deps.settings.KCandleQueryMaxResults,
-			deps.contractCandles.summaryFlight,
+			deps.contractCandles.SummaryFlight,
 		),
 		deps.candles.Service,
-		deps.contractCandles.service,
+		deps.contractCandles.Service,
 		deps.above.tradeJournalLink,
 		deps.clock,
 		deps.settings.Replica.Name,

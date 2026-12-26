@@ -25,7 +25,7 @@ func backgroundJobsFor(
 
 	// Separate from the spot round so one unresponsive venue cannot hold up the other.
 	contractKCandleIngestionJob := job.NewContractKCandleIngestionJob(
-		features.contractCandles.ingestion, jobLeadershipApplication, job.KCandleIngestionInterval)
+		features.contractCandles.Ingestion, jobLeadershipApplication, job.KCandleIngestionInterval)
 
 	// Its own job so a stalled ingestion round cannot delay a market that has just opened.
 	liveFollowRosterJob := job.NewLiveFollowRosterJob(

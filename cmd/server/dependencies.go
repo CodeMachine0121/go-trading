@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
@@ -28,7 +29,7 @@ type registeredFeatures struct {
 	symbols            tradingsymbol.Feature
 	candles            kcandle.Feature
 	contractMarketData contractmarketdata.Feature
-	contractCandles    contractKCandleFeature
+	contractCandles    contractkcandle.Feature
 	summaries          kCandleSummaryFeature
 	follows            liveFollowFeature
 	pendingMessages    pendingMessageFeature

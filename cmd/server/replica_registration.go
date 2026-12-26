@@ -5,6 +5,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
@@ -16,7 +17,7 @@ import (
 type replicaDeps struct {
 	foundation
 	candles         kcandle.Feature
-	contractCandles contractKCandleFeature
+	contractCandles contractkcandle.Feature
 	backtests       backtestFeature
 	assistants      assistantFeature
 	screenings      symbolScreeningFeature
@@ -33,7 +34,7 @@ func (deps replicaDeps) register() replicaFeature {
 		service.NewReplicaPresenceService(
 			deps.stored.replicaHeartbeat, deps.clock,
 			deps.settings.Replica.Name, deps.settings.Replica.HeartbeatInterval),
-		deps.assistants.conversationService, deps.candles.IngestionService, deps.contractCandles.ingestionService,
+		deps.assistants.conversationService, deps.candles.IngestionService, deps.contractCandles.IngestionService,
 		deps.backtests.runService, deps.screenings.runService)
 
 	return replicaFeature{

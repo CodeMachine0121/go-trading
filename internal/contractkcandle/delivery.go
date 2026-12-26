@@ -8,10 +8,85 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
+
+// Deps is what the contract K-candle feature needs of the rest of the program.
+type Deps struct {
+	KCandles               IKCandleContractRepository
+	SummaryDays            IKCandleContractSummaryDayRepository
+	HistorySyncRuns        IKCandleContractHistorySyncRunRepository
+	MarketData             IContractMarketDataProxy
+	TradingSymbols         IContractTradingSymbolReader
+	TradingSymbolRegistrar IContractTradingSymbolRegistrar
+	// PositionStatistics is asked to fill in position statistics after a history sync.
+	PositionStatistics *contractmarketdata.ContractPositionStatisticService
+
+	Now     func() time.Time
+	Sleep   func(time.Duration)
+	Markets market.MarketCatalogDomain
+	// ReplicaName marks the history syncs this replica runs.
+	ReplicaName string
+
+	QueryMaxResults               int
+	RoundCandleCount              int
+	BackfillLookback              time.Duration
+	HistorySyncMaxLookbackDays    int
+	HistorySyncMaxConcurrentSyncs int
+
+	RequiresSignIn gin.HandlerFunc
+}
+
+// Feature is what the contract K-candle feature offers to the others.
+type Feature struct {
+	// Service is shared with the contract bots, which quote the newest candle as the reference price.
+	Service          *KCandleContractService
+	Ingestion        *KCandleContractIngestionApplication
+	IngestionService *ContractKCandleIngestionService
+	// SummaryFlight is shared by the chart series, the indicators and the summary round, so that concurrent reads of a
+	// day not merged yet merge it once.
+	SummaryFlight *kcandle.KCandleSummaryFlight[KCandleContractSummaryDay]
+}
+
+// Register builds the feature once and registers its routes. Contracts stay apart from spot all the way from the venue
+// to the store: the same code is a different product at each venue, and one shared table would let them overwrite each
+// other.
+func Register(router gin.IRouter, deps Deps) Feature {
+	summaryFlight := kcandle.NewKCandleSummaryFlight[KCandleContractSummaryDay]()
+	kCandleContractService := NewKCandleContractService(deps.KCandles, deps.SummaryDays, deps.TradingSymbolRegistrar,
+		deps.Now, deps.Markets, deps.QueryMaxResults, summaryFlight)
+	ingestionService := NewContractKCandleIngestionService(deps.KCandles, deps.HistorySyncRuns, deps.TradingSymbols,
+		deps.MarketData, deps.Now, deps.Sleep, deps.Markets, deps.RoundCandleCount, deps.BackfillLookback,
+		deps.PositionStatistics, deps.HistorySyncMaxConcurrentSyncs, deps.ReplicaName)
+	feature := Feature{
+		Service:          kCandleContractService,
+		Ingestion:        NewKCandleContractIngestionApplication(ingestionService),
+		IngestionService: ingestionService,
+		SummaryFlight:    summaryFlight,
+	}
+
+	kCandleContractHandler := NewKCandleContractHandler(NewKCandleContractApplication(kCandleContractService))
+	router.POST("/contract-k-candles", deps.RequiresSignIn, kCandleContractHandler.CreateKCandleContract)
+	router.GET("/contract-k-candles", deps.RequiresSignIn, kCandleContractHandler.GetKCandleContractsInRange)
+	router.GET("/contract-k-candles/series", deps.RequiresSignIn, kCandleContractHandler.GetKCandleContractSeries)
+	router.POST("/contract-k-candles/backfill", deps.RequiresSignIn,
+		NewKCandleContractBackfillHandler(feature.Ingestion).CatchUpSymbol)
+	historySyncHandler := NewKCandleContractHistorySyncHandler(feature.Ingestion, deps.HistorySyncMaxLookbackDays)
+	// Before :symbol/:openTime, which would otherwise take history for a symbol.
+	router.POST("/contract-k-candles/history", deps.RequiresSignIn, historySyncHandler.StartSymbolHistorySync)
+	router.GET("/contract-k-candles/history/:id", deps.RequiresSignIn, historySyncHandler.GetSymbolHistorySync)
+	router.GET("/contract-k-candles/:symbol/:openTime", deps.RequiresSignIn, kCandleContractHandler.GetKCandleContract)
+	router.PUT("/contract-k-candles/:symbol/:openTime", deps.RequiresSignIn,
+		kCandleContractHandler.UpdateKCandleContract)
+	router.DELETE("/contract-k-candles/:symbol/:openTime", deps.RequiresSignIn,
+		kCandleContractHandler.DeleteKCandleContract)
+
+	return feature
+}
 
 // KCandleContractRequest's body symbol and open time must match the path on update; the optional prices and trade count keep "left out" distinct from zero, and the domain refuses a missing one.
 type KCandleContractRequest struct {
