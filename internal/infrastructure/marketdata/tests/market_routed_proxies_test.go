@@ -2,6 +2,7 @@ package marketdata_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -14,12 +15,17 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
+var (
+	routedWindowStart = time.Date(2026, 8, 30, 9, 0, 0, 0, time.UTC)
+	routedWindowEnd   = time.Date(2026, 8, 30, 9, 20, 0, 0, time.UTC)
+)
+
 func TestFetchingIsSentToTheSourceThatServesTheWindowsMarket(t *testing.T) {
 	mockController := gomock.NewController(t)
 	taiwanSource := kcandle.NewMockMarketDataProxy(mockController)
 	cryptoSource := kcandle.NewMockMarketDataProxy(mockController)
 	window := market.NewKCandleFetchWindowVo(
-		"2330", market.MarketTaiwanStock, at(9, 0), at(9, 20))
+		"2330", market.MarketTaiwanStock, routedWindowStart, routedWindowEnd)
 	// No expectation on the other source, so asking it fails the test.
 	taiwanSource.EXPECT().FetchKCandles(gomock.Any(), window).
 		Return([]kcandle.MarketKCandleVo{{Symbol: "2330"}}, nil)
@@ -39,7 +45,7 @@ func TestFetchingForAMarketWithNoSourceIsAFailureRatherThanNothing(t *testing.T)
 	marketKCandles, fetchError := marketdata.NewMarketRoutedMarketDataProxy(
 		map[market.MarketVo]kcandle.IMarketDataProxy{}).
 		FetchKCandles(t.Context(), market.NewKCandleFetchWindowVo(
-			"2330", market.MarketTaiwanStock, at(9, 0), at(9, 20)))
+			"2330", market.MarketTaiwanStock, routedWindowStart, routedWindowEnd))
 
 	require.Error(t, fetchError)
 	assert.Contains(t, fetchError.Error(), "taiwanStock")
@@ -105,7 +111,7 @@ func TestRoutingWorksFromItsOwnCopyOfTheSources(t *testing.T) {
 	// The map is copied, so a later change by its owner does not repoint routing.
 	mockController := gomock.NewController(t)
 	taiwanSource := kcandle.NewMockMarketDataProxy(mockController)
-	window := market.NewKCandleFetchWindowVo("2330", market.MarketTaiwanStock, at(9, 0), at(9, 20))
+	window := market.NewKCandleFetchWindowVo("2330", market.MarketTaiwanStock, routedWindowStart, routedWindowEnd)
 	taiwanSource.EXPECT().FetchKCandles(gomock.Any(), window).
 		Return([]kcandle.MarketKCandleVo{}, nil)
 

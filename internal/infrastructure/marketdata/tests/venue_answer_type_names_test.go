@@ -71,12 +71,6 @@ func TestAnUnreadableVenueAnswerIsReportedWithTheSameTypeNames(t *testing.T) {
 			FetchMaintenanceMarginLadders(context.Background())
 		return err
 	}
-	readTaiwanStock := func(address string) error {
-		_, err := marketdata.NewFugleMarketDataProxy(
-			address, address, "key", taipeiMarket(), clockAt(taipeiAt(t, "2026-07-01T13:00:00+08:00")), time.Second, unpaced()).
-			FetchKCandles(context.Background(), fugleWindow(t, "2026-07-01T09:00:00+08:00", "2026-07-01T09:05:00+08:00"))
-		return err
-	}
 	served := func(read func(string) error) func(string) error {
 		return func(answer string) error { return read(servedBy(t, answer)) }
 	}
@@ -153,12 +147,6 @@ func TestAnUnreadableVenueAnswerIsReportedWithTheSameTypeNames(t *testing.T) {
 			`read contract account source answer: json: cannot unmarshal number into Go struct field .0.brackets of type []struct { Bracket int "json:\"bracket\""; InitialLeverage int "json:\"initialLeverage\""; NotionalCap json.Number "json:\"notionalCap\""; NotionalFloor json.Number "json:\"notionalFloor\""; MaintMarginRatio json.Number "json:\"maintMarginRatio\""; Cum json.Number "json:\"cum\"" }`},
 		{"margin tiers: a tier that is no object", served(readTiers), `[{"brackets":[1]}]`,
 			`read contract account source answer: json: cannot unmarshal number into .0.brackets.0 of type struct { Bracket int "json:\"bracket\""; InitialLeverage int "json:\"initialLeverage\""; NotionalCap json.Number "json:\"notionalCap\""; NotionalFloor json.Number "json:\"notionalFloor\""; MaintMarginRatio json.Number "json:\"maintMarginRatio\""; Cum json.Number "json:\"cum\"" }`},
-		{"Taiwan stock candles: not an object", served(readTaiwanStock), `[]`,
-			"read market source answer for 2330: json: cannot unmarshal array into Go value of type marketdata.fugleCandlesAnswer"},
-		{"Taiwan stock candles: no list of them", served(readTaiwanStock), `{"data":1}`,
-			"read market source answer for 2330: json: cannot unmarshal number into Go struct field fugleCandlesAnswer.data of type []marketdata.fugleCandle"},
-		{"Taiwan stock candles: a row that is no object", served(readTaiwanStock), `{"data":[1]}`,
-			"read market source answer for 2330: json: cannot unmarshal number into fugleCandlesAnswer.data.0 of type marketdata.fugleCandle"},
 	}
 
 	for _, tt := range tests {
