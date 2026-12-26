@@ -11,7 +11,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
@@ -56,7 +55,7 @@ func registerRoutes(
 		accessTokenCacheCapacity,
 	)
 
-	engine.Use(middlewares.NewCorsMiddleware(applicationConfig.CorsAllowedOrigins).Handle)
+	engine.Use(NewCorsMiddleware(applicationConfig.CorsAllowedOrigins).Handle)
 	requestGuards, refusal := requestAdmissionDeps{
 		settings:     applicationConfig.RequestLimit,
 		now:          currentTime,

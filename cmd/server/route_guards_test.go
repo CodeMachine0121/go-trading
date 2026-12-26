@@ -18,7 +18,7 @@ import (
 // guardLabels names every middleware by what it guards. Moving or renaming a middleware changes only this table;
 // the recorded guards of the routes stay as they are.
 var guardLabels = map[string]string{
-	"middlewares.(*CorsMiddleware).Handle":                                       "cors",
+	"server.(*CorsMiddleware).Handle":                                            "cors",
 	"requestadmission.(*RequestBodyLimitMiddleware).Handle":                      "body-limit",
 	"requestadmission.(*RequestRateLimitMiddleware).Handle":                      "request-rate",
 	"requestadmission.(*RequestRateLimitMiddleware).HandleCredentialRequest":     "credential-rate",

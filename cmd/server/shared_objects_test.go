@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path"
 	"reflect"
 	"runtime"
 	"strings"
@@ -20,7 +21,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/binance"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
@@ -77,7 +77,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*watchlist.WatchlistHandler](),
 	reflect.TypeFor[*user.UserHandler](),
 	reflect.TypeFor[*user.AuthenticationMiddleware](),
-	reflect.TypeFor[*middlewares.CorsMiddleware](),
+	reflect.TypeFor[*CorsMiddleware](),
 	reflect.TypeFor[*requestadmission.LiveStreamLimitMiddleware](),
 	reflect.TypeFor[*requestadmission.RequestBodyLimitMiddleware](),
 	reflect.TypeFor[*requestadmission.RequestRateLimitMiddleware](),
@@ -144,7 +144,8 @@ func (objects reachableObjects) followHandler(t *testing.T, handler reflect.Valu
 		return
 	}
 	for _, ownerType := range handlerOwners {
-		if ownerType.Elem().String() != owner {
+		// By folder, as functionName has it: the package of the server is called main.
+		if path.Base(ownerType.Elem().PkgPath())+"."+ownerType.Elem().Name() != owner {
 			continue
 		}
 		methodValue := *(*unsafe.Pointer)(unsafe.Pointer(handler.UnsafeAddr()))

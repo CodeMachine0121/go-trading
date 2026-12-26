@@ -1,4 +1,4 @@
-package middlewares_test
+package main
 
 import (
 	"net/http"
@@ -7,8 +7,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
-
-	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 )
 
 func TestCorsMiddlewareAnswersOnlyTheOriginsItWasGiven(t *testing.T) {
@@ -79,7 +77,7 @@ func TestCorsMiddlewareAnswersThePreflightWithoutReachingARoute(t *testing.T) {
 func corsEngine(allowedOrigins []string) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	engine.Use(middlewares.NewCorsMiddleware(allowedOrigins).Handle)
+	engine.Use(NewCorsMiddleware(allowedOrigins).Handle)
 	engine.GET("/health", func(context *gin.Context) {
 		context.JSON(http.StatusOK, gin.H{"status": "Healthy"})
 	})
