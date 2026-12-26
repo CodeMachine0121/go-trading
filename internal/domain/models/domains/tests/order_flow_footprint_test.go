@@ -11,13 +11,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
-
-// orderFlowNow is long after every bar here, so every bar has finished.
-var orderFlowNow = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 
 var orderFlowMorning = time.Date(2026, 10, 13, 9, 0, 0, 0, time.UTC)
 
@@ -32,32 +28,30 @@ func orderFlowStep(t *testing.T, width float64) domains.OrderFlowPriceStepDomain
 
 var orderFlowIntervals = map[string]time.Duration{"1m": time.Minute, "1h": time.Hour, "1d": 24 * time.Hour}
 
-// orderFlowAlignment lines up one stored contract K candle per minute from first to last (inclusive) at the given interval.
-func orderFlowAlignment(
-	t *testing.T, interval string, first time.Time, last time.Time,
-) domains.ContractKCandleAlignmentDomain {
-	t.Helper()
+// orderFlowBars are finished bars of one contract, side by side.
+type orderFlowBars struct {
+	interval time.Duration
+	bars     []contractkcandle.ContractKCandleVo
+}
 
-	newestFirst := make([]contractkcandle.KCandleContract, 0)
-	for openTime := last; !openTime.Before(first); openTime = openTime.Add(-time.Minute) {
-		newestFirst = append(newestFirst, contractkcandle.KCandleContract{
-			Symbol: "BTCUSDT", OpenTime: openTime,
-			Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
-			Low: decimal.NewFromInt(100), Close: decimal.NewFromInt(100),
+// orderFlowBarsHolding are the bars at the given interval that hold every minute from first to last (inclusive).
+func orderFlowBarsHolding(interval string, first time.Time, last time.Time) orderFlowBars {
+	held := orderFlowBars{interval: orderFlowIntervals[interval]}
+	for openTime := first.Truncate(held.interval); !openTime.After(last); openTime = openTime.Add(held.interval) {
+		held.bars = append(held.bars, contractkcandle.ContractKCandleVo{
+			KCandleVo: kcandle.KCandleVo{Symbol: "BTCUSDT", OpenTimeUnixSeconds: openTime.Unix()},
 		})
 	}
-	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(dto.IndicatorCalculationRequestDto{
-		Symbol:              "BTCUSDT",
-		StartTime:           first,
-		EndTime:             last.Add(orderFlowIntervals[interval]),
-		AggregationInterval: interval,
-	}, testsupport.CryptoMarket(), 1_000_000, orderFlowNow)
-	require.NoError(t, validationError)
 
-	alignment, selectionError := calculationDomain.SelectContractInput(newestFirst)
-	require.NoError(t, selectionError)
+	return held
+}
 
-	return alignment
+// reach is from the first bar's open to the last bar's close.
+func (held orderFlowBars) reach(priceStep domains.OrderFlowPriceStepDomain) (domains.OrderFlowReachDomain, error) {
+	start := time.Unix(held.bars[0].OpenTimeUnixSeconds, 0).UTC()
+
+	return domains.NewOrderFlowReachDomain(
+		"BTCUSDT", priceStep, held.interval, start, start.Add(time.Duration(len(held.bars))*held.interval))
 }
 
 type orderFlowTrade struct {
@@ -87,14 +81,14 @@ func gatheredDay(
 }
 
 func footprintsOf(
-	t *testing.T, alignment domains.ContractKCandleAlignmentDomain, priceStep domains.OrderFlowPriceStepDomain,
+	t *testing.T, held orderFlowBars, priceStep domains.OrderFlowPriceStepDomain,
 	days ...domains.ContractOrderFlowDayDomain,
 ) []contractkcandle.OrderFlowFootprintVo {
 	t.Helper()
 
-	reach, reachError := alignment.OrderFlowReach(priceStep)
+	reach, reachError := held.reach(priceStep)
 	require.NoError(t, reachError)
-	bars, footprintError := reach.Footprinting(alignment.Aligning(nil, nil), days)
+	bars, footprintError := reach.Footprinting(held.bars, days)
 	require.NoError(t, footprintError)
 
 	footprints := make([]contractkcandle.OrderFlowFootprintVo, 0, len(bars))
@@ -107,14 +101,14 @@ func footprintsOf(
 
 func TestAMinuteIsTalliedByPriceLevel(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
-	alignment := orderFlowAlignment(t, "1m", orderFlowMorning, orderFlowMorning)
+	held := orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning)
 	day := gatheredDay(t, priceStep, orderFlowMorning,
 		orderFlowTrade{at: orderFlowMorning.Add(5 * time.Second), price: "84157", quantity: 2, buyer: true},
 		orderFlowTrade{at: orderFlowMorning.Add(10 * time.Second), price: "84151", quantity: 1, buyer: false},
 		orderFlowTrade{at: orderFlowMorning.Add(20 * time.Second), price: "84163", quantity: 3, buyer: true},
 	)
 
-	footprints := footprintsOf(t, alignment, priceStep, day)
+	footprints := footprintsOf(t, held, priceStep, day)
 
 	assert.Equal(t, []contractkcandle.OrderFlowFootprintVo{{
 		PriceStep: 10,
@@ -129,12 +123,12 @@ func TestAMinuteIsTalliedByPriceLevel(t *testing.T) {
 
 func TestATradeOnTheCloseBelongsToTheNextBar(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
-	alignment := orderFlowAlignment(t, "1m", orderFlowMorning, orderFlowMorning.Add(time.Minute))
+	held := orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning.Add(time.Minute))
 	day := gatheredDay(t, priceStep, orderFlowMorning,
 		orderFlowTrade{at: orderFlowMorning.Add(time.Minute), price: "84157", quantity: 2, buyer: true},
 	)
 
-	footprints := footprintsOf(t, alignment, priceStep, day)
+	footprints := footprintsOf(t, held, priceStep, day)
 
 	require.Len(t, footprints, 2)
 	assert.Empty(t, footprints[0].Levels, "09:00 那一格沒有這筆成交")
@@ -143,13 +137,13 @@ func TestATradeOnTheCloseBelongsToTheNextBar(t *testing.T) {
 
 func TestACoarserBarAddsTheSameLevelAcrossItsMinutes(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
-	alignment := orderFlowAlignment(t, "1h", orderFlowMorning, orderFlowMorning.Add(59*time.Minute))
+	held := orderFlowBarsHolding("1h", orderFlowMorning, orderFlowMorning.Add(59*time.Minute))
 	day := gatheredDay(t, priceStep, orderFlowMorning,
 		orderFlowTrade{at: orderFlowMorning, price: "84150", quantity: 2, buyer: true},
 		orderFlowTrade{at: orderFlowMorning.Add(30 * time.Minute), price: "84155", quantity: 2, buyer: true},
 	)
 
-	footprints := footprintsOf(t, alignment, priceStep, day)
+	footprints := footprintsOf(t, held, priceStep, day)
 
 	require.Len(t, footprints, 1)
 	assert.Equal(t, []contractkcandle.OrderFlowPriceLevelVo{{Price: 84150, BuyVolume: 4, TradeCount: 2}}, footprints[0].Levels)
@@ -157,9 +151,9 @@ func TestACoarserBarAddsTheSameLevelAcrossItsMinutes(t *testing.T) {
 
 func TestABarWithNoTradesHasAnEmptyFootprintAtThisRunsStep(t *testing.T) {
 	priceStep := orderFlowStep(t, 25)
-	alignment := orderFlowAlignment(t, "1m", orderFlowMorning, orderFlowMorning)
+	held := orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning)
 
-	footprints := footprintsOf(t, alignment, priceStep, gatheredDay(t, priceStep, orderFlowMorning))
+	footprints := footprintsOf(t, held, priceStep, gatheredDay(t, priceStep, orderFlowMorning))
 
 	require.Len(t, footprints, 1)
 	assert.Empty(t, footprints[0].Levels)
@@ -170,14 +164,14 @@ func TestABarWithNoTradesHasAnEmptyFootprintAtThisRunsStep(t *testing.T) {
 
 func TestThePointOfControlIsTheBusiestLevel(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
-	alignment := orderFlowAlignment(t, "1m", orderFlowMorning, orderFlowMorning)
+	held := orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning)
 	day := gatheredDay(t, priceStep, orderFlowMorning,
 		orderFlowTrade{at: orderFlowMorning, price: "100", quantity: 1, buyer: true},
 		orderFlowTrade{at: orderFlowMorning, price: "110", quantity: 5, buyer: false},
 		orderFlowTrade{at: orderFlowMorning, price: "120", quantity: 2, buyer: true},
 	)
 
-	footprints := footprintsOf(t, alignment, priceStep, day)
+	footprints := footprintsOf(t, held, priceStep, day)
 
 	assert.Equal(t, 110.0, footprints[0].PointOfControl)
 	assert.Equal(t, -2.0, footprints[0].Delta)
@@ -186,12 +180,12 @@ func TestThePointOfControlIsTheBusiestLevel(t *testing.T) {
 func TestDaysMayBeGivenInAnyOrder(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
 	lateNight := time.Date(2026, 10, 12, 23, 59, 0, 0, time.UTC)
-	alignment := orderFlowAlignment(t, "1m", lateNight, lateNight.Add(time.Minute))
+	held := orderFlowBarsHolding("1m", lateNight, lateNight.Add(time.Minute))
 	firstDay := gatheredDay(t, priceStep, lateNight, orderFlowTrade{at: lateNight, price: "100", quantity: 1, buyer: true})
 	secondDay := gatheredDay(t, priceStep, lateNight.Add(time.Minute),
 		orderFlowTrade{at: lateNight.Add(time.Minute), price: "200", quantity: 1, buyer: true})
 
-	footprints := footprintsOf(t, alignment, priceStep, secondDay, firstDay)
+	footprints := footprintsOf(t, held, priceStep, secondDay, firstDay)
 
 	require.Len(t, footprints, 2)
 	assert.Equal(t, 100.0, footprints[0].Levels[0].Price)
@@ -210,13 +204,13 @@ func tradesAtLevels(minute time.Time, levelCount int) []orderFlowTrade {
 
 func TestABarMayHoldAThousandLevelsButNoMore(t *testing.T) {
 	priceStep := orderFlowStep(t, 1)
-	alignment := orderFlowAlignment(t, "1m", orderFlowMorning, orderFlowMorning)
-	reach, reachError := alignment.OrderFlowReach(priceStep)
+	held := orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning)
+	reach, reachError := held.reach(priceStep)
 	require.NoError(t, reachError)
 
-	_, thousandError := reach.Footprinting(alignment.Aligning(nil, nil),
+	_, thousandError := reach.Footprinting(held.bars,
 		[]domains.ContractOrderFlowDayDomain{gatheredDay(t, priceStep, orderFlowMorning, tradesAtLevels(orderFlowMorning, 1000)...)})
-	_, overError := reach.Footprinting(alignment.Aligning(nil, nil),
+	_, overError := reach.Footprinting(held.bars,
 		[]domains.ContractOrderFlowDayDomain{gatheredDay(t, priceStep, orderFlowMorning, tradesAtLevels(orderFlowMorning, 1001)...)})
 
 	assert.NoError(t, thousandError)
@@ -236,12 +230,12 @@ func TestARunMayHoldTwoMillionLevelsButNoMore(t *testing.T) {
 	oneMore := gatheredDays(t, priceStep, start,
 		append(trades, orderFlowTrade{at: start.Add(2000 * time.Minute), price: "1", quantity: 1, buyer: true})...)
 
-	exactAlignment := orderFlowAlignment(t, "1m", start, start.Add(1999*time.Minute))
-	exactReach, _ := exactAlignment.OrderFlowReach(priceStep)
-	_, exactError := exactReach.Footprinting(exactAlignment.Aligning(nil, nil), exactly)
-	overAlignment := orderFlowAlignment(t, "1m", start, start.Add(2000*time.Minute))
-	overReach, _ := overAlignment.OrderFlowReach(priceStep)
-	_, overError := overReach.Footprinting(overAlignment.Aligning(nil, nil), oneMore)
+	exactBars := orderFlowBarsHolding("1m", start, start.Add(1999*time.Minute))
+	exactReach, _ := exactBars.reach(priceStep)
+	_, exactError := exactReach.Footprinting(exactBars.bars, exactly)
+	overBars := orderFlowBarsHolding("1m", start, start.Add(2000*time.Minute))
+	overReach, _ := overBars.reach(priceStep)
+	_, overError := overReach.Footprinting(overBars.bars, oneMore)
 
 	assert.NoError(t, exactError)
 	require.ErrorIs(t, overError, domains.ErrContractOrderFlowRefused)
@@ -274,11 +268,11 @@ func TestOrderFlowReachesThirtyOneCalendarDaysButNoMore(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
 	// From 00:00 on the 1st to the close of the last bar at 24:00 on the 31st is thirty-one days.
 	first := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
-	thirtyOne := orderFlowAlignment(t, "1d", first, time.Date(2026, 10, 31, 0, 0, 0, 0, time.UTC))
-	thirtyTwo := orderFlowAlignment(t, "1d", first, time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC))
+	thirtyOne := orderFlowBarsHolding("1d", first, time.Date(2026, 10, 31, 0, 0, 0, 0, time.UTC))
+	thirtyTwo := orderFlowBarsHolding("1d", first, time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC))
 
-	reach, thirtyOneError := thirtyOne.OrderFlowReach(priceStep)
-	_, thirtyTwoError := thirtyTwo.OrderFlowReach(priceStep)
+	reach, thirtyOneError := thirtyOne.reach(priceStep)
+	_, thirtyTwoError := thirtyTwo.reach(priceStep)
 
 	require.NoError(t, thirtyOneError)
 	assert.Len(t, reach.Days(), 31)
@@ -288,9 +282,9 @@ func TestOrderFlowReachesThirtyOneCalendarDaysButNoMore(t *testing.T) {
 
 func TestAReachSpansTheDaysItsBarsTouch(t *testing.T) {
 	lateNight := time.Date(2026, 10, 12, 23, 30, 0, 0, time.UTC)
-	alignment := orderFlowAlignment(t, "1h", lateNight.Add(-30*time.Minute), lateNight.Add(89*time.Minute))
+	held := orderFlowBarsHolding("1h", lateNight.Add(-30*time.Minute), lateNight.Add(89*time.Minute))
 
-	reach, reachError := alignment.OrderFlowReach(orderFlowStep(t, 10))
+	reach, reachError := held.reach(orderFlowStep(t, 10))
 
 	require.NoError(t, reachError)
 	assert.Equal(t, []time.Time{
@@ -312,8 +306,8 @@ func TestADayGrowsOnlyByTheMinutesItDidNotHave(t *testing.T) {
 	secondLedger.Record(vo.ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeCount: 1, TradeTime: orderFlowMorning.Add(time.Minute), BuyerIsTaker: false})
 	extended := day.Extending(secondLedger, orderFlowMorning.Add(2*time.Minute))
 
-	alignment := orderFlowAlignment(t, "1m", orderFlowMorning, orderFlowMorning.Add(time.Minute))
-	footprints := footprintsOf(t, alignment, priceStep, extended)
+	held := orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning.Add(time.Minute))
+	footprints := footprintsOf(t, held, priceStep, extended)
 
 	assert.False(t, day.Covers(orderFlowMorning.Add(2*time.Minute)))
 	assert.True(t, extended.Covers(orderFlowMorning.Add(2*time.Minute)))
@@ -353,7 +347,7 @@ func TestARecordFoldingSeveralFillsCountsThemAll(t *testing.T) {
 	ledger.Record(vo.ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeCount: 3, TradeTime: orderFlowMorning, BuyerIsTaker: true})
 	day := domains.NewContractOrderFlowDayDomain(priceStep, orderFlowMorning).Extending(ledger, orderFlowMorning.Add(time.Minute))
 
-	footprints := footprintsOf(t, orderFlowAlignment(t, "1m", orderFlowMorning, orderFlowMorning), priceStep, day)
+	footprints := footprintsOf(t, orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning), priceStep, day)
 
 	assert.Equal(t, int64(3), footprints[0].Levels[0].TradeCount)
 }

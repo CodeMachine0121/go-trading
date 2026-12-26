@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 func TestStatisticTimesInUseAreTheOnesEachBarTakes(t *testing.T) {
@@ -70,4 +72,19 @@ func TestStatisticTimesInUseAreTheOnesEachBarTakes(t *testing.T) {
 			assert.Equal(t, expected, alignment.StatisticTimesInUse(statisticTimes))
 		})
 	}
+}
+
+func TestTheOrderFlowReachOfBarsSpansTheDaysTheyTouch(t *testing.T) {
+	alignment, selectionError := calculationFor(t, "1h", 2).
+		SelectContractInput(contractCandlesAt("2026-09-02T23:00:00Z", "2026-09-03T00:00:00Z"))
+	require.NoError(t, selectionError)
+	priceStep, stepError := domains.NewOrderFlowPriceStepDomain(10)
+	require.NoError(t, stepError)
+
+	reach, reachError := alignment.OrderFlowReach(priceStep)
+
+	require.NoError(t, reachError)
+	assert.Equal(t, "BTCUSDT", reach.Symbol())
+	assert.Equal(t, []time.Time{momentAt("2026-09-02T00:00:00Z"), momentAt("2026-09-03T00:00:00Z")}, reach.Days())
+	assert.Equal(t, momentAt("2026-09-03T01:00:00Z"), reach.End())
 }
