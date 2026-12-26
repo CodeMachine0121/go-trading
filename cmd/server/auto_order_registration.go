@@ -24,6 +24,7 @@ func (deps autoOrderDeps) register() autoOrderFeature {
 			deps.stored.contractAutoOrder,
 			deps.above.strategyBot,
 			deps.stored.strategyBot,
+			deps.stored.strategyBot,
 			deps.stored.binanceTradingKey,
 			deps.stored.contractTradingSymbol,
 			deps.stored.pendingMessage,

@@ -27,7 +27,8 @@ var errContractAutoOrderClaimLost = errors.New("contract auto order is no longer
 type ContractAutoOrderService struct {
 	contractAutoOrderRepository     domaininterface.IContractAutoOrderRepository
 	autoOrderBotReader              domaininterface.IAutoOrderBotReader
-	strategyBotRepository           domaininterface.IStrategyBotRepository
+	strategyBotPositionRecorder     domaininterface.IStrategyBotPositionRecorder
+	strategyBotAutoOrderDisabler    domaininterface.IStrategyBotAutoOrderDisabler
 	binanceTradingKeyRepository     binancetradingkey.IBinanceTradingKeyRepository
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
 	pendingMessageRepository        pendingmessage.IPendingMessageRepository
@@ -45,7 +46,8 @@ type ContractAutoOrderService struct {
 func NewContractAutoOrderService(
 	contractAutoOrderRepository domaininterface.IContractAutoOrderRepository,
 	autoOrderBotReader domaininterface.IAutoOrderBotReader,
-	strategyBotRepository domaininterface.IStrategyBotRepository,
+	strategyBotPositionRecorder domaininterface.IStrategyBotPositionRecorder,
+	strategyBotAutoOrderDisabler domaininterface.IStrategyBotAutoOrderDisabler,
 	binanceTradingKeyRepository binancetradingkey.IBinanceTradingKeyRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	pendingMessageRepository pendingmessage.IPendingMessageRepository,
@@ -61,7 +63,8 @@ func NewContractAutoOrderService(
 	return &ContractAutoOrderService{
 		contractAutoOrderRepository:     contractAutoOrderRepository,
 		autoOrderBotReader:              autoOrderBotReader,
-		strategyBotRepository:           strategyBotRepository,
+		strategyBotPositionRecorder:     strategyBotPositionRecorder,
+		strategyBotAutoOrderDisabler:    strategyBotAutoOrderDisabler,
 		binanceTradingKeyRepository:     binanceTradingKeyRepository,
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
 		pendingMessageRepository:        pendingMessageRepository,
@@ -531,7 +534,7 @@ func (contractAutoOrderService *ContractAutoOrderService) recordStep(
 				return errContractAutoOrderClaimLost
 			}
 
-			return contractAutoOrderService.strategyBotRepository.UpdateAutoOrderPosition(
+			return contractAutoOrderService.strategyBotPositionRecorder.UpdateAutoOrderPosition(
 				transactionContext, run.order.StrategyBotID(), run.order.Symbol(), run.position)
 		})
 }
@@ -584,7 +587,7 @@ func (contractAutoOrderService *ContractAutoOrderService) settle(
 			}
 
 			if switchesOff {
-				if switchOffError := contractAutoOrderService.strategyBotRepository.DisableAutoOrderByOwner(
+				if switchOffError := contractAutoOrderService.strategyBotAutoOrderDisabler.DisableAutoOrderByOwner(
 					transactionContext, settledOrder.OwnerUserID(), switchOffKinds); switchOffError != nil {
 					return switchOffError
 				}
