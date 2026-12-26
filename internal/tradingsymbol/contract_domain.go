@@ -1,11 +1,15 @@
 package tradingsymbol
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/shopspring/decimal"
 )
+
+// ErrContractTradingSpecificationValidation marks an impossible venue-reported specification; the wrapped message names the rule.
+var ErrContractTradingSpecificationValidation = errors.New("contract trading specification validation failed")
 
 // DefaultFundingIntervalHours applies to contracts the venue does not list, since it lists only the exceptions.
 const DefaultFundingIntervalHours = 8

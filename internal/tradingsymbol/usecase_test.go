@@ -710,3 +710,78 @@ func TestAClosedMarketSaysSoOnEveryOneOfItsSymbols(t *testing.T) {
 	assert.True(t, listed(t, tradingSymbolDtos, "BTCUSDT").IsWithinTradingSession)
 	assert.True(t, listed(t, tradingSymbolDtos, "BTCUSDT").HasLiveUpdates)
 }
+
+type tradingSymbolApplicationUnderTest struct {
+	tradingSymbolApplication *TradingSymbolApplication
+	tradingSymbolRepository  *MockTradingSymbolRepository
+}
+
+// newTradingSymbolApplicationUnderTest wires the real domain service, mocking only storage.
+func newTradingSymbolApplicationUnderTest(t *testing.T) tradingSymbolApplicationUnderTest {
+	controller := gomock.NewController(t)
+	tradingSymbolRepository := NewMockTradingSymbolRepository(controller)
+
+	return tradingSymbolApplicationUnderTest{
+		tradingSymbolApplication: NewTradingSymbolApplication(
+			NewTradingSymbolService(
+				tradingSymbolRepository, NewMockKCandleSymbolLister(controller),
+				NewMockSymbolLookupProxy(controller), tradingSymbolNow,
+				tradingSymbolMarketCatalog())),
+		tradingSymbolRepository: tradingSymbolRepository,
+	}
+}
+
+func TestTradingSymbolApplicationListTradingSymbols(t *testing.T) {
+	t.Run("hands back the registered markets sorted by name", func(t *testing.T) {
+		fixture := newTradingSymbolApplicationUnderTest(t)
+		fixture.tradingSymbolRepository.EXPECT().
+			FindAll(gomock.Any()).Return([]TradingSymbol{{Symbol: "ETHUSDT"}, {Symbol: "BTCUSDT"}}, nil)
+
+		tradingSymbolDtos, err := fixture.tradingSymbolApplication.ListTradingSymbols(t.Context())
+
+		assert.NoError(t, err)
+		assert.Equal(t,
+			[]TradingSymbolDto{
+				{Symbol: "BTCUSDT", Market: "crypto", HasLiveUpdates: true, IsWithinTradingSession: true},
+				{Symbol: "ETHUSDT", Market: "crypto", HasLiveUpdates: true, IsWithinTradingSession: true},
+			},
+			tradingSymbolDtos)
+	})
+}
+
+func TestTradingSymbolApplicationRegisterDefaults(t *testing.T) {
+	t.Run("reports which markets this run newly registered", func(t *testing.T) {
+		fixture := newTradingSymbolApplicationUnderTest(t)
+		fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).Return([]TradingSymbol{}, nil)
+		fixture.tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).Return(nil)
+
+		registeredNames, err := fixture.tradingSymbolApplication.RegisterDefaultTradingSymbols(t.Context())
+
+		assert.NoError(t, err)
+		assert.Equal(t, []string{"BTCUSDT", "ETHUSDT"}, registeredNames)
+	})
+}
+
+// tradingSymbolNow is a fixed moment, so registration times are stated rather than read from the wall clock.
+func tradingSymbolNow() time.Time {
+	return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
+}
+
+func tradingSymbolMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
+		market.MarketCrypto: {},
+		market.MarketTaiwanStock: {
+			TradingSession: market.TradingSessionVo{
+				Location:   time.FixedZone("Asia/Taipei", 8*60*60),
+				DailyStart: 9 * time.Hour,
+				DailyEnd:   13*time.Hour + 30*time.Minute,
+				Weekdays: []time.Weekday{
+					time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday,
+				},
+			},
+			FollowsFixedRoster:         true,
+			SimultaneousChannelCeiling: 1,
+			SymbolsPerLiveChannel:      5,
+		},
+	})
+}
