@@ -1,5 +1,64 @@
 package strategyscript
 
+import (
+	"errors"
+	"fmt"
+)
+
+// RunSubjectDomain is exactly one of a saved strategy script the caller named or an algorithm they supplied, never both and never neither.
+type RunSubjectDomain struct {
+	strategyScriptID uint
+	ownScript        string
+	resultType       string
+	parameters       []StrategyScriptParameterWriteDto
+}
+
+// NewRunSubjectDomain takes the result type and parameters here because they belong to a supplied algorithm; a named script's own are used instead.
+func NewRunSubjectDomain(
+	strategyScriptID uint,
+	ownScript string,
+	resultType string,
+	parameters []StrategyScriptParameterWriteDto,
+) (RunSubjectDomain, error) {
+	namesAStrategyScript := strategyScriptID != 0
+	carriesAnAlgorithm := ownScript != ""
+
+	if namesAStrategyScript && carriesAnAlgorithm {
+		return RunSubjectDomain{}, fmt.Errorf(
+			"%w: 指名一支策略腳本與自帶一段算式只能挑一種——兩個都給，說不出實際跑的是哪一個",
+			ErrRunSubjectAmbiguous)
+	}
+
+	if !namesAStrategyScript && !carriesAnAlgorithm {
+		return RunSubjectDomain{}, fmt.Errorf(
+			"%w: 要嘛指名一支策略腳本，要嘛帶一段算式，沒有第三種跑法",
+			ErrRunSubjectAmbiguous)
+	}
+
+	return RunSubjectDomain{
+		strategyScriptID: strategyScriptID,
+		ownScript:        ownScript,
+		resultType:       resultType,
+		parameters:       parameters,
+	}, nil
+}
+
+// NamedStrategyScriptID returns false when the caller supplied its own algorithm instead.
+func (runSubjectDomain RunSubjectDomain) NamedStrategyScriptID() (uint, bool) {
+	return runSubjectDomain.strategyScriptID, runSubjectDomain.strategyScriptID != 0
+}
+
+// ToRunnableDto shapes the supplied algorithm like a resolved strategy script; it is only asked for after NamedStrategyScriptID returned false.
+func (runSubjectDomain RunSubjectDomain) ToRunnableDto() RunnableStrategyScriptDto {
+	return RunnableStrategyScriptDto{
+		Script:     runSubjectDomain.ownScript,
+		ResultType: runSubjectDomain.resultType,
+		Parameters: runSubjectDomain.parameters,
+		// A caller's own algorithm is their own words.
+		AuthoredByViewer: true,
+	}
+}
+
 // StrategyScriptAccessDomain is the single access rule for a strategy script: read/run if owned or published, change/delete/publish/withdraw only if owned, and every refusal is ErrStrategyScriptNotFound so "not yours" is indistinguishable from "not there".
 type StrategyScriptAccessDomain struct {
 	strategyScript StrategyScript
@@ -96,4 +155,36 @@ func (strategyScriptAccessDomain StrategyScriptAccessDomain) ToRunnableDto() (Ru
 		Parameters:       parameterWriteDtos,
 		AuthoredByViewer: strategyScriptAccessDomain.IsOwnedByViewer() && !strategyScriptAccessDomain.IsAdoptedFromMarketplace(),
 	}, nil
+}
+
+// StrategyScriptAuthorshipDomain says whose words a run's failure can carry: a run counts as the viewer's only
+// when every script in it is, since a failed replay cannot say which of its sources failed.
+type StrategyScriptAuthorshipDomain struct {
+	ownedByViewer bool
+}
+
+func NewStrategyScriptAuthorshipDomain(
+	runnableStrategyScripts []RunnableStrategyScriptDto,
+) StrategyScriptAuthorshipDomain {
+	ownedByViewer := true
+	for _, runnableStrategyScript := range runnableStrategyScripts {
+		ownedByViewer = ownedByViewer && runnableStrategyScript.AuthoredByViewer
+	}
+
+	return StrategyScriptAuthorshipDomain{ownedByViewer: ownedByViewer}
+}
+
+// AttributeFailure marks every failure that came out of the script compartment, a timeout included, because
+// the compartment hands back one message and cannot vouch that none of it was written by the script.
+// Refusals the system makes before the script runs are left alone.
+func (strategyScriptAuthorshipDomain StrategyScriptAuthorshipDomain) AttributeFailure(runError error) error {
+	if runError == nil || strategyScriptAuthorshipDomain.ownedByViewer {
+		return runError
+	}
+
+	if !errors.Is(runError, ErrIndicatorScriptFailed) && !errors.Is(runError, ErrIndicatorParameterNotDeclared) {
+		return runError
+	}
+
+	return &foreignStrategyScriptFailureError{cause: runError}
 }
