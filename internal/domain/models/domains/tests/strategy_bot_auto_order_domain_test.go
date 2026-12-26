@@ -71,3 +71,32 @@ func TestStrategyBotAutoOrderDomainIsEnabled(t *testing.T) {
 	assert.True(t, domains.NewStrategyBotAutoOrderDomain(entities.StrategyBot{AutoOrderEnabled: true}).IsEnabled())
 	assert.False(t, domains.NewStrategyBotAutoOrderDomain(entities.StrategyBot{}).IsEnabled())
 }
+
+func TestTradableMarketsDomainRequireCovering(t *testing.T) {
+	testCases := []struct {
+		name            string
+		tradableMarkets []string
+		botKind         string
+		expectedMessage string
+	}{
+		{name: "spot covers a spot bot", tradableMarkets: []string{"spot"}, botKind: "kCandle"},
+		{name: "spot covers an old blank-kind bot", tradableMarkets: []string{"spot"}, botKind: ""},
+		{name: "contract covers a contract bot", tradableMarkets: []string{"contract"}, botKind: "contractKCandle"},
+		{name: "spot does not cover a contract bot", tradableMarkets: []string{"spot"}, botKind: "contractKCandle", expectedMessage: "這組幣安交易金鑰沒有合約交易權限"},
+		{name: "contract does not cover a spot bot", tradableMarkets: []string{"contract"}, botKind: "kCandle", expectedMessage: "這組幣安交易金鑰沒有現貨交易權限"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := domains.NewStrategyBotAutoOrderDomain(entities.StrategyBot{MarketDataKind: testCase.botKind}).
+				RequireEnableable(dto.BinanceTradingKeyStatusDto{Configured: true, TradableMarkets: testCase.tradableMarkets})
+
+			if testCase.expectedMessage == "" {
+				assert.NoError(t, err)
+				return
+			}
+			assert.ErrorIs(t, err, domains.ErrStrategyBotAutoOrderMarketNotCovered)
+			assert.ErrorContains(t, err, testCase.expectedMessage)
+		})
+	}
+}
