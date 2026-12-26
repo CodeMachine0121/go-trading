@@ -65,7 +65,7 @@ func (fixture pendingRevisionRouterUnderTest) send(target string) *httptest.Resp
 	return response
 }
 
-func aStoredPendingRevision(status vo.AssistantPendingRevisionStatusVo) entities.AssistantPendingRevision {
+func aWaitingStrategyScriptRevision(status vo.AssistantPendingRevisionStatusVo) entities.AssistantPendingRevision {
 	return entities.AssistantPendingRevision{
 		ID: 70, OwnerID: testsupport.SignedInViewerID, SubjectKind: string(vo.AssistantRevisionSubjectStrategyScript),
 		SubjectID: 1, SubjectName: "二十根均線", Content: `{"strategyScriptId":1}`,
@@ -75,7 +75,7 @@ func aStoredPendingRevision(status vo.AssistantPendingRevisionStatusVo) entities
 
 func (fixture pendingRevisionRouterUnderTest) expectAPendingRevisionOnAnUnchangedSubject() {
 	fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-		Return(aStoredPendingRevision(vo.AssistantPendingRevisionPending), nil).AnyTimes()
+		Return(aWaitingStrategyScriptRevision(vo.AssistantPendingRevisionPending), nil).AnyTimes()
 	fixture.applier.EXPECT().Inspect(gomock.Any(), testsupport.SignedInViewerID, `{"strategyScriptId":1}`).
 		Return(strategyscript.RewriteTargetDto{ID: 1, UpdatedAt: revisedSubjectLastChangedAt}, nil)
 }
@@ -98,7 +98,7 @@ func TestPendingRevisionRouterConfirmAnswersWithTheConfirmedRevision(t *testing.
 func TestPendingRevisionRouterRejectAnswersWithTheRejectedRevision(t *testing.T) {
 	fixture := newPendingRevisionRouterUnderTest(t)
 	fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-		Return(aStoredPendingRevision(vo.AssistantPendingRevisionPending), nil)
+		Return(aWaitingStrategyScriptRevision(vo.AssistantPendingRevisionPending), nil)
 	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(gomock.Any(), uint(70), "pending", "rejected").
 		Return(true, nil)
 
@@ -143,7 +143,7 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			target: "/chat/pending-revisions/70/reject",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
 				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(aStoredPendingRevision(vo.AssistantPendingRevisionConfirmed), nil)
+					Return(aWaitingStrategyScriptRevision(vo.AssistantPendingRevisionConfirmed), nil)
 			},
 			expectedStatus: http.StatusConflict,
 		},
@@ -152,7 +152,7 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			target: "/chat/pending-revisions/70/confirm",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
 				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(aStoredPendingRevision(vo.AssistantPendingRevisionPending), nil).AnyTimes()
+					Return(aWaitingStrategyScriptRevision(vo.AssistantPendingRevisionPending), nil).AnyTimes()
 				fixture.applier.EXPECT().Inspect(gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(strategyscript.RewriteTargetDto{UpdatedAt: revisedSubjectLastChangedAt.Add(time.Hour)}, nil)
 			},
@@ -163,7 +163,7 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			target: "/chat/pending-revisions/70/confirm",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
 				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(aStoredPendingRevision(vo.AssistantPendingRevisionPending), nil)
+					Return(aWaitingStrategyScriptRevision(vo.AssistantPendingRevisionPending), nil)
 				fixture.applier.EXPECT().Inspect(gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(strategyscript.RewriteTargetDto{}, strategyscript.StrategyScriptNotFound(1))
 			},
@@ -190,7 +190,7 @@ func TestPendingRevisionRouterMapsEachRefusalToItsStatus(t *testing.T) {
 			target: "/chat/pending-revisions/70/confirm",
 			arrange: func(fixture pendingRevisionRouterUnderTest) {
 				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(aStoredPendingRevision(vo.AssistantPendingRevisionPending), nil)
+					Return(aWaitingStrategyScriptRevision(vo.AssistantPendingRevisionPending), nil)
 				fixture.applier.EXPECT().Inspect(gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(strategyscript.RewriteTargetDto{}, domains.ErrAssistantQueryArgument)
 			},
