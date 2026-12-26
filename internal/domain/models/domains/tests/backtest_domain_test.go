@@ -515,3 +515,12 @@ func TestTradingStrategyBacktestCarriesEveryReplayCondition(t *testing.T) {
 		})
 	}
 }
+
+func signalDomainsSaying(signals ...vo.SignalVo) []domains.SignalDomain {
+	signalDomains := make([]domains.SignalDomain, 0, len(signals))
+	for _, signal := range signals {
+		signalDomains = append(signalDomains, domains.NewSignalDomain(signal))
+	}
+
+	return signalDomains
+}

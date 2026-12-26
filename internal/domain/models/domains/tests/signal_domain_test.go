@@ -9,15 +9,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
-func signalDomainsSaying(signals ...vo.SignalVo) []domains.SignalDomain {
-	signalDomains := make([]domains.SignalDomain, 0, len(signals))
-	for _, signal := range signals {
-		signalDomains = append(signalDomains, domains.NewSignalDomain(signal))
-	}
-
-	return signalDomains
-}
-
 func TestNewSignalDomainCarriesTheSignalItWasGiven(t *testing.T) {
 	for _, signal := range []vo.SignalVo{vo.SignalBuy, vo.SignalSell, vo.SignalHold} {
 		t.Run(string(signal), func(t *testing.T) {
