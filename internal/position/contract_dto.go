@@ -24,3 +24,23 @@ type ContractClosedTradeDto struct {
 	Profit     decimal.Decimal `json:"profit"`
 	ExitReason string          `json:"exitReason"`
 }
+
+// ContractOrderRefusalDto Reason is belowMinimumQuantity, belowMinimumNotional or
+// aboveTierLeverage.
+type ContractOrderRefusalDto struct {
+	Reason              string
+	Quantity            decimal.Decimal
+	MinimumQuantity     decimal.Decimal
+	Notional            decimal.Decimal
+	MinimumNotional     decimal.Decimal
+	TierMaximumLeverage int
+}
+
+type MaintenanceMarginBasisDto struct {
+	// Kind is "tiers" for the full ladder, or "smallestTier" when none existed, which places
+	// large positions' liquidation price too far away.
+	Kind string `json:"kind"`
+	// ConfirmedAt shows when the ladder was confirmed, since ladders have no history and old
+	// replays use today's; nil for smallestTier.
+	ConfirmedAt *time.Time `json:"confirmedAt"`
+}
