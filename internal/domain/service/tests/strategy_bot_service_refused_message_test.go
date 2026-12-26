@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 func TestHaltForRefusedMessageLeavesTheBotRunningForAReasonThatHaltsNothing(t *testing.T) {
@@ -29,7 +30,7 @@ func TestHaltForRefusedMessageLeavesTheBotRunningForAReasonThatHaltsNothing(t *t
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			controller := gomock.NewController(t)
-			transactionRepository := mocks.NewMockITransactionRepository(controller)
+			transactionRepository := strategybot.NewMockTransactionRepository(controller)
 			transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 				DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 					return work(executionContext)

@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 // A round whose auto order cannot be queued is not booked at all, so the order is never silently lost while the round looks done.
@@ -42,7 +43,7 @@ func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *tes
 	queueFailure := errors.New("the database went away")
 	contractAutoOrderRepository := autoorder.NewMockContractAutoOrderRepository(controller)
 	contractAutoOrderRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(queueFailure)
-	transactionRepository := mocks.NewMockITransactionRepository(controller)
+	transactionRepository := strategybot.NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)

@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -35,7 +36,7 @@ type StrategyBotService struct {
 	pendingMessageRepository                pendingmessage.IPendingMessageRepository
 	// contractAutoOrderRepository queues a round's auto order in the round's own transaction and reads results back beside the round.
 	contractAutoOrderRepository autoorder.IContractAutoOrderRepository
-	transactionRepository       domaininterface.ITransactionRepository
+	transactionRepository       strategybot.ITransactionRepository
 	now                         func() time.Time
 }
 
@@ -47,7 +48,7 @@ func NewStrategyBotService(
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	pendingMessageRepository pendingmessage.IPendingMessageRepository,
 	contractAutoOrderRepository autoorder.IContractAutoOrderRepository,
-	transactionRepository domaininterface.ITransactionRepository,
+	transactionRepository strategybot.ITransactionRepository,
 	now func() time.Time,
 ) *StrategyBotService {
 	return &StrategyBotService{
