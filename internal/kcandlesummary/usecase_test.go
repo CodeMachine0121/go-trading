@@ -1,4 +1,4 @@
-package service_test
+package kcandlesummary
 
 import (
 	"errors"
@@ -11,14 +11,13 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type summaryServiceUnderTest struct {
-	service                      *service.KCandleSummaryService
+	service                      *KCandleSummaryService
 	kCandleRepository            *kcandle.MockKCandleRepository
 	summaryDayRepository         *kcandle.MockKCandleSummaryDayRepository
 	kCandleContractRepository    *contractkcandle.MockKCandleContractRepository
@@ -42,7 +41,7 @@ func newSummaryServiceUnderTest(
 		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(mockController),
 		contractSummaryDayRepository: contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 	}
-	underTest.service = service.NewKCandleSummaryService(
+	underTest.service = NewKCandleSummaryService(
 		underTest.kCandleRepository, underTest.summaryDayRepository,
 		underTest.kCandleContractRepository, underTest.contractSummaryDayRepository,
 		tradingSymbolRepository, contractTradingSymbolRepository, now,
@@ -144,7 +143,7 @@ func TestBackgroundRoundReportsAnUnreadableWatchlist(t *testing.T) {
 			contractTradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).
 				Return(nil, testCase.contractsError).MaxTimes(1)
 			now := func() time.Time { return summarizedSeriesNow }
-			summaryService := service.NewKCandleSummaryService(
+			summaryService := NewKCandleSummaryService(
 				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController),
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingSymbolRepository, contractTradingSymbolRepository, now,

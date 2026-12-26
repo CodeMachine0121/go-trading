@@ -1,10 +1,9 @@
 package main
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/kcandlesummary"
 )
 
 // kCandleSummaryDeps is what the K-candle summary feature needs of the rest of the program.
@@ -16,12 +15,12 @@ type kCandleSummaryDeps struct {
 
 // kCandleSummaryFeature is what the K-candle summary feature offers to the others.
 type kCandleSummaryFeature struct {
-	application *application.KCandleSummaryApplication
+	application *kcandlesummary.KCandleSummaryApplication
 }
 
 // register adds no route: only a background job fills the summaries in.
 func (deps kCandleSummaryDeps) register() kCandleSummaryFeature {
-	kCandleSummaryApplication := application.NewKCandleSummaryApplication(service.NewKCandleSummaryService(
+	kCandleSummaryApplication := kcandlesummary.NewKCandleSummaryApplication(kcandlesummary.NewKCandleSummaryService(
 		deps.stored.kCandle, deps.stored.kCandleSummaryDay,
 		deps.stored.kCandleContract, deps.stored.kCandleContractSummaryDay,
 		deps.stored.tradingSymbol, deps.stored.contractTradingSymbol,

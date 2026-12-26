@@ -1,16 +1,14 @@
-package application
+package kcandlesummary
 
 import (
 	"context"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
 type KCandleSummaryApplication struct {
-	kCandleSummaryService *service.KCandleSummaryService
+	kCandleSummaryService *KCandleSummaryService
 }
 
-func NewKCandleSummaryApplication(kCandleSummaryService *service.KCandleSummaryService) *KCandleSummaryApplication {
+func NewKCandleSummaryApplication(kCandleSummaryService *KCandleSummaryService) *KCandleSummaryApplication {
 	return &KCandleSummaryApplication{kCandleSummaryService: kCandleSummaryService}
 }
 

@@ -1,4 +1,4 @@
-package service
+package kcandlesummary
 
 import (
 	"context"
@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -19,8 +18,8 @@ const recentSummaryWindow = 48 * time.Hour
 type KCandleSummaryService struct {
 	summarizedSeriesReader             kcandle.KCandleSummarizedSeriesReader
 	contractSummarizedSeriesReader     contractkcandle.KCandleContractSummarizedSeriesReader
-	watchedTradingSymbolLister         domaininterface.IWatchedTradingSymbolLister
-	watchedContractTradingSymbolLister domaininterface.IWatchedContractTradingSymbolLister
+	watchedTradingSymbolLister         IWatchedTradingSymbolLister
+	watchedContractTradingSymbolLister IWatchedContractTradingSymbolLister
 	now                                func() time.Time
 	marketCatalogDomain                market.MarketCatalogDomain
 }
@@ -30,8 +29,8 @@ func NewKCandleSummaryService(
 	kCandleSummaryDayRepository kcandle.IKCandleSummaryDayRepository,
 	kCandleContractRepository contractkcandle.IKCandleContractRepository,
 	kCandleContractSummaryDayRepository contractkcandle.IKCandleContractSummaryDayRepository,
-	watchedTradingSymbolLister domaininterface.IWatchedTradingSymbolLister,
-	watchedContractTradingSymbolLister domaininterface.IWatchedContractTradingSymbolLister,
+	watchedTradingSymbolLister IWatchedTradingSymbolLister,
+	watchedContractTradingSymbolLister IWatchedContractTradingSymbolLister,
 	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 	spotSummaryFlight *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay],

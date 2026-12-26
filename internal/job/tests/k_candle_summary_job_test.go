@@ -11,9 +11,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/kcandlesummary"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -38,7 +38,7 @@ func newSummaryJobUnderTest(
 	now := func() time.Time { return currentTime }
 
 	summaryJob := job.NewKCandleSummaryJob(
-		application.NewKCandleSummaryApplication(service.NewKCandleSummaryService(
+		kcandlesummary.NewKCandleSummaryApplication(kcandlesummary.NewKCandleSummaryService(
 			kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController),
 			contractkcandle.NewMockKCandleContractRepository(mockController),
 			contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
