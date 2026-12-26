@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 type tradingSymbolRouterUnderTest struct {
@@ -48,7 +49,7 @@ func newTradingSymbolRouterUnderTest(t *testing.T) tradingSymbolRouterUnderTest 
 				marketDataProxy, tradingSymbolClockProxy(mockController),
 				tradingSymbolMarketCatalog(), 5, time.Hour, 2, "replica-under-test")))
 
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
 	engine.GET("/trading-symbols", tradingSymbolController.ListTradingSymbols)
 	engine.POST("/watchlist", requiresSignIn, tradingSymbolController.AddToWatchlist)
@@ -166,7 +167,7 @@ func TestAnActivatedUserRemovesASymbolFromTheWatchlist(t *testing.T) {
 		Save(gomock.Any(), entities.TradingSymbol{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: false}).
 		Return(nil)
 	request := httptest.NewRequest(http.MethodDelete, "/watchlist/ETHUSDT", nil)
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 
 	fixture.engine.ServeHTTP(recorder, request)
@@ -191,7 +192,7 @@ func TestAnActivatedUserAddsASymbolToTheWatchlist(t *testing.T) {
 	fixture.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Return([]vo.MarketKCandleVo{}, nil)
 	request := httptest.NewRequest(http.MethodPost, "/watchlist", strings.NewReader(`{"symbol":"ETHUSDT","market":"crypto"}`))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 
 	fixture.engine.ServeHTTP(recorder, request)

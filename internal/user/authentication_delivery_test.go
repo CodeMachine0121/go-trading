@@ -24,9 +24,8 @@ type doorUnderTest struct {
 	handlerRunCount *int
 }
 
-// newDoorUnderTest mounts the real middleware, mocking only the user store and the token reader.
-func newDoorUnderTest(t *testing.T, storedUser User, proofIsGood bool) doorUnderTest {
-	gin.SetMode(gin.TestMode)
+// newGuard builds the real middleware, mocking only the user store and the token reader. Only a good "a-proof" names storedUser.
+func newGuard(t *testing.T, storedUser User, proofIsGood bool) *AuthenticationMiddleware {
 	mockController := gomock.NewController(t)
 
 	userRepository := NewMockUserRepository(mockController)
@@ -39,7 +38,7 @@ func newDoorUnderTest(t *testing.T, storedUser User, proofIsGood bool) doorUnder
 			Return(storedUser, nil).AnyTimes()
 	}
 
-	middleware := NewAuthenticationMiddleware(
+	return NewAuthenticationMiddleware(
 		NewUserApplication(
 			NewUserService(
 				userRepository,
@@ -55,10 +54,13 @@ func newDoorUnderTest(t *testing.T, storedUser User, proofIsGood bool) doorUnder
 			),
 		),
 	)
+}
 
+func newDoorUnderTest(t *testing.T, storedUser User, proofIsGood bool) doorUnderTest {
+	gin.SetMode(gin.TestMode)
 	handlerRunCount := 0
 	engine := gin.New()
-	engine.GET("/behind-the-door", middleware.Handle, func(ginContext *gin.Context) {
+	engine.GET("/behind-the-door", newGuard(t, storedUser, proofIsGood).Handle, func(ginContext *gin.Context) {
 		handlerRunCount++
 		ginContext.JSON(http.StatusOK, gin.H{"viewerId": CurrentUserID(ginContext)})
 	})

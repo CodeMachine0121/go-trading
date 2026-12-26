@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -70,7 +71,7 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 				clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0), time.Minute),
 	)
 
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
 	engine.POST("/spot-trade-records", requiresSignIn, recordController.RecordTrade)
 	engine.GET("/spot-trade-records", requiresSignIn, recordController.ListTrades)
@@ -95,7 +96,7 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 func (fixture spotTradeRouterUnderTest) send(method string, path string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	response := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(response, request)
 
@@ -150,7 +151,7 @@ func TestSpotTradeRouterRecordTrade(t *testing.T) {
 	t.Run("a body that is not json, a leverage and a second holding answer 400, 400 and 409", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(aHeldSpotTradeOf(signedInViewerID), true, nil)
+			Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), true, nil)
 
 		notJson := fixture.send(http.MethodPost, "/spot-trade-records", `{`)
 		leverage := fixture.send(http.MethodPost, "/spot-trade-records",
@@ -182,7 +183,7 @@ func TestSpotTradeRouterRecordTrade(t *testing.T) {
 func TestSpotTradeRouterReads(t *testing.T) {
 	t.Run("the list narrows by the query and falls back on an unreadable limit", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), signedInViewerID, vo.TradeListFilterVo{
+		fixture.spotTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), testsupport.SignedInViewerID, vo.TradeListFilterVo{
 			Status: "closed", Symbol: "2330", Market: "taiwanStock", Limit: 20,
 		}).Return([]entities.SpotTradeRecord{}, int64(0), nil)
 
@@ -194,7 +195,7 @@ func TestSpotTradeRouterReads(t *testing.T) {
 
 	t.Run("an unknown market answers 400 and statistics answer by market", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindClosedByOwner(gomock.Any(), signedInViewerID, gomock.Nil()).Return(nil, nil)
+		fixture.spotTradeRecordRepository.EXPECT().FindClosedByOwner(gomock.Any(), testsupport.SignedInViewerID, gomock.Nil()).Return(nil, nil)
 
 		unknownMarket := fixture.send(http.MethodGet, "/spot-trade-records?market=futures", ``)
 		statistics := fixture.send(http.MethodGet, "/spot-trade-records/statistics?period=all", ``)
@@ -215,8 +216,8 @@ func TestSpotTradeRouterReads(t *testing.T) {
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "gone").
 			Return(entities.StrategyBotRunRecord{}, false, nil)
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-			Return(entities.StrategyBot{ID: 3, OwnerID: signedInViewerID, WatchedSymbols: []entities.StrategyBotWatchedSymbol{{Symbol: "2330"}}, MarketDataKind: "kCandle"}, nil)
-		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), signedInViewerID, "2330").
+			Return(entities.StrategyBot{ID: 3, OwnerID: testsupport.SignedInViewerID, WatchedSymbols: []entities.StrategyBotWatchedSymbol{{Symbol: "2330"}}, MarketDataKind: "kCandle"}, nil)
+		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), testsupport.SignedInViewerID, "2330").
 			Return(entities.SpotTradeRecord{}, false, nil)
 
 		prefill := fixture.send(http.MethodGet, "/spot-trade-records/journal-links/abc", ``)
@@ -229,8 +230,8 @@ func TestSpotTradeRouterReads(t *testing.T) {
 
 	t.Run("a trade answers 200, somebody else's 404, a failed read 502 and a bad identifier 400", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldSpotTradeOf(signedInViewerID), nil)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(6)).Return(aHeldSpotTradeOf(signedInViewerID+1), nil)
+		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil)
+		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(6)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID+1), nil)
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(entities.SpotTradeRecord{}, context.DeadlineExceeded)
 
 		own := fixture.send(http.MethodGet, "/spot-trade-records/5", ``)
@@ -246,12 +247,12 @@ func TestSpotTradeRouterReads(t *testing.T) {
 
 	t.Run("a comparison answers 200 with nothing closed, 404 for somebody else's strategy and 400 for a bad identifier", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), signedInViewerID, gomock.Any()).
+		fixture.spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), testsupport.SignedInViewerID, gomock.Any()).
 			Return(nil, nil).Times(2)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(41)).
-			Return(entities.TradingStrategy{ID: 41, OwnerID: signedInViewerID, Name: "台股均線"}, nil)
+			Return(entities.TradingStrategy{ID: 41, OwnerID: testsupport.SignedInViewerID, Name: "台股均線"}, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(42)).
-			Return(entities.TradingStrategy{ID: 42, OwnerID: signedInViewerID + 1}, nil)
+			Return(entities.TradingStrategy{ID: 42, OwnerID: testsupport.SignedInViewerID + 1}, nil)
 
 		nothingClosed := fixture.send(http.MethodGet, "/trading-strategies/41/spot-trade-comparison", ``)
 		strangers := fixture.send(http.MethodGet, "/trading-strategies/42/spot-trade-comparison", ``)
@@ -267,7 +268,7 @@ func TestSpotTradeRouterReads(t *testing.T) {
 func TestSpotTradeRouterChanges(t *testing.T) {
 	t.Run("each change answers the trade as it now stands", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldSpotTradeOf(signedInViewerID), nil).AnyTimes()
+		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil).AnyTimes()
 		fixture.spotTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(echoingSpotSave).AnyTimes()
 
 		requests := []struct {
@@ -293,7 +294,7 @@ func TestSpotTradeRouterChanges(t *testing.T) {
 
 	t.Run("reviewing a held trade answers 400, and a bad body or identifier answers 400", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldSpotTradeOf(signedInViewerID), nil).AnyTimes()
+		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil).AnyTimes()
 
 		cases := []struct {
 			method string
@@ -328,7 +329,7 @@ func TestSpotTradeRouterChanges(t *testing.T) {
 
 	t.Run("a closed trade's plan answers 400 and deleting answers 204 or 502", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		closed := aHeldSpotTradeOf(signedInViewerID)
+		closed := aHeldSpotTradeOf(testsupport.SignedInViewerID)
 		closedAt := tradeRouterNow
 		closed.Status = "closed"
 		closed.ClosedAt = &closedAt
@@ -350,8 +351,8 @@ func TestSpotTradeRouterChanges(t *testing.T) {
 func TestSpotTradeRouterTakesSeveralFillsAtOnce(t *testing.T) {
 	t.Run("a batch answers the trade as it now stands, and a bad batch, body or trade is refused", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldSpotTradeOf(signedInViewerID), nil).AnyTimes()
-		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(99)).Return(aHeldSpotTradeOf(signedInViewerID+1), nil)
+		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID), nil).AnyTimes()
+		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(99)).Return(aHeldSpotTradeOf(testsupport.SignedInViewerID+1), nil)
 		fixture.spotTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(echoingSpotSave).Times(1)
 
 		cases := []struct {

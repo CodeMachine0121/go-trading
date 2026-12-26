@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 const tradingStrategyBacktestBody = `{
@@ -47,7 +48,7 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(entities.StrategyScript{
-			ID: 9, OwnerID: signedInViewerID, Script: "the script",
+			ID: 9, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 		}, nil).AnyTimes()
 	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -68,7 +69,7 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 			service.NewBacktestPortfolioService(backtestService, unregisteredTradingSymbols(t), fallbackMarketCatalog()), time.Minute))
 
 	engine := gin.New()
-	engine.POST("/trading-strategies/:id/backtests", doorOpenFor(t, signedInViewerID),
+	engine.POST("/trading-strategies/:id/backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID),
 		tradingStrategyBacktestController.SubmitTradingStrategyBacktest)
 
 	return tradingStrategyBacktestRouterUnderTest{
@@ -83,7 +84,7 @@ func (fixture tradingStrategyBacktestRouterUnderTest) send(
 ) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, target, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(recorder, request)
 
@@ -93,7 +94,7 @@ func (fixture tradingStrategyBacktestRouterUnderTest) send(
 // aRoutedTradingStrategy reads one source at the given interval, buying on its buy and selling on its sell.
 func aRoutedTradingStrategy(interval string) entities.TradingStrategy {
 	return entities.TradingStrategy{
-		ID: 11, OwnerID: signedInViewerID, Name: "黃金交叉",
+		ID: 11, OwnerID: testsupport.SignedInViewerID, Name: "黃金交叉",
 		SignalSources: []entities.TradingStrategySignalSource{
 			{ID: 20, TradingStrategyID: 11, Label: "A",
 				StrategyScriptID: 9, AggregationInterval: interval},
@@ -155,7 +156,7 @@ func TestTradingStrategyBacktestRouterMapsEachRefusalOntoItsOwnStatus(t *testing
 			name: "somebody else's trading strategy is not there",
 			arrange: func(fixture tradingStrategyBacktestRouterUnderTest) {
 				strangers := aRoutedTradingStrategy("1h")
-				strangers.OwnerID = signedInViewerID + 1
+				strangers.OwnerID = testsupport.SignedInViewerID + 1
 				fixture.tradingStrategyRepository.EXPECT().
 					FindOne(gomock.Any(), uint(11)).Return(strangers, nil)
 			},

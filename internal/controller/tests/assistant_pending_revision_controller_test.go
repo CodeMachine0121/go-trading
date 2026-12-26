@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 var revisedSubjectLastChangedAt = time.Date(2026, 9, 3, 8, 0, 0, 0, time.UTC)
@@ -46,7 +47,7 @@ func newPendingRevisionRouterUnderTest(t *testing.T) pendingRevisionRouterUnderT
 				mocks.NewMockIClockProxy(mockController))))
 
 	engine := gin.New()
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine.POST("/chat/pending-revisions/:id/confirm", requiresSignIn, pendingRevisionController.ConfirmPendingRevision)
 	engine.POST("/chat/pending-revisions/:id/reject", requiresSignIn, pendingRevisionController.RejectPendingRevision)
 
@@ -57,7 +58,7 @@ func newPendingRevisionRouterUnderTest(t *testing.T) pendingRevisionRouterUnderT
 
 func (fixture pendingRevisionRouterUnderTest) send(target string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, target, nil)
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	response := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(response, request)
 
@@ -66,7 +67,7 @@ func (fixture pendingRevisionRouterUnderTest) send(target string) *httptest.Resp
 
 func aStoredPendingRevision(status vo.AssistantPendingRevisionStatusVo) entities.AssistantPendingRevision {
 	return entities.AssistantPendingRevision{
-		ID: 70, OwnerID: signedInViewerID, SubjectKind: string(vo.AssistantRevisionSubjectStrategyScript),
+		ID: 70, OwnerID: testsupport.SignedInViewerID, SubjectKind: string(vo.AssistantRevisionSubjectStrategyScript),
 		SubjectID: 1, SubjectName: "二十根均線", Content: `{"strategyScriptId":1}`,
 		SubjectUpdatedAt: revisedSubjectLastChangedAt, Status: string(status),
 	}
@@ -75,7 +76,7 @@ func aStoredPendingRevision(status vo.AssistantPendingRevisionStatusVo) entities
 func (fixture pendingRevisionRouterUnderTest) expectAPendingRevisionOnAnUnchangedSubject() {
 	fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
 		Return(aStoredPendingRevision(vo.AssistantPendingRevisionPending), nil).AnyTimes()
-	fixture.applier.EXPECT().Inspect(gomock.Any(), signedInViewerID, `{"strategyScriptId":1}`).
+	fixture.applier.EXPECT().Inspect(gomock.Any(), testsupport.SignedInViewerID, `{"strategyScriptId":1}`).
 		Return(dto.RewriteTargetDto{ID: 1, UpdatedAt: revisedSubjectLastChangedAt}, nil)
 }
 
@@ -84,7 +85,7 @@ func TestPendingRevisionRouterConfirmAnswersWithTheConfirmedRevision(t *testing.
 	fixture.expectAPendingRevisionOnAnUnchangedSubject()
 	fixture.pendingRevisionRepository.EXPECT().TransitionStatus(gomock.Any(), uint(70), "pending", "confirmed").
 		Return(true, nil)
-	fixture.applier.EXPECT().Apply(gomock.Any(), signedInViewerID, `{"strategyScriptId":1}`).Return("{}", nil)
+	fixture.applier.EXPECT().Apply(gomock.Any(), testsupport.SignedInViewerID, `{"strategyScriptId":1}`).Return("{}", nil)
 
 	response := fixture.send("/chat/pending-revisions/70/confirm")
 

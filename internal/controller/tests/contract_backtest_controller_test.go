@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 const (
@@ -72,12 +73,12 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractRouterScriptID).
 		Return(entities.StrategyScript{
-			ID: contractRouterScriptID, OwnerID: signedInViewerID, Script: "the script",
+			ID: contractRouterScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 			MarketDataKind: string(market.MarketDataKindContractKCandle),
 		}, nil).AnyTimes()
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractRouterKCandleScriptID).
 		Return(entities.StrategyScript{
-			ID: contractRouterKCandleScriptID, OwnerID: signedInViewerID, Script: "the script",
+			ID: contractRouterKCandleScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 			MarketDataKind: string(market.MarketDataKindKCandle),
 		}, nil).AnyTimes()
 	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
@@ -107,8 +108,8 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 			parameterSweepService, walkForwardService, nil, time.Minute))
 
 	engine := gin.New()
-	engine.POST("/contract-backtests", doorOpenFor(t, signedInViewerID), backtestController.SubmitContractBacktest)
-	engine.POST("/trading-strategies/:id/contract-backtests", doorOpenFor(t, signedInViewerID),
+	engine.POST("/contract-backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestController.SubmitContractBacktest)
+	engine.POST("/trading-strategies/:id/contract-backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID),
 		tradingStrategyBacktestController.SubmitContractTradingStrategyBacktest)
 
 	return contractBacktestRouterUnderTest{
@@ -122,7 +123,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 func (fixture contractBacktestRouterUnderTest) post(path string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(recorder, request)
 
@@ -145,7 +146,7 @@ func (fixture contractBacktestRouterUnderTest) expectASpecifiedSymbol() {
 // aContractRouterStrategy is the signed-in viewer's one-source contract strategy.
 func aContractRouterStrategy() entities.TradingStrategy {
 	return entities.TradingStrategy{
-		ID: contractRouterStrategyID, OwnerID: signedInViewerID, Name: "合約",
+		ID: contractRouterStrategyID, OwnerID: testsupport.SignedInViewerID, Name: "合約",
 		MarketDataKind: "contractKCandle",
 		SignalSources: []entities.TradingStrategySignalSource{{
 			Label: "A", StrategyScriptID: contractRouterScriptID, AggregationInterval: "1h",

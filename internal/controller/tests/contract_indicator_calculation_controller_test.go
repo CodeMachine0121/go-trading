@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 const contractRouterSpotStrategyScriptID = uint(31)
@@ -45,7 +46,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractRouterSpotStrategyScriptID).
 		Return(entities.StrategyScript{
-			ID: contractRouterSpotStrategyScriptID, OwnerID: signedInViewerID, Script: "the spot script",
+			ID: contractRouterSpotStrategyScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the spot script",
 			MarketDataKind: "kCandle",
 		}, nil).AnyTimes()
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -82,7 +83,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 
 	engine := gin.New()
 	engine.POST("/contract-indicator-calculations",
-		doorOpenFor(t, signedInViewerID), indicatorCalculationController.CalculateContractIndicator)
+		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationController.CalculateContractIndicator)
 
 	return contractIndicatorRouterUnderTest{
 		engine:                              engine,
@@ -96,7 +97,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 func (fixture contractIndicatorRouterUnderTest) post(body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, "/contract-indicator-calculations", strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(recorder, request)
 

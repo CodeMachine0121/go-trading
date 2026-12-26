@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // historySyncCeilingDays is the router's ceiling, which the refusal must carry.
@@ -53,7 +54,7 @@ func newHistorySyncRouterUnderTest(t *testing.T) historySyncRouterUnderTest {
 			}), 5, time.Hour, 2, "replica-under-test")),
 		historySyncCeilingDays)
 
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
 	engine.POST("/k-candles/history", requiresSignIn, historySyncController.StartSymbolHistorySync)
 	engine.GET("/k-candles/history/:id", requiresSignIn, historySyncController.GetSymbolHistorySync)
@@ -70,7 +71,7 @@ func newHistorySyncRouterUnderTest(t *testing.T) historySyncRouterUnderTest {
 func (underTest historySyncRouterUnderTest) get(path string) *httptest.ResponseRecorder {
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, path, nil)
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	underTest.engine.ServeHTTP(recorder, request)
 
 	return recorder
@@ -81,7 +82,7 @@ func (underTest historySyncRouterUnderTest) post(body string) *httptest.Response
 	request := httptest.NewRequest(
 		http.MethodPost, "/k-candles/history", strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	underTest.engine.ServeHTTP(recorder, request)
 
 	return recorder

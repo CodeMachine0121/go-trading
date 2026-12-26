@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 const aContractStrategyBotBody = `{
@@ -44,7 +45,7 @@ func TestStrategyBotRouterCreatesAContractBotAndAnswersWithItsKind(t *testing.T)
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
 		Return(entities.TradingStrategy{
-			ID: 9, OwnerID: signedInViewerID, Name: "合約黃金交叉",
+			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "合約黃金交叉",
 			MarketDataKind: string(market.MarketDataKindContractKCandle),
 		}, nil)
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
@@ -79,7 +80,7 @@ func TestStrategyBotRouterRefusesAContractBotWatchingAnUnfollowedContract(t *tes
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
 		Return(entities.TradingStrategy{
-			ID: 9, OwnerID: signedInViewerID, MarketDataKind: string(market.MarketDataKindContractKCandle),
+			ID: 9, OwnerID: testsupport.SignedInViewerID, MarketDataKind: string(market.MarketDataKindContractKCandle),
 		}, nil)
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(entities.ContractTradingSymbol{}, false, nil)
@@ -110,7 +111,7 @@ func TestStrategyBotRouterListsOneKindOfBotWhenAsked(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newStrategyBotRouterUnderTest(t)
-			fixture.strategyBotRepository.EXPECT().FindAllByOwner(gomock.Any(), signedInViewerID).
+			fixture.strategyBotRepository.EXPECT().FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).
 				Return([]entities.StrategyBot{
 					aStoredStrategyBotRow(vo.StrategyBotStopped), aStoredContractStrategyBotRow(),
 				}, nil).AnyTimes()

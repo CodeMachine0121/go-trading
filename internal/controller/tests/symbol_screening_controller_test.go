@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 type screeningRouterUnderTest struct {
@@ -65,7 +66,7 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 			clockProxy, marketDataService, nil, "replica-a", 20, 2*time.Hour, 0),
 		marketDataService, 90*24*time.Hour, 30*24*time.Hour))
 
-	door := doorOpenFor(t, signedInViewerID)
+	door := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
 	engine.GET("/symbol-screening-profiles", door, screeningController.ListProfiles)
 	engine.POST("/symbol-screening-profiles", door, screeningController.CreateProfile)
@@ -83,7 +84,7 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 
 func (underTest screeningRouterUnderTest) send(method string, target string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	request.Header.Set("Content-Type", "application/json")
 	recorder := httptest.NewRecorder()
 	underTest.engine.ServeHTTP(recorder, request)
@@ -93,12 +94,12 @@ func (underTest screeningRouterUnderTest) send(method string, target string, bod
 
 func (underTest screeningRouterUnderTest) theProfileAndScriptAreMine() {
 	underTest.strategyScriptRepo.EXPECT().FindOne(gomock.Any(), uint(108)).Return(entities.StrategyScript{
-		ID: 108, OwnerID: signedInViewerID, Script: "the script", ResultType: "signal",
+		ID: 108, OwnerID: testsupport.SignedInViewerID, Script: "the script", ResultType: "signal",
 		MarketDataKind: string(market.MarketDataKindContractKCandle),
 	}, nil).AnyTimes()
-	underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), signedInViewerID, uint(4)).
+	underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(4)).
 		Return(entities.SymbolScreeningProfile{
-			ID: 4, OwnerID: signedInViewerID, Name: "趨勢 V3", StrategyScriptID: 108, AggregationInterval: "4h",
+			ID: 4, OwnerID: testsupport.SignedInViewerID, Name: "趨勢 V3", StrategyScriptID: 108, AggregationInterval: "4h",
 			ParameterValues: []dto.StrategyScriptParameterValueDto{}, TradingMode: "longOnly",
 			Leverage: decimal.NewFromInt(1), HistoryDays: 730, SegmentCount: 3, MinimumTradeCount: 6,
 		}, true, nil).AnyTimes()
@@ -110,7 +111,7 @@ func TestSubmitSymbolScreeningRunEndpoint(t *testing.T) {
 	t.Run("an accepted run answers 202 while it waits in the queue", func(t *testing.T) {
 		underTest := newScreeningRouterUnderTest(t)
 		underTest.theProfileAndScriptAreMine()
-		underTest.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), signedInViewerID).Return(0, nil)
+		underTest.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), testsupport.SignedInViewerID).Return(0, nil)
 		underTest.runRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, run entities.SymbolScreeningRun) (entities.SymbolScreeningRun, error) {
 				run.ID = 9
@@ -127,7 +128,7 @@ func TestSubmitSymbolScreeningRunEndpoint(t *testing.T) {
 	t.Run("a run of mine already waiting answers 429", func(t *testing.T) {
 		underTest := newScreeningRouterUnderTest(t)
 		underTest.theProfileAndScriptAreMine()
-		underTest.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), signedInViewerID).Return(1, nil)
+		underTest.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), testsupport.SignedInViewerID).Return(1, nil)
 
 		recorder := underTest.send(http.MethodPost, "/symbol-screening-runs", `{"profileId":4,"symbols":"XRPUSDT"}`)
 
@@ -155,7 +156,7 @@ func TestSymbolScreeningRunEndpoints(t *testing.T) {
 
 	t.Run("someone else's run answers 404", func(t *testing.T) {
 		underTest := newScreeningRouterUnderTest(t)
-		underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), signedInViewerID, uint(70)).
+		underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(70)).
 			Return(entities.SymbolScreeningRun{}, false, nil)
 
 		recorder := underTest.send(http.MethodGet, "/symbol-screening-runs/70", "")
@@ -165,8 +166,8 @@ func TestSymbolScreeningRunEndpoints(t *testing.T) {
 
 	t.Run("cancelling an ended run answers 409", func(t *testing.T) {
 		underTest := newScreeningRouterUnderTest(t)
-		underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), signedInViewerID, uint(9)).
-			Return(entities.SymbolScreeningRun{ID: 9, OwnerID: signedInViewerID, Status: "succeeded"}, true, nil)
+		underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(9)).
+			Return(entities.SymbolScreeningRun{ID: 9, OwnerID: testsupport.SignedInViewerID, Status: "succeeded"}, true, nil)
 
 		recorder := underTest.send(http.MethodPost, "/symbol-screening-runs/9/cancel", "")
 
@@ -230,7 +231,7 @@ func TestSymbolScreeningEndpointsAnswerWhatTheyRead(t *testing.T) {
 	}{
 		{name: "my profiles", method: http.MethodGet, target: "/symbol-screening-profiles",
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.profileRepository.EXPECT().FindAllByOwner(gomock.Any(), signedInViewerID).
+				underTest.profileRepository.EXPECT().FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).
 					Return([]entities.SymbolScreeningProfile{{ID: 4, Name: "趨勢 V3"}}, nil)
 			}, expectedCode: http.StatusOK, expectedInBody: `"name":"趨勢 V3"`},
 		{name: "one of my profiles", method: http.MethodGet, target: "/symbol-screening-profiles/4",
@@ -260,25 +261,25 @@ func TestSymbolScreeningEndpointsAnswerWhatTheyRead(t *testing.T) {
 			arrange: func(underTest screeningRouterUnderTest) {
 				underTest.theProfileAndScriptAreMine()
 				underTest.runRepository.EXPECT().CountActiveByProfile(gomock.Any(), uint(4)).Return(0, nil)
-				underTest.profileRepository.EXPECT().DeleteOwned(gomock.Any(), signedInViewerID, uint(4)).Return(nil)
+				underTest.profileRepository.EXPECT().DeleteOwned(gomock.Any(), testsupport.SignedInViewerID, uint(4)).Return(nil)
 			}, expectedCode: http.StatusNoContent},
 		{name: "deleting with an unreadable identifier", method: http.MethodDelete, target: "/symbol-screening-profiles/x",
 			arrange: func(screeningRouterUnderTest) {}, expectedCode: http.StatusBadRequest},
 		{name: "my runs", method: http.MethodGet, target: "/symbol-screening-runs?status=queued&limit=5",
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.runRepository.EXPECT().FindPageByOwner(gomock.Any(), signedInViewerID,
+				underTest.runRepository.EXPECT().FindPageByOwner(gomock.Any(), testsupport.SignedInViewerID,
 					dto.SymbolScreeningRunListQueryDto{Status: "queued", Limit: 5}).
 					Return([]entities.SymbolScreeningRun{{ID: 9, Status: "queued"}}, int64(1), nil)
 			}, expectedCode: http.StatusOK, expectedInBody: `"totalCount":1`},
 		{name: "one of my runs with its candidates", method: http.MethodGet, target: "/symbol-screening-runs/9",
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), signedInViewerID, uint(9)).
+				underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(9)).
 					Return(entities.SymbolScreeningRun{ID: 9, Status: "succeeded"}, true, nil)
 			}, expectedCode: http.StatusOK, expectedInBody: `"symbol":"LINKUSDT"`},
 		{name: "cancelling my queued run", method: http.MethodPost, target: "/symbol-screening-runs/9/cancel",
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), signedInViewerID, uint(9)).
-					Return(entities.SymbolScreeningRun{ID: 9, OwnerID: signedInViewerID, Status: "queued"}, true, nil)
+				underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(9)).
+					Return(entities.SymbolScreeningRun{ID: 9, OwnerID: testsupport.SignedInViewerID, Status: "queued"}, true, nil)
 				underTest.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).Return(true, nil)
 			}, expectedCode: http.StatusOK, expectedInBody: `"status":"cancelled"`},
 		{name: "cancelling with an unreadable identifier", method: http.MethodPost, target: "/symbol-screening-runs/x/cancel",
@@ -293,7 +294,7 @@ func TestSymbolScreeningEndpointsAnswerWhatTheyRead(t *testing.T) {
 			}, expectedCode: http.StatusNotFound, expectedInBody: "找不到這支策略腳本"},
 		{name: "a broken store answers 502", method: http.MethodGet, target: "/symbol-screening-profiles",
 			arrange: func(underTest screeningRouterUnderTest) {
-				underTest.profileRepository.EXPECT().FindAllByOwner(gomock.Any(), signedInViewerID).
+				underTest.profileRepository.EXPECT().FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).
 					Return(nil, errors.New("storage unavailable"))
 			}, expectedCode: http.StatusBadGateway},
 		{name: "a broken store answers 502 for runs too", method: http.MethodGet, target: "/symbol-screening-runs",

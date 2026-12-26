@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -86,7 +87,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 				clockProxy, 1000, 0), time.Minute),
 	)
 
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
 	engine.POST("/contract-trade-records", requiresSignIn, recordController.RecordTrade)
 	engine.GET("/contract-trade-records", requiresSignIn, recordController.ListTrades)
@@ -111,7 +112,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 func (fixture contractTradeRouterUnderTest) send(method string, path string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	response := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(response, request)
 
@@ -166,7 +167,7 @@ func TestContractTradeRouterRecordTrade(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).Times(2)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(anOpenTradeOf(signedInViewerID), true, nil)
+			Return(anOpenTradeOf(testsupport.SignedInViewerID), true, nil)
 
 		notJson := fixture.send(http.MethodPost, "/contract-trade-records", `{`)
 		ruleBreak := fixture.send(http.MethodPost, "/contract-trade-records",
@@ -201,7 +202,7 @@ func TestContractTradeRouterReportsARacingSecondTradeWithoutAnIdentifier(t *test
 func TestContractTradeRouterReads(t *testing.T) {
 	t.Run("the list narrows by the query and falls back on an unreadable limit", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), signedInViewerID, vo.TradeListFilterVo{
+		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), testsupport.SignedInViewerID, vo.TradeListFilterVo{
 			Status: "closed", Symbol: "ETHUSDT", Limit: 20,
 		}).Return([]entities.ContractTradeRecord{}, int64(0), nil)
 
@@ -223,7 +224,7 @@ func TestContractTradeRouterReads(t *testing.T) {
 
 	t.Run("statistics answer for the period asked", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwner(gomock.Any(), signedInViewerID, nil).Return(nil, nil)
+		fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwner(gomock.Any(), testsupport.SignedInViewerID, nil).Return(nil, nil)
 
 		response := fixture.send(http.MethodGet, "/contract-trade-records/statistics?period=all", "")
 
@@ -237,7 +238,7 @@ func TestContractTradeRouterReads(t *testing.T) {
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "k3y").
 			Return(entities.StrategyBotRunRecord{StrategyBotID: 3, Symbol: "BTCUSDT", RunNumber: 412, SuggestedDirection: "long"}, true, nil)
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-			Return(entities.StrategyBot{ID: 3, OwnerID: signedInViewerID, WatchedSymbols: []entities.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}},
+			Return(entities.StrategyBot{ID: 3, OwnerID: testsupport.SignedInViewerID, WatchedSymbols: []entities.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}},
 				MarketDataKind: string(market.MarketDataKindContractKCandle)}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(entities.ContractTradeRecord{}, false, nil)
@@ -262,7 +263,7 @@ func TestContractTradeRouterReads(t *testing.T) {
 
 	t.Run("a trade answers 200, somebody else's 404, a failed read 502 and a bad identifier 400", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(anOpenTradeOf(signedInViewerID), nil)
+		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(anOpenTradeOf(testsupport.SignedInViewerID), nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(28)).Return(anOpenTradeOf(99), nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(29)).Return(entities.ContractTradeRecord{}, context.DeadlineExceeded)
 
@@ -280,7 +281,7 @@ func TestContractTradeRouterReads(t *testing.T) {
 
 	t.Run("a comparison for a strategy that is not the person's answers 404", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), signedInViewerID, uint(12)).Return(nil, nil)
+		fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(nil, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(12)).Return(entities.TradingStrategy{}, domains.TradingStrategyNotFound(12))
 
 		response := fixture.send(http.MethodGet, "/trading-strategies/12/contract-trade-comparison", "")
@@ -292,9 +293,9 @@ func TestContractTradeRouterReads(t *testing.T) {
 
 	t.Run("a comparison with nothing closed answers 200", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), signedInViewerID, uint(12)).Return(nil, nil)
+		fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(nil, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(12)).
-			Return(entities.TradingStrategy{ID: 12, OwnerID: signedInViewerID, Name: "BTC 趨勢跟隨", MarketDataKind: "contractKCandle"}, nil)
+			Return(entities.TradingStrategy{ID: 12, OwnerID: testsupport.SignedInViewerID, Name: "BTC 趨勢跟隨", MarketDataKind: "contractKCandle"}, nil)
 
 		response := fixture.send(http.MethodGet, "/trading-strategies/12/contract-trade-comparison", "")
 
@@ -306,7 +307,7 @@ func TestContractTradeRouterReads(t *testing.T) {
 func TestContractTradeRouterChanges(t *testing.T) {
 	t.Run("each change answers the trade as it now stands", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
-		stored := anOpenTradeOf(signedInViewerID)
+		stored := anOpenTradeOf(testsupport.SignedInViewerID)
 		stored.Fills = append(stored.Fills, entities.ContractTradeFill{
 			ID: 2, Kind: "entry", FilledAt: stored.OpenedAt.Add(time.Minute), Price: decimal.RequireFromString("97960"),
 			Quantity: decimal.RequireFromString("0.021"), Liquidity: "taker",
@@ -338,7 +339,7 @@ func TestContractTradeRouterChanges(t *testing.T) {
 
 	t.Run("reviewing an open trade answers 400, and a bad body or identifier answers 400", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(anOpenTradeOf(signedInViewerID), nil).AnyTimes()
+		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(anOpenTradeOf(testsupport.SignedInViewerID), nil).AnyTimes()
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 
 		cases := []struct {
@@ -374,7 +375,7 @@ func TestContractTradeRouterChanges(t *testing.T) {
 
 	t.Run("a closed trade's plan answers 400 and deleting answers 204", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
-		closed := anOpenTradeOf(signedInViewerID)
+		closed := anOpenTradeOf(testsupport.SignedInViewerID)
 		closedAt := tradeRouterNow
 		closed.Status = "closed"
 		closed.ClosedAt = &closedAt
@@ -396,8 +397,8 @@ func TestContractTradeRouterChanges(t *testing.T) {
 func TestContractTradeRouterTakesSeveralFillsAtOnce(t *testing.T) {
 	t.Run("a batch answers the trade as it now stands, and a bad batch, body or trade is refused", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(anOpenTradeOf(signedInViewerID), nil).AnyTimes()
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(99)).Return(anOpenTradeOf(signedInViewerID+1), nil)
+		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(anOpenTradeOf(testsupport.SignedInViewerID), nil).AnyTimes()
+		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(99)).Return(anOpenTradeOf(testsupport.SignedInViewerID+1), nil)
 		fixture.contractTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(echoingSave).Times(1)
 
 		cases := []struct {

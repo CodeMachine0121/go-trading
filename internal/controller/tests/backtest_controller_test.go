@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // backtestRouterNow pins the request time so "up to when" doesn't depend on when the suite runs.
@@ -56,11 +57,11 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), backtestRouterStrategyScriptID).
 		Return(entities.StrategyScript{
-			ID: backtestRouterStrategyScriptID, OwnerID: signedInViewerID, Name: "均線", Script: "the script",
+			ID: backtestRouterStrategyScriptID, OwnerID: testsupport.SignedInViewerID, Name: "均線", Script: "the script",
 		}, nil).AnyTimes()
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), backtestRouterForeignStrategyScriptID).
 		Return(entities.StrategyScript{
-			ID: backtestRouterForeignStrategyScriptID, OwnerID: signedInViewerID + 1, Script: "theirs",
+			ID: backtestRouterForeignStrategyScriptID, OwnerID: testsupport.SignedInViewerID + 1, Script: "theirs",
 		}, nil).AnyTimes()
 	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -78,7 +79,7 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 		service.NewBacktestPortfolioService(backtestService, unregisteredTradingSymbols(t), fallbackMarketCatalog())))
 
 	engine := gin.New()
-	engine.POST("/backtests", doorOpenFor(t, signedInViewerID), backtestController.SubmitBacktest)
+	engine.POST("/backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestController.SubmitBacktest)
 
 	return backtestRouterUnderTest{engine: engine, runs: runs}
 }
@@ -86,7 +87,7 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 func (fixture backtestRouterUnderTest) post(body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, "/backtests", strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(recorder, request)
 
@@ -130,7 +131,7 @@ func TestSubmitBacktestEndpoint(t *testing.T) {
 		}
 		assert.NotContains(t, body, "result")
 		assert.NotContains(t, body, "summary")
-		assert.Equal(t, signedInViewerID, saved.OwnerID)
+		assert.Equal(t, testsupport.SignedInViewerID, saved.OwnerID)
 	})
 
 	t.Run("saying spot out loud is queued exactly as saying nothing", func(t *testing.T) {
@@ -243,7 +244,7 @@ func TestSubmitBacktestEndpointAtTheOwnerLimit(t *testing.T) {
 
 func TestSubmitBacktestEndpointWhenTheQueueCannotBeRead(t *testing.T) {
 	fixture := newBacktestRouterUnderTest(t)
-	fixture.runs.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), signedInViewerID).
+	fixture.runs.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), testsupport.SignedInViewerID).
 		Return(0, assert.AnError)
 
 	response := fixture.post(backtestBody)

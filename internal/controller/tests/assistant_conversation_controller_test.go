@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 var chatAskedAt = time.Date(2026, 9, 4, 13, 45, 10, 0, time.UTC)
@@ -63,7 +64,7 @@ func newChatRouterUnderTest(t *testing.T) chatRouterUnderTest {
 			)))
 
 	// The auth middleware is mounted as in production, since a conversation belongs to whoever asked.
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 
 	engine := gin.New()
 	engine.POST("/chat", requiresSignIn, assistantConversationController.Ask)
@@ -97,7 +98,7 @@ func (fixture chatRouterUnderTest) send(
 ) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(recorder, request)
 
@@ -191,7 +192,7 @@ func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 				fixture.expectUsageToday(0)
 				fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
 					Return(entities.Conversation{
-						ID: 7, OwnerID: signedInViewerID,
+						ID: 7, OwnerID: testsupport.SignedInViewerID,
 						Turns: []entities.AssistantTurn{
 							{ID: 1, Ask: "前一句", Status: "running", CreatedAt: chatAskedAt},
 						},
@@ -225,7 +226,7 @@ func TestChatAskMapsEachRefusalOntoWhatTheReaderMustDoAboutIt(t *testing.T) {
 
 func TestChatListConversationsAnswersWhateverIsThere(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindAllOwnedBy(gomock.Any(), signedInViewerID).
+	fixture.conversationRepository.EXPECT().FindAllOwnedBy(gomock.Any(), testsupport.SignedInViewerID).
 		Return([]entities.Conversation{
 			{ID: 2, LastActiveAt: chatAskedAt},
 			{ID: 1, LastActiveAt: chatAskedAt.Add(-time.Hour)},
@@ -244,7 +245,7 @@ func TestChatListConversationsAnswersWhateverIsThere(t *testing.T) {
 
 func TestChatListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindAllOwnedBy(gomock.Any(), signedInViewerID).
+	fixture.conversationRepository.EXPECT().FindAllOwnedBy(gomock.Any(), testsupport.SignedInViewerID).
 		Return([]entities.Conversation{}, nil)
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations", "")
@@ -255,7 +256,7 @@ func TestChatListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 
 func TestChatListConversationsReportsAFailureToRead(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
-	fixture.conversationRepository.EXPECT().FindAllOwnedBy(gomock.Any(), signedInViewerID).
+	fixture.conversationRepository.EXPECT().FindAllOwnedBy(gomock.Any(), testsupport.SignedInViewerID).
 		Return(nil, errors.New("storage unavailable"))
 
 	recorder := fixture.send(http.MethodGet, "/chat/conversations", "")
@@ -267,7 +268,7 @@ func TestChatGetConversationHandsBackEveryMessage(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
 		Return(entities.Conversation{
-			ID: 7, OwnerID: signedInViewerID, LastActiveAt: chatAskedAt,
+			ID: 7, OwnerID: testsupport.SignedInViewerID, LastActiveAt: chatAskedAt,
 			Turns: []entities.AssistantTurn{{Ask: "問 1", Answer: "答 1", CreatedAt: chatAskedAt}},
 		}, nil)
 
@@ -306,7 +307,7 @@ func TestChatGetConversationAnswersSomebodyElsesAsNotFound(t *testing.T) {
 	fixture := newChatRouterUnderTest(t)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
 		Return(entities.Conversation{
-			ID: 7, OwnerID: signedInViewerID + 1, LastActiveAt: chatAskedAt,
+			ID: 7, OwnerID: testsupport.SignedInViewerID + 1, LastActiveAt: chatAskedAt,
 			Turns: []entities.AssistantTurn{{Ask: "別人問的", Answer: "別人的答案", CreatedAt: chatAskedAt}},
 		}, nil)
 

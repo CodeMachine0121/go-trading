@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 type tradeJournalSettingRouterUnderTest struct {
@@ -45,7 +46,7 @@ func newTradeJournalSettingRouterUnderTest(t *testing.T) tradeJournalSettingRout
 			fixture.tradeJournalSettingRepository, fixture.tradeTagRepository, fixture.contractTradeRecordRepository,
 			spotTradeRecordRepository, clockProxy)))
 
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
 	engine.GET("/users/me/trade-journal-settings", requiresSignIn, settingController.GetSetting)
 	engine.PUT("/users/me/trade-journal-settings", requiresSignIn, settingController.SaveFeeRates)
@@ -61,7 +62,7 @@ func newTradeJournalSettingRouterUnderTest(t *testing.T) tradeJournalSettingRout
 func (fixture tradeJournalSettingRouterUnderTest) send(method string, path string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	response := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(response, request)
 
@@ -70,7 +71,7 @@ func (fixture tradeJournalSettingRouterUnderTest) send(method string, path strin
 
 func TestTradeJournalSettingRouterFeeRates(t *testing.T) {
 	fixture := newTradeJournalSettingRouterUnderTest(t)
-	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), signedInViewerID).
+	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
 		Return(entities.TradeJournalSetting{}, false, nil).Times(3)
 	fixture.tradeJournalSettingRepository.EXPECT().SaveFeeRates(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, setting entities.TradeJournalSetting) (entities.TradeJournalSetting, error) {
@@ -92,7 +93,7 @@ func TestTradeJournalSettingRouterFeeRates(t *testing.T) {
 
 func TestTradeJournalSettingRouterFailsAsABadGateway(t *testing.T) {
 	fixture := newTradeJournalSettingRouterUnderTest(t)
-	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), signedInViewerID).
+	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
 		Return(entities.TradeJournalSetting{}, false, context.DeadlineExceeded).Times(3)
 
 	assert.Equal(t, http.StatusBadGateway, fixture.send(http.MethodGet, "/users/me/trade-journal-settings", "").Code)
@@ -104,14 +105,14 @@ func TestTradeJournalSettingRouterTags(t *testing.T) {
 	t.Run("tags are listed, created, renamed and deleted", func(t *testing.T) {
 		fixture := newTradeJournalSettingRouterUnderTest(t)
 		seededAt := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
-		ownTag := entities.TradeTag{ID: 5, OwnerID: signedInViewerID, Kind: "setup", Name: "突破"}
-		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), signedInViewerID).
+		ownTag := entities.TradeTag{ID: 5, OwnerID: testsupport.SignedInViewerID, Kind: "setup", Name: "突破"}
+		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
 			Return(entities.TradeJournalSetting{DefaultMistakeTagsSeededAt: &seededAt}, true, nil)
-		fixture.tradeTagRepository.EXPECT().FindAllByOwner(gomock.Any(), signedInViewerID).Return([]entities.TradeTag{ownTag}, nil)
+		fixture.tradeTagRepository.EXPECT().FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).Return([]entities.TradeTag{ownTag}, nil)
 		fixture.tradeTagRepository.EXPECT().Create(gomock.Any(), gomock.Any()).Return(ownTag, nil)
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(ownTag, nil).Times(2)
 		fixture.tradeTagRepository.EXPECT().Rename(gomock.Any(), uint(5), "回踩").
-			Return(entities.TradeTag{ID: 5, OwnerID: signedInViewerID, Kind: "setup", Name: "回踩"}, nil)
+			Return(entities.TradeTag{ID: 5, OwnerID: testsupport.SignedInViewerID, Kind: "setup", Name: "回踩"}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), uint(5)).Return(int64(0), nil)
 		fixture.tradeTagRepository.EXPECT().Delete(gomock.Any(), uint(5)).Return(nil)
 
@@ -130,7 +131,7 @@ func TestTradeJournalSettingRouterTags(t *testing.T) {
 
 	t.Run("a duplicate or a tag in use answers 409, somebody else's 404, bad input 400", func(t *testing.T) {
 		fixture := newTradeJournalSettingRouterUnderTest(t)
-		ownTag := entities.TradeTag{ID: 5, OwnerID: signedInViewerID, Kind: "mistake", Name: "移動止損"}
+		ownTag := entities.TradeTag{ID: 5, OwnerID: testsupport.SignedInViewerID, Kind: "mistake", Name: "移動止損"}
 		fixture.tradeTagRepository.EXPECT().Create(gomock.Any(), gomock.Any()).Return(entities.TradeTag{}, domains.ErrTradeTagNameConflict)
 		fixture.tradeTagRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(ownTag, nil)
 		fixture.contractTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), uint(5)).Return(int64(4), nil)

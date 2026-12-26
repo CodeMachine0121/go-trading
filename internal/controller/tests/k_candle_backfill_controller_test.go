@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 type backfillRouterUnderTest struct {
@@ -47,7 +48,7 @@ func newBackfillRouterUnderTest(t *testing.T) backfillRouterUnderTest {
 				}), 5, time.Hour, 2, "replica-under-test")))
 
 	engine := gin.New()
-	engine.POST("/k-candles/backfill", doorOpenFor(t, signedInViewerID), backfillController.CatchUpSymbol)
+	engine.POST("/k-candles/backfill", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backfillController.CatchUpSymbol)
 
 	return backfillRouterUnderTest{
 		engine:                  engine,
@@ -62,7 +63,7 @@ func (underTest backfillRouterUnderTest) post(body string) *httptest.ResponseRec
 	request := httptest.NewRequest(
 		http.MethodPost, "/k-candles/backfill", strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	underTest.engine.ServeHTTP(recorder, request)
 
 	return recorder

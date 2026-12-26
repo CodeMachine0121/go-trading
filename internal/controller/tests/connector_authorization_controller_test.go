@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -73,7 +74,7 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 				}, nil,
 				user.NewUserService(
 					userRepository, sessionRepository, user.NewMockPasswordProofProxy(mockController),
-					accessTokenProxy, refreshTokenProxy, clockProxy.Now, sessionLifetimes, testActivationPolicy,
+					accessTokenProxy, refreshTokenProxy, clockProxy.Now, sessionLifetimes, testsupport.ActivationPolicy,
 					user.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil)),
 		))
 
@@ -82,7 +83,7 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 	engine.POST("/oauth/register", connectorAuthorizationController.RegisterConnectorClient)
 	engine.GET("/oauth/authorize", connectorAuthorizationController.StartConnectorAuthorization)
 	engine.GET("/oauth/authorization-requests/:requestId", connectorAuthorizationController.GetConnectorAuthorizationRequest)
-	engine.POST("/oauth/authorization-requests/:requestId/approval", doorOpenFor(t, signedInViewerID),
+	engine.POST("/oauth/authorization-requests/:requestId/approval", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID),
 		connectorAuthorizationController.ApproveConnectorAuthorization)
 	engine.POST("/oauth/authorization-requests/:requestId/denial", connectorAuthorizationController.DenyConnectorAuthorization)
 	engine.POST("/oauth/token", connectorAuthorizationController.IssueConnectorTokens)
@@ -186,14 +187,14 @@ func TestConnectorAuthorizationControllerRefusesApprovalFromAPendingAccount(t *t
 	pendingDoor := user.NewAuthenticationMiddleware(user.NewUserApplication(user.NewUserService(
 		userRepository, user.NewMockSessionRepository(mockController), user.NewMockPasswordProofProxy(mockController),
 		accessTokenProxy, user.NewMockRefreshTokenProxy(mockController), mocks.NewMockIClockProxy(mockController).Now,
-		user.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour}, testActivationPolicy,
+		user.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour}, testsupport.ActivationPolicy,
 		user.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil))).Handle
 	engine := gin.New()
 	engine.POST("/oauth/authorization-requests/:requestId/approval", pendingDoor, func(*gin.Context) {
 		t.Error("a pending account must never reach the approval")
 	})
 	request := httptest.NewRequest(http.MethodPost, "/oauth/authorization-requests/request-1/approval", nil)
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 
 	engine.ServeHTTP(recorder, request)
@@ -389,11 +390,11 @@ func TestConnectorAuthorizationControllerShowsAndDecidesRequests(t *testing.T) {
 		router.opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "the-code", Digest: "the-code-digest"}, nil)
 		router.connectorAuthorizationRequestRepository.EXPECT().Approve(gomock.Any(), uint(21), connectorRouterMoment, gomock.Any()).
 			DoAndReturn(func(_ context.Context, _ uint, _ time.Time, authorizationCode entities.ConnectorAuthorizationCode) error {
-				assert.Equal(t, signedInViewerID, authorizationCode.UserID)
+				assert.Equal(t, testsupport.SignedInViewerID, authorizationCode.UserID)
 				return nil
 			})
 		request := httptest.NewRequest(http.MethodPost, "/oauth/authorization-requests/request-1/approval", nil)
-		request.Header.Set("Authorization", signedInProof)
+		request.Header.Set("Authorization", testsupport.SignedInProof)
 
 		recorder := router.send(request)
 
@@ -405,7 +406,7 @@ func TestConnectorAuthorizationControllerShowsAndDecidesRequests(t *testing.T) {
 		router := newConnectorRouterUnderTest(t)
 		router.expectPendingRequest(connectorRouterMoment.Add(-10 * time.Minute))
 		request := httptest.NewRequest(http.MethodPost, "/oauth/authorization-requests/request-1/approval", nil)
-		request.Header.Set("Authorization", signedInProof)
+		request.Header.Set("Authorization", testsupport.SignedInProof)
 
 		recorder := router.send(request)
 

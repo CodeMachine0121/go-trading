@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 var marketplaceRouterNow = time.Date(2026, 9, 10, 8, 0, 0, 0, time.UTC)
@@ -45,7 +46,7 @@ func newMarketplaceRouterUnderTest(t *testing.T) marketplaceRouterUnderTest {
 				strategyScriptRepository, publishedStrategyScriptRepository, clockProxy)))
 
 	engine := gin.New()
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine.POST("/strategy-scripts/:id/publication", requiresSignIn, marketplaceController.PublishStrategyScript)
 	engine.DELETE("/strategy-scripts/:id/publication", requiresSignIn, marketplaceController.WithdrawStrategyScript)
 	engine.GET("/marketplace/strategy-scripts", requiresSignIn, marketplaceController.BrowseMarketplace)
@@ -60,7 +61,7 @@ func newMarketplaceRouterUnderTest(t *testing.T) marketplaceRouterUnderTest {
 
 func (fixture marketplaceRouterUnderTest) send(method string, target string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, nil)
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(recorder, request)
 
@@ -92,7 +93,7 @@ func TestMarketplaceRouterPublishStrategyScript(t *testing.T) {
 	t.Run("answers not found for somebody else's strategy script", func(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
 		strangersStrategyScript := aStoredStrategyScriptRow(7, "別人的")
-		strangersStrategyScript.OwnerID = signedInViewerID + 1
+		strangersStrategyScript.OwnerID = testsupport.SignedInViewerID + 1
 		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(strangersStrategyScript, nil)
 
 		response := fixture.send(http.MethodPost, "/strategy-scripts/7/publication")
@@ -132,7 +133,7 @@ func TestMarketplaceRouterWithdrawStrategyScript(t *testing.T) {
 	t.Run("answers not found for somebody else's strategy script", func(t *testing.T) {
 		fixture := newMarketplaceRouterUnderTest(t)
 		strangersStrategyScript := aStoredStrategyScriptRow(7, "別人的")
-		strangersStrategyScript.OwnerID = signedInViewerID + 1
+		strangersStrategyScript.OwnerID = testsupport.SignedInViewerID + 1
 		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(strangersStrategyScript, nil)
 
 		response := fixture.send(http.MethodDelete, "/strategy-scripts/7/publication")
@@ -184,7 +185,7 @@ func TestMarketplaceRouterBrowseMarketplace(t *testing.T) {
 // aStrangersPublishedStrategyScriptRow is somebody else's script on the marketplace.
 func aStrangersPublishedStrategyScriptRow() entities.StrategyScript {
 	strangersStrategyScript := aStoredStrategyScriptRow(7, "別人的")
-	strangersStrategyScript.OwnerID = signedInViewerID + 1
+	strangersStrategyScript.OwnerID = testsupport.SignedInViewerID + 1
 	strangersStrategyScript.Publication = &entities.PublishedStrategyScript{StrategyScriptID: 7, PublishedAt: marketplaceRouterNow}
 
 	return strangersStrategyScript
@@ -197,7 +198,7 @@ func TestMarketplaceRouterAdoption(t *testing.T) {
 			Return(aStrangersPublishedStrategyScriptRow(), nil)
 		fixture.strategyScriptRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ context.Context, copied entities.StrategyScript) (entities.StrategyScript, error) {
-				assert.Equal(t, signedInViewerID, copied.OwnerID)
+				assert.Equal(t, testsupport.SignedInViewerID, copied.OwnerID)
 				assert.True(t, copied.IsAdoptedFromMarketplace)
 
 				return copied, nil

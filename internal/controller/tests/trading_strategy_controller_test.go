@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 type tradingStrategyRouterUnderTest struct {
@@ -61,7 +62,7 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 		))
 
 	engine := gin.New()
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine.POST("/trading-strategies", requiresSignIn, tradingStrategyController.CreateTradingStrategy)
 	engine.GET("/trading-strategies", requiresSignIn, tradingStrategyController.ListTradingStrategies)
 	engine.GET("/trading-strategies/:id", requiresSignIn, tradingStrategyController.GetTradingStrategy)
@@ -81,7 +82,7 @@ func (fixture tradingStrategyRouterUnderTest) send(
 ) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(recorder, request)
 
@@ -120,7 +121,7 @@ const aTradingStrategyBody = `{
 func (fixture tradingStrategyRouterUnderTest) expectResolvableStrategyScript() {
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
 		Return(entities.StrategyScript{
-			ID: 9, OwnerID: signedInViewerID, Name: "均線", Script: "//", ResultType: "signal",
+			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "均線", Script: "//", ResultType: "signal",
 			Parameters: []entities.StrategyScriptParameter{
 				{StrategyScriptID: 9, Name: "回看根數", Kind: "lookbackCount", DefaultValue: 20},
 			},
@@ -129,7 +130,7 @@ func (fixture tradingStrategyRouterUnderTest) expectResolvableStrategyScript() {
 
 func aStoredTradingStrategyRow() entities.TradingStrategy {
 	return entities.TradingStrategy{
-		ID: 11, OwnerID: signedInViewerID, Name: "黃金交叉",
+		ID: 11, OwnerID: testsupport.SignedInViewerID, Name: "黃金交叉",
 		SignalSources: []entities.TradingStrategySignalSource{
 			{ID: 20, TradingStrategyID: 11, Label: "A", StrategyScriptID: 9, AggregationInterval: "1h"},
 		},
@@ -154,7 +155,7 @@ func TestTradingStrategyRouterCreatesOneAndAnswersWithIt(t *testing.T) {
 				string(vo.ConditionOperatorAnd), tradingStrategy.ConditionNodes[0].Operator)
 			require.Len(t, tradingStrategy.ConditionNodes[0].Children, 2)
 			// The owner comes from the proof of identity, never from the body.
-			assert.Equal(t, signedInViewerID, tradingStrategy.OwnerID)
+			assert.Equal(t, testsupport.SignedInViewerID, tradingStrategy.OwnerID)
 
 			return aStoredTradingStrategyRow(), nil
 		})
@@ -171,7 +172,7 @@ func TestTradingStrategyRouterCreatesOneAndAnswersWithIt(t *testing.T) {
 func TestTradingStrategyRouterListsAndReadsThem(t *testing.T) {
 	fixture := newTradingStrategyRouterUnderTest(t)
 
-	fixture.tradingStrategyRepository.EXPECT().FindAllByOwner(gomock.Any(), signedInViewerID).
+	fixture.tradingStrategyRepository.EXPECT().FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).
 		Return([]entities.TradingStrategy{aStoredTradingStrategyRow()}, nil)
 	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
 		Return(aStoredTradingStrategyRow(), nil)
@@ -262,7 +263,7 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 				fixture.strategyBotRepository.EXPECT().
 					FindAllByTradingStrategy(gomock.Any(), uint(11)).
 					Return([]entities.StrategyBot{{
-						ID: 3, OwnerID: signedInViewerID, Name: "幣安盯盤",
+						ID: 3, OwnerID: testsupport.SignedInViewerID, Name: "幣安盯盤",
 						TradingStrategyID: 11, RunState: string(vo.StrategyBotRunning),
 					}}, nil)
 			},
@@ -279,7 +280,7 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 				fixture.strategyBotRepository.EXPECT().
 					FindAllByTradingStrategy(gomock.Any(), uint(11)).
 					Return([]entities.StrategyBot{{
-						ID: 3, OwnerID: signedInViewerID, Name: "已停止的",
+						ID: 3, OwnerID: testsupport.SignedInViewerID, Name: "已停止的",
 						TradingStrategyID: 11, RunState: string(vo.StrategyBotStopped),
 					}}, nil)
 			},
@@ -330,7 +331,7 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 			name: "storage that could not answer is not the caller's fault",
 			arrange: func(fixture tradingStrategyRouterUnderTest) {
 				fixture.tradingStrategyRepository.EXPECT().
-					FindAllByOwner(gomock.Any(), signedInViewerID).
+					FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).
 					Return(nil, errors.New("the database went away"))
 			},
 			method:         http.MethodGet,

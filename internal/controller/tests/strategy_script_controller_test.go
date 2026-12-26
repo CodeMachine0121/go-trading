@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -62,7 +63,7 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 				mocks.NewMockISymbolScreeningRunRepository(mockController), nil)))
 
 	engine := gin.New()
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine.POST("/strategy-scripts", requiresSignIn, strategyScriptController.CreateStrategyScript)
 	engine.GET("/strategy-scripts", requiresSignIn, strategyScriptController.ListAvailableStrategyScripts)
 	engine.GET("/strategy-scripts/:id", requiresSignIn, strategyScriptController.GetStrategyScript)
@@ -81,7 +82,7 @@ func (fixture strategyScriptRouterUnderTest) send(
 ) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(recorder, request)
 
@@ -105,7 +106,7 @@ func aMarketplaceCopyRow(id uint, name string) entities.StrategyScript {
 func aStoredStrategyScriptRow(id uint, name string) entities.StrategyScript {
 	return entities.StrategyScript{
 		ID:         id,
-		OwnerID:    signedInViewerID,
+		OwnerID:    testsupport.SignedInViewerID,
 		Name:       name,
 		Script:     "func Calculate(candles []vo.KCandleVo) map[string][]float64 { return nil }",
 		ResultType: "floatList",
@@ -117,7 +118,7 @@ func aStoredStrategyScriptRow(id uint, name string) entities.StrategyScript {
 // aPublishedStrategyScriptRow is a marketplace script owned by someone other than the viewer.
 func aPublishedStrategyScriptRow(id uint, name string) entities.PublishedStrategyScript {
 	strategyScript := aStoredStrategyScriptRow(id, name)
-	strategyScript.OwnerID = signedInViewerID + 1
+	strategyScript.OwnerID = testsupport.SignedInViewerID + 1
 	strategyScript.Owner = user.User{ID: strategyScript.OwnerID, Email: "someone@example.com"}
 
 	return entities.PublishedStrategyScript{
@@ -237,7 +238,7 @@ func TestStrategyScriptRouterSavesTheStrategyScriptForWhoeverCameThroughTheDoor(
 	response := fixture.send(http.MethodPost, "/strategy-scripts", aStrategyScriptBody)
 
 	require.Equal(t, http.StatusCreated, response.Code)
-	assert.Equal(t, signedInViewerID, storedOwnerID)
+	assert.Equal(t, testsupport.SignedInViewerID, storedOwnerID)
 }
 
 func TestStrategyScriptRouterSavesNothingForARequestCarryingNoProof(t *testing.T) {
@@ -256,7 +257,7 @@ func TestStrategyScriptRouterListAvailableStrategyScripts(t *testing.T) {
 	t.Run("answers with the caller's own strategy scripts and the ones they adopted", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindAllOwnedBy(gomock.Any(), signedInViewerID).Return([]entities.StrategyScript{
+			FindAllOwnedBy(gomock.Any(), testsupport.SignedInViewerID).Return([]entities.StrategyScript{
 			aStoredStrategyScriptRow(1, "二十根均線"),
 			aStoredStrategyScriptRow(2, "六十根均線"),
 			aMarketplaceCopyRow(3, "別人的"),
@@ -276,7 +277,7 @@ func TestStrategyScriptRouterListAvailableStrategyScripts(t *testing.T) {
 	t.Run("never puts an adopted strategy script's algorithm on the wire", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindAllOwnedBy(gomock.Any(), signedInViewerID).Return([]entities.StrategyScript{aMarketplaceCopyRow(3, "別人的")}, nil)
+			FindAllOwnedBy(gomock.Any(), testsupport.SignedInViewerID).Return([]entities.StrategyScript{aMarketplaceCopyRow(3, "別人的")}, nil)
 
 		response := fixture.send(http.MethodGet, "/strategy-scripts", "")
 
@@ -288,7 +289,7 @@ func TestStrategyScriptRouterListAvailableStrategyScripts(t *testing.T) {
 		// Holding none still answers [] rather than null, so readers need no null guard.
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindAllOwnedBy(gomock.Any(), signedInViewerID).Return([]entities.StrategyScript{}, nil)
+			FindAllOwnedBy(gomock.Any(), testsupport.SignedInViewerID).Return([]entities.StrategyScript{}, nil)
 
 		response := fixture.send(http.MethodGet, "/strategy-scripts", "")
 
@@ -299,7 +300,7 @@ func TestStrategyScriptRouterListAvailableStrategyScripts(t *testing.T) {
 	t.Run("answers bad gateway when storage will not answer", func(t *testing.T) {
 		fixture := newStrategyScriptRouterUnderTest(t)
 		fixture.strategyScriptRepository.EXPECT().
-			FindAllOwnedBy(gomock.Any(), signedInViewerID).Return(nil, errors.New("connection refused"))
+			FindAllOwnedBy(gomock.Any(), testsupport.SignedInViewerID).Return(nil, errors.New("connection refused"))
 
 		response := fixture.send(http.MethodGet, "/strategy-scripts", "")
 
@@ -438,7 +439,7 @@ func TestStrategyScriptRouterRefusesARewriteWhileTheOwnersRunningBotUsesIt(t *te
 	fixture.strategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).AnyTimes()
 	*fixture.botsUsingScript = []entities.StrategyBot{
-		{OwnerID: signedInViewerID, Name: "早盤突破", RunState: string(vo.StrategyBotRunning)},
+		{OwnerID: testsupport.SignedInViewerID, Name: "早盤突破", RunState: string(vo.StrategyBotRunning)},
 	}
 
 	response := fixture.send(http.MethodPut, "/strategy-scripts/7", aStrategyScriptBody)

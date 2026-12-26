@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // Later cuts move the wrapping of these refusals from the domain to its callers. What a caller of the API receives must
@@ -73,7 +74,7 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 				fixture := newStrategyBotRouterUnderTest(t)
 				fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
 					Return(entities.TradingStrategy{
-						ID: 9, OwnerID: signedInViewerID, MarketDataKind: string(market.MarketDataKindContractKCandle),
+						ID: 9, OwnerID: testsupport.SignedInViewerID, MarketDataKind: string(market.MarketDataKindContractKCandle),
 					}, nil).AnyTimes()
 
 				return fixture.send(http.MethodPost, "/strategy-bots",
@@ -100,7 +101,7 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 				fixture := newStrategyBotRouterUnderTest(t)
 				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
 					Return(aStoredStrategyBotRow(vo.StrategyBotStopped), nil)
-				fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), signedInViewerID).
+				fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
 					Return(entities.BinanceTradingKey{
 						ContractTradingEnabled: true, UpdatedAt: time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC),
 					}, nil)

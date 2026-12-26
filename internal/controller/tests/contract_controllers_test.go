@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 const contractLookbackCeilingDays = 3650
@@ -118,7 +119,7 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 	historySyncController := controller.NewKCandleContractHistorySyncController(
 		ingestionApplication, contractLookbackCeilingDays)
 
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
 	engine.POST("/contract-k-candles", requiresSignIn, candleController.CreateKCandleContract)
 	engine.GET("/contract-k-candles", candleController.GetKCandleContractsInRange)
@@ -148,7 +149,7 @@ func (fixture contractRouterUnderTest) call(
 ) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(recorder, request)
 

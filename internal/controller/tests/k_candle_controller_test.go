@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 
 	"github.com/gin-gonic/gin"
@@ -67,7 +68,7 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 		service.NewKCandleService(
 			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository, clockProxy, cryptoOnlyCatalog(), queryMaxResults, nil)))
 
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
 	engine.POST("/k-candles", requiresSignIn, kCandleController.CreateKCandle)
 	engine.GET("/k-candles", kCandleController.GetKCandlesInRange)
@@ -82,7 +83,7 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 func (fixture routerUnderTest) call(method string, target string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(recorder, request)
 	return recorder

@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // overThreeDays moves a body's stretch to three whole days before now, room for two one-day windows.
@@ -119,7 +120,7 @@ func TestGetBacktestRunEndpointAnswersAWalkForwardValidationsWindows(t *testing.
 		WalkForwardValidation: &dto.WalkForwardValidationDto{TuningStretchDays: 1, ValidationStretchDays: 1},
 	}
 	walkingRun.CombinedValidationReturnRate, walkingRun.WalkForwardEfficiency = &combined, &efficiency
-	fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), signedInViewerID, uint(12)).Return(walkingRun, true, nil)
+	fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(walkingRun, true, nil)
 	fixture.runs.resultRepository.EXPECT().FindOne(gomock.Any(), uint(12)).Return(entities.BacktestRunResult{
 		BacktestRunID: 12, WalkForwardValidationResult: &dto.WalkForwardValidationResultDto{
 			SelectionMetric:              "totalReturnRate",

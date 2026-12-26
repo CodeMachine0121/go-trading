@@ -1,8 +1,6 @@
-package controller_test
+package testsupport
 
 import (
-	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 
@@ -12,13 +10,22 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-const signedInViewerID = uint(1)
+// The tests of user itself open their door with newGuard: inside its package they cannot import a folder that imports user.
 
-// signedInProof's content is irrelevant; the mocked token proxy resolves it.
-const signedInProof = "Bearer a-proof"
+// ActivationPolicy uses a stand-in address: the tests are about the subject being assembled from the setting.
+var ActivationPolicy = user.AccountActivationPolicyVo{
+	RequestMailbox: "gatekeeper@example.com",
+	SubjectPrefix:  "console access request",
+}
 
-// doorOpenFor builds the real authentication middleware with a proof resolving to viewerID, so routes are proven to be actually guarded.
-func doorOpenFor(t *testing.T, viewerID uint) gin.HandlerFunc {
+// SignedInViewerID is who every signed-in request of these tests comes from.
+const SignedInViewerID = uint(1)
+
+// SignedInProof's content is irrelevant; the mocked token proxy resolves it.
+const SignedInProof = "Bearer a-proof"
+
+// DoorOpenFor builds the real authentication middleware with a proof resolving to viewerID, so routes are proven to be actually guarded.
+func DoorOpenFor(t *testing.T, viewerID uint) gin.HandlerFunc {
 	mockController := gomock.NewController(t)
 
 	userRepository := user.NewMockUserRepository(mockController)
@@ -44,20 +51,10 @@ func doorOpenFor(t *testing.T, viewerID uint) gin.HandlerFunc {
 				user.NewMockRefreshTokenProxy(mockController),
 				now,
 				user.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour},
-				testActivationPolicy,
+				ActivationPolicy,
 				user.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour},
 				nil,
 			),
 		),
 	).Handle
-}
-
-// requestWithoutProof sends what a visitor who never signed in would send.
-func requestWithoutProof(engine *gin.Engine, method string, target string, body string) *httptest.ResponseRecorder {
-	request := httptest.NewRequest(method, target, strings.NewReader(body))
-	request.Header.Set("Content-Type", "application/json")
-	recorder := httptest.NewRecorder()
-	engine.ServeHTTP(recorder, request)
-
-	return recorder
 }

@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/domainerror"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 type telegramDeliveryRouterUnderTest struct {
@@ -43,7 +44,7 @@ func newTelegramDeliveryRouterUnderTest(t *testing.T) telegramDeliveryRouterUnde
 				telegramDeliveryRepository, botTokenSealProxy, messageDeliveryProxy)))
 
 	// The real auth middleware is mounted as in production, since whose setting it is comes from the proof, not the body.
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 
 	engine := gin.New()
 	engine.GET("/users/me/telegram-delivery",
@@ -77,7 +78,7 @@ func (fixture telegramDeliveryRouterUnderTest) send(
 	request := httptest.NewRequest(method, path, reader)
 	request.Header.Set("Content-Type", "application/json")
 	if signedIn {
-		request.Header.Set("Authorization", signedInProof)
+		request.Header.Set("Authorization", testsupport.SignedInProof)
 	}
 	response := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(response, request)
@@ -100,8 +101,8 @@ func TestTelegramDeliveryRouterGetDeliverySetting(t *testing.T) {
 	t.Run("a stored setting answers with the tail and never the token", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(gomock.Any(), signedInViewerID).
-			Return(aStoredDeliveryFor(signedInViewerID), nil)
+			FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
+			Return(aStoredDeliveryFor(testsupport.SignedInViewerID), nil)
 
 		response := fixture.send(http.MethodGet, "/users/me/telegram-delivery", "", true)
 
@@ -115,7 +116,7 @@ func TestTelegramDeliveryRouterGetDeliverySetting(t *testing.T) {
 	t.Run("having never set one up answers with a setting that says so", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(gomock.Any(), signedInViewerID).
+			FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
 			Return(entities.TelegramDelivery{}, domains.ErrTelegramDeliveryNotConfigured)
 
 		response := fixture.send(http.MethodGet, "/users/me/telegram-delivery", "", true)
@@ -128,7 +129,7 @@ func TestTelegramDeliveryRouterGetDeliverySetting(t *testing.T) {
 	t.Run("storage failing is reported as the system's problem", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(gomock.Any(), signedInViewerID).
+			FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
 			Return(entities.TelegramDelivery{}, errors.New("the database is not there"))
 
 		response := fixture.send(http.MethodGet, "/users/me/telegram-delivery", "", true)
@@ -154,7 +155,7 @@ func TestTelegramDeliveryRouterSaveDeliverySetting(t *testing.T) {
 			Return("the-sealed-token", nil)
 		fixture.telegramDeliveryRepository.EXPECT().
 			Upsert(gomock.Any(), gomock.Any()).
-			Return(aStoredDeliveryFor(signedInViewerID), nil)
+			Return(aStoredDeliveryFor(testsupport.SignedInViewerID), nil)
 
 		response := fixture.send(http.MethodPut, "/users/me/telegram-delivery",
 			`{"botToken":"123456:AAHqwertyuiop1234","chatId":"987654"}`, true)
@@ -215,7 +216,7 @@ func TestTelegramDeliveryRouterRemoveDeliverySetting(t *testing.T) {
 	t.Run("removing answers with no content, with or without a setting", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			DeleteByUser(gomock.Any(), signedInViewerID).
+			DeleteByUser(gomock.Any(), testsupport.SignedInViewerID).
 			Return(nil)
 
 		response := fixture.send(http.MethodDelete, "/users/me/telegram-delivery", "", true)
@@ -227,7 +228,7 @@ func TestTelegramDeliveryRouterRemoveDeliverySetting(t *testing.T) {
 	t.Run("storage failing is reported as the system's problem", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			DeleteByUser(gomock.Any(), signedInViewerID).
+			DeleteByUser(gomock.Any(), testsupport.SignedInViewerID).
 			Return(errors.New("the database is not there"))
 
 		response := fixture.send(http.MethodDelete, "/users/me/telegram-delivery", "", true)
@@ -240,8 +241,8 @@ func TestTelegramDeliveryRouterSendTestMessage(t *testing.T) {
 	// expectStoredSettingOpened stubs everything sending touches, for tests about the answer.
 	expectStoredSettingOpened := func(fixture telegramDeliveryRouterUnderTest) {
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(gomock.Any(), signedInViewerID).
-			Return(aStoredDeliveryFor(signedInViewerID), nil)
+			FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
+			Return(aStoredDeliveryFor(testsupport.SignedInViewerID), nil)
 		fixture.botTokenSealProxy.EXPECT().
 			Unseal("the-sealed-token").
 			Return("123456:AAHqwertyuiop1234", nil)
@@ -298,7 +299,7 @@ func TestTelegramDeliveryRouterSendTestMessage(t *testing.T) {
 	t.Run("without a setting the send is a conflict", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(gomock.Any(), signedInViewerID).
+			FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
 			Return(entities.TelegramDelivery{}, domains.ErrTelegramDeliveryNotConfigured)
 
 		response := fixture.send(http.MethodPost,
@@ -321,8 +322,8 @@ func TestTelegramDeliveryRouterSendTestMessage(t *testing.T) {
 	t.Run("a token the system cannot open is the system being unavailable", func(t *testing.T) {
 		fixture := newTelegramDeliveryRouterUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
-			FindOneByUser(gomock.Any(), signedInViewerID).
-			Return(aStoredDeliveryFor(signedInViewerID), nil)
+			FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
+			Return(aStoredDeliveryFor(testsupport.SignedInViewerID), nil)
 		fixture.botTokenSealProxy.EXPECT().
 			Unseal(gomock.Any()).
 			Return("", domainerror.ErrSecretSealUnavailable)

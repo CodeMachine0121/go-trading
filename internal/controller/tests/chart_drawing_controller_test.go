@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 var chartDrawingRouteHour = time.Date(2026, 10, 19, 8, 0, 0, 0, time.UTC)
@@ -55,7 +56,7 @@ func newChartDrawingRouterUnderTest(t *testing.T) chartDrawingRouterUnderTest {
 				mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),
 			vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20})))
 
-	requiresSignIn := doorOpenFor(t, signedInViewerID)
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
 	engine.GET("/users/me/chart-drawings/:market/:symbol", requiresSignIn, chartDrawingController.GetBoard)
 	engine.PUT("/users/me/chart-drawings/:market/:symbol", requiresSignIn, chartDrawingController.ReplaceBoard)
@@ -71,7 +72,7 @@ func newChartDrawingRouterUnderTest(t *testing.T) chartDrawingRouterUnderTest {
 func (fixture chartDrawingRouterUnderTest) send(method string, path string, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	response := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(response, request)
 
@@ -79,7 +80,7 @@ func (fixture chartDrawingRouterUnderTest) send(method string, path string, body
 }
 
 func (fixture chartDrawingRouterUnderTest) boardIs(board entities.ChartDrawingBoard) {
-	fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), signedInViewerID, gomock.Any(), "BTCUSDT").
+	fixture.chartDrawingBoardRepository.EXPECT().FindOne(gomock.Any(), testsupport.SignedInViewerID, gomock.Any(), "BTCUSDT").
 		Return(board, board.ID != 0, nil).AnyTimes()
 }
 
@@ -108,7 +109,7 @@ func routedDrawing(id uint, source string) dto.ChartDrawingDto {
 
 func routedBoard(revision int64, drawings ...dto.ChartDrawingDto) entities.ChartDrawingBoard {
 	return entities.ChartDrawingBoard{
-		ID: 3, OwnerID: signedInViewerID, Market: "spot", Symbol: "BTCUSDT",
+		ID: 3, OwnerID: testsupport.SignedInViewerID, Market: "spot", Symbol: "BTCUSDT",
 		Revision: revision, LastDrawingID: uint(len(drawings)), Drawings: drawings,
 	}
 }

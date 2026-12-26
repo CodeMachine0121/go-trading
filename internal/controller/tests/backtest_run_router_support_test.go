@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 const (
@@ -55,7 +56,7 @@ func newRouterBacktestRuns(
 
 // ownerHasActive answers the per-owner count the submit checks against the limit.
 func (runs routerBacktestRuns) ownerHasActive(activeCount int) {
-	runs.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), signedInViewerID).
+	runs.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), testsupport.SignedInViewerID).
 		Return(activeCount, nil).AnyTimes()
 }
 

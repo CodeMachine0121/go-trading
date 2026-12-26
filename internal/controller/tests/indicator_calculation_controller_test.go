@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // indicatorBody covers the two minutes ending at indicatorRouterNow, i.e. two one-minute slots.
@@ -40,7 +41,7 @@ func indicatorRouterStrategyScriptStore(
 	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), indicatorRouterStrategyScriptID).
 		Return(entities.StrategyScript{
-			ID: indicatorRouterStrategyScriptID, OwnerID: signedInViewerID, Script: "the script",
+			ID: indicatorRouterStrategyScriptID, OwnerID: testsupport.SignedInViewerID, Script: "the script",
 			ResultType: declaredResultType,
 		}, nil).AnyTimes()
 	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
@@ -89,7 +90,7 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 
 	engine := gin.New()
 	engine.POST("/indicator-calculations",
-		doorOpenFor(t, signedInViewerID), indicatorCalculationController.CalculateIndicator)
+		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationController.CalculateIndicator)
 
 	return indicatorRouterUnderTest{
 		engine: engine, kCandleRepository: kCandleRepository, kCandleSummaryDayRepository: kCandleSummaryDayRepository,
@@ -100,7 +101,7 @@ func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicato
 func (fixture indicatorRouterUnderTest) post(body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, "/indicator-calculations", strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 	fixture.engine.ServeHTTP(recorder, request)
 	return recorder
@@ -444,14 +445,14 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 
 	engine := gin.New()
 	engine.POST("/indicator-calculations",
-		doorOpenFor(t, signedInViewerID), indicatorCalculationController.CalculateIndicator)
+		testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), indicatorCalculationController.CalculateIndicator)
 
 	// 2026-09-12 是週六，整天都沒有交易。
 	request := httptest.NewRequest(http.MethodPost, "/indicator-calculations", strings.NewReader(
 		`{"symbol":"2330","startTime":"2026-09-12T00:00:00+08:00",`+
 			`"endTime":"2026-09-13T00:00:00+08:00","strategyScriptId":9}`))
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", signedInProof)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
 	recorder := httptest.NewRecorder()
 	engine.ServeHTTP(recorder, request)
 

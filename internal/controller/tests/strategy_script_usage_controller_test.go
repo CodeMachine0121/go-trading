@@ -10,12 +10,13 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // aStoredScriptOfTheViewer is the signed-in viewer's script with the given usage.
 func aStoredScriptOfTheViewer(usage string) entities.StrategyScript {
 	return entities.StrategyScript{
-		ID: 4, OwnerID: signedInViewerID, Name: "均線", Script: "package main", ResultType: "floatList", Usage: usage,
+		ID: 4, OwnerID: testsupport.SignedInViewerID, Name: "均線", Script: "package main", ResultType: "floatList", Usage: usage,
 	}
 }
 
@@ -105,7 +106,7 @@ func TestStrategyScriptRouterAnswersWithTheUsage(t *testing.T) {
 	fixture := newStrategyScriptRouterUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(4)).
 		Return(aStoredScriptOfTheViewer("chart"), nil)
-	fixture.strategyScriptRepository.EXPECT().FindAllOwnedBy(gomock.Any(), signedInViewerID).
+	fixture.strategyScriptRepository.EXPECT().FindAllOwnedBy(gomock.Any(), testsupport.SignedInViewerID).
 		Return([]entities.StrategyScript{aStoredScriptOfTheViewer("chart")}, nil)
 
 	readResponse := fixture.send(http.MethodGet, "/strategy-scripts/4", "")
