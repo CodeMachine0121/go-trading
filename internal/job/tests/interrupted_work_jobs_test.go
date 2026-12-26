@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -61,7 +62,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 		Return([]uint{1, 2, 3, 4, 5}, nil).AnyTimes()
 	screeningCandidateRepository := mocks.NewMockISymbolScreeningCandidateRepository(controller)
 	screeningCandidateRepository.EXPECT().CancelUnfinishedOfRuns(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	screeningTransactionRepository := mocks.NewMockITransactionRepository(controller)
+	screeningTransactionRepository := symbolscreening.NewMockTransactionRepository(controller)
 	screeningTransactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)

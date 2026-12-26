@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -66,7 +67,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 	controller := gomock.NewController(t)
 	now := func() time.Time { return screeningMoment }
 	sleep := func(time.Duration) {}
-	transactionRepository := mocks.NewMockITransactionRepository(controller)
+	transactionRepository := symbolscreening.NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)

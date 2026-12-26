@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 const (
@@ -23,7 +24,7 @@ const (
 type SymbolScreeningRunService struct {
 	runRepository           domaininterface.ISymbolScreeningRunRepository
 	candidateRepository     domaininterface.ISymbolScreeningCandidateRepository
-	transactionRepository   domaininterface.ITransactionRepository
+	transactionRepository   symbolscreening.ITransactionRepository
 	now                     func() time.Time
 	sleep                   func(time.Duration)
 	marketDataService       *SymbolScreeningMarketDataService
@@ -42,7 +43,7 @@ type SymbolScreeningRunService struct {
 func NewSymbolScreeningRunService(
 	runRepository domaininterface.ISymbolScreeningRunRepository,
 	candidateRepository domaininterface.ISymbolScreeningCandidateRepository,
-	transactionRepository domaininterface.ITransactionRepository,
+	transactionRepository symbolscreening.ITransactionRepository,
 	now func() time.Time,
 	sleep func(time.Duration),
 	marketDataService *SymbolScreeningMarketDataService,

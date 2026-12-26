@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -36,7 +37,7 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 	t.Helper()
 	controller := gomock.NewController(t)
 	now := func() time.Time { return currentTime }
-	transactionRepository := mocks.NewMockITransactionRepository(controller)
+	transactionRepository := symbolscreening.NewMockTransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
