@@ -53,7 +53,7 @@ func registerRoutes(
 	systemClock := clock.NewSystemClockProxy()
 	accessTokens := security.NewCachingAccessTokenProxy(
 		security.NewJwtAccessTokenProxy(applicationConfig.Authentication.AccessTokenSigningKey),
-		systemClock,
+		systemClock.Now,
 		accessTokenCacheTtl,
 		accessTokenCacheCapacity,
 	)

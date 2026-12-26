@@ -5,7 +5,6 @@ import (
 	"sync"
 	"time"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -19,7 +18,7 @@ type cachedAccessTokenEntry struct {
 // CachingAccessTokenProxy decorates an IAccessTokenProxy with a short-lived, bounded, SHA-256-keyed cache of verified claims so middleware and services do not re-parse the same JWT multiple times per request.
 type CachingAccessTokenProxy struct {
 	inner      user.IAccessTokenProxy
-	clockProxy domaininterface.IClockProxy
+	now        func() time.Time
 	ttl        time.Duration
 	maxEntries int
 	mutex      sync.RWMutex
@@ -29,7 +28,7 @@ type CachingAccessTokenProxy struct {
 // NewCachingAccessTokenProxy wraps inner with a claims cache; ttl <= 0 disables caching and maxEntries <= 0 defaults to 10000.
 func NewCachingAccessTokenProxy(
 	inner user.IAccessTokenProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	ttl time.Duration,
 	maxEntries int,
 ) *CachingAccessTokenProxy {
@@ -39,7 +38,7 @@ func NewCachingAccessTokenProxy(
 
 	return &CachingAccessTokenProxy{
 		inner:      inner,
-		clockProxy: clockProxy,
+		now:        now,
 		ttl:        ttl,
 		maxEntries: maxEntries,
 		entries:    make(map[[sha256.Size]byte]cachedAccessTokenEntry),
@@ -57,7 +56,7 @@ func (proxy *CachingAccessTokenProxy) ClaimsOf(accessToken string) (user.AccessT
 	}
 
 	tokenDigest := sha256.Sum256([]byte(accessToken))
-	now := proxy.clockProxy.Now()
+	now := proxy.now()
 	if claims, found := proxy.recall(tokenDigest, now); found {
 		return claims, nil
 	}
@@ -67,7 +66,7 @@ func (proxy *CachingAccessTokenProxy) ClaimsOf(accessToken string) (user.AccessT
 		return user.AccessTokenClaimsVo{}, claimsError
 	}
 
-	proxy.remember(tokenDigest, claims, proxy.clockProxy.Now())
+	proxy.remember(tokenDigest, claims, proxy.now())
 
 	return claims, nil
 }
