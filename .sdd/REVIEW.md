@@ -64,8 +64,7 @@ arrives there.
 |---|---|---|
 | `internal/infrastructure/security/**` | the same path | infrastructure |
 | `internal/controller/middlewares/**` | `cmd/server/cors_middleware.go` | CORS last |
-| `internal/user/**`<br>`internal/requestadmission/**`<br>`internal/connectorauthorization/**`<br>`internal/telegramdelivery/**`<br>`internal/binancetradingkey/**`<br>`internal/autoorder/**` | the same path | has moved |
-| `internal/strategybot/contract_auto_order_intent_domain.go`<br>`internal/strategybot/strategy_bot_auto_order_domain.go` | `internal/strategybot/auto_order_domain.go` | `strategybot` |
+| `internal/user/**`<br>`internal/requestadmission/**`<br>`internal/connectorauthorization/**`<br>`internal/telegramdelivery/**`<br>`internal/binancetradingkey/**`<br>`internal/autoorder/**`<br>`internal/strategybot/auto_order_domain.go` | the same path | has moved |
 | `internal/infrastructure/persistence/contract_auto_order_repository.go` | `internal/infrastructure/postgres/contract_auto_order_repository.go` | infrastructure |
 | `cmd/server/auto_order_registration.go` | `cmd/server/dependencies.go` | the composition root |
 | `internal/infrastructure/exchange/**` | `internal/infrastructure/binance/binance_contract_order_*.go`, `internal/infrastructure/binance/binance_trading_key_*.go` | infrastructure |

@@ -75,3 +75,9 @@ type PositionPlanDto struct {
 	FundingPayment       decimal.Decimal
 	FundingIntervalHours int
 }
+
+// StrategyBotCapitalAllocationDto is one watched symbol's share of the bot's total capital, in percent.
+type StrategyBotCapitalAllocationDto struct {
+	Symbol               string
+	AllocationPercentage decimal.Decimal
+}
