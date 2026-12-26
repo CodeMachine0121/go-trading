@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // TradingStrategyBacktestRequestDto has no interval because each signal source carries its own.
@@ -17,9 +18,9 @@ type TradingStrategyBacktestRequestDto struct {
 	// SignalSources arrive with scripts already resolved and access-checked by the application.
 	SignalSources []ResolvedSignalSourceDto `json:"SignalSources"`
 	// TradingStrategyMarketDataKind lets contract trading strategies be refused here.
-	TradingStrategyMarketDataKind string                      `json:"TradingStrategyMarketDataKind"`
-	BuyCondition                  TradingStrategyConditionDto `json:"BuyCondition"`
-	SellCondition                 TradingStrategyConditionDto `json:"SellCondition"`
+	TradingStrategyMarketDataKind string                                      `json:"TradingStrategyMarketDataKind"`
+	BuyCondition                  tradingstrategy.TradingStrategyConditionDto `json:"BuyCondition"`
+	SellCondition                 tradingstrategy.TradingStrategyConditionDto `json:"SellCondition"`
 	// InitialCapital must be above zero.
 	InitialCapital      decimal.Decimal `json:"InitialCapital"`
 	PositionSizingMode  string          `json:"PositionSizingMode"`

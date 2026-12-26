@@ -20,8 +20,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -30,6 +28,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -54,7 +53,7 @@ type contractBacktestRouterUnderTest struct {
 	engine                          *gin.Engine
 	runs                            routerBacktestRuns
 	contractTradingSymbolRepository *tradingsymbol.MockContractTradingSymbolRepository
-	tradingStrategyRepository       *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository       *tradingstrategy.MockTradingStrategyRepository
 }
 
 func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnderTest {
@@ -92,7 +91,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(mockController)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 
 	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
 	backtestService := service.NewBacktestService(
@@ -111,7 +110,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 		walkForwardService, nil))
 	tradingStrategyBacktestController := controller.NewTradingStrategyBacktestController(
 		application.NewTradingStrategyBacktestApplication(
-			service.NewTradingStrategyService(tradingStrategyRepository),
+			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewBacktestSignalSourceService(strategyScriptService), backtestService, contractBacktestService, runs.backtestRunService,
 			parameterSweepService, walkForwardService, nil, time.Minute))
 
@@ -152,14 +151,14 @@ func (fixture contractBacktestRouterUnderTest) expectASpecifiedSymbol() {
 }
 
 // aContractRouterStrategy is the signed-in viewer's one-source contract strategy.
-func aContractRouterStrategy() entities.TradingStrategy {
-	return entities.TradingStrategy{
+func aContractRouterStrategy() tradingstrategy.TradingStrategy {
+	return tradingstrategy.TradingStrategy{
 		ID: contractRouterStrategyID, OwnerID: testsupport.SignedInViewerID, Name: "合約",
 		MarketDataKind: "contractKCandle",
-		SignalSources: []entities.TradingStrategySignalSource{{
+		SignalSources: []tradingstrategy.TradingStrategySignalSource{{
 			Label: "A", StrategyScriptID: contractRouterScriptID, AggregationInterval: "1h",
 		}},
-		ConditionNodes: []entities.TradingStrategyConditionNode{
+		ConditionNodes: []tradingstrategy.TradingStrategyConditionNode{
 			{ID: 1, Side: "buy", SourceLabel: "A", ExpectedSignal: "buy"},
 			{ID: 2, Side: "sell", SourceLabel: "A", ExpectedSignal: "sell"},
 		},
@@ -309,7 +308,7 @@ func TestSubmitContractBacktestEndpointRefusesBeforeQueueing(t *testing.T) {
 func TestSubmitContractTradingStrategyBacktestEndpointForSomebodyElsesStrategy(t *testing.T) {
 	fixture := newContractBacktestRouterUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractRouterStrategyID).
-		Return(entities.TradingStrategy{}, domains.TradingStrategyNotFound(contractRouterStrategyID))
+		Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(contractRouterStrategyID))
 
 	response := fixture.post("/trading-strategies/11/contract-backtests", fmt.Sprintf(contractTradingStrategyBacktestBody, ""))
 

@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // The stored contents below are rows as they were written, every key given. A pending revision is read back days after
@@ -95,9 +96,9 @@ func TestAStoredTradingStrategyRevisionIsWrittenAsItWasProposed(t *testing.T) {
 		Return(proposal, nil).AnyTimes()
 	fixture.revision.pendingRevisionRepository.EXPECT().
 		TransitionStatus(gomock.Any(), proposedPendingRevisionID, "pending", "confirmed").Return(true, nil)
-	written := entities.TradingStrategy{}
+	written := tradingstrategy.TradingStrategy{}
 	fixture.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, tradingStrategy entities.TradingStrategy) (entities.TradingStrategy, error) {
+		DoAndReturn(func(_ context.Context, tradingStrategy tradingstrategy.TradingStrategy) (tradingstrategy.TradingStrategy, error) {
 			written = tradingStrategy
 
 			return tradingStrategy, nil
@@ -107,21 +108,21 @@ func TestAStoredTradingStrategyRevisionIsWrittenAsItWasProposed(t *testing.T) {
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
 	require.NoError(t, confirmError)
-	noChildren := []entities.TradingStrategyConditionNode{}
-	assert.Equal(t, entities.TradingStrategy{
+	noChildren := []tradingstrategy.TradingStrategyConditionNode{}
+	assert.Equal(t, tradingstrategy.TradingStrategy{
 		ID: assistantTradingStrategyID, OwnerID: assistantViewerID, Name: "動能追蹤二", MarketDataKind: "kCandle",
-		SignalSources: []entities.TradingStrategySignalSource{
+		SignalSources: []tradingstrategy.TradingStrategySignalSource{
 			{
 				Label: "A", StrategyScriptID: 9, AggregationInterval: "1h",
-				ParameterValues: []entities.TradingStrategySignalSourceParameterValue{{Name: "lookback", Value: 30}},
+				ParameterValues: []tradingstrategy.TradingStrategySignalSourceParameterValue{{Name: "lookback", Value: 30}},
 			},
 			{
 				Label: "B", StrategyScriptID: 10, AggregationInterval: "1h",
-				ParameterValues: []entities.TradingStrategySignalSourceParameterValue{},
+				ParameterValues: []tradingstrategy.TradingStrategySignalSourceParameterValue{},
 			},
 		},
-		ConditionNodes: []entities.TradingStrategyConditionNode{
-			{Side: "buy", Operator: "and", Children: []entities.TradingStrategyConditionNode{
+		ConditionNodes: []tradingstrategy.TradingStrategyConditionNode{
+			{Side: "buy", Operator: "and", Children: []tradingstrategy.TradingStrategyConditionNode{
 				{Side: "buy", Position: 0, SourceLabel: "A", ExpectedSignal: "buy", Children: noChildren},
 				{Side: "buy", Position: 1, SourceLabel: "B", ExpectedSignal: "hold", Children: noChildren},
 			}},

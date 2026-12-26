@@ -9,8 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 type TradingStrategyRepository struct {
@@ -23,8 +22,8 @@ func NewTradingStrategyRepository(database *gorm.DB) *TradingStrategyRepository 
 
 // Save replaces the strategy and all its children in one transaction, clearing and rewriting children rather than diffing.
 func (tradingStrategyRepository *TradingStrategyRepository) Save(
-	executionContext context.Context, tradingStrategy entities.TradingStrategy,
-) (entities.TradingStrategy, error) {
+	executionContext context.Context, tradingStrategy tradingstrategy.TradingStrategy,
+) (tradingstrategy.TradingStrategy, error) {
 	savedTradingStrategy := tradingStrategy
 
 	transactionError := tradingStrategyRepository.database.WithContext(executionContext).Transaction(
@@ -41,24 +40,24 @@ func (tradingStrategyRepository *TradingStrategyRepository) Save(
 				}
 			} else {
 				// Named columns keep owner, creation time and market data kind immutable.
-				updates := transaction.Model(&entities.TradingStrategy{}).
+				updates := transaction.Model(&tradingstrategy.TradingStrategy{}).
 					Where(clause.Eq{Column: "id", Value: tradingStrategyRow.ID}).
 					Select("name").
-					Updates(entities.TradingStrategy{Name: tradingStrategyRow.Name})
+					Updates(tradingstrategy.TradingStrategy{Name: tradingStrategyRow.Name})
 				if updates.Error != nil {
 					return updates.Error
 				}
 
 				if deleteError := transaction.
 					Where(clause.Eq{Column: "trading_strategy_id", Value: tradingStrategyRow.ID}).
-					Delete(&entities.TradingStrategySignalSource{}).Error; deleteError != nil {
+					Delete(&tradingstrategy.TradingStrategySignalSource{}).Error; deleteError != nil {
 					return deleteError
 				}
 
 				// Deleting the roots cascades to their descendants.
 				if deleteError := transaction.
 					Where(clause.Eq{Column: "trading_strategy_id", Value: tradingStrategyRow.ID}).
-					Delete(&entities.TradingStrategyConditionNode{}).Error; deleteError != nil {
+					Delete(&tradingstrategy.TradingStrategyConditionNode{}).Error; deleteError != nil {
 					return deleteError
 				}
 			}
@@ -90,7 +89,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) Save(
 			return nil
 		})
 	if transactionError != nil {
-		return entities.TradingStrategy{}, tradingStrategyRepository.writeFailureOf(
+		return tradingstrategy.TradingStrategy{}, tradingStrategyRepository.writeFailureOf(
 			transactionError, tradingStrategy.Name)
 	}
 
@@ -100,7 +99,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) Save(
 // writeConditionSubtree writes nodes recursively, giving each child its parent's new identifier, rather than trusting ORM nested association writes.
 func (tradingStrategyRepository *TradingStrategyRepository) writeConditionSubtree(
 	transaction *gorm.DB, tradingStrategyID uint, parentID *uint,
-	node entities.TradingStrategyConditionNode,
+	node tradingstrategy.TradingStrategyConditionNode,
 ) error {
 	children := node.Children
 
@@ -136,7 +135,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) writeFailureOf(
 		postgresError.Code == uniqueViolationCode &&
 		postgresError.ConstraintName == TradingStrategyNameIndex {
 		return fmt.Errorf(
-			"%w: 交易策略名稱「%s」已被使用", domains.ErrTradingStrategyNameConflict, name)
+			"%w: 交易策略名稱「%s」已被使用", tradingstrategy.ErrTradingStrategyNameConflict, name)
 	}
 
 	return fmt.Errorf("save trading strategy: %w", writeError)
@@ -144,8 +143,8 @@ func (tradingStrategyRepository *TradingStrategyRepository) writeFailureOf(
 
 func (tradingStrategyRepository *TradingStrategyRepository) FindOne(
 	executionContext context.Context, id uint,
-) (entities.TradingStrategy, error) {
-	tradingStrategy := entities.TradingStrategy{}
+) (tradingstrategy.TradingStrategy, error) {
+	tradingStrategy := tradingstrategy.TradingStrategy{}
 
 	// A string condition is used because GORM drops zero-valued struct fields, which would match any row.
 	result := tradingStrategyRepository.database.WithContext(executionContext).
@@ -155,10 +154,10 @@ func (tradingStrategyRepository *TradingStrategyRepository) FindOne(
 		Where(clause.Eq{Column: "id", Value: id}).
 		First(&tradingStrategy)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.TradingStrategy{}, domains.TradingStrategyNotFound(id)
+		return tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(id)
 	}
 	if result.Error != nil {
-		return entities.TradingStrategy{}, fmt.Errorf("find trading strategy: %w", result.Error)
+		return tradingstrategy.TradingStrategy{}, fmt.Errorf("find trading strategy: %w", result.Error)
 	}
 
 	return tradingStrategy, nil
@@ -166,8 +165,8 @@ func (tradingStrategyRepository *TradingStrategyRepository) FindOne(
 
 func (tradingStrategyRepository *TradingStrategyRepository) FindAllByOwner(
 	executionContext context.Context, ownerID uint,
-) ([]entities.TradingStrategy, error) {
-	tradingStrategies := []entities.TradingStrategy{}
+) ([]tradingstrategy.TradingStrategy, error) {
+	tradingStrategies := []tradingstrategy.TradingStrategy{}
 
 	result := tradingStrategyRepository.database.WithContext(executionContext).
 		Preload("SignalSources.ParameterValues").
@@ -189,7 +188,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) Delete(
 ) error {
 	result := tradingStrategyRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
-		Delete(&entities.TradingStrategy{})
+		Delete(&tradingstrategy.TradingStrategy{})
 	if result.Error != nil {
 		return fmt.Errorf("delete trading strategy: %w", result.Error)
 	}
@@ -205,7 +204,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) FindNamesByStrategyS
 
 	tradingStrategyIDs := []uint{}
 	pluckResult := database.
-		Model(&entities.TradingStrategySignalSource{}).
+		Model(&tradingstrategy.TradingStrategySignalSource{}).
 		Where(clause.Eq{Column: "strategy_id", Value: strategyScriptID}).
 		Distinct().
 		Pluck("trading_strategy_id", &tradingStrategyIDs)
@@ -225,7 +224,7 @@ func (tradingStrategyRepository *TradingStrategyRepository) FindNamesByStrategyS
 	}
 
 	nameResult := database.
-		Model(&entities.TradingStrategy{}).
+		Model(&tradingstrategy.TradingStrategy{}).
 		Where(clause.IN{Column: clause.Column{Name: "id"}, Values: values}).
 		Order("name ASC").
 		Pluck("name", &names)
@@ -238,8 +237,8 @@ func (tradingStrategyRepository *TradingStrategyRepository) FindNamesByStrategyS
 
 func (tradingStrategyRepository *TradingStrategyRepository) FindSummariesByOwnerAndIDs(
 	executionContext context.Context, ownerID uint, ids []uint,
-) ([]entities.TradingStrategy, error) {
-	tradingStrategies := []entities.TradingStrategy{}
+) ([]tradingstrategy.TradingStrategy, error) {
+	tradingStrategies := []tradingstrategy.TradingStrategy{}
 	if len(ids) == 0 {
 		return tradingStrategies, nil
 	}

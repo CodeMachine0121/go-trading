@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -37,7 +38,7 @@ func (underTest strategyBotApplicationUnderTest) expectTheNamedTradingStrategyIs
 ) {
 	underTest.tradingStrategyRepository.EXPECT().
 		FindOne(gomock.Any(), botsTradingStrategyID).
-		Return(entities.TradingStrategy{
+		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "合約黃金交叉",
 			MarketDataKind: string(marketDataKind),
 		}, nil)
@@ -439,7 +440,7 @@ func TestStrategyBotApplicationRefusesASpotBotFollowingAContractTradingStrategy(
 	underTest := newStrategyBotApplicationUnderTest(t)
 	underTest.tradingStrategyRepository.EXPECT().
 		FindOne(gomock.Any(), botsTradingStrategyID).
-		Return(entities.TradingStrategy{
+		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "合約黃金交叉",
 			MarketDataKind: "contractKCandle",
 		}, nil)
@@ -456,7 +457,7 @@ func TestStrategyBotApplicationRefusesATradingStrategyOfAnUnreadableKind(t *test
 	underTest := newStrategyBotApplicationUnderTest(t)
 	underTest.tradingStrategyRepository.EXPECT().
 		FindOne(gomock.Any(), botsTradingStrategyID).
-		Return(entities.TradingStrategy{
+		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "壞掉的", MarketDataKind: "option",
 		}, nil)
 

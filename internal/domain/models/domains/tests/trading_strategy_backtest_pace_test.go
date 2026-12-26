@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 func aPacedReplayRequest(
@@ -24,8 +25,8 @@ func aPacedReplayRequest(
 		StartTime:                     replayStart,
 		EndTime:                       replayStart.Add(24 * time.Hour),
 		SignalSources:                 sources,
-		BuyCondition:                  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: string(position.SignalBuy)},
-		SellCondition:                 dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: string(position.SignalSell)},
+		BuyCondition:                  tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: string(position.SignalBuy)},
+		SellCondition:                 tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: string(position.SignalSell)},
 		InitialCapital:                decimal.NewFromInt(10000),
 		PositionSizingMode:            string(position.PositionSizingModeAllIn),
 		TradingStrategyMarketDataKind: string(market.MarketDataKindKCandle),

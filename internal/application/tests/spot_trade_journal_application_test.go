@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -34,7 +35,7 @@ type spotTradeJournalApplicationUnderTest struct {
 	application                    *application.SpotTradeJournalApplication
 	spotTradeRecordRepository      *mocks.MockISpotTradeRecordRepository
 	tradeTagRepository             *mocks.MockITradeTagRepository
-	tradingStrategyRepository      *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository      *tradingstrategy.MockTradingStrategyRepository
 	tradingSymbolRepository        *tradingsymbol.MockTradingSymbolRepository
 	kCandleRepository              *kcandle.MockKCandleRepository
 	strategyBotRepository          *mocks.MockIStrategyBotRepository
@@ -46,7 +47,7 @@ func newSpotTradeJournalApplicationUnderTest(t *testing.T) spotTradeJournalAppli
 	fixture := spotTradeJournalApplicationUnderTest{
 		spotTradeRecordRepository:      mocks.NewMockISpotTradeRecordRepository(mockController),
 		tradeTagRepository:             mocks.NewMockITradeTagRepository(mockController),
-		tradingStrategyRepository:      mocks.NewMockITradingStrategyRepository(mockController),
+		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(mockController),
 		tradingSymbolRepository:        tradingsymbol.NewMockTradingSymbolRepository(mockController),
 		kCandleRepository:              kcandle.NewMockKCandleRepository(mockController),
 		strategyBotRepository:          mocks.NewMockIStrategyBotRepository(mockController),
@@ -206,12 +207,12 @@ func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
 		fixture.createsWhatItIsGiven()
 		ownSpot, ownContract, strangers := uint(11), uint(12), uint(13)
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{ownSpot}).
-			Return([]entities.TradingStrategy{{ID: ownSpot, OwnerID: journalOwnerID, Name: "台積電波段", MarketDataKind: "kCandle"}}, nil).AnyTimes()
+			Return([]tradingstrategy.TradingStrategy{{ID: ownSpot, OwnerID: journalOwnerID, Name: "台積電波段", MarketDataKind: "kCandle"}}, nil).AnyTimes()
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{ownContract}).
-			Return([]entities.TradingStrategy{{ID: ownContract, OwnerID: journalOwnerID, MarketDataKind: "contractKCandle"}}, nil)
+			Return([]tradingstrategy.TradingStrategy{{ID: ownContract, OwnerID: journalOwnerID, MarketDataKind: "contractKCandle"}}, nil)
 		// Somebody else's strategy is absent among the person's own.
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{strangers}).
-			Return([]entities.TradingStrategy{}, nil)
+			Return([]tradingstrategy.TradingStrategy{}, nil)
 
 		trade, ownError := fixture.application.RecordTrade(context.Background(), journalOwnerID, dto.SpotTradeRecordWriteDto{
 			Symbol: "2330", FirstBuyFill: aTaiwanBuy("1050", "1000"), TradingStrategyID: &ownSpot})
@@ -224,7 +225,7 @@ func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
 		assert.Equal(t, "台積電波段", trade.TradingStrategyName)
 		require.ErrorIs(t, contractError, domains.ErrSpotTradeValidation)
 		assert.Contains(t, contractError.Error(), "只能指名 K 線（現貨）交易策略")
-		require.ErrorIs(t, strangerError, domains.ErrTradingStrategyNotFound)
+		require.ErrorIs(t, strangerError, tradingstrategy.ErrTradingStrategyNotFound)
 	})
 
 	t.Run("a strategy that cannot be read stops the recording", func(t *testing.T) {
@@ -455,7 +456,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 			Return(kcandle.PriceExtremesVo{Has: true, LowestPrice: decimal.RequireFromString("1020"),
 				HighestPrice: decimal.RequireFromString("1090")}, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{followed}).
-			Return([]entities.TradingStrategy{}, nil)
+			Return([]tradingstrategy.TradingStrategy{}, nil)
 
 		trade, err := fixture.application.GetTrade(context.Background(), journalOwnerID, 5)
 
@@ -494,7 +495,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 			Status: "open", Symbol: "2330", Market: "taiwanStock", OpenedSince: &openedSince, Limit: 200,
 		}).Return([]entities.SpotTradeRecord{first, second}, int64(2), nil)
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{followed, deleted}).
-			Return([]entities.TradingStrategy{{ID: followed, Name: "台積電波段"}}, nil)
+			Return([]tradingstrategy.TradingStrategy{{ID: followed, Name: "台積電波段"}}, nil)
 
 		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, dto.SpotTradeListQueryDto{
 			Status: "open", Symbol: "2330", Market: "taiwanStock", Period: "7d", Limit: 500})
@@ -713,25 +714,25 @@ func aLinkedClosedSpotTrade(id uint, symbol string, buy string, sell string, clo
 func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 	const spotTradingStrategyID = uint(41)
 	const spotScriptID = uint(42)
-	spotTradingStrategy := entities.TradingStrategy{
+	spotTradingStrategy := tradingstrategy.TradingStrategy{
 		ID: spotTradingStrategyID, OwnerID: backtestViewerID, Name: "台股均線", MarketDataKind: "kCandle",
-		SignalSources: []entities.TradingStrategySignalSource{{
+		SignalSources: []tradingstrategy.TradingStrategySignalSource{{
 			ID: 50, TradingStrategyID: spotTradingStrategyID, Label: "A", StrategyScriptID: spotScriptID, AggregationInterval: "1h",
 		}},
-		ConditionNodes: []entities.TradingStrategyConditionNode{
+		ConditionNodes: []tradingstrategy.TradingStrategyConditionNode{
 			{ID: 51, TradingStrategyID: spotTradingStrategyID, Side: "buy", SourceLabel: "A", ExpectedSignal: "buy"},
 			{ID: 52, TradingStrategyID: spotTradingStrategyID, Side: "sell", SourceLabel: "A", ExpectedSignal: "sell"},
 		},
 	}
 
 	newComparison := func(t *testing.T, onDemandAllowance time.Duration) (*application.SpotTradeLiveComparisonApplication, *mocks.MockISpotTradeRecordRepository,
-		*mocks.MockITradingStrategyRepository, *strategyscript.MockStrategyScriptRepository, *kcandle.MockKCandleRepository,
+		*tradingstrategy.MockTradingStrategyRepository, *strategyscript.MockStrategyScriptRepository, *kcandle.MockKCandleRepository,
 		*indicator.MockIndicatorScriptProxy) {
 		controller := gomock.NewController(t)
 		clockProxy := mocks.NewMockIClockProxy(controller)
 		clockProxy.EXPECT().Now().Return(backtestStart.Add(30 * 24 * time.Hour)).AnyTimes()
 		spotTradeRecordRepository := mocks.NewMockISpotTradeRecordRepository(controller)
-		tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
+		tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 		indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
@@ -742,7 +743,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 		comparisonApplication := application.NewSpotTradeLiveComparisonApplication(
 			service.NewSpotTradeJournalService(spotTradeRecordRepository, mocks.NewMockITradeTagRepository(controller),
 				tradingStrategyRepository, tradingsymbol.NewMockTradingSymbolRepository(controller), kCandleRepository, clockProxy),
-			service.NewTradingStrategyService(tradingStrategyRepository),
+			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
 			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0),
 			onDemandAllowance)
@@ -813,7 +814,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, spotTradingStrategyID).
 			Return([]entities.SpotTradeRecord{aLinkedClosedSpotTrade(1, "2330", "100", "110", 2)}, nil)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).
-			Return(entities.TradingStrategy{}, domains.TradingStrategyNotFound(spotTradingStrategyID))
+			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(spotTradingStrategyID))
 
 		comparison, err := comparisonApplication.CompareWithBacktest(context.Background(), backtestViewerID, spotTradingStrategyID)
 
@@ -863,11 +864,11 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, spotTradingStrategyID).
 			Return(nil, nil)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).
-			Return(entities.TradingStrategy{}, domains.TradingStrategyNotFound(spotTradingStrategyID))
+			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(spotTradingStrategyID))
 
 		_, err := comparisonApplication.CompareWithBacktest(context.Background(), backtestViewerID, spotTradingStrategyID)
 
-		require.ErrorIs(t, err, domains.ErrTradingStrategyNotFound)
+		require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 	})
 }
 

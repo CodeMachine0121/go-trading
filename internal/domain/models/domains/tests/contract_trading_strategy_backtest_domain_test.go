@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 func TestSpotTradingStrategyReplayRefusesContractRules(t *testing.T) {
@@ -46,8 +47,8 @@ func contractTradingStrategyReplayRequest() dto.ContractTradingStrategyBacktestR
 		SignalSources: []dto.ResolvedSignalSourceDto{
 			{Label: "A", AggregationInterval: "1m", Script: "//", MarketDataKind: "contractKCandle"},
 		},
-		BuyCondition:                  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
-		SellCondition:                 dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
+		BuyCondition:                  tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
+		SellCondition:                 tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
 		TradingStrategyMarketDataKind: "contractKCandle",
 		TradingMode:                   "longOnly",
 		InitialCapital:                decimal.NewFromInt(10000),
@@ -121,7 +122,7 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 		requestDto.SignalSources = append(requestDto.SignalSources, dto.ResolvedSignalSourceDto{
 			Label: "B", AggregationInterval: "1m", Script: "//", MarketDataKind: "contractKCandle",
 		})
-		requestDto.SellCondition = dto.TradingStrategyConditionDto{SourceLabel: "B", Signal: "sell"}
+		requestDto.SellCondition = tradingstrategy.TradingStrategyConditionDto{SourceLabel: "B", Signal: "sell"}
 		strategyBacktest, err := domains.NewContractTradingStrategyBacktestDomain(
 			requestDto, contractReplayRules(t, contractReplaySpecification()), 100000, now)
 		require.NoError(t, err)
@@ -211,10 +212,10 @@ func TestUnrecognisedKindsAndBrokenSourcesAreRefused(t *testing.T) {
 			requestDto.SignalSources[0].ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "週期", Value: 20}}
 		}},
 		{name: "a buy condition naming an undeclared source", mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
-			requestDto.BuyCondition = dto.TradingStrategyConditionDto{SourceLabel: "Z", Signal: "buy"}
+			requestDto.BuyCondition = tradingstrategy.TradingStrategyConditionDto{SourceLabel: "Z", Signal: "buy"}
 		}},
 		{name: "a sell condition naming an undeclared source", mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
-			requestDto.SellCondition = dto.TradingStrategyConditionDto{SourceLabel: "Z", Signal: "sell"}
+			requestDto.SellCondition = tradingstrategy.TradingStrategyConditionDto{SourceLabel: "Z", Signal: "sell"}
 		}},
 		{name: "a replay the contract account refuses", mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
 			requestDto.InitialCapital = decimal.Zero

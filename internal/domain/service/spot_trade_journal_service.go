@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -26,7 +27,7 @@ const (
 type SpotTradeJournalService struct {
 	spotTradeRecordRepository domaininterface.ISpotTradeRecordRepository
 	tradeTagRepository        domaininterface.ITradeTagRepository
-	tradingStrategyRepository domaininterface.ITradingStrategyRepository
+	tradingStrategyRepository tradingstrategy.ITradingStrategyRepository
 	tradingSymbolRepository   tradingsymbol.ITradingSymbolRepository
 	kCandleRepository         kcandle.IKCandleRepository
 	clockProxy                domaininterface.IClockProxy
@@ -35,7 +36,7 @@ type SpotTradeJournalService struct {
 func NewSpotTradeJournalService(
 	spotTradeRecordRepository domaininterface.ISpotTradeRecordRepository,
 	tradeTagRepository domaininterface.ITradeTagRepository,
-	tradingStrategyRepository domaininterface.ITradingStrategyRepository,
+	tradingStrategyRepository tradingstrategy.ITradingStrategyRepository,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	kCandleRepository kcandle.IKCandleRepository,
 	clockProxy domaininterface.IClockProxy,
@@ -78,7 +79,7 @@ func (journalService *SpotTradeJournalService) RecordTrade(
 			return dto.SpotTradeRecordDto{}, strategyFindError
 		}
 		if len(tradingStrategies) == 0 {
-			return dto.SpotTradeRecordDto{}, domains.TradingStrategyNotFound(*writeDto.TradingStrategyID)
+			return dto.SpotTradeRecordDto{}, tradingstrategy.TradingStrategyNotFound(*writeDto.TradingStrategyID)
 		}
 		marketDataKind, _ := market.NewMarketDataKindDomain(tradingStrategies[0].MarketDataKind)
 		if marketDataKind.IsContract() {
@@ -293,11 +294,11 @@ func (journalService *SpotTradeJournalService) ListTrades(
 	}
 
 	// A page following no strategy has no names to read; unreadable names mark nothing deleted, so no trade is wrongly shown as orphaned.
-	tradingStrategyNames := domains.NewTradingStrategyNamesDomain(nil, true)
+	tradingStrategyNames := tradingstrategy.NewTradingStrategyNamesDomain(nil, true)
 	if len(followedStrategyIDs) > 0 {
 		tradingStrategies, strategiesFindError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
 			executionContext, viewerID, followedStrategyIDs)
-		tradingStrategyNames = domains.NewTradingStrategyNamesDomain(tradingStrategies, strategiesFindError == nil)
+		tradingStrategyNames = tradingstrategy.NewTradingStrategyNamesDomain(tradingStrategies, strategiesFindError == nil)
 	}
 
 	return dto.SpotTradeRecordPageDto{
@@ -321,7 +322,7 @@ func (journalService *SpotTradeJournalService) GetStatistics(
 		return dto.SpotTradeStatisticsDto{}, findError
 	}
 
-	return domains.NewSpotTradeStatisticsDomain(periodDomain.Value(), journalService.summariesOf(executionContext, records, domains.NewTradingStrategyNamesDomain(nil, false))).
+	return domains.NewSpotTradeStatisticsDomain(periodDomain.Value(), journalService.summariesOf(executionContext, records, tradingstrategy.NewTradingStrategyNamesDomain(nil, false))).
 		Statistics(), nil
 }
 
@@ -335,7 +336,7 @@ func (journalService *SpotTradeJournalService) PlanLiveComparison(
 		return dto.SpotTradeComparisonPlanDto{}, findError
 	}
 
-	return domains.NewSpotTradeLiveComparisonDomain(journalService.summariesOf(executionContext, records, domains.NewTradingStrategyNamesDomain(nil, false))).Plan(), nil
+	return domains.NewSpotTradeLiveComparisonDomain(journalService.summariesOf(executionContext, records, tradingstrategy.NewTradingStrategyNamesDomain(nil, false))).Plan(), nil
 }
 
 // ComposeLiveComparison lines each group up with how its replay went.
@@ -466,7 +467,7 @@ func (journalService *SpotTradeJournalService) detailOf(
 	if record.TradingStrategyID != nil {
 		followedStrategies, findError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
 			executionContext, record.OwnerID, []uint{*record.TradingStrategyID})
-		recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = domains.NewTradingStrategyNamesDomain(
+		recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = tradingstrategy.NewTradingStrategyNamesDomain(
 			followedStrategies, findError == nil,
 		).Describe(record.TradingStrategyID)
 	}
@@ -475,7 +476,7 @@ func (journalService *SpotTradeJournalService) detailOf(
 }
 
 func (journalService *SpotTradeJournalService) summariesOf(
-	executionContext context.Context, records []entities.SpotTradeRecord, tradingStrategyNames domains.TradingStrategyNamesDomain,
+	executionContext context.Context, records []entities.SpotTradeRecord, tradingStrategyNames tradingstrategy.TradingStrategyNamesDomain,
 ) []dto.SpotTradeRecordDto {
 	latestPrices := journalService.latestPricesOf(executionContext, records)
 

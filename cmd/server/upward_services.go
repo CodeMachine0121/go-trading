@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // upwardServices are the services a lower feature asks something of a higher one through, such as whether a strategy bot
@@ -14,7 +15,7 @@ type upwardServices struct {
 	// strategyBot serves two applications: managing bots is permission-checked per person, while runs are
 	// driven by the scheduler with no person to ask.
 	strategyBot            *service.StrategyBotService
-	tradingStrategy        *service.TradingStrategyService
+	tradingStrategy        *tradingstrategy.TradingStrategyService
 	symbolScreeningProfile *service.SymbolScreeningProfileService
 	tradeJournalLink       *service.TradeJournalLinkService
 }
@@ -34,7 +35,7 @@ func newUpwardServices(base foundation) upwardServices {
 		base.clock,
 	)
 
-	tradingStrategyService := service.NewTradingStrategyService(
+	tradingStrategyService := tradingstrategy.NewTradingStrategyService(
 		base.stored.tradingStrategy,
 	)
 	symbolScreeningProfileService := service.NewSymbolScreeningProfileService(

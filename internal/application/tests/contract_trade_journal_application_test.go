@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -33,7 +34,7 @@ type contractTradeJournalApplicationUnderTest struct {
 	contractTradeRecordRepository           *mocks.MockIContractTradeRecordRepository
 	tradeTagRepository                      *mocks.MockITradeTagRepository
 	tradeJournalSettingRepository           *mocks.MockITradeJournalSettingRepository
-	tradingStrategyRepository               *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository               *tradingstrategy.MockTradingStrategyRepository
 	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository *contractmarketdata.MockContractFundingRateSettlementRepository
@@ -48,7 +49,7 @@ func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJour
 		contractTradeRecordRepository:           mocks.NewMockIContractTradeRecordRepository(mockController),
 		tradeTagRepository:                      mocks.NewMockITradeTagRepository(mockController),
 		tradeJournalSettingRepository:           mocks.NewMockITradeJournalSettingRepository(mockController),
-		tradingStrategyRepository:               mocks.NewMockITradingStrategyRepository(mockController),
+		tradingStrategyRepository:               tradingstrategy.NewMockTradingStrategyRepository(mockController),
 		contractTradingSymbolRepository:         tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 		contractMaintenanceMarginTierRepository: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
 		contractFundingRateSettlementRepository: contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
@@ -212,9 +213,9 @@ func TestContractTradeJournalApplicationRecordTrade(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		fixture.quietMarket()
 		fixture.withoutFeeRates()
-		strategy := entities.TradingStrategy{ID: 12, OwnerID: journalOwnerID, Name: "BTC 趨勢跟隨", MarketDataKind: "contractKCandle"}
+		strategy := tradingstrategy.TradingStrategy{ID: 12, OwnerID: journalOwnerID, Name: "BTC 趨勢跟隨", MarketDataKind: "contractKCandle"}
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12}).
-			Return([]entities.TradingStrategy{strategy}, nil).Times(2)
+			Return([]tradingstrategy.TradingStrategy{strategy}, nil).Times(2)
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return([]entities.TradeTag{}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(entities.ContractTradeRecord{}, false, nil)
@@ -233,12 +234,12 @@ func TestContractTradeJournalApplicationRecordTrade(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		fixture.quietMarket()
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{13}).
-			Return([]entities.TradingStrategy{{ID: 13, OwnerID: journalOwnerID, MarketDataKind: "kCandle"}}, nil)
+			Return([]tradingstrategy.TradingStrategy{{ID: 13, OwnerID: journalOwnerID, MarketDataKind: "kCandle"}}, nil)
 		// Somebody else's strategy and a missing one both read as absent among the person's own.
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{14}).
-			Return([]entities.TradingStrategy{}, nil)
+			Return([]tradingstrategy.TradingStrategy{}, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{15}).
-			Return([]entities.TradingStrategy{}, nil)
+			Return([]tradingstrategy.TradingStrategy{}, nil)
 		spotWrite, strangerWrite, missingWrite := aLongWrite(), aLongWrite(), aLongWrite()
 		spotWrite.TradingStrategyID = new(uint(13))
 		strangerWrite.TradingStrategyID = new(uint(14))
@@ -250,8 +251,8 @@ func TestContractTradeJournalApplicationRecordTrade(t *testing.T) {
 
 		require.ErrorIs(t, spotError, domains.ErrContractTradeValidation)
 		assert.Contains(t, spotError.Error(), "只能指名合約交易策略")
-		require.ErrorIs(t, strangerError, domains.ErrTradingStrategyNotFound)
-		require.ErrorIs(t, missingError, domains.ErrTradingStrategyNotFound)
+		require.ErrorIs(t, strangerError, tradingstrategy.ErrTradingStrategyNotFound)
+		require.ErrorIs(t, missingError, tradingstrategy.ErrTradingStrategyNotFound)
 	})
 
 	t.Run("somebody else's tag cannot be put on the trade", func(t *testing.T) {
@@ -577,7 +578,7 @@ func TestContractTradeJournalApplicationGetTrade(t *testing.T) {
 			Return(kcandle.PriceExtremesVo{HighestPrice: decimal.RequireFromString("100960"), LowestPrice: decimal.RequireFromString("97110"), Has: true}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(stored, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12}).
-			Return([]entities.TradingStrategy{}, nil)
+			Return([]tradingstrategy.TradingStrategy{}, nil)
 
 		recordDto, err := fixture.application.GetTrade(context.Background(), journalOwnerID, 27)
 
@@ -655,7 +656,7 @@ func TestContractTradeJournalApplicationListTrades(t *testing.T) {
 			Status: "open", Symbol: "BTCUSDT", OpenedSince: &openedSince, Limit: 20,
 		}).Return([]entities.ContractTradeRecord{linked, orphaned}, int64(2), nil)
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12, 13}).
-			Return([]entities.TradingStrategy{{ID: 12, Name: "BTC 趨勢跟隨"}}, nil)
+			Return([]tradingstrategy.TradingStrategy{{ID: 12, Name: "BTC 趨勢跟隨"}}, nil)
 
 		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID,
 			dto.ContractTradeListQueryDto{Status: "open", Symbol: "btcusdt", Period: "7d"})

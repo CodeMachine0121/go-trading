@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -63,7 +64,7 @@ func NewStrategyBotService(
 // CreateStrategyBot saves a new, stopped bot; the followed trading strategy's ownership is checked by the caller, and here only its market kind must match.
 func (strategyBotService *StrategyBotService) CreateStrategyBot(
 	executionContext context.Context, writeDto dto.StrategyBotWriteDto,
-	followedTradingStrategy dto.TradingStrategyDto,
+	followedTradingStrategy tradingstrategy.TradingStrategyDto,
 ) (dto.StrategyBotDto, error) {
 	// Clearing the ID stops a create from overwriting an existing (possibly foreign) bot.
 	writeDto.ID = 0
@@ -127,7 +128,7 @@ func (strategyBotService *StrategyBotService) GetStrategyBot(
 // UpdateStrategyBot rewrites a stopped bot under the same rules as creation, keeping the market kind it was created with.
 func (strategyBotService *StrategyBotService) UpdateStrategyBot(
 	executionContext context.Context, viewerID uint, writeDto dto.StrategyBotWriteDto,
-	followedTradingStrategy dto.TradingStrategyDto,
+	followedTradingStrategy tradingstrategy.TradingStrategyDto,
 ) (dto.StrategyBotDto, error) {
 	storedBot, findError := strategyBotService.findOwnedBot(
 		executionContext, viewerID, writeDto.ID)
@@ -254,11 +255,11 @@ func (strategyBotService *StrategyBotService) DeleteStrategyBot(
 // The caller has already established ownership of the strategy.
 func (strategyBotService *StrategyBotService) ReadReferencesTo(
 	executionContext context.Context, tradingStrategyID uint,
-) (dto.TradingStrategyReferencesDto, error) {
+) (tradingstrategy.TradingStrategyReferencesDto, error) {
 	bots, findError := strategyBotService.strategyBotRepository.FindAllByTradingStrategy(
 		executionContext, tradingStrategyID)
 	if findError != nil {
-		return dto.TradingStrategyReferencesDto{}, findError
+		return tradingstrategy.TradingStrategyReferencesDto{}, findError
 	}
 
 	runningBotNames := make([]string, 0, len(bots))
@@ -268,7 +269,7 @@ func (strategyBotService *StrategyBotService) ReadReferencesTo(
 		}
 	}
 
-	return dto.TradingStrategyReferencesDto{
+	return tradingstrategy.TradingStrategyReferencesDto{
 		TotalCount:      len(bots),
 		RunningBotNames: runningBotNames,
 	}, nil
@@ -462,7 +463,7 @@ func (strategyBotService *StrategyBotService) WatchedSymbolsToPlay(
 
 // DecideRound evaluates the buy and sell conditions against one watched symbol's signals this round, with no I/O, so it can be replayed over history.
 func (strategyBotService *StrategyBotService) DecideRound(
-	watchedSymbolDto dto.StrategyBotWatchedSymbolDto, tradingStrategyDto dto.TradingStrategyDto,
+	watchedSymbolDto dto.StrategyBotWatchedSymbolDto, tradingStrategyDto tradingstrategy.TradingStrategyDto,
 	signalsByLabel map[string]position.SignalVo, notifications dto.StrategyBotNotificationsDto,
 ) (dto.StrategyBotRoundDecisionDto, error) {
 	declaredLabels := make([]string, 0, len(tradingStrategyDto.SignalSources))
@@ -470,19 +471,19 @@ func (strategyBotService *StrategyBotService) DecideRound(
 		declaredLabels = append(declaredLabels, signalSource.Label)
 	}
 
-	buyCondition, buyError := domains.NewTradingStrategyConditionDomain(
+	buyCondition, buyError := tradingstrategy.NewTradingStrategyConditionDomain(
 		tradingStrategyDto.BuyCondition, declaredLabels)
 	if buyError != nil {
 		return dto.StrategyBotRoundDecisionDto{}, buyError
 	}
 
-	sellCondition, sellError := domains.NewTradingStrategyConditionDomain(
+	sellCondition, sellError := tradingstrategy.NewTradingStrategyConditionDomain(
 		tradingStrategyDto.SellCondition, declaredLabels)
 	if sellError != nil {
 		return dto.StrategyBotRoundDecisionDto{}, sellError
 	}
 
-	verdictDomain := domains.NewStrategyBotVerdictDomain(
+	verdictDomain := tradingstrategy.NewStrategyBotVerdictDomain(
 		buyCondition.Holds(signalsByLabel),
 		sellCondition.Holds(signalsByLabel),
 		watchedSymbolDto.LastSentSignal)
@@ -759,7 +760,7 @@ func (strategyBotService *StrategyBotService) ListRunRecords(
 // settle applies every save rule for both create and update, so a bot cannot be rewritten into something that could never have been created.
 func (strategyBotService *StrategyBotService) settle(
 	executionContext context.Context, writeDto dto.StrategyBotWriteDto,
-	followedTradingStrategy dto.TradingStrategyDto,
+	followedTradingStrategy tradingstrategy.TradingStrategyDto,
 ) (domains.StrategyBotDomain, error) {
 	strategyBotDomain, validationError := domains.NewStrategyBotDomain(writeDto)
 	if validationError != nil {

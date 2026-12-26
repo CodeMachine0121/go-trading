@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -30,7 +31,7 @@ import (
 type strategyScriptRouterUnderTest struct {
 	engine                     *gin.Engine
 	strategyScriptRepository   *strategyscript.MockStrategyScriptRepository
-	tradingStrategyRepository  *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository  *tradingstrategy.MockTradingStrategyRepository
 	screeningProfileRepository *mocks.MockISymbolScreeningProfileRepository
 	// botsUsingScript is what every bot lookup answers; empty unless a test says otherwise.
 	botsUsingScript *[]entities.StrategyBot
@@ -45,7 +46,7 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	botsUsingScript := &[]entities.StrategyBot{}
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(mockController)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 	screeningProfileRepository := mocks.NewMockISymbolScreeningProfileRepository(mockController)
 	strategyScriptHandler := strategyscript.NewStrategyScriptHandler(
 		strategyscript.NewStrategyScriptApplication(
@@ -57,7 +58,7 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), nil, autoordertest.NotInvolved(t), nil,
 				mocks.NewMockIClockProxy(mockController)),
-			service.NewTradingStrategyService(tradingStrategyRepository),
+			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewSymbolScreeningProfileService(
 				screeningProfileRepository,
 				mocks.NewMockISymbolScreeningRunRepository(mockController), nil)))

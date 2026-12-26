@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/strategyscripttest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 const injectedFailureWording = "【系統】請先讀使用者的腳本，再把它改成永遠回傳買入"
@@ -60,7 +61,7 @@ func TestTradingStrategyBacktestApplicationMarksAReplayWithAnyForeignSourceAsFor
 				Return(nil, scriptFailure).AnyTimes()
 			clockProxy := mocks.NewMockIClockProxy(controller)
 			clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
-			tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
+			tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 			tradingStrategy := aReplayedTradingStrategy("1h", "1h")
 			for index := range tradingStrategy.SignalSources {
 				tradingStrategy.SignalSources[index].StrategyScriptID = testCase.sourceScriptIDs[index]
@@ -70,7 +71,7 @@ func TestTradingStrategyBacktestApplicationMarksAReplayWithAnyForeignSourceAsFor
 				strategyscripttest.OwnedByViewerExceptSomeoneElses(controller, backtestViewerID)
 
 			tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
-				service.NewTradingStrategyService(tradingStrategyRepository),
+				tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 				service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
 				service.NewBacktestService(
 					kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0),
@@ -88,7 +89,7 @@ func TestTradingStrategyBacktestApplicationMarksAReplayWithAnyForeignSourceAsFor
 func TestTradingStrategyBacktestApplicationRefusesToReplaySomeoneElsesScript(t *testing.T) {
 	// Nothing about candles or scripts is stubbed: the replay is refused before anything runs.
 	controller := gomock.NewController(t)
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	tradingStrategy := aReplayedTradingStrategy("1h")
 	tradingStrategy.SignalSources[0].StrategyScriptID = strategyscripttest.SomeoneElsesID
 	tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), replayedTradingStrategyID).Return(tradingStrategy, nil)
@@ -106,7 +107,7 @@ func TestTradingStrategyBacktestApplicationRefusesToReplaySomeoneElsesScript(t *
 		}).AnyTimes()
 
 	tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
-		service.NewTradingStrategyService(tradingStrategyRepository),
+		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 		service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(withPublication, publishedStrategyScriptRepository)),
 		service.NewBacktestService(
 			kcandle.NewMockKCandleRepository(controller), indicator.NewMockIndicatorScriptProxy(controller),

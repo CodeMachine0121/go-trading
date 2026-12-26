@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // asTheShapeBeforeBotsChoseTheirDirection gives trading strategies back the mode column they held, holding each mode given.
@@ -40,7 +41,7 @@ func aBotFollowing(t *testing.T, database *gorm.DB, name string, marketDataKind 
 
 func TestSchemaMigratorMovesEachTradingStrategysModeOntoTheBotsFollowingIt(t *testing.T) {
 	database := newStrategyBotTestDatabase(t)
-	for _, tradingStrategy := range []entities.TradingStrategy{
+	for _, tradingStrategy := range []tradingstrategy.TradingStrategy{
 		{ID: 21, OwnerID: botRowOwnerID, Name: "只做多", MarketDataKind: "contractKCandle"},
 		{ID: 22, OwnerID: botRowOwnerID, Name: "只做空", MarketDataKind: "contractKCandle"},
 		{ID: 23, OwnerID: botRowOwnerID, Name: "沒填", MarketDataKind: "contractKCandle"},
@@ -81,12 +82,12 @@ func TestSchemaMigratorMovesEachTradingStrategysModeOntoTheBotsFollowingIt(t *te
 		})
 	}
 	// Kept for this release, so an instance of the previous one still running during a rolling deploy reads the right mode.
-	assert.True(t, database.Migrator().HasColumn(&entities.TradingStrategy{}, "contract_trading_mode"))
+	assert.True(t, database.Migrator().HasColumn(&tradingstrategy.TradingStrategy{}, "contract_trading_mode"))
 }
 
 func TestSchemaMigratorLeavesADirectionABotAlreadyHolds(t *testing.T) {
 	database := newStrategyBotTestDatabase(t)
-	require.NoError(t, database.Create(&entities.TradingStrategy{
+	require.NoError(t, database.Create(&tradingstrategy.TradingStrategy{
 		ID: 21, OwnerID: botRowOwnerID, Name: "只做多", MarketDataKind: "contractKCandle",
 	}).Error)
 	asTheShapeBeforeBotsChoseTheirDirection(t, database, map[uint]string{21: "longOnly"})
@@ -155,7 +156,7 @@ func TestStrategyBotRepositoryKeepsEachWatchedSymbolsLastOpinion(t *testing.T) {
 
 func TestSchemaMigratorReadsAnUnreadableModeAsFacingBoth(t *testing.T) {
 	database := newStrategyBotTestDatabase(t)
-	require.NoError(t, database.Create(&entities.TradingStrategy{
+	require.NoError(t, database.Create(&tradingstrategy.TradingStrategy{
 		ID: 21, OwnerID: botRowOwnerID, Name: "壞掉的", MarketDataKind: "contractKCandle",
 	}).Error)
 	asTheShapeBeforeBotsChoseTheirDirection(t, database, map[uint]string{21: "sideways"})

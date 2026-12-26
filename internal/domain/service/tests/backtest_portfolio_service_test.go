@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -119,8 +120,8 @@ func strategyPortfolioRun(symbols ...string) dto.BacktestRunRequestDto {
 		SpotTradingStrategy: &dto.TradingStrategyBacktestRequestDto{
 			StartTime: script.StartTime, EndTime: script.EndTime,
 			SignalSources:  []dto.ResolvedSignalSourceDto{{Label: "A", AggregationInterval: "1h", Script: "s"}},
-			BuyCondition:   dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
-			SellCondition:  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
+			BuyCondition:   tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
+			SellCondition:  tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
 			InitialCapital: decimal.NewFromInt(100000), PositionSizingMode: "allIn",
 		}}
 }

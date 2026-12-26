@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -86,8 +87,8 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), nil, autoordertest.NotInvolved(t), nil,
 				clockProxy),
-			service.NewTradingStrategyService(
-				mocks.NewMockITradingStrategyRepository(mockController)),
+			tradingstrategy.NewTradingStrategyService(
+				tradingstrategy.NewMockTradingStrategyRepository(mockController)),
 			strategyscript.NewStrategyScriptService(
 				strategyscript.NewMockStrategyScriptRepository(mockController), publishedStrategyScriptRepository),
 			indicator.NewIndicatorCalculationService(

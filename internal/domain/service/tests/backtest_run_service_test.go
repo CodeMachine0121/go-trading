@@ -25,6 +25,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 const claimedBacktestRunID = uint(23)
@@ -279,8 +280,8 @@ func TestBacktestRunnerReplaysEveryKindItCanBeGiven(t *testing.T) {
 			request: dto.BacktestRunRequestDto{SpotTradingStrategy: &dto.TradingStrategyBacktestRequestDto{
 				Symbol: "BTCUSDT", StartTime: spotRequest.StartTime, EndTime: spotRequest.EndTime,
 				SignalSources:  []dto.ResolvedSignalSourceDto{{Label: "A", AggregationInterval: "1h", Script: "s"}},
-				BuyCondition:   dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
-				SellCondition:  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
+				BuyCondition:   tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
+				SellCondition:  tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
 				InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
 			}}},
 		{name: "a contract script", kind: vo.BacktestRunContractScript,

@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
@@ -15,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 
 	"github.com/stretchr/testify/assert"
@@ -31,7 +31,7 @@ type tradingStrategyAssistantQueriesUnderTest struct {
 	updateAssistantQuery      *assistantqueries.TradingStrategyUpdateAssistantQuery
 	getAssistantQuery         *assistantqueries.TradingStrategyGetAssistantQuery
 	listAssistantQuery        *assistantqueries.TradingStrategyListAssistantQuery
-	tradingStrategyRepository *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository *tradingstrategy.MockTradingStrategyRepository
 	strategyBotRepository     *mocks.MockIStrategyBotRepository
 	revision                  assistantRevisionUnderTest
 }
@@ -40,7 +40,7 @@ type tradingStrategyAssistantQueriesUnderTest struct {
 func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAssistantQueriesUnderTest {
 	controller := gomock.NewController(t)
 
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
 	strategyBotRunRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
@@ -60,8 +60,8 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	tradingStrategyApplication := application.NewTradingStrategyApplication(
-		service.NewTradingStrategyService(tradingStrategyRepository),
+	tradingStrategyApplication := tradingstrategy.NewTradingStrategyApplication(
+		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 		strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 		service.NewStrategyBotService(
 			strategyBotRepository, strategyBotRunRecordRepository,
@@ -86,23 +86,23 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 }
 
 // aStoredTradingStrategy has a single hourly source A, buying on A's buy and selling on A's sell.
-func aStoredTradingStrategy(id uint, name string, ownerID uint) entities.TradingStrategy {
-	return entities.TradingStrategy{
+func aStoredTradingStrategy(id uint, name string, ownerID uint) tradingstrategy.TradingStrategy {
+	return tradingstrategy.TradingStrategy{
 		ID:        id,
 		OwnerID:   ownerID,
 		Name:      name,
 		CreatedAt: time.Date(2026, 9, 17, 8, 0, 0, 0, time.UTC),
 		UpdatedAt: time.Date(2026, 9, 17, 8, 0, 0, 0, time.UTC),
-		SignalSources: []entities.TradingStrategySignalSource{
+		SignalSources: []tradingstrategy.TradingStrategySignalSource{
 			{
 				ID: 20, TradingStrategyID: id, Label: "A",
 				StrategyScriptID: 9, AggregationInterval: "1h",
-				ParameterValues: []entities.TradingStrategySignalSourceParameterValue{
+				ParameterValues: []tradingstrategy.TradingStrategySignalSourceParameterValue{
 					{Name: "lookback", Value: 20},
 				},
 			},
 		},
-		ConditionNodes: []entities.TradingStrategyConditionNode{
+		ConditionNodes: []tradingstrategy.TradingStrategyConditionNode{
 			{ID: 30, TradingStrategyID: id, Side: "buy", SourceLabel: "A", ExpectedSignal: "buy"},
 			{ID: 31, TradingStrategyID: id, Side: "sell", SourceLabel: "A", ExpectedSignal: "sell"},
 		},
@@ -125,7 +125,7 @@ func TestTradingStrategyCreateAssistantQueryStoresItForWhoeverAskedTheAssistant(
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
 		Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, stored entities.TradingStrategy) (entities.TradingStrategy, error) {
+		DoAndReturn(func(_ context.Context, stored tradingstrategy.TradingStrategy) (tradingstrategy.TradingStrategy, error) {
 			assert.Equal(t, assistantViewerID, stored.OwnerID)
 			assert.Equal(t, "動能追蹤", stored.Name)
 			stored.ID = assistantTradingStrategyID
@@ -153,13 +153,13 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenTheNameIsTake
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
 		Save(gomock.Any(), gomock.Any()).
-		Return(entities.TradingStrategy{}, fmt.Errorf(
-			"%w: 交易策略名稱「動能追蹤」已被使用", domains.ErrTradingStrategyNameConflict))
+		Return(tradingstrategy.TradingStrategy{}, fmt.Errorf(
+			"%w: 交易策略名稱「動能追蹤」已被使用", tradingstrategy.ErrTradingStrategyNameConflict))
 
 	_, runError := fixture.createAssistantQuery.Run(
 		t.Context(), assistantOrigin, aWellFormedTradingStrategyArgument)
 
-	require.ErrorIs(t, runError, domains.ErrTradingStrategyNameConflict)
+	require.ErrorIs(t, runError, tradingstrategy.ErrTradingStrategyNameConflict)
 	assert.Contains(t, runError.Error(), "動能追蹤")
 }
 
@@ -200,7 +200,7 @@ func TestTradingStrategyUpdateAssistantQueryRewritesTheNamedOne(t *testing.T) {
 		Return([]entities.StrategyBot{}, nil).AnyTimes()
 	fixture.tradingStrategyRepository.EXPECT().
 		Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, stored entities.TradingStrategy) (entities.TradingStrategy, error) {
+		DoAndReturn(func(_ context.Context, stored tradingstrategy.TradingStrategy) (tradingstrategy.TradingStrategy, error) {
 			assert.Equal(t, assistantTradingStrategyID, stored.ID)
 			assert.Equal(t, assistantViewerID, stored.OwnerID)
 			return stored, nil
@@ -277,7 +277,7 @@ func TestTradingStrategyGetAssistantQueryAnswersSomebodyElsesAsNotFound(t *testi
 	_, runError := fixture.getAssistantQuery.Run(
 		t.Context(), assistantOrigin, `{"tradingStrategyId": 11}`)
 
-	require.ErrorIs(t, runError, domains.ErrTradingStrategyNotFound)
+	require.ErrorIs(t, runError, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
 func TestTradingStrategyListAssistantQueryNamesEachOneWithItsCoarseness(t *testing.T) {
@@ -286,7 +286,7 @@ func TestTradingStrategyListAssistantQueryNamesEachOneWithItsCoarseness(t *testi
 
 	fixture.tradingStrategyRepository.EXPECT().
 		FindAllByOwner(gomock.Any(), assistantViewerID).
-		Return([]entities.TradingStrategy{
+		Return([]tradingstrategy.TradingStrategy{
 			aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID),
 		}, nil)
 
@@ -314,7 +314,7 @@ func TestTradingStrategyListAssistantQueryAnswersHoldingNoneWithAnEmptyList(t *t
 	fixture := newTradingStrategyAssistantQueriesUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
 		FindAllByOwner(gomock.Any(), assistantViewerID).
-		Return([]entities.TradingStrategy{}, nil)
+		Return([]tradingstrategy.TradingStrategy{}, nil)
 
 	outcome, runError := fixture.listAssistantQuery.Run(t.Context(), assistantOrigin, "")
 
@@ -342,12 +342,12 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 	createAssistantQuery := assistantqueries.NewTradingStrategyCreateAssistantQuery(
-		application.NewTradingStrategyApplication(
-			service.NewTradingStrategyService(tradingStrategyRepository),
+		tradingstrategy.NewTradingStrategyApplication(
+			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			strategyscript.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewStrategyBotService(

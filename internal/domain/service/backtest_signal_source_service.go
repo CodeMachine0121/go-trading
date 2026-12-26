@@ -5,6 +5,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // BacktestSignalSourceService turns the signal sources of a trading strategy into what a replay of it runs.
@@ -19,7 +20,7 @@ func NewBacktestSignalSourceService(strategyScriptService *strategyscript.Strate
 // ResolveSignalSources fetches each source's script and re-checks access, since a script can be
 // deleted or withdrawn after the strategy was saved; it also says whose words a failed replay can carry.
 func (signalSourceService *BacktestSignalSourceService) ResolveSignalSources(
-	executionContext context.Context, viewerID uint, tradingStrategyDto dto.TradingStrategyDto,
+	executionContext context.Context, viewerID uint, tradingStrategyDto tradingstrategy.TradingStrategyDto,
 ) ([]dto.ResolvedSignalSourceDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
 	resolvedSources := make([]dto.ResolvedSignalSourceDto, 0, len(tradingStrategyDto.SignalSources))
 	runnableStrategyScripts := make([]strategyscript.RunnableStrategyScriptDto, 0, len(tradingStrategyDto.SignalSources))

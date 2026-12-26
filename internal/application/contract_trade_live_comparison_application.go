@@ -5,15 +5,15 @@ import (
 	"errors"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // ContractTradeLiveComparisonApplication replays a strategy over the stretches its live trades covered, so the person sees whether live results drift from the replay.
 type ContractTradeLiveComparisonApplication struct {
 	contractTradeJournalService *service.ContractTradeJournalService
-	tradingStrategyService      *service.TradingStrategyService
+	tradingStrategyService      *tradingstrategy.TradingStrategyService
 	signalSourceService         *service.BacktestSignalSourceService
 	contractBacktestService     *service.ContractBacktestService
 	onDemandAllowance           time.Duration
@@ -21,7 +21,7 @@ type ContractTradeLiveComparisonApplication struct {
 
 func NewContractTradeLiveComparisonApplication(
 	contractTradeJournalService *service.ContractTradeJournalService,
-	tradingStrategyService *service.TradingStrategyService,
+	tradingStrategyService *tradingstrategy.TradingStrategyService,
 	signalSourceService *service.BacktestSignalSourceService,
 	contractBacktestService *service.ContractBacktestService,
 	onDemandAllowance time.Duration,
@@ -56,7 +56,7 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 	tradingStrategyDto, strategyError := comparisonApplication.tradingStrategyService.GetTradingStrategy(
 		executionContext, viewerID, tradingStrategyID)
 	// Live trades still pointing at the strategy prove it was the person's, so a missing one was deleted.
-	if errors.Is(strategyError, domains.ErrTradingStrategyNotFound) && len(groups) > 0 {
+	if errors.Is(strategyError, tradingstrategy.ErrTradingStrategyNotFound) && len(groups) > 0 {
 		comparisonDto.TradingStrategyDeleted = true
 		comparisonDto.Rows = comparisonApplication.contractTradeJournalService.
 			ComposeLiveComparisonForDeletedTradingStrategy(groups)

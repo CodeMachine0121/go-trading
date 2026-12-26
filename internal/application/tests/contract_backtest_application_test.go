@@ -16,7 +16,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -26,6 +25,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -43,7 +43,7 @@ type contractBacktestUnderTest struct {
 	kCandleContractRepository          *contractkcandle.MockKCandleContractRepository
 	contractTradingSymbolRepository    *tradingsymbol.MockContractTradingSymbolRepository
 	contractIndicatorScriptProxy       *indicator.MockContractIndicatorScriptProxy
-	tradingStrategyRepository          *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository          *tradingstrategy.MockTradingStrategyRepository
 }
 
 // newContractBacktestUnderTest mocks only storage, the script runner and the clock; funding,
@@ -89,7 +89,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 
 	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
 	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
@@ -117,7 +117,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 			strategyScriptService, backtestService, contractBacktestService, backtestRunService, parameterSweepService,
 			walkForwardService, nil),
 		tradingStrategyBacktestApplication: application.NewTradingStrategyBacktestApplication(
-			service.NewTradingStrategyService(tradingStrategyRepository),
+			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewBacktestSignalSourceService(strategyScriptService), backtestService, contractBacktestService, backtestRunService, parameterSweepService,
 			walkForwardService, nil, time.Minute),
 		contractBacktestService:         contractBacktestService,
@@ -297,15 +297,15 @@ func TestRunContractBacktest(t *testing.T) {
 const contractReplayChartScriptID = uint(77)
 
 // aContractTradingStrategy is one contract source A buying and selling on its own word.
-func aContractTradingStrategy(marketDataKind string) entities.TradingStrategy {
-	return entities.TradingStrategy{
+func aContractTradingStrategy(marketDataKind string) tradingstrategy.TradingStrategy {
+	return tradingstrategy.TradingStrategy{
 		ID: contractReplayTradingStrategyID, OwnerID: backtestViewerID, Name: "合約黃金交叉",
 		MarketDataKind: marketDataKind,
-		SignalSources: []entities.TradingStrategySignalSource{{
+		SignalSources: []tradingstrategy.TradingStrategySignalSource{{
 			ID: 40, TradingStrategyID: contractReplayTradingStrategyID,
 			Label: "A", StrategyScriptID: contractReplayScriptID, AggregationInterval: "1h",
 		}},
-		ConditionNodes: []entities.TradingStrategyConditionNode{
+		ConditionNodes: []tradingstrategy.TradingStrategyConditionNode{
 			{ID: 41, TradingStrategyID: contractReplayTradingStrategyID, Side: "buy", SourceLabel: "A", ExpectedSignal: "buy"},
 			{ID: 42, TradingStrategyID: contractReplayTradingStrategyID, Side: "sell", SourceLabel: "A", ExpectedSignal: "sell"},
 		},
@@ -445,25 +445,25 @@ func TestSubmitContractBacktestEdges(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.runQueue.queuesNothing()
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(entities.TradingStrategy{}, domains.ErrTradingStrategyNotFound)
+			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNotFound)
 
 		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
 			context.Background(), backtestViewerID, contractReplayTradingStrategyID,
 			contractTradingStrategyBacktestRequestDto(), nil, nil)
 
-		require.ErrorIs(t, err, domains.ErrTradingStrategyNotFound)
+		require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 	})
 
 	t.Run("a contract trading strategy naming a script nobody may read is not found", func(t *testing.T) {
 		controller := gomock.NewController(t)
-		tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
+		tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
 			Return(aContractTradingStrategy("contractKCandle"), nil)
 		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 			Return(strategyscript.StrategyScript{}, strategyscript.ErrStrategyScriptNotFound)
 		tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
-			service.NewTradingStrategyService(tradingStrategyRepository),
+			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository,
 				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
 			nil, nil, nil, nil, nil, nil, time.Minute)

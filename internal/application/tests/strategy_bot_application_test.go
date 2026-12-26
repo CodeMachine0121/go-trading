@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -42,7 +43,7 @@ type strategyBotApplicationUnderTest struct {
 	// queuedAnnouncements are those messages exactly as queued.
 	queuedAnnouncements         *[]entities.PendingMessage
 	enqueueFailure              *error
-	tradingStrategyRepository   *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository   *tradingstrategy.MockTradingStrategyRepository
 	telegramDeliveryRepository  *telegramdelivery.MockTelegramDeliveryRepository
 	binanceTradingKeyRepository *binancetradingkey.MockBinanceTradingKeyRepository
 	clockProxy                  *mocks.MockIClockProxy
@@ -66,7 +67,7 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 	// 歷史寫入與這些測試無關，一律放行。
 	strategyBotRunRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(controller)
 	strategyBotRunRecordRepository.EXPECT().Append(gomock.Any(), gomock.Any()).Return(1, nil).AnyTimes()
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(controller)
 	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
@@ -135,7 +136,7 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 				strategyBotRepository, strategyBotRunRecordRepository,
 				contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
 				contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, clockProxy),
-			service.NewTradingStrategyService(tradingStrategyRepository),
+			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			telegramDeliveryService,
 			binancetradingkey.NewBinanceTradingKeyService(
 				binanceTradingKeyRepository, secretSealProxy,
@@ -167,7 +168,7 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 func (underTest strategyBotApplicationUnderTest) expectTheNamedTradingStrategyIsThisPersons() {
 	underTest.tradingStrategyRepository.EXPECT().
 		FindOne(gomock.Any(), botsTradingStrategyID).
-		Return(entities.TradingStrategy{
+		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "黃金交叉",
 		}, nil)
 }
@@ -189,7 +190,7 @@ func storedBot(runState vo.StrategyBotRunStateVo) entities.StrategyBot {
 	return entities.StrategyBot{
 		ID: strategyBotID, OwnerID: strategyBotOwnerID, Name: "早盤突破", WatchedSymbols: []entities.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}},
 		TradingStrategyID:      botsTradingStrategyID,
-		TradingStrategy:        entities.TradingStrategy{ID: botsTradingStrategyID, Name: "黃金交叉"},
+		TradingStrategy:        tradingstrategy.TradingStrategy{ID: botsTradingStrategyID, Name: "黃金交叉"},
 		TriggerIntervalMinutes: 5,
 		RunState:               string(runState),
 	}
@@ -223,7 +224,7 @@ func TestStrategyBotApplicationCreateRefusesATradingStrategyThisPersonCannotSee(
 
 	underTest.tradingStrategyRepository.EXPECT().
 		FindOne(gomock.Any(), botsTradingStrategyID).
-		Return(entities.TradingStrategy{
+		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotStrangerID, Name: "別人的",
 		}, nil)
 
@@ -231,7 +232,7 @@ func TestStrategyBotApplicationCreateRefusesATradingStrategyThisPersonCannotSee(
 		context.Background(), strategyBotOwnerID, aBotWrite())
 
 	// Same error as a missing one, so the field cannot probe for other people's strategies.
-	require.ErrorIs(t, createError, domains.ErrTradingStrategyNotFound)
+	require.ErrorIs(t, createError, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
 func TestStrategyBotApplicationReadsAndListsOnlyThisPersonsBots(t *testing.T) {
@@ -598,7 +599,7 @@ func TestStrategyBotApplicationRewriteRefusesATradingStrategyThisPersonCannotSee
 
 	underTest.tradingStrategyRepository.EXPECT().
 		FindOne(gomock.Any(), botsTradingStrategyID).
-		Return(entities.TradingStrategy{
+		Return(tradingstrategy.TradingStrategy{
 			ID: botsTradingStrategyID, OwnerID: strategyBotStrangerID, Name: "別人的",
 		}, nil)
 
@@ -608,7 +609,7 @@ func TestStrategyBotApplicationRewriteRefusesATradingStrategyThisPersonCannotSee
 	_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
 		context.Background(), strategyBotOwnerID, writeDto)
 
-	require.ErrorIs(t, updateError, domains.ErrTradingStrategyNotFound)
+	require.ErrorIs(t, updateError, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
 func TestStrategyBotApplicationTellsItsOwnerWhenABotStartsAndStops(t *testing.T) {

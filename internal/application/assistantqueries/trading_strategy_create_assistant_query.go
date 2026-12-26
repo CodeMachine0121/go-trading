@@ -8,18 +8,19 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // TradingStrategyCreateAssistantQuery lets the assistant assemble scripts and buy/sell trees into
 // a saved trading strategy; deleting is not offered, and domain refusals go back for it to fix.
 type TradingStrategyCreateAssistantQuery struct {
-	tradingStrategyApplication   *application.TradingStrategyApplication
+	tradingStrategyApplication   *tradingstrategy.TradingStrategyApplication
 	assistantRevisionApplication *application.AssistantRevisionApplication
 }
 
 func NewTradingStrategyCreateAssistantQuery(
-	tradingStrategyApplication *application.TradingStrategyApplication,
+	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication,
 	assistantRevisionApplication *application.AssistantRevisionApplication,
 ) *TradingStrategyCreateAssistantQuery {
 	return &TradingStrategyCreateAssistantQuery{

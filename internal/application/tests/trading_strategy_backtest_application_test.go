@@ -14,8 +14,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -23,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 const replayedTradingStrategyID = uint(11)
@@ -31,7 +30,7 @@ type tradingStrategyBacktestUnderTest struct {
 	application               *application.TradingStrategyBacktestApplication
 	kCandleRepository         *kcandle.MockKCandleRepository
 	indicatorScriptProxy      *indicator.MockIndicatorScriptProxy
-	tradingStrategyRepository *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository *tradingstrategy.MockTradingStrategyRepository
 	strategyScriptRepository  *strategyscript.MockStrategyScriptRepository
 }
 
@@ -44,7 +43,7 @@ func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUn
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
 
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
@@ -58,7 +57,7 @@ func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUn
 
 	return tradingStrategyBacktestUnderTest{
 		application: application.NewTradingStrategyBacktestApplication(
-			service.NewTradingStrategyService(tradingStrategyRepository),
+			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository)),
 			service.NewBacktestService(
@@ -74,10 +73,10 @@ func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUn
 // with "buy when both say buy" and "sell when A says sell".
 func aReplayedTradingStrategy(
 	intervals ...string,
-) entities.TradingStrategy {
-	sources := make([]entities.TradingStrategySignalSource, 0, len(intervals))
+) tradingstrategy.TradingStrategy {
+	sources := make([]tradingstrategy.TradingStrategySignalSource, 0, len(intervals))
 	for index, interval := range intervals {
-		sources = append(sources, entities.TradingStrategySignalSource{
+		sources = append(sources, tradingstrategy.TradingStrategySignalSource{
 			ID:                  uint(20 + index),
 			TradingStrategyID:   replayedTradingStrategyID,
 			Label:               string(rune('A' + index)),
@@ -89,33 +88,33 @@ func aReplayedTradingStrategy(
 	// Conditions may only name declared sources, so one source buys alone and two buy only when
 	// both agree.
 	parentID := uint(10)
-	conditionNodes := []entities.TradingStrategyConditionNode{
+	conditionNodes := []tradingstrategy.TradingStrategyConditionNode{
 		{ID: 13, TradingStrategyID: replayedTradingStrategyID, Side: "sell",
 			SourceLabel: "A", ExpectedSignal: "sell"},
 	}
 
 	if len(intervals) == 1 {
-		conditionNodes = append(conditionNodes, entities.TradingStrategyConditionNode{
+		conditionNodes = append(conditionNodes, tradingstrategy.TradingStrategyConditionNode{
 			ID: parentID, TradingStrategyID: replayedTradingStrategyID, Side: "buy",
 			SourceLabel: "A", ExpectedSignal: "buy",
 		})
 	} else {
 		conditionNodes = append(conditionNodes,
-			entities.TradingStrategyConditionNode{
+			tradingstrategy.TradingStrategyConditionNode{
 				ID: parentID, TradingStrategyID: replayedTradingStrategyID, Side: "buy",
-				Operator: string(vo.ConditionOperatorAnd),
+				Operator: string(tradingstrategy.ConditionOperatorAnd),
 			},
-			entities.TradingStrategyConditionNode{
+			tradingstrategy.TradingStrategyConditionNode{
 				ID: 11, TradingStrategyID: replayedTradingStrategyID, Side: "buy",
 				ParentID: &parentID, Position: 0, SourceLabel: "A", ExpectedSignal: "buy",
 			},
-			entities.TradingStrategyConditionNode{
+			tradingstrategy.TradingStrategyConditionNode{
 				ID: 12, TradingStrategyID: replayedTradingStrategyID, Side: "buy",
 				ParentID: &parentID, Position: 1, SourceLabel: "B", ExpectedSignal: "buy",
 			})
 	}
 
-	return entities.TradingStrategy{
+	return tradingstrategy.TradingStrategy{
 		ID: replayedTradingStrategyID, OwnerID: backtestViewerID, Name: "黃金交叉",
 		SignalSources:  sources,
 		ConditionNodes: conditionNodes,
@@ -222,9 +221,9 @@ func TestTradingStrategyBacktestCountsNoConflictWhenTheTwoTreesCannotBothHold(t 
 
 // aConflictingTradingStrategy buys when B says buy and sells when A says sell, so one
 // candle can satisfy both at once.
-func aConflictingTradingStrategy() entities.TradingStrategy {
+func aConflictingTradingStrategy() tradingstrategy.TradingStrategy {
 	tradingStrategy := aReplayedTradingStrategy("1h", "1h")
-	tradingStrategy.ConditionNodes = []entities.TradingStrategyConditionNode{
+	tradingStrategy.ConditionNodes = []tradingstrategy.TradingStrategyConditionNode{
 		{ID: 10, TradingStrategyID: replayedTradingStrategyID, Side: "buy",
 			SourceLabel: "B", ExpectedSignal: "buy"},
 		{ID: 13, TradingStrategyID: replayedTradingStrategyID, Side: "sell",
@@ -271,7 +270,7 @@ func TestTradingStrategyBacktestRefusesOneThatIsNotThisPersons(t *testing.T) {
 	_, err := fixture.run()
 
 	// The same sentence as naming one that does not exist.
-	require.ErrorIs(t, err, domains.ErrTradingStrategyNotFound)
+	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
 // A single-source trading strategy must give the same report as replaying that script alone.
@@ -295,7 +294,7 @@ func TestTradingStrategyBacktestOfOneSourceMatchesReplayingThatScript(t *testing
 	require.NoError(t, scriptError)
 
 	tradingStrategy := aReplayedTradingStrategy("1h")
-	tradingStrategy.ConditionNodes = []entities.TradingStrategyConditionNode{
+	tradingStrategy.ConditionNodes = []tradingstrategy.TradingStrategyConditionNode{
 		{ID: 10, TradingStrategyID: replayedTradingStrategyID, Side: "buy",
 			SourceLabel: "A", ExpectedSignal: "buy"},
 		{ID: 13, TradingStrategyID: replayedTradingStrategyID, Side: "sell",
@@ -323,12 +322,12 @@ func TestTradingStrategyBacktestAnswersTheSameForOneThatIsNotThere(t *testing.T)
 	fixture := newTradingStrategyBacktestUnderTest(t)
 	fixture.tradingStrategyRepository.EXPECT().
 		FindOne(gomock.Any(), replayedTradingStrategyID).
-		Return(entities.TradingStrategy{},
-			domains.TradingStrategyNotFound(replayedTradingStrategyID))
+		Return(tradingstrategy.TradingStrategy{},
+			tradingstrategy.TradingStrategyNotFound(replayedTradingStrategyID))
 
 	_, err := fixture.run()
 
-	require.ErrorIs(t, err, domains.ErrTradingStrategyNotFound)
+	require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
 // A source naming a deleted script refuses the whole run rather than replaying the remaining
@@ -340,7 +339,7 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
 
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), replayedTradingStrategyID).
 		Return(aReplayedTradingStrategy("1h"), nil)
 
@@ -352,7 +351,7 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	backtestApplication := application.NewTradingStrategyBacktestApplication(
-		service.NewTradingStrategyService(tradingStrategyRepository),
+		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 		service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 			strategyScriptRepository, publishedStrategyScriptRepository)),
 		service.NewBacktestService(

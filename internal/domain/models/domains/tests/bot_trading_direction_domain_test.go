@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 func declaring(directions ...string) *[]string {
@@ -178,7 +179,7 @@ func TestStrategyBotVerdictTellsAReturnToHolding(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			verdict := domains.NewStrategyBotVerdictDomain(testCase.buyHolds, testCase.sellHolds, "")
+			verdict := tradingstrategy.NewStrategyBotVerdictDomain(testCase.buyHolds, testCase.sellHolds, "")
 
 			assert.Equal(t, testCase.expectedOpinion, verdict.Opinion())
 			assert.Equal(t, testCase.expectReturn, verdict.ReturnsToHoldFrom(testCase.lastOpinion))

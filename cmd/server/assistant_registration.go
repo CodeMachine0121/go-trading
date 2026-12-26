@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -97,7 +98,7 @@ func assistantQueriesFor(
 	kCandleApplication *kcandle.KCandleApplication,
 	indicatorCalculationApplication *indicator.IndicatorCalculationApplication,
 	strategyScriptApplication *strategyscript.StrategyScriptApplication,
-	tradingStrategyApplication *application.TradingStrategyApplication,
+	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication,
 	tradingStrategyBacktestApplication *application.TradingStrategyBacktestApplication,
 	assistantRevisionApplication *application.AssistantRevisionApplication,
 	chartDrawingApplication *chartdrawing.ChartDrawingApplication,

@@ -7,12 +7,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -34,26 +32,26 @@ func newTradingStrategyTestDatabase(t *testing.T) *gorm.DB {
 //	sell: A=sell
 //
 // The nested buy tree forces the write path to recurse.
-func aTradingStrategyRow(name string) entities.TradingStrategy {
-	return entities.TradingStrategy{
+func aTradingStrategyRow(name string) tradingstrategy.TradingStrategy {
+	return tradingstrategy.TradingStrategy{
 		OwnerID: tradingStrategyRowOwnerID, Name: name,
-		SignalSources: []entities.TradingStrategySignalSource{
+		SignalSources: []tradingstrategy.TradingStrategySignalSource{
 			{Label: "A", StrategyScriptID: 9, AggregationInterval: "1h",
-				ParameterValues: []entities.TradingStrategySignalSourceParameterValue{
+				ParameterValues: []tradingstrategy.TradingStrategySignalSourceParameterValue{
 					{Name: "回看根數", Value: 20},
 				}},
 			{Label: "B", StrategyScriptID: 10, AggregationInterval: "5m"},
 		},
-		ConditionNodes: []entities.TradingStrategyConditionNode{
-			{Side: string(vo.TradingStrategyConditionSideBuy), Position: 0,
-				Operator: string(vo.ConditionOperatorAnd),
-				Children: []entities.TradingStrategyConditionNode{
-					{Side: string(vo.TradingStrategyConditionSideBuy), Position: 0,
+		ConditionNodes: []tradingstrategy.TradingStrategyConditionNode{
+			{Side: string(tradingstrategy.TradingStrategyConditionSideBuy), Position: 0,
+				Operator: string(tradingstrategy.ConditionOperatorAnd),
+				Children: []tradingstrategy.TradingStrategyConditionNode{
+					{Side: string(tradingstrategy.TradingStrategyConditionSideBuy), Position: 0,
 						SourceLabel: "A", ExpectedSignal: string(position.SignalBuy)},
-					{Side: string(vo.TradingStrategyConditionSideBuy), Position: 1,
+					{Side: string(tradingstrategy.TradingStrategyConditionSideBuy), Position: 1,
 						SourceLabel: "B", ExpectedSignal: string(position.SignalBuy)},
 				}},
-			{Side: string(vo.TradingStrategyConditionSideSell), Position: 0,
+			{Side: string(tradingstrategy.TradingStrategyConditionSideSell), Position: 0,
 				SourceLabel: "A", ExpectedSignal: string(position.SignalSell)},
 		},
 	}
@@ -75,7 +73,7 @@ func TestTradingStrategyRepositorySaveAndReadBackAWholeOne(t *testing.T) {
 	require.Len(t, read.ConditionNodes, 4)
 
 	tradingStrategyDto := read.ToDto()
-	assert.Equal(t, string(vo.ConditionOperatorAnd), tradingStrategyDto.BuyCondition.Operator)
+	assert.Equal(t, string(tradingstrategy.ConditionOperatorAnd), tradingStrategyDto.BuyCondition.Operator)
 	require.Len(t, tradingStrategyDto.BuyCondition.Conditions, 2)
 	assert.Equal(t, "A", tradingStrategyDto.BuyCondition.Conditions[0].SourceLabel)
 	assert.Equal(t, "B", tradingStrategyDto.BuyCondition.Conditions[1].SourceLabel)
@@ -102,13 +100,13 @@ func TestTradingStrategyRepositorySaveReplacesTheSourcesAndTreesItHadBefore(t *t
 
 	rewritten := aTradingStrategyRow("死亡交叉")
 	rewritten.ID = saved.ID
-	rewritten.SignalSources = []entities.TradingStrategySignalSource{
+	rewritten.SignalSources = []tradingstrategy.TradingStrategySignalSource{
 		{Label: "C", StrategyScriptID: 11, AggregationInterval: "1d"},
 	}
-	rewritten.ConditionNodes = []entities.TradingStrategyConditionNode{
-		{Side: string(vo.TradingStrategyConditionSideBuy), Position: 0,
+	rewritten.ConditionNodes = []tradingstrategy.TradingStrategyConditionNode{
+		{Side: string(tradingstrategy.TradingStrategyConditionSideBuy), Position: 0,
 			SourceLabel: "C", ExpectedSignal: string(position.SignalBuy)},
-		{Side: string(vo.TradingStrategyConditionSideSell), Position: 0,
+		{Side: string(tradingstrategy.TradingStrategyConditionSideSell), Position: 0,
 			SourceLabel: "C", ExpectedSignal: string(position.SignalSell)},
 	}
 
@@ -173,7 +171,7 @@ func TestTradingStrategyRepositorySaveRefusesANameThisPersonAlreadyUses(t *testi
 
 	_, secondError := repository.Save(t.Context(), aTradingStrategyRow("黃金交叉"))
 
-	require.ErrorIs(t, secondError, domains.ErrTradingStrategyNameConflict)
+	require.ErrorIs(t, secondError, tradingstrategy.ErrTradingStrategyNameConflict)
 	assert.ErrorContains(t, secondError, "黃金交叉")
 }
 
@@ -202,7 +200,7 @@ func TestTradingStrategyRepositoryFindOneReportsTheDomainsNotFound(t *testing.T)
 
 	_, findError := repository.FindOne(t.Context(), 4242)
 
-	require.ErrorIs(t, findError, domains.ErrTradingStrategyNotFound)
+	require.ErrorIs(t, findError, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
 func TestTradingStrategyRepositoryDeleteTakesTheSourcesAndTreesWithIt(t *testing.T) {
@@ -215,17 +213,17 @@ func TestTradingStrategyRepositoryDeleteTakesTheSourcesAndTreesWithIt(t *testing
 	require.NoError(t, repository.Delete(t.Context(), saved.ID))
 
 	_, findError := repository.FindOne(t.Context(), saved.ID)
-	require.ErrorIs(t, findError, domains.ErrTradingStrategyNotFound)
+	require.ErrorIs(t, findError, tradingstrategy.ErrTradingStrategyNotFound)
 
 	// The cascade is declared in the schema, not performed in Go.
 	remainingSources := int64(0)
 	require.NoError(t, database.WithContext(t.Context()).
-		Model(&entities.TradingStrategySignalSource{}).Count(&remainingSources).Error)
+		Model(&tradingstrategy.TradingStrategySignalSource{}).Count(&remainingSources).Error)
 	assert.Zero(t, remainingSources)
 
 	remainingNodes := int64(0)
 	require.NoError(t, database.WithContext(t.Context()).
-		Model(&entities.TradingStrategyConditionNode{}).Count(&remainingNodes).Error)
+		Model(&tradingstrategy.TradingStrategyConditionNode{}).Count(&remainingNodes).Error)
 	assert.Zero(t, remainingNodes)
 }
 
@@ -254,11 +252,11 @@ func TestTradingStrategyRepositorySaysSoWhenStorageCannotAnswer(t *testing.T) {
 	// A closed connection must fail loudly rather than read as an empty list.
 	_, saveError := repository.Save(t.Context(), aTradingStrategyRow("黃金交叉"))
 	assert.Error(t, saveError)
-	assert.NotErrorIs(t, saveError, domains.ErrTradingStrategyNameConflict)
+	assert.NotErrorIs(t, saveError, tradingstrategy.ErrTradingStrategyNameConflict)
 
 	_, findError := repository.FindOne(t.Context(), 1)
 	assert.Error(t, findError)
-	assert.NotErrorIs(t, findError, domains.ErrTradingStrategyNotFound)
+	assert.NotErrorIs(t, findError, tradingstrategy.ErrTradingStrategyNotFound)
 
 	_, listError := repository.FindAllByOwner(t.Context(), tradingStrategyRowOwnerID)
 	assert.Error(t, listError)
@@ -282,7 +280,7 @@ func TestTradingStrategyRepositorySaveReportsAFailedRewriteAsItself(t *testing.T
 
 	_, rewriteError := repository.Save(t.Context(), rewritten)
 
-	require.ErrorIs(t, rewriteError, domains.ErrTradingStrategyNameConflict)
+	require.ErrorIs(t, rewriteError, tradingstrategy.ErrTradingStrategyNameConflict)
 }
 
 func TestTradingStrategyRepositoryReadsSummariesOfTheOwnersStrategiesOnly(t *testing.T) {

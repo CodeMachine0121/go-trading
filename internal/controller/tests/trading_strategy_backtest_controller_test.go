@@ -16,13 +16,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 const tradingStrategyBacktestBody = `{
@@ -35,7 +35,7 @@ const tradingStrategyBacktestBody = `{
 
 type tradingStrategyBacktestRouterUnderTest struct {
 	engine                    *gin.Engine
-	tradingStrategyRepository *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository *tradingstrategy.MockTradingStrategyRepository
 	runs                      routerBacktestRuns
 }
 
@@ -43,7 +43,7 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(mockController)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(backtestRouterNow).AnyTimes()
@@ -64,7 +64,7 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, nil, 100)
 	tradingStrategyBacktestController := controller.NewTradingStrategyBacktestController(
 		application.NewTradingStrategyBacktestApplication(
-			service.NewTradingStrategyService(tradingStrategyRepository),
+			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository)),
 			backtestService, nil, runs.backtestRunService, parameterSweepService,
@@ -95,14 +95,14 @@ func (fixture tradingStrategyBacktestRouterUnderTest) send(
 }
 
 // aRoutedTradingStrategy reads one source at the given interval, buying on its buy and selling on its sell.
-func aRoutedTradingStrategy(interval string) entities.TradingStrategy {
-	return entities.TradingStrategy{
+func aRoutedTradingStrategy(interval string) tradingstrategy.TradingStrategy {
+	return tradingstrategy.TradingStrategy{
 		ID: 11, OwnerID: testsupport.SignedInViewerID, Name: "黃金交叉",
-		SignalSources: []entities.TradingStrategySignalSource{
+		SignalSources: []tradingstrategy.TradingStrategySignalSource{
 			{ID: 20, TradingStrategyID: 11, Label: "A",
 				StrategyScriptID: 9, AggregationInterval: interval},
 		},
-		ConditionNodes: []entities.TradingStrategyConditionNode{
+		ConditionNodes: []tradingstrategy.TradingStrategyConditionNode{
 			{ID: 10, TradingStrategyID: 11, Side: "buy", SourceLabel: "A", ExpectedSignal: "buy"},
 			{ID: 13, TradingStrategyID: 11, Side: "sell", SourceLabel: "A", ExpectedSignal: "sell"},
 		},
@@ -172,7 +172,7 @@ func TestTradingStrategyBacktestRouterMapsEachRefusalOntoItsOwnStatus(t *testing
 			arrange: func(fixture tradingStrategyBacktestRouterUnderTest) {
 				disagreeing := aRoutedTradingStrategy("1h")
 				disagreeing.SignalSources = append(disagreeing.SignalSources,
-					entities.TradingStrategySignalSource{
+					tradingstrategy.TradingStrategySignalSource{
 						ID: 21, TradingStrategyID: 11, Label: "B",
 						StrategyScriptID: 9, AggregationInterval: "3h",
 					})
@@ -216,7 +216,7 @@ func TestTradingStrategyBacktestRouterNamesTheInputAtFault(t *testing.T) {
 	fixture := newTradingStrategyBacktestRouterUnderTest(t)
 	disagreeing := aRoutedTradingStrategy("1h")
 	disagreeing.SignalSources = append(disagreeing.SignalSources,
-		entities.TradingStrategySignalSource{
+		tradingstrategy.TradingStrategySignalSource{
 			ID: 21, TradingStrategyID: 11, Label: "B",
 			StrategyScriptID: 9, AggregationInterval: "3h",
 		})

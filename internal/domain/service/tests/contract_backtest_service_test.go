@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -139,8 +140,8 @@ func contractTradingStrategyBacktestServiceRequest() dto.ContractTradingStrategy
 		SignalSources: []dto.ResolvedSignalSourceDto{
 			{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		},
-		BuyCondition:                  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
-		SellCondition:                 dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
+		BuyCondition:                  tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
+		SellCondition:                 tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
 		TradingStrategyMarketDataKind: "contractKCandle",
 		InitialCapital:                decimal.NewFromInt(10000),
 	}
@@ -471,7 +472,7 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "4h", Script: "the script", MarketDataKind: "contractKCandle"},
 	}
-	requestDto.BuyCondition = dto.TradingStrategyConditionDto{Operator: "and", Conditions: []dto.TradingStrategyConditionDto{
+	requestDto.BuyCondition = tradingstrategy.TradingStrategyConditionDto{Operator: "and", Conditions: []tradingstrategy.TradingStrategyConditionDto{
 		{SourceLabel: "A", Signal: "buy"}, {SourceLabel: "B", Signal: "buy"},
 	}}
 
@@ -508,7 +509,7 @@ func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "4h", Script: "the script", MarketDataKind: "contractKCandle"},
 	}
-	requestDto.BuyCondition = dto.TradingStrategyConditionDto{Operator: "and", Conditions: []dto.TradingStrategyConditionDto{
+	requestDto.BuyCondition = tradingstrategy.TradingStrategyConditionDto{Operator: "and", Conditions: []tradingstrategy.TradingStrategyConditionDto{
 		{SourceLabel: "A", Signal: "buy"}, {SourceLabel: "B", Signal: "buy"},
 	}}
 
@@ -639,7 +640,7 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 		{Label: "B", AggregationInterval: "4h", Script: "the script", MarketDataKind: "contractKCandle",
 			Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "回看", Kind: "lookbackCount", DefaultValue: 2}}},
 	}
-	requestDto.BuyCondition = dto.TradingStrategyConditionDto{Operator: "and", Conditions: []dto.TradingStrategyConditionDto{
+	requestDto.BuyCondition = tradingstrategy.TradingStrategyConditionDto{Operator: "and", Conditions: []tradingstrategy.TradingStrategyConditionDto{
 		{SourceLabel: "A", Signal: "buy"}, {SourceLabel: "B", Signal: "buy"},
 	}}
 

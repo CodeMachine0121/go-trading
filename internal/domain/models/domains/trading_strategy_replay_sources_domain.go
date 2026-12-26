@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // TradingStrategyReplaySourcesDomain is shared by spot and contract replays and judges
@@ -15,8 +16,8 @@ import (
 type TradingStrategyReplaySourcesDomain struct {
 	pace          ReplayPaceDomain
 	sources       []resolvedSignalSource
-	buyCondition  TradingStrategyConditionDomain
-	sellCondition TradingStrategyConditionDomain
+	buyCondition  tradingstrategy.TradingStrategyConditionDomain
+	sellCondition tradingstrategy.TradingStrategyConditionDomain
 }
 
 type resolvedSignalSource struct {
@@ -30,8 +31,8 @@ type resolvedSignalSource struct {
 // since sources saved before that rule may still be one.
 func NewTradingStrategyReplaySourcesDomain(
 	signalSources []dto.ResolvedSignalSourceDto,
-	buyConditionDto dto.TradingStrategyConditionDto,
-	sellConditionDto dto.TradingStrategyConditionDto,
+	buyConditionDto tradingstrategy.TradingStrategyConditionDto,
+	sellConditionDto tradingstrategy.TradingStrategyConditionDto,
 	replayedMarketDataKind market.MarketDataKindDomain,
 ) (TradingStrategyReplaySourcesDomain, error) {
 	if len(signalSources) == 0 {
@@ -87,12 +88,12 @@ func NewTradingStrategyReplaySourcesDomain(
 		labels = append(labels, label)
 	}
 
-	buyCondition, buyError := NewTradingStrategyConditionDomain(buyConditionDto, labels)
+	buyCondition, buyError := tradingstrategy.NewTradingStrategyConditionDomain(buyConditionDto, labels)
 	if buyError != nil {
 		return TradingStrategyReplaySourcesDomain{}, fmt.Errorf("%w（買入條件）", buyError)
 	}
 
-	sellCondition, sellError := NewTradingStrategyConditionDomain(sellConditionDto, labels)
+	sellCondition, sellError := tradingstrategy.NewTradingStrategyConditionDomain(sellConditionDto, labels)
 	if sellError != nil {
 		return TradingStrategyReplaySourcesDomain{}, fmt.Errorf("%w（賣出條件）", sellError)
 	}
@@ -153,7 +154,7 @@ func (replaySourcesDomain TradingStrategyReplaySourcesDomain) Combine(
 			signalsByLabel[source.label] = signalsBySource[sourceIndex][candleIndex].Value()
 		}
 
-		verdictDomain := NewStrategyBotVerdictDomain(
+		verdictDomain := tradingstrategy.NewStrategyBotVerdictDomain(
 			replaySourcesDomain.buyCondition.Holds(signalsByLabel),
 			replaySourcesDomain.sellCondition.Holds(signalsByLabel),
 			"")

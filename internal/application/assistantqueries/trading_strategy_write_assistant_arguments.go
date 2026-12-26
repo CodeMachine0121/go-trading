@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // tradingStrategyConditionAssistantArgument is a condition tree node: a comparison against one
@@ -17,14 +17,14 @@ type tradingStrategyConditionAssistantArgument struct {
 	Signal      string                                      `json:"signal"`
 }
 
-func (tradingStrategyConditionAssistantArgument tradingStrategyConditionAssistantArgument) ToDto() dto.TradingStrategyConditionDto {
+func (tradingStrategyConditionAssistantArgument tradingStrategyConditionAssistantArgument) ToDto() tradingstrategy.TradingStrategyConditionDto {
 	conditionDtos := make(
-		[]dto.TradingStrategyConditionDto, 0, len(tradingStrategyConditionAssistantArgument.Conditions))
+		[]tradingstrategy.TradingStrategyConditionDto, 0, len(tradingStrategyConditionAssistantArgument.Conditions))
 	for _, condition := range tradingStrategyConditionAssistantArgument.Conditions {
 		conditionDtos = append(conditionDtos, condition.ToDto())
 	}
 
-	return dto.TradingStrategyConditionDto{
+	return tradingstrategy.TradingStrategyConditionDto{
 		Operator:    tradingStrategyConditionAssistantArgument.Operator,
 		Conditions:  conditionDtos,
 		SourceLabel: tradingStrategyConditionAssistantArgument.SourceLabel,
@@ -56,9 +56,9 @@ type tradingStrategyWriteAssistantArguments struct {
 
 // ToWriteDto takes the identity from the calling capability and has no owner field at all, so the
 // application always sets the owner from whoever the assistant acts for.
-func (tradingStrategyWriteAssistantArguments tradingStrategyWriteAssistantArguments) ToWriteDto(id uint) dto.TradingStrategyWriteDto {
+func (tradingStrategyWriteAssistantArguments tradingStrategyWriteAssistantArguments) ToWriteDto(id uint) tradingstrategy.TradingStrategyWriteDto {
 	signalSourceWriteDtos := make(
-		[]dto.TradingStrategySignalSourceWriteDto, 0, len(tradingStrategyWriteAssistantArguments.SignalSources))
+		[]tradingstrategy.TradingStrategySignalSourceWriteDto, 0, len(tradingStrategyWriteAssistantArguments.SignalSources))
 
 	for _, signalSource := range tradingStrategyWriteAssistantArguments.SignalSources {
 		parameterValues := make(
@@ -70,7 +70,7 @@ func (tradingStrategyWriteAssistantArguments tradingStrategyWriteAssistantArgume
 			})
 		}
 
-		signalSourceWriteDtos = append(signalSourceWriteDtos, dto.TradingStrategySignalSourceWriteDto{
+		signalSourceWriteDtos = append(signalSourceWriteDtos, tradingstrategy.TradingStrategySignalSourceWriteDto{
 			Label:               signalSource.Label,
 			StrategyScriptID:    signalSource.StrategyScriptID,
 			AggregationInterval: signalSource.AggregationInterval,
@@ -78,7 +78,7 @@ func (tradingStrategyWriteAssistantArguments tradingStrategyWriteAssistantArgume
 		})
 	}
 
-	return dto.TradingStrategyWriteDto{
+	return tradingstrategy.TradingStrategyWriteDto{
 		ID:            id,
 		Name:          tradingStrategyWriteAssistantArguments.Name,
 		SignalSources: signalSourceWriteDtos,
@@ -121,7 +121,7 @@ const tradingStrategyWriteArgumentSchema = `` +
 	`"sellCondition":` + tradingStrategyConditionArgumentSchema
 
 // renderedTradingStrategy is the one shape building, rewriting and reading all hand back.
-func renderedTradingStrategy(tradingStrategyDto dto.TradingStrategyDto) (string, error) {
+func renderedTradingStrategy(tradingStrategyDto tradingstrategy.TradingStrategyDto) (string, error) {
 	payload, marshalError := json.Marshal(tradingStrategyDto)
 	if marshalError != nil {
 		return "", fmt.Errorf("render trading strategy: %w", marshalError)

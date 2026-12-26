@@ -11,8 +11,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -314,14 +314,14 @@ func TestSubmitTradingStrategyBacktestWithAParameterSweep(t *testing.T) {
 	t.Run("a sweep over someone else's trading strategy is not found and queues nothing", func(t *testing.T) {
 		fixture := newContractBacktestUnderTest(t)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(entities.TradingStrategy{}, domains.ErrTradingStrategyNotFound)
+			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.ErrTradingStrategyNotFound)
 		fixture.runQueue.queuesNothing()
 
 		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
 			t.Context(), backtestViewerID, contractReplayTradingStrategyID, contractTradingStrategyBacktestRequestDto(),
 			sweeping(sweepingValues("stopLossPercentage", 1, 2)), nil)
 
-		require.ErrorIs(t, err, domains.ErrTradingStrategyNotFound)
+		require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 	})
 
 	spotTradingStrategy := aContractTradingStrategy("")

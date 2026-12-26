@@ -31,6 +31,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/requestadmission"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/watchlist"
@@ -68,7 +69,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*telegramdelivery.TelegramDeliveryHandler](),
 	reflect.TypeFor[*controller.TradeJournalSettingController](),
 	reflect.TypeFor[*controller.TradingStrategyBacktestController](),
-	reflect.TypeFor[*controller.TradingStrategyController](),
+	reflect.TypeFor[*tradingstrategy.TradingStrategyController](),
 	reflect.TypeFor[*tradingsymbol.TradingSymbolHandler](),
 	reflect.TypeFor[*watchlist.WatchlistHandler](),
 	reflect.TypeFor[*user.UserHandler](),

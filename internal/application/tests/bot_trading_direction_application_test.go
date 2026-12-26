@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 func facing(directions ...string) *[]string {
@@ -281,7 +282,7 @@ func TestStrategyBotApplicationRefusesToTurnOrSilenceARunningBot(t *testing.T) {
 			running := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
 			running.RunState = string(vo.StrategyBotRunning)
 			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), botsTradingStrategyID).
-				Return(entities.TradingStrategy{
+				Return(tradingstrategy.TradingStrategy{
 					ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, MarketDataKind: "contractKCandle",
 				}, nil).AnyTimes()
 			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(running, nil).AnyTimes()

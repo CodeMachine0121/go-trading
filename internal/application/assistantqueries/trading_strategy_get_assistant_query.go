@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -18,11 +18,11 @@ type tradingStrategyGetAssistantArguments struct {
 // TradingStrategyGetAssistantQuery hands over a trading strategy in full so a rewrite can send the
 // rest back unchanged; someone else's reads exactly like a missing one, so IDs reveal no owners.
 type TradingStrategyGetAssistantQuery struct {
-	tradingStrategyApplication *application.TradingStrategyApplication
+	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication
 }
 
 func NewTradingStrategyGetAssistantQuery(
-	tradingStrategyApplication *application.TradingStrategyApplication,
+	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication,
 ) *TradingStrategyGetAssistantQuery {
 	return &TradingStrategyGetAssistantQuery{tradingStrategyApplication: tradingStrategyApplication}
 }

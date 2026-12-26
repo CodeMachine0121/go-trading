@@ -12,10 +12,10 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -46,7 +46,7 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 			answer: func(t *testing.T) *httptest.ResponseRecorder {
 				fixture := newStrategyBotRouterUnderTest(t)
 				fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
-					Return(entities.TradingStrategy{
+					Return(tradingstrategy.TradingStrategy{
 						ID: 9, OwnerID: testsupport.SignedInViewerID, MarketDataKind: string(market.MarketDataKindContractKCandle),
 					}, nil).AnyTimes()
 

@@ -17,7 +17,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -25,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // replayNow sits well after every stretch starting at replayStart, so none reaches into an unfinished interval.
@@ -35,7 +35,7 @@ var (
 
 type tradingStrategyBacktestAssistantQueryUnderTest struct {
 	backtestAssistantQuery    *assistantqueries.TradingStrategyBacktestAssistantQuery
-	tradingStrategyRepository *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository *tradingstrategy.MockTradingStrategyRepository
 	kCandleRepository         *kcandle.MockKCandleRepository
 	indicatorScriptProxy      *indicator.MockIndicatorScriptProxy
 }
@@ -57,7 +57,7 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(replayNow).AnyTimes()
 
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, id uint) (strategyscript.StrategyScript, error) {
@@ -70,7 +70,7 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
-		service.NewTradingStrategyService(tradingStrategyRepository),
+		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 		service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
 		service.NewBacktestService(
 			kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, onDemandAllowance)
@@ -85,20 +85,20 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 }
 
 // aReplayableTradingStrategy has one source A per interval, buying on A's buy and selling on A's sell; two intervals trigger the mismatch refusal.
-func aReplayableTradingStrategy(intervals ...string) entities.TradingStrategy {
-	sources := make([]entities.TradingStrategySignalSource, 0, len(intervals))
+func aReplayableTradingStrategy(intervals ...string) tradingstrategy.TradingStrategy {
+	sources := make([]tradingstrategy.TradingStrategySignalSource, 0, len(intervals))
 	for index, interval := range intervals {
-		sources = append(sources, entities.TradingStrategySignalSource{
+		sources = append(sources, tradingstrategy.TradingStrategySignalSource{
 			ID: uint(20 + index), TradingStrategyID: assistantTradingStrategyID,
 			Label: string(rune('A' + index)), StrategyScriptID: uint(9 + index),
 			AggregationInterval: interval,
 		})
 	}
 
-	return entities.TradingStrategy{
+	return tradingstrategy.TradingStrategy{
 		ID: assistantTradingStrategyID, OwnerID: assistantViewerID, Name: "動能追蹤",
 		SignalSources: sources,
-		ConditionNodes: []entities.TradingStrategyConditionNode{
+		ConditionNodes: []tradingstrategy.TradingStrategyConditionNode{
 			{ID: 30, TradingStrategyID: assistantTradingStrategyID,
 				Side: "buy", SourceLabel: "A", ExpectedSignal: "buy"},
 			{ID: 31, TradingStrategyID: assistantTradingStrategyID,
@@ -290,7 +290,7 @@ func TestTradingStrategyBacktestAssistantQueryAnswersSomebodyElsesAsNotFound(t *
 	_, runError := fixture.backtestAssistantQuery.Run(
 		t.Context(), assistantOrigin, aReplayArgument)
 
-	require.ErrorIs(t, runError, domains.ErrTradingStrategyNotFound)
+	require.ErrorIs(t, runError, tradingstrategy.ErrTradingStrategyNotFound)
 }
 
 func TestTradingStrategyBacktestAssistantQueryRefusesArgumentsThatAreNotJson(t *testing.T) {
@@ -308,9 +308,9 @@ func TestTradingStrategyBacktestAssistantQueryIsNamedForWhatItReplays(t *testing
 }
 
 // aConflictingTradingStrategy buys and sells on the same signal, so both conditions hold on every candle its source speaks on.
-func aConflictingTradingStrategy() entities.TradingStrategy {
+func aConflictingTradingStrategy() tradingstrategy.TradingStrategy {
 	tradingStrategy := aReplayableTradingStrategy("1h")
-	tradingStrategy.ConditionNodes = []entities.TradingStrategyConditionNode{
+	tradingStrategy.ConditionNodes = []tradingstrategy.TradingStrategyConditionNode{
 		{ID: 30, TradingStrategyID: assistantTradingStrategyID,
 			Side: "buy", SourceLabel: "A", ExpectedSignal: "buy"},
 		{ID: 31, TradingStrategyID: assistantTradingStrategyID,

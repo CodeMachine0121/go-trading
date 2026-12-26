@@ -28,6 +28,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/watchlist"
 )
@@ -81,8 +82,8 @@ var bodyReadingRoutes = []struct {
 	{"POST /symbol-screening-profiles", models.SymbolScreeningProfileRequest{}},
 	{"PUT /symbol-screening-profiles/:id", models.SymbolScreeningProfileRequest{}},
 	{"POST /symbol-screening-runs", models.SymbolScreeningRunRequest{}},
-	{"POST /trading-strategies", models.TradingStrategyRequest{}},
-	{"PUT /trading-strategies/:id", models.TradingStrategyRequest{}},
+	{"POST /trading-strategies", tradingstrategy.TradingStrategyRequest{}},
+	{"PUT /trading-strategies/:id", tradingstrategy.TradingStrategyRequest{}},
 	{"POST /trading-strategies/:id/backtests", models.TradingStrategyBacktestRequest{}},
 	{"POST /trading-strategies/:id/contract-backtests", models.ContractTradingStrategyBacktestRequest{}},
 	{"POST /users", user.UserRegistrationRequest{}},

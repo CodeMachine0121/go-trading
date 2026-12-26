@@ -46,9 +46,16 @@ var (
 		"indicator/script_failure_delivery_test.go": {"infrastructure/script"},
 		"strategyscript/authorship_domain_test.go":  {"domain/models/domains", "indicator"},
 		"strategyscript/usecase_test.go": {
-			"domain/interface/mocks", "domain/models/entities", "domain/models/vo", "domain/service",
+			"domain/interface/mocks", "domain/models/entities", "domain/models/vo", "domain/service", "tradingstrategy",
 		},
 		"strategyscript/delivery_test.go": {
+			"domain/interface/mocks", "domain/models/entities", "domain/models/vo", "domain/service", "tradingstrategy",
+		},
+		"tradingstrategy/trading_strategy_application_test.go": {
+			"domain/interface/mocks", "domain/models/entities", "domain/models/vo", "domain/service",
+		},
+		"tradingstrategy/rewrite_inspection_application_test.go": {"domain/models/vo"},
+		"tradingstrategy/delivery_test.go": {
 			"domain/interface/mocks", "domain/models/entities", "domain/models/vo", "domain/service",
 		},
 	}

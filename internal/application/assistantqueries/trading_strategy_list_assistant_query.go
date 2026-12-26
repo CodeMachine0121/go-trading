@@ -5,18 +5,18 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // TradingStrategyListAssistantQuery lets the assistant find the person's existing trading
 // strategies, e.g. to resume "the one we built yesterday".
 type TradingStrategyListAssistantQuery struct {
-	tradingStrategyApplication *application.TradingStrategyApplication
+	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication
 }
 
 func NewTradingStrategyListAssistantQuery(
-	tradingStrategyApplication *application.TradingStrategyApplication,
+	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication,
 ) *TradingStrategyListAssistantQuery {
 	return &TradingStrategyListAssistantQuery{tradingStrategyApplication: tradingStrategyApplication}
 }

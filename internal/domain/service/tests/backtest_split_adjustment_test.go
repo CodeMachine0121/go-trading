@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -81,8 +82,8 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 			{Label: "A", AggregationInterval: "1h", Script: "fine"},
 			{Label: "B", AggregationInterval: "4h", Script: "coarse"},
 		},
-		BuyCondition:  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
-		SellCondition: dto.TradingStrategyConditionDto{SourceLabel: "B", Signal: "sell"},
+		BuyCondition:  tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
+		SellCondition: tradingstrategy.TradingStrategyConditionDto{SourceLabel: "B", Signal: "sell"},
 	}
 	testCases := []struct {
 		name string
@@ -173,8 +174,8 @@ func TestASplitDoesNotDistortTheReport(t *testing.T) {
 				{Label: "A", AggregationInterval: "4h", Script: "fine"},
 				{Label: "B", AggregationInterval: "1d", Script: "coarse"},
 			},
-			BuyCondition:  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
-			SellCondition: dto.TradingStrategyConditionDto{SourceLabel: "B", Signal: "sell"},
+			BuyCondition:  tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
+			SellCondition: tradingstrategy.TradingStrategyConditionDto{SourceLabel: "B", Signal: "sell"},
 		}, nil)
 	}
 

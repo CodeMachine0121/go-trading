@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -28,7 +29,7 @@ func newStrategyBotTestDatabase(t *testing.T) *gorm.DB {
 	require.NoError(t, database.WithContext(t.Context()).Create(&user.User{
 		ID: botRowOwnerID, Email: "bot-owner@example.com", PasswordProof: "a-proof",
 	}).Error)
-	require.NoError(t, database.WithContext(t.Context()).Create(&entities.TradingStrategy{
+	require.NoError(t, database.WithContext(t.Context()).Create(&tradingstrategy.TradingStrategy{
 		ID: botRowTradingStrategyID, OwnerID: botRowOwnerID, Name: "黃金交叉",
 	}).Error)
 
@@ -67,7 +68,7 @@ func TestStrategyBotRepositorySaveReplacesWhatItHadBefore(t *testing.T) {
 	database := newStrategyBotTestDatabase(t)
 	repository := persistence.NewStrategyBotRepository(database)
 
-	require.NoError(t, database.WithContext(t.Context()).Create(&entities.TradingStrategy{
+	require.NoError(t, database.WithContext(t.Context()).Create(&tradingstrategy.TradingStrategy{
 		ID: 2, OwnerID: botRowOwnerID, Name: "死亡交叉",
 	}).Error)
 
@@ -126,7 +127,7 @@ func TestStrategyBotRepositoryDeleteLeavesTheRulesItFollowedAlone(t *testing.T) 
 	// Deleting a bot must not delete the trading strategy, which other bots may follow.
 	remainingTradingStrategies := int64(0)
 	require.NoError(t, database.WithContext(t.Context()).
-		Model(&entities.TradingStrategy{}).Count(&remainingTradingStrategies).Error)
+		Model(&tradingstrategy.TradingStrategy{}).Count(&remainingTradingStrategies).Error)
 	assert.Equal(t, int64(1), remainingTradingStrategies)
 }
 
@@ -134,7 +135,7 @@ func TestStrategyBotRepositoryFindAllByTradingStrategyAnswersRunningAndStoppedAl
 	database := newStrategyBotTestDatabase(t)
 	repository := persistence.NewStrategyBotRepository(database)
 
-	require.NoError(t, database.WithContext(t.Context()).Create(&entities.TradingStrategy{
+	require.NoError(t, database.WithContext(t.Context()).Create(&tradingstrategy.TradingStrategy{
 		ID: 2, OwnerID: botRowOwnerID, Name: "死亡交叉",
 	}).Error)
 
@@ -170,10 +171,10 @@ func TestStrategyBotRepositoryFindAllByStrategyScriptReachesTheScriptThroughTheT
 	} {
 		require.NoError(t, database.WithContext(t.Context()).Create(&strategyScript).Error)
 	}
-	require.NoError(t, database.WithContext(t.Context()).Create(&entities.TradingStrategy{
+	require.NoError(t, database.WithContext(t.Context()).Create(&tradingstrategy.TradingStrategy{
 		ID: 2, OwnerID: botRowOwnerID, Name: "死亡交叉",
 	}).Error)
-	for _, signalSource := range []entities.TradingStrategySignalSource{
+	for _, signalSource := range []tradingstrategy.TradingStrategySignalSource{
 		{TradingStrategyID: botRowTradingStrategyID, Label: "A", StrategyScriptID: 11, AggregationInterval: "1h"},
 		{TradingStrategyID: 2, Label: "A", StrategyScriptID: 12, AggregationInterval: "1h"},
 	} {

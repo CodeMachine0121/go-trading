@@ -26,6 +26,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -34,7 +35,7 @@ type spotTradeRouterUnderTest struct {
 	engine                         *gin.Engine
 	spotTradeRecordRepository      *mocks.MockISpotTradeRecordRepository
 	tradeTagRepository             *mocks.MockITradeTagRepository
-	tradingStrategyRepository      *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository      *tradingstrategy.MockTradingStrategyRepository
 	strategyBotRunRecordRepository *mocks.MockIStrategyBotRunRecordRepository
 	strategyBotRepository          *mocks.MockIStrategyBotRepository
 }
@@ -47,7 +48,7 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 	fixture := spotTradeRouterUnderTest{
 		spotTradeRecordRepository:      mocks.NewMockISpotTradeRecordRepository(mockController),
 		tradeTagRepository:             mocks.NewMockITradeTagRepository(mockController),
-		tradingStrategyRepository:      mocks.NewMockITradingStrategyRepository(mockController),
+		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(mockController),
 		strategyBotRunRecordRepository: mocks.NewMockIStrategyBotRunRecordRepository(mockController),
 		strategyBotRepository:          mocks.NewMockIStrategyBotRepository(mockController),
 	}
@@ -68,7 +69,7 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
 			fixture.strategyBotRepository, "https://console.example")),
 		application.NewSpotTradeLiveComparisonApplication(
-			journalService, service.NewTradingStrategyService(fixture.tradingStrategyRepository),
+			journalService, tradingstrategy.NewTradingStrategyService(fixture.tradingStrategyRepository),
 			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 				strategyscript.NewMockStrategyScriptRepository(mockController),
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
@@ -255,9 +256,9 @@ func TestSpotTradeRouterReads(t *testing.T) {
 		fixture.spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), testsupport.SignedInViewerID, gomock.Any()).
 			Return(nil, nil).Times(2)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(41)).
-			Return(entities.TradingStrategy{ID: 41, OwnerID: testsupport.SignedInViewerID, Name: "台股均線"}, nil)
+			Return(tradingstrategy.TradingStrategy{ID: 41, OwnerID: testsupport.SignedInViewerID, Name: "台股均線"}, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(42)).
-			Return(entities.TradingStrategy{ID: 42, OwnerID: testsupport.SignedInViewerID + 1}, nil)
+			Return(tradingstrategy.TradingStrategy{ID: 42, OwnerID: testsupport.SignedInViewerID + 1}, nil)
 
 		nothingClosed := fixture.send(http.MethodGet, "/trading-strategies/41/spot-trade-comparison", ``)
 		strangers := fixture.send(http.MethodGet, "/trading-strategies/42/spot-trade-comparison", ``)

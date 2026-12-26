@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -109,8 +110,8 @@ func riskAdjustedStrategyRequest() dto.TradingStrategyBacktestRequestDto {
 		SignalSources: []dto.ResolvedSignalSourceDto{
 			{Label: "A", AggregationInterval: "1h", Script: "the script"},
 		},
-		BuyCondition:       dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
-		SellCondition:      dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
+		BuyCondition:       tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
+		SellCondition:      tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
 		InitialCapital:     decimal.NewFromInt(10000),
 		PositionSizingMode: "allIn",
 	}

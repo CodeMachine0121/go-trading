@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -49,7 +50,7 @@ var retiredColumns = []retiredColumn{
 	{entity: &strategyscript.StrategyScript{}, name: "aggregation_interval"},
 	{entity: &strategyscript.StrategyScript{}, name: "candle_count"},
 	// Spot-only-era leftovers superseded by contract strategy mode and contract bot leverage columns.
-	{entity: &entities.TradingStrategy{}, name: "trading_mode"},
+	{entity: &tradingstrategy.TradingStrategy{}, name: "trading_mode"},
 	{entity: &entities.StrategyBot{}, name: "position_plan_leverage"},
 }
 
@@ -114,12 +115,12 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&strategyscript.PublishedStrategyScript{},
 		&telegramdelivery.TelegramDelivery{},
 		&binancetradingkey.BinanceTradingKey{},
-		&entities.TradingStrategy{},
+		&tradingstrategy.TradingStrategy{},
 		&entities.StrategyBot{},
 		&entities.StrategyBotWatchedSymbol{},
-		&entities.TradingStrategySignalSource{},
-		&entities.TradingStrategySignalSourceParameterValue{},
-		&entities.TradingStrategyConditionNode{},
+		&tradingstrategy.TradingStrategySignalSource{},
+		&tradingstrategy.TradingStrategySignalSourceParameterValue{},
+		&tradingstrategy.TradingStrategyConditionNode{},
 		&entities.StrategyBotRunRecord{},
 		&kcandle.KCandleHistorySyncRun{},
 		&contractkcandle.KCandleContract{},
@@ -364,14 +365,14 @@ type retiredConstraint struct {
 
 // retiredConstraints are dropped after the sync; dropping is idempotent.
 var retiredConstraints = []retiredConstraint{
-	{entity: &entities.TradingStrategySignalSource{}, name: "fk_StrategyBots_signal_sources"},
-	{entity: &entities.TradingStrategyConditionNode{}, name: "fk_StrategyBots_condition_nodes"},
+	{entity: &tradingstrategy.TradingStrategySignalSource{}, name: "fk_StrategyBots_signal_sources"},
+	{entity: &tradingstrategy.TradingStrategyConditionNode{}, name: "fk_StrategyBots_condition_nodes"},
 	{
-		entity: &entities.TradingStrategySignalSourceParameterValue{},
+		entity: &tradingstrategy.TradingStrategySignalSourceParameterValue{},
 		name:   "fk_StrategyBotSignalSources_parameter_values",
 	},
 	{
-		entity: &entities.TradingStrategyConditionNode{},
+		entity: &tradingstrategy.TradingStrategyConditionNode{},
 		name:   "fk_StrategyBotConditionNodes_children",
 	},
 	// Present on databases synced before the bot reference lost its constraint; it would block the rule move.
@@ -404,11 +405,11 @@ type movedRuleTable struct {
 
 // movedRuleTables renames are skipped once done.
 var movedRuleTables = []movedRuleTable{
-	{oldName: "StrategyBotSignalSources", entity: &entities.TradingStrategySignalSource{}},
-	{oldName: "StrategyBotConditionNodes", entity: &entities.TradingStrategyConditionNode{}},
+	{oldName: "StrategyBotSignalSources", entity: &tradingstrategy.TradingStrategySignalSource{}},
+	{oldName: "StrategyBotConditionNodes", entity: &tradingstrategy.TradingStrategyConditionNode{}},
 	{
 		oldName: "StrategyBotSignalSourceParameterValues",
-		entity:  &entities.TradingStrategySignalSourceParameterValue{},
+		entity:  &tradingstrategy.TradingStrategySignalSourceParameterValue{},
 	},
 }
 
@@ -421,32 +422,32 @@ type movedRuleIndex struct {
 // movedRuleIndexes are renamed rather than recreated so the table stays indexed throughout.
 var movedRuleIndexes = []movedRuleIndex{
 	{
-		entity:  &entities.TradingStrategySignalSource{},
+		entity:  &tradingstrategy.TradingStrategySignalSource{},
 		oldName: "idx_strategy_bot_signal_sources_bot",
 		newName: "idx_trading_strategy_signal_sources_strategy",
 	},
 	{
-		entity:  &entities.TradingStrategySignalSource{},
+		entity:  &tradingstrategy.TradingStrategySignalSource{},
 		oldName: "idx_strategy_bot_signal_sources_bot_label",
 		newName: "idx_trading_strategy_signal_sources_strategy_label",
 	},
 	{
-		entity:  &entities.TradingStrategySignalSource{},
+		entity:  &tradingstrategy.TradingStrategySignalSource{},
 		oldName: "idx_strategy_bot_signal_sources_strategy",
 		newName: "idx_trading_strategy_signal_sources_script",
 	},
 	{
-		entity:  &entities.TradingStrategyConditionNode{},
+		entity:  &tradingstrategy.TradingStrategyConditionNode{},
 		oldName: "idx_strategy_bot_condition_nodes_bot",
 		newName: "idx_trading_strategy_condition_nodes_strategy",
 	},
 	{
-		entity:  &entities.TradingStrategyConditionNode{},
+		entity:  &tradingstrategy.TradingStrategyConditionNode{},
 		oldName: "idx_strategy_bot_condition_nodes_parent",
 		newName: "idx_trading_strategy_condition_nodes_parent",
 	},
 	{
-		entity:  &entities.TradingStrategySignalSourceParameterValue{},
+		entity:  &tradingstrategy.TradingStrategySignalSourceParameterValue{},
 		oldName: "idx_strategy_bot_source_parameter_values_source",
 		newName: "idx_trading_strategy_source_parameter_values_source",
 	},
@@ -461,17 +462,17 @@ type movedRuleColumn struct {
 // The first two columns still hold bot IDs until moveRulesOntoTradingStrategies corrects them; renaming rather than adding avoids a leftover NOT NULL column that would fail every write.
 var movedRuleColumns = []movedRuleColumn{
 	{
-		entity:  &entities.TradingStrategySignalSource{},
+		entity:  &tradingstrategy.TradingStrategySignalSource{},
 		oldName: "strategy_bot_id",
 		newName: "trading_strategy_id",
 	},
 	{
-		entity:  &entities.TradingStrategyConditionNode{},
+		entity:  &tradingstrategy.TradingStrategyConditionNode{},
 		oldName: "strategy_bot_id",
 		newName: "trading_strategy_id",
 	},
 	{
-		entity:  &entities.TradingStrategySignalSourceParameterValue{},
+		entity:  &tradingstrategy.TradingStrategySignalSourceParameterValue{},
 		oldName: "strategy_bot_signal_source_id",
 		newName: "trading_strategy_signal_source_id",
 	},
@@ -528,8 +529,8 @@ func (schemaMigrator *SchemaMigrator) prepareForTheMove() error {
 		return nil
 	}
 
-	if !migrator.HasTable(&entities.TradingStrategy{}) {
-		if createError := migrator.CreateTable(&entities.TradingStrategy{}); createError != nil {
+	if !migrator.HasTable(&tradingstrategy.TradingStrategy{}) {
+		if createError := migrator.CreateTable(&tradingstrategy.TradingStrategy{}); createError != nil {
 			return fmt.Errorf("create the table the rules move into: %w", createError)
 		}
 	}
@@ -573,13 +574,13 @@ func (schemaMigrator *SchemaMigrator) moveRulesOntoTradingStrategies() error {
 
 		for _, bot := range unmovedBots {
 			signalSourceIDs, readError := schemaMigrator.ruleRowIDsOf(
-				transaction, &entities.TradingStrategySignalSource{}, bot.ID)
+				transaction, &tradingstrategy.TradingStrategySignalSource{}, bot.ID)
 			if readError != nil {
 				return readError
 			}
 
 			conditionNodeIDs, readError := schemaMigrator.ruleRowIDsOf(
-				transaction, &entities.TradingStrategyConditionNode{}, bot.ID)
+				transaction, &tradingstrategy.TradingStrategyConditionNode{}, bot.ID)
 			if readError != nil {
 				return readError
 			}
@@ -589,20 +590,20 @@ func (schemaMigrator *SchemaMigrator) moveRulesOntoTradingStrategies() error {
 		}
 
 		for _, bot := range unmovedBots {
-			tradingStrategy := entities.TradingStrategy{OwnerID: bot.OwnerID, Name: bot.Name}
+			tradingStrategy := tradingstrategy.TradingStrategy{OwnerID: bot.OwnerID, Name: bot.Name}
 			if createError := transaction.Omit(clause.Associations).
 				Create(&tradingStrategy).Error; createError != nil {
 				return fmt.Errorf("create trading strategy for bot %d: %w", bot.ID, createError)
 			}
 
 			if repointError := schemaMigrator.repointRuleRows(
-				transaction, &entities.TradingStrategySignalSource{},
+				transaction, &tradingstrategy.TradingStrategySignalSource{},
 				signalSourceIDsByBot[bot.ID], tradingStrategy.ID); repointError != nil {
 				return repointError
 			}
 
 			if repointError := schemaMigrator.repointRuleRows(
-				transaction, &entities.TradingStrategyConditionNode{},
+				transaction, &tradingstrategy.TradingStrategyConditionNode{},
 				conditionNodeIDsByBot[bot.ID], tradingStrategy.ID); repointError != nil {
 				return repointError
 			}
@@ -790,12 +791,12 @@ func (schemaMigrator *SchemaMigrator) copyMarketplaceDependencies() error {
 		if scriptOwnersError != nil {
 			return scriptOwnersError
 		}
-		strategyOwners, strategyOwnersError := schemaMigrator.ownersOf(transaction, &entities.TradingStrategy{})
+		strategyOwners, strategyOwnersError := schemaMigrator.ownersOf(transaction, &tradingstrategy.TradingStrategy{})
 		if strategyOwnersError != nil {
 			return strategyOwnersError
 		}
 
-		signalSources := []entities.TradingStrategySignalSource{}
+		signalSources := []tradingstrategy.TradingStrategySignalSource{}
 		if read := transaction.Find(&signalSources); read.Error != nil {
 			return fmt.Errorf("read signal sources: %w", read.Error)
 		}
@@ -817,7 +818,7 @@ func (schemaMigrator *SchemaMigrator) copyMarketplaceDependencies() error {
 				continue
 			}
 
-			if repointed := transaction.Model(&entities.TradingStrategySignalSource{}).
+			if repointed := transaction.Model(&tradingstrategy.TradingStrategySignalSource{}).
 				Where(clause.Eq{Column: "id", Value: signalSource.ID}).
 				Update("strategy_id", copiedStrategyScriptID); repointed.Error != nil {
 				return fmt.Errorf("point signal source at its copy: %w", repointed.Error)
@@ -999,14 +1000,14 @@ type retiredTradingStrategyModeRow struct {
 }
 
 func (retiredTradingStrategyModeRow) TableName() string {
-	return entities.TradingStrategy{}.TableName()
+	return tradingstrategy.TradingStrategy{}.TableName()
 }
 
 // moveTradingModesOntoBots gives every contract bot not yet holding a trading direction the mode its trading strategy held, so it trades exactly as before; a blank or unreadable mode is long-short, as it always read.
 // Bots already holding one are left alone, so running it again writes nothing.
 // The strategies' column stays for this release: an instance of the previous release still running rounds during a rolling deploy reads it, and a dropped column would read as long-short and could open the wrong side with real money. Retire it once no such instance can be running.
 func (schemaMigrator *SchemaMigrator) moveTradingModesOntoBots() error {
-	if !schemaMigrator.database.Migrator().HasColumn(&entities.TradingStrategy{}, "contract_trading_mode") {
+	if !schemaMigrator.database.Migrator().HasColumn(&tradingstrategy.TradingStrategy{}, "contract_trading_mode") {
 		return nil
 	}
 

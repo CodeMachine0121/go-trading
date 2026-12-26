@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // ContractTradingStrategyBacktestRequestDto takes sources, conditions and kind from the trading
@@ -13,10 +15,10 @@ type ContractTradingStrategyBacktestRequestDto struct {
 	StartTime time.Time `json:"StartTime"`
 	EndTime   time.Time `json:"EndTime"`
 
-	SignalSources                 []ResolvedSignalSourceDto   `json:"SignalSources"`
-	BuyCondition                  TradingStrategyConditionDto `json:"BuyCondition"`
-	SellCondition                 TradingStrategyConditionDto `json:"SellCondition"`
-	TradingStrategyMarketDataKind string                      `json:"TradingStrategyMarketDataKind"`
+	SignalSources                 []ResolvedSignalSourceDto                   `json:"SignalSources"`
+	BuyCondition                  tradingstrategy.TradingStrategyConditionDto `json:"BuyCondition"`
+	SellCondition                 tradingstrategy.TradingStrategyConditionDto `json:"SellCondition"`
+	TradingStrategyMarketDataKind string                                      `json:"TradingStrategyMarketDataKind"`
 
 	InitialCapital       decimal.Decimal `json:"InitialCapital"`
 	PositionSizingMode   string          `json:"PositionSizingMode"`

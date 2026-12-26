@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // sweptScriptReplay stands in for the script proxy, seeing the threshold the cell sets.
@@ -128,8 +129,8 @@ func sweptSpotTradingStrategy() dto.TradingStrategyBacktestRequestDto {
 			Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "kCandle",
 			Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "門檻", Kind: "number", DefaultValue: 10}},
 		}},
-		BuyCondition:                  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
-		SellCondition:                 dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
+		BuyCondition:                  tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
+		SellCondition:                 tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
 		TradingStrategyMarketDataKind: "kCandle",
 		InitialCapital:                decimal.NewFromInt(10000),
 		PositionSizingMode:            "allIn",

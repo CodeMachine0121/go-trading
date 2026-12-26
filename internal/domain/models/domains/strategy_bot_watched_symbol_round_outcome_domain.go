@@ -6,6 +6,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // Watched symbol round outcome kinds as carried on the application-layer DTO.
@@ -21,7 +22,7 @@ type StrategyBotWatchedSymbolRoundOutcomeDomain struct {
 	symbol      string
 	kind        string
 	haltReason  vo.StrategyBotHaltReasonVo
-	verdict     vo.StrategyBotVerdictVo
+	verdict     tradingstrategy.StrategyBotVerdictVo
 	sentSignal  position.SignalVo
 	opinion     position.SignalVo
 	conflicting bool
@@ -41,7 +42,7 @@ func NewStrategyBotWatchedSymbolRoundOutcomeDomain(
 		}
 	case strategyBotRoundConcluded:
 		outcome.kind = strategyBotRoundConcluded
-		outcome.verdict = vo.StrategyBotVerdictVo(outcomeDto.Verdict)
+		outcome.verdict = tradingstrategy.StrategyBotVerdictVo(outcomeDto.Verdict)
 		outcome.sentSignal = position.SignalVo(outcomeDto.SentSignal)
 		outcome.opinion = position.SignalVo(outcomeDto.Opinion)
 		outcome.conflicting = outcomeDto.Conflicting
@@ -67,11 +68,11 @@ func (outcome StrategyBotWatchedSymbolRoundOutcomeDomain) HaltReason() vo.Strate
 // RecordedResult comes from the verdict, not the sent signal, and keeps conflict distinct from hold because a conflicted symbol needs its owner to change a condition.
 func (outcome StrategyBotWatchedSymbolRoundOutcomeDomain) RecordedResult() vo.StrategyBotRoundResultVo {
 	switch outcome.verdict {
-	case vo.StrategyBotVerdictBuy:
+	case tradingstrategy.StrategyBotVerdictBuy:
 		return vo.StrategyBotRoundResultBuy
-	case vo.StrategyBotVerdictSell:
+	case tradingstrategy.StrategyBotVerdictSell:
 		return vo.StrategyBotRoundResultSell
-	case vo.StrategyBotVerdictConflict:
+	case tradingstrategy.StrategyBotVerdictConflict:
 		return vo.StrategyBotRoundResultConflict
 	default:
 		return vo.StrategyBotRoundResultHold

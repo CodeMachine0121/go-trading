@@ -30,6 +30,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/kcandletest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -122,7 +123,7 @@ type strategyBotRunUnderTest struct {
 	// releasedClaims lists every bot whose round claim this replica freed.
 	releasedClaims *[]uint
 	// Held by pointer so a test can edit the rules and the next round sees the change.
-	tradingStrategy        *entities.TradingStrategy
+	tradingStrategy        *tradingstrategy.TradingStrategy
 	tradeHistoryProxy      *contractorderflow.MockContractTradeHistoryProxy
 	tradingStrategyFailure *error
 	// Captured by the fixture's own AnyTimes expectation, since gomock would match it before any later one a test adds.
@@ -233,11 +234,11 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 
 	tradingStrategy := aDueTradingStrategy()
 	tradingStrategyFailure := error(nil)
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), botsTradingStrategyID).
-		DoAndReturn(func(_ context.Context, _ uint) (entities.TradingStrategy, error) {
+		DoAndReturn(func(_ context.Context, _ uint) (tradingstrategy.TradingStrategy, error) {
 			if tradingStrategyFailure != nil {
-				return entities.TradingStrategy{}, tradingStrategyFailure
+				return tradingstrategy.TradingStrategy{}, tradingStrategyFailure
 			}
 
 			return tradingStrategy, nil
@@ -283,7 +284,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 				strategyBotRepository, strategyBotRunRecordRepository,
 				contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
 				contractFundingRateSettlementRepository, pendingMessageRepository, contractAutoOrderRepository, transactionRepository, clockProxy),
-			service.NewTradingStrategyService(tradingStrategyRepository),
+			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			indicator.NewIndicatorCalculationService(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy.Now,
@@ -361,7 +362,7 @@ func aDueBot(lastSentSignal string) entities.StrategyBot {
 			{StrategyBotID: strategyBotID, Symbol: "BTCUSDT", LastSentSignal: lastSentSignal},
 		},
 		TradingStrategyID:      botsTradingStrategyID,
-		TradingStrategy:        entities.TradingStrategy{ID: botsTradingStrategyID, Name: "黃金交叉"},
+		TradingStrategy:        tradingstrategy.TradingStrategy{ID: botsTradingStrategyID, Name: "黃金交叉"},
 		TriggerIntervalMinutes: 5,
 		RunState:               string(vo.StrategyBotRunning),
 		// 送出前與寫回前都會以此時刻確認這台機器人沒被別人動過。
@@ -371,18 +372,18 @@ func aDueBot(lastSentSignal string) entities.StrategyBot {
 
 // aDueTradingStrategy buys when A and B both say buy and sells when A says sell, on a spot
 // account so these tests pin the exact wording of a spot bot's message.
-func aDueTradingStrategy() entities.TradingStrategy {
-	return entities.TradingStrategy{
+func aDueTradingStrategy() tradingstrategy.TradingStrategy {
+	return tradingstrategy.TradingStrategy{
 		ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "黃金交叉",
-		SignalSources: []entities.TradingStrategySignalSource{
+		SignalSources: []tradingstrategy.TradingStrategySignalSource{
 			{ID: 20, TradingStrategyID: botsTradingStrategyID, Label: "A",
 				StrategyScriptID: 9, AggregationInterval: "1h"},
 			{ID: 21, TradingStrategyID: botsTradingStrategyID, Label: "B",
 				StrategyScriptID: 10, AggregationInterval: "5m"},
 		},
-		ConditionNodes: []entities.TradingStrategyConditionNode{
+		ConditionNodes: []tradingstrategy.TradingStrategyConditionNode{
 			{ID: 10, TradingStrategyID: botsTradingStrategyID, Side: "buy",
-				Operator: string(vo.ConditionOperatorAnd)},
+				Operator: string(tradingstrategy.ConditionOperatorAnd)},
 			{ID: 11, TradingStrategyID: botsTradingStrategyID, Side: "buy", ParentID: parentOf(10),
 				Position: 0, SourceLabel: "A", ExpectedSignal: string(position.SignalBuy)},
 			{ID: 12, TradingStrategyID: botsTradingStrategyID, Side: "buy", ParentID: parentOf(10),
@@ -490,7 +491,7 @@ func TestStrategyBotRunApplicationMarksAConflictAndSaysNothing(t *testing.T) {
 
 	// Conditions overlap on purpose so buy (B) and sell (A) both hold at once.
 	conflictingBot := aDueBot(string(position.SignalBuy))
-	underTest.tradingStrategy.ConditionNodes = []entities.TradingStrategyConditionNode{
+	underTest.tradingStrategy.ConditionNodes = []tradingstrategy.TradingStrategyConditionNode{
 		{ID: 10, TradingStrategyID: botsTradingStrategyID, Side: "buy",
 			SourceLabel: "B", ExpectedSignal: string(position.SignalBuy)},
 		{ID: 13, TradingStrategyID: botsTradingStrategyID, Side: "sell",
@@ -704,7 +705,7 @@ func TestStrategyBotRunApplicationSkipsARoundWhoseStoredConditionNoLongerReads(t
 
 	// A condition naming an undeclared label is not user-correctable, so it skips rather than halts.
 	brokenBot := aDueBot("")
-	underTest.tradingStrategy.ConditionNodes = []entities.TradingStrategyConditionNode{
+	underTest.tradingStrategy.ConditionNodes = []tradingstrategy.TradingStrategyConditionNode{
 		{ID: 10, TradingStrategyID: botsTradingStrategyID, Side: "buy",
 			SourceLabel: "Z", ExpectedSignal: string(position.SignalBuy)},
 		{ID: 13, TradingStrategyID: botsTradingStrategyID, Side: "sell",
@@ -790,7 +791,7 @@ func TestStrategyBotRunApplicationSkipsARoundWhoseStoredSellConditionNoLongerRea
 	underTest.expectSources(position.SignalBuy, position.SignalBuy)
 
 	brokenBot := aDueBot("")
-	underTest.tradingStrategy.ConditionNodes = []entities.TradingStrategyConditionNode{
+	underTest.tradingStrategy.ConditionNodes = []tradingstrategy.TradingStrategyConditionNode{
 		{ID: 10, TradingStrategyID: botsTradingStrategyID, Side: "buy",
 			SourceLabel: "A", ExpectedSignal: string(position.SignalBuy)},
 		{ID: 13, TradingStrategyID: botsTradingStrategyID, Side: "sell",
@@ -1013,7 +1014,7 @@ func TestStrategyBotRunApplicationHaltsABotWhoseRulesAreGone(t *testing.T) {
 		Return([]entities.StrategyBot{aDueBot("")}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(aDueBot(""), nil)
-	*underTest.tradingStrategyFailure = domains.TradingStrategyNotFound(botsTradingStrategyID)
+	*underTest.tradingStrategyFailure = tradingstrategy.TradingStrategyNotFound(botsTradingStrategyID)
 	// The halt message names its reason.
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "那一份交易策略找不到了")
@@ -1243,7 +1244,7 @@ func TestStrategyBotRunApplicationQueuesTheHaltNoticeWithTheRoundThatHaltedIt(t 
 		ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]entities.StrategyBot{aDueBot("")}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(aDueBot(""), nil)
-	*underTest.tradingStrategyFailure = domains.TradingStrategyNotFound(botsTradingStrategyID)
+	*underTest.tradingStrategyFailure = tradingstrategy.TradingStrategyNotFound(botsTradingStrategyID)
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "那一份交易策略找不到了")
 	})
@@ -1279,7 +1280,7 @@ func TestStrategyBotRunApplicationReportsARoundItCouldNotBookIn(t *testing.T) {
 			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(aDueBot(""), nil).AnyTimes()
 			underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 			if testCase.haltRules {
-				*underTest.tradingStrategyFailure = domains.TradingStrategyNotFound(botsTradingStrategyID)
+				*underTest.tradingStrategyFailure = tradingstrategy.TradingStrategyNotFound(botsTradingStrategyID)
 			} else {
 				underTest.expectSources(position.SignalBuy, position.SignalBuy)
 				underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).

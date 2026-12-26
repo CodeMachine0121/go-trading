@@ -9,9 +9,9 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // legacyAdoptionRow is the adoptions table as it stood before adopting made a copy.
@@ -55,9 +55,9 @@ func newLegacyMarketplace(t *testing.T) legacyMarketplace {
 
 // followedBy gives the adopter a trading strategy whose one source names this script.
 func (legacy legacyMarketplace) followedBy(t *testing.T, strategyScriptID uint) uint {
-	tradingStrategy := entities.TradingStrategy{
+	tradingStrategy := tradingstrategy.TradingStrategy{
 		OwnerID: legacyAdopterID, Name: "跟著別人的",
-		SignalSources: []entities.TradingStrategySignalSource{
+		SignalSources: []tradingstrategy.TradingStrategySignalSource{
 			{Label: "A", StrategyScriptID: strategyScriptID, AggregationInterval: "1h"},
 		},
 	}
@@ -67,7 +67,7 @@ func (legacy legacyMarketplace) followedBy(t *testing.T, strategyScriptID uint) 
 }
 
 func (legacy legacyMarketplace) sourceScriptOf(t *testing.T, signalSourceID uint) uint {
-	signalSource := entities.TradingStrategySignalSource{}
+	signalSource := tradingstrategy.TradingStrategySignalSource{}
 	require.NoError(t, legacy.database.First(&signalSource, signalSourceID).Error)
 
 	return signalSource.StrategyScriptID
@@ -81,9 +81,9 @@ func (legacy legacyMarketplace) adopted(t *testing.T) {
 
 // followedByAStrategy gives the adopter a trading strategy whose one source names the publisher's script.
 func (legacy legacyMarketplace) followedByAStrategy(t *testing.T) uint {
-	tradingStrategy := entities.TradingStrategy{
+	tradingStrategy := tradingstrategy.TradingStrategy{
 		OwnerID: legacyAdopterID, Name: "跟著動能",
-		SignalSources: []entities.TradingStrategySignalSource{
+		SignalSources: []tradingstrategy.TradingStrategySignalSource{
 			{Label: "A", StrategyScriptID: legacy.originalScriptID, AggregationInterval: "1h"},
 		},
 	}
@@ -169,7 +169,7 @@ func TestMigrateMakesOneCopyForAnAdoptionAndASourceOfTheSameScript(t *testing.T)
 
 	copies := legacy.adoptersScripts(t)
 	require.Len(t, copies, 1)
-	signalSource := entities.TradingStrategySignalSource{}
+	signalSource := tradingstrategy.TradingStrategySignalSource{}
 	require.NoError(t, legacy.database.First(&signalSource, signalSourceID).Error)
 	assert.Equal(t, copies[0].ID, signalSource.StrategyScriptID)
 }
@@ -218,7 +218,7 @@ func TestMigrateAgainMovesNothingMore(t *testing.T) {
 
 	copies := legacy.adoptersScripts(t)
 	require.Len(t, copies, 1)
-	signalSource := entities.TradingStrategySignalSource{}
+	signalSource := tradingstrategy.TradingStrategySignalSource{}
 	require.NoError(t, legacy.database.First(&signalSource, signalSourceID).Error)
 	assert.Equal(t, copies[0].ID, signalSource.StrategyScriptID)
 }
@@ -228,16 +228,16 @@ func TestMigrateLeavesASourceNamingItsOwnersOwnScriptAlone(t *testing.T) {
 	own := strategyScriptNamed("均線")
 	own.OwnerID = legacyAdopterID
 	require.NoError(t, legacy.database.Create(&own).Error)
-	tradingStrategy := entities.TradingStrategy{
+	tradingStrategy := tradingstrategy.TradingStrategy{
 		OwnerID: legacyAdopterID, Name: "自己的",
-		SignalSources: []entities.TradingStrategySignalSource{{Label: "A", StrategyScriptID: own.ID, AggregationInterval: "1h"}},
+		SignalSources: []tradingstrategy.TradingStrategySignalSource{{Label: "A", StrategyScriptID: own.ID, AggregationInterval: "1h"}},
 	}
 	require.NoError(t, legacy.database.Create(&tradingStrategy).Error)
 
 	legacy.migrate(t)
 
 	assert.Len(t, legacy.adoptersScripts(t), 1)
-	signalSource := entities.TradingStrategySignalSource{}
+	signalSource := tradingstrategy.TradingStrategySignalSource{}
 	require.NoError(t, legacy.database.First(&signalSource, tradingStrategy.SignalSources[0].ID).Error)
 	assert.Equal(t, own.ID, signalSource.StrategyScriptID)
 }

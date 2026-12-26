@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -299,7 +300,7 @@ func (recordController *SpotTradeRecordController) respondWithError(ginContext *
 		return
 	}
 	if errors.Is(err, domains.ErrSpotTradeNotFound) || errors.Is(err, domains.ErrTradeTagNotFound) ||
-		errors.Is(err, domains.ErrTradingStrategyNotFound) || errors.Is(err, domains.ErrJournalLinkNotFound) {
+		errors.Is(err, tradingstrategy.ErrTradingStrategyNotFound) || errors.Is(err, domains.ErrJournalLinkNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}

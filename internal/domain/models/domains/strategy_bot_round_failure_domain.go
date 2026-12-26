@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // StrategyBotRoundFailureDomain decides whether a failed round on one watched symbol skips (retrying could succeed), halts that symbol alone (it can't, and the cause may lie in that symbol's market) or halts the whole bot (it can't on any symbol); unrecognised failures skip because halting is the destructive answer.
@@ -28,7 +29,7 @@ func NewStrategyBotRoundFailureDomain(roundError error) StrategyBotRoundFailureD
 		errors.Is(roundError, strategyscript.ErrStrategyScriptValidation):
 		return StrategyBotRoundFailureDomain{haltReason: vo.StrategyBotHaltStrategyScriptUnavailable}
 
-	case errors.Is(roundError, ErrTradingStrategyNotFound):
+	case errors.Is(roundError, tradingstrategy.ErrTradingStrategyNotFound):
 		return StrategyBotRoundFailureDomain{
 			haltReason: vo.StrategyBotHaltTradingStrategyUnavailable}
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 func storedRunRequestSamples() []storedSample {
@@ -140,15 +141,15 @@ func sampleSignalSources(marketDataKind string) []dto.ResolvedSignalSourceDto {
 	}
 }
 
-func sampleBuyCondition() dto.TradingStrategyConditionDto {
-	return dto.TradingStrategyConditionDto{Operator: "and", Conditions: []dto.TradingStrategyConditionDto{
+func sampleBuyCondition() tradingstrategy.TradingStrategyConditionDto {
+	return tradingstrategy.TradingStrategyConditionDto{Operator: "and", Conditions: []tradingstrategy.TradingStrategyConditionDto{
 		{SourceLabel: "A", Signal: "buy"},
-		{Operator: "or", Conditions: []dto.TradingStrategyConditionDto{
+		{Operator: "or", Conditions: []tradingstrategy.TradingStrategyConditionDto{
 			{SourceLabel: "B", Signal: "buy"}, {SourceLabel: "B", Signal: "hold"},
 		}},
 	}}
 }
 
-func sampleSellCondition() dto.TradingStrategyConditionDto {
-	return dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"}
+func sampleSellCondition() tradingstrategy.TradingStrategyConditionDto {
+	return tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"}
 }

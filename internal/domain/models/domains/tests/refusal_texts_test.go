@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -34,7 +35,7 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 		return refusal
 	}
 	retainingTradingStrategy := func(held market.MarketDataKindDomain, requested string) error {
-		_, refusal := domains.NewTradingStrategyMarketDataKindDomain(held).Retaining(requested)
+		_, refusal := tradingstrategy.NewTradingStrategyMarketDataKindDomain(held).Retaining(requested)
 
 		return refusal
 	}
@@ -78,17 +79,17 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 		{
 			name: "a spot trading strategy switched to contract", refusal: retainingTradingStrategy(spot, "contractKCandle"),
 			expectedText:     "trading strategy validation failed: 行情種類建立後不得更換——這份交易策略吃的是 K 線；要吃合約行情請另建一份",
-			expectedSentinel: domains.ErrTradingStrategyValidation,
+			expectedSentinel: tradingstrategy.ErrTradingStrategyValidation,
 		},
 		{
 			name: "a contract trading strategy switched to spot", refusal: retainingTradingStrategy(contract, "kCandle"),
 			expectedText:     "trading strategy validation failed: 行情種類建立後不得更換——這份交易策略吃的是合約行情；要吃 K 線請另建一份",
-			expectedSentinel: domains.ErrTradingStrategyValidation,
+			expectedSentinel: tradingstrategy.ErrTradingStrategyValidation,
 		},
 		{
 			name: "a trading strategy switched to an unknown kind", refusal: retainingTradingStrategy(spot, "options"),
 			expectedText:     "trading strategy validation failed: 行情種類只能是 kCandle、contractKCandle 其中之一",
-			expectedSentinel: domains.ErrTradingStrategyValidation,
+			expectedSentinel: tradingstrategy.ErrTradingStrategyValidation,
 		},
 		{
 			name: "a spot bot switched to contract", refusal: retainingStrategyBot(spot, "contractKCandle"),

@@ -36,6 +36,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -44,7 +45,7 @@ type strategyBotRouterUnderTest struct {
 	engine                      *gin.Engine
 	strategyBotRepository       *mocks.MockIStrategyBotRepository
 	strategyScriptRepository    *strategyscript.MockStrategyScriptRepository
-	tradingStrategyRepository   *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository   *tradingstrategy.MockTradingStrategyRepository
 	telegramDeliveryRepository  *telegramdelivery.MockTelegramDeliveryRepository
 	binanceTradingKeyRepository *binancetradingkey.MockBinanceTradingKeyRepository
 	// contractTradingSymbolRepository and contractMaintenanceMarginTierRepository validate contract bots on save.
@@ -125,8 +126,8 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
 		contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, clockProxy)
 	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(mockController)
-	tradingStrategyService := service.NewTradingStrategyService(tradingStrategyRepository)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
+	tradingStrategyService := tradingstrategy.NewTradingStrategyService(tradingStrategyRepository)
 	telegramDeliveryService := telegramdelivery.NewTelegramDeliveryService(
 		telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy)
 
@@ -224,7 +225,7 @@ const aStrategyBotBody = `{
 // expectResolvableTradingStrategy lets the viewer use the named trading strategy, the only outside check saving a bot makes.
 func (fixture strategyBotRouterUnderTest) expectResolvableTradingStrategy() {
 	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
-		Return(entities.TradingStrategy{
+		Return(tradingstrategy.TradingStrategy{
 			ID: 9, OwnerID: testsupport.SignedInViewerID, Name: "黃金交叉",
 		}, nil).AnyTimes()
 }
@@ -233,7 +234,7 @@ func aStoredStrategyBotRow(runState vo.StrategyBotRunStateVo) entities.StrategyB
 	return entities.StrategyBot{
 		ID: 3, OwnerID: testsupport.SignedInViewerID, Name: "早盤突破", WatchedSymbols: []entities.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}},
 		TradingStrategyID:      9,
-		TradingStrategy:        entities.TradingStrategy{ID: 9, Name: "黃金交叉"},
+		TradingStrategy:        tradingstrategy.TradingStrategy{ID: 9, Name: "黃金交叉"},
 		TriggerIntervalMinutes: 5,
 		RunState:               string(runState),
 	}

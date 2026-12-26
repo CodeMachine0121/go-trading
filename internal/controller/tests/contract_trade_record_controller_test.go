@@ -29,6 +29,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -39,7 +40,7 @@ type contractTradeRouterUnderTest struct {
 	engine                         *gin.Engine
 	contractTradeRecordRepository  *mocks.MockIContractTradeRecordRepository
 	tradeTagRepository             *mocks.MockITradeTagRepository
-	tradingStrategyRepository      *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository      *tradingstrategy.MockTradingStrategyRepository
 	strategyBotRunRecordRepository *mocks.MockIStrategyBotRunRecordRepository
 	tradeJournalSettingRepository  *mocks.MockITradeJournalSettingRepository
 	strategyBotRepository          *mocks.MockIStrategyBotRepository
@@ -53,7 +54,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 	fixture := contractTradeRouterUnderTest{
 		contractTradeRecordRepository:  mocks.NewMockIContractTradeRecordRepository(mockController),
 		tradeTagRepository:             mocks.NewMockITradeTagRepository(mockController),
-		tradingStrategyRepository:      mocks.NewMockITradingStrategyRepository(mockController),
+		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(mockController),
 		strategyBotRunRecordRepository: mocks.NewMockIStrategyBotRunRecordRepository(mockController),
 		tradeJournalSettingRepository:  mocks.NewMockITradeJournalSettingRepository(mockController),
 		strategyBotRepository:          mocks.NewMockIStrategyBotRepository(mockController),
@@ -83,7 +84,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
 			fixture.strategyBotRepository, "https://console.example")),
 		application.NewContractTradeLiveComparisonApplication(
-			journalService, service.NewTradingStrategyService(fixture.tradingStrategyRepository),
+			journalService, tradingstrategy.NewTradingStrategyService(fixture.tradingStrategyRepository),
 			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 				strategyscript.NewMockStrategyScriptRepository(mockController),
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
@@ -289,7 +290,7 @@ func TestContractTradeRouterReads(t *testing.T) {
 	t.Run("a comparison for a strategy that is not the person's answers 404", func(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(nil, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(12)).Return(entities.TradingStrategy{}, domains.TradingStrategyNotFound(12))
+		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(12)).Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(12))
 
 		response := fixture.send(http.MethodGet, "/trading-strategies/12/contract-trade-comparison", "")
 		unreadable := fixture.send(http.MethodGet, "/trading-strategies/zero/contract-trade-comparison", "")
@@ -302,7 +303,7 @@ func TestContractTradeRouterReads(t *testing.T) {
 		fixture := newContractTradeRouterUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(nil, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(12)).
-			Return(entities.TradingStrategy{ID: 12, OwnerID: testsupport.SignedInViewerID, Name: "BTC 趨勢跟隨", MarketDataKind: "contractKCandle"}, nil)
+			Return(tradingstrategy.TradingStrategy{ID: 12, OwnerID: testsupport.SignedInViewerID, Name: "BTC 趨勢跟隨", MarketDataKind: "contractKCandle"}, nil)
 
 		response := fixture.send(http.MethodGet, "/trading-strategies/12/contract-trade-comparison", "")
 

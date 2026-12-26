@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 const backtestMaxCandleCount = 1000
@@ -55,8 +56,8 @@ func tradingStrategyBacktestRequest() dto.TradingStrategyBacktestRequestDto {
 		SignalSources: []dto.ResolvedSignalSourceDto{
 			{Label: "A", AggregationInterval: "1h", Script: "//"},
 		},
-		BuyCondition:       dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
-		SellCondition:      dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
+		BuyCondition:       tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
+		SellCondition:      tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
 		InitialCapital:     decimal.NewFromInt(10000),
 		PositionSizingMode: "allIn",
 	}

@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 const proposedPendingRevisionID = uint(70)
@@ -492,7 +493,7 @@ func TestAssistantRevisionApplicationConfirmOfATradingStrategyIsRefusedWhileABot
 	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-	require.ErrorIs(t, confirmError, domains.ErrTradingStrategyBotRunning)
+	require.ErrorIs(t, confirmError, tradingstrategy.ErrTradingStrategyBotRunning)
 	assert.Contains(t, confirmError.Error(), "夜班")
 }
 

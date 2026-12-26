@@ -8,12 +8,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // TradingStrategyBacktestApplication joins the trading strategy and backtest
 // services to replay a strategy over past market data.
 type TradingStrategyBacktestApplication struct {
-	tradingStrategyService  *service.TradingStrategyService
+	tradingStrategyService  *tradingstrategy.TradingStrategyService
 	signalSourceService     *service.BacktestSignalSourceService
 	backtestService         *service.BacktestService
 	contractBacktestService *service.ContractBacktestService
@@ -25,7 +26,7 @@ type TradingStrategyBacktestApplication struct {
 }
 
 func NewTradingStrategyBacktestApplication(
-	tradingStrategyService *service.TradingStrategyService,
+	tradingStrategyService *tradingstrategy.TradingStrategyService,
 	signalSourceService *service.BacktestSignalSourceService,
 	backtestService *service.BacktestService,
 	contractBacktestService *service.ContractBacktestService,
@@ -186,11 +187,11 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Ru
 // resolveTradingStrategy reads the viewer's strategy with every source's script; a strategy or script the viewer may not read fails like a missing one.
 func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) resolveTradingStrategy(
 	executionContext context.Context, viewerID uint, tradingStrategyID uint,
-) (dto.TradingStrategyDto, []dto.ResolvedSignalSourceDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
+) (tradingstrategy.TradingStrategyDto, []dto.ResolvedSignalSourceDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
 	tradingStrategyDto, findError := tradingStrategyBacktestApplication.tradingStrategyService.
 		GetTradingStrategy(executionContext, viewerID, tradingStrategyID)
 	if findError != nil {
-		return dto.TradingStrategyDto{}, nil, strategyscript.StrategyScriptAuthorshipDomain{}, findError
+		return tradingstrategy.TradingStrategyDto{}, nil, strategyscript.StrategyScriptAuthorshipDomain{}, findError
 	}
 
 	resolvedSources, authorship, resolveError := tradingStrategyBacktestApplication.signalSourceService.

@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // strategyBotObservationWindowLength is one minute because that is the shortest window
@@ -31,7 +32,7 @@ const strategyBotRecordTimeout = 15 * time.Second
 // share one path and differ only in how the market is read.
 type StrategyBotRunApplication struct {
 	strategyBotService                  *service.StrategyBotService
-	tradingStrategyService              *service.TradingStrategyService
+	tradingStrategyService              *tradingstrategy.TradingStrategyService
 	strategyScriptService               *strategyscript.StrategyScriptService
 	indicatorCalculationService         *indicator.IndicatorCalculationService
 	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService
@@ -49,7 +50,7 @@ type StrategyBotRunApplication struct {
 
 func NewStrategyBotRunApplication(
 	strategyBotService *service.StrategyBotService,
-	tradingStrategyService *service.TradingStrategyService,
+	tradingStrategyService *tradingstrategy.TradingStrategyService,
 	strategyScriptService *strategyscript.StrategyScriptService,
 	indicatorCalculationService *indicator.IndicatorCalculationService,
 	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService,
@@ -250,7 +251,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) playRound(
 // playWatchedSymbolRound works out what this round comes to on one watched symbol.
 func (strategyBotRunApplication *StrategyBotRunApplication) playWatchedSymbolRound(
 	executionContext context.Context, botDto dto.StrategyBotDto,
-	watchedSymbolDto dto.StrategyBotWatchedSymbolDto, tradingStrategyDto dto.TradingStrategyDto,
+	watchedSymbolDto dto.StrategyBotWatchedSymbolDto, tradingStrategyDto tradingstrategy.TradingStrategyDto,
 	runnableStrategyScripts []strategyscript.RunnableStrategyScriptDto,
 ) dto.StrategyBotWatchedSymbolRoundOutcomeDto {
 	symbol := watchedSymbolDto.Symbol
@@ -374,7 +375,7 @@ func suggestingRound(
 // condition read against partial signals would quietly come out false.
 func (strategyBotRunApplication *StrategyBotRunApplication) readSignals(
 	executionContext context.Context, botDto dto.StrategyBotDto, symbol string,
-	tradingStrategyDto dto.TradingStrategyDto, runnableStrategyScripts []strategyscript.RunnableStrategyScriptDto,
+	tradingStrategyDto tradingstrategy.TradingStrategyDto, runnableStrategyScripts []strategyscript.RunnableStrategyScriptDto,
 ) (map[string]position.SignalVo, []dto.StrategyBotSourceSignalDto, error) {
 	endTime := strategyBotRunApplication.clockProxy.Now()
 	startTime := endTime.Add(-strategyBotObservationWindowLength)
@@ -450,7 +451,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) readSignals(
 // price still yields a message, since the conclusion matters more than the price.
 func (strategyBotRunApplication *StrategyBotRunApplication) composeRoundMessage(
 	executionContext context.Context, botDto dto.StrategyBotDto, watchedSymbolDto dto.StrategyBotWatchedSymbolDto,
-	tradingStrategyDto dto.TradingStrategyDto, reference dto.StrategyBotRoundDto,
+	tradingStrategyDto tradingstrategy.TradingStrategyDto, reference dto.StrategyBotRoundDto,
 	decision dto.StrategyBotRoundDecisionDto, sourceSignals []dto.StrategyBotSourceSignalDto,
 ) dto.StrategyBotRoundDto {
 	symbol := watchedSymbolDto.Symbol

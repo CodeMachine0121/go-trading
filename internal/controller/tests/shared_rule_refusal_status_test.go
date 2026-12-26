@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // A refusal from a rule several features share keeps the status and the whole body of the feature that asked.
@@ -22,7 +22,7 @@ func TestSharedRuleRefusalsAnswerWithTheAskingFeaturesStatus(t *testing.T) {
 			require.Contains(t, body, replaced)
 			fixture := newStrategyBotRouterUnderTest(t)
 			fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
-				Return(entities.TradingStrategy{
+				Return(tradingstrategy.TradingStrategy{
 					ID: 9, OwnerID: testsupport.SignedInViewerID, MarketDataKind: string(kind),
 				}, nil).AnyTimes()
 			response := fixture.send(http.MethodPost, "/strategy-bots", strings.Replace(body, replaced, replacement, 1))

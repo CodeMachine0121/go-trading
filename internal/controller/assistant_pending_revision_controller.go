@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -69,7 +70,7 @@ func (assistantPendingRevisionController *AssistantPendingRevisionController) re
 ) {
 	if errors.Is(err, domains.ErrAssistantPendingRevisionNotFound) ||
 		errors.Is(err, strategyscript.ErrStrategyScriptNotFound) ||
-		errors.Is(err, domains.ErrTradingStrategyNotFound) {
+		errors.Is(err, tradingstrategy.ErrTradingStrategyNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
@@ -78,13 +79,13 @@ func (assistantPendingRevisionController *AssistantPendingRevisionController) re
 		errors.Is(err, strategyscript.ErrStrategyScriptNameConflict) ||
 		errors.Is(err, strategyscript.ErrStrategyScriptBotRunning) ||
 		errors.Is(err, strategyscript.ErrStrategyScriptFromMarketplace) ||
-		errors.Is(err, domains.ErrTradingStrategyNameConflict) ||
-		errors.Is(err, domains.ErrTradingStrategyBotRunning) {
+		errors.Is(err, tradingstrategy.ErrTradingStrategyNameConflict) ||
+		errors.Is(err, tradingstrategy.ErrTradingStrategyBotRunning) {
 		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 		return
 	}
 	if errors.Is(err, strategyscript.ErrStrategyScriptValidation) ||
-		errors.Is(err, domains.ErrTradingStrategyValidation) ||
+		errors.Is(err, tradingstrategy.ErrTradingStrategyValidation) ||
 		errors.Is(err, domains.ErrAssistantQueryArgument) ||
 		errors.Is(err, strategyscript.ErrStrategyScriptNotYours) ||
 		errors.Is(err, strategyscript.ErrStrategyScriptMarketDataKindMismatch) {

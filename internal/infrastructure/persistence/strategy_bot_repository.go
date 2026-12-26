@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -34,7 +35,7 @@ func (strategyBotRepository *StrategyBotRepository) Save(
 ) (entities.StrategyBot, error) {
 	botRow := bot
 	botRow.Owner = user.User{}
-	botRow.TradingStrategy = entities.TradingStrategy{}
+	botRow.TradingStrategy = tradingstrategy.TradingStrategy{}
 	botRow.RunRecords = nil
 	botRow.WatchedSymbols = nil
 
@@ -187,7 +188,7 @@ func (strategyBotRepository *StrategyBotRepository) FindAllByStrategyScript(
 
 	tradingStrategyIDs := []uint{}
 	pluckResult := database.
-		Model(&entities.TradingStrategySignalSource{}).
+		Model(&tradingstrategy.TradingStrategySignalSource{}).
 		Where(clause.Eq{Column: "strategy_id", Value: strategyScriptID}).
 		Distinct().
 		Pluck("trading_strategy_id", &tradingStrategyIDs)

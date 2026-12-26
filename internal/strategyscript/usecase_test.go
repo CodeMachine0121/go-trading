@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -33,7 +34,7 @@ type strategyScriptApplicationUnderTest struct {
 	strategyScriptService             *strategyscript.StrategyScriptService
 	strategyScriptRepository          *strategyscript.MockStrategyScriptRepository
 	publishedStrategyScriptRepository *strategyscript.MockPublishedStrategyScriptRepository
-	tradingStrategyRepository         *mocks.MockITradingStrategyRepository
+	tradingStrategyRepository         *tradingstrategy.MockTradingStrategyRepository
 	screeningProfileRepository        *mocks.MockISymbolScreeningProfileRepository
 	// botsUsingScript is what every bot lookup answers; empty unless a test says otherwise.
 	botsUsingScript *[]entities.StrategyBot
@@ -48,7 +49,7 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
-	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	screeningProfileRepository := mocks.NewMockISymbolScreeningProfileRepository(controller)
 	botsUsingScript := &[]entities.StrategyBot{}
 	botLookupError := new(error)
@@ -68,7 +69,7 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, autoordertest.NotInvolved(t), nil,
 				mocks.NewMockIClockProxy(controller)),
-			service.NewTradingStrategyService(tradingStrategyRepository),
+			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewSymbolScreeningProfileService(
 				screeningProfileRepository, mocks.NewMockISymbolScreeningRunRepository(controller), nil)),
 		strategyScriptService:             strategyScriptService,

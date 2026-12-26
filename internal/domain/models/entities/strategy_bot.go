@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -60,7 +61,7 @@ type StrategyBot struct {
 
 	Owner user.User `gorm:"foreignKey:OwnerID;constraint:fk_StrategyBots_owner,OnDelete:CASCADE"`
 	// TradingStrategy has no constraint so it adds no foreign key; see TradingStrategyID.
-	TradingStrategy TradingStrategy `gorm:"foreignKey:TradingStrategyID;references:ID;constraint:-"`
+	TradingStrategy tradingstrategy.TradingStrategy `gorm:"foreignKey:TradingStrategyID;references:ID;constraint:-"`
 	// RunRecords is declared only so deleting a bot cascades to its history.
 	RunRecords []StrategyBotRunRecord `gorm:"foreignKey:StrategyBotID;constraint:fk_StrategyBots_run_records,OnDelete:CASCADE"`
 	// PendingMessages is declared only so deleting a bot drops what it has not said yet.

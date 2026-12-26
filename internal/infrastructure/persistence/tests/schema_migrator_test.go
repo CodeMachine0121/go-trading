@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -57,7 +58,7 @@ func TestSchemaMigratorDropsTheColumnsThatOutlivedContractReplays(t *testing.T) 
 			column:     "trading_mode",
 			columnType: "text",
 			hasColumnOf: func() (any, string) {
-				return &entities.TradingStrategy{}, "trading_mode"
+				return &tradingstrategy.TradingStrategy{}, "trading_mode"
 			},
 		},
 		{
@@ -300,7 +301,7 @@ func TestSchemaMigratorGivesEveryExistingBotItsOwnTradingStrategy(t *testing.T) 
 	assert.Equal(t, "running", movedBot.RunState)
 	assert.Equal(t, "我的機器人", movedBot.Name)
 
-	movedTradingStrategy := entities.TradingStrategy{}
+	movedTradingStrategy := tradingstrategy.TradingStrategy{}
 	require.NoError(t, database.
 		Preload("SignalSources").Preload("ConditionNodes").
 		First(&movedTradingStrategy, movedBot.TradingStrategyID).Error)
@@ -337,7 +338,7 @@ func TestSchemaMigratorKeepsEachBotsRulesToItself(t *testing.T) {
 
 	for _, bot := range []entities.StrategyBot{firstBot, secondBot} {
 		sourceCount := int64(0)
-		require.NoError(t, database.Model(&entities.TradingStrategySignalSource{}).
+		require.NoError(t, database.Model(&tradingstrategy.TradingStrategySignalSource{}).
 			Where(clause.Eq{Column: "trading_strategy_id", Value: bot.TradingStrategyID}).
 			Count(&sourceCount).Error)
 		assert.Equal(t, int64(1), sourceCount, "%s 的信號來源應該還在它自己身上", bot.Name)
@@ -368,7 +369,7 @@ func TestSchemaMigratorMovesTheRulesOnlyOnce(t *testing.T) {
 	assert.Equal(t, firstBot.TradingStrategyID, secondBot.TradingStrategyID)
 
 	tradingStrategyCount := int64(0)
-	require.NoError(t, database.Model(&entities.TradingStrategy{}).Count(&tradingStrategyCount).Error)
+	require.NoError(t, database.Model(&tradingstrategy.TradingStrategy{}).Count(&tradingStrategyCount).Error)
 	assert.Equal(t, int64(1), tradingStrategyCount)
 }
 
@@ -395,13 +396,13 @@ func TestSchemaMigratorKeepsEachBotsRulesToItselfAfterAFailedAttempt(t *testing.
 		require.NoError(t, database.First(&bot, botID).Error)
 
 		sourceCount := int64(0)
-		require.NoError(t, database.Model(&entities.TradingStrategySignalSource{}).
+		require.NoError(t, database.Model(&tradingstrategy.TradingStrategySignalSource{}).
 			Where(clause.Eq{Column: "trading_strategy_id", Value: bot.TradingStrategyID}).
 			Count(&sourceCount).Error)
 		assert.Equal(t, int64(1), sourceCount, "%s 的信號來源應該還在它自己身上", bot.Name)
 
 		nodeCount := int64(0)
-		require.NoError(t, database.Model(&entities.TradingStrategyConditionNode{}).
+		require.NoError(t, database.Model(&tradingstrategy.TradingStrategyConditionNode{}).
 			Where(clause.Eq{Column: "trading_strategy_id", Value: bot.TradingStrategyID}).
 			Count(&nodeCount).Error)
 		assert.Equal(t, int64(2), nodeCount, "%s 的兩棵條件樹應該還在它自己身上", bot.Name)

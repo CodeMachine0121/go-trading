@@ -14,7 +14,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -24,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractkcandletest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/kcandletest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -155,7 +155,7 @@ func TestAMultiSymbolBotSendsOneMessagePerSymbolThatConcludedAnew(t *testing.T) 
 func TestAMultiSymbolBotMarksAConflictOnThatSymbolAlone(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
 	// Buy on B and sell on A, so a symbol where both hold conflicts.
-	underTest.tradingStrategy.ConditionNodes = []entities.TradingStrategyConditionNode{
+	underTest.tradingStrategy.ConditionNodes = []tradingstrategy.TradingStrategyConditionNode{
 		{ID: 10, TradingStrategyID: botsTradingStrategyID, Side: "buy", SourceLabel: "B", ExpectedSignal: string(position.SignalBuy)},
 		{ID: 13, TradingStrategyID: botsTradingStrategyID, Side: "sell", SourceLabel: "A", ExpectedSignal: string(position.SignalSell)},
 	}
@@ -267,7 +267,7 @@ func TestABotHaltsOnceItsLastWatchedSymbolHalts(t *testing.T) {
 
 func TestAMultiSymbolBotHaltsWholeWhenItsTradingStrategyIsGone(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
-	*underTest.tradingStrategyFailure = domains.TradingStrategyNotFound(botsTradingStrategyID)
+	*underTest.tradingStrategyFailure = tradingstrategy.TradingStrategyNotFound(botsTradingStrategyID)
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "【已停擺】早盤突破 · BTCUSDT、ETHUSDT")
 		assert.Contains(t, message, "原因：它用的那一份交易策略找不到了。")

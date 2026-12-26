@@ -12,13 +12,14 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 func TestStrategyBotToDtoCarriesWhatTheListIsReadFor(t *testing.T) {
 	strategyBot := StrategyBot{
 		ID: 3, OwnerID: 7, Name: "早盤突破",
 		TradingStrategyID:      9,
-		TradingStrategy:        TradingStrategy{ID: 9, Name: "黃金交叉"},
+		TradingStrategy:        tradingstrategy.TradingStrategy{ID: 9, Name: "黃金交叉"},
 		TriggerIntervalMinutes: 5,
 		RunState:               string(vo.StrategyBotRunning),
 		HaltReason:             string(vo.StrategyBotHaltScriptFailed),
@@ -40,7 +41,7 @@ func TestStrategyBotToDtoNamesTheRulesItFollows(t *testing.T) {
 	strategyBot := StrategyBot{
 		ID: 3, OwnerID: 7, Name: "早盤突破",
 		TradingStrategyID: 9,
-		TradingStrategy:   TradingStrategy{ID: 9, Name: "黃金交叉"},
+		TradingStrategy:   tradingstrategy.TradingStrategy{ID: 9, Name: "黃金交叉"},
 	}
 
 	botDto := strategyBot.ToDto()

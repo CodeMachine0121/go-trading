@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -104,7 +105,7 @@ func (controller *TradingStrategyBacktestController) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	// Missing and foreign strategies, and unreadable scripts named by a source, all answer the same 404.
-	if errors.Is(err, domains.ErrTradingStrategyNotFound) ||
+	if errors.Is(err, tradingstrategy.ErrTradingStrategyNotFound) ||
 		errors.Is(err, strategyscript.ErrStrategyScriptNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return

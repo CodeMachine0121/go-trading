@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 func TestTradeTagSelectionDomain(t *testing.T) {
@@ -41,11 +42,11 @@ func TestTradeTagSelectionDomain(t *testing.T) {
 
 func TestTradingStrategyNamesDomain(t *testing.T) {
 	known, deleted := uint(11), uint(12)
-	names := domains.NewTradingStrategyNamesDomain([]entities.TradingStrategy{{ID: known, Name: "台積電波段"}}, true)
+	names := tradingstrategy.NewTradingStrategyNamesDomain([]tradingstrategy.TradingStrategy{{ID: known, Name: "台積電波段"}}, true)
 
 	testCases := []struct {
 		name              string
-		namesDomain       domains.TradingStrategyNamesDomain
+		namesDomain       tradingstrategy.TradingStrategyNamesDomain
 		tradingStrategyID *uint
 		expectedName      string
 		expectedDeleted   bool
@@ -54,7 +55,7 @@ func TestTradingStrategyNamesDomain(t *testing.T) {
 		{name: "a strategy no longer there is deleted", namesDomain: names, tradingStrategyID: &deleted, expectedDeleted: true},
 		{name: "a trade without a strategy is neither", namesDomain: names},
 		{name: "unreadable names mark nothing deleted",
-			namesDomain: domains.NewTradingStrategyNamesDomain(nil, false), tradingStrategyID: &deleted},
+			namesDomain: tradingstrategy.NewTradingStrategyNamesDomain(nil, false), tradingStrategyID: &deleted},
 	}
 
 	for _, testCase := range testCases {

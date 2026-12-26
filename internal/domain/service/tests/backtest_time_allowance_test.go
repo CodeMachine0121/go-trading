@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 const replayTimeAllowanceUnderTest = 20 * time.Millisecond
@@ -84,8 +85,8 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 			SignalSources: []dto.ResolvedSignalSourceDto{
 				{Label: "A", AggregationInterval: "1h", Script: "the script"},
 			},
-			BuyCondition:   dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
-			SellCondition:  dto.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
+			BuyCondition:   tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
+			SellCondition:  tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
 			InitialCapital: decimal.NewFromInt(10000),
 			TimeAllowance:  replayTimeAllowanceUnderTest,
 		}, nil)

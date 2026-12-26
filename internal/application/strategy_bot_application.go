@@ -8,12 +8,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // StrategyBotApplication joins the bot, trading strategy, delivery, trading key and pending message services for the bot's own use cases.
 type StrategyBotApplication struct {
 	strategyBotService       *service.StrategyBotService
-	tradingStrategyService   *service.TradingStrategyService
+	tradingStrategyService   *tradingstrategy.TradingStrategyService
 	telegramDeliveryService  *telegramdelivery.TelegramDeliveryService
 	binanceTradingKeyService *binancetradingkey.BinanceTradingKeyService
 	pendingMessageService    *service.PendingMessageService
@@ -21,7 +22,7 @@ type StrategyBotApplication struct {
 
 func NewStrategyBotApplication(
 	strategyBotService *service.StrategyBotService,
-	tradingStrategyService *service.TradingStrategyService,
+	tradingStrategyService *tradingstrategy.TradingStrategyService,
 	telegramDeliveryService *telegramdelivery.TelegramDeliveryService,
 	binanceTradingKeyService *binancetradingkey.BinanceTradingKeyService,
 	pendingMessageService *service.PendingMessageService,
@@ -164,9 +165,9 @@ func (strategyBotApplication *StrategyBotApplication) announce(
 // readFollowedTradingStrategy fails for someone else's strategy with the same error as a missing one, so the field can't probe other users' strategies; naming nothing passes here.
 func (strategyBotApplication *StrategyBotApplication) readFollowedTradingStrategy(
 	executionContext context.Context, viewerID uint, tradingStrategyID uint,
-) (dto.TradingStrategyDto, error) {
+) (tradingstrategy.TradingStrategyDto, error) {
 	if tradingStrategyID == 0 {
-		return dto.TradingStrategyDto{}, nil
+		return tradingstrategy.TradingStrategyDto{}, nil
 	}
 
 	return strategyBotApplication.tradingStrategyService.GetTradingStrategy(

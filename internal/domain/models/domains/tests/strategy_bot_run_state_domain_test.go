@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 func aStoredBot(runState vo.StrategyBotRunStateVo) entities.StrategyBot {
@@ -236,7 +237,7 @@ func TestStrategyBotWatchedSymbolRequireRemovable(t *testing.T) {
 
 // aWatchedSymbolOutcome reads one symbol's outcome as the round's DTO would carry it.
 func aWatchedSymbolOutcome(
-	symbol string, kind string, haltReason vo.StrategyBotHaltReasonVo, verdict vo.StrategyBotVerdictVo,
+	symbol string, kind string, haltReason vo.StrategyBotHaltReasonVo, verdict tradingstrategy.StrategyBotVerdictVo,
 	sentSignal position.SignalVo, conflicting bool,
 ) dto.StrategyBotWatchedSymbolRoundOutcomeDto {
 	return dto.StrategyBotWatchedSymbolRoundOutcomeDto{
@@ -263,8 +264,8 @@ func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
 		{
 			name: "each symbol keeps its own conclusion",
 			watchedSymbolOutcomes: []dto.StrategyBotWatchedSymbolRoundOutcomeDto{
-				aWatchedSymbolOutcome("BTCUSDT", "concluded", "", vo.StrategyBotVerdictConflict, "", true),
-				aWatchedSymbolOutcome("ETHUSDT", "concluded", "", vo.StrategyBotVerdictSell, position.SignalSell, false),
+				aWatchedSymbolOutcome("BTCUSDT", "concluded", "", tradingstrategy.StrategyBotVerdictConflict, "", true),
+				aWatchedSymbolOutcome("ETHUSDT", "concluded", "", tradingstrategy.StrategyBotVerdictSell, position.SignalSell, false),
 			},
 			expectedRunState:         vo.StrategyBotRunning,
 			expectedLastSentSignals:  []string{string(position.SignalBuy), string(position.SignalSell)},
@@ -276,7 +277,7 @@ func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
 			name: "a skipped symbol moves nothing of its own",
 			watchedSymbolOutcomes: []dto.StrategyBotWatchedSymbolRoundOutcomeDto{
 				aWatchedSymbolOutcome("BTCUSDT", "skipped", "", "", "", false),
-				aWatchedSymbolOutcome("ETHUSDT", "concluded", "", vo.StrategyBotVerdictBuy, "", false),
+				aWatchedSymbolOutcome("ETHUSDT", "concluded", "", tradingstrategy.StrategyBotVerdictBuy, "", false),
 			},
 			expectedRunState:         vo.StrategyBotRunning,
 			expectedLastSentSignals:  []string{string(position.SignalBuy), string(position.SignalBuy)},
@@ -287,7 +288,7 @@ func TestStrategyBotRoundOutcomeApplyTo(t *testing.T) {
 		{
 			name: "a symbol halting on its own leaves the bot running",
 			watchedSymbolOutcomes: []dto.StrategyBotWatchedSymbolRoundOutcomeDto{
-				aWatchedSymbolOutcome("BTCUSDT", "concluded", "", vo.StrategyBotVerdictBuy, "", false),
+				aWatchedSymbolOutcome("BTCUSDT", "concluded", "", tradingstrategy.StrategyBotVerdictBuy, "", false),
 				aWatchedSymbolOutcome("ETHUSDT", "watchedSymbolHalted", vo.StrategyBotHaltScriptFailed, "", "", false),
 			},
 			expectedRunState:         vo.StrategyBotRunning,
@@ -399,29 +400,29 @@ func TestStrategyBotWatchedSymbolRoundOutcomeRecordedResult(t *testing.T) {
 	}{
 		{
 			name:           "買入就記買入",
-			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", vo.StrategyBotVerdictBuy, position.SignalBuy, false),
+			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", tradingstrategy.StrategyBotVerdictBuy, position.SignalBuy, false),
 			expectedResult: vo.StrategyBotRoundResultBuy,
 		},
 		{
 			// 記的是這一輪想的判斷，而非送出的訊號。
 			name:           "想了買入但沒送出去，還是記買入",
-			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", vo.StrategyBotVerdictBuy, "", false),
+			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", tradingstrategy.StrategyBotVerdictBuy, "", false),
 			expectedResult: vo.StrategyBotRoundResultBuy,
 		},
 		{
 			name:           "賣出就記賣出",
-			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", vo.StrategyBotVerdictSell, position.SignalSell, false),
+			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", tradingstrategy.StrategyBotVerdictSell, position.SignalSell, false),
 			expectedResult: vo.StrategyBotRoundResultSell,
 		},
 		{
 			name:           "沒有結論記成持有",
-			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", vo.StrategyBotVerdictNone, "", false),
+			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", tradingstrategy.StrategyBotVerdictNone, "", false),
 			expectedResult: vo.StrategyBotRoundResultHold,
 		},
 		{
 			// 打架與持有分開記：持有在等市場，打架在等主人改條件。
 			name:           "打架就記打架",
-			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", vo.StrategyBotVerdictConflict, "", true),
+			outcome:        aWatchedSymbolOutcome("BTCUSDT", "concluded", "", tradingstrategy.StrategyBotVerdictConflict, "", true),
 			expectedResult: vo.StrategyBotRoundResultConflict,
 		},
 		{
