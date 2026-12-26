@@ -3,6 +3,7 @@ package domains
 import (
 	"errors"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
@@ -35,7 +36,7 @@ func NewStrategyBotRoundFailureDomain(roundError error) StrategyBotRoundFailureD
 		return StrategyBotRoundFailureDomain{haltReason: vo.StrategyBotHaltScriptFailed, haltsOnlyTheWatchedSymbol: true}
 
 	// Halted rather than skipped, both for reaching past 31 days and for too many price levels: a price step too fine for the symbol would otherwise skip every round without the owner ever hearing why. A source not answering or not ready in time skips.
-	case errors.Is(roundError, ErrContractOrderFlowRefused):
+	case errors.Is(roundError, contractorderflow.ErrContractOrderFlowRefused):
 		return StrategyBotRoundFailureDomain{haltReason: vo.StrategyBotHaltOrderFlowRefused, haltsOnlyTheWatchedSymbol: true}
 
 	default:

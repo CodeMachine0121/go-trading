@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -37,7 +38,7 @@ type contractIndicatorRouterUnderTest struct {
 	kCandleContractRepository           *contractkcandle.MockKCandleContractRepository
 	kCandleContractSummaryDayRepository *contractkcandle.MockKCandleContractSummaryDayRepository
 	contractIndicatorScriptProxy        *mocks.MockIContractIndicatorScriptProxy
-	tradeHistoryProxy                   *mocks.MockIContractTradeHistoryProxy
+	tradeHistoryProxy                   *contractorderflow.MockContractTradeHistoryProxy
 }
 
 func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUnderTest {
@@ -69,7 +70,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 	contractPositionStatisticRepository.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
 	contractIndicatorScriptProxy := mocks.NewMockIContractIndicatorScriptProxy(mockController)
-	tradeHistoryProxy := mocks.NewMockIContractTradeHistoryProxy(mockController)
+	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(mockController)
 
 	indicatorCalculationController := controller.NewIndicatorCalculationController(
 		application.NewIndicatorCalculationApplication(
@@ -79,7 +80,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 			service.NewContractIndicatorCalculationService(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository, contractPositionStatisticRepository,
 				contractIndicatorScriptProxy,
-				service.NewContractOrderFlowService(tradeHistoryProxy, clockProxy.Now, service.NewContractOrderFlowMemory(1<<20)),
+				contractorderflow.NewContractOrderFlowService(tradeHistoryProxy, clockProxy.Now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
 				clockProxy,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				queryMaxResults, nil)))

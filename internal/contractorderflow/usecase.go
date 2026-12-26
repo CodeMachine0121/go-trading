@@ -1,4 +1,4 @@
-package service
+package contractorderflow
 
 import (
 	"context"
@@ -9,8 +9,6 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 // contractOrderFlowConcurrentDays is how many days one run gathers at once; the proxy separately limits archive downloads across all runs.
@@ -18,13 +16,13 @@ const contractOrderFlowConcurrentDays = 4
 
 // ContractOrderFlowService attaches order flow footprints to contract bars when the script declared a price step: it works out which days are needed, takes each from memory, the day's archive, or the live venue, and has the reach merge them into bars. Nothing is stored.
 type ContractOrderFlowService struct {
-	contractTradeHistoryProxy domaininterface.IContractTradeHistoryProxy
+	contractTradeHistoryProxy IContractTradeHistoryProxy
 	now                       func() time.Time
 	memory                    *ContractOrderFlowMemory
 }
 
 func NewContractOrderFlowService(
-	contractTradeHistoryProxy domaininterface.IContractTradeHistoryProxy,
+	contractTradeHistoryProxy IContractTradeHistoryProxy,
 	now func() time.Time,
 	memory *ContractOrderFlowMemory,
 ) *ContractOrderFlowService {
@@ -38,7 +36,7 @@ func NewContractOrderFlowService(
 // AttachFootprints returns the bars unchanged when the reach needs no order flow; otherwise every bar carries its footprint. A positive preparation allowance bounds the gathering: running out is ErrContractOrderFlowNotReady, and what was gathered is kept for next time.
 func (contractOrderFlowService *ContractOrderFlowService) AttachFootprints(
 	executionContext context.Context,
-	reach domains.OrderFlowReachDomain,
+	reach OrderFlowReachDomain,
 	bars []contractkcandle.ContractKCandleVo,
 	preparationAllowance time.Duration,
 ) ([]contractkcandle.ContractKCandleVo, error) {
@@ -64,7 +62,7 @@ func (contractOrderFlowService *ContractOrderFlowService) AttachFootprints(
 	}
 
 	reachedDays := reach.Days()
-	days := make([]domains.ContractOrderFlowDayDomain, len(reachedDays))
+	days := make([]ContractOrderFlowDayDomain, len(reachedDays))
 	gathering, groupContext := errgroup.WithContext(gatheringContext)
 	gathering.SetLimit(contractOrderFlowConcurrentDays)
 	if settleError == nil {
@@ -89,11 +87,11 @@ func (contractOrderFlowService *ContractOrderFlowService) AttachFootprints(
 		case executionContext.Err() != nil:
 			return nil, executionContext.Err()
 		case gatheringContext.Err() != nil:
-			return nil, fmt.Errorf("%w：%s 內沒能備齊", domains.ErrContractOrderFlowNotReady, preparationAllowance)
-		case errors.Is(gatherError, domains.ErrContractOrderFlowUnavailable):
+			return nil, fmt.Errorf("%w：%s 內沒能備齊", ErrContractOrderFlowNotReady, preparationAllowance)
+		case errors.Is(gatherError, ErrContractOrderFlowUnavailable):
 			return nil, gatherError
 		default:
-			return nil, fmt.Errorf("%w：%w", domains.ErrContractOrderFlowUnavailable, gatherError)
+			return nil, fmt.Errorf("%w：%w", ErrContractOrderFlowUnavailable, gatherError)
 		}
 	}
 
@@ -103,20 +101,20 @@ func (contractOrderFlowService *ContractOrderFlowService) AttachFootprints(
 // gatherDay holds the day's gathering lock from the recall that finds it missing to the keep that fills it, so two runs never fetch the same day at once; extracted so the deferred release scopes exactly that.
 // Which source a day comes from is the day's own rule (ReadsFromArchive, ArchiveMayStillBeComing); this only carries it out. The day's clock is read after the lock is won, so a long wait never leaves it stale.
 func (contractOrderFlowService *ContractOrderFlowService) gatherDay(
-	executionContext context.Context, reach domains.OrderFlowReachDomain, dayStart time.Time,
-) (domains.ContractOrderFlowDayDomain, error) {
+	executionContext context.Context, reach OrderFlowReachDomain, dayStart time.Time,
+) (ContractOrderFlowDayDomain, error) {
 	symbol := reach.Symbol()
 	priceStep := reach.PriceStep()
 
 	releaseGathering, waitError := contractOrderFlowService.memory.Gathering(executionContext, symbol, dayStart, priceStep)
 	if waitError != nil {
-		return domains.ContractOrderFlowDayDomain{}, waitError
+		return ContractOrderFlowDayDomain{}, waitError
 	}
 	defer releaseGathering()
 
 	day, isRemembered := contractOrderFlowService.memory.Recall(symbol, dayStart, priceStep)
 	if !isRemembered {
-		day = domains.NewContractOrderFlowDayDomain(priceStep, dayStart)
+		day = NewContractOrderFlowDayDomain(priceStep, dayStart)
 	}
 	neededUntil := day.NeededUntil(reach.End())
 	if day.Covers(neededUntil) {
@@ -125,11 +123,11 @@ func (contractOrderFlowService *ContractOrderFlowService) gatherDay(
 
 	now := contractOrderFlowService.now()
 	if day.ReadsFromArchive(now) {
-		ledger := domains.NewOrderFlowMinuteLedgerDomain(priceStep)
+		ledger := NewOrderFlowMinuteLedgerDomain(priceStep)
 		isPublished, archiveError := contractOrderFlowService.contractTradeHistoryProxy.VisitDailyTrades(
 			executionContext, symbol, dayStart, ledger.Record)
 		if archiveError != nil {
-			return domains.ContractOrderFlowDayDomain{}, archiveError
+			return ContractOrderFlowDayDomain{}, archiveError
 		}
 		if isPublished {
 			day = day.Extending(ledger, dayStart.AddDate(0, 0, 1))
@@ -138,21 +136,21 @@ func (contractOrderFlowService *ContractOrderFlowService) gatherDay(
 			return day, nil
 		}
 		if !day.ArchiveMayStillBeComing(now) {
-			return domains.ContractOrderFlowDayDomain{}, fmt.Errorf(
-				"%w：%s 的 %s 歷史檔不存在", domains.ErrContractOrderFlowUnavailable,
+			return ContractOrderFlowDayDomain{}, fmt.Errorf(
+				"%w：%s 的 %s 歷史檔不存在", ErrContractOrderFlowUnavailable,
 				symbol, dayStart.Format(time.DateOnly))
 		}
 	}
 
 	from := day.CoveredUntil()
-	ledger := domains.NewOrderFlowMinuteLedgerDomain(priceStep)
+	ledger := NewOrderFlowMinuteLedgerDomain(priceStep)
 	liveError := contractOrderFlowService.contractTradeHistoryProxy.VisitTradesBetween(
 		executionContext, symbol, from, neededUntil, ledger.Record)
 	if liveError != nil {
 		// Whole minutes read before the interruption are kept, so the next attempt only asks for the rest.
 		contractOrderFlowService.memory.Keep(symbol, day.Extending(ledger, ledger.CompleteUntil(from)))
 
-		return domains.ContractOrderFlowDayDomain{}, liveError
+		return ContractOrderFlowDayDomain{}, liveError
 	}
 
 	day = day.Extending(ledger, neededUntil)

@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -119,7 +120,7 @@ func (indicatorCalculationController *IndicatorCalculationController) respondWit
 		return
 	}
 	// Asking for too much order flow is the caller's to fix (a shorter stretch, a wider price step), not the venue's.
-	if errors.Is(err, domains.ErrContractOrderFlowRefused) {
+	if errors.Is(err, contractorderflow.ErrContractOrderFlowRefused) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}

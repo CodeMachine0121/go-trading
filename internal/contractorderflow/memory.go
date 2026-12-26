@@ -1,11 +1,9 @@
-package service
+package contractorderflow
 
 import (
 	"context"
 	"sync"
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 // ContractOrderFlowMemory keeps recently gathered order flow days in this process only, least recently used dropped first once the budget is spent; it also lets one gatherer at a time work on a given day so the same archive is never downloaded twice at once.
@@ -29,7 +27,7 @@ type contractOrderFlowMemoryKey struct {
 }
 
 type contractOrderFlowMemoryEntry struct {
-	day      domains.ContractOrderFlowDayDomain
+	day      ContractOrderFlowDayDomain
 	bytes    int64
 	lastUsed uint64
 }
@@ -50,15 +48,15 @@ func NewContractOrderFlowMemory(budgetBytes int64) *ContractOrderFlowMemory {
 
 // Recall hands back what is remembered of that day, marking it recently used.
 func (memory *ContractOrderFlowMemory) Recall(
-	symbol string, day time.Time, priceStep domains.OrderFlowPriceStepDomain,
-) (domains.ContractOrderFlowDayDomain, bool) {
+	symbol string, day time.Time, priceStep OrderFlowPriceStepDomain,
+) (ContractOrderFlowDayDomain, bool) {
 	memory.lock.Lock()
 	defer memory.lock.Unlock()
 
 	entry, isRemembered := memory.entries[contractOrderFlowMemoryKey{
 		symbol: symbol, dayStart: day.UTC().Unix(), priceStep: priceStep.Key()}]
 	if !isRemembered {
-		return domains.ContractOrderFlowDayDomain{}, false
+		return ContractOrderFlowDayDomain{}, false
 	}
 	memory.useCount++
 	entry.lastUsed = memory.useCount
@@ -67,7 +65,7 @@ func (memory *ContractOrderFlowMemory) Recall(
 }
 
 // Keep remembers the day in place of any earlier version of it, dropping the least recently used days until it fits; a day larger than the whole budget is not kept.
-func (memory *ContractOrderFlowMemory) Keep(symbol string, day domains.ContractOrderFlowDayDomain) {
+func (memory *ContractOrderFlowMemory) Keep(symbol string, day ContractOrderFlowDayDomain) {
 	key := contractOrderFlowMemoryKey{
 		symbol: symbol, dayStart: day.DayStart().Unix(), priceStep: day.PriceStep().Key()}
 	dayBytes := day.EstimatedBytes()
@@ -103,7 +101,7 @@ func (memory *ContractOrderFlowMemory) Keep(symbol string, day domains.ContractO
 
 // Gathering waits until no one else gathers that day, or until the caller's own time runs out, and returns the release; hold it from the recall that found the day missing to the keep that fills it.
 func (memory *ContractOrderFlowMemory) Gathering(
-	executionContext context.Context, symbol string, day time.Time, priceStep domains.OrderFlowPriceStepDomain,
+	executionContext context.Context, symbol string, day time.Time, priceStep OrderFlowPriceStepDomain,
 ) (func(), error) {
 	key := contractOrderFlowMemoryKey{symbol: symbol, dayStart: day.UTC().Unix(), priceStep: priceStep.Key()}
 

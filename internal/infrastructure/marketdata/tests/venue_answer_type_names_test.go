@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -63,7 +63,7 @@ func TestAnUnreadableVenueAnswerIsReportedWithTheSameTypeNames(t *testing.T) {
 	readTrades := func(address string) error {
 		return marketdata.NewBinanceContractTradeHistoryProxy(
 			address, address, time.Second, time.Second, unpaced(), unpaced(), 1).
-			VisitTradesBetween(context.Background(), "BTCUSDT", at(1, 0), at(1, 5), func(vo.ContractAggregatedTradeVo) {})
+			VisitTradesBetween(context.Background(), "BTCUSDT", at(1, 0), at(1, 5), func(contractorderflow.ContractAggregatedTradeVo) {})
 	}
 	readTiers := func(address string) error {
 		_, err := marketdata.NewBinanceContractMaintenanceMarginTierProxy(

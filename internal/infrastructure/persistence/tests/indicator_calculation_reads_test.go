@@ -15,6 +15,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -197,8 +198,8 @@ func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) c
 			persistence.NewContractFundingRateSettlementRepository(database),
 			persistence.NewContractPositionStatisticRepository(database),
 			scriptProxy,
-			service.NewContractOrderFlowService(mocks.NewMockIContractTradeHistoryProxy(controller), clockProxy.Now,
-				service.NewContractOrderFlowMemory(1<<20)),
+			contractorderflow.NewContractOrderFlowService(contractorderflow.NewMockContractTradeHistoryProxy(controller), clockProxy.Now,
+				contractorderflow.NewContractOrderFlowMemory(1<<20)),
 			clockProxy, readsMarketCatalog(), readsMaxCandleCount, nil),
 		handedBars: handedBars,
 	}

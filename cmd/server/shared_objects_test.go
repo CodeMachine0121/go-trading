@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -169,8 +170,8 @@ func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 			object: reflect.TypeFor[*kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay]]()},
 		{name: "contract summary flight", expectedCount: 1,
 			object: reflect.TypeFor[*kcandle.KCandleSummaryFlight[contractkcandle.KCandleContractSummaryDay]]()},
-		{name: "order flow memory", object: reflect.TypeFor[*service.ContractOrderFlowMemory](), expectedCount: 1},
-		{name: "order flow", object: reflect.TypeFor[*service.ContractOrderFlowService](), expectedCount: 1},
+		{name: "order flow memory", object: reflect.TypeFor[*contractorderflow.ContractOrderFlowMemory](), expectedCount: 1},
+		{name: "order flow", object: reflect.TypeFor[*contractorderflow.ContractOrderFlowService](), expectedCount: 1},
 		{name: "contract symbol lookup", expectedCount: 1,
 			object: reflect.TypeFor[*marketdata.BinanceContractSymbolLookupProxy]()},
 		{name: "script compartments", expectedCount: 1,

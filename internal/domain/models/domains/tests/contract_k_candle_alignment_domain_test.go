@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 )
 
 func TestStatisticTimesInUseAreTheOnesEachBarTakes(t *testing.T) {
@@ -78,7 +78,7 @@ func TestTheOrderFlowReachOfBarsSpansTheDaysTheyTouch(t *testing.T) {
 	alignment, selectionError := calculationFor(t, "1h", 2).
 		SelectContractInput(contractCandlesAt("2026-09-02T23:00:00Z", "2026-09-03T00:00:00Z"))
 	require.NoError(t, selectionError)
-	priceStep, stepError := domains.NewOrderFlowPriceStepDomain(10)
+	priceStep, stepError := contractorderflow.NewOrderFlowPriceStepDomain(10)
 	require.NoError(t, stepError)
 
 	reach, reachError := alignment.OrderFlowReach(priceStep)

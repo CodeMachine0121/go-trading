@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -22,7 +23,7 @@ type ContractBacktestService struct {
 	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
 	contractIndicatorScriptProxy            domaininterface.IContractIndicatorScriptProxy
-	contractOrderFlowService                *ContractOrderFlowService
+	contractOrderFlowService                *contractorderflow.ContractOrderFlowService
 	clockProxy                              domaininterface.IClockProxy
 	maxCandleCount                          int
 	defaultWarmupBarCount                   int
@@ -35,7 +36,7 @@ func NewContractBacktestService(
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
 	contractIndicatorScriptProxy domaininterface.IContractIndicatorScriptProxy,
-	contractOrderFlowService *ContractOrderFlowService,
+	contractOrderFlowService *contractorderflow.ContractOrderFlowService,
 	clockProxy domaininterface.IClockProxy,
 	maxCandleCount int,
 	defaultWarmupBarCount int,

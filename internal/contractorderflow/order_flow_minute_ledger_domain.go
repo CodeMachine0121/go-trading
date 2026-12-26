@@ -1,9 +1,7 @@
-package domains
+package contractorderflow
 
 import (
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // OrderFlowMinuteLedgerDomain tallies trades, arriving oldest first, into minute × price level; it only grows while one fetch streams through it, then hands its minutes to a ContractOrderFlowDayDomain.
@@ -29,7 +27,7 @@ func NewOrderFlowMinuteLedgerDomain(priceStep OrderFlowPriceStepDomain) *OrderFl
 }
 
 // Record files a trade under the minute it happened in (a trade at 09:01:00.000 opens 09:01) and the level its price rounds down to.
-func (ledgerDomain *OrderFlowMinuteLedgerDomain) Record(trade vo.ContractAggregatedTradeVo) {
+func (ledgerDomain *OrderFlowMinuteLedgerDomain) Record(trade ContractAggregatedTradeVo) {
 	tradeTime := trade.TradeTime.UTC()
 	minuteOpen := tradeTime.Truncate(time.Minute).Unix()
 	levels, hasMinute := ledgerDomain.tallies[minuteOpen]

@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -36,7 +37,7 @@ type orderFlowUnderTest struct {
 	kCandleContractRepository       *contractkcandle.MockKCandleContractRepository
 	summaryDayRepository            *contractkcandle.MockKCandleContractSummaryDayRepository
 	contractIndicatorScriptProxy    *mocks.MockIContractIndicatorScriptProxy
-	tradeHistoryProxy               *mocks.MockIContractTradeHistoryProxy
+	tradeHistoryProxy               *contractorderflow.MockContractTradeHistoryProxy
 	now                             *time.Time
 	lock                            *sync.Mutex
 	// footprintsSeen holds the footprints of every bar handed to the script, one list per run.
@@ -51,7 +52,7 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 		kCandleContractRepository:    contractkcandle.NewMockKCandleContractRepository(controller),
 		summaryDayRepository:         contractkcandle.NewMockKCandleContractSummaryDayRepository(controller),
 		contractIndicatorScriptProxy: mocks.NewMockIContractIndicatorScriptProxy(controller),
-		tradeHistoryProxy:            mocks.NewMockIContractTradeHistoryProxy(controller),
+		tradeHistoryProxy:            contractorderflow.NewMockContractTradeHistoryProxy(controller),
 		now:                          &now,
 		lock:                         &sync.Mutex{},
 		footprintsSeen:               &[][]contractkcandle.OrderFlowFootprintVo{},
@@ -94,8 +95,8 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 		service.NewContractIndicatorCalculationService(
 			fixture.kCandleContractRepository, fixture.summaryDayRepository, settlementRepository, statisticRepository,
 			fixture.contractIndicatorScriptProxy,
-			service.NewContractOrderFlowService(fixture.tradeHistoryProxy, clockProxy.Now,
-				service.NewContractOrderFlowMemory(memoryBudgetBytes)),
+			contractorderflow.NewContractOrderFlowService(fixture.tradeHistoryProxy, clockProxy.Now,
+				contractorderflow.NewContractOrderFlowMemory(memoryBudgetBytes)),
 			clockProxy, marketCatalog, 100_000, nil))
 
 	return fixture
@@ -136,13 +137,13 @@ func orderFlowRequest(interval string, start time.Time, end time.Time) dto.Indic
 	return dto.IndicatorCalculationRequestDto{Symbol: "BTCUSDT", AggregationInterval: interval, StartTime: start, EndTime: end}
 }
 
-type tradeVisit = func(vo.ContractAggregatedTradeVo)
+type tradeVisit = func(contractorderflow.ContractAggregatedTradeVo)
 
-func buyerTrade(at time.Time, price int64) vo.ContractAggregatedTradeVo {
-	return vo.ContractAggregatedTradeVo{Price: decimal.NewFromInt(price), Quantity: 1, TradeCount: 1, TradeTime: at, BuyerIsTaker: true}
+func buyerTrade(at time.Time, price int64) contractorderflow.ContractAggregatedTradeVo {
+	return contractorderflow.ContractAggregatedTradeVo{Price: decimal.NewFromInt(price), Quantity: 1, TradeCount: 1, TradeTime: at, BuyerIsTaker: true}
 }
 
-func archiveHolding(trades ...vo.ContractAggregatedTradeVo) func(context.Context, string, time.Time, tradeVisit) (bool, error) {
+func archiveHolding(trades ...contractorderflow.ContractAggregatedTradeVo) func(context.Context, string, time.Time, tradeVisit) (bool, error) {
 	return func(_ context.Context, _ string, _ time.Time, visit tradeVisit) (bool, error) {
 		for _, trade := range trades {
 			visit(trade)
@@ -152,7 +153,7 @@ func archiveHolding(trades ...vo.ContractAggregatedTradeVo) func(context.Context
 	}
 }
 
-func liveHolding(trades ...vo.ContractAggregatedTradeVo) func(context.Context, string, time.Time, time.Time, tradeVisit) error {
+func liveHolding(trades ...contractorderflow.ContractAggregatedTradeVo) func(context.Context, string, time.Time, time.Time, tradeVisit) error {
 	return func(_ context.Context, _ string, _ time.Time, _ time.Time, visit tradeVisit) error {
 		for _, trade := range trades {
 			visit(trade)
@@ -239,7 +240,7 @@ func TestAnOlderDayWithoutAnArchiveCannotBeRead(t *testing.T) {
 		t.Context(), indicatorViewerID, carryingOrderFlow(t, 10),
 		orderFlowRequest("1h", orderFlowDay(10, 11).Add(22*time.Hour), orderFlowDay(10, 11).Add(23*time.Hour)))
 
-	require.ErrorIs(t, err, domains.ErrContractOrderFlowUnavailable)
+	require.ErrorIs(t, err, contractorderflow.ErrContractOrderFlowUnavailable)
 	assert.Contains(t, err.Error(), "讀不到訂單流：BTCUSDT 的 2026-10-11 歷史檔不存在")
 }
 
@@ -252,7 +253,7 @@ func TestATradeHistoryThatWillNotAnswerFailsTheWholeCalculation(t *testing.T) {
 	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(t, 10), orderFlowRequest("1h", orderFlowDay(10, 12), orderFlowDay(10, 12).Add(time.Hour)))
 
-	require.ErrorIs(t, err, domains.ErrContractOrderFlowUnavailable)
+	require.ErrorIs(t, err, contractorderflow.ErrContractOrderFlowUnavailable)
 	assert.Contains(t, err.Error(), "讀不到訂單流：archive answered 503")
 	assert.Empty(t, *fixture.footprintsSeen, "算式一次都沒有執行")
 }
@@ -268,7 +269,7 @@ func TestOrderFlowPastThirtyOneDaysIsRefusedBeforeAskingForAnyTrade(t *testing.T
 	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(t, 10), orderFlowRequest("1d", orderFlowDay(9, 1), orderFlowDay(10, 3)))
 
-	require.ErrorIs(t, err, domains.ErrContractOrderFlowRefused)
+	require.ErrorIs(t, err, contractorderflow.ErrContractOrderFlowRefused)
 	assert.Contains(t, err.Error(), "訂單流一次至多涵蓋 31 天")
 }
 
@@ -346,7 +347,7 @@ func TestOrderFlowNotGatheredInTimeIsNotReadyAndKeepsItsWholeMinutes(t *testing.
 	_, laterError := fixture.indicatorCalculationApplication.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(t, 10), requestDto)
 
-	require.ErrorIs(t, notReadyError, domains.ErrContractOrderFlowNotReady)
+	require.ErrorIs(t, notReadyError, contractorderflow.ErrContractOrderFlowNotReady)
 	assert.Contains(t, notReadyError.Error(), "訂單流還沒備齊：50ms 內沒能備齊")
 	assert.NoError(t, laterError)
 }
@@ -369,7 +370,7 @@ func TestACallerThatStopsWaitingIsToldSoNotThatOrderFlowIsLate(t *testing.T) {
 		callerContext, indicatorViewerID, carryingOrderFlow(t, 10), requestDto)
 
 	require.ErrorIs(t, err, context.Canceled)
-	assert.NotErrorIs(t, err, domains.ErrContractOrderFlowNotReady)
+	assert.NotErrorIs(t, err, contractorderflow.ErrContractOrderFlowNotReady)
 }
 
 func TestTwoRunsNeedingTheSameDayFetchItOnce(t *testing.T) {
@@ -460,7 +461,7 @@ func TestADayWhoseArchiveBreaksHalfwayIsNotRemembered(t *testing.T) {
 	_, laterError := fixture.indicatorCalculationApplication.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(t, 10), requestDto)
 
-	require.ErrorIs(t, brokenError, domains.ErrContractOrderFlowUnavailable)
+	require.ErrorIs(t, brokenError, contractorderflow.ErrContractOrderFlowUnavailable)
 	require.NoError(t, laterError)
 	assert.Equal(t, 200.0, fixture.lastFootprints()[0].PointOfControl, "第二次整份重拿，半份不留")
 }
@@ -494,7 +495,7 @@ func TestARunWaitingBehindAnotherForTheSameDayStillStopsWhenItsOwnTimeRunsOut(t 
 	close(releaseFirst)
 	<-firstDone
 
-	require.ErrorIs(t, waitingError, domains.ErrContractOrderFlowNotReady)
+	require.ErrorIs(t, waitingError, contractorderflow.ErrContractOrderFlowNotReady)
 	assert.Less(t, time.Since(startedAt), 2*time.Second)
 }
 
@@ -510,7 +511,7 @@ func TestTheLastMinuteIsNotReadBeforeItsTradesHaveSettled(t *testing.T) {
 		t.Context(), indicatorViewerID, carryingOrderFlow(t, 10), requestDto)
 
 	// The trade history mock expects nothing: being asked before the trades settled fails the test.
-	require.ErrorIs(t, err, domains.ErrContractOrderFlowNotReady)
+	require.ErrorIs(t, err, contractorderflow.ErrContractOrderFlowNotReady)
 }
 
 func TestAVenueConnectionTimingOutIsTheVenueFailingNotTheAllowance(t *testing.T) {
@@ -524,6 +525,6 @@ func TestAVenueConnectionTimingOutIsTheVenueFailingNotTheAllowance(t *testing.T)
 	_, err := fixture.indicatorCalculationApplication.CalculateContractIndicator(
 		t.Context(), indicatorViewerID, carryingOrderFlow(t, 10), requestDto)
 
-	require.ErrorIs(t, err, domains.ErrContractOrderFlowUnavailable)
-	assert.NotErrorIs(t, err, domains.ErrContractOrderFlowNotReady)
+	require.ErrorIs(t, err, contractorderflow.ErrContractOrderFlowUnavailable)
+	assert.NotErrorIs(t, err, contractorderflow.ErrContractOrderFlowNotReady)
 }

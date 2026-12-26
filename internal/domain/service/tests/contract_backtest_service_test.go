@@ -13,6 +13,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -36,7 +37,7 @@ type contractBacktestServiceMocks struct {
 	tradingSymbolRepository      *tradingsymbol.MockContractTradingSymbolRepository
 	tierRepository               *contractmarketdata.MockContractMaintenanceMarginTierRepository
 	contractIndicatorScriptProxy *mocks.MockIContractIndicatorScriptProxy
-	tradeHistoryProxy            *mocks.MockIContractTradeHistoryProxy
+	tradeHistoryProxy            *contractorderflow.MockContractTradeHistoryProxy
 }
 
 type contractBacktestServiceFailure struct {
@@ -62,7 +63,7 @@ func newContractBacktestServiceWarmingUp(
 		tradingSymbolRepository:      tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		tierRepository:               contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 		contractIndicatorScriptProxy: mocks.NewMockIContractIndicatorScriptProxy(controller),
-		tradeHistoryProxy:            mocks.NewMockIContractTradeHistoryProxy(controller),
+		tradeHistoryProxy:            contractorderflow.NewMockContractTradeHistoryProxy(controller),
 	}
 	failure(boundaries)
 
@@ -112,7 +113,7 @@ func newContractBacktestServiceWarmingUp(
 		boundaries.tradingSymbolRepository,
 		boundaries.tierRepository,
 		boundaries.contractIndicatorScriptProxy,
-		service.NewContractOrderFlowService(boundaries.tradeHistoryProxy, clockProxy.Now, service.NewContractOrderFlowMemory(1<<20)),
+		contractorderflow.NewContractOrderFlowService(boundaries.tradeHistoryProxy, clockProxy.Now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
 		clockProxy,
 		1000,
 		defaultWarmupBarCount,
@@ -268,9 +269,9 @@ func orderFlowWidth(defaultValue float64) []dto.StrategyScriptParameterWriteDto 
 }
 
 // archivedTrade is one buyer-initiated trade the day's archive hands over.
-func archivedTrade(at time.Time, price int64) func(context.Context, string, time.Time, func(vo.ContractAggregatedTradeVo)) (bool, error) {
-	return func(_ context.Context, _ string, _ time.Time, visit func(vo.ContractAggregatedTradeVo)) (bool, error) {
-		visit(vo.ContractAggregatedTradeVo{Price: decimal.NewFromInt(price), Quantity: 1, TradeCount: 1, TradeTime: at, BuyerIsTaker: true})
+func archivedTrade(at time.Time, price int64) func(context.Context, string, time.Time, func(contractorderflow.ContractAggregatedTradeVo)) (bool, error) {
+	return func(_ context.Context, _ string, _ time.Time, visit func(contractorderflow.ContractAggregatedTradeVo)) (bool, error) {
+		visit(contractorderflow.ContractAggregatedTradeVo{Price: decimal.NewFromInt(price), Quantity: 1, TradeCount: 1, TradeTime: at, BuyerIsTaker: true})
 
 		return true, nil
 	}
@@ -377,7 +378,7 @@ func TestAContractReplayWhoseOrderFlowCannotBeReadFails(t *testing.T) {
 
 			err := replay.run(contractBacktestService)
 
-			require.ErrorIs(t, err, domains.ErrContractOrderFlowUnavailable)
+			require.ErrorIs(t, err, contractorderflow.ErrContractOrderFlowUnavailable)
 			assert.Contains(t, err.Error(), "讀不到訂單流")
 		})
 	}

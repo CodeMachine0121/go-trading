@@ -7,6 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -303,7 +304,7 @@ func (backtestDomain BacktestDomain) requireOrderFlowReach(parameters StrategySc
 		return nil
 	}
 
-	if _, reachError := NewOrderFlowReachDomain(backtestDomain.symbol, priceStep, backtestDomain.interval.Duration(),
+	if _, reachError := contractorderflow.NewOrderFlowReachDomain(backtestDomain.symbol, priceStep, backtestDomain.interval.Duration(),
 		backtestDomain.readStart(), backtestDomain.readCutoff); reachError != nil {
 		return fmt.Errorf("%w: %w", ErrBacktestValidation, reachError)
 	}

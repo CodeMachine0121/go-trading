@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -189,7 +190,7 @@ func TestOrderFlowPriceLevels(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			priceStep, stepError := domains.NewOrderFlowPriceStepDomain(testCase.priceStep)
+			priceStep, stepError := contractorderflow.NewOrderFlowPriceStepDomain(testCase.priceStep)
 			require.NoError(t, stepError)
 
 			level := priceStep.LevelOf(decimal.RequireFromString(testCase.price))
@@ -200,17 +201,17 @@ func TestOrderFlowPriceLevels(t *testing.T) {
 }
 
 func TestOrderFlowPriceStepsWithTheSameWidthShareAKey(t *testing.T) {
-	ten, _ := domains.NewOrderFlowPriceStepDomain(10)
-	alsoTen, _ := domains.NewOrderFlowPriceStepDomain(10.0)
-	twentyFive, _ := domains.NewOrderFlowPriceStepDomain(25)
+	ten, _ := contractorderflow.NewOrderFlowPriceStepDomain(10)
+	alsoTen, _ := contractorderflow.NewOrderFlowPriceStepDomain(10.0)
+	twentyFive, _ := contractorderflow.NewOrderFlowPriceStepDomain(25)
 
 	assert.Equal(t, ten.Key(), alsoTen.Key())
 	assert.NotEqual(t, ten.Key(), twentyFive.Key())
 }
 
 func TestOrderFlowPriceStepIsNoFinerThanEightDecimals(t *testing.T) {
-	_, finestError := domains.NewOrderFlowPriceStepDomain(0.00000001)
-	_, tooFineError := domains.NewOrderFlowPriceStepDomain(0.000000009)
+	_, finestError := contractorderflow.NewOrderFlowPriceStepDomain(0.00000001)
+	_, tooFineError := contractorderflow.NewOrderFlowPriceStepDomain(0.000000009)
 
 	assert.NoError(t, finestError)
 	require.Error(t, tooFineError)

@@ -18,7 +18,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -82,7 +82,7 @@ func NewBinanceContractTradeHistoryProxy(
 }
 
 func (tradeHistoryProxy *BinanceContractTradeHistoryProxy) VisitDailyTrades(
-	executionContext context.Context, symbol string, day time.Time, visit func(vo.ContractAggregatedTradeVo),
+	executionContext context.Context, symbol string, day time.Time, visit func(contractorderflow.ContractAggregatedTradeVo),
 ) (bool, error) {
 	select {
 	case tradeHistoryProxy.archiveDownloads <- struct{}{}:
@@ -188,7 +188,7 @@ type liveAggregatedTrade struct {
 
 func (tradeHistoryProxy *BinanceContractTradeHistoryProxy) VisitTradesBetween(
 	executionContext context.Context, symbol string, start time.Time, end time.Time,
-	visit func(vo.ContractAggregatedTradeVo),
+	visit func(contractorderflow.ContractAggregatedTradeVo),
 ) error {
 	for windowStart := start.UTC(); windowStart.Before(end); {
 		windowEnd := windowStart.Add(liveTradeWindow)
@@ -280,23 +280,23 @@ func (tradeHistoryProxy *BinanceContractTradeHistoryProxy) fetchLivePage(
 // parseAggregatedTrade normalizes either source's spelling of one trade; the buyer being the maker means a seller initiated it.
 func parseAggregatedTrade(
 	price string, quantity string, firstTradeID string, lastTradeID string, tradeTime string, buyerIsMaker bool,
-) (vo.ContractAggregatedTradeVo, error) {
+) (contractorderflow.ContractAggregatedTradeVo, error) {
 	tradePrice, priceError := decimal.NewFromString(strings.TrimSpace(price))
 	if priceError != nil {
-		return vo.ContractAggregatedTradeVo{}, fmt.Errorf("price %q: %w", price, priceError)
+		return contractorderflow.ContractAggregatedTradeVo{}, fmt.Errorf("price %q: %w", price, priceError)
 	}
 	tradeQuantity, quantityError := strconv.ParseFloat(strings.TrimSpace(quantity), 64)
 	if quantityError != nil {
-		return vo.ContractAggregatedTradeVo{}, fmt.Errorf("quantity %q: %w", quantity, quantityError)
+		return contractorderflow.ContractAggregatedTradeVo{}, fmt.Errorf("quantity %q: %w", quantity, quantityError)
 	}
 	first, firstError := strconv.ParseInt(strings.TrimSpace(firstTradeID), 10, 64)
 	last, lastError := strconv.ParseInt(strings.TrimSpace(lastTradeID), 10, 64)
 	if firstError != nil || lastError != nil {
-		return vo.ContractAggregatedTradeVo{}, fmt.Errorf("trade identifiers %q to %q", firstTradeID, lastTradeID)
+		return contractorderflow.ContractAggregatedTradeVo{}, fmt.Errorf("trade identifiers %q to %q", firstTradeID, lastTradeID)
 	}
 	stamp, stampError := strconv.ParseInt(strings.TrimSpace(tradeTime), 10, 64)
 	if stampError != nil {
-		return vo.ContractAggregatedTradeVo{}, fmt.Errorf("trade time %q: %w", tradeTime, stampError)
+		return contractorderflow.ContractAggregatedTradeVo{}, fmt.Errorf("trade time %q: %w", tradeTime, stampError)
 	}
 
 	timestamp := time.UnixMilli(stamp)
@@ -304,7 +304,7 @@ func parseAggregatedTrade(
 		timestamp = time.UnixMicro(stamp)
 	}
 
-	return vo.ContractAggregatedTradeVo{
+	return contractorderflow.ContractAggregatedTradeVo{
 		Price:        tradePrice,
 		Quantity:     tradeQuantity,
 		TradeCount:   max(last-first+1, 1),

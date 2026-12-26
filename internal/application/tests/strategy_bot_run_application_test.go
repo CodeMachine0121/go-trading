@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -119,7 +120,7 @@ type strategyBotRunUnderTest struct {
 	releasedClaims *[]uint
 	// Held by pointer so a test can edit the rules and the next round sees the change.
 	tradingStrategy        *entities.TradingStrategy
-	tradeHistoryProxy      *mocks.MockIContractTradeHistoryProxy
+	tradeHistoryProxy      *contractorderflow.MockContractTradeHistoryProxy
 	tradingStrategyFailure *error
 	// Captured by the fixture's own AnyTimes expectation, since gomock would match it before any later one a test adds.
 	appendedRunRecords *[]dto.StrategyBotRunRecordWriteDto
@@ -253,7 +254,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	contractPositionStatisticRepository.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
 	contractIndicatorScriptProxy := mocks.NewMockIContractIndicatorScriptProxy(controller)
-	tradeHistoryProxy := mocks.NewMockIContractTradeHistoryProxy(controller)
+	tradeHistoryProxy := contractorderflow.NewMockContractTradeHistoryProxy(controller)
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
 	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
@@ -287,7 +288,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 			service.NewContractIndicatorCalculationService(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository,
 				contractPositionStatisticRepository, contractIndicatorScriptProxy,
-				service.NewContractOrderFlowService(tradeHistoryProxy, clockProxy.Now, service.NewContractOrderFlowMemory(1<<20)),
+				contractorderflow.NewContractOrderFlowService(tradeHistoryProxy, clockProxy.Now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
 				clockProxy,
 				marketCatalog, queryMaxResults, nil),
 			kcandle.NewKCandleService(

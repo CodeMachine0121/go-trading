@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -202,10 +203,10 @@ func (alignmentDomain ContractKCandleAlignmentDomain) isRecentEnoughStatistic(
 // DeclaredOrderFlowReach is OrderFlowReach at the price step the script declares, or the zero reach when it declares none.
 func (alignmentDomain ContractKCandleAlignmentDomain) DeclaredOrderFlowReach(
 	parameters StrategyScriptParametersDomain,
-) (OrderFlowReachDomain, error) {
+) (contractorderflow.OrderFlowReachDomain, error) {
 	priceStep, declaresOrderFlow := parameters.OrderFlowPriceStep()
 	if !declaresOrderFlow {
-		return OrderFlowReachDomain{}, nil
+		return contractorderflow.OrderFlowReachDomain{}, nil
 	}
 
 	return alignmentDomain.OrderFlowReach(priceStep)
@@ -213,11 +214,11 @@ func (alignmentDomain ContractKCandleAlignmentDomain) DeclaredOrderFlowReach(
 
 // OrderFlowReach is the order flow these bars need at a price step: from the first bar's open to the last bar's close, refused past 31 UTC calendar days.
 func (alignmentDomain ContractKCandleAlignmentDomain) OrderFlowReach(
-	priceStep OrderFlowPriceStepDomain,
-) (OrderFlowReachDomain, error) {
+	priceStep contractorderflow.OrderFlowPriceStepDomain,
+) (contractorderflow.OrderFlowReachDomain, error) {
 	query := alignmentDomain.queryReachingBack(0)
 
-	return NewOrderFlowReachDomain(
+	return contractorderflow.NewOrderFlowReachDomain(
 		query.Symbol(), priceStep, alignmentDomain.interval.Duration(), query.StartTime(), query.EndTime())
 }
 

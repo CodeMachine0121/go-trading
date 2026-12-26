@@ -6,6 +6,7 @@ import (
 	"math"
 	"strings"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -113,17 +114,17 @@ func (strategyScriptParametersDomain StrategyScriptParametersDomain) ReplayWindo
 }
 
 // OrderFlowPriceStep is the width footprints are tallied at; false means the script asked for no order flow.
-func (strategyScriptParametersDomain StrategyScriptParametersDomain) OrderFlowPriceStep() (OrderFlowPriceStepDomain, bool) {
+func (strategyScriptParametersDomain StrategyScriptParametersDomain) OrderFlowPriceStep() (contractorderflow.OrderFlowPriceStepDomain, bool) {
 	for _, parameter := range strategyScriptParametersDomain.parameters {
 		if parameter.IsOrderFlowPriceStep() {
 			// Values are validated positive on settling and on applying, so this cannot fail.
-			priceStep, _ := NewOrderFlowPriceStepDomain(parameter.DefaultValue)
+			priceStep, _ := contractorderflow.NewOrderFlowPriceStepDomain(parameter.DefaultValue)
 
 			return priceStep, true
 		}
 	}
 
-	return OrderFlowPriceStepDomain{}, false
+	return contractorderflow.OrderFlowPriceStepDomain{}, false
 }
 
 // RequireMarketDataKind refuses order flow on K candle scripts: spot bars have no footprint to give, and ignoring the declaration would let the author believe it did something.
@@ -238,7 +239,7 @@ func settleStrategyScriptParameter(
 // validateStrategyScriptParameterValue requires look-back counts to be positive integers and order flow price steps to be positive; plain numbers are never judged.
 func validateStrategyScriptParameterValue(parameter entities.StrategyScriptParameter) error {
 	if parameter.IsOrderFlowPriceStep() {
-		if _, priceStepError := NewOrderFlowPriceStepDomain(parameter.DefaultValue); priceStepError != nil {
+		if _, priceStepError := contractorderflow.NewOrderFlowPriceStepDomain(parameter.DefaultValue); priceStepError != nil {
 			return fmt.Errorf("%w: 參數 %q %w", ErrStrategyScriptParameterValidation, parameter.Name, priceStepError)
 		}
 

@@ -1,4 +1,4 @@
-package domains_test
+package contractorderflow
 
 import (
 	"fmt"
@@ -10,17 +10,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 var orderFlowMorning = time.Date(2026, 10, 13, 9, 0, 0, 0, time.UTC)
 
-func orderFlowStep(t *testing.T, width float64) domains.OrderFlowPriceStepDomain {
+func orderFlowStep(t *testing.T, width float64) OrderFlowPriceStepDomain {
 	t.Helper()
 
-	priceStep, stepError := domains.NewOrderFlowPriceStepDomain(width)
+	priceStep, stepError := NewOrderFlowPriceStepDomain(width)
 	require.NoError(t, stepError)
 
 	return priceStep
@@ -47,10 +45,10 @@ func orderFlowBarsHolding(interval string, first time.Time, last time.Time) orde
 }
 
 // reach is from the first bar's open to the last bar's close.
-func (held orderFlowBars) reach(priceStep domains.OrderFlowPriceStepDomain) (domains.OrderFlowReachDomain, error) {
+func (held orderFlowBars) reach(priceStep OrderFlowPriceStepDomain) (OrderFlowReachDomain, error) {
 	start := time.Unix(held.bars[0].OpenTimeUnixSeconds, 0).UTC()
 
-	return domains.NewOrderFlowReachDomain(
+	return NewOrderFlowReachDomain(
 		"BTCUSDT", priceStep, held.interval, start, start.Add(time.Duration(len(held.bars))*held.interval))
 }
 
@@ -63,13 +61,13 @@ type orderFlowTrade struct {
 
 // gatheredDay tallies the trades into one whole UTC day, the way a day's archive arrives.
 func gatheredDay(
-	t *testing.T, priceStep domains.OrderFlowPriceStepDomain, day time.Time, trades ...orderFlowTrade,
-) domains.ContractOrderFlowDayDomain {
+	t *testing.T, priceStep OrderFlowPriceStepDomain, day time.Time, trades ...orderFlowTrade,
+) ContractOrderFlowDayDomain {
 	t.Helper()
 
-	ledger := domains.NewOrderFlowMinuteLedgerDomain(priceStep)
+	ledger := NewOrderFlowMinuteLedgerDomain(priceStep)
 	for _, trade := range trades {
-		ledger.Record(vo.ContractAggregatedTradeVo{
+		ledger.Record(ContractAggregatedTradeVo{
 			Price: decimal.RequireFromString(trade.price), Quantity: trade.quantity,
 			TradeCount: 1, TradeTime: trade.at, BuyerIsTaker: trade.buyer,
 		})
@@ -77,12 +75,12 @@ func gatheredDay(
 
 	dayStart := day.Truncate(24 * time.Hour)
 
-	return domains.NewContractOrderFlowDayDomain(priceStep, dayStart).Extending(ledger, dayStart.Add(24*time.Hour))
+	return NewContractOrderFlowDayDomain(priceStep, dayStart).Extending(ledger, dayStart.Add(24*time.Hour))
 }
 
 func footprintsOf(
-	t *testing.T, held orderFlowBars, priceStep domains.OrderFlowPriceStepDomain,
-	days ...domains.ContractOrderFlowDayDomain,
+	t *testing.T, held orderFlowBars, priceStep OrderFlowPriceStepDomain,
+	days ...ContractOrderFlowDayDomain,
 ) []contractkcandle.OrderFlowFootprintVo {
 	t.Helper()
 
@@ -209,12 +207,12 @@ func TestABarMayHoldAThousandLevelsButNoMore(t *testing.T) {
 	require.NoError(t, reachError)
 
 	_, thousandError := reach.Footprinting(held.bars,
-		[]domains.ContractOrderFlowDayDomain{gatheredDay(t, priceStep, orderFlowMorning, tradesAtLevels(orderFlowMorning, 1000)...)})
+		[]ContractOrderFlowDayDomain{gatheredDay(t, priceStep, orderFlowMorning, tradesAtLevels(orderFlowMorning, 1000)...)})
 	_, overError := reach.Footprinting(held.bars,
-		[]domains.ContractOrderFlowDayDomain{gatheredDay(t, priceStep, orderFlowMorning, tradesAtLevels(orderFlowMorning, 1001)...)})
+		[]ContractOrderFlowDayDomain{gatheredDay(t, priceStep, orderFlowMorning, tradesAtLevels(orderFlowMorning, 1001)...)})
 
 	assert.NoError(t, thousandError)
-	require.ErrorIs(t, overError, domains.ErrContractOrderFlowRefused)
+	require.ErrorIs(t, overError, ErrContractOrderFlowRefused)
 	assert.Contains(t, overError.Error(), "訂單流價位寬度太細，一格至多 1000 個價位")
 }
 
@@ -238,27 +236,27 @@ func TestARunMayHoldTwoMillionLevelsButNoMore(t *testing.T) {
 	_, overError := overReach.Footprinting(overBars.bars, oneMore)
 
 	assert.NoError(t, exactError)
-	require.ErrorIs(t, overError, domains.ErrContractOrderFlowRefused)
+	require.ErrorIs(t, overError, ErrContractOrderFlowRefused)
 	assert.Contains(t, overError.Error(), "一次至多 2000000 個價位")
 }
 
 // gatheredDays tallies trades spanning several days into one whole day each.
 func gatheredDays(
-	t *testing.T, priceStep domains.OrderFlowPriceStepDomain, start time.Time, trades ...orderFlowTrade,
-) []domains.ContractOrderFlowDayDomain {
+	t *testing.T, priceStep OrderFlowPriceStepDomain, start time.Time, trades ...orderFlowTrade,
+) []ContractOrderFlowDayDomain {
 	t.Helper()
 
-	ledger := domains.NewOrderFlowMinuteLedgerDomain(priceStep)
+	ledger := NewOrderFlowMinuteLedgerDomain(priceStep)
 	for _, trade := range trades {
-		ledger.Record(vo.ContractAggregatedTradeVo{
+		ledger.Record(ContractAggregatedTradeVo{
 			Price: decimal.RequireFromString(trade.price), Quantity: trade.quantity,
 			TradeCount: 1, TradeTime: trade.at, BuyerIsTaker: trade.buyer,
 		})
 	}
 
-	days := make([]domains.ContractOrderFlowDayDomain, 0, 3)
+	days := make([]ContractOrderFlowDayDomain, 0, 3)
 	for day := start.Truncate(24 * time.Hour); day.Before(start.Add(72 * time.Hour)); day = day.Add(24 * time.Hour) {
-		days = append(days, domains.NewContractOrderFlowDayDomain(priceStep, day).Extending(ledger, day.Add(24*time.Hour)))
+		days = append(days, NewContractOrderFlowDayDomain(priceStep, day).Extending(ledger, day.Add(24*time.Hour)))
 	}
 
 	return days
@@ -276,7 +274,7 @@ func TestOrderFlowReachesThirtyOneCalendarDaysButNoMore(t *testing.T) {
 
 	require.NoError(t, thirtyOneError)
 	assert.Len(t, reach.Days(), 31)
-	require.ErrorIs(t, thirtyTwoError, domains.ErrContractOrderFlowRefused)
+	require.ErrorIs(t, thirtyTwoError, ErrContractOrderFlowRefused)
 	assert.Contains(t, thirtyTwoError.Error(), "訂單流一次至多涵蓋 31 天")
 }
 
@@ -296,14 +294,14 @@ func TestAReachSpansTheDaysItsBarsTouch(t *testing.T) {
 
 func TestADayGrowsOnlyByTheMinutesItDidNotHave(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
-	firstLedger := domains.NewOrderFlowMinuteLedgerDomain(priceStep)
-	firstLedger.Record(vo.ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeCount: 1, TradeTime: orderFlowMorning, BuyerIsTaker: true})
-	day := domains.NewContractOrderFlowDayDomain(priceStep, orderFlowMorning).Extending(firstLedger, orderFlowMorning.Add(time.Minute))
+	firstLedger := NewOrderFlowMinuteLedgerDomain(priceStep)
+	firstLedger.Record(ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeCount: 1, TradeTime: orderFlowMorning, BuyerIsTaker: true})
+	day := NewContractOrderFlowDayDomain(priceStep, orderFlowMorning).Extending(firstLedger, orderFlowMorning.Add(time.Minute))
 
-	secondLedger := domains.NewOrderFlowMinuteLedgerDomain(priceStep)
+	secondLedger := NewOrderFlowMinuteLedgerDomain(priceStep)
 	// The first minute is already held, so a second account of it is ignored.
-	secondLedger.Record(vo.ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 9, TradeCount: 1, TradeTime: orderFlowMorning, BuyerIsTaker: true})
-	secondLedger.Record(vo.ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeCount: 1, TradeTime: orderFlowMorning.Add(time.Minute), BuyerIsTaker: false})
+	secondLedger.Record(ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 9, TradeCount: 1, TradeTime: orderFlowMorning, BuyerIsTaker: true})
+	secondLedger.Record(ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeCount: 1, TradeTime: orderFlowMorning.Add(time.Minute), BuyerIsTaker: false})
 	extended := day.Extending(secondLedger, orderFlowMorning.Add(2*time.Minute))
 
 	held := orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning.Add(time.Minute))
@@ -325,8 +323,8 @@ func TestAWholeDayCoversAnyMomentAfterIt(t *testing.T) {
 }
 
 func TestAnInterruptedFetchTrustsOnlyTheMinutesBeforeItsLatestTrade(t *testing.T) {
-	ledger := domains.NewOrderFlowMinuteLedgerDomain(orderFlowStep(t, 10))
-	ledger.Record(vo.ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeTime: orderFlowMorning.Add(3*time.Minute + 59*time.Second)})
+	ledger := NewOrderFlowMinuteLedgerDomain(orderFlowStep(t, 10))
+	ledger.Record(ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeTime: orderFlowMorning.Add(3*time.Minute + 59*time.Second)})
 
 	assert.Equal(t, orderFlowMorning.Add(3*time.Minute), ledger.CompleteUntil(orderFlowMorning))
 	assert.Equal(t, orderFlowMorning.Add(5*time.Minute), ledger.CompleteUntil(orderFlowMorning.Add(5*time.Minute)),
@@ -343,9 +341,9 @@ func TestARememberedDayGrowsInSizeWithWhatItHolds(t *testing.T) {
 
 func TestARecordFoldingSeveralFillsCountsThemAll(t *testing.T) {
 	priceStep := orderFlowStep(t, 10)
-	ledger := domains.NewOrderFlowMinuteLedgerDomain(priceStep)
-	ledger.Record(vo.ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeCount: 3, TradeTime: orderFlowMorning, BuyerIsTaker: true})
-	day := domains.NewContractOrderFlowDayDomain(priceStep, orderFlowMorning).Extending(ledger, orderFlowMorning.Add(time.Minute))
+	ledger := NewOrderFlowMinuteLedgerDomain(priceStep)
+	ledger.Record(ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeCount: 3, TradeTime: orderFlowMorning, BuyerIsTaker: true})
+	day := NewContractOrderFlowDayDomain(priceStep, orderFlowMorning).Extending(ledger, orderFlowMorning.Add(time.Minute))
 
 	footprints := footprintsOf(t, orderFlowBarsHolding("1m", orderFlowMorning, orderFlowMorning), priceStep, day)
 

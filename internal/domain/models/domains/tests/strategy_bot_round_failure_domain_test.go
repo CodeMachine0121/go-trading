@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -71,25 +72,25 @@ func TestNewStrategyBotRoundFailureDomainReadsWhatAFailedRoundMeans(t *testing.T
 		{
 			// The same stretch is refused again every round, so waiting achieves nothing.
 			name:               "order flow reaching back more days than one run may hold stops watching that symbol",
-			roundError:         fmt.Errorf("%w: 訂單流一次至多涵蓋 31 天", domains.ErrContractOrderFlowRefused),
+			roundError:         fmt.Errorf("%w: 訂單流一次至多涵蓋 31 天", contractorderflow.ErrContractOrderFlowRefused),
 			expectedKind:       "watchedSymbolHalted",
 			expectedHaltReason: vo.StrategyBotHaltOrderFlowRefused,
 		},
 		{
 			// A step too fine for the symbol would otherwise skip every round without the owner hearing why.
 			name:               "a bar holding too many price levels stops watching that symbol too",
-			roundError:         fmt.Errorf("%w: 一格至多 1000 個價位", domains.ErrContractOrderFlowRefused),
+			roundError:         fmt.Errorf("%w: 一格至多 1000 個價位", contractorderflow.ErrContractOrderFlowRefused),
 			expectedKind:       "watchedSymbolHalted",
 			expectedHaltReason: vo.StrategyBotHaltOrderFlowRefused,
 		},
 		{
 			name:         "order flow not gathered in time only skips the round",
-			roundError:   fmt.Errorf("%w：40 秒內沒能備齊", domains.ErrContractOrderFlowNotReady),
+			roundError:   fmt.Errorf("%w：40 秒內沒能備齊", contractorderflow.ErrContractOrderFlowNotReady),
 			expectedKind: "skipped",
 		},
 		{
 			name:         "order flow the venue would not give only skips the round",
-			roundError:   fmt.Errorf("%w：archive answered 503", domains.ErrContractOrderFlowUnavailable),
+			roundError:   fmt.Errorf("%w：archive answered 503", contractorderflow.ErrContractOrderFlowUnavailable),
 			expectedKind: "skipped",
 		},
 		{

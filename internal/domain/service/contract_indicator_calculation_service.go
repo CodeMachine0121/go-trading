@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -21,7 +22,7 @@ type ContractIndicatorCalculationService struct {
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	contractPositionStatisticRepository     contractmarketdata.IContractPositionStatisticRepository
 	contractIndicatorScriptProxy            domaininterface.IContractIndicatorScriptProxy
-	contractOrderFlowService                *ContractOrderFlowService
+	contractOrderFlowService                *contractorderflow.ContractOrderFlowService
 	clockProxy                              domaininterface.IClockProxy
 	roundTheClockMarket                     market.MarketDomain
 	maxCandleCount                          int
@@ -33,7 +34,7 @@ func NewContractIndicatorCalculationService(
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	contractPositionStatisticRepository contractmarketdata.IContractPositionStatisticRepository,
 	contractIndicatorScriptProxy domaininterface.IContractIndicatorScriptProxy,
-	contractOrderFlowService *ContractOrderFlowService,
+	contractOrderFlowService *contractorderflow.ContractOrderFlowService,
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,

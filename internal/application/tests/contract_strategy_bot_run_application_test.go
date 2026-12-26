@@ -14,6 +14,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -448,7 +449,7 @@ func TestAContractBotWhoseOrderFlowIsNotGatheredInTimeSkipsTheRound(t *testing.T
 	underTest.expectOrderFlowSources("5m", []time.Time{at(9, 5)})
 	// Today's trades come live, and this venue never finishes answering.
 	underTest.tradeHistoryProxy.EXPECT().VisitTradesBetween(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, _ string, _ time.Time, _ time.Time, _ func(vo.ContractAggregatedTradeVo)) error {
+		DoAndReturn(func(executionContext context.Context, _ string, _ time.Time, _ time.Time, _ func(contractorderflow.ContractAggregatedTradeVo)) error {
 			<-executionContext.Done()
 
 			return executionContext.Err()
@@ -494,8 +495,8 @@ func TestAContractBotWhoseOrderFlowIsReadyConcludesAsUsual(t *testing.T) {
 	underTest.expectTheContractsLatestCandle("100")
 	underTest.expectOrderFlowSources("5m", []time.Time{at(9, 5)})
 	underTest.tradeHistoryProxy.EXPECT().VisitTradesBetween(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, _ time.Time, _ time.Time, visit func(vo.ContractAggregatedTradeVo)) error {
-			visit(vo.ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeCount: 1,
+		DoAndReturn(func(_ context.Context, _ string, _ time.Time, _ time.Time, visit func(contractorderflow.ContractAggregatedTradeVo)) error {
+			visit(contractorderflow.ContractAggregatedTradeVo{Price: decimal.NewFromInt(100), Quantity: 1, TradeCount: 1,
 				TradeTime: at(9, 6), BuyerIsTaker: true})
 
 			return nil
