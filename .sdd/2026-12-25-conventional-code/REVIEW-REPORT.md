@@ -722,3 +722,100 @@ After a move, run what CI runs for the mocks: delete every generated file, `go g
 package again misses the mocks that stay behind and import it.
 
 ---
+
+## Wave 3 — independent review
+
+- **Verdict:** **PASS**
+- **Range reviewed:** `fc33738..bb954fd` (19 commits: 18 code/test commits `7f1fdbc..29cc087` + 1 docs commit `bb954fd`; 199 files changed outside ignored mocks and `.sdd/`, +3,710 / -3,789; working tree clean)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51849675470`, head `bb954fd`):**
+  - `CI/lint`: PASS (`golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; mocks in sync; script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (`storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped)
+  - `CI/vulnerabilities`: PASS (`govulncheck` clean)
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit against `DESIGN.md` Wave 3 (§4.1, §4.2 step order d/a/b/c, §5) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md`. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse` (baseline = 141), `go run ./tools/declarationdiff` on `222ba46`, `1d1fb38`, `69ba983`, `f429fea`, and `0705f81`, independent SHA-256 rebuilds of `cmd/server` and `cmd/migrate` at `a033bd8^` vs `a033bd8`, qualifier-stripped hunk purity on `222ba46` and `69ba983`, multiset assertion audit across all `*_test.go` files in `fc33738..bb954fd`, `go test -list . ./cmd/... ./internal/...` at `fc33738` vs `bb954fd`, and `-race` tests on `internal/user`, `internal/requestadmission`, `internal/infrastructure/security/tests`, `internal/controller/...`, `internal/application/...`, `internal/domain/...`, and `cmd/server` (routes, guards, handlers, wire type names, shared objects, import levels, refused start, request admission, background jobs). Storage and acceptance execution relied on PR #138 CI (`51849675470`) and static inspection because PostgreSQL is not running locally. Security scan (`sec_scan.py --base fc33738`) ran built-in secret checks with KEV data fresh `2026-12-25` (0 candidates, 0 KEV hits, 0 outside-diff candidates); no external SARIF scanners were installed locally. Jev ran on W3-1, W3-2, and W3-6; per lead instruction, W3-3, W3-4, W3-5, and W3-7 were audited manually (`jev not run`).
+
+### Lead decisions recorded and respected
+
+1. **Owner-name column in `route_handlers.golden.txt`:** Handler-name lines in `cmd/server/testdata/route_handlers.golden.txt` may follow a type rename in the same commit (only the owner-name column; `cmd/server/testdata/route_guards.golden.txt` must stay byte-identical). Commit `0705f81` changes exactly the six `UserController.*` → `UserHandler.*` owner names and nothing else.
+2. **History preserved for stale mock fix:** Commits `222ba46..236c6f4` carry one stale generated mock (`internal/domain/interface/mocks/mock_i_connector_authorization_code_repository.go`, import block ordering/alias only), fixed in `29cc087`; history is kept and not rewritten; not a finding.
+
+### Contract audit (`DESIGN.md` Wave 3 + Wave 2 carry-over items)
+
+| Clause | Commit(s) | Requirement | Shadow Audit (Test / Code) | Jev / Manual Audit & Evidence |
+|---|---|---|---|---|
+| W3-1 | `7f1fdbc` | Wave 2 carry-over (Nit #1): `import_levels_test.go` checks `<feature>_test` files against an explicit per-file allowlist (`externalTestImports`), forbids allowlist entries for shared folders or in-package tests, and fails on unused entries; current list is empty | `asserts-oracle` / `produces-oracle` (conforms) | Jev: `conforms` / `accept` (`asserts-oracle 0.93`, `produces-oracle 0.87`, agree). `cmd/server/import_levels_test.go:39-46,105-152,180-268`; `externalTestImports` is empty and 7 `fstest.MapFS` cases in `TestATestFromOutsideThePackageUsesOnlyWhatIsListedForIt` pin every rule. |
+| W3-2 | `c50b155` | Wave 2 carry-over (Nit #2 / pattern #4): shared market test helpers move out of `domains/tests/markets_test.go` into `internal/testsupport/markets.go`, imported by domain tests above `market` without editing any expectation | `asserts-oracle` / `produces-oracle` (conforms) | Jev: `partial` / `escalate` (`no-test 0.43`, `produces-oracle 0.87`, disagree — `testsupport` is a helper package exercised by 11 domain test files rather than having its own `*_test.go`). Verified manually: all 6 exported helpers in `internal/testsupport/markets.go:16-62` are identical to the removed `domains/tests/markets_test.go`; `internal/domain/service/tests/indicator_calculation_service_test.go:161-175` intentionally kept its distinct `marketCatalog()` (omits roster/channel rules). |
+| W3-3 | `6b01a93`, `4f3f018` | `user` step d: `UserService` and `UserIdentityMemory` take `now func() time.Time` instead of `IClockProxy` preserving timing semantics; cross-feature shared-identity test moves beside `ConnectorAuthorizationService` with identical steps/assertions | `asserts-oracle` / `produces-oracle` (conforms) | Audited manually, jev not run. Verified `internal/user/usecase.go:10-275`, `internal/user/identity_memory.go:40-207`, `cmd/server/user_registration.go:42` (`Now: deps.clock.Now`), `internal/user/identity_memory_test.go`, and `internal/domain/service/tests/connector_authorization_service_test.go:17-91` (`TestIntrospectionAndTheRequestAfterItReadTheUserOnce`): single `now()` read per sign-in/rotation, per retry in `countFailedSignIn`, and on lookup/finish in `UserIdentityMemory`; zero timing drift. |
+| W3-4 | `a033bd8`, `53c9c87`, `28ea50a`, `222ba46`, `1d1fb38`, `7b1f728` | `user` steps a & b: shadowing rename builds same binary (`a033bd8`); 1-to-1 move (`222ba46`) + role-file gather (`1d1fb38`, `0 differ`); `authentication_middleware.go` → `user/authentication_delivery.go`; single bearer token reader (`7b1f728`); Sensitive paths, `guardLabels`, and `exceptions.go` follow | `asserts-oracle` / `produces-oracle` (conforms) | Audited manually, jev not run. Verified `internal/user/authentication_domain.go:1-22`, `internal/user/authentication_delivery.go:1-81`, `internal/user/delivery.go:154-224`, `internal/user/authentication_delivery_test.go`, `internal/user/delivery_test.go:294-431`, `.sdd/REVIEW.md:66-67`, `cmd/server/route_guards_test.go:20-31`, `tools/singleuse/exceptions.go` (`142 → 141`), and same-binary SHA-256 on `a033bd8` (below). |
+| W3-5 | `0705f81`, `1cfd63e` | `user` step c: `UserController` → `UserHandler` updates only the 6 owner-name columns in `route_handlers.golden.txt` (Lead Decision 1); `user.Register(router, Deps)` takes explicit fields, mounts the 6 routes with identical guards, and returns shared `(*UserService, *UserIdentityMemory, *AuthenticationMiddleware)` | `asserts-oracle` / `produces-oracle` (conforms) | Audited manually, jev not run. Verified `internal/user/delivery.go:13-70`, `cmd/server/user_registration.go:31-65`, `cmd/server/testdata/route_handlers.golden.txt` (exact 6 lines), `cmd/server/testdata/route_guards.golden.txt` (0 diff), `cmd/server/route_guards_test.go:110-166`, and `cmd/server/shared_objects_test.go:57-67,184-190`. |
+| W3-6 | `803ff6f`, `4182b58`, `69ba983`, `f429fea`, `236c6f4` | `requestadmission` steps d, a, b, c: `IClockProxy` → `now`; test stubs replace `user.ErrAuthenticationRequired` with a local error input without weakening assertions; 1-to-1 move (`69ba983`) + gather (`f429fea`, `0 differ`); `requestadmission.Register(engine, Deps)` takes explicit fields, checks `TRUSTED_PROXY_CIDRS` first, mounts body-limit then rate-limit middlewares, and returns per-route limit middlewares | `asserts-oracle` / `produces-oracle` (conforms) | Jev: `partial` / `escalate` (`no-test 0.55`, `produces-oracle 0.61`, disagree — Jev did not see `cmd/server/request_admission_test.go` / `test/acceptance/refused_start_test.go` which cover `Register` + `TRUSTED_PROXY_CIDRS`). Verified manually across `internal/requestadmission/{delivery,usecase,domain,repository}.go`, `cmd/server/request_admission_registration.go`, `internal/requestadmission/{usecase,delivery,live_stream_delivery}_test.go`, and `cmd/server/route_guards_test.go`: all assertions intact, `TrustedProxies` check still precedes `newProxies` (`cmd/server/dependencies.go:50-65`). |
+| W3-7 | `fc33738..bb954fd` | Invariants: all 128 protected routes, admin/web-only routes, session renewal/audience/connector rules, rate/body limits, schema/JSON tags, and wire type pins unchanged; no expected value edited; test count non-decreasing; `singleuse` ≤ 142; Lead Decision 2 (`29cc087`); commit hygiene | `asserts-oracle` / `produces-oracle` (conforms) | Audited manually, jev not run. Zero expected values edited (multiset audit below); top-level `Test*` count `3,181 → 3,183` (+2 new, 0 removed; `3,182 → 3,184` including 1 benchmark); `singleuse` `142 → 141`; CI `51849675470` green; all 19 commits authored/committed by `CodeMachine0121 <CodeMachine0121@gmail.com>` with zero `Co-Authored-By`. |
+
+### Independent verification of security and move invariants
+
+1. **Security — bearer consolidation (`7b1f728`) and route guards:**
+   - Old `UserController.readAccessToken` checked `strings.HasPrefix(strings.ToLower(authorization), "bearer ")` and returned `strings.TrimSpace(authorization[len("bearer "):])`. Consolidated `bearerTokenOf` (`internal/user/authentication_delivery.go:79-81`) delegates to `BearerAuthorizationDomain.AccessToken()` (`internal/user/authentication_domain.go:15-22`), which calls `strings.Cut(header, " ")`, checks `!strings.EqualFold(scheme, "bearer")`, and returns `strings.TrimSpace(token)`.
+   - Edge-case and Unicode proof: checked all 1,114,112 Unicode code points — zero non-ASCII runes fold or lowercase to `'b'`, `'e'`, `'a'`, or `'r'` under Go's `strings.ToLower` or `strings.EqualFold` (the only casefold match, `U+1E9A 'ẚ'`, maps to 2 runes and matches neither single-rune `EqualFold` nor `ToLower`). On `"Bearer"` (no space), `Cut` yields `token=""` so both return `""`; on `"Bearer   "`, `" Bearer a"`, `"BeArEr\ta"`, and `"Bearer a b"`, both return identical outputs.
+   - All **128** sign-in-protected routes (`sign-in`, `web-sign-in`, `administrator`) plus all 141 route entries in `cmd/server/testdata/route_guards.golden.txt` are **byte-identical** to `fc33738`; `cmd/server/route_guards_test.go:20-31` re-mapped all 9 moved middleware method names to the exact same labels.
+   - `AuthenticationMiddleware` (`Handle`, `HandleWebSignIn`, `HandleAdministrator`), `UserHandler.GetCurrentUser`, `UserHandler.respondWithError`, `UserService.{SignIn,RotateSession,RenewSession,RevokeSession,IdentifyUser,IdentifyActivatedUser,IdentifyActivatedWebUser,IdentifyActivatedAdministrator,ChangePassword}`, `SessionDomain`, `SignInLockoutDomain`, `RequestBodyLimitMiddleware`, `RequestRateLimitMiddleware`, `LiveStreamLimitMiddleware`, and `RequestAdmissionService` were read in full: refusal statuses (401/403/413/429/400/409/503/502) and JSON bodies, token audience and connector client isolation, chain revocation on refresh-token reuse, admin-only checks, body limits, rate-limit ledgers, and startup `TRUSTED_PROXY_CIDRS` ordering are unchanged.
+2. **Two `FEATURE-MAP.csv` gaps (`bearer_authorization_domain.go` → `user/authentication_domain.go`, `requester_authorization_domain.go` → `requestadmission/domain.go`):**
+   - Both files were introduced in Wave 1a (`1ced285`, `DESIGN.md` Wave 1a row 19 / U5) after `FEATURE-MAP.csv` was generated, so placing them in `user/authentication_domain.go` and `requestadmission/domain.go` matches Wave 1a ownership.
+   - Line-by-line comparison confirmed `internal/user/authentication_domain.go:15-22` and `internal/requestadmission/domain.go:84-91` are **identical** today — zero current divergence.
+   - However, keeping two copies of security-critical header parsing creates a parser-differential hazard if one copy is ever changed without the other; duplication is avoidable by moving stateless RFC 6750 bearer-header extraction to `internal/utilities/bearerheader` (see **Nit #1**).
+3. **Request admission test stub (`4182b58`):**
+   - Confirmed `user.ErrAuthenticationRequired` was replaced **only** as the mocked return value (input to the SUT) of `IAccessTokenReader.UserIdentifiedBy` in `internal/requestadmission/usecase_test.go:32-39` (`errTokenDoesNotHold`) and `internal/requestadmission/delivery_test.go:26-29` (`errors.New("the token does not hold")`).
+   - Confirmed `RequestAdmissionService.requesterOf` (`internal/requestadmission/usecase.go:88-90`) inspects only `if identifyError != nil`, treating every token-reader error identically. Zero assertions were modified or weakened.
+4. **Six golden lines in `0705f81`:**
+   - Verified `git show 0705f81 -- cmd/server/testdata/route_handlers.golden.txt` changes **only** the owner column on the 6 routes of `UserController` → `UserHandler`:
+     - `POST /sessions | UserController.SignIn` → `UserHandler.SignIn`
+     - `POST /sessions/renewal | UserController.RenewSession` → `UserHandler.RenewSession`
+     - `POST /sessions/revocation | UserController.RevokeSession` → `UserHandler.RevokeSession`
+     - `POST /users | UserController.RegisterUser` → `UserHandler.RegisterUser`
+     - `GET /users/me | UserController.GetCurrentUser` → `UserHandler.GetCurrentUser`
+     - `POST /users/me/password | UserController.ChangePassword` → `UserHandler.ChangePassword`
+   - `route_guards.golden.txt` diff is empty.
+5. **Pure moves (`declarationdiff`), same-binary (`a033bd8`), and qualifier-stripped hunk purity:**
+   - `222ba46` (with `-rename` for all 6 moved mock types & constructors `MockI*`/`NewMockI*`): `6 differ, of 10545 names` (`signedInProof`, `signedInViewerID`, `doorOpenFor`, `testActivationPolicy`, `guardLabels`, `agreedExceptions`) — exact match.
+   - `1d1fb38`: `0 differ, of 10545 names` — exact match.
+   - `69ba983` (with `-rename MockIAccessTokenReader=MockAccessTokenReader` / `NewMockIAccessTokenReader=NewMockAccessTokenReader`): `1 differ, of 10547 names` (`guardLabels`) — exact match.
+   - `f429fea`: `0 differ, of 10547 names` — exact match.
+   - `0705f81` (with `-rename UserController=UserHandler -rename NewUserController=NewUserHandler`): `9 differ, of 10543 names` (the 7 `UserHandler` method receiver names + `newUserRouterUnderTest` + `userDeps.register`) — exact match.
+   - Same-binary SHA-256 at `a033bd8^` vs `a033bd8` (`-trimpath -buildvcs=false -ldflags="-s -w -buildid="`):
+     - `cmd/server`: `6c4b71da18b5deb001654948efbed137c344972d562d946af35f1b70090f275d` (before == after).
+     - `cmd/migrate`: `346d2920fd6aeee4a97955537ffd01f019fd8476f1a49562db6647b431ec6150` (before == after).
+   - Qualifier-stripped hunk comparison on `222ba46` and `69ba983` confirmed zero non-import, non-qualifier, non-mock-rename logic edits.
+   - Package isolation (`go list`): `internal/user` imports only stdlib + `gin`, `gomock`, `internal/utilities/wiretypename`; `internal/requestadmission` imports only stdlib + `gin`, `gomock`, `x/time/rate`; zero leftover `user` or `requestadmission` files remain in `internal/{application,controller,domain}` (only the two temporary controller test helpers still shared by unmoved controller tests).
+6. **Test inventory and zero edited expectations:**
+   - `go test -list . ./cmd/... ./internal/...` at `fc33738` vs `bb954fd`: `3,181 → 3,183` top-level `Test*` functions (+2 new: `TestATestFromOutsideThePackageUsesOnlyWhatIsListedForIt`, `TestIntrospectionAndTheRequestAfterItReadTheUserOnce`; 0 removed; `3,182 → 3,184` including 1 benchmark).
+   - Normalized multiset comparison of every `assert.*`, `require.*`, `expected*`, and status-code line across all `*_test.go` files in `fc33738..bb954fd` confirmed **0** edited existing expected values (the only removed line is `require.NoError(t, parseError)` moved from `domains/tests/markets_test.go` into non-`_test` `internal/testsupport/markets.go`, and the only added lines are the 3 assertions in the new `TestATestFromOutsideThePackageUsesOnlyWhatIsListedForIt`).
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security regressions found.
+
+- **Sensitive paths touched:** `internal/user/**`, `internal/requestadmission/**`, `.sdd/REVIEW.md` (updated in move commits `222ba46` and `69ba983` so both moved paths remain Sensitive and no old paths are left stale), and mechanical qualifier updates in `internal/infrastructure/security/**` and `internal/infrastructure/persistence/schema_migrator.go`.
+- **Secrets / security:** None (`sec_scan.py --base fc33738`: 0 candidates, 0 KEV hits).
+
+#### Nit
+
+1. **`internal/user/authentication_domain.go:15-22` and `internal/requestadmission/domain.go:84-91`** — Duplicated HTTP `Authorization: Bearer` header parser across two level-0 security features.
+   - *Scenario:* Both implementations are byte-for-byte identical today (following `DESIGN.md` Wave 1a row 19 / U5, so there is no current defect). If a future edit tightens or relaxes `BearerAuthorizationDomain.AccessToken` (e.g., rejecting internal whitespace or multiple spaces, or trimming leading spaces) without making the exact same change to `RequesterAuthorizationDomain.AccessToken` (or vice versa), an authenticated caller can craft an `Authorization` header that `user` accepts as `userID = N` while `requestadmission` parses as `""` and falls back to IP keying — bypassing per-user rate limits and live-stream occupancy caps across rotating IPs or exhausting a shared NAT IP's allowance for other users.
+   - *Recommendation:* Duplication is avoidable without changing feature levels or introducing a cycle: extract the stateless RFC 6750 `Authorization: Bearer` header extraction into `internal/utilities/bearerheader` (satisfies all three `.claude/rules/code-style.md` criteria for `utilities/`: stateless, touches zero domain data, pure HTTP protocol/format parsing owned by neither feature; `utilities` is already in `sharedFolders` at `cmd/server/import_levels_test.go:39`, so both level-0 features can import it directly). Suitable for Wave 18 (shape), or sooner if the lead prefers; until then, a small cross-package parity test in `cmd/server` comparing `user.NewBearerAuthorizationDomain` and `requestadmission.NewRequesterAuthorizationDomain` would catch accidental drift immediately.
+
+2. **`internal/controller/tests/signed_in_router_support_test.go:15-53` and `internal/controller/tests/account_activation_policy_support_test.go:8-11`** — Temporary duplicate of `doorOpenFor` and `testActivationPolicy` lacks an inline comment linking it to `internal/user/delivery_test.go:667-711` and Wave 4 consolidation.
+   - *Scenario:* While other unmoved controller tests still live in `internal/controller/tests`, a future edit to `user.NewUserService` or default test activation/session settings can silently drift between `internal/user/delivery_test.go:667-711` and `internal/controller/tests/{signed_in_router_support_test,account_activation_policy_support_test}.go`, or lead Wave 4+ features to copy `doorOpenFor` again instead of consolidating one shared copy into `internal/testsupport` (which can import `internal/user` at level 0 while `internal/user` keeps its local helper, matching `internal/testsupport/markets.go`).
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 3 **PASS** (0 Important, 2 Nit, CI green on `bb954fd`). Pattern for stateful, routed, sensitive moves (`d → a → b → c`, explicit `Deps`, `Register` returning ≤3 shared values, `externalTestImports` allowlist, `internal/testsupport` for shared helpers, and full `go generate ./...` mock regeneration after each move) is verified. Ready to proceed to Wave 4 (`connectorauthorization`, `telegramdelivery`, `binancetradingkey`).
+
+---
