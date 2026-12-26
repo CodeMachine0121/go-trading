@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
@@ -19,7 +20,7 @@ import (
 type mountedProgram struct {
 	backgroundJobs  []domaininterface.IBackgroundJob
 	liveFollows     livefollow.Feature
-	backtestRuns    *application.BacktestRunApplication
+	backtestRuns    *backtest.BacktestRunApplication
 	screenings      *application.SymbolScreeningApplication
 	botRounds       *application.StrategyBotRunApplication
 	pendingMessages *pendingmessage.PendingMessageDispatchApplication

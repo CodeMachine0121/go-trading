@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
@@ -38,9 +39,9 @@ var bodyReadingRoutes = []struct {
 	route   string
 	request any
 }{
-	{"POST /backtests", models.BacktestRequest{}},
+	{"POST /backtests", backtest.BacktestRequest{}},
 	{"POST /chat", models.AssistantAskRequest{}},
-	{"POST /contract-backtests", models.ContractBacktestRequest{}},
+	{"POST /contract-backtests", backtest.ContractBacktestRequest{}},
 	{"POST /contract-indicator-calculations", indicator.IndicatorCalculationRequest{}},
 	{"POST /contract-k-candles", contractkcandle.KCandleContractRequest{}},
 	{"PUT /contract-k-candles/:symbol/:openTime", contractkcandle.KCandleContractRequest{}},
@@ -84,8 +85,8 @@ var bodyReadingRoutes = []struct {
 	{"POST /symbol-screening-runs", models.SymbolScreeningRunRequest{}},
 	{"POST /trading-strategies", tradingstrategy.TradingStrategyRequest{}},
 	{"PUT /trading-strategies/:id", tradingstrategy.TradingStrategyRequest{}},
-	{"POST /trading-strategies/:id/backtests", models.TradingStrategyBacktestRequest{}},
-	{"POST /trading-strategies/:id/contract-backtests", models.ContractTradingStrategyBacktestRequest{}},
+	{"POST /trading-strategies/:id/backtests", backtest.TradingStrategyBacktestRequest{}},
+	{"POST /trading-strategies/:id/contract-backtests", backtest.ContractTradingStrategyBacktestRequest{}},
 	{"POST /users", user.UserRegistrationRequest{}},
 	{"PUT /users/me/binance-trading-key", binancetradingkey.BinanceTradingKeyRequest{}},
 	{"PUT /users/me/chart-drawings/:market/:symbol", chartdrawing.ChartDrawingBoardRequest{}},

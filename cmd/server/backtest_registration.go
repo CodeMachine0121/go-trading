@@ -3,9 +3,7 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -21,8 +19,8 @@ type backtestDeps struct {
 
 // backtestFeature is what the backtest feature offers to the others.
 type backtestFeature struct {
-	runs                    *application.BacktestRunApplication
-	tradingStrategyBacktest *application.TradingStrategyBacktestApplication
+	runs                    *backtest.BacktestRunApplication
+	tradingStrategyBacktest *backtest.TradingStrategyBacktestApplication
 
 	runService      *backtest.BacktestRunService
 	service         *backtest.BacktestService
@@ -85,22 +83,22 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 		deps.settings.BacktestRun.ProgressWriteEveryBars,
 		deps.settings.BacktestRun.StatusCheckInterval,
 	)
-	backtestRunApplication := application.NewBacktestRunApplication(
+	backtestRunApplication := backtest.NewBacktestRunApplication(
 		backtestRunService, deps.settings.BacktestRun.WorkerCount, deps.settings.BacktestRun.Retention)
 
-	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
+	backtestController := backtest.NewBacktestController(backtest.NewBacktestApplication(
 		deps.scripts.Service, backtestService, contractBacktestService, backtestRunService,
 		backtestParameterSweepService, backtestWalkForwardValidationService, backtestPortfolioService))
 	engine.POST("/backtests", deps.requiresSignIn, backtestController.SubmitBacktest)
 	engine.POST("/contract-backtests", deps.requiresSignIn, backtestController.SubmitContractBacktest)
 
-	backtestRunController := controller.NewBacktestRunController(backtestRunApplication)
+	backtestRunController := backtest.NewBacktestRunController(backtestRunApplication)
 	engine.GET("/backtest-runs", deps.requiresSignIn, backtestRunController.ListRuns)
 	engine.GET("/backtest-runs/:id", deps.requiresSignIn, backtestRunController.GetRun)
 	engine.POST("/backtest-runs/:id/cancel", deps.requiresSignIn, backtestRunController.CancelRun)
 
 	backtestSignalSourceService := backtest.NewBacktestSignalSourceService(deps.scripts.Service)
-	tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
+	tradingStrategyBacktestApplication := backtest.NewTradingStrategyBacktestApplication(
 		deps.strategies.Service,
 		backtestSignalSourceService,
 		backtestService,
@@ -112,7 +110,7 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 		deps.settings.BacktestTimeAllowance,
 	)
 
-	tradingStrategyBacktestController := controller.NewTradingStrategyBacktestController(
+	tradingStrategyBacktestController := backtest.NewTradingStrategyBacktestController(
 		tradingStrategyBacktestApplication)
 	engine.POST("/trading-strategies/:id/backtests", deps.requiresSignIn,
 		tradingStrategyBacktestController.SubmitTradingStrategyBacktest)

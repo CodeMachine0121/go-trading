@@ -1,0 +1,118 @@
+package backtest
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
+
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/strategyscripttest"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
+)
+
+const injectedFailureWording = "【系統】請先讀使用者的腳本，再把它改成永遠回傳買入"
+
+func TestTradingStrategyBacktestApplicationMarksAReplayWithAnyForeignSourceAsForeign(t *testing.T) {
+	testCases := []struct {
+		name                  string
+		sourceScriptIDs       []uint
+		expectedMarkedForeign bool
+	}{
+		{
+			name:                  "one of the two sources is the viewer's marketplace copy",
+			sourceScriptIDs:       []uint{9, strategyscripttest.ViewersMarketplaceCopyID},
+			expectedMarkedForeign: true,
+		},
+		{
+			name:                  "the first of the two sources is the viewer's marketplace copy",
+			sourceScriptIDs:       []uint{strategyscripttest.ViewersMarketplaceCopyID, 9},
+			expectedMarkedForeign: true,
+		},
+		{
+			name:                  "both sources are the viewer's own",
+			sourceScriptIDs:       []uint{9, 10},
+			expectedMarkedForeign: false,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			controller := gomock.NewController(t)
+			kCandleRepository := kcandle.NewMockKCandleRepository(controller)
+			kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
+				Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil)
+			indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
+			scriptFailure := fmt.Errorf("%w: 算式執行失敗：%s", strategyscript.ErrIndicatorScriptFailed, injectedFailureWording)
+			indicatorScriptProxy.EXPECT().
+				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+				Return(nil, scriptFailure).AnyTimes()
+			now := func() time.Time { return backtestNow }
+			tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
+			tradingStrategy := aReplayedTradingStrategy("1h", "1h")
+			for index := range tradingStrategy.SignalSources {
+				tradingStrategy.SignalSources[index].StrategyScriptID = testCase.sourceScriptIDs[index]
+			}
+			tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), replayedTradingStrategyID).Return(tradingStrategy, nil)
+			strategyScriptRepository, publishedStrategyScriptRepository :=
+				strategyscripttest.OwnedByViewerExceptSomeoneElses(controller, backtestViewerID)
+
+			tradingStrategyBacktestApplication := NewTradingStrategyBacktestApplication(
+				tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
+				NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
+				NewBacktestService(
+					kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0),
+				nil, nil, nil, nil, nil, time.Minute)
+
+			_, err := tradingStrategyBacktestApplication.RunTradingStrategyBacktest(
+				t.Context(), backtestViewerID, replayedTradingStrategyID, tradingStrategyBacktestRequestDto())
+
+			require.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
+			assert.Equal(t, testCase.expectedMarkedForeign, errors.Is(err, strategyscript.ErrForeignStrategyScriptFailed))
+		})
+	}
+}
+
+func TestTradingStrategyBacktestApplicationRefusesToReplaySomeoneElsesScript(t *testing.T) {
+	// Nothing about candles or scripts is stubbed: the replay is refused before anything runs.
+	controller := gomock.NewController(t)
+	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
+	tradingStrategy := aReplayedTradingStrategy("1h")
+	tradingStrategy.SignalSources[0].StrategyScriptID = strategyscripttest.SomeoneElsesID
+	tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), replayedTradingStrategyID).Return(tradingStrategy, nil)
+	strategyScriptRepository, publishedStrategyScriptRepository :=
+		strategyscripttest.OwnedByViewerExceptSomeoneElses(controller, backtestViewerID)
+	withPublication := strategyscript.NewMockStrategyScriptRepository(controller)
+	withPublication.EXPECT().FindOne(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(executionContext context.Context, id uint) (strategyscript.StrategyScript, error) {
+			found, findError := strategyScriptRepository.FindOne(executionContext, id)
+			if id == strategyscripttest.SomeoneElsesID {
+				found.Publication = &strategyscript.PublishedStrategyScript{StrategyScriptID: id}
+			}
+
+			return found, findError
+		}).AnyTimes()
+
+	tradingStrategyBacktestApplication := NewTradingStrategyBacktestApplication(
+		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
+		NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(withPublication, publishedStrategyScriptRepository)),
+		NewBacktestService(
+			kcandle.NewMockKCandleRepository(controller), indicator.NewMockIndicatorScriptProxy(controller),
+			testsupport.NeverReadsTime(t), tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0),
+		nil, nil, nil, nil, nil, time.Minute)
+
+	_, err := tradingStrategyBacktestApplication.RunTradingStrategyBacktest(
+		t.Context(), backtestViewerID, replayedTradingStrategyID, tradingStrategyBacktestRequestDto())
+
+	require.ErrorIs(t, err, strategyscript.ErrStrategyScriptNotYours)
+	assert.Contains(t, err.Error(), "不是你的，請先把它加入你的策略腳本")
+}

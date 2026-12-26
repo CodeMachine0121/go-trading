@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -67,7 +66,7 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
+	tradingStrategyBacktestApplication := backtest.NewTradingStrategyBacktestApplication(
 		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 		backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
 		backtest.NewBacktestService(

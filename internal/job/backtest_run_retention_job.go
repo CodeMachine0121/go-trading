@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 )
 
 // BacktestRunRetentionInterval is hourly: runs are kept for days, so clearing them out is not urgent.
@@ -17,7 +18,7 @@ type BacktestRunRetentionJob struct {
 }
 
 func NewBacktestRunRetentionJob(
-	backtestRunApplication *application.BacktestRunApplication,
+	backtestRunApplication *backtest.BacktestRunApplication,
 	jobLeadershipApplication *application.JobLeadershipApplication,
 	interval time.Duration,
 ) *BacktestRunRetentionJob {

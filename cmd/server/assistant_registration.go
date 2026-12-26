@@ -5,6 +5,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
@@ -99,7 +100,7 @@ func assistantQueriesFor(
 	indicatorCalculationApplication *indicator.IndicatorCalculationApplication,
 	strategyScriptApplication *strategyscript.StrategyScriptApplication,
 	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication,
-	tradingStrategyBacktestApplication *application.TradingStrategyBacktestApplication,
+	tradingStrategyBacktestApplication *backtest.TradingStrategyBacktestApplication,
 	assistantRevisionApplication *application.AssistantRevisionApplication,
 	chartDrawingApplication *chartdrawing.ChartDrawingApplication,
 	candleLimit int,

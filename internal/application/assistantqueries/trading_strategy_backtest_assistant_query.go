@@ -9,7 +9,6 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -117,11 +116,11 @@ type tradingStrategyBacktestReport struct {
 // TradingStrategyBacktestAssistantQuery lets the assistant replay the rules it built and iterate
 // on them; nothing is stored, since it will run many times while converging.
 type TradingStrategyBacktestAssistantQuery struct {
-	tradingStrategyBacktestApplication *application.TradingStrategyBacktestApplication
+	tradingStrategyBacktestApplication *backtest.TradingStrategyBacktestApplication
 }
 
 func NewTradingStrategyBacktestAssistantQuery(
-	tradingStrategyBacktestApplication *application.TradingStrategyBacktestApplication,
+	tradingStrategyBacktestApplication *backtest.TradingStrategyBacktestApplication,
 ) *TradingStrategyBacktestAssistantQuery {
 	return &TradingStrategyBacktestAssistantQuery{
 		tradingStrategyBacktestApplication: tradingStrategyBacktestApplication,
