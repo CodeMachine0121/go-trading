@@ -15,7 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-var connectorMoment = time.Date(2026, 9, 27, 8, 0, 0, 0, time.UTC)
+var connectorRuleMoment = time.Date(2026, 9, 27, 8, 0, 0, 0, time.UTC)
 
 var trustedRedirectUris = []string{"https://claude.ai/api/mcp/auth_callback"}
 
@@ -122,7 +122,7 @@ func TestConnectorClientRegistrationAcceptsTrustedRedirectUriPrefixes(t *testing
 
 			if testCase.expectedError == nil {
 				require.NoError(t, err)
-				connectorClient := registration.ToEntity("client-prefix", connectorMoment)
+				connectorClient := registration.ToEntity("client-prefix", connectorRuleMoment)
 				assert.Equal(t, []string{testCase.redirectUri}, connectorClient.RedirectUris)
 				return
 			}
@@ -425,12 +425,12 @@ func TestConnectorClientRegistrationNamesAnUnnamedConnector(t *testing.T) {
 			}, nil)
 			require.NoError(t, err)
 
-			connectorClient := registration.ToEntity("client-A", connectorMoment)
+			connectorClient := registration.ToEntity("client-A", connectorRuleMoment)
 
 			assert.Equal(t, testCase.expectedName, connectorClient.ClientName)
 			assert.Equal(t, "client-A", connectorClient.ClientIdentifier)
 			assert.Equal(t, []string{"http://localhost:33418/callback"}, connectorClient.RedirectUris)
-			assert.Equal(t, connectorMoment, connectorClient.CreatedAt)
+			assert.Equal(t, connectorRuleMoment, connectorClient.CreatedAt)
 		})
 	}
 }
@@ -615,7 +615,7 @@ func TestConnectorAuthorizationStartRecordsTheRequestAsSent(t *testing.T) {
 	authorizationRequest := domains.NewConnectorAuthorizationStartDomain(dto.ConnectorAuthorizationStartDto{
 		ResponseType: "code", ClientIdentifier: "client-A", RedirectUri: "http://localhost:51000/callback",
 		CodeChallenge: rfcCodeChallenge, CodeChallengeMethod: "S256", State: "abc", Resource: "https://mcp.example.com/mcp",
-	}, redirectUri).ToEntity("request-1", connectorMoment, 10*time.Minute)
+	}, redirectUri).ToEntity("request-1", connectorRuleMoment, 10*time.Minute)
 
 	assert.Equal(t, entities.ConnectorAuthorizationRequest{
 		RequestIdentifier:         "request-1",
@@ -624,13 +624,13 @@ func TestConnectorAuthorizationStartRecordsTheRequestAsSent(t *testing.T) {
 		CodeChallenge:             rfcCodeChallenge,
 		State:                     "abc",
 		Resource:                  "https://mcp.example.com/mcp",
-		ExpiresAt:                 connectorMoment.Add(10 * time.Minute),
-		CreatedAt:                 connectorMoment,
+		ExpiresAt:                 connectorRuleMoment.Add(10 * time.Minute),
+		CreatedAt:                 connectorRuleMoment,
 	}, authorizationRequest)
 }
 
 func TestConnectorAuthorizationRequestIsOpenUntilItExpiresOrIsDecided(t *testing.T) {
-	decidedAt := connectorMoment.Add(-time.Minute)
+	decidedAt := connectorRuleMoment.Add(-time.Minute)
 
 	testCases := []struct {
 		name      string
@@ -639,10 +639,10 @@ func TestConnectorAuthorizationRequestIsOpenUntilItExpiresOrIsDecided(t *testing
 		resource  string
 		open      bool
 	}{
-		{name: "nine minutes old", createdAt: connectorMoment.Add(-9 * time.Minute), resource: "https://mcp.example.com/mcp", open: true},
-		{name: "exactly ten minutes old", createdAt: connectorMoment.Add(-10 * time.Minute), resource: "https://mcp.example.com/mcp", open: false},
-		{name: "already decided", createdAt: connectorMoment.Add(-2 * time.Minute), decidedAt: &decidedAt, resource: "https://mcp.example.com/mcp", open: false},
-		{name: "recorded without a resource", createdAt: connectorMoment.Add(-time.Minute), open: false},
+		{name: "nine minutes old", createdAt: connectorRuleMoment.Add(-9 * time.Minute), resource: "https://mcp.example.com/mcp", open: true},
+		{name: "exactly ten minutes old", createdAt: connectorRuleMoment.Add(-10 * time.Minute), resource: "https://mcp.example.com/mcp", open: false},
+		{name: "already decided", createdAt: connectorRuleMoment.Add(-2 * time.Minute), decidedAt: &decidedAt, resource: "https://mcp.example.com/mcp", open: false},
+		{name: "recorded without a resource", createdAt: connectorRuleMoment.Add(-time.Minute), open: false},
 	}
 
 	for _, testCase := range testCases {
@@ -653,7 +653,7 @@ func TestConnectorAuthorizationRequestIsOpenUntilItExpiresOrIsDecided(t *testing
 				Resource:  testCase.resource,
 			}, nil)
 
-			assert.Equal(t, testCase.open, authorizationRequest.Open(connectorMoment))
+			assert.Equal(t, testCase.open, authorizationRequest.Open(connectorRuleMoment))
 		})
 	}
 }
@@ -727,7 +727,7 @@ func TestConnectorAuthorizationRequestBindsTheCodeToEverythingItWasAskedWith(t *
 	authorizationCode := domains.NewConnectorAuthorizationRequestDomain(entities.ConnectorAuthorizationRequest{
 		ConnectorClientIdentifier: "client-A", RedirectUri: "http://localhost:51000/callback",
 		CodeChallenge: rfcCodeChallenge, Resource: "https://mcp.example.com/mcp",
-	}, nil).ToAuthorizationCode(7, "code-digest", connectorMoment, 5*time.Minute)
+	}, nil).ToAuthorizationCode(7, "code-digest", connectorRuleMoment, 5*time.Minute)
 
 	assert.Equal(t, entities.ConnectorAuthorizationCode{
 		CodeDigest:                "code-digest",
@@ -736,8 +736,8 @@ func TestConnectorAuthorizationRequestBindsTheCodeToEverythingItWasAskedWith(t *
 		RedirectUri:               "http://localhost:51000/callback",
 		CodeChallenge:             rfcCodeChallenge,
 		Resource:                  "https://mcp.example.com/mcp",
-		ExpiresAt:                 connectorMoment.Add(5 * time.Minute),
-		CreatedAt:                 connectorMoment,
+		ExpiresAt:                 connectorRuleMoment.Add(5 * time.Minute),
+		CreatedAt:                 connectorRuleMoment,
 	}, authorizationCode)
 }
 
@@ -830,8 +830,8 @@ func TestConnectorAuthorizationCodeExpiresAfterFiveMinutes(t *testing.T) {
 		issuedAt time.Time
 		expired  bool
 	}{
-		{name: "four minutes old", issuedAt: connectorMoment.Add(-4 * time.Minute), expired: false},
-		{name: "exactly five minutes old", issuedAt: connectorMoment.Add(-5 * time.Minute), expired: true},
+		{name: "four minutes old", issuedAt: connectorRuleMoment.Add(-4 * time.Minute), expired: false},
+		{name: "exactly five minutes old", issuedAt: connectorRuleMoment.Add(-5 * time.Minute), expired: true},
 	}
 
 	for _, testCase := range testCases {
@@ -840,7 +840,7 @@ func TestConnectorAuthorizationCodeExpiresAfterFiveMinutes(t *testing.T) {
 				ExpiresAt: testCase.issuedAt.Add(5 * time.Minute),
 			})
 
-			assert.Equal(t, testCase.expired, authorizationCode.Expired(connectorMoment))
+			assert.Equal(t, testCase.expired, authorizationCode.Expired(connectorRuleMoment))
 		})
 	}
 }
@@ -848,13 +848,13 @@ func TestConnectorAuthorizationCodeExpiresAfterFiveMinutes(t *testing.T) {
 func TestConnectorAuthorizationCodeOpensAChainRememberingTheConnectorAndAudience(t *testing.T) {
 	session := domains.NewConnectorAuthorizationCodeDomain(entities.ConnectorAuthorizationCode{
 		UserID: 7, ConnectorClientIdentifier: "client-A", Resource: "https://mcp.example.com/mcp",
-	}).ToSession("refresh-digest", connectorMoment, 30*24*time.Hour)
+	}).ToSession("refresh-digest", connectorRuleMoment, 30*24*time.Hour)
 
 	assert.Equal(t, user.Session{
 		UserID:                    7,
 		ChainID:                   "refresh-digest",
 		RefreshTokenDigest:        "refresh-digest",
-		ExpiresAt:                 connectorMoment.Add(30 * 24 * time.Hour),
+		ExpiresAt:                 connectorRuleMoment.Add(30 * 24 * time.Hour),
 		ConnectorClientIdentifier: "client-A",
 		Audience:                  "https://mcp.example.com/mcp",
 	}, session)
@@ -886,7 +886,7 @@ func TestSessionDomainRenewsOnlyThroughTheChannelThatOpenedIt(t *testing.T) {
 func TestSessionDomainCarriesTheConnectorAndAudienceIntoTheRenewedSession(t *testing.T) {
 	renewed := user.NewSessionDomain(user.Session{
 		UserID: 7, ChainID: "chain-1", ConnectorClientIdentifier: "client-A", Audience: "https://mcp.example.com/mcp",
-	}).Renewed("next-digest", connectorMoment, time.Hour)
+	}).Renewed("next-digest", connectorRuleMoment, time.Hour)
 
 	assert.Equal(t, "client-A", renewed.ConnectorClientIdentifier)
 	assert.Equal(t, "https://mcp.example.com/mcp", renewed.Audience)
@@ -945,7 +945,7 @@ func TestConnectorAuthorizationStartSendsAMalformedResourceBackAsAnInvalidTarget
 }
 
 func TestConnectorAccessTokenClaimsCarryTheAudienceAndTheConnector(t *testing.T) {
-	expiresAt := connectorMoment.Add(15 * time.Minute)
+	expiresAt := connectorRuleMoment.Add(15 * time.Minute)
 	expected := user.AccessTokenClaimsVo{
 		UserID: 7, Audience: "https://mcp.example.com/mcp", ConnectorClientIdentifier: "client-A", ExpiresAt: expiresAt,
 	}
