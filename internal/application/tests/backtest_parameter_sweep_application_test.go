@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const parameterSweepMaximumCellCount = 100
@@ -224,7 +225,7 @@ func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testin
 		fixture.runQueue.queuesNothing()
 		fixture.expectTheSymbolIsSpecified()
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(entities.ContractTradingSymbol{}, false, errStorageDown)
+			Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageDown)
 
 		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID,
 			namingStrategyScript(t, contractReplayScriptID), stakingNinetyPercent(), leverageAgainstEntryCost(), nil)
@@ -265,7 +266,7 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 		fixture.runQueue.queuesNothing()
 		fixture.expectTheSymbolIsSpecified()
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(entities.ContractTradingSymbol{}, false, errStorageDown)
+			Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageDown)
 
 		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
 			t.Context(), backtestViewerID, contractReplayTradingStrategyID, stakingNinetyPercent,

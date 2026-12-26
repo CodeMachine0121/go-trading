@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -62,7 +63,7 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 		service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 		service.NewStrategyBotService(
 			strategyBotRepository, strategyBotRunRecordRepository,
-			mocks.NewMockIContractTradingSymbolRepository(controller),
+			tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 			mocks.NewMockIContractMaintenanceMarginTierRepository(controller),
 			mocks.NewMockIContractFundingRateSettlementRepository(controller), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
 			clockProxy),
@@ -350,7 +351,7 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 			service.NewStrategyBotService(
 				mocks.NewMockIStrategyBotRepository(controller),
 				mocks.NewMockIStrategyBotRunRecordRepository(controller),
-				mocks.NewMockIContractTradingSymbolRepository(controller),
+				tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 				mocks.NewMockIContractMaintenanceMarginTierRepository(controller),
 				mocks.NewMockIContractFundingRateSettlementRepository(controller), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
 				mocks.NewMockIClockProxy(controller)),

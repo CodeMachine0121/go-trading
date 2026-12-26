@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func aContractBotWrite() dto.StrategyBotWriteDto {
@@ -167,25 +168,25 @@ func aLadderToppingAt(maximumLeverage int) []entities.ContractMaintenanceMarginT
 func TestContractStrategyBotMarketDomainAdmitsOnlyAFollowedContract(t *testing.T) {
 	testCases := []struct {
 		name            string
-		symbol          entities.ContractTradingSymbol
+		symbol          tradingsymbol.ContractTradingSymbol
 		isRegistered    bool
 		tiers           []entities.ContractMaintenanceMarginTier
 		leverage        string
 		expectedRefusal string
 	}{
-		{name: "a watched contract is admitted", symbol: entities.ContractTradingSymbol{IsWatched: true},
+		{name: "a watched contract is admitted", symbol: tradingsymbol.ContractTradingSymbol{IsWatched: true},
 			isRegistered: true, leverage: "1"},
-		{name: "a registered contract nobody watches is refused", symbol: entities.ContractTradingSymbol{},
+		{name: "a registered contract nobody watches is refused", symbol: tradingsymbol.ContractTradingSymbol{},
 			isRegistered: true, leverage: "1", expectedRefusal: "BTCUSDT 不在合約追蹤名單上"},
 		{name: "a contract the system has never heard of is refused", isRegistered: false,
 			leverage: "1", expectedRefusal: "請先把它加進合約追蹤名單"},
 		{name: "more leverage than the smallest tier allows is refused, naming the ceiling",
-			symbol: entities.ContractTradingSymbol{IsWatched: true}, isRegistered: true,
+			symbol: tradingsymbol.ContractTradingSymbol{IsWatched: true}, isRegistered: true,
 			tiers: aLadderToppingAt(125), leverage: "150", expectedRefusal: "BTCUSDT 最高只能開 125 倍槓桿"},
-		{name: "exactly the ceiling is admitted", symbol: entities.ContractTradingSymbol{IsWatched: true},
+		{name: "exactly the ceiling is admitted", symbol: tradingsymbol.ContractTradingSymbol{IsWatched: true},
 			isRegistered: true, tiers: aLadderToppingAt(125), leverage: "125"},
 		{name: "with no ladder there is no ceiling to refuse by",
-			symbol: entities.ContractTradingSymbol{IsWatched: true}, isRegistered: true, leverage: "150"},
+			symbol: tradingsymbol.ContractTradingSymbol{IsWatched: true}, isRegistered: true, leverage: "150"},
 	}
 
 	for _, testCase := range testCases {

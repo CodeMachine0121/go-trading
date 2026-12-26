@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // someoneElsesStrategyScriptID is published by another person; every other identifier is the viewer's own.
@@ -105,9 +106,9 @@ func TestIndicatorCalculationApplicationMarksOnlySomeoneElsesScriptFailures(t *t
 			kCandleRepository := mocks.NewMockIKCandleRepository(controller)
 			kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				Return([]entities.KCandle{kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil)
-			tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
+			tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 			tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-				Return(entities.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+				Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 			indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 			indicatorScriptProxy.EXPECT().
 				Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).

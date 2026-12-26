@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // liveKCandleSnapshotRetention keeps snapshots long enough for a relay that reconnected after a short outage, and no longer.
@@ -26,7 +27,7 @@ var ErrKCandleFollowStopped = errors.New("k candle follow stopped")
 
 // KCandleFollowService keeps one live follow per spot trading symbol, started by the first viewer and ended by the last, so many viewers share one source connection.
 type KCandleFollowService struct {
-	tradingSymbolRepository _interface.ITradingSymbolRepository
+	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
 	clockProxy              _interface.IClockProxy
 	marketCatalogDomain     market.MarketCatalogDomain
 	updateIntervalCeiling   time.Duration
@@ -46,7 +47,7 @@ type KCandleFollowService struct {
 func NewKCandleFollowService(
 	liveMarketDataProxy _interface.ILiveMarketDataProxy,
 	kCandleRepository _interface.IKCandleRepository,
-	tradingSymbolRepository _interface.ITradingSymbolRepository,
+	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	clockProxy _interface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,
 	updateIntervalCeiling time.Duration,
@@ -85,7 +86,7 @@ func (kCandleFollowService *KCandleFollowService) WatchKCandles(
 
 	// The market comes only from registration; it is deliberately never guessed from the symbol name.
 	if !isRegistered {
-		return nil, fmt.Errorf("%w: %s", domains.ErrTradingSymbolNotRegistered, symbol)
+		return nil, fmt.Errorf("%w: %s", tradingsymbol.ErrTradingSymbolNotRegistered, symbol)
 	}
 
 	marketDomain := kCandleFollowService.marketCatalogDomain.MarketOf(registeredSymbol.Market)
@@ -115,7 +116,7 @@ func (kCandleFollowService *KCandleFollowService) WatchKCandles(
 		kCandleFollowService.follows[symbol] = follow
 		kCandleFollowService.openChannel(
 			executionContext,
-			vo.NewLiveFollowChannelVo(marketDomain.Value(), []string{symbol}),
+			tradingsymbol.NewLiveFollowChannelVo(marketDomain.Value(), []string{symbol}),
 			map[string]*kCandleFollowSymbol{symbol: follow}, false)
 	}
 
@@ -161,7 +162,7 @@ func (kCandleFollowService *KCandleFollowService) followRoster(
 	currentTime := kCandleFollowService.clockProxy.Now()
 
 	// Same roster the console reads, so what it promises and what this does cannot drift.
-	rosterDomain := domains.NewLiveFollowRosterDomain(
+	rosterDomain := tradingsymbol.NewLiveFollowRosterDomain(
 		watchedSymbols, kCandleFollowService.marketCatalogDomain, currentTime)
 
 	wantedChannels := rosterDomain.Channels()
@@ -175,7 +176,7 @@ func (kCandleFollowService *KCandleFollowService) followRoster(
 
 // retireUnwantedChannels ends rostered lines the wanted roster no longer names and tells their viewers why.
 func (kCandleFollowService *KCandleFollowService) retireUnwantedChannels(
-	wantedChannels []vo.LiveFollowChannelVo, relayed bool, currentTime time.Time,
+	wantedChannels []tradingsymbol.LiveFollowChannelVo, relayed bool, currentTime time.Time,
 ) {
 	// Lines and symbols are retired separately: a roster change replaces a line, but symbols on both old and new lines must not be told they lost their place.
 	departing, retired := kCandleFollowService.takeDepartedChannels(wantedChannels, relayed)
@@ -206,7 +207,7 @@ func (kCandleFollowService *KCandleFollowService) retireUnwantedChannels(
 // takeDepartedChannels removes rostered channels whose key the roster no longer wants and returns them to be ended outside the lock.
 // It exists to scope the lock with defer, since ending a line can wait out a thirty-second retry.
 func (kCandleFollowService *KCandleFollowService) takeDepartedChannels(
-	wantedChannels []vo.LiveFollowChannelVo, relayed bool,
+	wantedChannels []tradingsymbol.LiveFollowChannelVo, relayed bool,
 ) ([]*kCandleFollowChannel, []*kCandleFollowSymbol) {
 	kCandleFollowService.mutex.Lock()
 	defer kCandleFollowService.mutex.Unlock()
@@ -251,7 +252,7 @@ func (kCandleFollowService *KCandleFollowService) takeDepartedChannels(
 
 // startMissingChannels opens every wanted channel not already open, as a separate method to scope the second lock hold.
 func (kCandleFollowService *KCandleFollowService) startMissingChannels(
-	executionContext context.Context, wantedChannels []vo.LiveFollowChannelVo, relayed bool,
+	executionContext context.Context, wantedChannels []tradingsymbol.LiveFollowChannelVo, relayed bool,
 ) {
 	kCandleFollowService.mutex.Lock()
 	defer kCandleFollowService.mutex.Unlock()
@@ -286,7 +287,7 @@ func (kCandleFollowService *KCandleFollowService) startMissingChannels(
 // openChannel starts a channel with the lock held; the channel outlives its requester, so it must not inherit their cancellable context.
 func (kCandleFollowService *KCandleFollowService) openChannel(
 	executionContext context.Context,
-	channel vo.LiveFollowChannelVo,
+	channel tradingsymbol.LiveFollowChannelVo,
 	follows map[string]*kCandleFollowSymbol,
 	relayed bool,
 ) {
@@ -383,7 +384,7 @@ func (kCandleFollowService *KCandleFollowService) leave(
 	delete(kCandleFollowService.follows, symbol)
 
 	// A viewer-started follow is alone on its channel, so the last viewer takes the line with it.
-	channelKey := vo.NewLiveFollowChannelVo(follow.market, []string{symbol}).Key
+	channelKey := tradingsymbol.NewLiveFollowChannelVo(follow.market, []string{symbol}).Key
 	departingChannel, isOpen := kCandleFollowService.channels[channelKey]
 	if isOpen {
 		delete(kCandleFollowService.channels, channelKey)

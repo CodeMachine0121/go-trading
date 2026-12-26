@@ -6,12 +6,13 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // ContractReplayInputDomain is market data prepared outside the stored minute candles, so a replay can run on candles the venue already aggregated.
 type ContractReplayInputDomain struct {
 	symbol        string
-	specification vo.ContractTradingSpecificationVo
+	specification tradingsymbol.ContractTradingSpecificationVo
 	marginTiers   []vo.ContractMaintenanceMarginTierVo
 	kCandles      []entities.KCandleContract
 	settlements   []entities.ContractFundingRateSettlement
@@ -20,7 +21,7 @@ type ContractReplayInputDomain struct {
 
 func NewContractReplayInputDomain(
 	symbol string,
-	specification vo.ContractTradingSpecificationVo,
+	specification tradingsymbol.ContractTradingSpecificationVo,
 	marginTiers []vo.ContractMaintenanceMarginTierVo,
 	kCandles []entities.KCandleContract,
 	settlements []entities.ContractFundingRateSettlement,
@@ -38,7 +39,7 @@ func NewContractReplayInputDomain(
 
 // NewReplayContractTradingRulesDomain is NewContractTradingRulesDomain for a replay, which is refused when the contract has no trading rules.
 func NewReplayContractTradingRulesDomain(
-	contractTradingSymbol entities.ContractTradingSymbol,
+	contractTradingSymbol tradingsymbol.ContractTradingSymbol,
 	isRegistered bool,
 	maintenanceMarginTiers []entities.ContractMaintenanceMarginTier,
 ) (ContractTradingRulesDomain, error) {
@@ -52,12 +53,12 @@ func NewReplayContractTradingRulesDomain(
 
 // TradingRules falls back to the specification's base rate when the margin ladder is missing or unreadable, as a replay of a followed contract does.
 func (replayInputDomain ContractReplayInputDomain) TradingRules() (ContractTradingRulesDomain, error) {
-	specificationDomain, specificationError := NewContractTradingSpecificationDomain(replayInputDomain.specification)
+	specificationDomain, specificationError := tradingsymbol.NewContractTradingSpecificationDomain(replayInputDomain.specification)
 	if specificationError != nil {
 		return ContractTradingRulesDomain{}, specificationError
 	}
 	contractTradingSymbol := specificationDomain.ApplyTo(
-		entities.ContractTradingSymbol{Symbol: replayInputDomain.symbol}, replayInputDomain.confirmedAt)
+		tradingsymbol.ContractTradingSymbol{Symbol: replayInputDomain.symbol}, replayInputDomain.confirmedAt)
 
 	storedTiers := []entities.ContractMaintenanceMarginTier{}
 	if ladderDomain, ladderError := NewContractMaintenanceMarginLadderDomain(vo.ContractMaintenanceMarginLadderVo{

@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type recordedLines struct {
@@ -103,8 +104,8 @@ func startJobEvery(
 	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(entities.KCandle{}, nil).AnyTimes()
 	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).DoAndReturn(fetch).AnyTimes()
 
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
-	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]entities.TradingSymbol{
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
+	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]tradingsymbol.TradingSymbol{
 		{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 	}, nil).AnyTimes()
 

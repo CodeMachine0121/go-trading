@@ -10,12 +10,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type KCandleService struct {
 	kCandleRepository       domaininterface.IKCandleRepository
 	summarizedSeriesReader  KCandleSummarizedSeriesReader
-	tradingSymbolRepository domaininterface.ITradingSymbolRepository
+	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
 	clockProxy              domaininterface.IClockProxy
 	marketCatalogDomain     market.MarketCatalogDomain
 	queryMaxResults         int
@@ -24,7 +25,7 @@ type KCandleService struct {
 func NewKCandleService(
 	kCandleRepository domaininterface.IKCandleRepository,
 	kCandleSummaryDayRepository domaininterface.IKCandleSummaryDayRepository,
-	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
+	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,
 	queryMaxResults int,
@@ -57,7 +58,7 @@ func (kCandleService *KCandleService) SaveKCandle(
 
 	// Register the symbol as unwatched if not already known so hand-saved candles stay discoverable without scanning k_candles.
 	if registerError := kCandleService.tradingSymbolRepository.RegisterAll(
-		executionContext, []entities.TradingSymbol{{Symbol: savedKCandle.Symbol}}); registerError != nil {
+		executionContext, []tradingsymbol.TradingSymbol{{Symbol: savedKCandle.Symbol}}); registerError != nil {
 		return dto.KCandleDto{}, registerError
 	}
 

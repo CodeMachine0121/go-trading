@@ -11,19 +11,20 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // ContractMaintenanceMarginTierService keeps every contract's maintenance margin ladder current; without an account the refresh returns ErrContractAccountCredentialsMissing, which is not a failure.
 type ContractMaintenanceMarginTierService struct {
 	tierRepository                  domaininterface.IContractMaintenanceMarginTierRepository
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
 	tierProxy                       domaininterface.IContractMaintenanceMarginTierProxy
 	clockProxy                      domaininterface.IClockProxy
 }
 
 func NewContractMaintenanceMarginTierService(
 	tierRepository domaininterface.IContractMaintenanceMarginTierRepository,
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	tierProxy domaininterface.IContractMaintenanceMarginTierProxy,
 	clockProxy domaininterface.IClockProxy,
 ) *ContractMaintenanceMarginTierService {
@@ -45,7 +46,7 @@ func (tierService *ContractMaintenanceMarginTierService) RefreshLadders(
 	}
 	if fetchError != nil {
 		return dto.ContractMaintenanceMarginRefreshReportDto{}, fmt.Errorf(
-			"%w: %w", domains.ErrMarketDataSourceUnavailable, fetchError)
+			"%w: %w", tradingsymbol.ErrMarketDataSourceUnavailable, fetchError)
 	}
 
 	registeredSymbols, findError := tierService.contractTradingSymbolRepository.FindAll(executionContext)

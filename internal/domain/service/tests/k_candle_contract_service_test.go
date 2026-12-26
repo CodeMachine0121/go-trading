@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const contractQueryMaxResults = 3
@@ -65,7 +66,7 @@ func storedContractCandle(openTime time.Time, closePrice string) entities.KCandl
 type contractServiceUnderTest struct {
 	service          *service.KCandleContractService
 	repository       *mocks.MockIKCandleContractRepository
-	symbolRepository *mocks.MockIContractTradingSymbolRepository
+	symbolRepository *tradingsymbol.MockContractTradingSymbolRepository
 }
 
 func newContractServiceUnderTest(t *testing.T) contractServiceUnderTest {
@@ -73,7 +74,7 @@ func newContractServiceUnderTest(t *testing.T) contractServiceUnderTest {
 
 	mockController := gomock.NewController(t)
 	repository := mocks.NewMockIKCandleContractRepository(mockController)
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(ingestionAt(9, 7, 30)).AnyTimes()
 
@@ -102,7 +103,7 @@ func TestKCandleContractServiceStoresACandleAndAutoRegistersTheSymbol(t *testing
 	underTest.repository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(storedContractCandle(ingestionAt(9, 0, 0), "110"), nil)
 	underTest.symbolRepository.EXPECT().
-		RegisterAll(gomock.Any(), []entities.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
+		RegisterAll(gomock.Any(), []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
 		Return(nil)
 
 	savedCandle, saveError := underTest.service.SaveKCandleContract(t.Context(), contractWriteDto())
@@ -120,7 +121,7 @@ func TestKCandleContractServiceReportsAutoRegistrationFailureOnSave(t *testing.T
 	underTest.repository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(storedContractCandle(ingestionAt(9, 0, 0), "110"), nil)
 	underTest.symbolRepository.EXPECT().
-		RegisterAll(gomock.Any(), []entities.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
+		RegisterAll(gomock.Any(), []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
 		Return(registrationFailure)
 
 	_, saveError := underTest.service.SaveKCandleContract(t.Context(), contractWriteDto())

@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // contractKCandleHistorySyncInterrupted is the failure reason for a run cut off by a restart.
@@ -27,7 +28,7 @@ const (
 type contractKCandleHistorySyncRunner struct {
 	contractKCandleIngestionService *ContractKCandleIngestionService
 	syncRun                         entities.KCandleContractHistorySyncRun
-	registeredSymbol                entities.ContractTradingSymbol
+	registeredSymbol                tradingsymbol.ContractTradingSymbol
 	ingestionDomain                 domains.KCandleIngestionDomain
 	chunks                          []market.KCandleFetchWindowVo
 	// completedChunks and symbolReport track actual progress so even an unplanned ending (e.g. a panic) reports it.

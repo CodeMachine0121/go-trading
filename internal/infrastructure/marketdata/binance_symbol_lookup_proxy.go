@@ -8,8 +8,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -40,9 +40,9 @@ func NewBinanceSymbolLookupProxy(
 // LookUpSymbol never sets a display name, and ignores the market argument because this proxy serves only one market.
 func (binanceSymbolLookupProxy *BinanceSymbolLookupProxy) LookUpSymbol(
 	executionContext context.Context, market market.MarketVo, symbol string,
-) (vo.SymbolListingVo, error) {
+) (tradingsymbol.SymbolListingVo, error) {
 	if waitError := binanceSymbolLookupProxy.pacer.WaitForTurn(executionContext); waitError != nil {
-		return vo.SymbolListingVo{}, waitError
+		return tradingsymbol.SymbolListingVo{}, waitError
 	}
 
 	queryValues := url.Values{}
@@ -51,37 +51,37 @@ func (binanceSymbolLookupProxy *BinanceSymbolLookupProxy) LookUpSymbol(
 	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet,
 		binanceSymbolLookupProxy.baseUrl+"?"+queryValues.Encode(), nil)
 	if buildError != nil {
-		return vo.SymbolListingVo{}, fmt.Errorf("reach market source for %s: %w", symbol, buildError)
+		return tradingsymbol.SymbolListingVo{}, fmt.Errorf("reach market source for %s: %w", symbol, buildError)
 	}
 
 	response, requestError := binanceSymbolLookupProxy.httpClient.Do(request)
 	if requestError != nil {
-		return vo.SymbolListingVo{}, fmt.Errorf("reach market source for %s: %w", symbol, requestError)
+		return tradingsymbol.SymbolListingVo{}, fmt.Errorf("reach market source for %s: %w", symbol, requestError)
 	}
 	defer func() { _ = response.Body.Close() }()
 
 	// The venue returns 400 for an unknown pair, which means "no such symbol", not a failure.
 	if response.StatusCode == http.StatusBadRequest {
-		return vo.SymbolListingVo{}, nil
+		return tradingsymbol.SymbolListingVo{}, nil
 	}
 
 	if response.StatusCode != http.StatusOK {
-		return vo.SymbolListingVo{}, fmt.Errorf(
+		return tradingsymbol.SymbolListingVo{}, fmt.Errorf(
 			"market source answered %d for %s", response.StatusCode, symbol)
 	}
 
 	var exchangeInfo binanceExchangeInfo
 	if decodeError := json.NewDecoder(response.Body).Decode(&exchangeInfo); decodeError != nil {
-		return vo.SymbolListingVo{}, fmt.Errorf(
+		return tradingsymbol.SymbolListingVo{}, fmt.Errorf(
 			"read market source answer for %s: %w", symbol,
 			wiretypename.Keep(decodeError, wiretypename.MarketData))
 	}
 
 	for _, listedSymbol := range exchangeInfo.Symbols {
 		if listedSymbol.Symbol == symbol {
-			return vo.SymbolListingVo{IsListed: true}, nil
+			return tradingsymbol.SymbolListingVo{IsListed: true}, nil
 		}
 	}
 
-	return vo.SymbolListingVo{}, nil
+	return tradingsymbol.SymbolListingVo{}, nil
 }

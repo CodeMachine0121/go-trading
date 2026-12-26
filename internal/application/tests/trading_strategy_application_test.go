@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const tradingStrategyID = uint(11)
@@ -47,7 +48,7 @@ func newTradingStrategyApplicationUnderTest(t *testing.T) tradingStrategyApplica
 				strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,
-				mocks.NewMockIContractTradingSymbolRepository(controller),
+				tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 				mocks.NewMockIContractMaintenanceMarginTierRepository(controller),
 				mocks.NewMockIContractFundingRateSettlementRepository(controller), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
 				clockProxy),

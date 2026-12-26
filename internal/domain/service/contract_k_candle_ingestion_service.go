@@ -13,13 +13,14 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // ContractKCandleIngestionService keeps stored contract K candles current, reusing KCandleIngestionDomain's window logic; contracts never close, so there are no holidays or sessions.
 type ContractKCandleIngestionService struct {
 	kCandleContractRepository               domaininterface.IKCandleContractRepository
 	kCandleContractHistorySyncRunRepository domaininterface.IKCandleContractHistorySyncRunRepository
-	contractTradingSymbolRepository         domaininterface.IContractTradingSymbolRepository
+	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
 	contractMarketDataProxy                 domaininterface.IContractMarketDataProxy
 	clockProxy                              domaininterface.IClockProxy
 	// roundTheClockMarket is borrowed from the catalogue to reuse its expected-candle-count arithmetic.
@@ -38,7 +39,7 @@ type ContractKCandleIngestionService struct {
 func NewContractKCandleIngestionService(
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
 	kCandleContractHistorySyncRunRepository domaininterface.IKCandleContractHistorySyncRunRepository,
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	contractMarketDataProxy domaininterface.IContractMarketDataProxy,
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,
@@ -74,7 +75,7 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) RunSched
 	}
 
 	return contractKCandleIngestionService.ingestSymbols(executionContext, watchedSymbols, ingestionDomain,
-		func(watchedSymbol entities.ContractTradingSymbol) (market.KCandleFetchWindowVo, error) {
+		func(watchedSymbol tradingsymbol.ContractTradingSymbol) (market.KCandleFetchWindowVo, error) {
 			return ingestionDomain.ScheduledWindow(watchedSymbol.Symbol, market.MarketCrypto), nil
 		}), nil
 }
@@ -105,7 +106,7 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) RunBackf
 
 	return contractKCandleIngestionService.ingestSymbols(
 		executionContext,
-		[]entities.ContractTradingSymbol{registeredSymbol},
+		[]tradingsymbol.ContractTradingSymbol{registeredSymbol},
 		ingestionDomain,
 		contractKCandleIngestionService.backfillWindowOf(executionContext, ingestionDomain),
 	), nil
@@ -211,7 +212,7 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) FailInte
 // syncSymbolHistory walks the stretch chunk by chunk, skipping chunks already complete; stretches without mark prices are never complete and so are always refetched (costing requests, not correctness).
 func (contractKCandleIngestionService *ContractKCandleIngestionService) syncSymbolHistory(
 	executionContext context.Context,
-	registeredSymbol entities.ContractTradingSymbol,
+	registeredSymbol tradingsymbol.ContractTradingSymbol,
 	ingestionDomain domains.KCandleIngestionDomain,
 	chunks []market.KCandleFetchWindowVo,
 	recordProgress func(completedChunks int, symbolReport dto.KCandleSymbolIngestionReportDto),
@@ -270,27 +271,27 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) syncSymb
 // reachSymbolOnDemand validates the name, settles the rules and finds the registration for the on-demand fetches.
 func (contractKCandleIngestionService *ContractKCandleIngestionService) reachSymbolOnDemand(
 	executionContext context.Context, symbol string,
-) (entities.ContractTradingSymbol, domains.KCandleIngestionDomain, error) {
+) (tradingsymbol.ContractTradingSymbol, domains.KCandleIngestionDomain, error) {
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
-		return entities.ContractTradingSymbol{}, domains.KCandleIngestionDomain{},
-			fmt.Errorf("%w: %w", domains.ErrTradingSymbolNamed, symbolError)
+		return tradingsymbol.ContractTradingSymbol{}, domains.KCandleIngestionDomain{},
+			fmt.Errorf("%w: %w", tradingsymbol.ErrTradingSymbolNamed, symbolError)
 	}
 
 	ingestionDomain, buildError := contractKCandleIngestionService.buildIngestionDomain()
 	if buildError != nil {
-		return entities.ContractTradingSymbol{}, domains.KCandleIngestionDomain{}, buildError
+		return tradingsymbol.ContractTradingSymbol{}, domains.KCandleIngestionDomain{}, buildError
 	}
 
 	registeredSymbol, isRegistered, findError := contractKCandleIngestionService.
 		contractTradingSymbolRepository.FindBySymbol(executionContext, contractSymbol.Value())
 	if findError != nil {
-		return entities.ContractTradingSymbol{}, domains.KCandleIngestionDomain{}, findError
+		return tradingsymbol.ContractTradingSymbol{}, domains.KCandleIngestionDomain{}, findError
 	}
 
 	if !isRegistered {
-		return entities.ContractTradingSymbol{}, domains.KCandleIngestionDomain{},
-			fmt.Errorf("%w: %s", domains.ErrTradingSymbolNotRegistered, contractSymbol.Value())
+		return tradingsymbol.ContractTradingSymbol{}, domains.KCandleIngestionDomain{},
+			fmt.Errorf("%w: %s", tradingsymbol.ErrTradingSymbolNotRegistered, contractSymbol.Value())
 	}
 
 	return registeredSymbol, ingestionDomain, nil
@@ -299,8 +300,8 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) reachSym
 // backfillWindowOf starts where the contract's history left off, capped by the lookback.
 func (contractKCandleIngestionService *ContractKCandleIngestionService) backfillWindowOf(
 	executionContext context.Context, ingestionDomain domains.KCandleIngestionDomain,
-) func(entities.ContractTradingSymbol) (market.KCandleFetchWindowVo, error) {
-	return func(watchedSymbol entities.ContractTradingSymbol) (market.KCandleFetchWindowVo, error) {
+) func(tradingsymbol.ContractTradingSymbol) (market.KCandleFetchWindowVo, error) {
+	return func(watchedSymbol tradingsymbol.ContractTradingSymbol) (market.KCandleFetchWindowVo, error) {
 		latestStored, findError := contractKCandleIngestionService.kCandleContractRepository.
 			FindLatest(executionContext, watchedSymbol.Symbol, 1)
 		if findError != nil {
@@ -320,7 +321,7 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) backfill
 // prepareRun reads the clock and watchlist once so the whole run shares them.
 func (contractKCandleIngestionService *ContractKCandleIngestionService) prepareRun(
 	executionContext context.Context,
-) ([]entities.ContractTradingSymbol, domains.KCandleIngestionDomain, error) {
+) ([]tradingsymbol.ContractTradingSymbol, domains.KCandleIngestionDomain, error) {
 	ingestionDomain, buildError := contractKCandleIngestionService.buildIngestionDomain()
 	if buildError != nil {
 		return nil, domains.KCandleIngestionDomain{}, buildError
@@ -348,9 +349,9 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) buildIng
 // ingestSymbols uses a plain WaitGroup, not errgroup, so one failing contract does not cancel the rest.
 func (contractKCandleIngestionService *ContractKCandleIngestionService) ingestSymbols(
 	executionContext context.Context,
-	watchedSymbols []entities.ContractTradingSymbol,
+	watchedSymbols []tradingsymbol.ContractTradingSymbol,
 	ingestionDomain domains.KCandleIngestionDomain,
-	windowOf func(watchedSymbol entities.ContractTradingSymbol) (market.KCandleFetchWindowVo, error),
+	windowOf func(watchedSymbol tradingsymbol.ContractTradingSymbol) (market.KCandleFetchWindowVo, error),
 ) dto.KCandleIngestionReportDto {
 	symbolReports := make([]dto.KCandleSymbolIngestionReportDto, len(watchedSymbols))
 
@@ -369,9 +370,9 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) ingestSy
 // ingestSymbol ends on a source error, while a rule-breaking candle (including a missing mark price) only skips itself.
 func (contractKCandleIngestionService *ContractKCandleIngestionService) ingestSymbol(
 	executionContext context.Context,
-	watchedSymbol entities.ContractTradingSymbol,
+	watchedSymbol tradingsymbol.ContractTradingSymbol,
 	ingestionDomain domains.KCandleIngestionDomain,
-	windowOf func(watchedSymbol entities.ContractTradingSymbol) (market.KCandleFetchWindowVo, error),
+	windowOf func(watchedSymbol tradingsymbol.ContractTradingSymbol) (market.KCandleFetchWindowVo, error),
 ) dto.KCandleSymbolIngestionReportDto {
 	symbolReport := contractKCandleIngestionService.newReportFor(watchedSymbol.Symbol)
 

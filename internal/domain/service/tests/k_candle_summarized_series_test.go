@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var summarizedSeriesNow = time.Date(2026, 10, 18, 10, 20, 0, 0, time.UTC)
@@ -45,7 +46,7 @@ func newSummarizedContractSeriesUnderTest(t *testing.T) summarizedContractSeries
 
 	return summarizedContractSeriesUnderTest{
 		service: service.NewKCandleContractService(kCandleRepository, summaryDayRepository,
-			mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy,
+			tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, nil),
 		kCandleRepository:    kCandleRepository,
 		summaryDayRepository: summaryDayRepository,
@@ -351,9 +352,9 @@ func newSummarizedSpotSeriesUnderTest(t *testing.T) summarizedSpotSeriesUnderTes
 	mockController := gomock.NewController(t)
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
 	summaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(mockController)
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(summarizedSeriesNow).AnyTimes()
 
@@ -616,9 +617,9 @@ func TestSpotSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T) {
 	mockController := gomock.NewController(t)
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
 	summaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(mockController)
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(summarizedSeriesNow).AnyTimes()
 
@@ -700,9 +701,9 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 	mockController := gomock.NewController(t)
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
 	summaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(mockController)
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	scriptProxy := mocks.NewMockIIndicatorScriptProxy(mockController)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	// Fixed at 2026-10-12T00:00:00Z so both a 1d series and a 1-bar 1d indicator calculation target octoberDay(11).
@@ -796,7 +797,7 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 
 	contractFlight := service.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
 	contractService := service.NewKCandleContractService(
-		kCandleRepository, summaryDayRepository, mocks.NewMockIContractTradingSymbolRepository(mockController),
+		kCandleRepository, summaryDayRepository, tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 		clockProxy, market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, contractFlight)
 
 	dayMinutes := []entities.KCandleContract{

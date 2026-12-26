@@ -13,9 +13,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type screeningJobsUnderTest struct {
@@ -51,12 +51,12 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 	}, nil).AnyTimes()
 	candidateRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	candidateRepository.EXPECT().CancelUnfinished(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	symbolLookupProxy := mocks.NewMockIContractSymbolLookupProxy(controller)
+	symbolLookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(controller)
 	symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "LINKUSDT").
-		DoAndReturn(func(executionContext context.Context, _ string) (vo.ContractSymbolListingVo, error) {
+		DoAndReturn(func(executionContext context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
 			underTest.looking <- "looking"
 			<-executionContext.Done()
-			return vo.ContractSymbolListingVo{}, executionContext.Err()
+			return tradingsymbol.ContractSymbolListingVo{}, executionContext.Err()
 		}).AnyTimes()
 	marginTierProxy := mocks.NewMockIContractMaintenanceMarginTierProxy(controller)
 	marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(nil, nil).AnyTimes()

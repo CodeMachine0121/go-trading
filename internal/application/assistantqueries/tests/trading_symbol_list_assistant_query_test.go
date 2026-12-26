@@ -9,30 +9,27 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type tradingSymbolListAssistantQueryUnderTest struct {
 	assistantQuery          *assistantqueries.TradingSymbolListAssistantQuery
-	tradingSymbolRepository *mocks.MockITradingSymbolRepository
+	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 }
 
 // newTradingSymbolListAssistantQueryUnderTest mocks only storage, so the assistant gets what a person's own request would.
 func newTradingSymbolListAssistantQueryUnderTest(t *testing.T) tradingSymbolListAssistantQueryUnderTest {
 	controller := gomock.NewController(t)
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 
 	return tradingSymbolListAssistantQueryUnderTest{
 		assistantQuery: assistantqueries.NewTradingSymbolListAssistantQuery(
-			application.NewTradingSymbolApplication(
-				service.NewTradingSymbolService(
-					tradingSymbolRepository, mocks.NewMockIKCandleSymbolLister(controller),
-					mocks.NewMockISymbolLookupProxy(controller), tradingSymbolNow,
+			tradingsymbol.NewTradingSymbolApplication(
+				tradingsymbol.NewTradingSymbolService(
+					tradingSymbolRepository, tradingsymbol.NewMockKCandleSymbolLister(controller),
+					tradingsymbol.NewMockSymbolLookupProxy(controller), tradingSymbolNow,
 					tradingSymbolMarketCatalog()))),
 		tradingSymbolRepository: tradingSymbolRepository,
 	}
@@ -41,7 +38,7 @@ func newTradingSymbolListAssistantQueryUnderTest(t *testing.T) tradingSymbolList
 func TestTradingSymbolListAssistantQueryHandsOverEveryMarketTheSystemKnows(t *testing.T) {
 	fixture := newTradingSymbolListAssistantQueryUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).
-		Return([]entities.TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil)
+		Return([]tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}, nil)
 
 	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
 
@@ -53,7 +50,7 @@ func TestTradingSymbolListAssistantQueryAnswersKnowingNoneAsAnEmptyList(t *testi
 	// An empty system is an answer to relay, not a refusal.
 	fixture := newTradingSymbolListAssistantQueryUnderTest(t)
 	fixture.tradingSymbolRepository.EXPECT().FindAll(gomock.Any()).
-		Return([]entities.TradingSymbol{}, nil)
+		Return([]tradingsymbol.TradingSymbol{}, nil)
 
 	outcome, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, "{}")
 

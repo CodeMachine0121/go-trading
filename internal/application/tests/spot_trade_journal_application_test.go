@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -28,7 +29,7 @@ type spotTradeJournalApplicationUnderTest struct {
 	spotTradeRecordRepository      *mocks.MockISpotTradeRecordRepository
 	tradeTagRepository             *mocks.MockITradeTagRepository
 	tradingStrategyRepository      *mocks.MockITradingStrategyRepository
-	tradingSymbolRepository        *mocks.MockITradingSymbolRepository
+	tradingSymbolRepository        *tradingsymbol.MockTradingSymbolRepository
 	kCandleRepository              *mocks.MockIKCandleRepository
 	strategyBotRepository          *mocks.MockIStrategyBotRepository
 	strategyBotRunRecordRepository *mocks.MockIStrategyBotRunRecordRepository
@@ -40,7 +41,7 @@ func newSpotTradeJournalApplicationUnderTest(t *testing.T) spotTradeJournalAppli
 		spotTradeRecordRepository:      mocks.NewMockISpotTradeRecordRepository(mockController),
 		tradeTagRepository:             mocks.NewMockITradeTagRepository(mockController),
 		tradingStrategyRepository:      mocks.NewMockITradingStrategyRepository(mockController),
-		tradingSymbolRepository:        mocks.NewMockITradingSymbolRepository(mockController),
+		tradingSymbolRepository:        tradingsymbol.NewMockTradingSymbolRepository(mockController),
 		kCandleRepository:              mocks.NewMockIKCandleRepository(mockController),
 		strategyBotRepository:          mocks.NewMockIStrategyBotRepository(mockController),
 		strategyBotRunRecordRepository: mocks.NewMockIStrategyBotRunRecordRepository(mockController),
@@ -68,7 +69,7 @@ func (fixture spotTradeJournalApplicationUnderTest) quietMarket() {
 
 func (fixture spotTradeJournalApplicationUnderTest) knowsSymbol(symbol string, market string) {
 	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), symbol).
-		Return(entities.TradingSymbol{Symbol: symbol, Market: market}, true, nil).AnyTimes()
+		Return(tradingsymbol.TradingSymbol{Symbol: symbol, Market: market}, true, nil).AnyTimes()
 }
 
 // createsWhatItIsGiven hands back the trade as stored, with identifiers filled in.
@@ -171,7 +172,7 @@ func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
 		fixture := newSpotTradeJournalApplicationUnderTest(t)
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ABCXYZ").
-			Return(entities.TradingSymbol{}, false, nil)
+			Return(tradingsymbol.TradingSymbol{}, false, nil)
 
 		_, unknownError := fixture.application.RecordTrade(context.Background(), journalOwnerID, dto.SpotTradeRecordWriteDto{
 			Symbol: "ABCXYZ", FirstBuyFill: aTaiwanBuy("1", "1")})
@@ -247,7 +248,7 @@ func TestSpotTradeJournalApplicationRecordTrade(t *testing.T) {
 
 	t.Run("storage failures come back as they are", func(t *testing.T) {
 		fixture := newSpotTradeJournalApplicationUnderTest(t)
-		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "0050").Return(entities.TradingSymbol{}, false, errStorageDown)
+		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "0050").Return(tradingsymbol.TradingSymbol{}, false, errStorageDown)
 		fixture.knowsSymbol("2330", "taiwanStock")
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), journalOwnerID, "2330").
@@ -634,8 +635,8 @@ func TestSpotTradeJournalApplicationJournalLinks(t *testing.T) {
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
 			Return(aSpotRound("buy"), true, nil).Times(2)
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(aSpotBot(), nil).Times(2)
-		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(entities.TradingSymbol{}, false, errStorageDown)
-		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(entities.TradingSymbol{Market: "taiwanStock"}, true, nil)
+		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(tradingsymbol.TradingSymbol{}, false, errStorageDown)
+		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").Return(tradingsymbol.TradingSymbol{Market: "taiwanStock"}, true, nil)
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), journalOwnerID, "2330").
 			Return(entities.SpotTradeRecord{}, false, errStorageDown)
 
@@ -734,7 +735,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 
 		comparisonApplication := application.NewSpotTradeLiveComparisonApplication(
 			service.NewSpotTradeJournalService(spotTradeRecordRepository, mocks.NewMockITradeTagRepository(controller),
-				tradingStrategyRepository, mocks.NewMockITradingSymbolRepository(controller), kCandleRepository, clockProxy),
+				tradingStrategyRepository, tradingsymbol.NewMockTradingSymbolRepository(controller), kCandleRepository, clockProxy),
 			service.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewBacktestSignalSourceService(service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
 			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0),

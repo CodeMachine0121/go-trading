@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // portfolioCloses is what each symbol has stored, one candle an hour.
@@ -28,13 +29,13 @@ var portfolioCloses = map[string][]int64{
 
 type portfolioMarkets map[string]market.MarketVo
 
-func portfolioSymbolRepository(t *testing.T, markets portfolioMarkets, findError error) domaininterface.ITradingSymbolRepository {
+func portfolioSymbolRepository(t *testing.T, markets portfolioMarkets, findError error) tradingsymbol.ITradingSymbolRepository {
 	t.Helper()
-	repository := mocks.NewMockITradingSymbolRepository(gomock.NewController(t))
+	repository := tradingsymbol.NewMockTradingSymbolRepository(gomock.NewController(t))
 	repository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, symbol string) (entities.TradingSymbol, bool, error) {
+		DoAndReturn(func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
 			market, isRegistered := markets[symbol]
-			return entities.TradingSymbol{Symbol: symbol, Market: string(market)}, isRegistered, findError
+			return tradingsymbol.TradingSymbol{Symbol: symbol, Market: string(market)}, isRegistered, findError
 		}).AnyTimes()
 
 	return repository
@@ -46,7 +47,7 @@ func portfolioMarketCatalog() market.MarketCatalogDomain {
 }
 
 func newPortfolioService(
-	t *testing.T, closes map[string][]int64, symbolRepository domaininterface.ITradingSymbolRepository, replay scriptReplay,
+	t *testing.T, closes map[string][]int64, symbolRepository tradingsymbol.ITradingSymbolRepository, replay scriptReplay,
 ) *service.BacktestPortfolioService {
 	t.Helper()
 	controller := gomock.NewController(t)

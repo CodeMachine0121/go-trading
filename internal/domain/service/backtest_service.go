@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // BacktestService is the application layer's only entry point for replaying strategy scripts over past market data; it only sequences the domain steps.
@@ -16,7 +17,7 @@ type BacktestService struct {
 	indicatorScriptProxy domaininterface.IIndicatorScriptProxy
 	clockProxy           domaininterface.IClockProxy
 	// tradingSymbolRepository and marketCatalogDomain only tell a replay which market's year to annualise by.
-	tradingSymbolRepository domaininterface.ITradingSymbolRepository
+	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
 	marketCatalogDomain     market.MarketCatalogDomain
 	maxCandleCount          int
 	defaultWarmupBarCount   int
@@ -26,7 +27,7 @@ func NewBacktestService(
 	kCandleRepository domaininterface.IKCandleRepository,
 	indicatorScriptProxy domaininterface.IIndicatorScriptProxy,
 	clockProxy domaininterface.IClockProxy,
-	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
+	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,
 	defaultWarmupBarCount int,

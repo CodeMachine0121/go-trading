@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // theBitcoinLong is the worked example: two entries averaging 97,927.6, one exit at 100,420, stop at 96,380.
@@ -213,7 +214,7 @@ func openBitcoinLong() entities.ContractTradeRecord {
 
 func bitcoinTradingRules(t *testing.T) domains.ContractTradingRulesDomain {
 	specifiedAt := ledgerNow
-	tradingRules, err := domains.NewContractTradingRulesDomain(entities.ContractTradingSymbol{
+	tradingRules, err := domains.NewContractTradingRulesDomain(tradingsymbol.ContractTradingSymbol{
 		Symbol: "BTCUSDT", TickSize: price("0.1"), MaintenanceMarginRate: price("0.005"),
 		SpecificationUpdatedAt: &specifiedAt,
 	}, true, nil)

@@ -9,16 +9,15 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func TestEveryReplayCarriesTheBuyAndHoldBenchmark(t *testing.T) {
-	registeredAsTaiwanStock := func(tradingSymbolRepository *mocks.MockITradingSymbolRepository) {
+	registeredAsTaiwanStock := func(tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository) {
 		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(entities.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
+			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
 	}
 
 	testCases := []struct {

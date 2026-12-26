@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -53,7 +54,7 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 			service.NewStrategyBotService(
 				botsAnswering(mockController, botsUsingScript),
 				mocks.NewMockIStrategyBotRunRecordRepository(mockController),
-				mocks.NewMockIContractTradingSymbolRepository(mockController),
+				tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 				mocks.NewMockIContractMaintenanceMarginTierRepository(mockController),
 				mocks.NewMockIContractFundingRateSettlementRepository(mockController), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
 				mocks.NewMockIClockProxy(mockController)),

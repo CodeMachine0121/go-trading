@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const thisSweepingReplica = "replica-this"
@@ -58,10 +59,10 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 			service.NewAssistantConversationService(conversationRepository, mocks.NewMockIAssistantProxy(controller),
 				[]domaininterface.IAssistantQuery{}, clockProxy, 20, 8, 300000, 2000, thisSweepingReplica),
 			service.NewKCandleIngestionService(mocks.NewMockIKCandleRepository(controller), historySyncRunRepository,
-				mocks.NewMockITradingSymbolRepository(controller), mocks.NewMockIMarketDataProxy(controller), clockProxy,
+				tradingsymbol.NewMockTradingSymbolRepository(controller), mocks.NewMockIMarketDataProxy(controller), clockProxy,
 				catalog, 5, 24*time.Hour, 2, thisSweepingReplica),
 			service.NewContractKCandleIngestionService(mocks.NewMockIKCandleContractRepository(controller),
-				contractHistorySyncRepository, mocks.NewMockIContractTradingSymbolRepository(controller),
+				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 				mocks.NewMockIContractMarketDataProxy(controller), clockProxy, catalog, 5, 24*time.Hour, nil, 2,
 				thisSweepingReplica),
 			service.NewBacktestRunService(

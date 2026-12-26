@@ -14,13 +14,14 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	// Once off the watchlist neither round asks about it, yet its stored data stays readable; the
 	// proxies carry no expectations, so any venue call fails.
 	mockController := gomock.NewController(t)
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	settlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)
 	statisticRepository := mocks.NewMockIContractPositionStatisticRepository(mockController)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
@@ -31,16 +32,16 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 		mocks.NewMockIContractPositionStatisticProxy(mockController),
 		mocks.NewMockIContractPositionStatisticArchiveProxy(mockController), clockProxy, 1000)
 	watchlistApplication := application.NewContractWatchlistApplication(
-		service.NewContractTradingSymbolService(symbolRepository,
+		tradingsymbol.NewContractTradingSymbolService(symbolRepository,
 			mocks.NewMockIKCandleContractRepository(mockController),
-			mocks.NewMockIContractSymbolLookupProxy(mockController), clockProxy.Now),
+			tradingsymbol.NewMockContractSymbolLookupProxy(mockController), clockProxy.Now),
 		nil, fundingRateService, positionStatisticService, nil)
 	symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
-	symbolRepository.EXPECT().Save(gomock.Any(), entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: false}).
+		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
+	symbolRepository.EXPECT().Save(gomock.Any(), tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: false}).
 		Return(nil)
 	// What the watchlist holds once BTCUSDT has left it.
-	symbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]entities.ContractTradingSymbol{}, nil).Times(2)
+	symbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]tradingsymbol.ContractTradingSymbol{}, nil).Times(2)
 	settledAt := time.Date(2026, 9, 23, 8, 0, 0, 0, time.UTC)
 	settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(
 		[]entities.ContractFundingRateSettlement{

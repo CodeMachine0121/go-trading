@@ -11,34 +11,33 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type watchlistApplicationUnderTest struct {
 	watchlistApplication    *application.WatchlistApplication
-	tradingSymbolRepository *mocks.MockITradingSymbolRepository
+	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 	kCandleRepository       *mocks.MockIKCandleRepository
-	symbolLookupProxy       *mocks.MockISymbolLookupProxy
+	symbolLookupProxy       *tradingsymbol.MockSymbolLookupProxy
 	marketDataProxy         *mocks.MockIMarketDataProxy
 }
 
 // newWatchlistApplicationUnderTest wires the real domain service, mocking only storage.
 func newWatchlistApplicationUnderTest(t *testing.T) watchlistApplicationUnderTest {
 	controller := gomock.NewController(t)
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
 
-	symbolLookupProxy := mocks.NewMockISymbolLookupProxy(controller)
+	symbolLookupProxy := tradingsymbol.NewMockSymbolLookupProxy(controller)
 	marketDataProxy := mocks.NewMockIMarketDataProxy(controller)
 
 	return watchlistApplicationUnderTest{
 		watchlistApplication: application.NewWatchlistApplication(
-			service.NewTradingSymbolService(
+			tradingsymbol.NewTradingSymbolService(
 				tradingSymbolRepository, kCandleRepository,
 				symbolLookupProxy, watchlistNow,
 				watchlistMarketCatalog()), service.NewKCandleIngestionService(
@@ -92,12 +91,12 @@ func TestWatchlistApplicationAddToWatchlist(t *testing.T) {
 		// start-up after the close).
 		fixture := newWatchlistApplicationUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
-			LookUpSymbol(gomock.Any(), market.MarketCrypto, "BTCUSDT").Return(vo.SymbolListingVo{IsListed: true}, nil)
+			LookUpSymbol(gomock.Any(), market.MarketCrypto, "BTCUSDT").Return(tradingsymbol.SymbolListingVo{IsListed: true}, nil)
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(entities.TradingSymbol{}, false, nil)
+			Return(tradingsymbol.TradingSymbol{}, false, nil)
 		fixture.tradingSymbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-			entities.TradingSymbol{
+			tradingsymbol.TradingSymbol{
 				Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 			}, true, nil)
 		fixture.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
@@ -111,7 +110,7 @@ func TestWatchlistApplicationAddToWatchlist(t *testing.T) {
 			})
 
 		addError := fixture.watchlistApplication.AddToWatchlist(
-			t.Context(), dto.WatchlistEntryDto{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)})
+			t.Context(), tradingsymbol.WatchlistEntryDto{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)})
 
 		assert.NoError(t, addError)
 		assert.Len(t, caughtUp, 1, "加進觀察清單之後應該立刻去補那一檔，而不是等下一輪")
@@ -122,15 +121,15 @@ func TestWatchlistApplicationAddToWatchlist(t *testing.T) {
 		// not reported as a failure.
 		fixture := newWatchlistApplicationUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
-			LookUpSymbol(gomock.Any(), market.MarketCrypto, "BTCUSDT").Return(vo.SymbolListingVo{IsListed: true}, nil)
+			LookUpSymbol(gomock.Any(), market.MarketCrypto, "BTCUSDT").Return(tradingsymbol.SymbolListingVo{IsListed: true}, nil)
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(entities.TradingSymbol{}, false, nil)
+			Return(tradingsymbol.TradingSymbol{}, false, nil)
 		fixture.tradingSymbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
 		fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(entities.TradingSymbol{}, false, errors.New("storage unreachable"))
+			Return(tradingsymbol.TradingSymbol{}, false, errors.New("storage unreachable"))
 
 		addError := fixture.watchlistApplication.AddToWatchlist(
-			t.Context(), dto.WatchlistEntryDto{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)})
+			t.Context(), tradingsymbol.WatchlistEntryDto{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)})
 
 		assert.NoError(t, addError)
 	})
@@ -138,11 +137,11 @@ func TestWatchlistApplicationAddToWatchlist(t *testing.T) {
 	t.Run("nothing is caught up when the add itself was refused", func(t *testing.T) {
 		fixture := newWatchlistApplicationUnderTest(t)
 		fixture.symbolLookupProxy.EXPECT().
-			LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "9999").Return(vo.SymbolListingVo{}, nil)
+			LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "9999").Return(tradingsymbol.SymbolListingVo{}, nil)
 
 		addError := fixture.watchlistApplication.AddToWatchlist(
-			t.Context(), dto.WatchlistEntryDto{Symbol: "9999", Market: string(market.MarketTaiwanStock)})
+			t.Context(), tradingsymbol.WatchlistEntryDto{Symbol: "9999", Market: string(market.MarketTaiwanStock)})
 
-		assert.ErrorIs(t, addError, domains.ErrTradingSymbolNotInMarket)
+		assert.ErrorIs(t, addError, tradingsymbol.ErrTradingSymbolNotInMarket)
 	})
 }

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // liveKCandleBufferSize lets the reader run ahead of a busy consumer without an unbounded backlog.
@@ -75,7 +76,7 @@ func NewBinanceLiveMarketDataProxy(
 
 // FollowKCandles returns once the venue has acknowledged the symbol's stream, and the channel closes when the follow's context is done or its connection ends; channels with more than one symbol are refused, since one symbol per channel is the plan rule.
 func (binanceLiveMarketDataProxy *BinanceLiveMarketDataProxy) FollowKCandles(
-	executionContext context.Context, channel vo.LiveFollowChannelVo,
+	executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
 ) (<-chan vo.LiveKCandleVo, error) {
 	if len(channel.Symbols) != 1 {
 		return nil, fmt.Errorf(

@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -51,11 +52,11 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 		tradeJournalSettingRepository:  mocks.NewMockITradeJournalSettingRepository(mockController),
 		strategyBotRepository:          mocks.NewMockIStrategyBotRepository(mockController),
 	}
-	contractTradingSymbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.ContractTradingSymbol{}, true, nil).AnyTimes()
+		Return(tradingsymbol.ContractTradingSymbol{}, true, nil).AnyTimes()
 	contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
-		Return([]entities.ContractTradingSymbol{}, nil).AnyTimes()
+		Return([]tradingsymbol.ContractTradingSymbol{}, nil).AnyTimes()
 	maintenanceMarginTierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(mockController)
 	maintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fundingRateSettlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)

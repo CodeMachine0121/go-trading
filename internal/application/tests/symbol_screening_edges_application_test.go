@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var errStorageUnavailable = errors.New("storage unavailable")
@@ -355,7 +356,7 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 
 // prepares feeds the market data service exactly what a test names, so each of its branches can be reached.
 func (underTest symbolScreeningUnderTest) prepares(
-	symbol string, listing vo.ContractSymbolListingVo, stored []entities.SymbolScreeningKCandle,
+	symbol string, listing tradingsymbol.ContractSymbolListingVo, stored []entities.SymbolScreeningKCandle,
 	fetched []vo.ContractMarketKCandleVo, fetchError error, settlementError error,
 ) {
 	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), symbol).Return(listing, nil)
@@ -375,11 +376,11 @@ func (underTest symbolScreeningUnderTest) prepares(
 	underTest.settlementRepository.EXPECT().SaveAll(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 }
 
-func screeningListing(symbol string) vo.ContractSymbolListingVo {
+func screeningListing(symbol string) tradingsymbol.ContractSymbolListingVo {
 	specification := screeningSpecification
 	specification.Symbol = symbol
 
-	return vo.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}
+	return tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}
 }
 
 func TestSymbolScreeningMarketDataBranches(t *testing.T) {
@@ -395,11 +396,11 @@ func TestSymbolScreeningMarketDataBranches(t *testing.T) {
 	withoutMark := dailyBars("LINKUSDT", fetchStart.Add(400*screeningDay), 0.01)
 	withoutMark[0].MarkClose = decimal.NullDecimal{}
 	noSpecification := screeningListing("LINKUSDT")
-	noSpecification.Specification = vo.ContractTradingSpecificationVo{}
+	noSpecification.Specification = tradingsymbol.ContractTradingSpecificationVo{}
 
 	testCases := []struct {
 		name            string
-		listing         vo.ContractSymbolListingVo
+		listing         tradingsymbol.ContractSymbolListingVo
 		stored          []entities.SymbolScreeningKCandle
 		fetched         []vo.ContractMarketKCandleVo
 		fetchError      error
@@ -450,7 +451,7 @@ func TestSymbolScreeningBaselineThatNoLongerTrades(t *testing.T) {
 	underTest.isTrading("LINKUSDT", 0.01)
 	underTest.scriptTradesEveryTenBars()
 	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "OMGUSDT").
-		Return(vo.ContractSymbolListingVo{IsKnownToVenue: true}, nil)
+		Return(tradingsymbol.ContractSymbolListingVo{IsKnownToVenue: true}, nil)
 
 	underTest.startsScreening(t)
 	ending := underTest.endingOf(t)
@@ -553,9 +554,9 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 			underTest.isTrading("LINKUSDT", 0.01)
 			underTest.scriptTradesEveryTenBars()
 			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
-				DoAndReturn(func(executionContext context.Context, _ string) (vo.ContractSymbolListingVo, error) {
+				DoAndReturn(func(executionContext context.Context, _ string) (tradingsymbol.ContractSymbolListingVo, error) {
 					<-executionContext.Done()
-					return vo.ContractSymbolListingVo{}, executionContext.Err()
+					return tradingsymbol.ContractSymbolListingVo{}, executionContext.Err()
 				})
 
 			underTest.startsScreening(t)
@@ -683,11 +684,11 @@ func TestSymbolScreeningMarketDataStorageFailures(t *testing.T) {
 func TestSymbolScreeningReplayRefusalsLeaveTheCandidateUnfinished(t *testing.T) {
 	testCases := []struct {
 		name           string
-		change         func(run *entities.SymbolScreeningRun, listing *vo.ContractSymbolListingVo)
+		change         func(run *entities.SymbolScreeningRun, listing *tradingsymbol.ContractSymbolListingVo)
 		dailyChange    float64
 		expectedReason string
 	}{
-		{name: "a specification the venue gave wrongly", change: func(_ *entities.SymbolScreeningRun, listing *vo.ContractSymbolListingVo) {
+		{name: "a specification the venue gave wrongly", change: func(_ *entities.SymbolScreeningRun, listing *tradingsymbol.ContractSymbolListingVo) {
 			listing.Specification.TickSize = decimal.Zero
 		}, expectedReason: "價格跳動單位必須大於零"},
 	}

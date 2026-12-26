@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var fundingRoundTime = time.Date(2026, 9, 23, 9, 30, 0, 0, time.UTC)
@@ -36,7 +37,7 @@ func venueSettlement(symbol string, settlementTime time.Time, markPrice string) 
 type fundingRateServiceUnderTest struct {
 	service              *service.ContractFundingRateService
 	settlementRepository *mocks.MockIContractFundingRateSettlementRepository
-	symbolRepository     *mocks.MockIContractTradingSymbolRepository
+	symbolRepository     *tradingsymbol.MockContractTradingSymbolRepository
 	fundingRateProxy     *mocks.MockIContractFundingRateProxy
 }
 
@@ -45,7 +46,7 @@ func newFundingRateServiceUnderTest(t *testing.T) fundingRateServiceUnderTest {
 
 	mockController := gomock.NewController(t)
 	settlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	fundingRateProxy := mocks.NewMockIContractFundingRateProxy(mockController)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(fundingRoundTime).AnyTimes()
@@ -60,9 +61,9 @@ func newFundingRateServiceUnderTest(t *testing.T) fundingRateServiceUnderTest {
 }
 
 func (underTest fundingRateServiceUnderTest) watching(symbols ...string) {
-	watchedSymbols := make([]entities.ContractTradingSymbol, 0, len(symbols))
+	watchedSymbols := make([]tradingsymbol.ContractTradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
-		watchedSymbols = append(watchedSymbols, entities.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
+		watchedSymbols = append(watchedSymbols, tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
 	}
 	underTest.symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watchedSymbols, nil)
 }
@@ -215,7 +216,7 @@ func TestFundingRateRoundDoesNotRunWhenTheWatchlistCannotBeRead(t *testing.T) {
 func TestFundingRateRoundForOneContractCatchesUpARegisteredOne(t *testing.T) {
 	underTest := newFundingRateServiceUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
+		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
 	underTest.nothingHeld("BTCUSDT")
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), "BTCUSDT", time.Time{}).
 		Return([]vo.ContractFundingRateSettlementVo{venueSettlement("BTCUSDT", settledAt(8), "1")}, nil)
@@ -236,11 +237,11 @@ func TestFundingRateRoundForOneContractRefusesWhatItCannotReach(t *testing.T) {
 		expectedError error
 	}{
 		{name: "沒有代號", symbol: "  ", arrange: func(fundingRateServiceUnderTest) {},
-			expectedError: domains.ErrTradingSymbolNamed},
+			expectedError: tradingsymbol.ErrTradingSymbolNamed},
 		{name: "沒有登錄", symbol: "BTCUSDT", arrange: func(underTest fundingRateServiceUnderTest) {
 			underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-				Return(entities.ContractTradingSymbol{}, false, nil)
-		}, expectedError: domains.ErrTradingSymbolNotRegistered},
+				Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
+		}, expectedError: tradingsymbol.ErrTradingSymbolNotRegistered},
 	}
 
 	for _, testCase := range testCases {
@@ -258,7 +259,7 @@ func TestFundingRateRoundForOneContractRefusesWhatItCannotReach(t *testing.T) {
 func TestFundingRateRoundForOneContractPassesAStorageFailureOn(t *testing.T) {
 	underTest := newFundingRateServiceUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.ContractTradingSymbol{}, false, errors.New("storage unreachable"))
+		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("storage unreachable"))
 
 	_, catchUpError := underTest.service.RunRoundFor(t.Context(), "BTCUSDT")
 

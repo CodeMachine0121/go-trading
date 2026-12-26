@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type screeningRouterUnderTest struct {
@@ -55,7 +56,7 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 	marketDataService := service.NewSymbolScreeningMarketDataService(
 		mocks.NewMockISymbolScreeningKCandleRepository(mockController),
 		mocks.NewMockISymbolScreeningFundingRateSettlementRepository(mockController),
-		mocks.NewMockIContractMarketDataProxy(mockController), mocks.NewMockIContractSymbolLookupProxy(mockController),
+		mocks.NewMockIContractMarketDataProxy(mockController), tradingsymbol.NewMockContractSymbolLookupProxy(mockController),
 		mocks.NewMockIContractFundingRateProxy(mockController), mocks.NewMockIContractMaintenanceMarginTierProxy(mockController),
 		clockProxy)
 	screeningController := controller.NewSymbolScreeningController(application.NewSymbolScreeningApplication(

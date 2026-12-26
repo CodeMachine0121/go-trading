@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // defaultSseHeartbeatInterval keeps a quiet stream under Cloudflare's ~100 s idle cut-off with room for three misses.
@@ -96,7 +97,7 @@ func (kCandleFollowController *KCandleFollowController) stream(
 	if watchError != nil {
 		// An unknown market is the caller's to fix and must not read like a system shutting down.
 		switch {
-		case errors.Is(watchError, domains.ErrTradingSymbolNotRegistered):
+		case errors.Is(watchError, tradingsymbol.ErrTradingSymbolNotRegistered):
 			ginContext.JSON(http.StatusNotFound, gin.H{"message": watchError.Error()})
 		case errors.Is(watchError, domains.ErrKCandleContractValidation):
 			ginContext.JSON(http.StatusBadRequest, gin.H{"message": watchError.Error()})

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
@@ -62,7 +63,7 @@ func writeDtoAt(openTime time.Time, closePrice string) dto.KCandleWriteDto {
 type serviceUnderTest struct {
 	kCandleService          *service.KCandleService
 	kCandleRepository       *mocks.MockIKCandleRepository
-	tradingSymbolRepository *mocks.MockITradingSymbolRepository
+	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 }
 
 func newServiceUnderTest(t *testing.T) serviceUnderTest {
@@ -70,10 +71,10 @@ func newServiceUnderTest(t *testing.T) serviceUnderTest {
 	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 
 	return serviceUnderTest{
 		kCandleService: service.NewKCandleService(
@@ -353,7 +354,7 @@ func TestSaveKCandle(t *testing.T) {
 			Save(gomock.Any(), gomock.Any()).
 			Return(kCandleAt(at(9, 0), "120"), nil)
 		fixture.tradingSymbolRepository.EXPECT().
-			RegisterAll(gomock.Any(), []entities.TradingSymbol{{Symbol: "BTCUSDT"}}).
+			RegisterAll(gomock.Any(), []tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}}).
 			Return(nil)
 
 		kCandleDto, err := fixture.kCandleService.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
@@ -371,7 +372,7 @@ func TestSaveKCandle(t *testing.T) {
 			Save(gomock.Any(), gomock.Any()).
 			Return(kCandleAt(at(9, 0), "120"), nil)
 		fixture.tradingSymbolRepository.EXPECT().
-			RegisterAll(gomock.Any(), []entities.TradingSymbol{{Symbol: "BTCUSDT"}}).
+			RegisterAll(gomock.Any(), []tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}}).
 			Return(storageFailure)
 
 		_, err := fixture.kCandleService.SaveKCandle(t.Context(), writeDtoAt(at(9, 0), "120"))
@@ -496,9 +497,9 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 
 		controller := gomock.NewController(t)
 		kCandleRepository := mocks.NewMockIKCandleRepository(controller)
-		tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
+		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(entities.TradingSymbol{Symbol: "2330", Market: string(market)}, true, nil)
+			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market)}, true, nil)
 		clockProxy := mocks.NewMockIClockProxy(controller)
 		clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
 
@@ -539,9 +540,9 @@ func TestGetKCandleSeriesPicksTheIntervalByTheSymbolsOwnMarket(t *testing.T) {
 
 	t.Run("讀不到交易標的就不往下走", func(t *testing.T) {
 		controller := gomock.NewController(t)
-		tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
+		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(entities.TradingSymbol{}, false, errors.New("資料庫讀不到"))
+			Return(tradingsymbol.TradingSymbol{}, false, errors.New("資料庫讀不到"))
 		clockProxy := mocks.NewMockIClockProxy(controller)
 		clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
 

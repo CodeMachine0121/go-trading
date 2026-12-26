@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // KCandleContractHistorySyncController fetches a stretch of one contract's history on demand; the operator-set ceiling is the contract venue's own, since venues hold different amounts of history.
@@ -48,11 +49,11 @@ func (kCandleContractHistorySyncController *KCandleContractHistorySyncController
 	// Each case calls for a different caller action: shorten, register or retype, wait for the running sync, wait for a free place, or retry later.
 	switch {
 	case errors.Is(syncError, domains.ErrKCandleHistoryLookback),
-		errors.Is(syncError, domains.ErrTradingSymbolNamed):
+		errors.Is(syncError, tradingsymbol.ErrTradingSymbolNamed):
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": syncError.Error()})
 
 		return
-	case errors.Is(syncError, domains.ErrTradingSymbolNotRegistered):
+	case errors.Is(syncError, tradingsymbol.ErrTradingSymbolNotRegistered):
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": syncError.Error()})
 
 		return

@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // aDueContractBot is a running contract bot, due now, following the rules the fixture
@@ -219,11 +220,11 @@ func TestStrategyBotRunApplicationSuggestsAContractPositionAndRemembersIt(t *tes
 // aContractSpecification is BTCUSDT's trading specification: prices step by 0.01,
 // quantities by 0.001, the smallest order is 0.001 units and 5 of notional, the
 // smallest tier keeps 0.5% and funding settles every eight hours.
-func aContractSpecification() entities.ContractTradingSymbol {
+func aContractSpecification() tradingsymbol.ContractTradingSymbol {
 	specifiedAt := at(0, 0)
 	fundingIntervalHours := 8
 
-	return entities.ContractTradingSymbol{
+	return tradingsymbol.ContractTradingSymbol{
 		Symbol: "BTCUSDT", IsWatched: true,
 		TickSize:               decimal.NewNullDecimal(decimal.RequireFromString("0.01")),
 		QuantityStep:           decimal.NewNullDecimal(decimal.RequireFromString("0.001")),
@@ -239,7 +240,7 @@ func aContractSpecification() entities.ContractTradingSymbol {
 // expectTheVenue is what the contract's venue looks like when a suggestion is worked
 // out: its entry, its ladder, and the rate last settled — none at all when blank.
 func (underTest strategyBotRunUnderTest) expectTheVenue(
-	specification entities.ContractTradingSymbol,
+	specification tradingsymbol.ContractTradingSymbol,
 	tiers []entities.ContractMaintenanceMarginTier,
 	latestFundingRate string,
 ) {

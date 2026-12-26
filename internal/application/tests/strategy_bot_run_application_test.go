@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -97,7 +98,7 @@ type strategyBotRunUnderTest struct {
 	kCandleContractRepository               *mocks.MockIKCandleContractRepository
 	kCandleContractSummaryDayRepository     *mocks.MockIKCandleContractSummaryDayRepository
 	contractIndicatorScriptProxy            *mocks.MockIContractIndicatorScriptProxy
-	contractTradingSymbolRepository         *mocks.MockIContractTradingSymbolRepository
+	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *mocks.MockIContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository *mocks.MockIContractFundingRateSettlementRepository
 	// queue is what the rounds queued to say, checked against expectQueuedMessage when the test ends.
@@ -207,9 +208,9 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 			return nil
 		}).AnyTimes()
 
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 
 	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptIDs := map[uint]bool{}
@@ -249,7 +250,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 		Return(nil, nil).AnyTimes()
 	contractIndicatorScriptProxy := mocks.NewMockIContractIndicatorScriptProxy(controller)
 	tradeHistoryProxy := mocks.NewMockIContractTradeHistoryProxy(controller)
-	contractTradingSymbolRepository := mocks.NewMockIContractTradingSymbolRepository(controller)
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
 	contractMaintenanceMarginTierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(controller)
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	queuedAutoOrders := []entities.ContractAutoOrder{}

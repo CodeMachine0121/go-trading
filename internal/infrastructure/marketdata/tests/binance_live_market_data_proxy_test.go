@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const waitLimit = 2 * time.Second
@@ -220,7 +221,7 @@ func follow(
 	t.Cleanup(cancel)
 
 	liveKCandles, followError := proxy.FollowKCandles(
-		followContext, vo.NewLiveFollowChannelVo(market.MarketCrypto, []string{symbol}))
+		followContext, tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{symbol}))
 	require.NoError(t, followError)
 
 	return liveKCandles, cancel
@@ -281,7 +282,7 @@ func TestThisSourceRefusesAChannelCarryingMoreThanOneSymbol(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			_, followError := marketdata.NewBinanceLiveMarketDataProxy("ws://127.0.0.1:1").
 				FollowKCandles(t.Context(),
-					vo.NewLiveFollowChannelVo(market.MarketCrypto, testCase.symbols))
+					tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, testCase.symbols))
 
 			require.Error(t, followError)
 			assert.Contains(t, followError.Error(), "one symbol to a channel")
@@ -392,7 +393,7 @@ func TestARefusedSubscriptionFailsOnlyThatFollow(t *testing.T) {
 			bitcoin, _ := follow(t, proxy, "BTCUSDT")
 
 			liveKCandles, followError := proxy.FollowKCandles(
-				t.Context(), vo.NewLiveFollowChannelVo(market.MarketCrypto, []string{"ETHUSDT"}))
+				t.Context(), tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{"ETHUSDT"}))
 
 			require.Error(t, followError)
 			assert.Nil(t, liveKCandles)
@@ -419,7 +420,7 @@ func TestAnUnansweredSubscriptionGivesUpWithTheFollow(t *testing.T) {
 	defer cancel()
 	startedAt := time.Now()
 	_, followError := proxy.FollowKCandles(
-		followContext, vo.NewLiveFollowChannelVo(market.MarketCrypto, []string{"BTCUSDT"}))
+		followContext, tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{"BTCUSDT"}))
 
 	require.Error(t, followError)
 	assert.Less(t, time.Since(startedAt), time.Second, "跟盤結束時就不再等來源回覆")
@@ -440,7 +441,7 @@ func TestControlMessagesStayWithinTheVenueRate(t *testing.T) {
 	waitGroup := sync.WaitGroup{}
 	for index := 1; index < 10; index++ {
 		waitGroup.Go(func() {
-			_, followError := proxy.FollowKCandles(t.Context(), vo.NewLiveFollowChannelVo(
+			_, followError := proxy.FollowKCandles(t.Context(), tradingsymbol.NewLiveFollowChannelVo(
 				market.MarketCrypto, []string{fmt.Sprintf("SYMBOL%dUSDT", index)}))
 			assert.NoError(t, followError)
 		})
@@ -699,7 +700,7 @@ func TestASourceThatCannotBeReachedIsReportedImmediately(t *testing.T) {
 			defer cancel()
 
 			liveKCandles, followError := marketdata.NewBinanceLiveMarketDataProxy(testCase.baseUrl).
-				FollowKCandles(executionContext, vo.NewLiveFollowChannelVo(market.MarketCrypto, []string{testCase.symbol}))
+				FollowKCandles(executionContext, tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{testCase.symbol}))
 
 			require.Error(t, followError)
 			assert.Nil(t, liveKCandles)

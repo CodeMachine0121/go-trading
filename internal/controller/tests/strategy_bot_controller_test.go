@@ -28,6 +28,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -39,7 +40,7 @@ type strategyBotRouterUnderTest struct {
 	telegramDeliveryRepository  *telegramdelivery.MockTelegramDeliveryRepository
 	binanceTradingKeyRepository *binancetradingkey.MockBinanceTradingKeyRepository
 	// contractTradingSymbolRepository and contractMaintenanceMarginTierRepository validate contract bots on save.
-	contractTradingSymbolRepository         *mocks.MockIContractTradingSymbolRepository
+	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *mocks.MockIContractMaintenanceMarginTierRepository
 	// outstandingEntry is whether the bot still has an entry order resting at the venue.
 	outstandingEntry *bool
@@ -81,15 +82,15 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	pendingMessageRepository := mocks.NewMockIPendingMessageRepository(mockController)
 	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
 	marketCatalog := market.NewMarketCatalogDomain(
 		map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
 	// 兩邊共用同一組 service，因為一台機器人只有一份狀態。
-	contractTradingSymbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	contractMaintenanceMarginTierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(mockController)
 	contractFundingRateSettlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)
 	outstandingEntry := false
@@ -152,7 +153,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 				kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository, clockProxy, marketCatalog, 1000, nil),
 			service.NewKCandleContractService(
 				mocks.NewMockIKCandleContractRepository(mockController), mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
-				mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),
+				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),
 			service.NewTradeJournalLinkService(
 				user.NewMockOpaqueIdentifierProxy(mockController), nil, nil, "https://app.example.com"),
 			clockProxy,

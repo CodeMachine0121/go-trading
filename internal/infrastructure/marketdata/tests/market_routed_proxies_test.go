@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func TestFetchingIsSentToTheSourceThatServesTheWindowsMarket(t *testing.T) {
@@ -50,7 +51,7 @@ func TestFollowingIsSentToTheSourceThatServesTheTargetsMarket(t *testing.T) {
 	mockController := gomock.NewController(t)
 	taiwanSource := mocks.NewMockILiveMarketDataProxy(mockController)
 	cryptoSource := mocks.NewMockILiveMarketDataProxy(mockController)
-	target := vo.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"})
+	target := tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"})
 	feed := make(chan vo.LiveKCandleVo)
 	taiwanSource.EXPECT().FollowKCandles(gomock.Any(), target).Return(feed, nil)
 
@@ -67,7 +68,7 @@ func TestFollowingIsSentToTheSourceThatServesTheTargetsMarket(t *testing.T) {
 func TestFollowingAMarketWithNoSourceIsAFailure(t *testing.T) {
 	_, followError := marketdata.NewMarketRoutedLiveMarketDataProxy(
 		map[market.MarketVo]_interface.ILiveMarketDataProxy{}).
-		FollowKCandles(t.Context(), vo.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"}))
+		FollowKCandles(t.Context(), tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"}))
 
 	require.Error(t, followError)
 	assert.Contains(t, followError.Error(), "taiwanStock")
@@ -75,13 +76,13 @@ func TestFollowingAMarketWithNoSourceIsAFailure(t *testing.T) {
 
 func TestALookupIsSentToTheSourceThatServesThatMarket(t *testing.T) {
 	mockController := gomock.NewController(t)
-	taiwanSource := mocks.NewMockISymbolLookupProxy(mockController)
-	cryptoSource := mocks.NewMockISymbolLookupProxy(mockController)
+	taiwanSource := tradingsymbol.NewMockSymbolLookupProxy(mockController)
+	cryptoSource := tradingsymbol.NewMockSymbolLookupProxy(mockController)
 	taiwanSource.EXPECT().LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "2330").
-		Return(vo.SymbolListingVo{IsListed: true, DisplayName: "台積電"}, nil)
+		Return(tradingsymbol.SymbolListingVo{IsListed: true, DisplayName: "台積電"}, nil)
 
 	listing, lookupError := marketdata.NewMarketRoutedSymbolLookupProxy(
-		map[market.MarketVo]_interface.ISymbolLookupProxy{
+		map[market.MarketVo]tradingsymbol.ISymbolLookupProxy{
 			market.MarketTaiwanStock: taiwanSource,
 			market.MarketCrypto:      cryptoSource,
 		}).LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
@@ -94,7 +95,7 @@ func TestALookupIsSentToTheSourceThatServesThatMarket(t *testing.T) {
 
 func TestALookupForAMarketWithNoSourceIsAFailureRatherThanANo(t *testing.T) {
 	listing, lookupError := marketdata.NewMarketRoutedSymbolLookupProxy(
-		map[market.MarketVo]_interface.ISymbolLookupProxy{}).
+		map[market.MarketVo]tradingsymbol.ISymbolLookupProxy{}).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
 	require.Error(t, lookupError)

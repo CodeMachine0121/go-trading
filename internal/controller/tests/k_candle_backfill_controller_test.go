@@ -20,11 +20,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type backfillRouterUnderTest struct {
 	engine                  *gin.Engine
-	tradingSymbolRepository *mocks.MockITradingSymbolRepository
+	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 	kCandleRepository       *mocks.MockIKCandleRepository
 	marketDataProxy         *mocks.MockIMarketDataProxy
 }
@@ -33,7 +34,7 @@ type backfillRouterUnderTest struct {
 func newBackfillRouterUnderTest(t *testing.T) backfillRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
 	marketDataProxy := mocks.NewMockIMarketDataProxy(mockController)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
@@ -72,7 +73,7 @@ func (underTest backfillRouterUnderTest) post(body string) *httptest.ResponseRec
 func TestCatchingUpASymbolReportsWhatItCollected(t *testing.T) {
 	underTest := newBackfillRouterUnderTest(t)
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		entities.TradingSymbol{
+		tradingsymbol.TradingSymbol{
 			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
@@ -91,7 +92,7 @@ func TestCatchingUpAnswersWithASkippedListEvenWhenTheSourceWillNotAnswer(t *test
 	// The skipped list must be [] rather than null on this path, where callers actually count it.
 	underTest := newBackfillRouterUnderTest(t)
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		entities.TradingSymbol{
+		tradingsymbol.TradingSymbol{
 			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil)
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
@@ -109,7 +110,7 @@ func TestCatchingUpASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 	// An unknown symbol is the caller's to fix, so it must not look like an unavailable source.
 	underTest := newBackfillRouterUnderTest(t)
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "9999").
-		Return(entities.TradingSymbol{}, false, nil)
+		Return(tradingsymbol.TradingSymbol{}, false, nil)
 
 	response := underTest.post(`{"symbol":"9999"}`)
 
@@ -128,7 +129,7 @@ func TestCatchingUpIsAnsweredAsThisSystemsFaultWhenStorageWillNotAnswer(t *testi
 	// The request is valid and worth retrying, so it must not be answered as a client error.
 	underTest := newBackfillRouterUnderTest(t)
 	underTest.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.TradingSymbol{}, false, errors.New("storage unreachable"))
+		Return(tradingsymbol.TradingSymbol{}, false, errors.New("storage unreachable"))
 
 	response := underTest.post(`{"symbol":"BTCUSDT"}`)
 

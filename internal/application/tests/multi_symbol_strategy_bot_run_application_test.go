@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // aDueBotWatching is the due spot bot watching each symbol, every one having last said what is given for it.
@@ -323,7 +324,7 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 			}, nil
 		}).AnyTimes()
 	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, symbol string) (entities.ContractTradingSymbol, bool, error) {
+		DoAndReturn(func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			specification := aContractSpecification()
 			specification.Symbol = symbol
 

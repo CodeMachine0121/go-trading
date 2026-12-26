@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // aStoppedBotWatchingBitcoinAndEthereum last said buy on BTC; ETH holds whatever position is given.
@@ -177,7 +178,7 @@ func TestStrategyBotApplicationRefusesAContractBotWhenAnyOfItsSymbolsCannotBeTra
 			underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 			underTest.expectTheContract(true, aLadderAllowing(125))
 			underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "DOGEUSDT").
-				Return(entities.ContractTradingSymbol{Symbol: "DOGEUSDT", IsWatched: testCase.dogeWatched}, true, nil)
+				Return(tradingsymbol.ContractTradingSymbol{Symbol: "DOGEUSDT", IsWatched: testCase.dogeWatched}, true, nil)
 			underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "DOGEUSDT").
 				Return(testCase.dogeLadder, nil)
 			writeDto := aContractBotWrite()

@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func marketDataKindOf(t *testing.T, kind market.MarketDataKindVo) market.MarketDataKindDomain {
@@ -46,7 +47,7 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 
 		return refusal
 	}
-	_, missingSpecification := domains.NewReplayContractTradingRulesDomain(entities.ContractTradingSymbol{}, false, nil)
+	_, missingSpecification := domains.NewReplayContractTradingRulesDomain(tradingsymbol.ContractTradingSymbol{}, false, nil)
 	enablingAutoOrderWithoutMarkets := func(botMarketDataKind string) error {
 		return domains.NewStrategyBotAutoOrderDomain(entities.StrategyBot{MarketDataKind: botMarketDataKind}).
 			RequireEnableable(binancetradingkey.BinanceTradingKeyStatusDto{Configured: true})

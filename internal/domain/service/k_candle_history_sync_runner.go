@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var ErrKCandleHistorySyncRunNotFound = errors.New("k candle history sync run not found")
@@ -31,7 +32,7 @@ type kCandleHistorySyncRunner struct {
 	kCandleIngestionService *KCandleIngestionService
 	// syncRun is persisted before the walk starts so the run is findable while in progress.
 	syncRun          entities.KCandleHistorySyncRun
-	registeredSymbol entities.TradingSymbol
+	registeredSymbol tradingsymbol.TradingSymbol
 	ingestionDomain  domains.KCandleIngestionDomain
 	chunks           []market.KCandleFetchWindowVo
 	// completedChunks and symbolReport track real progress so any ending, even a panic, reports what actually happened.

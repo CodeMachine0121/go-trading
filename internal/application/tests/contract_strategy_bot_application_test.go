@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // aContractBotWrite is a contract bot as it arrives to be saved: it watches BTCUSDT on
@@ -47,7 +48,7 @@ func (underTest strategyBotApplicationUnderTest) expectTheContract(
 	isWatched bool, tiers []entities.ContractMaintenanceMarginTier,
 ) {
 	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: isWatched}, true, nil)
+		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: isWatched}, true, nil)
 	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tiers, nil)
 }
@@ -327,14 +328,14 @@ func TestStrategyBotApplicationReportsAContractSideItCouldNotRead(t *testing.T) 
 			name: "the contract's entry",
 			arrange: func(underTest strategyBotApplicationUnderTest) {
 				underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-					Return(entities.ContractTradingSymbol{}, false, errors.New("the database went away"))
+					Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("the database went away"))
 			},
 		},
 		{
 			name: "the contract's ladder",
 			arrange: func(underTest strategyBotApplicationUnderTest) {
 				underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-					Return(entities.ContractTradingSymbol{IsWatched: true}, true, nil)
+					Return(tradingsymbol.ContractTradingSymbol{IsWatched: true}, true, nil)
 				underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 					Return(nil, errors.New("the database went away"))
 			},

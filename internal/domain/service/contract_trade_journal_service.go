@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const (
@@ -28,7 +29,7 @@ type ContractTradeJournalService struct {
 	tradeTagRepository                      domaininterface.ITradeTagRepository
 	tradeJournalSettingRepository           domaininterface.ITradeJournalSettingRepository
 	tradingStrategyRepository               domaininterface.ITradingStrategyRepository
-	contractTradingSymbolRepository         domaininterface.IContractTradingSymbolRepository
+	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository domaininterface.IContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository domaininterface.IContractFundingRateSettlementRepository
 	kCandleContractRepository               domaininterface.IKCandleContractRepository
@@ -40,7 +41,7 @@ func NewContractTradeJournalService(
 	tradeTagRepository domaininterface.ITradeTagRepository,
 	tradeJournalSettingRepository domaininterface.ITradeJournalSettingRepository,
 	tradingStrategyRepository domaininterface.ITradingStrategyRepository,
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	contractMaintenanceMarginTierRepository domaininterface.IContractMaintenanceMarginTierRepository,
 	contractFundingRateSettlementRepository domaininterface.IContractFundingRateSettlementRepository,
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
@@ -551,13 +552,13 @@ func (journalService *ContractTradeJournalService) withLedgerFigures(
 // contractSymbolsOf reads every named contract in one call, keyed by symbol; an unregistered symbol is simply absent.
 func (journalService *ContractTradeJournalService) contractSymbolsOf(
 	executionContext context.Context, symbols []string,
-) (map[string]entities.ContractTradingSymbol, error) {
+) (map[string]tradingsymbol.ContractTradingSymbol, error) {
 	contractTradingSymbols, findError := journalService.contractTradingSymbolRepository.FindBySymbols(executionContext, symbols)
 	if findError != nil {
-		return map[string]entities.ContractTradingSymbol{}, findError
+		return map[string]tradingsymbol.ContractTradingSymbol{}, findError
 	}
 
-	contractSymbols := make(map[string]entities.ContractTradingSymbol, len(contractTradingSymbols))
+	contractSymbols := make(map[string]tradingsymbol.ContractTradingSymbol, len(contractTradingSymbols))
 	for _, contractTradingSymbol := range contractTradingSymbols {
 		contractSymbols[contractTradingSymbol.Symbol] = contractTradingSymbol
 	}
@@ -569,7 +570,7 @@ func (journalService *ContractTradeJournalService) contractSymbolsOf(
 // a failed read leaves only its own facts unavailable, which the outcome reports as missing data rather than zero.
 func (journalService *ContractTradeJournalService) marketFactsOf(
 	executionContext context.Context, records []entities.ContractTradeRecord,
-	contractSymbols map[string]entities.ContractTradingSymbol,
+	contractSymbols map[string]tradingsymbol.ContractTradingSymbol,
 ) map[uint]vo.ContractTradeMarketFactsVo {
 	recordsBySymbol := map[string][]entities.ContractTradeRecord{}
 	symbols := []string{}

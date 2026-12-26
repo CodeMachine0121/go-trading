@@ -24,10 +24,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var followingOpenTime = time.Date(2026, 9, 3, 9, 5, 0, 0, time.UTC)
@@ -104,7 +104,7 @@ func newFollowRouterUnderTest(
 
 	liveKCandles := make(chan vo.LiveKCandleVo, 4)
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(context.Context, vo.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
+		func(context.Context, tradingsymbol.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
 			if followError != nil {
 				return nil, followError
 			}
@@ -112,10 +112,10 @@ func newFollowRouterUnderTest(
 			return liveKCandles, nil
 		}).AnyTimes()
 
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, symbol string) (entities.TradingSymbol, bool, error) {
-			return entities.TradingSymbol{
+		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
+			return tradingsymbol.TradingSymbol{
 				Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 			}, true, nil
 		}).AnyTimes()
@@ -374,9 +374,9 @@ func TestWatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 	// An unknown symbol is the caller's to fix, so it must not be answered like a system shutting down.
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2454").
-		Return(entities.TradingSymbol{}, false, nil)
+		Return(tradingsymbol.TradingSymbol{}, false, nil)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)).AnyTimes()
 

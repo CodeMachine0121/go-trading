@@ -15,12 +15,12 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // followSettleTime gives watch and leave, which hand work to goroutines, time to take effect.
@@ -60,7 +60,7 @@ func liveKCandleAt(openTime time.Time, closePrice string, closed bool) vo.LiveKC
 type followTestBed struct {
 	service                 *service.KCandleFollowService
 	kCandleReposit          *mocks.MockIKCandleRepository
-	tradingSymbolRepository *mocks.MockITradingSymbolRepository
+	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 	feedsRequested          chan string
 }
 
@@ -121,10 +121,10 @@ func newFollowTestBedWith(
 	}).AnyTimes()
 
 	// Symbols default to the round-the-clock market unless a test says otherwise.
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, symbol string) (entities.TradingSymbol, bool, error) {
-			return entities.TradingSymbol{
+		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
+			return tradingsymbol.TradingSymbol{
 				Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 			}, true, nil
 		}).AnyTimes()
@@ -136,7 +136,7 @@ func newFollowTestBedWith(
 	}
 
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, channel vo.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
+		func(_ context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
 			// Every symbol on the channel is recorded, since tests check followed symbols rather than lines.
 			for _, symbol := range channel.Symbols {
 				// Dropped rather than blocked, so a retry loop outrunning the test cannot wedge the follow.
@@ -725,7 +725,7 @@ func TestStoppingEndsEveryFollowAndEveryViewer(t *testing.T) {
 // taiwanFollowTestBed is shaped like the round-the-clock one, but for a closing market with two live places.
 type taiwanFollowTestBed struct {
 	service                 *service.KCandleFollowService
-	tradingSymbolRepository *mocks.MockITradingSymbolRepository
+	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 	clock                   *movingClock
 	feedsRequested          chan string
 }
@@ -771,7 +771,7 @@ func newTaiwanFollowTestBedWithCatalog(
 	mockController := gomock.NewController(t)
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	movingClock := &movingClock{currentTime: currentTime}
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().DoAndReturn(movingClock.now).AnyTimes()
@@ -783,7 +783,7 @@ func newTaiwanFollowTestBedWithCatalog(
 	}
 
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, channel vo.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
+		func(_ context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
 			for _, symbol := range channel.Symbols {
 				select {
 				case testBed.feedsRequested <- symbol:
@@ -805,9 +805,9 @@ func newTaiwanFollowTestBedWithCatalog(
 }
 
 func (testBed *taiwanFollowTestBed) watching(symbols ...string) {
-	watchedSymbols := make([]entities.TradingSymbol, 0, len(symbols))
+	watchedSymbols := make([]tradingsymbol.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
-		watchedSymbols = append(watchedSymbols, entities.TradingSymbol{
+		watchedSymbols = append(watchedSymbols, tradingsymbol.TradingSymbol{
 			Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 		})
 	}
@@ -815,8 +815,8 @@ func (testBed *taiwanFollowTestBed) watching(symbols ...string) {
 	testBed.tradingSymbolRepository.EXPECT().
 		FindWatched(gomock.Any()).Return(watchedSymbols, nil).AnyTimes()
 	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, symbol string) (entities.TradingSymbol, bool, error) {
-			return entities.TradingSymbol{
+		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
+			return tradingsymbol.TradingSymbol{
 				Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 			}, true, nil
 		}).AnyTimes()
@@ -901,18 +901,18 @@ func TestAViewerOfASymbolWithAPlaceJoinsTheFollowAlreadyRunning(t *testing.T) {
 func TestASymbolPushedOutOfItsPlaceIsToldItsUpdatesAreGone(t *testing.T) {
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, symbol string) (entities.TradingSymbol, bool, error) {
-			return entities.TradingSymbol{
+		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
+			return tradingsymbol.TradingSymbol{
 				Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 			}, true, nil
 		}).AnyTimes()
 	gomock.InOrder(
 		testBed.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
-			[]entities.TradingSymbol{
+			[]tradingsymbol.TradingSymbol{
 				{Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true},
 			}, nil),
 		testBed.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
-			[]entities.TradingSymbol{}, nil),
+			[]tradingsymbol.TradingSymbol{}, nil),
 	)
 	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
 	updates, watchError := testBed.service.WatchKCandles(t.Context(), "2330")
@@ -957,18 +957,18 @@ func TestALeavingViewerNeverClosesAReplacementFollowsStream(t *testing.T) {
 	// Viewer ids restart at zero per follow and a rostered follow can be replaced mid-watch, so leaving by symbol alone would close the new id-zero viewer.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, symbol string) (entities.TradingSymbol, bool, error) {
-			return entities.TradingSymbol{
+		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
+			return tradingsymbol.TradingSymbol{
 				Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 			}, true, nil
 		}).AnyTimes()
-	watched := []entities.TradingSymbol{
+	watched := []tradingsymbol.TradingSymbol{
 		{Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true},
 	}
 	gomock.InOrder(
 		testBed.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watched, nil),
 		testBed.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).
-			Return([]entities.TradingSymbol{}, nil),
+			Return([]tradingsymbol.TradingSymbol{}, nil),
 		testBed.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watched, nil),
 	)
 
@@ -1004,7 +1004,7 @@ func TestARoundTheClockMarketIsStillOnlyFollowedWhileSomebodyWatches(t *testing.
 	// A market with no ceiling hands out no places, so nothing follows it until a viewer asks.
 	testBed := newTaiwanFollowTestBed(t, taipeiFollowAt(t, "2026-09-08T10:00:00+08:00"))
 	testBed.tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
-		[]entities.TradingSymbol{
+		[]tradingsymbol.TradingSymbol{
 			{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 		}, nil).AnyTimes()
 
@@ -1016,9 +1016,9 @@ func TestARoundTheClockMarketIsStillOnlyFollowedWhileSomebodyWatches(t *testing.
 func TestWatchingASymbolNobodyRegisteredIsRefused(t *testing.T) {
 	// The market comes only from registration; it is deliberately never guessed from the name.
 	mockController := gomock.NewController(t)
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2454").
-		Return(entities.TradingSymbol{}, false, nil)
+		Return(tradingsymbol.TradingSymbol{}, false, nil)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(followStartedAt).AnyTimes()
 	followService := service.NewKCandleFollowService(
@@ -1031,7 +1031,7 @@ func TestWatchingASymbolNobodyRegisteredIsRefused(t *testing.T) {
 
 	_, watchError := followService.WatchKCandles(t.Context(), "2454")
 
-	assert.ErrorIs(t, watchError, domains.ErrTradingSymbolNotRegistered)
+	assert.ErrorIs(t, watchError, tradingsymbol.ErrTradingSymbolNotRegistered)
 }
 
 // firstUpdateFrom reads one update, failing rather than hanging when none arrives.
@@ -1107,7 +1107,7 @@ func TestChannelsAreGivenUpBeforeNewOnesAreTaken(t *testing.T) {
 	mockController := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(taipeiFollowAt(t, "2026-09-08T10:00:00+08:00")).AnyTimes()
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	gomock.InOrder(
 		tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
 			taiwanWatchlist("2330", "2454"), nil),
@@ -1118,7 +1118,7 @@ func TestChannelsAreGivenUpBeforeNewOnesAreTaken(t *testing.T) {
 	concurrentFeeds := &feedCounter{}
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(followContext context.Context, _ vo.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
+		func(followContext context.Context, _ tradingsymbol.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
 			concurrentFeeds.opened(followContext)
 
 			return make(chan vo.LiveKCandleVo), nil
@@ -1145,10 +1145,10 @@ func TestChannelsAreGivenUpBeforeNewOnesAreTaken(t *testing.T) {
 	assert.Equal(t, 2, followService.FollowedSymbolCount())
 }
 
-func taiwanWatchlist(symbols ...string) []entities.TradingSymbol {
-	watchedSymbols := make([]entities.TradingSymbol, 0, len(symbols))
+func taiwanWatchlist(symbols ...string) []tradingsymbol.TradingSymbol {
+	watchedSymbols := make([]tradingsymbol.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
-		watchedSymbols = append(watchedSymbols, entities.TradingSymbol{
+		watchedSymbols = append(watchedSymbols, tradingsymbol.TradingSymbol{
 			Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 		})
 	}
@@ -1197,9 +1197,9 @@ func TestWatchingFailsWhenTheRegistrationCannotBeRead(t *testing.T) {
 	// The registration decides where the feed comes from, so a failed read cannot be carried past.
 	mockController := gomock.NewController(t)
 	storageFailure := errors.New("storage unreachable")
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
-		Return(entities.TradingSymbol{}, false, storageFailure)
+		Return(tradingsymbol.TradingSymbol{}, false, storageFailure)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(followStartedAt).AnyTimes()
 	followService := service.NewKCandleFollowService(
@@ -1218,7 +1218,7 @@ func TestWatchingFailsWhenTheRegistrationCannotBeRead(t *testing.T) {
 func TestHandingOutPlacesFailsWhenTheWatchlistCannotBeRead(t *testing.T) {
 	mockController := gomock.NewController(t)
 	storageFailure := errors.New("storage unreachable")
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(nil, storageFailure)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(followStartedAt).AnyTimes()
@@ -1251,9 +1251,9 @@ func TestHandingOutPlacesLeavesAViewerDrivenFollowAlone(t *testing.T) {
 	mockController := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(taipeiFollowAt(t, "2026-09-08T10:00:00+08:00")).AnyTimes()
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		entities.TradingSymbol{
+		tradingsymbol.TradingSymbol{
 			Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 		}, true, nil).AnyTimes()
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
@@ -1305,7 +1305,7 @@ func TestALimitedMarketIsFollowedAgainOnceItOpens(t *testing.T) {
 // sharedChannelTestBed follows a limited market with two symbols on one line and hands the test that channel's feed.
 type sharedChannelTestBed struct {
 	service                 *service.KCandleFollowService
-	tradingSymbolRepository *mocks.MockITradingSymbolRepository
+	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 	// One queue so the opened channel and its feed cannot drift out of step.
 	channelsOpened chan openedChannel
 	// saved records, in order, the symbol of every candle stored.
@@ -1313,7 +1313,7 @@ type sharedChannelTestBed struct {
 }
 
 type openedChannel struct {
-	channel vo.LiveFollowChannelVo
+	channel tradingsymbol.LiveFollowChannelVo
 	feed    chan vo.LiveKCandleVo
 }
 
@@ -1323,7 +1323,7 @@ func newSharedChannelTestBed(t *testing.T) *sharedChannelTestBed {
 	mockController := gomock.NewController(t)
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	// The clock advances on every read; a frozen one would make the ceiling throttle every forming candle.
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	var readings atomic.Int64
@@ -1350,7 +1350,7 @@ func newSharedChannelTestBed(t *testing.T) *sharedChannelTestBed {
 		}).AnyTimes()
 
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, channel vo.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
+		func(_ context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
 			feed := make(chan vo.LiveKCandleVo, 8)
 			// Dropped rather than blocked, so a retry loop cannot wedge the goroutine the test waits to shut down.
 			select {
@@ -1373,9 +1373,9 @@ func newSharedChannelTestBed(t *testing.T) *sharedChannelTestBed {
 
 // watching sets the watchlist the next refresh reads, replacing the previous answer.
 func (testBed *sharedChannelTestBed) watching(symbols ...string) {
-	watchedSymbols := make([]entities.TradingSymbol, 0, len(symbols))
+	watchedSymbols := make([]tradingsymbol.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
-		watchedSymbols = append(watchedSymbols, entities.TradingSymbol{
+		watchedSymbols = append(watchedSymbols, tradingsymbol.TradingSymbol{
 			Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 		})
 	}
@@ -1383,14 +1383,14 @@ func (testBed *sharedChannelTestBed) watching(symbols ...string) {
 	testBed.tradingSymbolRepository.EXPECT().
 		FindWatched(gomock.Any()).Return(watchedSymbols, nil).Times(1)
 	testBed.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, symbol string) (entities.TradingSymbol, bool, error) {
-			return entities.TradingSymbol{
+		func(_ context.Context, symbol string) (tradingsymbol.TradingSymbol, bool, error) {
+			return tradingsymbol.TradingSymbol{
 				Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true,
 			}, true, nil
 		}).AnyTimes()
 }
 
-func (testBed *sharedChannelTestBed) nextChannel(t *testing.T) (vo.LiveFollowChannelVo, chan vo.LiveKCandleVo) {
+func (testBed *sharedChannelTestBed) nextChannel(t *testing.T) (tradingsymbol.LiveFollowChannelVo, chan vo.LiveKCandleVo) {
 	t.Helper()
 
 	select {
@@ -1399,7 +1399,7 @@ func (testBed *sharedChannelTestBed) nextChannel(t *testing.T) (vo.LiveFollowCha
 	case <-time.After(2 * time.Second):
 		t.Fatal("沒有任何通道被開起來")
 
-		return vo.LiveFollowChannelVo{}, nil
+		return tradingsymbol.LiveFollowChannelVo{}, nil
 	}
 }
 
@@ -1567,14 +1567,14 @@ func TestAChannelThatFellSilentIsLetGoOfBeforeTheNextAttempt(t *testing.T) {
 		return taipeiFollowAt(t, "2026-09-08T10:00:00+08:00").
 			Add(time.Duration(readings.Add(1)) * time.Second)
 	}).AnyTimes()
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).
 		Return(taiwanWatchlist("2330"), nil).AnyTimes()
 
 	concurrentFeeds := &feedCounter{}
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(followContext context.Context, _ vo.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
+		func(followContext context.Context, _ tradingsymbol.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
 			// Never delivers or ends on its own, like a silent line; it closes only when released.
 			concurrentFeeds.opened(followContext)
 

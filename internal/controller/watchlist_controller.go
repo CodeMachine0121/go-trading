@@ -8,7 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -59,8 +59,8 @@ func (watchlistController *WatchlistController) RemoveFromWatchlist(ginContext *
 func (watchlistController *WatchlistController) reportWatchlistFailure(
 	ginContext *gin.Context, watchlistError error,
 ) {
-	isCallersFault := errors.Is(watchlistError, domains.ErrWatchlistEntryValidation) ||
-		errors.Is(watchlistError, domains.ErrTradingSymbolNotInMarket)
+	isCallersFault := errors.Is(watchlistError, tradingsymbol.ErrWatchlistEntryValidation) ||
+		errors.Is(watchlistError, tradingsymbol.ErrTradingSymbolNotInMarket)
 	if isCallersFault {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": watchlistError.Error()})
 

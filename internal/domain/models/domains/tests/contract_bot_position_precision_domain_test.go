@@ -13,16 +13,17 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var precisionReferenceTime = time.Date(2026, 9, 24, 8, 0, 0, 0, time.UTC)
 
 // aSpecifiedContract steps quantities by 0.001, has minimums of 0.001 units and 5 notional, a 0.5% smallest tier and eight-hour funding.
-func aSpecifiedContract(tickSize string) entities.ContractTradingSymbol {
+func aSpecifiedContract(tickSize string) tradingsymbol.ContractTradingSymbol {
 	specifiedAt := precisionReferenceTime.Add(-time.Hour)
 	fundingIntervalHours := 8
 
-	return entities.ContractTradingSymbol{
+	return tradingsymbol.ContractTradingSymbol{
 		Symbol: "BTCUSDT", IsWatched: true,
 		TickSize:               decimal.NewNullDecimal(decimal.RequireFromString(tickSize)),
 		QuantityStep:           decimal.NewNullDecimal(decimal.RequireFromString("0.001")),
@@ -36,7 +37,7 @@ func aSpecifiedContract(tickSize string) entities.ContractTradingSymbol {
 }
 
 func aVenue(
-	contract entities.ContractTradingSymbol, tiers []entities.ContractMaintenanceMarginTier, fundingRate string,
+	contract tradingsymbol.ContractTradingSymbol, tiers []entities.ContractMaintenanceMarginTier, fundingRate string,
 ) domains.ContractStrategyBotVenueDomain {
 	if fundingRate == "" {
 		return domains.NewContractStrategyBotVenueDomain(
@@ -291,7 +292,7 @@ func TestPositionPlanDomainEstimatesWhatFundingCosts(t *testing.T) {
 // Without a recorded specification the plan is unrounded, has no liquidation price, uses the rough stop rule and estimates funding without an interval.
 func TestPositionPlanDomainSuggestsOnAContractWithNoSpecificationYet(t *testing.T) {
 	unspecified := domains.NewContractStrategyBotVenueDomain(
-		entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil,
+		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil,
 		entities.ContractFundingRateSettlement{FundingRate: decimal.RequireFromString("0.0001")}, true)
 
 	t.Run("figures, and the reason there are no more", func(t *testing.T) {

@@ -8,10 +8,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type ContractWatchlistApplication struct {
-	contractTradingSymbolService     *service.ContractTradingSymbolService
+	contractTradingSymbolService     *tradingsymbol.ContractTradingSymbolService
 	contractKCandleIngestionService  *service.ContractKCandleIngestionService
 	contractFundingRateService       *service.ContractFundingRateService
 	contractPositionStatisticService *service.ContractPositionStatisticService
@@ -19,7 +20,7 @@ type ContractWatchlistApplication struct {
 }
 
 func NewContractWatchlistApplication(
-	contractTradingSymbolService *service.ContractTradingSymbolService,
+	contractTradingSymbolService *tradingsymbol.ContractTradingSymbolService,
 	contractKCandleIngestionService *service.ContractKCandleIngestionService,
 	contractFundingRateService *service.ContractFundingRateService,
 	contractPositionStatisticService *service.ContractPositionStatisticService,

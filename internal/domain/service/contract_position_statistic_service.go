@@ -12,12 +12,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // ContractPositionStatisticService records every watched contract's five-minute position statistics, since the venue keeps only thirty days; every trigger fetches from an hour before the last held statistic.
 type ContractPositionStatisticService struct {
 	statisticRepository             domaininterface.IContractPositionStatisticRepository
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
 	positionStatisticProxy          domaininterface.IContractPositionStatisticProxy
 	// positionStatisticArchiveProxy reads the venue's multi-year archive; only contract history syncs use it.
 	positionStatisticArchiveProxy domaininterface.IContractPositionStatisticArchiveProxy
@@ -27,7 +28,7 @@ type ContractPositionStatisticService struct {
 
 func NewContractPositionStatisticService(
 	statisticRepository domaininterface.IContractPositionStatisticRepository,
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	positionStatisticProxy domaininterface.IContractPositionStatisticProxy,
 	positionStatisticArchiveProxy domaininterface.IContractPositionStatisticArchiveProxy,
 	clockProxy domaininterface.IClockProxy,
@@ -77,7 +78,7 @@ func (contractPositionStatisticService *ContractPositionStatisticService) RunRou
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
 		return dto.ContractSeriesSymbolReportDto{}, fmt.Errorf(
-			"%w: %w", domains.ErrTradingSymbolNamed, symbolError)
+			"%w: %w", tradingsymbol.ErrTradingSymbolNamed, symbolError)
 	}
 
 	registeredSymbol, isRegistered, findError := contractPositionStatisticService.
@@ -87,7 +88,7 @@ func (contractPositionStatisticService *ContractPositionStatisticService) RunRou
 	}
 	if !isRegistered {
 		return dto.ContractSeriesSymbolReportDto{}, fmt.Errorf(
-			"%w: %s", domains.ErrTradingSymbolNotRegistered, contractSymbol.Value())
+			"%w: %s", tradingsymbol.ErrTradingSymbolNotRegistered, contractSymbol.Value())
 	}
 
 	return contractPositionStatisticService.recordSymbol(
@@ -196,7 +197,7 @@ func (contractPositionStatisticService *ContractPositionStatisticService) SyncHi
 // recordSymbol brings one contract up to date; venue or storage errors end its turn, while a rule-breaking statistic only skips itself and is retried by the next round's one-hour overlap.
 func (contractPositionStatisticService *ContractPositionStatisticService) recordSymbol(
 	executionContext context.Context,
-	contractSymbol entities.ContractTradingSymbol,
+	contractSymbol tradingsymbol.ContractTradingSymbol,
 	currentTime time.Time,
 ) dto.ContractSeriesSymbolReportDto {
 	symbolReport := domains.NewContractSeriesSymbolReportDomain(contractSymbol.Symbol)

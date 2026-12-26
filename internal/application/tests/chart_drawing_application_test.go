@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const chartDrawingOwnerID = uint(7)
@@ -39,9 +40,9 @@ func newChartDrawingApplicationUnderTest(t *testing.T) chartDrawingApplicationUn
 	mockController := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC)).AnyTimes()
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	fixture := chartDrawingApplicationUnderTest{
 		chartDrawingBoardRepository: mocks.NewMockIChartDrawingBoardRepository(mockController),
@@ -54,7 +55,7 @@ func newChartDrawingApplicationUnderTest(t *testing.T) chartDrawingApplicationUn
 			tradingSymbolRepository, clockProxy, marketCatalog, 1000, nil),
 		service.NewKCandleContractService(fixture.kCandleContractRepository,
 			mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
-			mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),
+			tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),
 		vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20},
 	))
 
@@ -422,9 +423,9 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 		mockController := gomock.NewController(t)
 		clockProxy := mocks.NewMockIClockProxy(mockController)
 		clockProxy.EXPECT().Now().Return(time.Date(2026, 10, 20, 12, 0, 0, 0, time.UTC)).AnyTimes()
-		tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(entities.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
+			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
 		kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return([]entities.KCandle{}, nil).AnyTimes()
 		summaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(mockController)
@@ -436,7 +437,7 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 			service.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, clockProxy, marketCatalog, 1000, nil),
 			service.NewKCandleContractService(mocks.NewMockIKCandleContractRepository(mockController),
 				mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
-				mocks.NewMockIContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),
+				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),
 			vo.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}))
 		saturday := time.Date(2026, 10, 17, 0, 0, 0, 0, time.UTC)
 

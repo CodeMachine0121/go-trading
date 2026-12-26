@@ -9,6 +9,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // assistantDeps is what the assistant feature needs of the rest of the program.
@@ -89,7 +90,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 // assistantQueriesFor is the complete list of what the assistant may do; deleting scripts and strategies and bot
 // control are absent by design (removing chart drawings reaches only the assistant's own), and each query calls the same use case a person does.
 func assistantQueriesFor(
-	tradingSymbolApplication *application.TradingSymbolApplication,
+	tradingSymbolApplication *tradingsymbol.TradingSymbolApplication,
 	kCandleApplication *application.KCandleApplication,
 	indicatorCalculationApplication *application.IndicatorCalculationApplication,
 	strategyScriptApplication *application.StrategyScriptApplication,

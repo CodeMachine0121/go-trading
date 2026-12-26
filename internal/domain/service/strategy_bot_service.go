@@ -16,13 +16,14 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // It deliberately cannot reach scripts, K candles or Telegram (the application layer joins those); the contract readers are needed only to validate contract bots and plan contract positions.
 type StrategyBotService struct {
 	strategyBotRepository                   domaininterface.IStrategyBotRepository
 	strategyBotRunRecordRepository          domaininterface.IStrategyBotRunRecordRepository
-	contractTradingSymbolRepository         domaininterface.IContractTradingSymbolRepository
+	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository domaininterface.IContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository domaininterface.IContractFundingRateSettlementRepository
 	pendingMessageRepository                domaininterface.IPendingMessageRepository
@@ -35,7 +36,7 @@ type StrategyBotService struct {
 func NewStrategyBotService(
 	strategyBotRepository domaininterface.IStrategyBotRepository,
 	strategyBotRunRecordRepository domaininterface.IStrategyBotRunRecordRepository,
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	contractMaintenanceMarginTierRepository domaininterface.IContractMaintenanceMarginTierRepository,
 	contractFundingRateSettlementRepository domaininterface.IContractFundingRateSettlementRepository,
 	pendingMessageRepository domaininterface.IPendingMessageRepository,

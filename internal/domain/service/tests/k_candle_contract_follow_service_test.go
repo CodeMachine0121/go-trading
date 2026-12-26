@@ -15,15 +15,15 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // contractFollowTestBed follows a contract watchlist of ETHUSDT and BTCUSDT (DOGEUSDT known but not followed) and has no K candle store, since a contract follow cannot store candles.
 type contractFollowTestBed struct {
 	service        *service.KCandleContractFollowService
-	feedsRequested chan vo.LiveFollowChannelVo
+	feedsRequested chan tradingsymbol.LiveFollowChannelVo
 }
 
 func newContractFollowTestBed(
@@ -41,24 +41,24 @@ func newContractFollowTestBed(
 		return followStartedAt.Add(time.Duration(readings.Add(1)) * time.Second)
 	}).AnyTimes()
 
-	contractTradingSymbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, symbol string) (entities.ContractTradingSymbol, bool, error) {
+		func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			switch symbol {
 			case "BTCUSDT", "ETHUSDT":
-				return entities.ContractTradingSymbol{Symbol: symbol, IsWatched: true}, true, nil
+				return tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true}, true, nil
 			case "DOGEUSDT":
-				return entities.ContractTradingSymbol{Symbol: symbol}, true, nil
+				return tradingsymbol.ContractTradingSymbol{Symbol: symbol}, true, nil
 			}
 
-			return entities.ContractTradingSymbol{}, false, nil
+			return tradingsymbol.ContractTradingSymbol{}, false, nil
 		}).AnyTimes()
 
-	testBed := &contractFollowTestBed{feedsRequested: make(chan vo.LiveFollowChannelVo, 16)}
+	testBed := &contractFollowTestBed{feedsRequested: make(chan tradingsymbol.LiveFollowChannelVo, 16)}
 
 	var attempts atomic.Int64
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, channel vo.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
+		func(_ context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
 			select {
 			case testBed.feedsRequested <- channel:
 			default:
@@ -187,7 +187,7 @@ func TestOnlyAContractOnTheContractWatchlistIsFollowed(t *testing.T) {
 	}{
 		{name: "a followed contract", symbol: "ETHUSDT"},
 		{name: "a contract the system has never heard of", symbol: "NOPEUSDT",
-			expectedError: domains.ErrTradingSymbolNotRegistered, expectedWording: "找不到這個合約標的 NOPEUSDT"},
+			expectedError: tradingsymbol.ErrTradingSymbolNotRegistered, expectedWording: "找不到這個合約標的 NOPEUSDT"},
 		{name: "a known contract that is not followed", symbol: "DOGEUSDT",
 			expectedError:   domains.ErrContractTradingSymbolNotWatched,
 			expectedWording: "DOGEUSDT 不在合約追蹤名單上——請先把它加進合約追蹤名單"},
@@ -219,9 +219,9 @@ func TestOnlyAContractOnTheContractWatchlistIsFollowed(t *testing.T) {
 
 func TestWatchingAContractFailsWhenItsEntryCannotBeRead(t *testing.T) {
 	mockController := gomock.NewController(t)
-	contractTradingSymbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.ContractTradingSymbol{}, false, errors.New("the database went away"))
+		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("the database went away"))
 	followService := service.NewKCandleContractFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController), contractTradingSymbolRepository,
 		mocks.NewMockIClockProxy(mockController), time.Nanosecond, time.Hour, time.Millisecond)
@@ -387,10 +387,10 @@ func TestAContractTakenOffTheWatchlistMidWatchKeepsItsViewer(t *testing.T) {
 
 	var isWatched atomic.Bool
 	isWatched.Store(true)
-	contractTradingSymbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").DoAndReturn(
-		func(context.Context, string) (entities.ContractTradingSymbol, bool, error) {
-			return entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: isWatched.Load()}, true, nil
+		func(context.Context, string) (tradingsymbol.ContractTradingSymbol, bool, error) {
+			return tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: isWatched.Load()}, true, nil
 		}).AnyTimes()
 
 	followService := service.NewKCandleContractFollowService(

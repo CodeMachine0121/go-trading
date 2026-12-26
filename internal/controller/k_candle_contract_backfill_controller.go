@@ -8,7 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // KCandleContractBackfillController runs the ingestion for a single perpetual contract on demand.
@@ -39,13 +39,13 @@ func (kCandleContractBackfillController *KCandleContractBackfillController) Catc
 		CatchUpSymbol(ginContext.Request.Context(), backfillRequest.Symbol)
 	if catchUpError != nil {
 		// An unregistered contract is the caller's to fix and must not read like an unavailable source.
-		if errors.Is(catchUpError, domains.ErrTradingSymbolNotRegistered) {
+		if errors.Is(catchUpError, tradingsymbol.ErrTradingSymbolNotRegistered) {
 			ginContext.JSON(http.StatusNotFound, gin.H{"message": catchUpError.Error()})
 
 			return
 		}
 
-		if errors.Is(catchUpError, domains.ErrTradingSymbolNamed) {
+		if errors.Is(catchUpError, tradingsymbol.ErrTradingSymbolNamed) {
 			ginContext.JSON(http.StatusBadRequest, gin.H{"message": catchUpError.Error()})
 
 			return

@@ -13,6 +13,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // anAutoOrderingContractBot is a running contract bot with auto order on and a plan whose
@@ -264,7 +265,7 @@ func TestARoundThatCannotOpenSaysWhyInTheMessagesWords(t *testing.T) {
 			expectedReason: "部位資金不足，押不下 2000，不下單"},
 		{name: "讀不到交易規格",
 			venue: func(underTest strategyBotRunUnderTest) {
-				underTest.expectTheVenue(entities.ContractTradingSymbol{}, nil, "")
+				underTest.expectTheVenue(tradingsymbol.ContractTradingSymbol{}, nil, "")
 			},
 			shapeTheBot:    func(*entities.StrategyBot) {},
 			expectedReason: "這個合約標的還沒有交易規格，算不出下單數量，不下單"},

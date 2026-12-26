@@ -8,18 +8,19 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // BacktestPortfolioService replays one request over several symbols, one after another, and reports them as one.
 type BacktestPortfolioService struct {
 	backtestService         *BacktestService
-	tradingSymbolRepository domaininterface.ITradingSymbolRepository
+	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
 	marketCatalogDomain     market.MarketCatalogDomain
 }
 
 func NewBacktestPortfolioService(
 	backtestService *BacktestService,
-	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
+	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	marketCatalogDomain market.MarketCatalogDomain,
 ) *BacktestPortfolioService {
 	return &BacktestPortfolioService{

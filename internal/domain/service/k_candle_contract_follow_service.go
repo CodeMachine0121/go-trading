@@ -12,12 +12,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // KCandleContractFollowService keeps one live follow per perpetual contract, apart from the spot registry because spot and perpetual BTCUSDT are different markets.
 // It has no roster (contracts never close and have no follow ceiling) and never stores closed candles, since only the scheduled round reads all four readings.
 type KCandleContractFollowService struct {
-	contractTradingSymbolRepository _interface.IContractTradingSymbolRepository
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
 	clockProxy                      _interface.IClockProxy
 	updateIntervalCeiling           time.Duration
 	feed                            *kCandleFollowFeed
@@ -31,7 +32,7 @@ type KCandleContractFollowService struct {
 
 func NewKCandleContractFollowService(
 	liveMarketDataProxy _interface.ILiveMarketDataProxy,
-	contractTradingSymbolRepository _interface.IContractTradingSymbolRepository,
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	clockProxy _interface.IClockProxy,
 	updateIntervalCeiling time.Duration,
 	quietTimeout time.Duration,
@@ -68,7 +69,7 @@ func (kCandleContractFollowService *KCandleContractFollowService) WatchKCandleCo
 	}
 
 	if !isRegistered {
-		return nil, fmt.Errorf("%w: 找不到這個合約標的 %s", domains.ErrTradingSymbolNotRegistered, contractSymbol.Value())
+		return nil, fmt.Errorf("%w: 找不到這個合約標的 %s", tradingsymbol.ErrTradingSymbolNotRegistered, contractSymbol.Value())
 	}
 
 	if !contractTradingSymbol.IsWatched {
@@ -92,7 +93,7 @@ func (kCandleContractFollowService *KCandleContractFollowService) WatchKCandleCo
 		kCandleContractFollowService.follows[contractSymbol.Value()] = follow
 
 		// The line outlives the requesting viewer, so it must not inherit their cancellable context.
-		channel := vo.NewLiveFollowChannelVo(market.MarketCrypto, []string{contractSymbol.Value()})
+		channel := tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{contractSymbol.Value()})
 		channelContext, cancel := context.WithCancel(context.WithoutCancel(executionContext))
 		openChannel := newKCandleFollowChannel(
 			channel, map[string]*kCandleFollowSymbol{contractSymbol.Value(): follow}, cancel, false)
@@ -166,7 +167,7 @@ func (kCandleContractFollowService *KCandleContractFollowService) leave(
 	}
 	delete(kCandleContractFollowService.follows, symbol)
 
-	channelKey := vo.NewLiveFollowChannelVo(follow.market, []string{symbol}).Key
+	channelKey := tradingsymbol.NewLiveFollowChannelVo(follow.market, []string{symbol}).Key
 	departingChannel, isOpen := kCandleContractFollowService.channels[channelKey]
 	if isOpen {
 		delete(kCandleContractFollowService.channels, channelKey)

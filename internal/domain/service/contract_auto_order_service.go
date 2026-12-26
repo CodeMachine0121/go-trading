@@ -13,6 +13,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // contractAutoOrderReadLimit bounds one look at the queue; each bot contributes only its oldest order.
@@ -27,7 +28,7 @@ type ContractAutoOrderService struct {
 	autoOrderBotReader              domaininterface.IAutoOrderBotReader
 	strategyBotRepository           domaininterface.IStrategyBotRepository
 	binanceTradingKeyRepository     binancetradingkey.IBinanceTradingKeyRepository
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
 	pendingMessageRepository        domaininterface.IPendingMessageRepository
 	transactionRepository           domaininterface.ITransactionRepository
 	secretSealProxy                 binancetradingkey.ISecretSealProxy
@@ -45,7 +46,7 @@ func NewContractAutoOrderService(
 	autoOrderBotReader domaininterface.IAutoOrderBotReader,
 	strategyBotRepository domaininterface.IStrategyBotRepository,
 	binanceTradingKeyRepository binancetradingkey.IBinanceTradingKeyRepository,
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	pendingMessageRepository domaininterface.IPendingMessageRepository,
 	transactionRepository domaininterface.ITransactionRepository,
 	secretSealProxy binancetradingkey.ISecretSealProxy,

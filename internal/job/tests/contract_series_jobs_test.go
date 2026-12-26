@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type startableJob interface {
@@ -33,11 +34,11 @@ type seriesJobUnderTest struct {
 
 func watchlistSignalling(
 	mockController *gomock.Controller, rounds chan string, watchlistError error,
-) *mocks.MockIContractTradingSymbolRepository {
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
-	watched := []entities.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}
+) *tradingsymbol.MockContractTradingSymbolRepository {
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
+	watched := []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}
 	symbolRepository.EXPECT().FindWatched(gomock.Any()).DoAndReturn(
-		func(context.Context) ([]entities.ContractTradingSymbol, error) {
+		func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			rounds <- "round"
 			if watchlistError != nil {
 				return nil, watchlistError
@@ -46,7 +47,7 @@ func watchlistSignalling(
 			return watched, nil
 		}).AnyTimes()
 	symbolRepository.EXPECT().FindAll(gomock.Any()).DoAndReturn(
-		func(context.Context) ([]entities.ContractTradingSymbol, error) {
+		func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			rounds <- "round"
 			if watchlistError != nil {
 				return nil, watchlistError
@@ -121,15 +122,15 @@ func newSpecificationRefreshJobUnderTest(
 
 	mockController := gomock.NewController(t)
 	rounds := make(chan string, 256)
-	lookupProxy := mocks.NewMockIContractSymbolLookupProxy(mockController)
+	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(mockController)
 	lookupProxy.EXPECT().FetchTradingSpecifications(gomock.Any()).
-		Return([]vo.ContractTradingSpecificationVo{}, catalogueError).AnyTimes()
+		Return([]tradingsymbol.ContractTradingSpecificationVo{}, catalogueError).AnyTimes()
 
 	refreshJob := job.NewContractTradingSpecificationRefreshJob(
-		application.NewContractTradingSymbolApplication(
-			service.NewContractTradingSymbolService(
+		tradingsymbol.NewContractTradingSymbolApplication(
+			tradingsymbol.NewContractTradingSymbolService(
 				watchlistSignalling(mockController, rounds, nil),
-				mocks.NewMockIContractKCandleSymbolLister(mockController), lookupProxy,
+				tradingsymbol.NewMockContractKCandleSymbolLister(mockController), lookupProxy,
 				func() time.Time { return currentTime })),
 		jobLeadershipApplication, testInterval)
 	t.Cleanup(refreshJob.Stop)
@@ -249,13 +250,13 @@ func fundingRateJobWithASlowRound(t *testing.T) (startableJob, chan string, chan
 	mockController := gomock.NewController(t)
 	rounds := make(chan string, 256)
 	release := make(chan struct{})
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	symbolRepository.EXPECT().FindWatched(gomock.Any()).DoAndReturn(
-		func(context.Context) ([]entities.ContractTradingSymbol, error) {
+		func(context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			rounds <- "round"
 			<-release
 
-			return []entities.ContractTradingSymbol{}, nil
+			return []tradingsymbol.ContractTradingSymbol{}, nil
 		}).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
@@ -318,9 +319,9 @@ func newMarginTierRefreshJobUnderTest(
 
 			return ladders, fetchError
 		}).AnyTimes()
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	symbolRepository.EXPECT().FindAll(gomock.Any()).
-		Return([]entities.ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil).AnyTimes()
+		Return([]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil).AnyTimes()
 	tierRepository.EXPECT().ReplaceLadders(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
 	refreshJob := job.NewContractMaintenanceMarginTierRefreshJob(

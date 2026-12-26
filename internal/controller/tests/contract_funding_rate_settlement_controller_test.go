@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func fundingRateRouterUnderTest(t *testing.T) (*gin.Engine, *mocks.MockIContractFundingRateSettlementRepository) {
@@ -27,7 +28,7 @@ func fundingRateRouterUnderTest(t *testing.T) (*gin.Engine, *mocks.MockIContract
 	settlementController := controller.NewContractFundingRateSettlementController(
 		application.NewContractFundingRateApplication(service.NewContractFundingRateService(
 			settlementRepository,
-			mocks.NewMockIContractTradingSymbolRepository(mockController),
+			tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 			mocks.NewMockIContractFundingRateProxy(mockController),
 			clockProxy, queryMaxResults)))
 

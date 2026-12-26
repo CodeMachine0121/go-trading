@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -74,13 +75,13 @@ func newJobUnderTestWith(
 			return []vo.MarketKCandleVo{}, nil
 		}).AnyTimes()
 
-	watchedSymbols := make([]entities.TradingSymbol, 0, len(symbols))
+	watchedSymbols := make([]tradingsymbol.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
-		watchedSymbols = append(watchedSymbols, entities.TradingSymbol{
+		watchedSymbols = append(watchedSymbols, tradingsymbol.TradingSymbol{
 			Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 		})
 	}
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().
 		FindWatched(gomock.Any()).Return(watchedSymbols, nil).AnyTimes()
 
@@ -219,8 +220,8 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 			return []vo.MarketKCandleVo{}, nil
 		}).AnyTimes()
 
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
-	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]entities.TradingSymbol{
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
+	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]tradingsymbol.TradingSymbol{
 		{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 	}, nil).AnyTimes()
 

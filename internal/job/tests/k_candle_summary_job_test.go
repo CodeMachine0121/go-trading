@@ -11,10 +11,10 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // newSummaryJobUnderTest signals every round, which always starts by reading the spot watchlist.
@@ -25,14 +25,14 @@ func newSummaryJobUnderTest(
 
 	mockController := gomock.NewController(t)
 	rounds := make(chan string, 256)
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).DoAndReturn(
-		func(context.Context) ([]entities.TradingSymbol, error) {
+		func(context.Context) ([]tradingsymbol.TradingSymbol, error) {
 			rounds <- "round"
 
 			return nil, watchlistError
 		}).AnyTimes()
-	contractTradingSymbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	contractTradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(nil, nil).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()

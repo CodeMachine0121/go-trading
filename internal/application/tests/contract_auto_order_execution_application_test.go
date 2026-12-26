@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const (
@@ -179,10 +180,10 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	secretSealProxy.EXPECT().Unseal("sealed-secret").Return("the-secret-key", nil).AnyTimes()
 
 	tickSize := decimal.NewNullDecimal(decimal.RequireFromString("0.1"))
-	contractTradingSymbolRepository := mocks.NewMockIContractTradingSymbolRepository(controller)
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		DoAndReturn(func(context.Context, string) (entities.ContractTradingSymbol, bool, error) {
-			return entities.ContractTradingSymbol{Symbol: "BTCUSDT", TickSize: tickSize}, true, nil
+		DoAndReturn(func(context.Context, string) (tradingsymbol.ContractTradingSymbol, bool, error) {
+			return tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", TickSize: tickSize}, true, nil
 		}).AnyTimes()
 
 	messages := []entities.PendingMessage{}

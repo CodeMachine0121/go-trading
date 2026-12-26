@@ -10,12 +10,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type KCandleContractService struct {
 	kCandleContractRepository       domaininterface.IKCandleContractRepository
 	summarizedSeriesReader          KCandleContractSummarizedSeriesReader
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
 	clockProxy                      domaininterface.IClockProxy
 	// roundTheClockMarket sizes merged series with the same bucket arithmetic as spot, since contracts never close.
 	roundTheClockMarket market.MarketDomain
@@ -25,7 +26,7 @@ type KCandleContractService struct {
 func NewKCandleContractService(
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
 	kCandleContractSummaryDayRepository domaininterface.IKCandleContractSummaryDayRepository,
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,
 	queryMaxResults int,
@@ -82,7 +83,7 @@ func (kCandleContractService *KCandleContractService) SaveKCandleContract(
 
 	// Register the contract as unwatched if not already known so hand-saved candles stay discoverable without scanning k_candle_contracts.
 	if registerError := kCandleContractService.contractTradingSymbolRepository.RegisterAll(
-		executionContext, []entities.ContractTradingSymbol{{Symbol: savedCandle.Symbol}}); registerError != nil {
+		executionContext, []tradingsymbol.ContractTradingSymbol{{Symbol: savedCandle.Symbol}}); registerError != nil {
 		return dto.KCandleContractDto{}, registerError
 	}
 

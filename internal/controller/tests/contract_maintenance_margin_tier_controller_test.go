@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func marginTierRouterUnderTest(t *testing.T) (*gin.Engine, *mocks.MockIContractMaintenanceMarginTierRepository) {
@@ -23,7 +24,7 @@ func marginTierRouterUnderTest(t *testing.T) (*gin.Engine, *mocks.MockIContractM
 	tierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(mockController)
 	tierController := controller.NewContractMaintenanceMarginTierController(
 		application.NewContractMaintenanceMarginTierApplication(service.NewContractMaintenanceMarginTierService(
-			tierRepository, mocks.NewMockIContractTradingSymbolRepository(mockController),
+			tierRepository, tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 			mocks.NewMockIContractMaintenanceMarginTierProxy(mockController), mocks.NewMockIClockProxy(mockController))))
 
 	engine := gin.New()

@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var errSymbolLookupFailed = errors.New("the symbol registry is unreachable")
@@ -70,7 +71,7 @@ func riskAdjustedMarketCatalog() market.MarketCatalogDomain {
 }
 
 func riskAdjustedBacktestService(
-	t *testing.T, lookUpSymbol func(*mocks.MockITradingSymbolRepository), readsCandles bool,
+	t *testing.T, lookUpSymbol func(*tradingsymbol.MockTradingSymbolRepository), readsCandles bool,
 ) *service.BacktestService {
 	t.Helper()
 
@@ -86,7 +87,7 @@ func riskAdjustedBacktestService(
 	}
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(contractBacktestServiceStart.Add(30 * 24 * time.Hour)).AnyTimes()
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	lookUpSymbol(tradingSymbolRepository)
 
 	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy,
@@ -124,15 +125,15 @@ func roundedToTwoPlaces(t *testing.T, ratio *float64) float64 {
 }
 
 func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
-	registeredAs := func(market string) func(*mocks.MockITradingSymbolRepository) {
-		return func(tradingSymbolRepository *mocks.MockITradingSymbolRepository) {
+	registeredAs := func(market string) func(*tradingsymbol.MockTradingSymbolRepository) {
+		return func(tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository) {
 			tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
-				Return(entities.TradingSymbol{Symbol: "2330", Market: market}, true, nil)
+				Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: market}, true, nil)
 		}
 	}
-	unregistered := func(tradingSymbolRepository *mocks.MockITradingSymbolRepository) {
+	unregistered := func(tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository) {
 		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
-			Return(entities.TradingSymbol{}, false, nil)
+			Return(tradingsymbol.TradingSymbol{}, false, nil)
 	}
 
 	replays := []struct {
@@ -148,7 +149,7 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 	}
 	testCases := []struct {
 		name            string
-		lookUpSymbol    func(*mocks.MockITradingSymbolRepository)
+		lookUpSymbol    func(*tradingsymbol.MockTradingSymbolRepository)
 		expectedSharpe  float64
 		expectedSortino float64
 	}{
@@ -171,9 +172,9 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 
 		t.Run(replay.name+": a failed market lookup ends the replay before any candle is read", func(t *testing.T) {
 			_, err := replay.replay(riskAdjustedBacktestService(t,
-				func(tradingSymbolRepository *mocks.MockITradingSymbolRepository) {
+				func(tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository) {
 					tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
-						Return(entities.TradingSymbol{}, false, errSymbolLookupFailed)
+						Return(tradingsymbol.TradingSymbol{}, false, errSymbolLookupFailed)
 				}, false))
 
 			require.ErrorIs(t, err, errSymbolLookupFailed)
@@ -182,9 +183,9 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 }
 
 func TestSpotReplaysFindALowercaseSymbolsMarket(t *testing.T) {
-	registeredAsTaiwanStock := func(tradingSymbolRepository *mocks.MockITradingSymbolRepository) {
+	registeredAsTaiwanStock := func(tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository) {
 		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "00631L").
-			Return(entities.TradingSymbol{Symbol: "00631L", Market: string(market.MarketTaiwanStock)}, true, nil)
+			Return(tradingsymbol.TradingSymbol{Symbol: "00631L", Market: string(market.MarketTaiwanStock)}, true, nil)
 	}
 
 	testCases := []struct {

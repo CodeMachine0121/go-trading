@@ -9,6 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func TestASymbolNeverBorrowsTheCapitalAnotherLeavesUnused(t *testing.T) {
@@ -72,7 +73,7 @@ func TestAContractSymbolOrdersExactlyWhatItsShareSuggests(t *testing.T) {
 
 func TestAContractSymbolsShareIsMarginNotNotional(t *testing.T) {
 	underTest := newStrategyBotRunUnderTest(t)
-	underTest.expectTheVenue(entities.ContractTradingSymbol{}, nil, "")
+	underTest.expectTheVenue(tradingsymbol.ContractTradingSymbol{}, nil, "")
 	bot := aContractBotHoldingHalf()
 	bot.PositionPlanCapital = decimal.NewFromInt(100)
 	bot.PositionPlanLeverage = decimal.NewFromInt(5)

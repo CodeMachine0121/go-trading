@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const (
@@ -39,7 +40,7 @@ type ContractTradingRulesDomain struct {
 
 // NewContractTradingRulesDomain refuses an unknown symbol or one without a specification, since without its maintenance margin rate liquidation cannot be judged.
 func NewContractTradingRulesDomain(
-	contractTradingSymbol entities.ContractTradingSymbol,
+	contractTradingSymbol tradingsymbol.ContractTradingSymbol,
 	isRegistered bool,
 	maintenanceMarginTiers []entities.ContractMaintenanceMarginTier,
 ) (ContractTradingRulesDomain, error) {

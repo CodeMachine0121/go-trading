@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -30,7 +31,7 @@ type contractTradeJournalApplicationUnderTest struct {
 	tradeTagRepository                      *mocks.MockITradeTagRepository
 	tradeJournalSettingRepository           *mocks.MockITradeJournalSettingRepository
 	tradingStrategyRepository               *mocks.MockITradingStrategyRepository
-	contractTradingSymbolRepository         *mocks.MockIContractTradingSymbolRepository
+	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *mocks.MockIContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository *mocks.MockIContractFundingRateSettlementRepository
 	kCandleContractRepository               *mocks.MockIKCandleContractRepository
@@ -45,7 +46,7 @@ func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJour
 		tradeTagRepository:                      mocks.NewMockITradeTagRepository(mockController),
 		tradeJournalSettingRepository:           mocks.NewMockITradeJournalSettingRepository(mockController),
 		tradingStrategyRepository:               mocks.NewMockITradingStrategyRepository(mockController),
-		contractTradingSymbolRepository:         mocks.NewMockIContractTradingSymbolRepository(mockController),
+		contractTradingSymbolRepository:         tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 		contractMaintenanceMarginTierRepository: mocks.NewMockIContractMaintenanceMarginTierRepository(mockController),
 		contractFundingRateSettlementRepository: mocks.NewMockIContractFundingRateSettlementRepository(mockController),
 		kCandleContractRepository:               mocks.NewMockIKCandleContractRepository(mockController),
@@ -70,7 +71,7 @@ func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJour
 // quietMarket answers every market read with nothing, so a test only arranges the reads it is about.
 func (fixture contractTradeJournalApplicationUnderTest) quietMarket() {
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.ContractTradingSymbol{}, true, nil).AnyTimes()
+		Return(tradingsymbol.ContractTradingSymbol{}, true, nil).AnyTimes()
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
 		DoAndReturn(registeredContracts).AnyTimes()
 	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
@@ -84,10 +85,10 @@ func (fixture contractTradeJournalApplicationUnderTest) quietMarket() {
 }
 
 // registeredContracts answers every asked contract as registered, without a specification.
-func registeredContracts(_ context.Context, symbols []string) ([]entities.ContractTradingSymbol, error) {
-	contractTradingSymbols := []entities.ContractTradingSymbol{}
+func registeredContracts(_ context.Context, symbols []string) ([]tradingsymbol.ContractTradingSymbol, error) {
+	contractTradingSymbols := []tradingsymbol.ContractTradingSymbol{}
 	for _, symbol := range symbols {
-		contractTradingSymbols = append(contractTradingSymbols, entities.ContractTradingSymbol{Symbol: symbol})
+		contractTradingSymbols = append(contractTradingSymbols, tradingsymbol.ContractTradingSymbol{Symbol: symbol})
 	}
 
 	return contractTradingSymbols, nil
@@ -169,7 +170,7 @@ func TestContractTradeJournalApplicationRecordTrade(t *testing.T) {
 	t.Run("an unknown contract is refused", func(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ABCUSDT").
-			Return(entities.ContractTradingSymbol{}, false, nil)
+			Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
 		write := aLongWrite()
 		write.Symbol = "ABCUSDT"
 
@@ -267,7 +268,7 @@ func TestContractTradeJournalApplicationRecordTrade(t *testing.T) {
 		for name, arrange := range map[string]func(fixture contractTradeJournalApplicationUnderTest) (dto.ContractTradeRecordWriteDto, error){
 			"reading the contract": func(fixture contractTradeJournalApplicationUnderTest) (dto.ContractTradeRecordWriteDto, error) {
 				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-					Return(entities.ContractTradingSymbol{}, false, errStorageDown)
+					Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageDown)
 				return aLongWrite(), errStorageDown
 			},
 			"reading tags": func(fixture contractTradeJournalApplicationUnderTest) (dto.ContractTradeRecordWriteDto, error) {
@@ -556,7 +557,7 @@ func TestContractTradeJournalApplicationGetTrade(t *testing.T) {
 		specifiedAt := journalMoment
 		// The contract read for the market facts also sets the trading rules, so it is read once.
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), []string{"BTCUSDT"}).Return(
-			[]entities.ContractTradingSymbol{{
+			[]tradingsymbol.ContractTradingSymbol{{
 				Symbol: "BTCUSDT", TickSize: percentage("0.1"), MaintenanceMarginRate: percentage("0.005"), SpecificationUpdatedAt: &specifiedAt,
 			}}, nil).Times(1)
 		fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(nil, nil)

@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func registeredNames(t *testing.T, repository *persistence.TradingSymbolRepository) []string {
@@ -29,7 +29,7 @@ func TestRegisterAll(t *testing.T) {
 	t.Run("stores the given symbols and hands them back by name", func(t *testing.T) {
 		repository := persistence.NewTradingSymbolRepository(newTestDatabase(t))
 
-		require.NoError(t, repository.RegisterAll(t.Context(), []entities.TradingSymbol{
+		require.NoError(t, repository.RegisterAll(t.Context(), []tradingsymbol.TradingSymbol{
 			{Symbol: "SOLUSDT"}, {Symbol: "BTCUSDT"},
 		}))
 
@@ -38,9 +38,9 @@ func TestRegisterAll(t *testing.T) {
 
 	t.Run("registering the same symbol again changes nothing and is not an error", func(t *testing.T) {
 		repository := persistence.NewTradingSymbolRepository(newTestDatabase(t))
-		require.NoError(t, repository.RegisterAll(t.Context(), []entities.TradingSymbol{{Symbol: "BTCUSDT"}}))
+		require.NoError(t, repository.RegisterAll(t.Context(), []tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}}))
 
-		require.NoError(t, repository.RegisterAll(t.Context(), []entities.TradingSymbol{
+		require.NoError(t, repository.RegisterAll(t.Context(), []tradingsymbol.TradingSymbol{
 			{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"},
 		}))
 
@@ -50,7 +50,7 @@ func TestRegisterAll(t *testing.T) {
 	t.Run("registering nothing is not an error", func(t *testing.T) {
 		repository := persistence.NewTradingSymbolRepository(newTestDatabase(t))
 
-		require.NoError(t, repository.RegisterAll(t.Context(), []entities.TradingSymbol{}))
+		require.NoError(t, repository.RegisterAll(t.Context(), []tradingsymbol.TradingSymbol{}))
 
 		assert.Empty(t, registeredNames(t, repository))
 	})
@@ -74,15 +74,15 @@ func TestTradingSymbolStorageFailures(t *testing.T) {
 	t.Run("reports a failure while registering", func(t *testing.T) {
 		repository := persistence.NewTradingSymbolRepository(closedDatabase(t))
 
-		registerError := repository.RegisterAll(t.Context(), []entities.TradingSymbol{{Symbol: "BTCUSDT"}})
+		registerError := repository.RegisterAll(t.Context(), []tradingsymbol.TradingSymbol{{Symbol: "BTCUSDT"}})
 
 		assert.Error(t, registerError)
 	})
 }
 
 // watched takes an explicit registration time because the tests assert on that order.
-func watched(symbol string, market string, registeredAt time.Time) entities.TradingSymbol {
-	return entities.TradingSymbol{
+func watched(symbol string, market string, registeredAt time.Time) tradingsymbol.TradingSymbol {
+	return tradingsymbol.TradingSymbol{
 		Symbol: symbol, Market: market, IsWatched: true, RegisteredAt: registeredAt,
 	}
 }
@@ -92,7 +92,7 @@ func TestFindWatched(t *testing.T) {
 		repository := persistence.NewTradingSymbolRepository(newTestDatabase(t))
 		registeredAt := time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
 		require.NoError(t, repository.Save(t.Context(), watched("2330", "taiwanStock", registeredAt)))
-		require.NoError(t, repository.Save(t.Context(), entities.TradingSymbol{
+		require.NoError(t, repository.Save(t.Context(), tradingsymbol.TradingSymbol{
 			Symbol: "2454", Market: "taiwanStock", IsWatched: false, RegisteredAt: registeredAt,
 		}))
 
@@ -141,7 +141,7 @@ func TestFindWatched(t *testing.T) {
 	})
 }
 
-func namesOfWatched(tradingSymbols []entities.TradingSymbol) []string {
+func namesOfWatched(tradingSymbols []tradingsymbol.TradingSymbol) []string {
 	names := make([]string, 0, len(tradingSymbols))
 	for _, tradingSymbol := range tradingSymbols {
 		names = append(names, tradingSymbol.Symbol)
@@ -181,7 +181,7 @@ func TestSaveTradingSymbol(t *testing.T) {
 		registeredAt := time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
 		require.NoError(t, repository.Save(t.Context(), watched("2330", "taiwanStock", registeredAt)))
 
-		require.NoError(t, repository.Save(t.Context(), entities.TradingSymbol{
+		require.NoError(t, repository.Save(t.Context(), tradingsymbol.TradingSymbol{
 			Symbol: "2330", Market: "taiwanStock", IsWatched: false, RegisteredAt: registeredAt,
 		}))
 

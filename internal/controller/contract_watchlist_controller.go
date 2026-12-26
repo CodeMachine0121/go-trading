@@ -8,7 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -67,10 +67,10 @@ func (contractWatchlistController *ContractWatchlistController) reportWatchlistF
 	ginContext *gin.Context, watchlistError error,
 ) {
 	switch {
-	case errors.Is(watchlistError, domains.ErrWatchlistEntryValidation),
-		errors.Is(watchlistError, domains.ErrTradingSymbolNotInMarket):
+	case errors.Is(watchlistError, tradingsymbol.ErrWatchlistEntryValidation),
+		errors.Is(watchlistError, tradingsymbol.ErrTradingSymbolNotInMarket):
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": watchlistError.Error()})
-	case errors.Is(watchlistError, domains.ErrMarketDataSourceUnavailable):
+	case errors.Is(watchlistError, tradingsymbol.ErrMarketDataSourceUnavailable):
 		ginContext.JSON(http.StatusServiceUnavailable, gin.H{"message": watchlistError.Error()})
 	default:
 		ginContext.JSON(http.StatusBadGateway, gin.H{"message": watchlistError.Error()})

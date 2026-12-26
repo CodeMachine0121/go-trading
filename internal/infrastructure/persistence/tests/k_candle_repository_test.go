@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -68,7 +69,7 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 	}
 	clearedDatabase := database.Session(&gorm.Session{AllowGlobalUpdate: true})
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&entities.KCandle{}).Error)
-	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&entities.TradingSymbol{}).Error)
+	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&tradingsymbol.TradingSymbol{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&entities.StrategyScript{}).Error)
 	// Deleting conversations cascades to their turns and lookups.
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&entities.Conversation{}).Error)
@@ -84,7 +85,7 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&entities.SymbolScreeningFundingRateSettlement{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
-		Delete(&entities.ContractTradingSymbol{}).Error)
+		Delete(&tradingsymbol.ContractTradingSymbol{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&entities.KCandleContractHistorySyncRun{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).

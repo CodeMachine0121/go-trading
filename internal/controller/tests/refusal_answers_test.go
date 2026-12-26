@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // Later cuts move the wrapping of these refusals from the domain to its callers. What a caller of the API receives must
@@ -89,7 +90,7 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 			answer: func(t *testing.T) *httptest.ResponseRecorder {
 				fixture := newContractBacktestRouterUnderTest(t)
 				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-					Return(entities.ContractTradingSymbol{}, false, nil).AnyTimes()
+					Return(tradingsymbol.ContractTradingSymbol{}, false, nil).AnyTimes()
 
 				return fixture.post("/contract-backtests", fmt.Sprintf(contractBacktestBody, contractRouterScriptID, ""))
 			},

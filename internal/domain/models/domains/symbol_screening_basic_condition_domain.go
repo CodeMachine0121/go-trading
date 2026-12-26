@@ -9,7 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const symbolScreeningQuoteAsset = "USDT"
@@ -17,7 +17,7 @@ const symbolScreeningQuoteAsset = "USDT"
 // SymbolScreeningBasicConditionDomain rules out what no replay can rescue, in order: not on the venue, not trading, too little history, too little turnover.
 type SymbolScreeningBasicConditionDomain struct {
 	symbol                         string
-	listing                        vo.ContractSymbolListingVo
+	listing                        tradingsymbol.ContractSymbolListingVo
 	kCandles                       []entities.KCandleContract
 	period                         SymbolScreeningPeriodDomain
 	minimumAverageDailyQuoteVolume decimal.Decimal
@@ -25,7 +25,7 @@ type SymbolScreeningBasicConditionDomain struct {
 
 func NewSymbolScreeningBasicConditionDomain(
 	symbol string,
-	listing vo.ContractSymbolListingVo,
+	listing tradingsymbol.ContractSymbolListingVo,
 	kCandles []entities.KCandleContract,
 	period SymbolScreeningPeriodDomain,
 	minimumAverageDailyQuoteVolume decimal.Decimal,

@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var splitStart = time.Date(2025, 6, 16, 0, 0, 0, 0, time.UTC)
@@ -55,9 +56,9 @@ func splitBacktestService(t *testing.T, registeredMarket market.MarketVo, seenCl
 		}).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(splitStart.AddDate(0, 1, 0)).AnyTimes()
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "0050").
-		Return(entities.TradingSymbol{Symbol: "0050", Market: string(registeredMarket)}, true, nil)
+		Return(tradingsymbol.TradingSymbol{Symbol: "0050", Market: string(registeredMarket)}, true, nil)
 
 	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingSymbolRepository,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{

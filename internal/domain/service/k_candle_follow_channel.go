@@ -3,12 +3,12 @@ package service
 import (
 	"context"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // kCandleFollowChannel is one live line and the symbols on it, which break, stall and recover together; its identity is the exact symbol set, so a changed set means a new channel.
 type kCandleFollowChannel struct {
-	channel  vo.LiveFollowChannelVo
+	channel  tradingsymbol.LiveFollowChannelVo
 	follows  map[string]*kCandleFollowSymbol
 	cancel   context.CancelFunc
 	finished chan struct{}
@@ -17,7 +17,7 @@ type kCandleFollowChannel struct {
 }
 
 func newKCandleFollowChannel(
-	channel vo.LiveFollowChannelVo,
+	channel tradingsymbol.LiveFollowChannelVo,
 	follows map[string]*kCandleFollowSymbol,
 	cancel context.CancelFunc,
 	relayed bool,

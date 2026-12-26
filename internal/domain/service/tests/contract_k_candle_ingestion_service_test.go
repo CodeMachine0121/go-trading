@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const contractHistoryCeilingDays = 3650
@@ -67,7 +68,7 @@ type contractIngestionUnderTest struct {
 	service                   *service.ContractKCandleIngestionService
 	kCandleContractRepository *mocks.MockIKCandleContractRepository
 	syncRunRepository         *mocks.MockIKCandleContractHistorySyncRunRepository
-	symbolRepository          *mocks.MockIContractTradingSymbolRepository
+	symbolRepository          *tradingsymbol.MockContractTradingSymbolRepository
 	marketDataProxy           *mocks.MockIContractMarketDataProxy
 	clockProxy                *mocks.MockIClockProxy
 	statisticRepository       *mocks.MockIContractPositionStatisticRepository
@@ -131,7 +132,7 @@ func newContractHistorySyncUnderTestCounting(
 	kCandleContractRepository := mocks.NewMockIKCandleContractRepository(mockController)
 	syncRunRepository := mocks.NewMockIKCandleContractHistorySyncRunRepository(mockController)
 	syncRunRepository.EXPECT().CountRunning(gomock.Any()).DoAndReturn(countRunning).AnyTimes()
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	marketDataProxy := mocks.NewMockIContractMarketDataProxy(mockController)
 	statisticRepository := mocks.NewMockIContractPositionStatisticRepository(mockController)
 	archiveProxy := mocks.NewMockIContractPositionStatisticArchiveProxy(mockController)
@@ -160,10 +161,10 @@ func newContractHistorySyncUnderTestCounting(
 }
 
 func (underTest contractIngestionUnderTest) watching(symbols ...string) {
-	watchedSymbols := make([]entities.ContractTradingSymbol, 0, len(symbols))
+	watchedSymbols := make([]tradingsymbol.ContractTradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols,
-			entities.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
+			tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
 	}
 
 	underTest.symbolRepository.EXPECT().
@@ -172,7 +173,7 @@ func (underTest contractIngestionUnderTest) watching(symbols ...string) {
 
 func (underTest contractIngestionUnderTest) registered(symbol string) {
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), symbol).Return(
-		entities.ContractTradingSymbol{Symbol: symbol, IsWatched: true}, true, nil).AnyTimes()
+		tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true}, true, nil).AnyTimes()
 }
 
 func (underTest contractIngestionUnderTest) storingEveryCandle() {
@@ -359,11 +360,11 @@ func TestContractBackfillResumesAfterTheNewestStoredCandle(t *testing.T) {
 func TestContractBackfillForOneContractRefusesAnUnregisteredName(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		entities.ContractTradingSymbol{}, false, nil)
+		tradingsymbol.ContractTradingSymbol{}, false, nil)
 
 	_, catchUpError := underTest.service.RunBackfillFor(t.Context(), "BTCUSDT")
 
-	assert.ErrorIs(t, catchUpError, domains.ErrTradingSymbolNotRegistered)
+	assert.ErrorIs(t, catchUpError, tradingsymbol.ErrTradingSymbolNotRegistered)
 }
 
 func TestContractBackfillForOneContractRefusesABlankName(t *testing.T) {
@@ -371,7 +372,7 @@ func TestContractBackfillForOneContractRefusesABlankName(t *testing.T) {
 
 	_, catchUpError := underTest.service.RunBackfillFor(t.Context(), "   ")
 
-	assert.ErrorIs(t, catchUpError, domains.ErrTradingSymbolNamed)
+	assert.ErrorIs(t, catchUpError, tradingsymbol.ErrTradingSymbolNamed)
 }
 
 // contractHistorySyncRuns collects every run write so a case can wait for the run to close rather than guess how long it takes.
@@ -628,7 +629,7 @@ func TestContractRoundRefusesRulesItCannotSettle(t *testing.T) {
 	mockController := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(ingestionAt(9, 7, 30)).AnyTimes()
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	symbolRepository.EXPECT().FindWatched(gomock.Any()).Times(0)
 	brokenService := service.NewContractKCandleIngestionService(
 		mocks.NewMockIKCandleContractRepository(mockController),
@@ -747,7 +748,7 @@ func TestContractHistorySyncFailsTheRunWhenStoringABatchBreaks(t *testing.T) {
 func TestContractHistorySyncReportsAContractItCannotLookUp(t *testing.T) {
 	underTest := newContractIngestionUnderTest(t, ingestionAt(9, 7, 30))
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		entities.ContractTradingSymbol{}, false, errSourceUnreachable)
+		tradingsymbol.ContractTradingSymbol{}, false, errSourceUnreachable)
 
 	_, startError := underTest.service.StartHistorySyncFor(
 		t.Context(), dto.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 2},
@@ -992,9 +993,9 @@ func TestContractHistorySyncStartsNothingWhenTheRunningSyncsCannotBeCounted(t *t
 	syncRunRepository := mocks.NewMockIKCandleContractHistorySyncRunRepository(mockController)
 	syncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(0, errors.New("storage unavailable"))
 	syncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").Return(
-		entities.ContractTradingSymbol{Symbol: "ETHUSDT", IsWatched: true}, true, nil)
+		tradingsymbol.ContractTradingSymbol{Symbol: "ETHUSDT", IsWatched: true}, true, nil)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(ingestionAt(9, 7, 30)).AnyTimes()
 	ingestionService := service.NewContractKCandleIngestionService(

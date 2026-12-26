@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // relayTestBed is a Taiwan roster whose source and snapshot store are both in the test's hands.
@@ -78,7 +79,7 @@ func newRelayTestBedWith(
 	}
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(executionContext context.Context, channel vo.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
+		func(executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
 			testBed.sourceAsked <- channel.Key
 			go func() {
 				<-executionContext.Done()
@@ -123,10 +124,10 @@ func newRelayTestBedWith(
 		}).AnyTimes()
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
 	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(entities.KCandle{}, nil).AnyTimes()
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
-	watched := make([]entities.TradingSymbol, 0, len(symbols))
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
+	watched := make([]tradingsymbol.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
-		watched = append(watched, entities.TradingSymbol{Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true})
+		watched = append(watched, tradingsymbol.TradingSymbol{Symbol: symbol, Market: string(market.MarketTaiwanStock), IsWatched: true})
 	}
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watched, nil).AnyTimes()
 	for _, watchedSymbol := range watched {
@@ -246,7 +247,7 @@ func TestTakingDutySwapsARelayedRosterForTheSource(t *testing.T) {
 
 	require.NoError(t, testBed.service.RefreshFixedFollows(t.Context()))
 
-	assert.Equal(t, vo.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"}).Key, nextOf(t, testBed.sourceAsked))
+	assert.Equal(t, tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"}).Key, nextOf(t, testBed.sourceAsked))
 	assert.Equal(t, 1, testBed.service.FollowedSymbolCount())
 }
 

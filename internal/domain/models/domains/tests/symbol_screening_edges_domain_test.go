@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func TestSymbolScreeningProfileRefusesTheRestOfWhatItCannotUse(t *testing.T) {
@@ -169,8 +170,8 @@ func TestContractReplayInputFiltersWhatAReplayReads(t *testing.T) {
 	assert.False(t, foundNone)
 }
 
-func screeningSpecificationFor(symbol string) vo.ContractTradingSpecificationVo {
-	return vo.ContractTradingSpecificationVo{
+func screeningSpecificationFor(symbol string) tradingsymbol.ContractTradingSpecificationVo {
+	return tradingsymbol.ContractTradingSpecificationVo{
 		Symbol: symbol, TickSize: decimal.RequireFromString("0.001"), QuantityStep: decimal.RequireFromString("0.01"),
 		MinimumQuantity: decimal.RequireFromString("0.01"), MinimumNotional: decimal.NewFromInt(5),
 		MaintenanceMarginRate: decimal.RequireFromString("0.01"), LiquidationFeeRate: decimal.RequireFromString("0.005"),
@@ -191,7 +192,7 @@ func TestContractReplayInputTradingRules(t *testing.T) {
 		screeningSpecificationFor("LINKUSDT"), []vo.ContractMaintenanceMarginTierVo{{Tier: 0}}, nil, nil, screeningNow).
 		TradingRules()
 
-	assert.ErrorIs(t, brokenError, domains.ErrContractTradingSpecificationValidation)
+	assert.ErrorIs(t, brokenError, tradingsymbol.ErrContractTradingSpecificationValidation)
 	require.NoError(t, ladderError)
 	maximumLeverage, isLimited := ladderRules.MaximumLeverage()
 	assert.True(t, isLimited)

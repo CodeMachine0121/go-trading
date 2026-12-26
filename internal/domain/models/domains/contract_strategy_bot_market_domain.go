@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // ContractStrategyBotMarketDomain checks at save time that a contract bot watches a followed contract within its leverage ceiling, since an unwatched contract has no bars and would silently hold forever.
@@ -20,7 +21,7 @@ type ContractStrategyBotMarketDomain struct {
 
 func NewContractStrategyBotMarketDomain(
 	symbol string,
-	contractTradingSymbol entities.ContractTradingSymbol,
+	contractTradingSymbol tradingsymbol.ContractTradingSymbol,
 	isRegistered bool,
 	maintenanceMarginTiers []entities.ContractMaintenanceMarginTier,
 ) ContractStrategyBotMarketDomain {

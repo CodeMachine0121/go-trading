@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const (
@@ -44,7 +45,7 @@ type strategyBotApplicationUnderTest struct {
 	binanceTradingKeyRepository *binancetradingkey.MockBinanceTradingKeyRepository
 	clockProxy                  *mocks.MockIClockProxy
 	// Consulted when saving a contract bot: is the contract followed, and how much leverage may it carry.
-	contractTradingSymbolRepository         *mocks.MockIContractTradingSymbolRepository
+	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *mocks.MockIContractMaintenanceMarginTierRepository
 	// storedAutoOrders are what the rounds' auto orders read back as; autoOrderReadFailure makes reading them fail.
 	storedAutoOrders     *[]entities.ContractAutoOrder
@@ -89,7 +90,7 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 		}).AnyTimes()
 	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(controller)
 
-	contractTradingSymbolRepository := mocks.NewMockIContractTradingSymbolRepository(controller)
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
 	contractMaintenanceMarginTierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(controller)
 	contractFundingRateSettlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(controller)
 	// The rounds' auto orders, read back beside the history; none unless a test stores some.

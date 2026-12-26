@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -23,7 +24,7 @@ var persistedEntities = []schema.Tabler{
 	&entities.KCandle{},
 	&entities.KCandleSummaryDay{},
 	&entities.KCandleSummary{},
-	&entities.TradingSymbol{},
+	&tradingsymbol.TradingSymbol{},
 	&entities.StrategyScript{},
 	&entities.StrategyScriptParameter{},
 	&entities.Conversation{},
@@ -50,7 +51,7 @@ var persistedEntities = []schema.Tabler{
 	&entities.KCandleContract{},
 	&entities.KCandleContractSummaryDay{},
 	&entities.KCandleContractSummary{},
-	&entities.ContractTradingSymbol{},
+	&tradingsymbol.ContractTradingSymbol{},
 	&entities.KCandleContractHistorySyncRun{},
 	&entities.ContractFundingRateSettlement{},
 	&entities.ContractPositionStatistic{},

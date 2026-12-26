@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var contractBacktestServiceStart = time.Date(2026, 8, 29, 0, 0, 0, 0, time.UTC)
@@ -29,7 +30,7 @@ type contractBacktestServiceMocks struct {
 	kCandleContractRepository    *mocks.MockIKCandleContractRepository
 	settlementRepository         *mocks.MockIContractFundingRateSettlementRepository
 	statisticRepository          *mocks.MockIContractPositionStatisticRepository
-	tradingSymbolRepository      *mocks.MockIContractTradingSymbolRepository
+	tradingSymbolRepository      *tradingsymbol.MockContractTradingSymbolRepository
 	tierRepository               *mocks.MockIContractMaintenanceMarginTierRepository
 	contractIndicatorScriptProxy *mocks.MockIContractIndicatorScriptProxy
 	tradeHistoryProxy            *mocks.MockIContractTradeHistoryProxy
@@ -55,7 +56,7 @@ func newContractBacktestServiceWarmingUp(
 		kCandleContractRepository:    mocks.NewMockIKCandleContractRepository(controller),
 		settlementRepository:         mocks.NewMockIContractFundingRateSettlementRepository(controller),
 		statisticRepository:          mocks.NewMockIContractPositionStatisticRepository(controller),
-		tradingSymbolRepository:      mocks.NewMockIContractTradingSymbolRepository(controller),
+		tradingSymbolRepository:      tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		tierRepository:               mocks.NewMockIContractMaintenanceMarginTierRepository(controller),
 		contractIndicatorScriptProxy: mocks.NewMockIContractIndicatorScriptProxy(controller),
 		tradeHistoryProxy:            mocks.NewMockIContractTradeHistoryProxy(controller),
@@ -65,7 +66,7 @@ func newContractBacktestServiceWarmingUp(
 	confirmedAt := contractBacktestServiceStart
 	fundingIntervalHours := 8
 	boundaries.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.ContractTradingSymbol{
+		Return(tradingsymbol.ContractTradingSymbol{
 			Symbol:                 "BTCUSDT",
 			MaintenanceMarginRate:  decimal.NewNullDecimal(decimal.RequireFromString("0.005")),
 			FundingIntervalHours:   &fundingIntervalHours,
@@ -146,7 +147,7 @@ func contractBacktestServiceFailures() []contractBacktestServiceFailure {
 	return []contractBacktestServiceFailure{
 		{name: "the symbol cannot be read", failWith: func(boundaries contractBacktestServiceMocks) {
 			boundaries.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-				Return(entities.ContractTradingSymbol{}, false, errStorageUnavailable)
+				Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageUnavailable)
 		}},
 		{name: "the ladder cannot be read", failWith: func(boundaries contractBacktestServiceMocks) {
 			boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
@@ -212,7 +213,7 @@ func TestContractBacktestServiceRefusals(t *testing.T) {
 	t.Run("a trading strategy on a symbol without a specification is refused", func(t *testing.T) {
 		contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
 			boundaries.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-				Return(entities.ContractTradingSymbol{}, false, nil)
+				Return(tradingsymbol.ContractTradingSymbol{}, false, nil)
 		})
 
 		_, err := contractBacktestService.RunContractTradingStrategyBacktest(

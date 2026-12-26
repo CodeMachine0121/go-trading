@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func feeRatesOf(makerFeeRate string, takerFeeRate string) domains.TradeJournalSettingDomain {
@@ -163,9 +164,9 @@ func TestTradeStatisticsPeriodDomain(t *testing.T) {
 
 func TestFundingSettlementScheduleDomain(t *testing.T) {
 	fourHours := 4
-	eightHourSchedule := domains.NewFundingSettlementScheduleDomain(entities.ContractTradingSymbol{})
+	eightHourSchedule := domains.NewFundingSettlementScheduleDomain(tradingsymbol.ContractTradingSymbol{})
 	fourHourSchedule := domains.NewFundingSettlementScheduleDomain(
-		entities.ContractTradingSymbol{FundingIntervalHours: &fourHours})
+		tradingsymbol.ContractTradingSymbol{FundingIntervalHours: &fourHours})
 	morning := time.Date(2026, 9, 25, 9, 0, 0, 0, time.UTC)
 
 	assert.False(t, eightHourSchedule.IsDueBetween(morning, morning.Add(6*time.Hour)))

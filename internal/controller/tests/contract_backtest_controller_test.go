@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const (
@@ -45,7 +46,7 @@ const contractBacktestBody = `{
 type contractBacktestRouterUnderTest struct {
 	engine                          *gin.Engine
 	runs                            routerBacktestRuns
-	contractTradingSymbolRepository *mocks.MockIContractTradingSymbolRepository
+	contractTradingSymbolRepository *tradingsymbol.MockContractTradingSymbolRepository
 	tradingStrategyRepository       *mocks.MockITradingStrategyRepository
 }
 
@@ -64,7 +65,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	statisticRepository := mocks.NewMockIContractPositionStatisticRepository(mockController)
 	statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]entities.ContractPositionStatistic{}, nil).AnyTimes()
-	contractTradingSymbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	tierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(mockController)
 	tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return([]entities.ContractMaintenanceMarginTier{}, nil).AnyTimes()
@@ -134,7 +135,7 @@ func (fixture contractBacktestRouterUnderTest) expectASpecifiedSymbol() {
 	confirmedAt := backtestRouterStart
 	fundingIntervalHours := 8
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-		Return(entities.ContractTradingSymbol{
+		Return(tradingsymbol.ContractTradingSymbol{
 			Symbol:                 "BTCUSDT",
 			QuantityStep:           decimal.NewNullDecimal(decimal.RequireFromString("0.001")),
 			MaintenanceMarginRate:  decimal.NewNullDecimal(decimal.RequireFromString("0.005")),

@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -90,7 +91,7 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&entities.KCandle{},
 		&entities.KCandleSummaryDay{},
 		&entities.KCandleSummary{},
-		&entities.TradingSymbol{},
+		&tradingsymbol.TradingSymbol{},
 		&entities.StrategyScript{},
 		&entities.StrategyScriptParameter{},
 		&entities.Conversation{},
@@ -117,7 +118,7 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&entities.KCandleContract{},
 		&entities.KCandleContractSummaryDay{},
 		&entities.KCandleContractSummary{},
-		&entities.ContractTradingSymbol{},
+		&tradingsymbol.ContractTradingSymbol{},
 		&entities.KCandleContractHistorySyncRun{},
 		&entities.ContractFundingRateSettlement{},
 		&entities.ContractPositionStatistic{},

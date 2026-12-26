@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var contractReplayStart = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -29,11 +30,11 @@ type contractReplayBar struct {
 	signal    vo.SignalVo
 }
 
-func contractReplaySpecification() entities.ContractTradingSymbol {
+func contractReplaySpecification() tradingsymbol.ContractTradingSymbol {
 	confirmedAt := contractReplayStart
 	fundingIntervalHours := 8
 
-	return entities.ContractTradingSymbol{
+	return tradingsymbol.ContractTradingSymbol{
 		Symbol:                 "BTCUSDT",
 		IsWatched:              true,
 		TickSize:               decimal.NewNullDecimal(decimal.RequireFromString("0.01")),
@@ -62,7 +63,7 @@ func contractReplayTier(tier int, floor string, notionalCap string, rate string,
 
 func contractReplayRules(
 	t *testing.T,
-	specification entities.ContractTradingSymbol,
+	specification tradingsymbol.ContractTradingSymbol,
 	tiers ...entities.ContractMaintenanceMarginTier,
 ) domains.ContractTradingRulesDomain {
 	t.Helper()
@@ -427,14 +428,14 @@ func TestContractBacktestTradingRules(t *testing.T) {
 	})
 
 	t.Run("a symbol without a trading specification is refused", func(t *testing.T) {
-		_, err := domains.NewReplayContractTradingRulesDomain(entities.ContractTradingSymbol{Symbol: "BTCUSDT"}, true, nil)
+		_, err := domains.NewReplayContractTradingRulesDomain(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT"}, true, nil)
 
 		require.ErrorIs(t, err, domains.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "還沒有交易規格")
 	})
 
 	t.Run("a symbol the system does not know is refused the same way", func(t *testing.T) {
-		_, err := domains.NewReplayContractTradingRulesDomain(entities.ContractTradingSymbol{}, false, nil)
+		_, err := domains.NewReplayContractTradingRulesDomain(tradingsymbol.ContractTradingSymbol{}, false, nil)
 
 		require.ErrorIs(t, err, domains.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "還沒有交易規格")

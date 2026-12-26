@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
@@ -61,10 +62,10 @@ func newApplicationUnderTest(t *testing.T) applicationUnderTest {
 	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(at(12, 0)).AnyTimes()
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
+		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).
 		Return(nil).AnyTimes()
 

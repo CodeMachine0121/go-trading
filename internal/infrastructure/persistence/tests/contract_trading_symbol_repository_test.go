@@ -13,17 +13,18 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func TestContractTradingSymbolRepositoryHoldsTheSameNameAsTheSpotList(t *testing.T) {
 	database := newTestDatabase(t)
 	spotRepository := persistence.NewTradingSymbolRepository(database)
 	contractRepository := persistence.NewContractTradingSymbolRepository(database)
-	require.NoError(t, spotRepository.Save(t.Context(), entities.TradingSymbol{
+	require.NoError(t, spotRepository.Save(t.Context(), tradingsymbol.TradingSymbol{
 		Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 	}))
 
-	saveError := contractRepository.Save(t.Context(), entities.ContractTradingSymbol{
+	saveError := contractRepository.Save(t.Context(), tradingsymbol.ContractTradingSymbol{
 		Symbol: "BTCUSDT", IsWatched: true,
 	})
 
@@ -41,11 +42,11 @@ func TestContractTradingSymbolRepositoryHoldsTheSameNameAsTheSpotList(t *testing
 func TestContractTradingSymbolRepositoryStoresStoppingToFollow(t *testing.T) {
 	database := newTestDatabase(t)
 	contractRepository := persistence.NewContractTradingSymbolRepository(database)
-	require.NoError(t, contractRepository.Save(t.Context(), entities.ContractTradingSymbol{
+	require.NoError(t, contractRepository.Save(t.Context(), tradingsymbol.ContractTradingSymbol{
 		Symbol: "BTCUSDT", IsWatched: true,
 	}))
 
-	saveError := contractRepository.Save(t.Context(), entities.ContractTradingSymbol{
+	saveError := contractRepository.Save(t.Context(), tradingsymbol.ContractTradingSymbol{
 		Symbol: "BTCUSDT", IsWatched: false,
 	})
 
@@ -62,13 +63,13 @@ func TestContractTradingSymbolRepositoryStoresStoppingToFollow(t *testing.T) {
 func TestContractTradingSymbolRepositoryReadsRegisteredAndWatchedByName(t *testing.T) {
 	database := newTestDatabase(t)
 	contractRepository := persistence.NewContractTradingSymbolRepository(database)
-	require.NoError(t, contractRepository.Save(t.Context(), entities.ContractTradingSymbol{
+	require.NoError(t, contractRepository.Save(t.Context(), tradingsymbol.ContractTradingSymbol{
 		Symbol: "ETHUSDT", IsWatched: true,
 	}))
-	require.NoError(t, contractRepository.Save(t.Context(), entities.ContractTradingSymbol{
+	require.NoError(t, contractRepository.Save(t.Context(), tradingsymbol.ContractTradingSymbol{
 		Symbol: "BTCUSDT", IsWatched: true,
 	}))
-	require.NoError(t, contractRepository.Save(t.Context(), entities.ContractTradingSymbol{
+	require.NoError(t, contractRepository.Save(t.Context(), tradingsymbol.ContractTradingSymbol{
 		Symbol: "1000PEPEUSDT", IsWatched: false,
 	}))
 
@@ -98,8 +99,8 @@ func TestContractTradingSymbolRepositorySaysSoWhenStorageIsUnreachable(t *testin
 	_, allError := contractRepository.FindAll(t.Context())
 	_, watchedError := contractRepository.FindWatched(t.Context())
 	_, _, findError := contractRepository.FindBySymbol(t.Context(), "BTCUSDT")
-	saveError := contractRepository.Save(t.Context(), entities.ContractTradingSymbol{Symbol: "BTCUSDT"})
-	registerError := contractRepository.RegisterAll(t.Context(), []entities.ContractTradingSymbol{{Symbol: "BTCUSDT"}})
+	saveError := contractRepository.Save(t.Context(), tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT"})
+	registerError := contractRepository.RegisterAll(t.Context(), []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}})
 
 	for _, storageError := range []error{allError, watchedError, findError, saveError, registerError} {
 		assert.Error(t, storageError)
@@ -114,7 +115,7 @@ func TestContractTradingSymbolRepositoryRegisterAllSkipsConflictsWithoutTouching
 	// Empty slice is a no-op.
 	require.NoError(t, symbolRepository.RegisterAll(t.Context(), nil))
 
-	registerError := symbolRepository.RegisterAll(t.Context(), []entities.ContractTradingSymbol{
+	registerError := symbolRepository.RegisterAll(t.Context(), []tradingsymbol.ContractTradingSymbol{
 		{Symbol: "BTCUSDT", IsWatched: false},
 		{Symbol: "ETHUSDT", IsWatched: false},
 	})
@@ -134,7 +135,7 @@ func TestContractTradingSymbolRepositoryRegisterAllSkipsConflictsWithoutTouching
 	assert.Nil(t, ether.SpecificationUpdatedAt)
 }
 
-func symbolNamesOf(contractTradingSymbols []entities.ContractTradingSymbol) []string {
+func symbolNamesOf(contractTradingSymbols []tradingsymbol.ContractTradingSymbol) []string {
 	names := make([]string, 0, len(contractTradingSymbols))
 	for _, contractTradingSymbol := range contractTradingSymbols {
 		names = append(names, contractTradingSymbol.Symbol)
@@ -257,10 +258,10 @@ func TestContractHistorySyncRunRepositorySaysSoWhenStorageIsUnreachable(t *testi
 	}
 }
 
-func specifiedContract(symbol string, isWatched bool, tickSize string, confirmedAt time.Time) entities.ContractTradingSymbol {
+func specifiedContract(symbol string, isWatched bool, tickSize string, confirmedAt time.Time) tradingsymbol.ContractTradingSymbol {
 	eightHours := 8
 
-	return entities.ContractTradingSymbol{
+	return tradingsymbol.ContractTradingSymbol{
 		Symbol:                 symbol,
 		IsWatched:              isWatched,
 		TickSize:               decimal.NewNullDecimal(decimal.RequireFromString(tickSize)),
@@ -280,7 +281,7 @@ func TestContractTradingSymbolRepositorySavesTheSpecificationOnlyWhenOneIsCarrie
 	require.NoError(t, symbolRepository.Save(t.Context(), specifiedContract("BTCUSDT", true, "0.1", at(8, 0))))
 
 	require.NoError(t, symbolRepository.Save(t.Context(),
-		entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: false}))
+		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: false}))
 
 	held, found, findError := symbolRepository.FindBySymbol(t.Context(), "BTCUSDT")
 	require.NoError(t, findError)
@@ -302,10 +303,10 @@ func TestContractTradingSymbolRepositorySavesTheSpecificationOnlyWhenOneIsCarrie
 func TestContractTradingSymbolRepositoryRefreshWritesTheSpecificationAlone(t *testing.T) {
 	database := newTestDatabase(t)
 	symbolRepository := persistence.NewContractTradingSymbolRepository(database)
-	require.NoError(t, symbolRepository.Save(t.Context(), entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}))
-	require.NoError(t, symbolRepository.Save(t.Context(), entities.ContractTradingSymbol{Symbol: "ETHUSDT", IsWatched: false}))
+	require.NoError(t, symbolRepository.Save(t.Context(), tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}))
+	require.NoError(t, symbolRepository.Save(t.Context(), tradingsymbol.ContractTradingSymbol{Symbol: "ETHUSDT", IsWatched: false}))
 
-	refreshError := symbolRepository.SaveTradingSpecifications(t.Context(), []entities.ContractTradingSymbol{
+	refreshError := symbolRepository.SaveTradingSpecifications(t.Context(), []tradingsymbol.ContractTradingSymbol{
 		specifiedContract("BTCUSDT", false, "0.1", at(8, 0)),
 		specifiedContract("NOTREGISTEREDUSDT", true, "0.1", at(8, 0)),
 	})
@@ -331,7 +332,7 @@ func TestContractTradingSymbolRepositoryRefreshSaysSoWhenStorageIsUnreachable(t 
 	require.NoError(t, connection.Close())
 
 	refreshError := symbolRepository.SaveTradingSpecifications(t.Context(),
-		[]entities.ContractTradingSymbol{specifiedContract("BTCUSDT", true, "0.1", at(8, 0))})
+		[]tradingsymbol.ContractTradingSymbol{specifiedContract("BTCUSDT", true, "0.1", at(8, 0))})
 
 	assert.ErrorContains(t, refreshError, "save contract trading specifications")
 }
@@ -339,10 +340,10 @@ func TestContractTradingSymbolRepositoryRefreshSaysSoWhenStorageIsUnreachable(t 
 func TestContractTradingSymbolRepositoryRefreshRecordsNothingWhenOneContractCannotBeWritten(t *testing.T) {
 	database := newTestDatabase(t)
 	symbolRepository := persistence.NewContractTradingSymbolRepository(database)
-	require.NoError(t, symbolRepository.Save(t.Context(), entities.ContractTradingSymbol{Symbol: "BTCUSDT"}))
+	require.NoError(t, symbolRepository.Save(t.Context(), tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT"}))
 
 	// PostgreSQL refuses a NUL inside text, so the second row fails mid-transaction.
-	refreshError := symbolRepository.SaveTradingSpecifications(t.Context(), []entities.ContractTradingSymbol{
+	refreshError := symbolRepository.SaveTradingSpecifications(t.Context(), []tradingsymbol.ContractTradingSymbol{
 		specifiedContract("BTCUSDT", false, "0.1", at(8, 0)),
 		specifiedContract("BAD\x00USDT", false, "0.1", at(8, 0)),
 	})
@@ -384,7 +385,7 @@ func TestContractTradingSymbolRepositoryReadsSeveralContractsAtOnce(t *testing.T
 			database := newTestDatabase(t)
 			contractRepository := persistence.NewContractTradingSymbolRepository(database)
 			for _, symbol := range []string{"BTCUSDT", "ETHUSDT"} {
-				require.NoError(t, contractRepository.Save(t.Context(), entities.ContractTradingSymbol{Symbol: symbol}))
+				require.NoError(t, contractRepository.Save(t.Context(), tradingsymbol.ContractTradingSymbol{Symbol: symbol}))
 			}
 
 			found, findError := contractRepository.FindBySymbols(t.Context(), testCase.requested)

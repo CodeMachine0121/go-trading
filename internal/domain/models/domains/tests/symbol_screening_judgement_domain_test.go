@@ -11,7 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var screeningNow = time.Date(2026, 10, 19, 10, 0, 0, 0, time.UTC)
@@ -38,7 +38,7 @@ func dailyCandlesSince(firstOpen time.Time, quoteVolume decimal.Decimal) []entit
 	return kCandles
 }
 
-var tradingListing = vo.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true}
+var tradingListing = tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true}
 
 func TestSymbolScreeningBasicConditionInOrder(t *testing.T) {
 	fourYearsAgo := screeningPeriodEnd.AddDate(-4, 0, 0)
@@ -46,16 +46,16 @@ func TestSymbolScreeningBasicConditionInOrder(t *testing.T) {
 	testCases := []struct {
 		name            string
 		symbol          string
-		listing         vo.ContractSymbolListingVo
+		listing         tradingsymbol.ContractSymbolListingVo
 		kCandles        []entities.KCandleContract
 		expectedPassed  bool
 		expectedMessage string
 	}{
 		{name: "everything holds", symbol: "LINKUSDT", listing: tradingListing,
 			kCandles: dailyCandlesSince(fourYearsAgo, plentiful), expectedPassed: true},
-		{name: "not on the venue", symbol: "FOOUSDT", listing: vo.ContractSymbolListingVo{},
+		{name: "not on the venue", symbol: "FOOUSDT", listing: tradingsymbol.ContractSymbolListingVo{},
 			expectedMessage: "幣安沒有這個 USDT 永續合約"},
-		{name: "no longer trading", symbol: "LINKUSDT", listing: vo.ContractSymbolListingVo{IsKnownToVenue: true},
+		{name: "no longer trading", symbol: "LINKUSDT", listing: tradingsymbol.ContractSymbolListingVo{IsKnownToVenue: true},
 			expectedMessage: "目前沒有在交易"},
 		{name: "one day short of history", symbol: "LINKUSDT", listing: tradingListing,
 			kCandles:        dailyCandlesSince(screeningPeriodEnd.Add(-729*24*time.Hour), plentiful),

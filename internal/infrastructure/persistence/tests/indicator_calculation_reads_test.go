@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // The old reads are rebuilt here from the domain's own rules, so the summarized reads are checked against them on the same stored market.
@@ -392,7 +393,7 @@ func TestSpotIndicatorCalculationReadsTheSameCandlesFromSummariesAsFromMinutes(t
 	seedSpotCandles(t, database, "BTCUSDT",
 		seededMinutes(onDay(10, 2, 7, 45), readsNow, func(time.Time) bool { return true }, random), random, true)
 	require.NoError(t, persistence.NewTradingSymbolRepository(database).Save(t.Context(),
-		entities.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}))
+		tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}))
 	underTest := newSpotReadsUnderTest(t, database, readsNow)
 
 	readsCases := []struct {

@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type strategyScriptAssistantQueriesUnderTest struct {
@@ -49,7 +50,7 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 		service.NewStrategyBotService(
 			strategyBotRepository,
 			mocks.NewMockIStrategyBotRunRecordRepository(controller),
-			mocks.NewMockIContractTradingSymbolRepository(controller),
+			tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 			mocks.NewMockIContractMaintenanceMarginTierRepository(controller),
 			mocks.NewMockIContractFundingRateSettlementRepository(controller), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
 			mocks.NewMockIClockProxy(controller)),

@@ -5,18 +5,18 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // TradingSymbolListAssistantQuery lists known markets so the assistant need not guess names, since
 // a guessed name comes back empty just like a market with no data.
 type TradingSymbolListAssistantQuery struct {
-	tradingSymbolApplication *application.TradingSymbolApplication
+	tradingSymbolApplication *tradingsymbol.TradingSymbolApplication
 }
 
 func NewTradingSymbolListAssistantQuery(
-	tradingSymbolApplication *application.TradingSymbolApplication,
+	tradingSymbolApplication *tradingsymbol.TradingSymbolApplication,
 ) *TradingSymbolListAssistantQuery {
 	return &TradingSymbolListAssistantQuery{tradingSymbolApplication: tradingSymbolApplication}
 }

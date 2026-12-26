@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 //go:generate go tool mockgen -source=i_live_market_data_proxy.go -destination=mocks/mock_i_live_market_data_proxy.go -package=mocks
@@ -12,6 +13,6 @@ import (
 // It makes one attempt and never reconnects, so retry and give-up rules stay testable in the domain.
 type ILiveMarketDataProxy interface {
 	FollowKCandles(
-		executionContext context.Context, channel vo.LiveFollowChannelVo,
+		executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
 	) (<-chan vo.LiveKCandleVo, error)
 }

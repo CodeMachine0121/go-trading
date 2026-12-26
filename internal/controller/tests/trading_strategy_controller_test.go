@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type tradingStrategyRouterUnderTest struct {
@@ -55,7 +56,7 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 				strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,
-				mocks.NewMockIContractTradingSymbolRepository(mockController),
+				tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 				mocks.NewMockIContractMaintenanceMarginTierRepository(mockController),
 				mocks.NewMockIContractFundingRateSettlementRepository(mockController), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
 				clockProxy),

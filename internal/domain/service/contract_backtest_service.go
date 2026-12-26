@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // ContractBacktestService is the application layer's only entry point for contract replays on an isolated account; it only sequences the domain steps.
@@ -17,7 +18,7 @@ type ContractBacktestService struct {
 	kCandleContractRepository               domaininterface.IKCandleContractRepository
 	contractFundingRateSettlementRepository domaininterface.IContractFundingRateSettlementRepository
 	contractPositionStatisticRepository     domaininterface.IContractPositionStatisticRepository
-	contractTradingSymbolRepository         domaininterface.IContractTradingSymbolRepository
+	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository domaininterface.IContractMaintenanceMarginTierRepository
 	contractIndicatorScriptProxy            domaininterface.IContractIndicatorScriptProxy
 	contractOrderFlowService                *ContractOrderFlowService
@@ -30,7 +31,7 @@ func NewContractBacktestService(
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
 	contractFundingRateSettlementRepository domaininterface.IContractFundingRateSettlementRepository,
 	contractPositionStatisticRepository domaininterface.IContractPositionStatisticRepository,
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	contractMaintenanceMarginTierRepository domaininterface.IContractMaintenanceMarginTierRepository,
 	contractIndicatorScriptProxy domaininterface.IContractIndicatorScriptProxy,
 	contractOrderFlowService *ContractOrderFlowService,

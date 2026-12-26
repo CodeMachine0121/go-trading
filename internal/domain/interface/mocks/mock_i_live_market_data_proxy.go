@@ -14,6 +14,7 @@ import (
 	reflect "reflect"
 
 	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	tradingsymbol "github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -42,7 +43,7 @@ func (m *MockILiveMarketDataProxy) EXPECT() *MockILiveMarketDataProxyMockRecorde
 }
 
 // FollowKCandles mocks base method.
-func (m *MockILiveMarketDataProxy) FollowKCandles(executionContext context.Context, channel vo.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
+func (m *MockILiveMarketDataProxy) FollowKCandles(executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FollowKCandles", executionContext, channel)
 	ret0, _ := ret[0].(<-chan vo.LiveKCandleVo)

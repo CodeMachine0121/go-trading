@@ -10,11 +10,11 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // taiwanSessionMoment is a Monday 10:00 in Taipei, inside the trading session.
@@ -47,7 +47,7 @@ func newRosterJobUnderTestEvery(
 	sourceEnded := make(chan string, 16)
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(executionContext context.Context, channel vo.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
+		func(executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo) (<-chan vo.LiveKCandleVo, error) {
 			sourceOpened <- channel.Key
 			go func() {
 				<-executionContext.Done()
@@ -56,12 +56,12 @@ func newRosterJobUnderTestEvery(
 
 			return make(chan vo.LiveKCandleVo), nil
 		}).AnyTimes()
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).DoAndReturn(
-		func(context.Context) ([]entities.TradingSymbol, error) {
+		func(context.Context) ([]tradingsymbol.TradingSymbol, error) {
 			rosterReads <- "roster"
 
-			return []entities.TradingSymbol{
+			return []tradingsymbol.TradingSymbol{
 				{Symbol: "2330", Market: string(market.MarketTaiwanStock), IsWatched: true},
 			}, nil
 		}).AnyTimes()

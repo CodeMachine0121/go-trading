@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // recentSummaryWindow is how far back each round looks: the last two finished days, so yesterday is summarized again after late corrections to its final minutes voided it.
@@ -20,8 +21,8 @@ const recentSummaryWindow = 48 * time.Hour
 type KCandleSummaryService struct {
 	summarizedSeriesReader          KCandleSummarizedSeriesReader
 	contractSummarizedSeriesReader  KCandleContractSummarizedSeriesReader
-	tradingSymbolRepository         domaininterface.ITradingSymbolRepository
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
+	tradingSymbolRepository         tradingsymbol.ITradingSymbolRepository
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
 	clockProxy                      domaininterface.IClockProxy
 	marketCatalogDomain             market.MarketCatalogDomain
 }
@@ -31,8 +32,8 @@ func NewKCandleSummaryService(
 	kCandleSummaryDayRepository domaininterface.IKCandleSummaryDayRepository,
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
 	kCandleContractSummaryDayRepository domaininterface.IKCandleContractSummaryDayRepository,
-	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
+	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,
 	spotSummaryFlight *KCandleSummaryFlight[entities.KCandleSummaryDay],

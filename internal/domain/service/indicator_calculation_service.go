@@ -9,11 +9,12 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type IndicatorCalculationService struct {
 	summarizedSeriesReader  KCandleSummarizedSeriesReader
-	tradingSymbolRepository domaininterface.ITradingSymbolRepository
+	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
 	indicatorScriptProxy    domaininterface.IIndicatorScriptProxy
 	clockProxy              domaininterface.IClockProxy
 	marketCatalogDomain     market.MarketCatalogDomain
@@ -23,7 +24,7 @@ type IndicatorCalculationService struct {
 func NewIndicatorCalculationService(
 	kCandleRepository domaininterface.IKCandleRepository,
 	kCandleSummaryDayRepository domaininterface.IKCandleSummaryDayRepository,
-	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
+	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	indicatorScriptProxy domaininterface.IIndicatorScriptProxy,
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,

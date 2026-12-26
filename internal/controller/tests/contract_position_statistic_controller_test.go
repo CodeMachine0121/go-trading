@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func positionStatisticRouterUnderTest(t *testing.T) (*gin.Engine, *mocks.MockIContractPositionStatisticRepository) {
@@ -26,7 +27,7 @@ func positionStatisticRouterUnderTest(t *testing.T) (*gin.Engine, *mocks.MockICo
 	statisticController := controller.NewContractPositionStatisticController(
 		application.NewContractPositionStatisticApplication(service.NewContractPositionStatisticService(
 			statisticRepository,
-			mocks.NewMockIContractTradingSymbolRepository(mockController),
+			tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 			mocks.NewMockIContractPositionStatisticProxy(mockController),
 			mocks.NewMockIContractPositionStatisticArchiveProxy(mockController),
 			clockProxy, queryMaxResults)))

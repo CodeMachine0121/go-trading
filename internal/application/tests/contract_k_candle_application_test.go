@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const contractQueryMaxResults = 1000
@@ -61,14 +62,14 @@ func contractCandleWriteDto() dto.KCandleContractWriteDto {
 
 type contractApplicationsUnderTest struct {
 	candleApplication    *application.KCandleContractApplication
-	symbolApplication    *application.ContractTradingSymbolApplication
+	symbolApplication    *tradingsymbol.ContractTradingSymbolApplication
 	watchlistApplication *application.ContractWatchlistApplication
 	ingestionApplication *application.KCandleContractIngestionApplication
 	candleRepository     *mocks.MockIKCandleContractRepository
-	symbolRepository     *mocks.MockIContractTradingSymbolRepository
+	symbolRepository     *tradingsymbol.MockContractTradingSymbolRepository
 	syncRunRepository    *mocks.MockIKCandleContractHistorySyncRunRepository
 	marketDataProxy      *mocks.MockIContractMarketDataProxy
-	lookupProxy          *mocks.MockIContractSymbolLookupProxy
+	lookupProxy          *tradingsymbol.MockContractSymbolLookupProxy
 	settlementRepository *mocks.MockIContractFundingRateSettlementRepository
 	fundingRateProxy     *mocks.MockIContractFundingRateProxy
 	statisticRepository  *mocks.MockIContractPositionStatisticRepository
@@ -82,10 +83,10 @@ func newContractApplicationsUnderTest(t *testing.T) contractApplicationsUnderTes
 
 	mockController := gomock.NewController(t)
 	candleRepository := mocks.NewMockIKCandleContractRepository(mockController)
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	syncRunRepository := mocks.NewMockIKCandleContractHistorySyncRunRepository(mockController)
 	marketDataProxy := mocks.NewMockIContractMarketDataProxy(mockController)
-	lookupProxy := mocks.NewMockIContractSymbolLookupProxy(mockController)
+	lookupProxy := tradingsymbol.NewMockContractSymbolLookupProxy(mockController)
 	settlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)
 	fundingRateProxy := mocks.NewMockIContractFundingRateProxy(mockController)
 	statisticRepository := mocks.NewMockIContractPositionStatisticRepository(mockController)
@@ -109,13 +110,13 @@ func newContractApplicationsUnderTest(t *testing.T) contractApplicationsUnderTes
 		candleRepository, syncRunRepository, symbolRepository, marketDataProxy, clockProxy,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
-	symbolService := service.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, clockProxy.Now)
+	symbolService := tradingsymbol.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, clockProxy.Now)
 
 	return contractApplicationsUnderTest{
 		candleApplication: application.NewKCandleContractApplication(
 			service.NewKCandleContractService(candleRepository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), symbolRepository, clockProxy,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), contractQueryMaxResults, nil)),
-		symbolApplication: application.NewContractTradingSymbolApplication(symbolService),
+		symbolApplication: tradingsymbol.NewContractTradingSymbolApplication(symbolService),
 		watchlistApplication: application.NewContractWatchlistApplication(
 			symbolService,
 			ingestionService,
@@ -155,7 +156,7 @@ func TestContractApplicationCarriesACandleThroughToStorage(t *testing.T) {
 			return storedCandle, nil
 		})
 	underTest.symbolRepository.EXPECT().
-		RegisterAll(gomock.Any(), []entities.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
+		RegisterAll(gomock.Any(), []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}).
 		Return(nil)
 
 	savedCandle, saveError := underTest.candleApplication.SaveKCandleContract(
@@ -200,12 +201,12 @@ func TestContractApplicationCatchesAContractUpTheMomentItIsAdded(t *testing.T) {
 	// only collects what closed since it last ran.
 	underTest := newContractApplicationsUnderTest(t).withoutAnAccount()
 	underTest.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
-		Return(vo.ContractSymbolListingVo{IsListed: true}, nil)
-	underTest.symbolRepository.EXPECT().Save(gomock.Any(), entities.ContractTradingSymbol{
+		Return(tradingsymbol.ContractSymbolListingVo{IsListed: true}, nil)
+	underTest.symbolRepository.EXPECT().Save(gomock.Any(), tradingsymbol.ContractTradingSymbol{
 		Symbol: "BTCUSDT", IsWatched: true,
 	}).Return(nil)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
+		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
 	underTest.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
 		Return([]entities.KCandleContract{}, nil)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
@@ -233,10 +234,10 @@ func TestContractApplicationKeepsTheContractOnTheWatchlistWhenTheCatchUpFails(t 
 	// The contract is still on the watchlist; the ordinary rounds will reach it anyway.
 	underTest := newContractApplicationsUnderTest(t).withoutAnAccount()
 	underTest.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
-		Return(vo.ContractSymbolListingVo{IsListed: true}, nil)
+		Return(tradingsymbol.ContractSymbolListingVo{IsListed: true}, nil)
 	underTest.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		entities.ContractTradingSymbol{}, false, nil).Times(3)
+		tradingsymbol.ContractTradingSymbol{}, false, nil).Times(3)
 
 	addError := underTest.watchlistApplication.AddToWatchlist(t.Context(), "BTCUSDT")
 
@@ -246,22 +247,22 @@ func TestContractApplicationKeepsTheContractOnTheWatchlistWhenTheCatchUpFails(t 
 func TestContractApplicationDoesNotCatchUpAContractItRefusedToAdd(t *testing.T) {
 	underTest := newContractApplicationsUnderTest(t).withoutAnAccount()
 	underTest.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "NOSUCHPAIR").
-		Return(vo.ContractSymbolListingVo{}, nil)
+		Return(tradingsymbol.ContractSymbolListingVo{}, nil)
 	underTest.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Times(0)
 
 	addError := underTest.watchlistApplication.AddToWatchlist(t.Context(), "NOSUCHPAIR")
 
-	assert.ErrorIs(t, addError, domains.ErrTradingSymbolNotInMarket)
+	assert.ErrorIs(t, addError, tradingsymbol.ErrTradingSymbolNotInMarket)
 }
 
 func TestContractApplicationListsAndStopsFollowingContracts(t *testing.T) {
 	underTest := newContractApplicationsUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(
-		[]entities.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
+		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
-	underTest.symbolRepository.EXPECT().Save(gomock.Any(), entities.ContractTradingSymbol{
+		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
+	underTest.symbolRepository.EXPECT().Save(gomock.Any(), tradingsymbol.ContractTradingSymbol{
 		Symbol: "BTCUSDT", IsWatched: false,
 	}).Return(nil)
 
@@ -277,9 +278,9 @@ func TestContractApplicationListsAndStopsFollowingContracts(t *testing.T) {
 func TestContractIngestionApplicationDrivesEveryWayOfFetching(t *testing.T) {
 	underTest := newContractApplicationsUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
-		[]entities.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).AnyTimes()
+		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).AnyTimes()
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).AnyTimes()
+		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).AnyTimes()
 	underTest.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
 		Return([]entities.KCandleContract{}, nil).AnyTimes()
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
@@ -300,7 +301,7 @@ func TestContractIngestionApplicationDrivesEveryWayOfFetching(t *testing.T) {
 func TestContractIngestionApplicationStartsAndReadsAHistorySync(t *testing.T) {
 	underTest := newContractApplicationsUnderTest(t)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
+		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)
 	underTest.syncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(0, nil)
 	underTest.syncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
@@ -353,10 +354,10 @@ func TestContractApplicationSaysWhichSeriesCouldNotBeCaughtUpWhenAContractIsAdde
 	t.Cleanup(func() { log.SetOutput(previousOutput) })
 	underTest := newContractApplicationsUnderTest(t).withoutAnAccount()
 	underTest.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
-		Return(vo.ContractSymbolListingVo{IsListed: true}, nil)
+		Return(tradingsymbol.ContractSymbolListingVo{IsListed: true}, nil)
 	underTest.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
+		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
 	underTest.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
 		Return([]entities.KCandleContract{}, nil)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
@@ -385,10 +386,10 @@ func TestContractApplicationSaysWhichSeriesCouldNotBeCaughtUpWhenAContractIsAdde
 // the maintenance margin ladder, each returning nothing.
 func (underTest contractApplicationsUnderTest) addingBitcoinCatchesTheOtherSeriesUp() {
 	underTest.lookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "BTCUSDT").
-		Return(vo.ContractSymbolListingVo{IsListed: true}, nil)
+		Return(tradingsymbol.ContractSymbolListingVo{IsListed: true}, nil)
 	underTest.symbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(
-		entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
+		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil).Times(3)
 	underTest.candleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).Return([]entities.KCandleContract{}, nil)
 	underTest.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Return([]vo.ContractMarketKCandleVo{}, nil)
 	underTest.settlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
@@ -429,7 +430,7 @@ func TestContractApplicationFetchesTheMaintenanceMarginLadderWhenAContractIsAdde
 			MaintenanceMarginRate: decimal.RequireFromString("0.004"), MaximumLeverage: 125,
 		}}}}, nil)
 	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).
-		Return([]entities.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
+		Return([]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
 	underTest.tierRepository.EXPECT().ReplaceLadders(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ any, laddersBySymbol map[string][]entities.ContractMaintenanceMarginTier) error {
 			require.Len(t, laddersBySymbol["BTCUSDT"], 1)
@@ -468,7 +469,7 @@ func TestContractApplicationSaysWhenTheLadderCouldNotBeFetchedOrWasKept(t *testi
 			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
 				Return([]vo.ContractMaintenanceMarginLadderVo{{Symbol: "BTCUSDT"}}, nil)
 			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).
-				Return([]entities.ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil)
+				Return([]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil)
 		}, recorded: "the maintenance margin ladder of BTCUSDT was kept as it was: contract maintenance margin tier validation failed: 至少要有一級"},
 	}
 

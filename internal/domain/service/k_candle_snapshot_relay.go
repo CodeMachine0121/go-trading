@@ -7,6 +7,7 @@ import (
 
 	_interface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // kCandleSnapshotRelay is the live line of a replica off duty: it reads the snapshots the replica on duty writes, so a market with limited places is followed from the source only once.
@@ -41,7 +42,7 @@ func newKCandleSnapshotRelay(
 }
 
 func (kCandleSnapshotRelay kCandleSnapshotRelay) FollowKCandles(
-	executionContext context.Context, channel vo.LiveFollowChannelVo,
+	executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
 ) (<-chan vo.LiveKCandleVo, error) {
 	liveKCandles := make(chan vo.LiveKCandleVo, len(channel.Symbols))
 

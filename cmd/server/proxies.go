@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // proxies holds one proxy per outside resource, so every feature that uses a venue spends the same allowance.
@@ -122,7 +123,7 @@ func newProxies(
 				),
 			}),
 		symbolLookup: marketdata.NewMarketRoutedSymbolLookupProxy(
-			map[market.MarketVo]domaininterface.ISymbolLookupProxy{
+			map[market.MarketVo]tradingsymbol.ISymbolLookupProxy{
 				market.MarketCrypto: marketdata.NewBinanceSymbolLookupProxy(
 					ingestion.SymbolCatalogUrl, ingestion.MarketDataRequestTimeout, venuePacers.crypto),
 				market.MarketTaiwanStock: marketdata.NewFugleSymbolLookupProxy(

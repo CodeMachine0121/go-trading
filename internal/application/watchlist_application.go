@@ -4,17 +4,17 @@ import (
 	"context"
 	"log"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type WatchlistApplication struct {
-	tradingSymbolService    *service.TradingSymbolService
+	tradingSymbolService    *tradingsymbol.TradingSymbolService
 	kCandleIngestionService *service.KCandleIngestionService
 }
 
 func NewWatchlistApplication(
-	tradingSymbolService *service.TradingSymbolService,
+	tradingSymbolService *tradingsymbol.TradingSymbolService,
 	kCandleIngestionService *service.KCandleIngestionService,
 ) *WatchlistApplication {
 	return &WatchlistApplication{
@@ -27,7 +27,7 @@ func NewWatchlistApplication(
 // closed candles and a symbol added after market close would otherwise stay empty until restart; a
 // failed backfill is only logged since the add itself succeeded.
 func (watchlistApplication *WatchlistApplication) AddToWatchlist(
-	executionContext context.Context, entryDto dto.WatchlistEntryDto,
+	executionContext context.Context, entryDto tradingsymbol.WatchlistEntryDto,
 ) error {
 	if addError := watchlistApplication.tradingSymbolService.AddToWatchlist(
 		executionContext, entryDto); addError != nil {

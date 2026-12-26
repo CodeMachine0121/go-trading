@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var ladderConfirmedAt = time.Date(2026, 9, 23, 0, 0, 0, 0, time.UTC)
@@ -31,7 +32,7 @@ func ladderTier(tier int, floor string, cap string, rate string) vo.ContractMain
 type marginTierServiceUnderTest struct {
 	service          *service.ContractMaintenanceMarginTierService
 	tierRepository   *mocks.MockIContractMaintenanceMarginTierRepository
-	symbolRepository *mocks.MockIContractTradingSymbolRepository
+	symbolRepository *tradingsymbol.MockContractTradingSymbolRepository
 	tierProxy        *mocks.MockIContractMaintenanceMarginTierProxy
 }
 
@@ -40,7 +41,7 @@ func newMarginTierServiceUnderTest(t *testing.T) marginTierServiceUnderTest {
 
 	mockController := gomock.NewController(t)
 	tierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(mockController)
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	tierProxy := mocks.NewMockIContractMaintenanceMarginTierProxy(mockController)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(ladderConfirmedAt).AnyTimes()
@@ -54,9 +55,9 @@ func newMarginTierServiceUnderTest(t *testing.T) marginTierServiceUnderTest {
 }
 
 func (underTest marginTierServiceUnderTest) registered(symbols ...string) {
-	registeredSymbols := make([]entities.ContractTradingSymbol, 0, len(symbols))
+	registeredSymbols := make([]tradingsymbol.ContractTradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
-		registeredSymbols = append(registeredSymbols, entities.ContractTradingSymbol{Symbol: symbol})
+		registeredSymbols = append(registeredSymbols, tradingsymbol.ContractTradingSymbol{Symbol: symbol})
 	}
 	underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(registeredSymbols, nil)
 }
@@ -148,7 +149,7 @@ func TestMaintenanceMarginRefreshChangesNothingWhenItCannotFinish(t *testing.T) 
 		{name: "來源不答話", arrange: func(underTest marginTierServiceUnderTest) {
 			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
 				Return(nil, errors.New("venue unreachable"))
-		}, expectedError: domains.ErrMarketDataSourceUnavailable},
+		}, expectedError: tradingsymbol.ErrMarketDataSourceUnavailable},
 		{name: "讀不到認得哪些合約", arrange: func(underTest marginTierServiceUnderTest) {
 			underTest.tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(nil, nil)
 			underTest.symbolRepository.EXPECT().FindAll(gomock.Any()).Return(nil, errStorageUnreachable)

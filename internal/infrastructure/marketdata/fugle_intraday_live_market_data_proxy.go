@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // FugleIntradayLiveMarketDataProxy follows Taiwan stocks by polling the history venue's intraday candles, which are complete and consistent with stored history (the public quote feed proved laggy and inconsistent); one request per symbol means followable symbols are bounded by the rate allowance, and it never retries.
@@ -48,7 +49,7 @@ func NewFugleIntradayLiveMarketDataProxy(
 
 // FollowKCandles polls until the feed ends, the context is done, or the venue stops answering, then closes the channel; the first round is fetched before returning.
 func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) FollowKCandles(
-	executionContext context.Context, channel vo.LiveFollowChannelVo,
+	executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
 ) (<-chan vo.LiveKCandleVo, error) {
 	pollInterval := fugleIntradayLiveMarketDataProxy.effectiveInterval(len(channel.Symbols))
 
@@ -94,7 +95,7 @@ func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) effect
 // poll closes the channel on any exit.
 func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) poll(
 	executionContext context.Context,
-	channel vo.LiveFollowChannelVo,
+	channel tradingsymbol.LiveFollowChannelVo,
 	pollInterval time.Duration,
 	firstRound map[string][]vo.LiveKCandleVo,
 	liveKCandles chan<- vo.LiveKCandleVo,
@@ -185,7 +186,7 @@ func send(
 
 // askAll requests every symbol and fails the whole round if any fails, so a symbol cannot silently stop updating.
 func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) askAll(
-	executionContext context.Context, channel vo.LiveFollowChannelVo,
+	executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
 ) (map[string][]vo.LiveKCandleVo, error) {
 	round := make(map[string][]vo.LiveKCandleVo, len(channel.Symbols))
 	for _, symbol := range channel.Symbols {

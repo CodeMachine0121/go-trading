@@ -5,19 +5,17 @@ import (
 
 	"go.uber.org/mock/gomock"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // unregisteredTradingSymbols answers every spot replay's market lookup with "not registered", which reads as the round-the-clock market every replay had before markets mattered to it.
-func unregisteredTradingSymbols(t *testing.T) domaininterface.ITradingSymbolRepository {
+func unregisteredTradingSymbols(t *testing.T) tradingsymbol.ITradingSymbolRepository {
 	t.Helper()
 
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(gomock.NewController(t))
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(gomock.NewController(t))
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return(entities.TradingSymbol{}, false, nil).AnyTimes()
+		Return(tradingsymbol.TradingSymbol{}, false, nil).AnyTimes()
 
 	return tradingSymbolRepository
 }

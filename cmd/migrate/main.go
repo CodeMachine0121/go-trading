@@ -8,13 +8,12 @@ import (
 
 	"github.com/joho/godotenv"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // The migrate command syncs the schema and registers the built-in default markets.
@@ -58,9 +57,9 @@ func main() {
 		)
 
 		// 建好結構之後才登錄：登錄是業務動作，走 domain，不塞進只管結構的 migrator。
-		tradingSymbolApplication := application.NewTradingSymbolApplication(
+		tradingSymbolApplication := tradingsymbol.NewTradingSymbolApplication(
 			// Default markets need no venue confirmation, so an empty router makes any lookup fail loudly.
-			service.NewTradingSymbolService(
+			tradingsymbol.NewTradingSymbolService(
 				persistence.NewTradingSymbolRepository(database),
 				persistence.NewKCandleRepository(database),
 				marketdata.NewMarketRoutedSymbolLookupProxy(nil),
@@ -99,8 +98,8 @@ func main() {
 			)
 		}
 
-		contractTradingSymbolApplication := application.NewContractTradingSymbolApplication(
-			service.NewContractTradingSymbolService(
+		contractTradingSymbolApplication := tradingsymbol.NewContractTradingSymbolApplication(
+			tradingsymbol.NewContractTradingSymbolService(
 				persistence.NewContractTradingSymbolRepository(database),
 				persistence.NewKCandleContractRepository(database),
 				nil,

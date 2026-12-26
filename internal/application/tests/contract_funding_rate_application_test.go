@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func TestContractFundingRateApplicationCatchesContractsUpThroughToStorage(t *testing.T) {
@@ -43,12 +44,12 @@ func TestContractFundingRateApplicationCatchesContractsUpThroughToStorage(t *tes
 		t.Run(testCase.name, func(t *testing.T) {
 			mockController := gomock.NewController(t)
 			settlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)
-			symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+			symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 			fundingRateProxy := mocks.NewMockIContractFundingRateProxy(mockController)
 			clockProxy := mocks.NewMockIClockProxy(mockController)
 			clockProxy.EXPECT().Now().Return(roundTime).AnyTimes()
-			watched := entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}
-			symbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]entities.ContractTradingSymbol{watched}, nil).AnyTimes()
+			watched := tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}
+			symbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]tradingsymbol.ContractTradingSymbol{watched}, nil).AnyTimes()
 			symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(watched, true, nil).AnyTimes()
 			settlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
 				Return(entities.ContractFundingRateSettlement{}, false, nil)

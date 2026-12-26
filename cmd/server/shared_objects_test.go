@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/requestadmission"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -41,7 +42,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*controller.ContractMaintenanceMarginTierController](),
 	reflect.TypeFor[*controller.ContractPositionStatisticController](),
 	reflect.TypeFor[*controller.ContractTradeRecordController](),
-	reflect.TypeFor[*controller.ContractTradingSymbolController](),
+	reflect.TypeFor[*tradingsymbol.ContractTradingSymbolController](),
 	reflect.TypeFor[*controller.ContractWatchlistController](),
 	reflect.TypeFor[*controller.IndicatorCalculationController](),
 	reflect.TypeFor[*controller.KCandleBackfillController](),
@@ -60,7 +61,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*controller.TradeJournalSettingController](),
 	reflect.TypeFor[*controller.TradingStrategyBacktestController](),
 	reflect.TypeFor[*controller.TradingStrategyController](),
-	reflect.TypeFor[*controller.TradingSymbolController](),
+	reflect.TypeFor[*tradingsymbol.TradingSymbolController](),
 	reflect.TypeFor[*controller.WatchlistController](),
 	reflect.TypeFor[*user.UserHandler](),
 	reflect.TypeFor[*user.AuthenticationMiddleware](),

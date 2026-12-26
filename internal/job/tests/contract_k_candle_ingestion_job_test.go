@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 var errJob = errors.New("contract market source unreachable")
@@ -70,12 +71,12 @@ func newContractJobUnderTestWith(
 			return []vo.ContractMarketKCandleVo{}, nil
 		}).AnyTimes()
 
-	watchedSymbols := make([]entities.ContractTradingSymbol, 0, len(symbols))
+	watchedSymbols := make([]tradingsymbol.ContractTradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
 		watchedSymbols = append(watchedSymbols,
-			entities.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
+			tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true})
 	}
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watchedSymbols, nil).AnyTimes()
 
 	ingestionJob := job.NewContractKCandleIngestionJob(
@@ -162,9 +163,9 @@ func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 	clockProxy.EXPECT().Sleep(gomock.Any()).AnyTimes()
 	candleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).
 		Return([]entities.KCandleContract{}, nil).AnyTimes()
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(
-		[]entities.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).AnyTimes()
+		[]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil).AnyTimes()
 
 	rounds := make(chan struct{}, 64)
 	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
@@ -201,7 +202,7 @@ func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 
 func contractJobReaching(
 	t *testing.T,
-	watchedSymbols func() ([]entities.ContractTradingSymbol, error),
+	watchedSymbols func() ([]tradingsymbol.ContractTradingSymbol, error),
 	venueAnswer func() ([]vo.ContractMarketKCandleVo, error),
 ) *job.ContractKCandleIngestionJob {
 	t.Helper()
@@ -216,9 +217,9 @@ func contractJobReaching(
 		Return([]entities.KCandleContract{}, nil).AnyTimes()
 	candleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(entities.KCandleContract{}, nil).AnyTimes()
-	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	symbolRepository.EXPECT().FindWatched(gomock.Any()).
-		DoAndReturn(func(_ context.Context) ([]entities.ContractTradingSymbol, error) {
+		DoAndReturn(func(_ context.Context) ([]tradingsymbol.ContractTradingSymbol, error) {
 			return watchedSymbols()
 		}).AnyTimes()
 	marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
@@ -246,7 +247,7 @@ func TestTheContractJobSurvivesARoundItCouldNotEvenStart(t *testing.T) {
 	// An unreadable watchlist ends the round early; the job logs it and carries on.
 	readAttempts := make(chan struct{}, 64)
 	ingestionJob := contractJobReaching(t,
-		func() ([]entities.ContractTradingSymbol, error) {
+		func() ([]tradingsymbol.ContractTradingSymbol, error) {
 			readAttempts <- struct{}{}
 
 			return nil, errJob
@@ -283,8 +284,8 @@ func TestTheContractJobWritesDownEveryCandleItHadToSkip(t *testing.T) {
 		TradeCount:          7,
 	}
 	ingestionJob := contractJobReaching(t,
-		func() ([]entities.ContractTradingSymbol, error) {
-			return []entities.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil
+		func() ([]tradingsymbol.ContractTradingSymbol, error) {
+			return []tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil
 		},
 		func() ([]vo.ContractMarketKCandleVo, error) {
 			rounds <- struct{}{}
@@ -332,7 +333,7 @@ func TestTheContractJobBackfillsAgainOnEveryReturnToDuty(t *testing.T) {
 func TestTheContractJobTriesABackfillThatCouldNotRunAgainNextRound(t *testing.T) {
 	recorded := captureRecords(t)
 	ingestionJob := contractJobReaching(t,
-		func() ([]entities.ContractTradingSymbol, error) { return nil, errJob },
+		func() ([]tradingsymbol.ContractTradingSymbol, error) { return nil, errJob },
 		func() ([]vo.ContractMarketKCandleVo, error) { return nil, nil })
 
 	ingestionJob.Start(t.Context())

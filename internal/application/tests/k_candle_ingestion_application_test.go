@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const (
@@ -44,7 +45,7 @@ func reportedKCandleAt(openTime time.Time) vo.MarketKCandleVo {
 type ingestionApplicationUnderTest struct {
 	application             *application.KCandleIngestionApplication
 	kCandleRepository       *mocks.MockIKCandleRepository
-	tradingSymbolRepository *mocks.MockITradingSymbolRepository
+	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 	marketDataProxy         *mocks.MockIMarketDataProxy
 }
 
@@ -53,7 +54,7 @@ func newIngestionApplicationUnderTest(t *testing.T) ingestionApplicationUnderTes
 
 	mockController := gomock.NewController(t)
 	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
-	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	marketDataProxy := mocks.NewMockIMarketDataProxy(mockController)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(ingestionAt(9, 7)).AnyTimes()
@@ -75,11 +76,11 @@ func ingestionMarketCatalog() market.MarketCatalogDomain {
 }
 
 func watchingCrypto(
-	tradingSymbolRepository *mocks.MockITradingSymbolRepository, symbols ...string,
+	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository, symbols ...string,
 ) {
-	watchedSymbols := make([]entities.TradingSymbol, 0, len(symbols))
+	watchedSymbols := make([]tradingsymbol.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {
-		watchedSymbols = append(watchedSymbols, entities.TradingSymbol{
+		watchedSymbols = append(watchedSymbols, tradingsymbol.TradingSymbol{
 			Symbol: symbol, Market: string(market.MarketCrypto), IsWatched: true,
 		})
 	}

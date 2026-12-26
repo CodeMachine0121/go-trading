@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const (
@@ -25,7 +26,7 @@ type SpotTradeJournalService struct {
 	spotTradeRecordRepository domaininterface.ISpotTradeRecordRepository
 	tradeTagRepository        domaininterface.ITradeTagRepository
 	tradingStrategyRepository domaininterface.ITradingStrategyRepository
-	tradingSymbolRepository   domaininterface.ITradingSymbolRepository
+	tradingSymbolRepository   tradingsymbol.ITradingSymbolRepository
 	kCandleRepository         domaininterface.IKCandleRepository
 	clockProxy                domaininterface.IClockProxy
 }
@@ -34,7 +35,7 @@ func NewSpotTradeJournalService(
 	spotTradeRecordRepository domaininterface.ISpotTradeRecordRepository,
 	tradeTagRepository domaininterface.ITradeTagRepository,
 	tradingStrategyRepository domaininterface.ITradingStrategyRepository,
-	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
+	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	kCandleRepository domaininterface.IKCandleRepository,
 	clockProxy domaininterface.IClockProxy,
 ) *SpotTradeJournalService {

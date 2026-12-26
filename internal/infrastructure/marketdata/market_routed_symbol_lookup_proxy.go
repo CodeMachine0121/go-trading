@@ -5,17 +5,16 @@ import (
 	"fmt"
 	"maps"
 
-	_interface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type MarketRoutedSymbolLookupProxy struct {
-	symbolLookupProxies map[market.MarketVo]_interface.ISymbolLookupProxy
+	symbolLookupProxies map[market.MarketVo]tradingsymbol.ISymbolLookupProxy
 }
 
 func NewMarketRoutedSymbolLookupProxy(
-	symbolLookupProxies map[market.MarketVo]_interface.ISymbolLookupProxy,
+	symbolLookupProxies map[market.MarketVo]tradingsymbol.ISymbolLookupProxy,
 ) *MarketRoutedSymbolLookupProxy {
 	return &MarketRoutedSymbolLookupProxy{symbolLookupProxies: maps.Clone(symbolLookupProxies)}
 }
@@ -23,10 +22,10 @@ func NewMarketRoutedSymbolLookupProxy(
 // LookUpSymbol fails for an unwired market rather than reporting "no such symbol", since the two mean very different things to the caller.
 func (marketRoutedSymbolLookupProxy *MarketRoutedSymbolLookupProxy) LookUpSymbol(
 	executionContext context.Context, market market.MarketVo, symbol string,
-) (vo.SymbolListingVo, error) {
+) (tradingsymbol.SymbolListingVo, error) {
 	symbolLookupProxy, isServed := marketRoutedSymbolLookupProxy.symbolLookupProxies[market]
 	if !isServed {
-		return vo.SymbolListingVo{}, fmt.Errorf(
+		return tradingsymbol.SymbolListingVo{}, fmt.Errorf(
 			"no market data source is wired up for %s", market)
 	}
 

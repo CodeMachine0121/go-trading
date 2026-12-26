@@ -13,7 +13,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -107,45 +107,45 @@ func NewBinanceContractSymbolLookupProxy(
 // LookUpSymbol accepts only trading perpetuals, since delisted contracts and dated futures stay in the catalogue but stop producing candles; it never sets a display name.
 func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) LookUpSymbol(
 	executionContext context.Context, symbol string,
-) (vo.ContractSymbolListingVo, error) {
+) (tradingsymbol.ContractSymbolListingVo, error) {
 	if contextError := executionContext.Err(); contextError != nil {
-		return vo.ContractSymbolListingVo{}, contextError
+		return tradingsymbol.ContractSymbolListingVo{}, contextError
 	}
 
 	catalogue, catalogueError := binanceContractSymbolLookupProxy.fetchCatalogue(executionContext, symbol)
 	if catalogueError != nil {
-		return vo.ContractSymbolListingVo{}, catalogueError
+		return tradingsymbol.ContractSymbolListingVo{}, catalogueError
 	}
 
 	listing, found := catalogue.bySymbol[symbol]
 	if !found {
-		return vo.ContractSymbolListingVo{}, nil
+		return tradingsymbol.ContractSymbolListingVo{}, nil
 	}
 
 	if !listing.isFollowable() {
-		return vo.ContractSymbolListingVo{IsKnownToVenue: perpetualContractTypes[listing.ContractType]}, nil
+		return tradingsymbol.ContractSymbolListingVo{IsKnownToVenue: perpetualContractTypes[listing.ContractType]}, nil
 	}
 
 	// If the funding interval list fails the contract is still followable, but no specification is returned rather than guessing the interval.
 	fundingIntervals, intervalError := binanceContractSymbolLookupProxy.fetchFundingIntervals(
 		executionContext, symbol)
 	if intervalError != nil {
-		return vo.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true}, nil
+		return tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true}, nil
 	}
 
 	// An unreadable specification is returned empty and the daily refresh retries.
 	specification, specificationError := listing.toContractTradingSpecificationVo(fundingIntervals)
 	if specificationError != nil {
-		return vo.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true}, nil
+		return tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true}, nil
 	}
 
-	return vo.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}, nil
+	return tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}, nil
 }
 
 // FetchTradingSpecifications returns specifications for trading perpetuals; unreadable or no-longer-listed contracts are absent.
 func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) FetchTradingSpecifications(
 	executionContext context.Context,
-) ([]vo.ContractTradingSpecificationVo, error) {
+) ([]tradingsymbol.ContractTradingSpecificationVo, error) {
 	if contextError := executionContext.Err(); contextError != nil {
 		return nil, contextError
 	}
@@ -164,7 +164,7 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) FetchT
 		return nil, intervalError
 	}
 
-	specifications := make([]vo.ContractTradingSpecificationVo, 0, len(catalogue.symbols))
+	specifications := make([]tradingsymbol.ContractTradingSpecificationVo, 0, len(catalogue.symbols))
 	for _, listing := range catalogue.symbols {
 		if !listing.isFollowable() {
 			continue
@@ -403,7 +403,7 @@ func (listing binanceContractListing) isFollowable() bool {
 // toContractTradingSpecificationVo leaves the interval absent for contracts not in the funding interval list; the domain decides what that means.
 func (listing binanceContractListing) toContractTradingSpecificationVo(
 	fundingIntervals map[string]int,
-) (vo.ContractTradingSpecificationVo, error) {
+) (tradingsymbol.ContractTradingSpecificationVo, error) {
 	// A missing filter leaves its figures empty so parsing fails rather than reading as zero.
 	quotedTickSize, quotedStepSize, quotedMinimumQuantity, quotedMinimumNotional := "", "", "", ""
 	for _, filter := range listing.Filters {
@@ -417,7 +417,7 @@ func (listing binanceContractListing) toContractTradingSpecificationVo(
 		}
 	}
 
-	specification := vo.ContractTradingSpecificationVo{Symbol: listing.Symbol}
+	specification := tradingsymbol.ContractTradingSpecificationVo{Symbol: listing.Symbol}
 	maintenanceMarginPercent := decimal.Zero
 	for _, quotedFigure := range []struct {
 		name   string
@@ -433,7 +433,7 @@ func (listing binanceContractListing) toContractTradingSpecificationVo(
 	} {
 		figure, parseError := decimal.NewFromString(quotedFigure.quoted)
 		if parseError != nil {
-			return vo.ContractTradingSpecificationVo{}, fmt.Errorf(
+			return tradingsymbol.ContractTradingSpecificationVo{}, fmt.Errorf(
 				"read %s of %s from contract market source: %w", quotedFigure.name, listing.Symbol, parseError)
 		}
 		*quotedFigure.target = figure

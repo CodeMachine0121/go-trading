@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // symbolScreeningSettlementLeadIn reaches back past the first bar so it opens with the funding rate then in force.
@@ -23,7 +24,7 @@ type SymbolScreeningMarketDataService struct {
 	kCandleRepository          domaininterface.ISymbolScreeningKCandleRepository
 	settlementRepository       domaininterface.ISymbolScreeningFundingRateSettlementRepository
 	contractMarketDataProxy    domaininterface.IContractMarketDataProxy
-	contractSymbolLookupProxy  domaininterface.IContractSymbolLookupProxy
+	contractSymbolLookupProxy  tradingsymbol.IContractSymbolLookupProxy
 	contractFundingRateProxy   domaininterface.IContractFundingRateProxy
 	maintenanceMarginTierProxy domaininterface.IContractMaintenanceMarginTierProxy
 	clockProxy                 domaininterface.IClockProxy
@@ -33,7 +34,7 @@ func NewSymbolScreeningMarketDataService(
 	kCandleRepository domaininterface.ISymbolScreeningKCandleRepository,
 	settlementRepository domaininterface.ISymbolScreeningFundingRateSettlementRepository,
 	contractMarketDataProxy domaininterface.IContractMarketDataProxy,
-	contractSymbolLookupProxy domaininterface.IContractSymbolLookupProxy,
+	contractSymbolLookupProxy tradingsymbol.IContractSymbolLookupProxy,
 	contractFundingRateProxy domaininterface.IContractFundingRateProxy,
 	maintenanceMarginTierProxy domaininterface.IContractMaintenanceMarginTierProxy,
 	clockProxy domaininterface.IClockProxy,
@@ -75,10 +76,10 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 	symbol string,
 	period domains.SymbolScreeningPeriodDomain,
 	marginTiers []vo.ContractMaintenanceMarginTierVo,
-) (vo.ContractSymbolListingVo, []entities.KCandleContract, domains.ContractReplayInputDomain, error) {
+) (tradingsymbol.ContractSymbolListingVo, []entities.KCandleContract, domains.ContractReplayInputDomain, error) {
 	listing, lookUpError := marketDataService.contractSymbolLookupProxy.LookUpSymbol(executionContext, symbol)
 	if lookUpError != nil {
-		return vo.ContractSymbolListingVo{}, nil, domains.ContractReplayInputDomain{}, fmt.Errorf("行情取不到：%w", lookUpError)
+		return tradingsymbol.ContractSymbolListingVo{}, nil, domains.ContractReplayInputDomain{}, fmt.Errorf("行情取不到：%w", lookUpError)
 	}
 	if !listing.IsListed {
 		return listing, nil, domains.ContractReplayInputDomain{}, nil

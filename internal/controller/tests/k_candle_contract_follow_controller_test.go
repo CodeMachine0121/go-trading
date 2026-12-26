@@ -18,10 +18,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // contractFollowRouterUnderTest mounts the contract live route: BTCUSDT is watched, DOGEUSDT is known but unwatched, anything else is unknown.
@@ -49,21 +49,21 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 	contractLiveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).
 		Return(liveKCandles, nil).AnyTimes()
 
-	contractTradingSymbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
+	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, symbol string) (entities.ContractTradingSymbol, bool, error) {
+		func(_ context.Context, symbol string) (tradingsymbol.ContractTradingSymbol, bool, error) {
 			if repositoryError != nil {
-				return entities.ContractTradingSymbol{}, false, repositoryError
+				return tradingsymbol.ContractTradingSymbol{}, false, repositoryError
 			}
 
 			switch symbol {
 			case "BTCUSDT":
-				return entities.ContractTradingSymbol{Symbol: symbol, IsWatched: true}, true, nil
+				return tradingsymbol.ContractTradingSymbol{Symbol: symbol, IsWatched: true}, true, nil
 			case "DOGEUSDT":
-				return entities.ContractTradingSymbol{Symbol: symbol}, true, nil
+				return tradingsymbol.ContractTradingSymbol{Symbol: symbol}, true, nil
 			}
 
-			return entities.ContractTradingSymbol{}, false, nil
+			return tradingsymbol.ContractTradingSymbol{}, false, nil
 		}).AnyTimes()
 
 	contractFollowService := service.NewKCandleContractFollowService(
@@ -74,7 +74,7 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 	// The spot follow's mocks have no expectations, so reaching them fails the test.
 	spotFollowService := service.NewKCandleFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController), mocks.NewMockIKCandleRepository(mockController),
-		mocks.NewMockITradingSymbolRepository(mockController), clockProxy,
+		tradingsymbol.NewMockTradingSymbolRepository(mockController), clockProxy,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second)
 	t.Cleanup(spotFollowService.Stop)
 

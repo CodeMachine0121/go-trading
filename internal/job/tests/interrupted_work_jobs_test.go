@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type interruptedWorkJobsUnderTest struct {
@@ -73,10 +74,10 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 			service.NewAssistantConversationService(conversationRepository, mocks.NewMockIAssistantProxy(controller),
 				[]domaininterface.IAssistantQuery{}, clockProxy, 20, 8, 300000, 2000, "replica-a"),
 			service.NewKCandleIngestionService(mocks.NewMockIKCandleRepository(controller), historySyncRunRepository,
-				mocks.NewMockITradingSymbolRepository(controller), mocks.NewMockIMarketDataProxy(controller), clockProxy,
+				tradingsymbol.NewMockTradingSymbolRepository(controller), mocks.NewMockIMarketDataProxy(controller), clockProxy,
 				catalog, 5, 24*time.Hour, 2, "replica-a"),
 			service.NewContractKCandleIngestionService(mocks.NewMockIKCandleContractRepository(controller),
-				contractHistorySyncRepository, mocks.NewMockIContractTradingSymbolRepository(controller),
+				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 				mocks.NewMockIContractMarketDataProxy(controller), clockProxy, catalog, 5, 24*time.Hour, nil, 2, "replica-a"),
 			service.NewBacktestRunService(backtestRunRepository, mocks.NewMockIBacktestRunResultRepository(controller),
 				mocks.NewMockITransactionRepository(controller), clockProxy, nil, nil, nil,

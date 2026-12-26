@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // Both paths read the same answer, so any difference is something this system introduced; expected values are the raw reported figures with no arithmetic.
@@ -78,7 +79,7 @@ func followLiveMinute(t *testing.T, sourceUrl string) vo.LiveKCandleVo {
 		sourceUrl, "a-key", time.Millisecond, 0, time.Hour,
 		2*time.Second, marketdata.NewRequestPacer(0),
 	).FollowKCandles(executionContext,
-		vo.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"0050"}))
+		tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"0050"}))
 	require.NoError(t, followError)
 	defer stopFollowing()
 

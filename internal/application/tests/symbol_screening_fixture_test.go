@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const (
@@ -43,7 +44,7 @@ type symbolScreeningUnderTest struct {
 	settlementRepository *mocks.MockISymbolScreeningFundingRateSettlementRepository
 	strategyScriptRepo   *mocks.MockIStrategyScriptRepository
 	marketDataProxy      *mocks.MockIContractMarketDataProxy
-	symbolLookupProxy    *mocks.MockIContractSymbolLookupProxy
+	symbolLookupProxy    *tradingsymbol.MockContractSymbolLookupProxy
 	fundingRateProxy     *mocks.MockIContractFundingRateProxy
 	marginTierProxy      *mocks.MockIContractMaintenanceMarginTierProxy
 	contractScriptProxy  *mocks.MockIContractIndicatorScriptProxy
@@ -74,7 +75,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		settlementRepository: mocks.NewMockISymbolScreeningFundingRateSettlementRepository(controller),
 		strategyScriptRepo:   mocks.NewMockIStrategyScriptRepository(controller),
 		marketDataProxy:      mocks.NewMockIContractMarketDataProxy(controller),
-		symbolLookupProxy:    mocks.NewMockIContractSymbolLookupProxy(controller),
+		symbolLookupProxy:    tradingsymbol.NewMockContractSymbolLookupProxy(controller),
 		fundingRateProxy:     mocks.NewMockIContractFundingRateProxy(controller),
 		marginTierProxy:      mocks.NewMockIContractMaintenanceMarginTierProxy(controller),
 		contractScriptProxy:  mocks.NewMockIContractIndicatorScriptProxy(controller),
@@ -88,7 +89,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 
 	contractBacktestService := service.NewContractBacktestService(
 		mocks.NewMockIKCandleContractRepository(controller), mocks.NewMockIContractFundingRateSettlementRepository(controller),
-		mocks.NewMockIContractPositionStatisticRepository(controller), mocks.NewMockIContractTradingSymbolRepository(controller),
+		mocks.NewMockIContractPositionStatisticRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		mocks.NewMockIContractMaintenanceMarginTierRepository(controller), underTest.contractScriptProxy,
 		noOrderFlowService(t), clockProxy, 50000, 0)
 	marketDataService := service.NewSymbolScreeningMarketDataService(
@@ -211,7 +212,7 @@ func (underTest symbolScreeningUnderTest) endingOf(t *testing.T) entities.Symbol
 	}
 }
 
-var screeningSpecification = vo.ContractTradingSpecificationVo{
+var screeningSpecification = tradingsymbol.ContractTradingSpecificationVo{
 	Symbol: "LINKUSDT", TickSize: decimal.RequireFromString("0.0001"), QuantityStep: decimal.RequireFromString("0.01"),
 	MinimumQuantity: decimal.RequireFromString("0.01"), MinimumNotional: decimal.NewFromInt(5),
 	MaintenanceMarginRate: decimal.RequireFromString("0.005"), LiquidationFeeRate: decimal.RequireFromString("0.005"),
@@ -222,7 +223,7 @@ func (underTest symbolScreeningUnderTest) isTrading(symbol string, dailyChange f
 	specification := screeningSpecification
 	specification.Symbol = symbol
 	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), symbol).
-		Return(vo.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}, nil).AnyTimes()
+		Return(tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}, nil).AnyTimes()
 	underTest.kCandleRepository.EXPECT().FindInRange(gomock.Any(), symbol, "1d", gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
 	underTest.kCandleRepository.EXPECT().SaveAll(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()

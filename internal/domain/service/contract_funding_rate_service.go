@@ -12,12 +12,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // ContractFundingRateService keeps every watched contract's funding settlements complete via one catch-up path (after the last held settlement, or from the first) used by every trigger.
 type ContractFundingRateService struct {
 	settlementRepository            domaininterface.IContractFundingRateSettlementRepository
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
 	fundingRateProxy                domaininterface.IContractFundingRateProxy
 	clockProxy                      domaininterface.IClockProxy
 	queryMaxResults                 int
@@ -25,7 +26,7 @@ type ContractFundingRateService struct {
 
 func NewContractFundingRateService(
 	settlementRepository domaininterface.IContractFundingRateSettlementRepository,
-	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
+	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	fundingRateProxy domaininterface.IContractFundingRateProxy,
 	clockProxy domaininterface.IClockProxy,
 	queryMaxResults int,
@@ -73,7 +74,7 @@ func (contractFundingRateService *ContractFundingRateService) RunRoundFor(
 	contractSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 	if symbolError != nil {
 		return dto.ContractSeriesSymbolReportDto{}, fmt.Errorf(
-			"%w: %w", domains.ErrTradingSymbolNamed, symbolError)
+			"%w: %w", tradingsymbol.ErrTradingSymbolNamed, symbolError)
 	}
 
 	registeredSymbol, isRegistered, findError := contractFundingRateService.
@@ -83,7 +84,7 @@ func (contractFundingRateService *ContractFundingRateService) RunRoundFor(
 	}
 	if !isRegistered {
 		return dto.ContractSeriesSymbolReportDto{}, fmt.Errorf(
-			"%w: %s", domains.ErrTradingSymbolNotRegistered, contractSymbol.Value())
+			"%w: %s", tradingsymbol.ErrTradingSymbolNotRegistered, contractSymbol.Value())
 	}
 
 	return contractFundingRateService.catchUpSymbol(
@@ -124,7 +125,7 @@ func (contractFundingRateService *ContractFundingRateService) FindSettlementsInR
 // catchUpSymbol brings one contract up to date; venue or storage errors end its turn, while a rule-breaking settlement only skips itself.
 func (contractFundingRateService *ContractFundingRateService) catchUpSymbol(
 	executionContext context.Context,
-	contractSymbol entities.ContractTradingSymbol,
+	contractSymbol tradingsymbol.ContractTradingSymbol,
 	currentTime time.Time,
 ) dto.ContractSeriesSymbolReportDto {
 	symbolReport := domains.NewContractSeriesSymbolReportDomain(contractSymbol.Symbol)

@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // KCandleHistorySyncController fetches a caller-named stretch of one symbol's history, unlike the catch-up whose reach is system-set; the ceiling is an operator setting.
@@ -49,11 +50,11 @@ func (kCandleHistorySyncController *KCandleHistorySyncController) StartSymbolHis
 	// Each case calls for a different caller action: shorten, register or retype, wait for the running sync, wait for a free place, or retry later.
 	switch {
 	case errors.Is(syncError, domains.ErrKCandleHistoryLookback),
-		errors.Is(syncError, domains.ErrTradingSymbolNamed):
+		errors.Is(syncError, tradingsymbol.ErrTradingSymbolNamed):
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": syncError.Error()})
 
 		return
-	case errors.Is(syncError, domains.ErrTradingSymbolNotRegistered):
+	case errors.Is(syncError, tradingsymbol.ErrTradingSymbolNotRegistered):
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": syncError.Error()})
 
 		return

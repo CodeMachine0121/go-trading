@@ -8,6 +8,7 @@ import (
 	_interface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // MarketRoutedLiveMarketDataProxy routes each live feed to the source serving its market.
@@ -22,7 +23,7 @@ func NewMarketRoutedLiveMarketDataProxy(
 }
 
 func (marketRoutedLiveMarketDataProxy *MarketRoutedLiveMarketDataProxy) FollowKCandles(
-	executionContext context.Context, channel vo.LiveFollowChannelVo,
+	executionContext context.Context, channel tradingsymbol.LiveFollowChannelVo,
 ) (<-chan vo.LiveKCandleVo, error) {
 	liveMarketDataProxy, isServed := marketRoutedLiveMarketDataProxy.
 		liveMarketDataProxies[channel.Market]

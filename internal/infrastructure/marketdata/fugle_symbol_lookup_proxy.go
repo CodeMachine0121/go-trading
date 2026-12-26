@@ -8,8 +8,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // FugleSymbolLookupProxy checks the symbol's ticker details rather than its candles, since a real stock that has not traded today returns no candles.
@@ -40,40 +40,40 @@ type fugleTicker struct {
 // LookUpSymbol takes the display name from the same answer that proves the symbol exists; an unreadable body still counts as found, just without a name, and the market argument is ignored.
 func (fugleSymbolLookupProxy *FugleSymbolLookupProxy) LookUpSymbol(
 	executionContext context.Context, market market.MarketVo, symbol string,
-) (vo.SymbolListingVo, error) {
+) (tradingsymbol.SymbolListingVo, error) {
 	if waitError := fugleSymbolLookupProxy.pacer.WaitForTurn(executionContext); waitError != nil {
-		return vo.SymbolListingVo{}, waitError
+		return tradingsymbol.SymbolListingVo{}, waitError
 	}
 
 	request, buildError := http.NewRequestWithContext(executionContext, http.MethodGet,
 		fugleSymbolLookupProxy.tickerBaseUrl+"/"+url.PathEscape(symbol), nil)
 	if buildError != nil {
-		return vo.SymbolListingVo{}, fmt.Errorf(
+		return tradingsymbol.SymbolListingVo{}, fmt.Errorf(
 			"reach market source for %s: %w", symbol, buildError)
 	}
 	request.Header.Set(fugleApiKeyHeader, fugleSymbolLookupProxy.apiKey)
 
 	response, requestError := fugleSymbolLookupProxy.httpClient.Do(request)
 	if requestError != nil {
-		return vo.SymbolListingVo{}, fmt.Errorf(
+		return tradingsymbol.SymbolListingVo{}, fmt.Errorf(
 			"reach market source for %s: %w", symbol, requestError)
 	}
 	defer func() { _ = response.Body.Close() }()
 
 	// 404 means "no such symbol", not a failure.
 	if response.StatusCode == http.StatusNotFound {
-		return vo.SymbolListingVo{}, nil
+		return tradingsymbol.SymbolListingVo{}, nil
 	}
 
 	if response.StatusCode != http.StatusOK {
-		return vo.SymbolListingVo{}, fmt.Errorf(
+		return tradingsymbol.SymbolListingVo{}, fmt.Errorf(
 			"market source answered %d for %s", response.StatusCode, symbol)
 	}
 
 	var ticker fugleTicker
 	if decodeError := json.NewDecoder(response.Body).Decode(&ticker); decodeError != nil {
-		return vo.SymbolListingVo{IsListed: true}, nil
+		return tradingsymbol.SymbolListingVo{IsListed: true}, nil
 	}
 
-	return vo.SymbolListingVo{IsListed: true, DisplayName: ticker.Name}, nil
+	return tradingsymbol.SymbolListingVo{IsListed: true, DisplayName: ticker.Name}, nil
 }
