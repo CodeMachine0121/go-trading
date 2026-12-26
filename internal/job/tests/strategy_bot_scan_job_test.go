@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -96,7 +97,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 				contractmarketdata.NewMockContractPositionStatisticRepository(mockController),
-				mocks.NewMockIContractIndicatorScriptProxy(mockController), noOrderFlowService(t), clockProxy,
+				mocks.NewMockIContractIndicatorScriptProxy(mockController), contractorderflowtest.NoOrderFlow(t), clockProxy,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			kcandle.NewKCandleService(

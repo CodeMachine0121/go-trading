@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 )
 
 var contractCalculationNow = time.Date(2026, 8, 29, 23, 0, 0, 0, time.UTC)
@@ -100,7 +101,7 @@ func newContractCalculationUnderTest(t *testing.T) contractCalculationUnderTest 
 	return contractCalculationUnderTest{
 		contractIndicatorCalculationService: service.NewContractIndicatorCalculationService(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository, contractPositionStatisticRepository,
-			contractIndicatorScriptProxy, noOrderFlowService(t), clockProxy,
+			contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), clockProxy,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), maxCandleCount, nil),
 		kCandleContractRepository:               kCandleContractRepository,
 		kCandleContractSummaryDayRepository:     kCandleContractSummaryDayRepository,

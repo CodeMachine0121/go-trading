@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -92,7 +93,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 				queryMaxResults, nil),
 			service.NewContractIndicatorCalculationService(
 				kCandleContractRepository, contractkcandle.NewMockKCandleContractSummaryDayRepository(controller), contractFundingRateSettlementRepository, contractPositionStatisticRepository,
-				contractIndicatorScriptProxy, noOrderFlowService(t), clockProxy, marketCatalog, queryMaxResults, nil)),
+				contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), clockProxy, marketCatalog, queryMaxResults, nil)),
 		kCandleRepository:            kCandleRepository,
 		indicatorScriptProxy:         indicatorScriptProxy,
 		kCandleContractRepository:    kCandleContractRepository,

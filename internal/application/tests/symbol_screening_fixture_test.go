@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -95,7 +96,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		contractkcandle.NewMockKCandleContractRepository(controller), contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
 		contractmarketdata.NewMockContractPositionStatisticRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller), underTest.contractScriptProxy,
-		noOrderFlowService(t), clockProxy, 50000, 0)
+		contractorderflowtest.NoOrderFlow(t), clockProxy, 50000, 0)
 	marketDataService := service.NewSymbolScreeningMarketDataService(
 		underTest.kCandleRepository, underTest.settlementRepository, underTest.marketDataProxy,
 		underTest.symbolLookupProxy, underTest.fundingRateProxy, underTest.marginTierProxy, clockProxy)

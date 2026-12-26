@@ -26,6 +26,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -97,7 +98,7 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 		clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
 	contractBacktestService := service.NewContractBacktestService(
 		kCandleContractRepository, settlementRepository, statisticRepository,
-		contractTradingSymbolRepository, tierRepository, contractIndicatorScriptProxy, noOrderFlowService(t), clockProxy, queryMaxResults, 0)
+		contractTradingSymbolRepository, tierRepository, contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), clockProxy, queryMaxResults, 0)
 
 	runs := newRouterBacktestRuns(t, mockController, clockProxy, backtestService, contractBacktestService)
 	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)

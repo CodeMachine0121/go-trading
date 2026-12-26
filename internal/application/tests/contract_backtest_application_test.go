@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -97,7 +98,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 		contractPositionStatisticRepository,
 		contractTradingSymbolRepository,
 		contractMaintenanceMarginTierRepository,
-		contractIndicatorScriptProxy, noOrderFlowService(t),
+		contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t),
 		clockProxy,
 		queryMaxResults,
 		0,
