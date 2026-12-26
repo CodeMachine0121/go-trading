@@ -24,7 +24,7 @@ type TradeTagRequest struct {
 }
 
 func (tagRequest TradeTagRequest) ToWriteDto() tradejournal.TradeTagWriteDto {
-	return tradejournal.TradeTagWriteDto{Kind: tagRequest.Kind, Name: tagRequest.Name}
+	return tradejournal.TradeTagWriteDto(tagRequest)
 }
 
 type TradeTagRenameRequest struct {

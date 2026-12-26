@@ -100,13 +100,7 @@ type SpotTradeReviewRequest struct {
 }
 
 func (reviewRequest SpotTradeReviewRequest) ToWriteDto() tradejournal.SpotTradeReviewWriteDto {
-	return tradejournal.SpotTradeReviewWriteDto{
-		WentWell:       reviewRequest.WentWell,
-		WentWrong:      reviewRequest.WentWrong,
-		NextTime:       reviewRequest.NextTime,
-		ExecutionScore: reviewRequest.ExecutionScore,
-		MistakeTagIDs:  reviewRequest.MistakeTagIDs,
-	}
+	return tradejournal.SpotTradeReviewWriteDto(reviewRequest)
 }
 
 type SpotTradeSetupTagsRequest struct {

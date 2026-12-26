@@ -102,13 +102,7 @@ type ContractTradeReviewRequest struct {
 }
 
 func (reviewRequest ContractTradeReviewRequest) ToWriteDto() tradejournal.ContractTradeReviewWriteDto {
-	return tradejournal.ContractTradeReviewWriteDto{
-		WentWell:       reviewRequest.WentWell,
-		WentWrong:      reviewRequest.WentWrong,
-		NextTime:       reviewRequest.NextTime,
-		ExecutionScore: reviewRequest.ExecutionScore,
-		MistakeTagIDs:  reviewRequest.MistakeTagIDs,
-	}
+	return tradejournal.ContractTradeReviewWriteDto(reviewRequest)
 }
 
 type ContractTradeSetupTagsRequest struct {
