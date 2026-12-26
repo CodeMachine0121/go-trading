@@ -14,7 +14,7 @@ import (
 	reflect "reflect"
 	time "time"
 
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	tradejournal "github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -43,10 +43,10 @@ func (m *MockITradeJournalSettingRepository) EXPECT() *MockITradeJournalSettingR
 }
 
 // FindOneByUser mocks base method.
-func (m *MockITradeJournalSettingRepository) FindOneByUser(executionContext context.Context, userID uint) (entities.TradeJournalSetting, bool, error) {
+func (m *MockITradeJournalSettingRepository) FindOneByUser(executionContext context.Context, userID uint) (tradejournal.TradeJournalSetting, bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindOneByUser", executionContext, userID)
-	ret0, _ := ret[0].(entities.TradeJournalSetting)
+	ret0, _ := ret[0].(tradejournal.TradeJournalSetting)
 	ret1, _ := ret[1].(bool)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
@@ -73,10 +73,10 @@ func (mr *MockITradeJournalSettingRepositoryMockRecorder) MarkDefaultMistakeTags
 }
 
 // SaveFeeRates mocks base method.
-func (m *MockITradeJournalSettingRepository) SaveFeeRates(executionContext context.Context, setting entities.TradeJournalSetting) (entities.TradeJournalSetting, error) {
+func (m *MockITradeJournalSettingRepository) SaveFeeRates(executionContext context.Context, setting tradejournal.TradeJournalSetting) (tradejournal.TradeJournalSetting, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "SaveFeeRates", executionContext, setting)
-	ret0, _ := ret[0].(entities.TradeJournalSetting)
+	ret0, _ := ret[0].(tradejournal.TradeJournalSetting)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

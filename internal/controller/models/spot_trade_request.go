@@ -3,7 +3,7 @@ package models
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -23,8 +23,8 @@ type SpotTradeRecordRequest struct {
 	AdditionalFills []SpotTradeFillRequest `json:"additionalFills"`
 }
 
-func (recordRequest SpotTradeRecordRequest) ToWriteDto() dto.SpotTradeRecordWriteDto {
-	return dto.SpotTradeRecordWriteDto{
+func (recordRequest SpotTradeRecordRequest) ToWriteDto() tradejournal.SpotTradeRecordWriteDto {
+	return tradejournal.SpotTradeRecordWriteDto{
 		Symbol:                recordRequest.Symbol,
 		FirstBuyFill:          recordRequest.FirstBuyFill.ToWriteDto(),
 		Plan:                  recordRequest.Plan.ToWriteDto(),
@@ -42,8 +42,8 @@ type SpotTradeFillBatchRequest struct {
 	Fills []SpotTradeFillRequest `json:"fills"`
 }
 
-func (batchRequest SpotTradeFillBatchRequest) ToWriteDtos() []dto.SpotTradeFillWriteDto {
-	fillDtos := make([]dto.SpotTradeFillWriteDto, 0, len(batchRequest.Fills))
+func (batchRequest SpotTradeFillBatchRequest) ToWriteDtos() []tradejournal.SpotTradeFillWriteDto {
+	fillDtos := make([]tradejournal.SpotTradeFillWriteDto, 0, len(batchRequest.Fills))
 	for _, fillRequest := range batchRequest.Fills {
 		fillDtos = append(fillDtos, fillRequest.ToWriteDto())
 	}
@@ -61,8 +61,8 @@ type SpotTradeFillRequest struct {
 	Fee submitteddecimal.OptionalSubmittedDecimalVo `json:"fee"`
 }
 
-func (fillRequest SpotTradeFillRequest) ToWriteDto() dto.SpotTradeFillWriteDto {
-	return dto.SpotTradeFillWriteDto{
+func (fillRequest SpotTradeFillRequest) ToWriteDto() tradejournal.SpotTradeFillWriteDto {
+	return tradejournal.SpotTradeFillWriteDto{
 		Kind:     fillRequest.Kind,
 		FilledAt: fillRequest.FilledAt,
 		Price:    fillRequest.Price.ToDecimal(),
@@ -78,8 +78,8 @@ type SpotTradePlanRequest struct {
 	Confidence             *int                                        `json:"confidence"`
 }
 
-func (planRequest SpotTradePlanRequest) ToWriteDto() dto.SpotTradePlanWriteDto {
-	return dto.SpotTradePlanWriteDto{
+func (planRequest SpotTradePlanRequest) ToWriteDto() tradejournal.SpotTradePlanWriteDto {
+	return tradejournal.SpotTradePlanWriteDto{
 		PlannedStopLossPrice:   planRequest.PlannedStopLossPrice.ToNullDecimal(),
 		PlannedTakeProfitPrice: planRequest.PlannedTakeProfitPrice.ToNullDecimal(),
 		EntryReason:            planRequest.EntryReason,
@@ -99,8 +99,8 @@ type SpotTradeReviewRequest struct {
 	MistakeTagIDs  []uint `json:"mistakeTagIds"`
 }
 
-func (reviewRequest SpotTradeReviewRequest) ToWriteDto() dto.SpotTradeReviewWriteDto {
-	return dto.SpotTradeReviewWriteDto{
+func (reviewRequest SpotTradeReviewRequest) ToWriteDto() tradejournal.SpotTradeReviewWriteDto {
+	return tradejournal.SpotTradeReviewWriteDto{
 		WentWell:       reviewRequest.WentWell,
 		WentWrong:      reviewRequest.WentWrong,
 		NextTime:       reviewRequest.NextTime,

@@ -11,11 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -117,14 +117,14 @@ func TestTradeJournalLinkServiceFindOwnedRound(t *testing.T) {
 	t.Run("a round the bot has forgotten says so", func(t *testing.T) {
 		_, findError := newLinkService(t, false, spotBot, nil).FindOwnedRound(context.Background(), ownerID, "abc")
 
-		assert.ErrorIs(t, findError, domains.ErrJournalLinkNotFound)
+		assert.ErrorIs(t, findError, tradejournal.ErrJournalLinkNotFound)
 		assert.Contains(t, findError.Error(), "這一輪的建議已不在紀錄中")
 	})
 
 	t.Run("somebody else's bot is not found", func(t *testing.T) {
 		_, findError := newLinkService(t, true, spotBot, nil).FindOwnedRound(context.Background(), ownerID+1, "abc")
 
-		assert.ErrorIs(t, findError, domains.ErrJournalLinkNotFound)
+		assert.ErrorIs(t, findError, tradejournal.ErrJournalLinkNotFound)
 		assert.Contains(t, findError.Error(), "找不到這一輪的建議")
 	})
 
@@ -132,7 +132,7 @@ func TestTradeJournalLinkServiceFindOwnedRound(t *testing.T) {
 		_, findError := newLinkService(t, true, strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(3)).
 			FindOwnedRound(context.Background(), ownerID, "abc")
 
-		assert.ErrorIs(t, findError, domains.ErrJournalLinkNotFound)
+		assert.ErrorIs(t, findError, tradejournal.ErrJournalLinkNotFound)
 	})
 
 	t.Run("a bot that cannot be read passes the failure on", func(t *testing.T) {

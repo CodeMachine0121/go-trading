@@ -11,12 +11,12 @@ import (
 	"gorm.io/gorm/clause"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -612,8 +612,8 @@ func TestSchemaMigratorReplacesTheTradeJournalSingleColumnIndexesWithCompositeOn
 	}{
 		{
 			name:   "contract trades",
-			entity: &entities.ContractTradeRecord{},
-			table:  entities.ContractTradeRecord{}.TableName(),
+			entity: &tradejournal.ContractTradeRecord{},
+			table:  tradejournal.ContractTradeRecord{}.TableName(),
 			compositeNames: []string{
 				"idx_contract_trade_records_owner_live_opened",
 				"idx_contract_trade_records_owner_live_closed",
@@ -627,8 +627,8 @@ func TestSchemaMigratorReplacesTheTradeJournalSingleColumnIndexesWithCompositeOn
 		},
 		{
 			name:   "spot trades",
-			entity: &entities.SpotTradeRecord{},
-			table:  entities.SpotTradeRecord{}.TableName(),
+			entity: &tradejournal.SpotTradeRecord{},
+			table:  tradejournal.SpotTradeRecord{}.TableName(),
 			compositeNames: []string{
 				"idx_spot_trade_records_owner_live_opened",
 				"idx_spot_trade_records_owner_live_closed",

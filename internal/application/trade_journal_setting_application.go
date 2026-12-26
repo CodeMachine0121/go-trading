@@ -3,8 +3,8 @@ package application
 import (
 	"context"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 )
 
 type TradeJournalSettingApplication struct {
@@ -19,31 +19,31 @@ func NewTradeJournalSettingApplication(
 
 func (tradeJournalSettingApplication *TradeJournalSettingApplication) GetSetting(
 	executionContext context.Context, userID uint,
-) (dto.TradeJournalSettingDto, error) {
+) (tradejournal.TradeJournalSettingDto, error) {
 	return tradeJournalSettingApplication.tradeJournalSettingService.GetSetting(executionContext, userID)
 }
 
 func (tradeJournalSettingApplication *TradeJournalSettingApplication) SaveFeeRates(
-	executionContext context.Context, userID uint, writeDto dto.TradeJournalSettingWriteDto,
-) (dto.TradeJournalSettingDto, error) {
+	executionContext context.Context, userID uint, writeDto tradejournal.TradeJournalSettingWriteDto,
+) (tradejournal.TradeJournalSettingDto, error) {
 	return tradeJournalSettingApplication.tradeJournalSettingService.SaveFeeRates(executionContext, userID, writeDto)
 }
 
 func (tradeJournalSettingApplication *TradeJournalSettingApplication) ListTags(
 	executionContext context.Context, ownerID uint,
-) ([]dto.TradeTagDto, error) {
+) ([]tradejournal.TradeTagDto, error) {
 	return tradeJournalSettingApplication.tradeJournalSettingService.ListTags(executionContext, ownerID)
 }
 
 func (tradeJournalSettingApplication *TradeJournalSettingApplication) CreateTag(
-	executionContext context.Context, ownerID uint, writeDto dto.TradeTagWriteDto,
-) (dto.TradeTagDto, error) {
+	executionContext context.Context, ownerID uint, writeDto tradejournal.TradeTagWriteDto,
+) (tradejournal.TradeTagDto, error) {
 	return tradeJournalSettingApplication.tradeJournalSettingService.CreateTag(executionContext, ownerID, writeDto)
 }
 
 func (tradeJournalSettingApplication *TradeJournalSettingApplication) RenameTag(
 	executionContext context.Context, ownerID uint, id uint, name string,
-) (dto.TradeTagDto, error) {
+) (tradejournal.TradeTagDto, error) {
 	return tradeJournalSettingApplication.tradeJournalSettingService.RenameTag(executionContext, ownerID, id, name)
 }
 

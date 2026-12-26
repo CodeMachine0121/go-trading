@@ -10,9 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 )
 
 // spotTradeRecordColumns are the only row columns a save rewrites, so owner, symbol and market never change.
@@ -27,7 +25,7 @@ var spotTradeFillColumns = []string{
 	"spot_trade_record_id", "kind", "filled_at", "price", "quantity", "fee",
 }
 
-var closedSpotTradeStatuses = []any{string(vo.SpotTradeStatusClosed), string(vo.SpotTradeStatusReviewed)}
+var closedSpotTradeStatuses = []any{string(tradejournal.SpotTradeStatusClosed), string(tradejournal.SpotTradeStatusReviewed)}
 
 type SpotTradeRecordRepository struct {
 	database *gorm.DB
@@ -38,8 +36,8 @@ func NewSpotTradeRecordRepository(database *gorm.DB) *SpotTradeRecordRepository 
 }
 
 func (spotTradeRecordRepository *SpotTradeRecordRepository) Create(
-	executionContext context.Context, record entities.SpotTradeRecord,
-) (entities.SpotTradeRecord, error) {
+	executionContext context.Context, record tradejournal.SpotTradeRecord,
+) (tradejournal.SpotTradeRecord, error) {
 	createdID := uint(0)
 
 	transactionError := spotTradeRecordRepository.database.WithContext(executionContext).Transaction(
@@ -58,15 +56,15 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) Create(
 			return spotTradeRecordRepository.writeChildren(transaction, row.ID, record)
 		})
 	if transactionError != nil {
-		return entities.SpotTradeRecord{}, spotTradeRecordRepository.writeFailureOf(transactionError)
+		return tradejournal.SpotTradeRecord{}, spotTradeRecordRepository.writeFailureOf(transactionError)
 	}
 
 	return spotTradeRecordRepository.FindOne(executionContext, createdID)
 }
 
 func (spotTradeRecordRepository *SpotTradeRecordRepository) Save(
-	executionContext context.Context, record entities.SpotTradeRecord,
-) (entities.SpotTradeRecord, error) {
+	executionContext context.Context, record tradejournal.SpotTradeRecord,
+) (tradejournal.SpotTradeRecord, error) {
 	transactionError := spotTradeRecordRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			row := record
@@ -74,7 +72,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) Save(
 			row.Notes = nil
 			row.Tags = nil
 
-			updated := transaction.Model(&entities.SpotTradeRecord{}).
+			updated := transaction.Model(&tradejournal.SpotTradeRecord{}).
 				Where(clause.Eq{Column: "id", Value: record.ID}).
 				Where(clause.Eq{Column: "is_deleted", Value: false}).
 				Select(spotTradeRecordColumns).
@@ -84,7 +82,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) Save(
 			}
 			// A trade deleted since it was read must not have its children rewritten.
 			if updated.RowsAffected == 0 {
-				return domains.SpotTradeNotFound(record.ID)
+				return tradejournal.SpotTradeNotFound(record.ID)
 			}
 
 			survivingFillIDs := []uint{}
@@ -98,14 +96,14 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) Save(
 			if len(survivingFillIDs) > 0 {
 				removedFills = removedFills.Not(map[string]any{"id": survivingFillIDs})
 			}
-			if deleteError := removedFills.Delete(&entities.SpotTradeFill{}).Error; deleteError != nil {
+			if deleteError := removedFills.Delete(&tradejournal.SpotTradeFill{}).Error; deleteError != nil {
 				return deleteError
 			}
 
 			return spotTradeRecordRepository.writeChildren(transaction, record.ID, record)
 		})
 	if transactionError != nil {
-		return entities.SpotTradeRecord{}, spotTradeRecordRepository.writeFailureOf(transactionError)
+		return tradejournal.SpotTradeRecord{}, spotTradeRecordRepository.writeFailureOf(transactionError)
 	}
 
 	return spotTradeRecordRepository.FindOne(executionContext, record.ID)
@@ -113,10 +111,10 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) Save(
 
 // writeChildren upserts surviving fills in one statement, inserts new fills and new notes in one statement each, and replaces the tag links.
 func (spotTradeRecordRepository *SpotTradeRecordRepository) writeChildren(
-	transaction *gorm.DB, recordID uint, record entities.SpotTradeRecord,
+	transaction *gorm.DB, recordID uint, record tradejournal.SpotTradeRecord,
 ) error {
-	survivingFills := []entities.SpotTradeFill{}
-	newFills := []entities.SpotTradeFill{}
+	survivingFills := []tradejournal.SpotTradeFill{}
+	newFills := []tradejournal.SpotTradeFill{}
 	for _, fill := range record.Fills {
 		fill.SpotTradeRecordID = recordID
 		if fill.ID == 0 {
@@ -144,7 +142,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) writeChildren(
 		}
 	}
 
-	newNotes := []entities.SpotTradeNote{}
+	newNotes := []tradejournal.SpotTradeNote{}
 	for _, note := range record.Notes {
 		if note.ID != 0 {
 			continue
@@ -161,10 +159,10 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) writeChildren(
 
 	tags := record.Tags
 	if tags == nil {
-		tags = []entities.TradeTag{}
+		tags = []tradejournal.TradeTag{}
 	}
 
-	return transaction.Model(&entities.SpotTradeRecord{ID: recordID}).
+	return transaction.Model(&tradejournal.SpotTradeRecord{ID: recordID}).
 		Omit("Tags.*").
 		Association("Tags").
 		Replace(tags)
@@ -176,7 +174,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) writeFailureOf(write
 	if isPostgresError &&
 		postgresError.Code == uniqueViolationCode &&
 		postgresError.ConstraintName == SpotTradeOneOpenPerSymbolIndex {
-		return domains.SpotTradeOpenHoldingExists("這個標的", 0)
+		return tradejournal.SpotTradeOpenHoldingExists("這個標的", 0)
 	}
 
 	return fmt.Errorf("save spot trade record: %w", writeError)
@@ -184,8 +182,8 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) writeFailureOf(write
 
 func (spotTradeRecordRepository *SpotTradeRecordRepository) FindOne(
 	executionContext context.Context, id uint,
-) (entities.SpotTradeRecord, error) {
-	record := entities.SpotTradeRecord{}
+) (tradejournal.SpotTradeRecord, error) {
+	record := tradejournal.SpotTradeRecord{}
 
 	result := spotTradeRecordRepository.preloadTags(spotTradeRecordRepository.preloadFills(
 		spotTradeRecordRepository.notDeleted(executionContext))).
@@ -193,18 +191,18 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindOne(
 		Where(clause.Eq{Column: "id", Value: id}).
 		First(&record)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.SpotTradeRecord{}, domains.SpotTradeNotFound(id)
+		return tradejournal.SpotTradeRecord{}, tradejournal.SpotTradeNotFound(id)
 	}
 	if result.Error != nil {
-		return entities.SpotTradeRecord{}, fmt.Errorf("find spot trade record: %w", result.Error)
+		return tradejournal.SpotTradeRecord{}, fmt.Errorf("find spot trade record: %w", result.Error)
 	}
 
 	return record, nil
 }
 
 func (spotTradeRecordRepository *SpotTradeRecordRepository) FindPageByOwner(
-	executionContext context.Context, ownerID uint, filter vo.TradeListFilterVo,
-) ([]entities.SpotTradeRecord, int64, error) {
+	executionContext context.Context, ownerID uint, filter tradejournal.TradeListFilterVo,
+) ([]tradejournal.SpotTradeRecord, int64, error) {
 	matching := spotTradeRecordRepository.notDeleted(executionContext).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID})
 	if filter.Status != "" {
@@ -225,7 +223,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindPageByOwner(
 		return nil, 0, fmt.Errorf("count spot trade records: %w", countError)
 	}
 
-	records := []entities.SpotTradeRecord{}
+	records := []tradejournal.SpotTradeRecord{}
 	// The list leaves notes out; only the detail shows them.
 	result := spotTradeRecordRepository.preloadTags(spotTradeRecordRepository.preloadFills(matching.Session(&gorm.Session{}))).
 		Order("opened_at DESC").Order("id DESC").
@@ -240,11 +238,11 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindPageByOwner(
 
 func (spotTradeRecordRepository *SpotTradeRecordRepository) FindClosedByOwner(
 	executionContext context.Context, ownerID uint, closedSince *time.Time,
-) ([]entities.SpotTradeRecord, error) {
+) ([]tradejournal.SpotTradeRecord, error) {
 	// Statistics read only the mistake tags, never notes or setup tags.
 	query := spotTradeRecordRepository.preloadFills(spotTradeRecordRepository.notDeleted(executionContext)).
 		Preload("Tags", func(tags *gorm.DB) *gorm.DB {
-			return tags.Where(clause.Eq{Column: "kind", Value: string(vo.TradeTagKindMistake)}).Order("name ASC")
+			return tags.Where(clause.Eq{Column: "kind", Value: string(tradejournal.TradeTagKindMistake)}).Order("name ASC")
 		}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.IN{Column: clause.Column{Name: "status"}, Values: closedSpotTradeStatuses})
@@ -252,7 +250,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindClosedByOwner(
 		query = query.Where(clause.Gte{Column: "closed_at", Value: closedSince.UTC()})
 	}
 
-	records := []entities.SpotTradeRecord{}
+	records := []tradejournal.SpotTradeRecord{}
 	if findError := query.Order("closed_at ASC").Order("id ASC").Find(&records).Error; findError != nil {
 		return nil, fmt.Errorf("list closed spot trade records: %w", findError)
 	}
@@ -262,8 +260,8 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindClosedByOwner(
 
 func (spotTradeRecordRepository *SpotTradeRecordRepository) FindClosedByOwnerAndTradingStrategy(
 	executionContext context.Context, ownerID uint, tradingStrategyID uint,
-) ([]entities.SpotTradeRecord, error) {
-	records := []entities.SpotTradeRecord{}
+) ([]tradejournal.SpotTradeRecord, error) {
+	records := []tradejournal.SpotTradeRecord{}
 
 	result := spotTradeRecordRepository.preloadFills(spotTradeRecordRepository.notDeleted(executionContext)).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
@@ -280,20 +278,20 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) FindClosedByOwnerAnd
 
 func (spotTradeRecordRepository *SpotTradeRecordRepository) FindOpenByOwnerSymbol(
 	executionContext context.Context, ownerID uint, symbol string,
-) (entities.SpotTradeRecord, bool, error) {
-	records := []entities.SpotTradeRecord{}
+) (tradejournal.SpotTradeRecord, bool, error) {
+	records := []tradejournal.SpotTradeRecord{}
 
 	result := spotTradeRecordRepository.preloadFills(spotTradeRecordRepository.notDeleted(executionContext)).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
-		Where(clause.Eq{Column: "status", Value: string(vo.SpotTradeStatusOpen)}).
+		Where(clause.Eq{Column: "status", Value: string(tradejournal.SpotTradeStatusOpen)}).
 		Limit(1).
 		Find(&records)
 	if result.Error != nil {
-		return entities.SpotTradeRecord{}, false, fmt.Errorf("find open spot trade record: %w", result.Error)
+		return tradejournal.SpotTradeRecord{}, false, fmt.Errorf("find open spot trade record: %w", result.Error)
 	}
 	if len(records) == 0 {
-		return entities.SpotTradeRecord{}, false, nil
+		return tradejournal.SpotTradeRecord{}, false, nil
 	}
 
 	return records[0], true, nil
@@ -310,7 +308,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) MarkDeleted(
 		return fmt.Errorf("mark spot trade record deleted: %w", result.Error)
 	}
 	if result.RowsAffected == 0 {
-		return domains.SpotTradeNotFound(id)
+		return tradejournal.SpotTradeNotFound(id)
 	}
 
 	return nil
@@ -346,7 +344,7 @@ func (spotTradeRecordRepository *SpotTradeRecordRepository) CountByTag(
 // notDeleted is where every read starts, so a deleted trade is invisible without each query remembering it.
 func (spotTradeRecordRepository *SpotTradeRecordRepository) notDeleted(executionContext context.Context) *gorm.DB {
 	return spotTradeRecordRepository.database.WithContext(executionContext).
-		Model(&entities.SpotTradeRecord{}).
+		Model(&tradejournal.SpotTradeRecord{}).
 		Where(clause.Eq{Column: "is_deleted", Value: false})
 }
 

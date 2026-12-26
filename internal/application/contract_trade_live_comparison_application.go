@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
@@ -39,15 +39,15 @@ func NewContractTradeLiveComparisonApplication(
 // CompareWithBacktest replays one symbol at a time so a slow replay never multiplies; a failed replay costs only its own row.
 func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWithBacktest(
 	executionContext context.Context, viewerID uint, tradingStrategyID uint,
-) (dto.ContractTradeLiveComparisonDto, error) {
+) (tradejournal.ContractTradeLiveComparisonDto, error) {
 	plan, planError := comparisonApplication.contractTradeJournalService.PlanLiveComparison(
 		executionContext, viewerID, tradingStrategyID)
 	if planError != nil {
-		return dto.ContractTradeLiveComparisonDto{}, planError
+		return tradejournal.ContractTradeLiveComparisonDto{}, planError
 	}
 
 	groups := plan.Groups
-	comparisonDto := dto.ContractTradeLiveComparisonDto{
+	comparisonDto := tradejournal.ContractTradeLiveComparisonDto{
 		TradingStrategyID:              tradingStrategyID,
 		NoClosedTrades:                 len(groups) == 0,
 		AverageEntrySlippagePercentage: plan.AverageEntrySlippagePercentage,
@@ -65,17 +65,17 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 		return comparisonDto, nil
 	}
 	if strategyError != nil {
-		return dto.ContractTradeLiveComparisonDto{}, strategyError
+		return tradejournal.ContractTradeLiveComparisonDto{}, strategyError
 	}
 	comparisonDto.TradingStrategyName = tradingStrategyDto.Name
 
 	resolvedSources, authorship, resolveError := comparisonApplication.signalSourceService.ResolveSignalSources(
 		executionContext, viewerID, tradingStrategyDto)
 
-	attempts := make([]dto.ContractTradeBacktestAttemptDto, 0, len(groups))
+	attempts := make([]tradejournal.ContractTradeBacktestAttemptDto, 0, len(groups))
 	for _, group := range groups {
 		if resolveError != nil {
-			attempts = append(attempts, dto.ContractTradeBacktestAttemptDto{FailureReason: resolveError.Error()})
+			attempts = append(attempts, tradejournal.ContractTradeBacktestAttemptDto{FailureReason: resolveError.Error()})
 			continue
 		}
 
@@ -89,12 +89,12 @@ func (comparisonApplication *ContractTradeLiveComparisonApplication) CompareWith
 		resultDto, replayError := comparisonApplication.contractBacktestService.RunContractTradingStrategyBacktest(
 			executionContext, requestDto, nil)
 		if replayError != nil {
-			attempts = append(attempts, dto.ContractTradeBacktestAttemptDto{
+			attempts = append(attempts, tradejournal.ContractTradeBacktestAttemptDto{
 				FailureReason: authorship.AttributeFailure(replayError).Error(),
 			})
 			continue
 		}
-		attempts = append(attempts, dto.ContractTradeBacktestAttemptDto{Result: resultDto})
+		attempts = append(attempts, tradejournal.ContractTradeBacktestAttemptDto{Result: resultDto})
 	}
 
 	comparisonDto.Rows = comparisonApplication.contractTradeJournalService.ComposeLiveComparison(groups, attempts)

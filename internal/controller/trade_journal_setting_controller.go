@@ -10,7 +10,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -129,15 +129,15 @@ func (settingController *TradeJournalSettingController) readID(ginContext *gin.C
 }
 
 func (settingController *TradeJournalSettingController) respondWithError(ginContext *gin.Context, err error) {
-	if errors.Is(err, domains.ErrTradeJournalSettingValidation) || errors.Is(err, domains.ErrTradeTagValidation) {
+	if errors.Is(err, tradejournal.ErrTradeJournalSettingValidation) || errors.Is(err, tradejournal.ErrTradeTagValidation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrTradeTagNotFound) {
+	if errors.Is(err, tradejournal.ErrTradeTagNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrTradeTagNameConflict) || errors.Is(err, domains.ErrTradeTagInUse) {
+	if errors.Is(err, tradejournal.ErrTradeTagNameConflict) || errors.Is(err, tradejournal.ErrTradeTagInUse) {
 		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 		return
 	}

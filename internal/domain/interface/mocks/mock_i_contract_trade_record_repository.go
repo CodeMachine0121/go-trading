@@ -14,8 +14,7 @@ import (
 	reflect "reflect"
 	time "time"
 
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	tradejournal "github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -59,10 +58,10 @@ func (mr *MockIContractTradeRecordRepositoryMockRecorder) CountByTag(executionCo
 }
 
 // Create mocks base method.
-func (m *MockIContractTradeRecordRepository) Create(executionContext context.Context, record entities.ContractTradeRecord) (entities.ContractTradeRecord, error) {
+func (m *MockIContractTradeRecordRepository) Create(executionContext context.Context, record tradejournal.ContractTradeRecord) (tradejournal.ContractTradeRecord, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Create", executionContext, record)
-	ret0, _ := ret[0].(entities.ContractTradeRecord)
+	ret0, _ := ret[0].(tradejournal.ContractTradeRecord)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -74,10 +73,10 @@ func (mr *MockIContractTradeRecordRepositoryMockRecorder) Create(executionContex
 }
 
 // FindClosedByOwner mocks base method.
-func (m *MockIContractTradeRecordRepository) FindClosedByOwner(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]entities.ContractTradeRecord, error) {
+func (m *MockIContractTradeRecordRepository) FindClosedByOwner(executionContext context.Context, ownerID uint, closedSince *time.Time) ([]tradejournal.ContractTradeRecord, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindClosedByOwner", executionContext, ownerID, closedSince)
-	ret0, _ := ret[0].([]entities.ContractTradeRecord)
+	ret0, _ := ret[0].([]tradejournal.ContractTradeRecord)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -89,10 +88,10 @@ func (mr *MockIContractTradeRecordRepositoryMockRecorder) FindClosedByOwner(exec
 }
 
 // FindClosedByOwnerAndTradingStrategy mocks base method.
-func (m *MockIContractTradeRecordRepository) FindClosedByOwnerAndTradingStrategy(executionContext context.Context, ownerID, tradingStrategyID uint) ([]entities.ContractTradeRecord, error) {
+func (m *MockIContractTradeRecordRepository) FindClosedByOwnerAndTradingStrategy(executionContext context.Context, ownerID, tradingStrategyID uint) ([]tradejournal.ContractTradeRecord, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindClosedByOwnerAndTradingStrategy", executionContext, ownerID, tradingStrategyID)
-	ret0, _ := ret[0].([]entities.ContractTradeRecord)
+	ret0, _ := ret[0].([]tradejournal.ContractTradeRecord)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -104,10 +103,10 @@ func (mr *MockIContractTradeRecordRepositoryMockRecorder) FindClosedByOwnerAndTr
 }
 
 // FindOne mocks base method.
-func (m *MockIContractTradeRecordRepository) FindOne(executionContext context.Context, id uint) (entities.ContractTradeRecord, error) {
+func (m *MockIContractTradeRecordRepository) FindOne(executionContext context.Context, id uint) (tradejournal.ContractTradeRecord, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindOne", executionContext, id)
-	ret0, _ := ret[0].(entities.ContractTradeRecord)
+	ret0, _ := ret[0].(tradejournal.ContractTradeRecord)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -119,10 +118,10 @@ func (mr *MockIContractTradeRecordRepositoryMockRecorder) FindOne(executionConte
 }
 
 // FindOpenByOwnerSymbolDirection mocks base method.
-func (m *MockIContractTradeRecordRepository) FindOpenByOwnerSymbolDirection(executionContext context.Context, ownerID uint, symbol, direction string) (entities.ContractTradeRecord, bool, error) {
+func (m *MockIContractTradeRecordRepository) FindOpenByOwnerSymbolDirection(executionContext context.Context, ownerID uint, symbol, direction string) (tradejournal.ContractTradeRecord, bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindOpenByOwnerSymbolDirection", executionContext, ownerID, symbol, direction)
-	ret0, _ := ret[0].(entities.ContractTradeRecord)
+	ret0, _ := ret[0].(tradejournal.ContractTradeRecord)
 	ret1, _ := ret[1].(bool)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
@@ -135,10 +134,10 @@ func (mr *MockIContractTradeRecordRepositoryMockRecorder) FindOpenByOwnerSymbolD
 }
 
 // FindPageByOwner mocks base method.
-func (m *MockIContractTradeRecordRepository) FindPageByOwner(executionContext context.Context, ownerID uint, filter vo.TradeListFilterVo) ([]entities.ContractTradeRecord, int64, error) {
+func (m *MockIContractTradeRecordRepository) FindPageByOwner(executionContext context.Context, ownerID uint, filter tradejournal.TradeListFilterVo) ([]tradejournal.ContractTradeRecord, int64, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindPageByOwner", executionContext, ownerID, filter)
-	ret0, _ := ret[0].([]entities.ContractTradeRecord)
+	ret0, _ := ret[0].([]tradejournal.ContractTradeRecord)
 	ret1, _ := ret[1].(int64)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
@@ -165,10 +164,10 @@ func (mr *MockIContractTradeRecordRepositoryMockRecorder) MarkDeleted(executionC
 }
 
 // Save mocks base method.
-func (m *MockIContractTradeRecordRepository) Save(executionContext context.Context, record entities.ContractTradeRecord) (entities.ContractTradeRecord, error) {
+func (m *MockIContractTradeRecordRepository) Save(executionContext context.Context, record tradejournal.ContractTradeRecord) (tradejournal.ContractTradeRecord, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Save", executionContext, record)
-	ret0, _ := ret[0].(entities.ContractTradeRecord)
+	ret0, _ := ret[0].(tradejournal.ContractTradeRecord)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

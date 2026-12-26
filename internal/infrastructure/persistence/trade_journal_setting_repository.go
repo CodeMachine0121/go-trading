@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 )
 
 type TradeJournalSettingRepository struct {
@@ -22,17 +22,17 @@ func NewTradeJournalSettingRepository(database *gorm.DB) *TradeJournalSettingRep
 
 func (tradeJournalSettingRepository *TradeJournalSettingRepository) FindOneByUser(
 	executionContext context.Context, userID uint,
-) (entities.TradeJournalSetting, bool, error) {
-	setting := entities.TradeJournalSetting{}
+) (tradejournal.TradeJournalSetting, bool, error) {
+	setting := tradejournal.TradeJournalSetting{}
 
 	result := tradeJournalSettingRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "user_id", Value: userID}).
 		First(&setting)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.TradeJournalSetting{}, false, nil
+		return tradejournal.TradeJournalSetting{}, false, nil
 	}
 	if result.Error != nil {
-		return entities.TradeJournalSetting{}, false, fmt.Errorf("find trade journal setting: %w", result.Error)
+		return tradejournal.TradeJournalSetting{}, false, fmt.Errorf("find trade journal setting: %w", result.Error)
 	}
 
 	return setting, true, nil
@@ -40,9 +40,9 @@ func (tradeJournalSettingRepository *TradeJournalSettingRepository) FindOneByUse
 
 // SaveFeeRates relies on the unique user index so concurrent writes cannot create two rows.
 func (tradeJournalSettingRepository *TradeJournalSettingRepository) SaveFeeRates(
-	executionContext context.Context, setting entities.TradeJournalSetting,
-) (entities.TradeJournalSetting, error) {
-	row := entities.TradeJournalSetting{
+	executionContext context.Context, setting tradejournal.TradeJournalSetting,
+) (tradejournal.TradeJournalSetting, error) {
+	row := tradejournal.TradeJournalSetting{
 		UserID:       setting.UserID,
 		MakerFeeRate: setting.MakerFeeRate,
 		TakerFeeRate: setting.TakerFeeRate,
@@ -55,7 +55,7 @@ func (tradeJournalSettingRepository *TradeJournalSettingRepository) SaveFeeRates
 		}).
 		Create(&row)
 	if result.Error != nil {
-		return entities.TradeJournalSetting{}, fmt.Errorf("save trade journal fee rates: %w", result.Error)
+		return tradejournal.TradeJournalSetting{}, fmt.Errorf("save trade journal fee rates: %w", result.Error)
 	}
 
 	storedSetting, _, findError := tradeJournalSettingRepository.FindOneByUser(executionContext, setting.UserID)
@@ -67,7 +67,7 @@ func (tradeJournalSettingRepository *TradeJournalSettingRepository) MarkDefaultM
 	executionContext context.Context, userID uint, seededAt time.Time,
 ) error {
 	seededAtUtc := seededAt.UTC()
-	row := entities.TradeJournalSetting{UserID: userID, DefaultMistakeTagsSeededAt: &seededAtUtc}
+	row := tradejournal.TradeJournalSetting{UserID: userID, DefaultMistakeTagsSeededAt: &seededAtUtc}
 
 	result := tradeJournalSettingRepository.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{

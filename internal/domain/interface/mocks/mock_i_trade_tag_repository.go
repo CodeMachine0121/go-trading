@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	tradejournal "github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -42,10 +42,10 @@ func (m *MockITradeTagRepository) EXPECT() *MockITradeTagRepositoryMockRecorder 
 }
 
 // Create mocks base method.
-func (m *MockITradeTagRepository) Create(executionContext context.Context, tag entities.TradeTag) (entities.TradeTag, error) {
+func (m *MockITradeTagRepository) Create(executionContext context.Context, tag tradejournal.TradeTag) (tradejournal.TradeTag, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Create", executionContext, tag)
-	ret0, _ := ret[0].(entities.TradeTag)
+	ret0, _ := ret[0].(tradejournal.TradeTag)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -57,7 +57,7 @@ func (mr *MockITradeTagRepositoryMockRecorder) Create(executionContext, tag any)
 }
 
 // CreateIfAbsent mocks base method.
-func (m *MockITradeTagRepository) CreateIfAbsent(executionContext context.Context, tags []entities.TradeTag) error {
+func (m *MockITradeTagRepository) CreateIfAbsent(executionContext context.Context, tags []tradejournal.TradeTag) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "CreateIfAbsent", executionContext, tags)
 	ret0, _ := ret[0].(error)
@@ -85,10 +85,10 @@ func (mr *MockITradeTagRepositoryMockRecorder) Delete(executionContext, id any) 
 }
 
 // FindAllByOwner mocks base method.
-func (m *MockITradeTagRepository) FindAllByOwner(executionContext context.Context, ownerID uint) ([]entities.TradeTag, error) {
+func (m *MockITradeTagRepository) FindAllByOwner(executionContext context.Context, ownerID uint) ([]tradejournal.TradeTag, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindAllByOwner", executionContext, ownerID)
-	ret0, _ := ret[0].([]entities.TradeTag)
+	ret0, _ := ret[0].([]tradejournal.TradeTag)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -100,10 +100,10 @@ func (mr *MockITradeTagRepositoryMockRecorder) FindAllByOwner(executionContext, 
 }
 
 // FindByIDs mocks base method.
-func (m *MockITradeTagRepository) FindByIDs(executionContext context.Context, ids []uint) ([]entities.TradeTag, error) {
+func (m *MockITradeTagRepository) FindByIDs(executionContext context.Context, ids []uint) ([]tradejournal.TradeTag, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindByIDs", executionContext, ids)
-	ret0, _ := ret[0].([]entities.TradeTag)
+	ret0, _ := ret[0].([]tradejournal.TradeTag)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -115,10 +115,10 @@ func (mr *MockITradeTagRepositoryMockRecorder) FindByIDs(executionContext, ids a
 }
 
 // FindOne mocks base method.
-func (m *MockITradeTagRepository) FindOne(executionContext context.Context, id uint) (entities.TradeTag, error) {
+func (m *MockITradeTagRepository) FindOne(executionContext context.Context, id uint) (tradejournal.TradeTag, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindOne", executionContext, id)
-	ret0, _ := ret[0].(entities.TradeTag)
+	ret0, _ := ret[0].(tradejournal.TradeTag)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -130,10 +130,10 @@ func (mr *MockITradeTagRepositoryMockRecorder) FindOne(executionContext, id any)
 }
 
 // Rename mocks base method.
-func (m *MockITradeTagRepository) Rename(executionContext context.Context, id uint, name string) (entities.TradeTag, error) {
+func (m *MockITradeTagRepository) Rename(executionContext context.Context, id uint, name string) (tradejournal.TradeTag, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Rename", executionContext, id, name)
-	ret0, _ := ret[0].(entities.TradeTag)
+	ret0, _ := ret[0].(tradejournal.TradeTag)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

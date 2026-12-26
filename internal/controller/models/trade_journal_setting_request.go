@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -11,8 +11,8 @@ type TradeJournalSettingRequest struct {
 	TakerFeeRate submitteddecimal.OptionalSubmittedDecimalVo `json:"takerFeeRate"`
 }
 
-func (settingRequest TradeJournalSettingRequest) ToWriteDto() dto.TradeJournalSettingWriteDto {
-	return dto.TradeJournalSettingWriteDto{
+func (settingRequest TradeJournalSettingRequest) ToWriteDto() tradejournal.TradeJournalSettingWriteDto {
+	return tradejournal.TradeJournalSettingWriteDto{
 		MakerFeeRate: settingRequest.MakerFeeRate.ToNullDecimal(),
 		TakerFeeRate: settingRequest.TakerFeeRate.ToNullDecimal(),
 	}
@@ -23,8 +23,8 @@ type TradeTagRequest struct {
 	Name string `json:"name"`
 }
 
-func (tagRequest TradeTagRequest) ToWriteDto() dto.TradeTagWriteDto {
-	return dto.TradeTagWriteDto{Kind: tagRequest.Kind, Name: tagRequest.Name}
+func (tagRequest TradeTagRequest) ToWriteDto() tradejournal.TradeTagWriteDto {
+	return tradejournal.TradeTagWriteDto{Kind: tagRequest.Kind, Name: tagRequest.Name}
 }
 
 type TradeTagRenameRequest struct {

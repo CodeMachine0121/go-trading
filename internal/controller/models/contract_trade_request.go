@@ -3,7 +3,7 @@ package models
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -23,8 +23,8 @@ type ContractTradeRecordRequest struct {
 	AdditionalFills []ContractTradeFillRequest `json:"additionalFills"`
 }
 
-func (recordRequest ContractTradeRecordRequest) ToWriteDto() dto.ContractTradeRecordWriteDto {
-	return dto.ContractTradeRecordWriteDto{
+func (recordRequest ContractTradeRecordRequest) ToWriteDto() tradejournal.ContractTradeRecordWriteDto {
+	return tradejournal.ContractTradeRecordWriteDto{
 		Symbol:                recordRequest.Symbol,
 		Direction:             recordRequest.Direction,
 		Leverage:              recordRequest.Leverage.ToDecimal(),
@@ -42,8 +42,8 @@ type ContractTradeFillBatchRequest struct {
 	Fills []ContractTradeFillRequest `json:"fills"`
 }
 
-func (batchRequest ContractTradeFillBatchRequest) ToWriteDtos() []dto.ContractTradeFillWriteDto {
-	fillDtos := make([]dto.ContractTradeFillWriteDto, 0, len(batchRequest.Fills))
+func (batchRequest ContractTradeFillBatchRequest) ToWriteDtos() []tradejournal.ContractTradeFillWriteDto {
+	fillDtos := make([]tradejournal.ContractTradeFillWriteDto, 0, len(batchRequest.Fills))
 	for _, fillRequest := range batchRequest.Fills {
 		fillDtos = append(fillDtos, fillRequest.ToWriteDto())
 	}
@@ -62,8 +62,8 @@ type ContractTradeFillRequest struct {
 	Fee submitteddecimal.OptionalSubmittedDecimalVo `json:"fee"`
 }
 
-func (fillRequest ContractTradeFillRequest) ToWriteDto() dto.ContractTradeFillWriteDto {
-	return dto.ContractTradeFillWriteDto{
+func (fillRequest ContractTradeFillRequest) ToWriteDto() tradejournal.ContractTradeFillWriteDto {
+	return tradejournal.ContractTradeFillWriteDto{
 		Kind:      fillRequest.Kind,
 		FilledAt:  fillRequest.FilledAt,
 		Price:     fillRequest.Price.ToDecimal(),
@@ -80,8 +80,8 @@ type ContractTradePlanRequest struct {
 	Confidence             *int                                        `json:"confidence"`
 }
 
-func (planRequest ContractTradePlanRequest) ToWriteDto() dto.ContractTradePlanWriteDto {
-	return dto.ContractTradePlanWriteDto{
+func (planRequest ContractTradePlanRequest) ToWriteDto() tradejournal.ContractTradePlanWriteDto {
+	return tradejournal.ContractTradePlanWriteDto{
 		PlannedStopLossPrice:   planRequest.PlannedStopLossPrice.ToNullDecimal(),
 		PlannedTakeProfitPrice: planRequest.PlannedTakeProfitPrice.ToNullDecimal(),
 		EntryReason:            planRequest.EntryReason,
@@ -101,8 +101,8 @@ type ContractTradeReviewRequest struct {
 	MistakeTagIDs  []uint `json:"mistakeTagIds"`
 }
 
-func (reviewRequest ContractTradeReviewRequest) ToWriteDto() dto.ContractTradeReviewWriteDto {
-	return dto.ContractTradeReviewWriteDto{
+func (reviewRequest ContractTradeReviewRequest) ToWriteDto() tradejournal.ContractTradeReviewWriteDto {
+	return tradejournal.ContractTradeReviewWriteDto{
 		WentWell:       reviewRequest.WentWell,
 		WentWrong:      reviewRequest.WentWrong,
 		NextTime:       reviewRequest.NextTime,

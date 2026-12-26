@@ -9,23 +9,21 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 )
 
-func aSpotFill(kind vo.SpotTradeFillKindVo, filledAt time.Time, price string, quantity string) entities.SpotTradeFill {
-	return entities.SpotTradeFill{
+func aSpotFill(kind tradejournal.SpotTradeFillKindVo, filledAt time.Time, price string, quantity string) tradejournal.SpotTradeFill {
+	return tradejournal.SpotTradeFill{
 		Kind: string(kind), FilledAt: filledAt, Price: decimal.RequireFromString(price),
 		Quantity: decimal.RequireFromString(quantity), Fee: decimal.RequireFromString("1496"),
 	}
 }
 
-func anOpenSpotTrade(ownerID uint, symbol string, market string, openedAt time.Time) entities.SpotTradeRecord {
-	return entities.SpotTradeRecord{
-		OwnerID: ownerID, Symbol: symbol, Market: market, Status: string(vo.SpotTradeStatusOpen), OpenedAt: openedAt,
-		Fills: []entities.SpotTradeFill{aSpotFill(vo.SpotTradeFillKindBuy, openedAt, "1050", "1000")},
+func anOpenSpotTrade(ownerID uint, symbol string, market string, openedAt time.Time) tradejournal.SpotTradeRecord {
+	return tradejournal.SpotTradeRecord{
+		OwnerID: ownerID, Symbol: symbol, Market: market, Status: string(tradejournal.SpotTradeStatusOpen), OpenedAt: openedAt,
+		Fills: []tradejournal.SpotTradeFill{aSpotFill(tradejournal.SpotTradeFillKindBuy, openedAt, "1050", "1000")},
 	}
 }
 
@@ -33,11 +31,11 @@ func TestSpotTradeRecordRepositoryStoresATradeWithItsChildren(t *testing.T) {
 	database := newTestDatabase(t)
 	owner := aDeliveryOwner(t, database, "james@example.com")
 	setupTag, tagError := persistence.NewTradeTagRepository(database).Create(t.Context(),
-		entities.TradeTag{OwnerID: owner.ID, Kind: string(vo.TradeTagKindSetup), Name: "突破"})
+		tradejournal.TradeTag{OwnerID: owner.ID, Kind: string(tradejournal.TradeTagKindSetup), Name: "突破"})
 	require.NoError(t, tagError)
 	repository := persistence.NewSpotTradeRecordRepository(database)
 	trade := anOpenSpotTrade(owner.ID, "2330", "taiwanStock", journalOpenedAt)
-	trade.Tags = []entities.TradeTag{setupTag}
+	trade.Tags = []tradejournal.TradeTag{setupTag}
 	trade.PlannedStopLossPrice = decimal.NullDecimal{Decimal: decimal.RequireFromString("1000"), Valid: true}
 
 	created, createError := repository.Create(t.Context(), trade)
@@ -63,7 +61,7 @@ func TestSpotTradeRecordRepositoryKeepsOneOpenTradePerSymbol(t *testing.T) {
 	_, contractSameSymbolError := persistence.NewContractTradeRecordRepository(database).Create(
 		t.Context(), anOpenTrade(owner.ID, "2330", "long", journalOpenedAt))
 
-	require.ErrorIs(t, secondError, domains.ErrSpotTradeOpenHoldingExists)
+	require.ErrorIs(t, secondError, tradejournal.ErrSpotTradeOpenHoldingExists)
 	require.NoError(t, otherSymbolError)
 	require.NoError(t, contractSameSymbolError)
 }
@@ -77,10 +75,10 @@ func TestSpotTradeRecordRepositorySaveKeepsSurvivingFillIdentifiers(t *testing.T
 	firstFillID := created.Fills[0].ID
 
 	closedAt := journalOpenedAt.Add(time.Hour)
-	created.Fills = append(created.Fills, aSpotFill(vo.SpotTradeFillKindSell, closedAt, "1120", "1000"))
-	created.Status = string(vo.SpotTradeStatusClosed)
+	created.Fills = append(created.Fills, aSpotFill(tradejournal.SpotTradeFillKindSell, closedAt, "1120", "1000"))
+	created.Status = string(tradejournal.SpotTradeStatusClosed)
 	created.ClosedAt = &closedAt
-	created.Notes = append(created.Notes, entities.SpotTradeNote{Content: "打錯了", CreatedAt: closedAt})
+	created.Notes = append(created.Notes, tradejournal.SpotTradeNote{Content: "打錯了", CreatedAt: closedAt})
 	saved, saveError := repository.Save(t.Context(), created)
 	require.NoError(t, saveError)
 	require.Len(t, saved.Fills, 2)
@@ -88,7 +86,7 @@ func TestSpotTradeRecordRepositorySaveKeepsSurvivingFillIdentifiers(t *testing.T
 	require.Len(t, saved.Notes, 1)
 
 	saved.Fills = saved.Fills[:1]
-	saved.Status = string(vo.SpotTradeStatusOpen)
+	saved.Status = string(tradejournal.SpotTradeStatusOpen)
 	saved.ClosedAt = nil
 	resaved, resaveError := repository.Save(t.Context(), saved)
 	require.NoError(t, resaveError)
@@ -106,8 +104,8 @@ func TestSpotTradeRecordRepositoryListsAndFindsTrades(t *testing.T) {
 
 	taiwanTrade := anOpenSpotTrade(owner.ID, "2330", "taiwanStock", journalOpenedAt)
 	closedAt := journalOpenedAt.Add(48 * time.Hour)
-	taiwanTrade.Fills = append(taiwanTrade.Fills, aSpotFill(vo.SpotTradeFillKindSell, closedAt, "1120", "1000"))
-	taiwanTrade.Status = string(vo.SpotTradeStatusClosed)
+	taiwanTrade.Fills = append(taiwanTrade.Fills, aSpotFill(tradejournal.SpotTradeFillKindSell, closedAt, "1120", "1000"))
+	taiwanTrade.Status = string(tradejournal.SpotTradeStatusClosed)
 	taiwanTrade.ClosedAt = &closedAt
 	taiwanTrade.TradingStrategyID = &tradingStrategyID
 	_, taiwanError := repository.Create(t.Context(), taiwanTrade)
@@ -118,18 +116,18 @@ func TestSpotTradeRecordRepositoryListsAndFindsTrades(t *testing.T) {
 	_, strangerError := repository.Create(t.Context(), anOpenSpotTrade(stranger.ID, "2330", "taiwanStock", journalOpenedAt))
 	require.NoError(t, strangerError)
 
-	everything, totalCount, listError := repository.FindPageByOwner(t.Context(), owner.ID, vo.TradeListFilterVo{Limit: 10})
+	everything, totalCount, listError := repository.FindPageByOwner(t.Context(), owner.ID, tradejournal.TradeListFilterVo{Limit: 10})
 	require.NoError(t, listError)
 	assert.Equal(t, int64(2), totalCount)
 	assert.Equal(t, "BTCUSDT", everything[0].Symbol)
 
 	openedSince := journalOpenedAt.Add(12 * time.Hour)
-	narrowed, narrowedCount, narrowedError := repository.FindPageByOwner(t.Context(), owner.ID, vo.TradeListFilterVo{
+	narrowed, narrowedCount, narrowedError := repository.FindPageByOwner(t.Context(), owner.ID, tradejournal.TradeListFilterVo{
 		Status: "closed", Symbol: "2330", Market: "taiwanStock", Limit: 10})
 	require.NoError(t, narrowedError)
 	assert.Equal(t, int64(1), narrowedCount)
 	assert.Equal(t, "2330", narrowed[0].Symbol)
-	_, sinceCount, sinceError := repository.FindPageByOwner(t.Context(), owner.ID, vo.TradeListFilterVo{
+	_, sinceCount, sinceError := repository.FindPageByOwner(t.Context(), owner.ID, tradejournal.TradeListFilterVo{
 		Market: "crypto", OpenedSince: &openedSince, Limit: 10})
 	require.NoError(t, sinceError)
 	assert.Equal(t, int64(1), sinceCount)
@@ -155,12 +153,12 @@ func TestSpotTradeRecordRepositoryListsAndFindsTrades(t *testing.T) {
 	assert.False(t, hasClosedAsOpen)
 
 	_, missingError := repository.FindOne(t.Context(), 99999)
-	require.ErrorIs(t, missingError, domains.ErrSpotTradeNotFound)
+	require.ErrorIs(t, missingError, tradejournal.ErrSpotTradeNotFound)
 }
 
-func aClosedSpotTrade(ownerID uint, tradingStrategyID uint, closedAt time.Time) entities.SpotTradeRecord {
+func aClosedSpotTrade(ownerID uint, tradingStrategyID uint, closedAt time.Time) tradejournal.SpotTradeRecord {
 	trade := anOpenSpotTrade(ownerID, "2330", "taiwanStock", closedAt.Add(-time.Hour))
-	trade.Status = string(vo.SpotTradeStatusClosed)
+	trade.Status = string(tradejournal.SpotTradeStatusClosed)
 	trade.TradingStrategyID = &tradingStrategyID
 	trade.ClosedAt = &closedAt
 
@@ -172,7 +170,7 @@ func TestSpotTradeRecordRepositoryKeepsADeletedTradeOnRecord(t *testing.T) {
 	owner := aDeliveryOwner(t, database, "james@example.com")
 	repository := persistence.NewSpotTradeRecordRepository(database)
 	trade := anOpenSpotTrade(owner.ID, "2330", "taiwanStock", journalOpenedAt)
-	trade.Notes = []entities.SpotTradeNote{{Content: "盤前掛單", CreatedAt: journalOpenedAt}}
+	trade.Notes = []tradejournal.SpotTradeNote{{Content: "盤前掛單", CreatedAt: journalOpenedAt}}
 	created, createError := repository.Create(t.Context(), trade)
 	require.NoError(t, createError)
 	assert.False(t, created.IsDeleted)
@@ -180,16 +178,16 @@ func TestSpotTradeRecordRepositoryKeepsADeletedTradeOnRecord(t *testing.T) {
 	require.NoError(t, repository.MarkDeleted(t.Context(), created.ID, journalDeletedAt))
 	secondDeleteError := repository.MarkDeleted(t.Context(), created.ID, journalDeletedAt.Add(time.Hour))
 
-	require.ErrorIs(t, secondDeleteError, domains.ErrSpotTradeNotFound)
-	kept := entities.SpotTradeRecord{}
+	require.ErrorIs(t, secondDeleteError, tradejournal.ErrSpotTradeNotFound)
+	kept := tradejournal.SpotTradeRecord{}
 	require.NoError(t, database.Where(clause.Eq{Column: "id", Value: created.ID}).First(&kept).Error)
 	assert.True(t, kept.IsDeleted)
 	require.NotNil(t, kept.DeletedAt)
 	assert.True(t, journalDeletedAt.Equal(*kept.DeletedAt))
 	keptFills, keptNotes := int64(0), int64(0)
-	require.NoError(t, database.Model(&entities.SpotTradeFill{}).
+	require.NoError(t, database.Model(&tradejournal.SpotTradeFill{}).
 		Where(clause.Eq{Column: "spot_trade_record_id", Value: created.ID}).Count(&keptFills).Error)
-	require.NoError(t, database.Model(&entities.SpotTradeNote{}).
+	require.NoError(t, database.Model(&tradejournal.SpotTradeNote{}).
 		Where(clause.Eq{Column: "spot_trade_record_id", Value: created.ID}).Count(&keptNotes).Error)
 	assert.Equal(t, int64(1), keptFills)
 	assert.Equal(t, int64(1), keptNotes)
@@ -212,14 +210,14 @@ func TestSpotTradeRecordRepositoryReadsOnlyTradesNotDeleted(t *testing.T) {
 	require.NoError(t, repository.MarkDeleted(t.Context(), deletedClosed.ID, journalDeletedAt))
 
 	_, findError := repository.FindOne(t.Context(), deletedOpen.ID)
-	page, totalCount, pageError := repository.FindPageByOwner(t.Context(), owner.ID, vo.TradeListFilterVo{Limit: 20})
+	page, totalCount, pageError := repository.FindPageByOwner(t.Context(), owner.ID, tradejournal.TradeListFilterVo{Limit: 20})
 	openPage, openCount, openPageError := repository.FindPageByOwner(t.Context(), owner.ID,
-		vo.TradeListFilterVo{Status: string(vo.SpotTradeStatusOpen), Limit: 20})
+		tradejournal.TradeListFilterVo{Status: string(tradejournal.SpotTradeStatusOpen), Limit: 20})
 	allClosed, closedError := repository.FindClosedByOwner(t.Context(), owner.ID, nil)
 	strategyClosed, strategyError := repository.FindClosedByOwnerAndTradingStrategy(t.Context(), owner.ID, tradingStrategyID)
 	_, hasOpenTrade, openError := repository.FindOpenByOwnerSymbol(t.Context(), owner.ID, "2330")
 
-	require.ErrorIs(t, findError, domains.ErrSpotTradeNotFound)
+	require.ErrorIs(t, findError, tradejournal.ErrSpotTradeNotFound)
 	require.NoError(t, pageError)
 	require.Len(t, page, 1)
 	assert.Equal(t, keptClosed.ID, page[0].ID)
@@ -250,7 +248,7 @@ func TestSpotTradeRecordRepositoryFreesTheHoldingOfADeletedTrade(t *testing.T) {
 
 	require.NoError(t, recordError)
 	assert.NotEqual(t, deleted.ID, recorded.ID)
-	require.ErrorIs(t, blockedError, domains.ErrSpotTradeOpenHoldingExists)
+	require.ErrorIs(t, blockedError, tradejournal.ErrSpotTradeOpenHoldingExists)
 }
 
 func TestSpotTradeRecordRepositoryRefusesToSaveADeletedTrade(t *testing.T) {
@@ -262,12 +260,12 @@ func TestSpotTradeRecordRepositoryRefusesToSaveADeletedTrade(t *testing.T) {
 	require.NoError(t, repository.MarkDeleted(t.Context(), created.ID, journalDeletedAt))
 
 	amended := created
-	amended.Notes = append(amended.Notes, entities.SpotTradeNote{Content: "事後補記", CreatedAt: journalDeletedAt})
+	amended.Notes = append(amended.Notes, tradejournal.SpotTradeNote{Content: "事後補記", CreatedAt: journalDeletedAt})
 	_, saveError := repository.Save(t.Context(), amended)
 
-	require.ErrorIs(t, saveError, domains.ErrSpotTradeNotFound)
+	require.ErrorIs(t, saveError, tradejournal.ErrSpotTradeNotFound)
 	keptNotes := int64(-1)
-	require.NoError(t, database.Model(&entities.SpotTradeNote{}).
+	require.NoError(t, database.Model(&tradejournal.SpotTradeNote{}).
 		Where(clause.Eq{Column: "spot_trade_record_id", Value: created.ID}).Count(&keptNotes).Error)
 	assert.Zero(t, keptNotes)
 }
@@ -276,18 +274,18 @@ func TestSpotTradeRecordRepositoryCountsOnlyTradesNotDeletedCarryingATag(t *test
 	database := newTestDatabase(t)
 	owner := aDeliveryOwner(t, database, "james@example.com")
 	mistakeTag, tagError := persistence.NewTradeTagRepository(database).Create(t.Context(),
-		entities.TradeTag{OwnerID: owner.ID, Kind: string(vo.TradeTagKindMistake), Name: "追價進場"})
+		tradejournal.TradeTag{OwnerID: owner.ID, Kind: string(tradejournal.TradeTagKindMistake), Name: "追價進場"})
 	require.NoError(t, tagError)
 	repository := persistence.NewSpotTradeRecordRepository(database)
 	deletedTrade := anOpenSpotTrade(owner.ID, "2330", "taiwanStock", journalOpenedAt)
-	deletedTrade.Tags = []entities.TradeTag{mistakeTag}
+	deletedTrade.Tags = []tradejournal.TradeTag{mistakeTag}
 	deleted, deletedError := repository.Create(t.Context(), deletedTrade)
 	require.NoError(t, deletedError)
 	untaggedCount, untaggedError := repository.CountByTag(t.Context(), mistakeTag.ID+1)
 	require.NoError(t, repository.MarkDeleted(t.Context(), deleted.ID, journalDeletedAt))
 	countWithOnlyDeleted, onlyDeletedError := repository.CountByTag(t.Context(), mistakeTag.ID)
 	keptTrade := anOpenSpotTrade(owner.ID, "2317", "taiwanStock", journalOpenedAt)
-	keptTrade.Tags = []entities.TradeTag{mistakeTag}
+	keptTrade.Tags = []tradejournal.TradeTag{mistakeTag}
 	_, keptError := repository.Create(t.Context(), keptTrade)
 	require.NoError(t, keptError)
 
@@ -327,7 +325,7 @@ func TestSpotTradeRecordRepositoryReportsStorageFailures(t *testing.T) {
 	_, createError := repository.Create(t.Context(), anOpenSpotTrade(1, "2330", "taiwanStock", journalOpenedAt))
 	_, saveError := repository.Save(t.Context(), anOpenSpotTrade(1, "2330", "taiwanStock", journalOpenedAt))
 	_, findError := repository.FindOne(t.Context(), 1)
-	_, _, pageError := repository.FindPageByOwner(t.Context(), 1, vo.TradeListFilterVo{Limit: 1})
+	_, _, pageError := repository.FindPageByOwner(t.Context(), 1, tradejournal.TradeListFilterVo{Limit: 1})
 	_, closedError := repository.FindClosedByOwner(t.Context(), 1, nil)
 	_, strategyError := repository.FindClosedByOwnerAndTradingStrategy(t.Context(), 1, 1)
 	_, _, openError := repository.FindOpenByOwnerSymbol(t.Context(), 1, "2330")
@@ -338,7 +336,7 @@ func TestSpotTradeRecordRepositoryReportsStorageFailures(t *testing.T) {
 		createError, saveError, findError, pageError, closedError, strategyError, openError, deleteError, countError,
 	} {
 		require.Error(t, storageError)
-		assert.NotErrorIs(t, storageError, domains.ErrSpotTradeNotFound)
+		assert.NotErrorIs(t, storageError, tradejournal.ErrSpotTradeNotFound)
 	}
 }
 
@@ -370,16 +368,16 @@ func TestKCandleRepositoryFindsPriceExtremes(t *testing.T) {
 func TestSpotTradeRecordRepositoryWritesChildrenInBatches(t *testing.T) {
 	testCases := []struct {
 		name   string
-		verify func(t *testing.T, repository *persistence.SpotTradeRecordRepository, created entities.SpotTradeRecord)
+		verify func(t *testing.T, repository *persistence.SpotTradeRecordRepository, created tradejournal.SpotTradeRecord)
 	}{
 		{
 			name: "amending one fill, removing one and adding one keeps the survivors' identifiers",
-			verify: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, created entities.SpotTradeRecord) {
+			verify: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, created tradejournal.SpotTradeRecord) {
 				amendedID := created.Fills[0].ID
 				removedID := created.Fills[1].ID
 				created.Fills = created.Fills[:1]
 				created.Fills[0].Price = decimal.RequireFromString("97000")
-				created.Fills = append(created.Fills, aSpotFill(vo.SpotTradeFillKindBuy, journalOpenedAt.Add(2*time.Hour), "98000", "3"))
+				created.Fills = append(created.Fills, aSpotFill(tradejournal.SpotTradeFillKindBuy, journalOpenedAt.Add(2*time.Hour), "98000", "3"))
 
 				saved, saveError := repository.Save(t.Context(), created)
 
@@ -394,9 +392,9 @@ func TestSpotTradeRecordRepositoryWritesChildrenInBatches(t *testing.T) {
 		},
 		{
 			name: "adding another fill later gives it a fresh identifier and leaves earlier ones alone",
-			verify: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, created entities.SpotTradeRecord) {
+			verify: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, created tradejournal.SpotTradeRecord) {
 				earlierIDs := []uint{created.Fills[0].ID, created.Fills[1].ID}
-				created.Fills = append(created.Fills, aSpotFill(vo.SpotTradeFillKindSell, journalOpenedAt.Add(3*time.Hour), "99000", "1"))
+				created.Fills = append(created.Fills, aSpotFill(tradejournal.SpotTradeFillKindSell, journalOpenedAt.Add(3*time.Hour), "99000", "1"))
 
 				saved, saveError := repository.Save(t.Context(), created)
 
@@ -408,11 +406,11 @@ func TestSpotTradeRecordRepositoryWritesChildrenInBatches(t *testing.T) {
 		},
 		{
 			name: "notes already stored are not written again",
-			verify: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, created entities.SpotTradeRecord) {
-				created.Notes = append(created.Notes, entities.SpotTradeNote{Content: "第一則", CreatedAt: journalOpenedAt})
+			verify: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, created tradejournal.SpotTradeRecord) {
+				created.Notes = append(created.Notes, tradejournal.SpotTradeNote{Content: "第一則", CreatedAt: journalOpenedAt})
 				firstSave, firstError := repository.Save(t.Context(), created)
 				require.NoError(t, firstError)
-				firstSave.Notes = append(firstSave.Notes, entities.SpotTradeNote{Content: "第二則", CreatedAt: journalOpenedAt.Add(time.Minute)})
+				firstSave.Notes = append(firstSave.Notes, tradejournal.SpotTradeNote{Content: "第二則", CreatedAt: journalOpenedAt.Add(time.Minute)})
 
 				saved, saveError := repository.Save(t.Context(), firstSave)
 
@@ -430,7 +428,7 @@ func TestSpotTradeRecordRepositoryWritesChildrenInBatches(t *testing.T) {
 			owner := aDeliveryOwner(t, database, "james@example.com")
 			repository := persistence.NewSpotTradeRecordRepository(database)
 			trade := anOpenSpotTrade(owner.ID, "2330", "taiwanStock", journalOpenedAt)
-			trade.Fills = append(trade.Fills, aSpotFill(vo.SpotTradeFillKindBuy, journalOpenedAt.Add(time.Hour), "98500", "2"))
+			trade.Fills = append(trade.Fills, aSpotFill(tradejournal.SpotTradeFillKindBuy, journalOpenedAt.Add(time.Hour), "98500", "2"))
 			created, createError := repository.Create(t.Context(), trade)
 			require.NoError(t, createError)
 			require.Len(t, created.Fills, 2)
@@ -445,17 +443,17 @@ func TestSpotTradeRecordRepositoryReplacesTagsOnSave(t *testing.T) {
 	owner := aDeliveryOwner(t, database, "james@example.com")
 	tagRepository := persistence.NewTradeTagRepository(database)
 	setupTag, setupError := tagRepository.Create(t.Context(),
-		entities.TradeTag{OwnerID: owner.ID, Kind: string(vo.TradeTagKindSetup), Name: "突破"})
+		tradejournal.TradeTag{OwnerID: owner.ID, Kind: string(tradejournal.TradeTagKindSetup), Name: "突破"})
 	require.NoError(t, setupError)
 	mistakeTag, mistakeError := tagRepository.Create(t.Context(),
-		entities.TradeTag{OwnerID: owner.ID, Kind: string(vo.TradeTagKindMistake), Name: "追高"})
+		tradejournal.TradeTag{OwnerID: owner.ID, Kind: string(tradejournal.TradeTagKindMistake), Name: "追高"})
 	require.NoError(t, mistakeError)
 	repository := persistence.NewSpotTradeRecordRepository(database)
 	trade := anOpenSpotTrade(owner.ID, "2330", "taiwanStock", journalOpenedAt)
-	trade.Tags = []entities.TradeTag{setupTag}
+	trade.Tags = []tradejournal.TradeTag{setupTag}
 	created, createError := repository.Create(t.Context(), trade)
 	require.NoError(t, createError)
-	created.Tags = []entities.TradeTag{mistakeTag}
+	created.Tags = []tradejournal.TradeTag{mistakeTag}
 
 	saved, saveError := repository.Save(t.Context(), created)
 
@@ -470,7 +468,7 @@ func TestSpotTradeRecordRepositoryLoadsOnlyTheChildrenEachReadUses(t *testing.T)
 		noteCount int
 		tagNames  []string
 	}
-	childrenOf := func(record entities.SpotTradeRecord) loadedChildren {
+	childrenOf := func(record tradejournal.SpotTradeRecord) loadedChildren {
 		tagNames := []string{}
 		for _, tag := range record.Tags {
 			tagNames = append(tagNames, tag.Name)
@@ -481,12 +479,12 @@ func TestSpotTradeRecordRepositoryLoadsOnlyTheChildrenEachReadUses(t *testing.T)
 	testCases := []struct {
 		name     string
 		closed   bool
-		read     func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, id uint) entities.SpotTradeRecord
+		read     func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, id uint) tradejournal.SpotTradeRecord
 		expected loadedChildren
 	}{
 		{
 			name: "the detail loads fills, notes and every tag",
-			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, _ uint, id uint) entities.SpotTradeRecord {
+			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, _ uint, id uint) tradejournal.SpotTradeRecord {
 				record, findError := repository.FindOne(t.Context(), id)
 				require.NoError(t, findError)
 				return record
@@ -495,8 +493,8 @@ func TestSpotTradeRecordRepositoryLoadsOnlyTheChildrenEachReadUses(t *testing.T)
 		},
 		{
 			name: "the list loads fills and tags but no notes",
-			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, _ uint) entities.SpotTradeRecord {
-				records, _, findError := repository.FindPageByOwner(t.Context(), ownerID, vo.TradeListFilterVo{Limit: 20})
+			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, _ uint) tradejournal.SpotTradeRecord {
+				records, _, findError := repository.FindPageByOwner(t.Context(), ownerID, tradejournal.TradeListFilterVo{Limit: 20})
 				require.NoError(t, findError)
 				require.Len(t, records, 1)
 				return records[0]
@@ -506,7 +504,7 @@ func TestSpotTradeRecordRepositoryLoadsOnlyTheChildrenEachReadUses(t *testing.T)
 		{
 			name:   "statistics load fills and only mistake tags",
 			closed: true,
-			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, _ uint) entities.SpotTradeRecord {
+			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, _ uint) tradejournal.SpotTradeRecord {
 				records, findError := repository.FindClosedByOwner(t.Context(), ownerID, nil)
 				require.NoError(t, findError)
 				require.Len(t, records, 1)
@@ -517,7 +515,7 @@ func TestSpotTradeRecordRepositoryLoadsOnlyTheChildrenEachReadUses(t *testing.T)
 		{
 			name:   "the live comparison loads fills only",
 			closed: true,
-			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, _ uint) entities.SpotTradeRecord {
+			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, _ uint) tradejournal.SpotTradeRecord {
 				records, findError := repository.FindClosedByOwnerAndTradingStrategy(t.Context(), ownerID, 12)
 				require.NoError(t, findError)
 				require.Len(t, records, 1)
@@ -527,7 +525,7 @@ func TestSpotTradeRecordRepositoryLoadsOnlyTheChildrenEachReadUses(t *testing.T)
 		},
 		{
 			name: "the open-trade check loads fills only",
-			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, _ uint) entities.SpotTradeRecord {
+			read: func(t *testing.T, repository *persistence.SpotTradeRecordRepository, ownerID uint, _ uint) tradejournal.SpotTradeRecord {
 				record, found, findError := repository.FindOpenByOwnerSymbol(t.Context(), ownerID, "2330")
 				require.NoError(t, findError)
 				require.True(t, found)
@@ -543,21 +541,21 @@ func TestSpotTradeRecordRepositoryLoadsOnlyTheChildrenEachReadUses(t *testing.T)
 			owner := aDeliveryOwner(t, database, "james@example.com")
 			tagRepository := persistence.NewTradeTagRepository(database)
 			setupTag, setupError := tagRepository.Create(t.Context(),
-				entities.TradeTag{OwnerID: owner.ID, Kind: string(vo.TradeTagKindSetup), Name: "突破"})
+				tradejournal.TradeTag{OwnerID: owner.ID, Kind: string(tradejournal.TradeTagKindSetup), Name: "突破"})
 			require.NoError(t, setupError)
 			mistakeTag, mistakeError := tagRepository.Create(t.Context(),
-				entities.TradeTag{OwnerID: owner.ID, Kind: string(vo.TradeTagKindMistake), Name: "追高"})
+				tradejournal.TradeTag{OwnerID: owner.ID, Kind: string(tradejournal.TradeTagKindMistake), Name: "追高"})
 			require.NoError(t, mistakeError)
 			repository := persistence.NewSpotTradeRecordRepository(database)
 			trade := anOpenSpotTrade(owner.ID, "2330", "taiwanStock", journalOpenedAt)
 			trade.TradingStrategyID = new(uint(12))
-			trade.Tags = []entities.TradeTag{setupTag, mistakeTag}
-			trade.Notes = []entities.SpotTradeNote{{Content: "照計畫進場", CreatedAt: journalOpenedAt}}
+			trade.Tags = []tradejournal.TradeTag{setupTag, mistakeTag}
+			trade.Notes = []tradejournal.SpotTradeNote{{Content: "照計畫進場", CreatedAt: journalOpenedAt}}
 			if testCase.closed {
 				closedAt := journalOpenedAt.Add(time.Hour)
-				trade.Status = string(vo.SpotTradeStatusClosed)
+				trade.Status = string(tradejournal.SpotTradeStatusClosed)
 				trade.ClosedAt = &closedAt
-				trade.Fills = append(trade.Fills, aSpotFill(vo.SpotTradeFillKindSell, closedAt, "99000", trade.Fills[0].Quantity.String()))
+				trade.Fills = append(trade.Fills, aSpotFill(tradejournal.SpotTradeFillKindSell, closedAt, "99000", trade.Fills[0].Quantity.String()))
 			}
 			// A deleted copy, stored first so it frees the open position, must never be what a read returns.
 			deleted, deletedError := repository.Create(t.Context(), trade)

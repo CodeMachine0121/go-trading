@@ -27,6 +27,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -68,18 +69,18 @@ var retiredIndexes = []retiredIndex{
 	// Script names are now unique per owner, not system-wide.
 	{entity: &strategyscript.StrategyScript{}, name: "idx_strategies_name"},
 	// Counted deleted trades as open, so deleting an open trade blocked recording it again.
-	{entity: &entities.ContractTradeRecord{}, name: "idx_contract_trade_records_one_open_per_symbol_direction"},
-	{entity: &entities.SpotTradeRecord{}, name: "idx_spot_trade_records_one_open_per_symbol"},
+	{entity: &tradejournal.ContractTradeRecord{}, name: "idx_contract_trade_records_one_open_per_symbol_direction"},
+	{entity: &tradejournal.SpotTradeRecord{}, name: "idx_spot_trade_records_one_open_per_symbol"},
 	// A round is now identified per watched symbol, and several symbols share one round.
 	{entity: &pendingmessage.PendingMessage{}, name: "idx_pending_messages_bot_round"},
 	{entity: &autoorder.ContractAutoOrder{}, name: "idx_contract_auto_orders_bot_round"},
 	// Superseded by the owner-scoped composite indexes on the same table.
-	{entity: &entities.ContractTradeRecord{}, name: "idx_ContractTradeRecords_owner_id"},
-	{entity: &entities.ContractTradeRecord{}, name: "idx_ContractTradeRecords_closed_at"},
-	{entity: &entities.ContractTradeRecord{}, name: "idx_ContractTradeRecords_is_deleted"},
-	{entity: &entities.SpotTradeRecord{}, name: "idx_SpotTradeRecords_owner_id"},
-	{entity: &entities.SpotTradeRecord{}, name: "idx_SpotTradeRecords_closed_at"},
-	{entity: &entities.SpotTradeRecord{}, name: "idx_SpotTradeRecords_is_deleted"},
+	{entity: &tradejournal.ContractTradeRecord{}, name: "idx_ContractTradeRecords_owner_id"},
+	{entity: &tradejournal.ContractTradeRecord{}, name: "idx_ContractTradeRecords_closed_at"},
+	{entity: &tradejournal.ContractTradeRecord{}, name: "idx_ContractTradeRecords_is_deleted"},
+	{entity: &tradejournal.SpotTradeRecord{}, name: "idx_SpotTradeRecords_owner_id"},
+	{entity: &tradejournal.SpotTradeRecord{}, name: "idx_SpotTradeRecords_closed_at"},
+	{entity: &tradejournal.SpotTradeRecord{}, name: "idx_SpotTradeRecords_is_deleted"},
 }
 
 // ownerlessTable is a table that gained a required owner column; rows predating it belong to nobody and are deleted.
@@ -134,15 +135,15 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&contractmarketdata.ContractFundingRateSettlement{},
 		&contractmarketdata.ContractPositionStatistic{},
 		&contractmarketdata.ContractMaintenanceMarginTier{},
-		&entities.TradeJournalSetting{},
-		&entities.TradeTag{},
+		&tradejournal.TradeJournalSetting{},
+		&tradejournal.TradeTag{},
 		&chartdrawing.ChartDrawingBoard{},
-		&entities.ContractTradeRecord{},
-		&entities.ContractTradeFill{},
-		&entities.ContractTradeNote{},
-		&entities.SpotTradeRecord{},
-		&entities.SpotTradeFill{},
-		&entities.SpotTradeNote{},
+		&tradejournal.ContractTradeRecord{},
+		&tradejournal.ContractTradeFill{},
+		&tradejournal.ContractTradeNote{},
+		&tradejournal.SpotTradeRecord{},
+		&tradejournal.SpotTradeFill{},
+		&tradejournal.SpotTradeNote{},
 		&entities.JobLeadershipLease{},
 		&pendingmessage.PendingMessage{},
 		&autoorder.ContractAutoOrder{},
@@ -307,9 +308,9 @@ func (schemaMigrator *SchemaMigrator) createPartialIndexes() error {
 	createdOpenTradeIndex := schemaMigrator.database.Exec(
 		fmt.Sprintf(
 			"CREATE UNIQUE INDEX IF NOT EXISTS ? ON ? (owner_id, symbol, direction) WHERE status = '%s' AND is_deleted = false",
-			vo.ContractTradeStatusOpen),
+			tradejournal.ContractTradeStatusOpen),
 		clause.Column{Name: ContractTradeOneOpenPerSymbolDirectionIndex},
-		clause.Table{Name: entities.ContractTradeRecord{}.TableName()},
+		clause.Table{Name: tradejournal.ContractTradeRecord{}.TableName()},
 	)
 	if createdOpenTradeIndex.Error != nil {
 		return fmt.Errorf("create index %s: %w",
@@ -319,9 +320,9 @@ func (schemaMigrator *SchemaMigrator) createPartialIndexes() error {
 	createdOpenHoldingIndex := schemaMigrator.database.Exec(
 		fmt.Sprintf(
 			"CREATE UNIQUE INDEX IF NOT EXISTS ? ON ? (owner_id, symbol) WHERE status = '%s' AND is_deleted = false",
-			vo.SpotTradeStatusOpen),
+			tradejournal.SpotTradeStatusOpen),
 		clause.Column{Name: SpotTradeOneOpenPerSymbolIndex},
-		clause.Table{Name: entities.SpotTradeRecord{}.TableName()},
+		clause.Table{Name: tradejournal.SpotTradeRecord{}.TableName()},
 	)
 	if createdOpenHoldingIndex.Error != nil {
 		return fmt.Errorf("create index %s: %w", SpotTradeOneOpenPerSymbolIndex, createdOpenHoldingIndex.Error)

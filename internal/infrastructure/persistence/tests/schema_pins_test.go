@@ -25,6 +25,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -67,15 +68,15 @@ var persistedEntities = []schema.Tabler{
 	&contractmarketdata.ContractFundingRateSettlement{},
 	&contractmarketdata.ContractPositionStatistic{},
 	&contractmarketdata.ContractMaintenanceMarginTier{},
-	&entities.TradeJournalSetting{},
-	&entities.TradeTag{},
+	&tradejournal.TradeJournalSetting{},
+	&tradejournal.TradeTag{},
 	&chartdrawing.ChartDrawingBoard{},
-	&entities.ContractTradeRecord{},
-	&entities.ContractTradeFill{},
-	&entities.ContractTradeNote{},
-	&entities.SpotTradeRecord{},
-	&entities.SpotTradeFill{},
-	&entities.SpotTradeNote{},
+	&tradejournal.ContractTradeRecord{},
+	&tradejournal.ContractTradeFill{},
+	&tradejournal.ContractTradeNote{},
+	&tradejournal.SpotTradeRecord{},
+	&tradejournal.SpotTradeFill{},
+	&tradejournal.SpotTradeNote{},
 	&entities.JobLeadershipLease{},
 	&pendingmessage.PendingMessage{},
 	&autoorder.ContractAutoOrder{},

@@ -8,10 +8,6 @@ import (
 	"time"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
@@ -53,22 +49,22 @@ func NewSpotTradeJournalService(
 
 // RecordTrade copies the round a journal link named onto the trade; a round that is missing or belongs to the contract journal simply leaves no source.
 func (journalService *SpotTradeJournalService) RecordTrade(
-	executionContext context.Context, viewerID uint, writeDto dto.SpotTradeRecordWriteDto,
-	linkRound *dto.JournalLinkRoundDto,
-) (dto.SpotTradeRecordDto, error) {
+	executionContext context.Context, viewerID uint, writeDto tradejournal.SpotTradeRecordWriteDto,
+	linkRound *tradejournal.JournalLinkRoundDto,
+) (tradejournal.SpotTradeRecordDto, error) {
 	spotSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(writeDto.Symbol))
 	if symbolError != nil {
-		return dto.SpotTradeRecordDto{}, fmt.Errorf("%w: %w", domains.ErrSpotTradeValidation, symbolError)
+		return tradejournal.SpotTradeRecordDto{}, fmt.Errorf("%w: %w", tradejournal.ErrSpotTradeValidation, symbolError)
 	}
 
 	tradingSymbol, isRegistered, symbolFindError := journalService.tradingSymbolReader.FindBySymbol(
 		executionContext, spotSymbol.Value())
 	if symbolFindError != nil {
-		return dto.SpotTradeRecordDto{}, symbolFindError
+		return tradejournal.SpotTradeRecordDto{}, symbolFindError
 	}
 	if !isRegistered {
-		return dto.SpotTradeRecordDto{}, fmt.Errorf(
-			"%w: 找不到這個現貨標的 %s", domains.ErrSpotTradeValidation, spotSymbol.Value())
+		return tradejournal.SpotTradeRecordDto{}, fmt.Errorf(
+			"%w: 找不到這個現貨標的 %s", tradejournal.ErrSpotTradeValidation, spotSymbol.Value())
 	}
 
 	if writeDto.TradingStrategyID != nil {
@@ -76,38 +72,38 @@ func (journalService *SpotTradeJournalService) RecordTrade(
 		tradingStrategies, strategyFindError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
 			executionContext, viewerID, []uint{*writeDto.TradingStrategyID})
 		if strategyFindError != nil {
-			return dto.SpotTradeRecordDto{}, strategyFindError
+			return tradejournal.SpotTradeRecordDto{}, strategyFindError
 		}
 		if len(tradingStrategies) == 0 {
-			return dto.SpotTradeRecordDto{}, tradingstrategy.TradingStrategyNotFound(*writeDto.TradingStrategyID)
+			return tradejournal.SpotTradeRecordDto{}, tradingstrategy.TradingStrategyNotFound(*writeDto.TradingStrategyID)
 		}
 		marketDataKind, _ := market.NewMarketDataKindDomain(tradingStrategies[0].MarketDataKind)
 		if marketDataKind.IsContract() {
-			return dto.SpotTradeRecordDto{}, fmt.Errorf("%w: 只能指名 K 線（現貨）交易策略", domains.ErrSpotTradeValidation)
+			return tradejournal.SpotTradeRecordDto{}, fmt.Errorf("%w: 只能指名 K 線（現貨）交易策略", tradejournal.ErrSpotTradeValidation)
 		}
 	}
 
 	setupTags, tagError := journalService.ownedTags(executionContext, viewerID, writeDto.SetupTagIDs)
 	if tagError != nil {
-		return dto.SpotTradeRecordDto{}, tagError
+		return tradejournal.SpotTradeRecordDto{}, tagError
 	}
 
 	now := journalService.now()
-	recordDomain, validationError := domains.NewOpeningSpotTradeRecordDomain(
+	recordDomain, validationError := tradejournal.NewOpeningSpotTradeRecordDomain(
 		viewerID, spotSymbol.Value(), tradingSymbol.Market, writeDto,
 		journalService.fillOf(writeDto.FirstBuyFill, now), setupTags, now)
 	if validationError != nil {
-		return dto.SpotTradeRecordDto{}, validationError
+		return tradejournal.SpotTradeRecordDto{}, validationError
 	}
 
 	// The further fills are checked in memory before anything is stored, so a rejected one leaves no trade behind.
 	if len(writeDto.AdditionalFills) > 0 {
-		additionalFills := make([]entities.SpotTradeFill, 0, len(writeDto.AdditionalFills))
+		additionalFills := make([]tradejournal.SpotTradeFill, 0, len(writeDto.AdditionalFills))
 		for _, fillDto := range writeDto.AdditionalFills {
 			additionalFills = append(additionalFills, journalService.fillOf(fillDto, now))
 		}
 		if fillsError := recordDomain.AddFills(additionalFills, now); fillsError != nil {
-			return dto.SpotTradeRecordDto{}, fillsError
+			return tradejournal.SpotTradeRecordDto{}, fillsError
 		}
 	}
 
@@ -118,37 +114,37 @@ func (journalService *SpotTradeJournalService) RecordTrade(
 	openTrade, hasOpenTrade, openFindError := journalService.spotTradeRecordRepository.FindOpenByOwnerSymbol(
 		executionContext, viewerID, spotSymbol.Value())
 	if openFindError != nil {
-		return dto.SpotTradeRecordDto{}, openFindError
+		return tradejournal.SpotTradeRecordDto{}, openFindError
 	}
 	if hasOpenTrade {
-		return dto.SpotTradeRecordDto{}, domains.SpotTradeOpenHoldingExists(spotSymbol.Value(), openTrade.ID)
+		return tradejournal.SpotTradeRecordDto{}, tradejournal.SpotTradeOpenHoldingExists(spotSymbol.Value(), openTrade.ID)
 	}
 
 	createdRecord, createError := journalService.spotTradeRecordRepository.Create(
 		executionContext, recordDomain.ToEntity())
 	if createError != nil {
-		return dto.SpotTradeRecordDto{}, createError
+		return tradejournal.SpotTradeRecordDto{}, createError
 	}
 
 	return journalService.detailOf(executionContext, createdRecord), nil
 }
 
 func (journalService *SpotTradeJournalService) AddFill(
-	executionContext context.Context, viewerID uint, id uint, fillDto dto.SpotTradeFillWriteDto,
-) (dto.SpotTradeRecordDto, error) {
+	executionContext context.Context, viewerID uint, id uint, fillDto tradejournal.SpotTradeFillWriteDto,
+) (tradejournal.SpotTradeRecordDto, error) {
 	return journalService.changeTrade(executionContext, viewerID, id,
-		func(recordDomain *domains.SpotTradeRecordDomain, now time.Time) error {
+		func(recordDomain *tradejournal.SpotTradeRecordDomain, now time.Time) error {
 			return recordDomain.AddFill(journalService.fillOf(fillDto, now), now)
 		})
 }
 
 // AddFills stores every fill in one save or none of them.
 func (journalService *SpotTradeJournalService) AddFills(
-	executionContext context.Context, viewerID uint, id uint, fillDtos []dto.SpotTradeFillWriteDto,
-) (dto.SpotTradeRecordDto, error) {
+	executionContext context.Context, viewerID uint, id uint, fillDtos []tradejournal.SpotTradeFillWriteDto,
+) (tradejournal.SpotTradeRecordDto, error) {
 	return journalService.changeTrade(executionContext, viewerID, id,
-		func(recordDomain *domains.SpotTradeRecordDomain, now time.Time) error {
-			fills := make([]entities.SpotTradeFill, 0, len(fillDtos))
+		func(recordDomain *tradejournal.SpotTradeRecordDomain, now time.Time) error {
+			fills := make([]tradejournal.SpotTradeFill, 0, len(fillDtos))
 			for _, fillDto := range fillDtos {
 				fills = append(fills, journalService.fillOf(fillDto, now))
 			}
@@ -158,65 +154,65 @@ func (journalService *SpotTradeJournalService) AddFills(
 }
 
 func (journalService *SpotTradeJournalService) AmendFill(
-	executionContext context.Context, viewerID uint, id uint, fillID uint, fillDto dto.SpotTradeFillWriteDto,
-) (dto.SpotTradeRecordDto, error) {
+	executionContext context.Context, viewerID uint, id uint, fillID uint, fillDto tradejournal.SpotTradeFillWriteDto,
+) (tradejournal.SpotTradeRecordDto, error) {
 	return journalService.changeTrade(executionContext, viewerID, id,
-		func(recordDomain *domains.SpotTradeRecordDomain, now time.Time) error {
+		func(recordDomain *tradejournal.SpotTradeRecordDomain, now time.Time) error {
 			return recordDomain.AmendFill(fillID, journalService.fillOf(fillDto, now), now)
 		})
 }
 
 func (journalService *SpotTradeJournalService) RemoveFill(
 	executionContext context.Context, viewerID uint, id uint, fillID uint,
-) (dto.SpotTradeRecordDto, error) {
+) (tradejournal.SpotTradeRecordDto, error) {
 	return journalService.changeTrade(executionContext, viewerID, id,
-		func(recordDomain *domains.SpotTradeRecordDomain, now time.Time) error {
+		func(recordDomain *tradejournal.SpotTradeRecordDomain, now time.Time) error {
 			return recordDomain.RemoveFill(fillID, now)
 		})
 }
 
 func (journalService *SpotTradeJournalService) AmendPlan(
-	executionContext context.Context, viewerID uint, id uint, planDto dto.SpotTradePlanWriteDto,
-) (dto.SpotTradeRecordDto, error) {
+	executionContext context.Context, viewerID uint, id uint, planDto tradejournal.SpotTradePlanWriteDto,
+) (tradejournal.SpotTradeRecordDto, error) {
 	return journalService.changeTrade(executionContext, viewerID, id,
-		func(recordDomain *domains.SpotTradeRecordDomain, _ time.Time) error {
+		func(recordDomain *tradejournal.SpotTradeRecordDomain, _ time.Time) error {
 			return recordDomain.AmendPlan(planDto)
 		})
 }
 
 func (journalService *SpotTradeJournalService) AddNote(
 	executionContext context.Context, viewerID uint, id uint, content string,
-) (dto.SpotTradeRecordDto, error) {
+) (tradejournal.SpotTradeRecordDto, error) {
 	return journalService.changeTrade(executionContext, viewerID, id,
-		func(recordDomain *domains.SpotTradeRecordDomain, now time.Time) error {
+		func(recordDomain *tradejournal.SpotTradeRecordDomain, now time.Time) error {
 			return recordDomain.AddNote(content, now)
 		})
 }
 
 func (journalService *SpotTradeJournalService) WriteReview(
-	executionContext context.Context, viewerID uint, id uint, reviewDto dto.SpotTradeReviewWriteDto,
-) (dto.SpotTradeRecordDto, error) {
+	executionContext context.Context, viewerID uint, id uint, reviewDto tradejournal.SpotTradeReviewWriteDto,
+) (tradejournal.SpotTradeRecordDto, error) {
 	mistakeTags, tagError := journalService.ownedTags(executionContext, viewerID, reviewDto.MistakeTagIDs)
 	if tagError != nil {
-		return dto.SpotTradeRecordDto{}, tagError
+		return tradejournal.SpotTradeRecordDto{}, tagError
 	}
 
 	return journalService.changeTrade(executionContext, viewerID, id,
-		func(recordDomain *domains.SpotTradeRecordDomain, now time.Time) error {
+		func(recordDomain *tradejournal.SpotTradeRecordDomain, now time.Time) error {
 			return recordDomain.WriteReview(reviewDto, mistakeTags, now)
 		})
 }
 
 func (journalService *SpotTradeJournalService) AssignSetupTags(
 	executionContext context.Context, viewerID uint, id uint, setupTagIDs []uint,
-) (dto.SpotTradeRecordDto, error) {
+) (tradejournal.SpotTradeRecordDto, error) {
 	setupTags, tagError := journalService.ownedTags(executionContext, viewerID, setupTagIDs)
 	if tagError != nil {
-		return dto.SpotTradeRecordDto{}, tagError
+		return tradejournal.SpotTradeRecordDto{}, tagError
 	}
 
 	return journalService.changeTrade(executionContext, viewerID, id,
-		func(recordDomain *domains.SpotTradeRecordDomain, _ time.Time) error {
+		func(recordDomain *tradejournal.SpotTradeRecordDomain, _ time.Time) error {
 			return recordDomain.AssignSetupTags(setupTags)
 		})
 }
@@ -231,10 +227,10 @@ func (journalService *SpotTradeJournalService) DeleteTrade(executionContext cont
 
 func (journalService *SpotTradeJournalService) GetTrade(
 	executionContext context.Context, viewerID uint, id uint,
-) (dto.SpotTradeRecordDto, error) {
+) (tradejournal.SpotTradeRecordDto, error) {
 	record, findError := journalService.findOwnedTrade(executionContext, viewerID, id)
 	if findError != nil {
-		return dto.SpotTradeRecordDto{}, findError
+		return tradejournal.SpotTradeRecordDto{}, findError
 	}
 
 	return journalService.detailOf(executionContext, record), nil
@@ -242,35 +238,35 @@ func (journalService *SpotTradeJournalService) GetTrade(
 
 // ListTrades works out each trade's money figures but not its excursions, which only the detail needs.
 func (journalService *SpotTradeJournalService) ListTrades(
-	executionContext context.Context, viewerID uint, queryDto dto.SpotTradeListQueryDto,
-) (dto.SpotTradeRecordPageDto, error) {
-	filter := vo.TradeListFilterVo{Status: queryDto.Status, Limit: queryDto.Limit}
+	executionContext context.Context, viewerID uint, queryDto tradejournal.SpotTradeListQueryDto,
+) (tradejournal.SpotTradeRecordPageDto, error) {
+	filter := tradejournal.TradeListFilterVo{Status: queryDto.Status, Limit: queryDto.Limit}
 
-	switch vo.SpotTradeStatusVo(queryDto.Status) {
-	case "", vo.SpotTradeStatusOpen, vo.SpotTradeStatusClosed, vo.SpotTradeStatusReviewed:
+	switch tradejournal.SpotTradeStatusVo(queryDto.Status) {
+	case "", tradejournal.SpotTradeStatusOpen, tradejournal.SpotTradeStatusClosed, tradejournal.SpotTradeStatusReviewed:
 	default:
-		return dto.SpotTradeRecordPageDto{}, fmt.Errorf("%w: 狀態只有 open、closed 與 reviewed", domains.ErrSpotTradeValidation)
+		return tradejournal.SpotTradeRecordPageDto{}, fmt.Errorf("%w: 狀態只有 open、closed 與 reviewed", tradejournal.ErrSpotTradeValidation)
 	}
 
 	switch market.MarketVo(queryDto.Market) {
 	case "", market.MarketCrypto, market.MarketTaiwanStock:
 		filter.Market = queryDto.Market
 	default:
-		return dto.SpotTradeRecordPageDto{}, fmt.Errorf("%w: 市場只有 crypto 與 taiwanStock", domains.ErrSpotTradeValidation)
+		return tradejournal.SpotTradeRecordPageDto{}, fmt.Errorf("%w: 市場只有 crypto 與 taiwanStock", tradejournal.ErrSpotTradeValidation)
 	}
 
 	if strings.TrimSpace(queryDto.Symbol) != "" {
 		spotSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(queryDto.Symbol))
 		if symbolError != nil {
-			return dto.SpotTradeRecordPageDto{}, fmt.Errorf("%w: %w", domains.ErrSpotTradeValidation, symbolError)
+			return tradejournal.SpotTradeRecordPageDto{}, fmt.Errorf("%w: %w", tradejournal.ErrSpotTradeValidation, symbolError)
 		}
 		filter.Symbol = spotSymbol.Value()
 	}
 
 	if queryDto.Period != "" {
-		periodDomain, periodError := domains.NewTradeStatisticsPeriodDomain(queryDto.Period, domains.ErrSpotTradeValidation)
+		periodDomain, periodError := tradejournal.NewTradeStatisticsPeriodDomain(queryDto.Period, tradejournal.ErrSpotTradeValidation)
 		if periodError != nil {
-			return dto.SpotTradeRecordPageDto{}, periodError
+			return tradejournal.SpotTradeRecordPageDto{}, periodError
 		}
 		filter.OpenedSince = periodDomain.Since(journalService.now())
 	}
@@ -283,7 +279,7 @@ func (journalService *SpotTradeJournalService) ListTrades(
 	records, totalCount, findError := journalService.spotTradeRecordRepository.FindPageByOwner(
 		executionContext, viewerID, filter)
 	if findError != nil {
-		return dto.SpotTradeRecordPageDto{}, findError
+		return tradejournal.SpotTradeRecordPageDto{}, findError
 	}
 
 	followedStrategyIDs := []uint{}
@@ -301,7 +297,7 @@ func (journalService *SpotTradeJournalService) ListTrades(
 		tradingStrategyNames = tradingstrategy.NewTradingStrategyNamesDomain(tradingStrategies, strategiesFindError == nil)
 	}
 
-	return dto.SpotTradeRecordPageDto{
+	return tradejournal.SpotTradeRecordPageDto{
 		Trades:     journalService.summariesOf(executionContext, records, tradingStrategyNames),
 		TotalCount: totalCount,
 	}, nil
@@ -310,72 +306,72 @@ func (journalService *SpotTradeJournalService) ListTrades(
 // GetStatistics counts trades by when they closed, one group per market.
 func (journalService *SpotTradeJournalService) GetStatistics(
 	executionContext context.Context, viewerID uint, period string,
-) (dto.SpotTradeStatisticsDto, error) {
-	periodDomain, periodError := domains.NewTradeStatisticsPeriodDomain(period, domains.ErrSpotTradeValidation)
+) (tradejournal.SpotTradeStatisticsDto, error) {
+	periodDomain, periodError := tradejournal.NewTradeStatisticsPeriodDomain(period, tradejournal.ErrSpotTradeValidation)
 	if periodError != nil {
-		return dto.SpotTradeStatisticsDto{}, periodError
+		return tradejournal.SpotTradeStatisticsDto{}, periodError
 	}
 
 	records, findError := journalService.spotTradeRecordRepository.FindClosedByOwner(
 		executionContext, viewerID, periodDomain.Since(journalService.now()))
 	if findError != nil {
-		return dto.SpotTradeStatisticsDto{}, findError
+		return tradejournal.SpotTradeStatisticsDto{}, findError
 	}
 
-	return domains.NewSpotTradeStatisticsDomain(periodDomain.Value(), journalService.summariesOf(executionContext, records, tradingstrategy.NewTradingStrategyNamesDomain(nil, false))).
+	return tradejournal.NewSpotTradeStatisticsDomain(periodDomain.Value(), journalService.summariesOf(executionContext, records, tradingstrategy.NewTradingStrategyNamesDomain(nil, false))).
 		Statistics(), nil
 }
 
 // PlanLiveComparison groups the person's closed spot trades that followed a strategy by symbol, each with the replay to set beside it.
 func (journalService *SpotTradeJournalService) PlanLiveComparison(
 	executionContext context.Context, viewerID uint, tradingStrategyID uint,
-) (dto.SpotTradeComparisonPlanDto, error) {
+) (tradejournal.SpotTradeComparisonPlanDto, error) {
 	records, findError := journalService.spotTradeRecordRepository.FindClosedByOwnerAndTradingStrategy(
 		executionContext, viewerID, tradingStrategyID)
 	if findError != nil {
-		return dto.SpotTradeComparisonPlanDto{}, findError
+		return tradejournal.SpotTradeComparisonPlanDto{}, findError
 	}
 
-	return domains.NewSpotTradeLiveComparisonDomain(journalService.summariesOf(executionContext, records, tradingstrategy.NewTradingStrategyNamesDomain(nil, false))).Plan(), nil
+	return tradejournal.NewSpotTradeLiveComparisonDomain(journalService.summariesOf(executionContext, records, tradingstrategy.NewTradingStrategyNamesDomain(nil, false))).Plan(), nil
 }
 
 // ComposeLiveComparison lines each group up with how its replay went.
 func (journalService *SpotTradeJournalService) ComposeLiveComparison(
-	groups []dto.SpotTradeComparisonGroupDto, attempts []dto.SpotTradeBacktestAttemptDto,
-) []dto.SpotTradeLiveComparisonRowDto {
-	return domains.NewSpotTradeLiveComparisonDomain(nil).Compose(groups, attempts)
+	groups []tradejournal.SpotTradeComparisonGroupDto, attempts []tradejournal.SpotTradeBacktestAttemptDto,
+) []tradejournal.SpotTradeLiveComparisonRowDto {
+	return tradejournal.NewSpotTradeLiveComparisonDomain(nil).Compose(groups, attempts)
 }
 
 // ComposeLiveComparisonForDeletedTradingStrategy keeps the live figures of a strategy that no longer exists.
 func (journalService *SpotTradeJournalService) ComposeLiveComparisonForDeletedTradingStrategy(
-	groups []dto.SpotTradeComparisonGroupDto,
-) []dto.SpotTradeLiveComparisonRowDto {
-	return domains.NewSpotTradeLiveComparisonDomain(nil).ComposeForDeletedTradingStrategy(groups)
+	groups []tradejournal.SpotTradeComparisonGroupDto,
+) []tradejournal.SpotTradeLiveComparisonRowDto {
+	return tradejournal.NewSpotTradeLiveComparisonDomain(nil).ComposeForDeletedTradingStrategy(groups)
 }
 
 // PrepareJournalLink reads what a spot bot round's link prefills and records nothing.
 func (journalService *SpotTradeJournalService) PrepareJournalLink(
-	executionContext context.Context, viewerID uint, linkRound dto.JournalLinkRoundDto,
-) (dto.SpotTradePrefillDto, error) {
+	executionContext context.Context, viewerID uint, linkRound tradejournal.JournalLinkRoundDto,
+) (tradejournal.SpotTradePrefillDto, error) {
 	if !journalService.belongsToSpotJournal(linkRound) {
-		return dto.SpotTradePrefillDto{}, fmt.Errorf("%w: 這條連結屬於合約交易日誌", domains.ErrJournalLinkNotFound)
+		return tradejournal.SpotTradePrefillDto{}, fmt.Errorf("%w: 這條連結屬於合約交易日誌", tradejournal.ErrJournalLinkNotFound)
 	}
 
 	tradingSymbol, _, symbolError := journalService.tradingSymbolReader.FindBySymbol(executionContext, linkRound.Symbol)
 	if symbolError != nil {
-		return dto.SpotTradePrefillDto{}, symbolError
+		return tradejournal.SpotTradePrefillDto{}, symbolError
 	}
 
 	openTrade, hasOpenTrade, openFindError := journalService.spotTradeRecordRepository.FindOpenByOwnerSymbol(
 		executionContext, viewerID, linkRound.Symbol)
 	if openFindError != nil {
-		return dto.SpotTradePrefillDto{}, openFindError
+		return tradejournal.SpotTradePrefillDto{}, openFindError
 	}
 
-	return domains.NewSpotTradePrefillDomain(linkRound, tradingSymbol.Market).Prefill(openTrade, hasOpenTrade), nil
+	return tradejournal.NewSpotTradePrefillDomain(linkRound, tradingSymbol.Market).Prefill(openTrade, hasOpenTrade), nil
 }
 
-func (journalService *SpotTradeJournalService) belongsToSpotJournal(linkRound dto.JournalLinkRoundDto) bool {
+func (journalService *SpotTradeJournalService) belongsToSpotJournal(linkRound tradejournal.JournalLinkRoundDto) bool {
 	marketDataKind, _ := market.NewMarketDataKindDomain(linkRound.MarketDataKind)
 
 	return !marketDataKind.IsContract()
@@ -384,34 +380,34 @@ func (journalService *SpotTradeJournalService) belongsToSpotJournal(linkRound dt
 // changeTrade is the one path every edit takes: read as the owner, change through the domain, save, and answer with the fresh detail.
 func (journalService *SpotTradeJournalService) changeTrade(
 	executionContext context.Context, viewerID uint, id uint,
-	change func(recordDomain *domains.SpotTradeRecordDomain, now time.Time) error,
-) (dto.SpotTradeRecordDto, error) {
+	change func(recordDomain *tradejournal.SpotTradeRecordDomain, now time.Time) error,
+) (tradejournal.SpotTradeRecordDto, error) {
 	record, findError := journalService.findOwnedTrade(executionContext, viewerID, id)
 	if findError != nil {
-		return dto.SpotTradeRecordDto{}, findError
+		return tradejournal.SpotTradeRecordDto{}, findError
 	}
 
-	recordDomain := domains.NewSpotTradeRecordDomain(record)
+	recordDomain := tradejournal.NewSpotTradeRecordDomain(record)
 	if changeError := change(&recordDomain, journalService.now()); changeError != nil {
-		return dto.SpotTradeRecordDto{}, changeError
+		return tradejournal.SpotTradeRecordDto{}, changeError
 	}
 
 	savedRecord, saveError := journalService.spotTradeRecordRepository.Save(executionContext, recordDomain.ToEntity())
 	if saveError != nil {
-		return dto.SpotTradeRecordDto{}, saveError
+		return tradejournal.SpotTradeRecordDto{}, saveError
 	}
 
 	return journalService.detailOf(executionContext, savedRecord), nil
 }
 
 // fillOf turns what the person wrote into a buy or sell: a blank time is now and a blank fee is zero, since spot keeps no fee rates.
-func (journalService *SpotTradeJournalService) fillOf(fillDto dto.SpotTradeFillWriteDto, now time.Time) entities.SpotTradeFill {
+func (journalService *SpotTradeJournalService) fillOf(fillDto tradejournal.SpotTradeFillWriteDto, now time.Time) tradejournal.SpotTradeFill {
 	filledAt := now
 	if fillDto.FilledAt != nil {
 		filledAt = *fillDto.FilledAt
 	}
 
-	return entities.SpotTradeFill{
+	return tradejournal.SpotTradeFill{
 		Kind:     strings.TrimSpace(fillDto.Kind),
 		FilledAt: filledAt.UTC(),
 		Price:    fillDto.Price,
@@ -422,13 +418,13 @@ func (journalService *SpotTradeJournalService) fillOf(fillDto dto.SpotTradeFillW
 
 func (journalService *SpotTradeJournalService) findOwnedTrade(
 	executionContext context.Context, viewerID uint, id uint,
-) (entities.SpotTradeRecord, error) {
+) (tradejournal.SpotTradeRecord, error) {
 	record, findError := journalService.spotTradeRecordRepository.FindOne(executionContext, id)
 	if findError != nil {
-		return entities.SpotTradeRecord{}, findError
+		return tradejournal.SpotTradeRecord{}, findError
 	}
 	if record.OwnerID != viewerID {
-		return entities.SpotTradeRecord{}, domains.SpotTradeNotFound(id)
+		return tradejournal.SpotTradeRecord{}, tradejournal.SpotTradeNotFound(id)
 	}
 
 	return record, nil
@@ -437,21 +433,21 @@ func (journalService *SpotTradeJournalService) findOwnedTrade(
 // ownedTags answers not found for any tag that is missing or somebody else's; tags are shared by both journals.
 func (journalService *SpotTradeJournalService) ownedTags(
 	executionContext context.Context, viewerID uint, tagIDs []uint,
-) ([]entities.TradeTag, error) {
+) ([]tradejournal.TradeTag, error) {
 	foundTags, findError := journalService.tradeTagRepository.FindByIDs(executionContext, tagIDs)
 	if findError != nil {
 		return nil, findError
 	}
 
-	return domains.NewTradeTagSelectionDomain(foundTags, viewerID).Select(tagIDs)
+	return tradejournal.NewTradeTagSelectionDomain(foundTags, viewerID).Select(tagIDs)
 }
 
 // detailOf reads everything one trade's outcome can use; a failed read only leaves its own figure unavailable.
 func (journalService *SpotTradeJournalService) detailOf(
-	executionContext context.Context, record entities.SpotTradeRecord,
-) dto.SpotTradeRecordDto {
-	recordDomain := domains.NewSpotTradeRecordDomain(record)
-	facts := journalService.latestPricesOf(executionContext, []entities.SpotTradeRecord{record})[record.Symbol]
+	executionContext context.Context, record tradejournal.SpotTradeRecord,
+) tradejournal.SpotTradeRecordDto {
+	recordDomain := tradejournal.NewSpotTradeRecordDomain(record)
+	facts := journalService.latestPricesOf(executionContext, []tradejournal.SpotTradeRecord{record})[record.Symbol]
 
 	extremes, extremesError := journalService.kCandleRepository.FindPriceExtremesInRange(
 		executionContext, record.Symbol, recordDomain.Ledger().FirstEntryAt().Truncate(time.Minute),
@@ -462,7 +458,7 @@ func (journalService *SpotTradeJournalService) detailOf(
 	}
 
 	recordDto := journalService.withLedgerFigures(record.ToDto(), recordDomain)
-	recordDto.Outcome = domains.NewSpotTradeOutcomeDomain(recordDomain, facts).Outcome()
+	recordDto.Outcome = tradejournal.NewSpotTradeOutcomeDomain(recordDomain, facts).Outcome()
 
 	if record.TradingStrategyID != nil {
 		followedStrategies, findError := journalService.tradingStrategyRepository.FindSummariesByOwnerAndIDs(
@@ -476,15 +472,15 @@ func (journalService *SpotTradeJournalService) detailOf(
 }
 
 func (journalService *SpotTradeJournalService) summariesOf(
-	executionContext context.Context, records []entities.SpotTradeRecord, tradingStrategyNames tradingstrategy.TradingStrategyNamesDomain,
-) []dto.SpotTradeRecordDto {
+	executionContext context.Context, records []tradejournal.SpotTradeRecord, tradingStrategyNames tradingstrategy.TradingStrategyNamesDomain,
+) []tradejournal.SpotTradeRecordDto {
 	latestPrices := journalService.latestPricesOf(executionContext, records)
 
-	summaries := make([]dto.SpotTradeRecordDto, 0, len(records))
+	summaries := make([]tradejournal.SpotTradeRecordDto, 0, len(records))
 	for _, record := range records {
-		recordDomain := domains.NewSpotTradeRecordDomain(record)
+		recordDomain := tradejournal.NewSpotTradeRecordDomain(record)
 		recordDto := journalService.withLedgerFigures(record.ToDto(), recordDomain)
-		recordDto.Outcome = domains.NewSpotTradeOutcomeDomain(recordDomain, latestPrices[record.Symbol]).Outcome()
+		recordDto.Outcome = tradejournal.NewSpotTradeOutcomeDomain(recordDomain, latestPrices[record.Symbol]).Outcome()
 
 		recordDto.TradingStrategyName, recordDto.TradingStrategyDeleted = tradingStrategyNames.Describe(record.TradingStrategyID)
 
@@ -495,8 +491,8 @@ func (journalService *SpotTradeJournalService) summariesOf(
 }
 
 func (journalService *SpotTradeJournalService) withLedgerFigures(
-	recordDto dto.SpotTradeRecordDto, recordDomain domains.SpotTradeRecordDomain,
-) dto.SpotTradeRecordDto {
+	recordDto tradejournal.SpotTradeRecordDto, recordDomain tradejournal.SpotTradeRecordDomain,
+) tradejournal.SpotTradeRecordDto {
 	ledger := recordDomain.Ledger()
 	recordDto.Currency = recordDomain.MarketDomain().Currency()
 	recordDto.AverageBuyPrice = ledger.AverageEntryPrice()
@@ -512,15 +508,15 @@ func (journalService *SpotTradeJournalService) withLedgerFigures(
 
 // latestPricesOf reads every held symbol's latest price in one call; a failed read leaves each held symbol without one, never at zero.
 func (journalService *SpotTradeJournalService) latestPricesOf(
-	executionContext context.Context, records []entities.SpotTradeRecord,
-) map[string]vo.SpotTradeMarketFactsVo {
-	factsBySymbol := map[string]vo.SpotTradeMarketFactsVo{}
+	executionContext context.Context, records []tradejournal.SpotTradeRecord,
+) map[string]tradejournal.SpotTradeMarketFactsVo {
+	factsBySymbol := map[string]tradejournal.SpotTradeMarketFactsVo{}
 	heldSymbols := []string{}
 	for _, record := range records {
-		if _, isHeld := factsBySymbol[record.Symbol]; isHeld || record.Status != string(vo.SpotTradeStatusOpen) {
+		if _, isHeld := factsBySymbol[record.Symbol]; isHeld || record.Status != string(tradejournal.SpotTradeStatusOpen) {
 			continue
 		}
-		factsBySymbol[record.Symbol] = vo.SpotTradeMarketFactsVo{}
+		factsBySymbol[record.Symbol] = tradejournal.SpotTradeMarketFactsVo{}
 		heldSymbols = append(heldSymbols, record.Symbol)
 	}
 	if len(heldSymbols) == 0 {
@@ -532,14 +528,14 @@ func (journalService *SpotTradeJournalService) latestPricesOf(
 		return factsBySymbol
 	}
 	for _, latestCandle := range latestCandles {
-		factsBySymbol[latestCandle.Symbol] = vo.SpotTradeMarketFactsVo{LatestPrice: latestCandle.Close, HasLatestPrice: true}
+		factsBySymbol[latestCandle.Symbol] = tradejournal.SpotTradeMarketFactsVo{LatestPrice: latestCandle.Close, HasLatestPrice: true}
 	}
 
 	return factsBySymbol
 }
 
 // holdingEndOf is when the trade closed, or now while it is still held.
-func (journalService *SpotTradeJournalService) holdingEndOf(record entities.SpotTradeRecord) time.Time {
+func (journalService *SpotTradeJournalService) holdingEndOf(record tradejournal.SpotTradeRecord) time.Time {
 	if record.ClosedAt != nil {
 		return record.ClosedAt.UTC()
 	}

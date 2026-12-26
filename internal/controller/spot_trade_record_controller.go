@@ -10,8 +10,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
@@ -54,7 +53,7 @@ func (recordController *SpotTradeRecordController) ListTrades(ginContext *gin.Co
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 
 	pageDto, err := recordController.spotTradeJournalApplication.ListTrades(
-		ginContext.Request.Context(), user.CurrentUserID(ginContext), dto.SpotTradeListQueryDto{
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), tradejournal.SpotTradeListQueryDto{
 			Status: ginContext.Query("status"),
 			Symbol: ginContext.Query("symbol"),
 			Market: ginContext.Query("market"),
@@ -273,7 +272,7 @@ func (recordController *SpotTradeRecordController) CompareWithBacktest(ginContex
 }
 
 func (recordController *SpotTradeRecordController) respondWithTrade(
-	ginContext *gin.Context, recordDto dto.SpotTradeRecordDto, err error,
+	ginContext *gin.Context, recordDto tradejournal.SpotTradeRecordDto, err error,
 ) {
 	if err != nil {
 		recordController.respondWithError(ginContext, err)
@@ -295,16 +294,16 @@ func (recordController *SpotTradeRecordController) readID(ginContext *gin.Contex
 }
 
 func (recordController *SpotTradeRecordController) respondWithError(ginContext *gin.Context, err error) {
-	if errors.Is(err, domains.ErrSpotTradeValidation) || errors.Is(err, domains.ErrSpotTradeLocked) {
+	if errors.Is(err, tradejournal.ErrSpotTradeValidation) || errors.Is(err, tradejournal.ErrSpotTradeLocked) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrSpotTradeNotFound) || errors.Is(err, domains.ErrTradeTagNotFound) ||
-		errors.Is(err, tradingstrategy.ErrTradingStrategyNotFound) || errors.Is(err, domains.ErrJournalLinkNotFound) {
+	if errors.Is(err, tradejournal.ErrSpotTradeNotFound) || errors.Is(err, tradejournal.ErrTradeTagNotFound) ||
+		errors.Is(err, tradingstrategy.ErrTradingStrategyNotFound) || errors.Is(err, tradejournal.ErrJournalLinkNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
-	if openHoldingError, isOpenHolding := errors.AsType[domains.SpotTradeOpenHoldingExistsError](err); isOpenHolding {
+	if openHoldingError, isOpenHolding := errors.AsType[tradejournal.SpotTradeOpenHoldingExistsError](err); isOpenHolding {
 		body := gin.H{"message": err.Error()}
 		if openHoldingError.OpenTradeID != 0 {
 			body["openTradeId"] = openHoldingError.OpenTradeID

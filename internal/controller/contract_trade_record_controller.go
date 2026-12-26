@@ -10,8 +10,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
@@ -54,7 +53,7 @@ func (recordController *ContractTradeRecordController) ListTrades(ginContext *gi
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 
 	pageDto, err := recordController.contractTradeJournalApplication.ListTrades(
-		ginContext.Request.Context(), user.CurrentUserID(ginContext), dto.ContractTradeListQueryDto{
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), tradejournal.ContractTradeListQueryDto{
 			Status: ginContext.Query("status"),
 			Symbol: ginContext.Query("symbol"),
 			Period: ginContext.Query("period"),
@@ -272,7 +271,7 @@ func (recordController *ContractTradeRecordController) CompareWithBacktest(ginCo
 }
 
 func (recordController *ContractTradeRecordController) respondWithTrade(
-	ginContext *gin.Context, recordDto dto.ContractTradeRecordDto, err error,
+	ginContext *gin.Context, recordDto tradejournal.ContractTradeRecordDto, err error,
 ) {
 	if err != nil {
 		recordController.respondWithError(ginContext, err)
@@ -294,16 +293,16 @@ func (recordController *ContractTradeRecordController) readID(ginContext *gin.Co
 }
 
 func (recordController *ContractTradeRecordController) respondWithError(ginContext *gin.Context, err error) {
-	if errors.Is(err, domains.ErrContractTradeValidation) || errors.Is(err, domains.ErrContractTradeLocked) {
+	if errors.Is(err, tradejournal.ErrContractTradeValidation) || errors.Is(err, tradejournal.ErrContractTradeLocked) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrContractTradeNotFound) || errors.Is(err, domains.ErrTradeTagNotFound) ||
-		errors.Is(err, tradingstrategy.ErrTradingStrategyNotFound) || errors.Is(err, domains.ErrJournalLinkNotFound) {
+	if errors.Is(err, tradejournal.ErrContractTradeNotFound) || errors.Is(err, tradejournal.ErrTradeTagNotFound) ||
+		errors.Is(err, tradingstrategy.ErrTradingStrategyNotFound) || errors.Is(err, tradejournal.ErrJournalLinkNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
-	if openPositionError, isOpenPosition := errors.AsType[domains.ContractTradeOpenPositionExistsError](err); isOpenPosition {
+	if openPositionError, isOpenPosition := errors.AsType[tradejournal.ContractTradeOpenPositionExistsError](err); isOpenPosition {
 		body := gin.H{"message": err.Error()}
 		if openPositionError.OpenTradeID != 0 {
 			body["openTradeId"] = openPositionError.OpenTradeID

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 )
 
 //go:generate go tool mockgen -source=i_trade_journal_setting_repository.go -destination=mocks/mock_i_trade_journal_setting_repository.go -package=mocks
@@ -13,10 +13,10 @@ import (
 type ITradeJournalSettingRepository interface {
 	FindOneByUser(
 		executionContext context.Context, userID uint,
-	) (entities.TradeJournalSetting, bool, error)
+	) (tradejournal.TradeJournalSetting, bool, error)
 	// SaveFeeRates writes only the rates, so it never undoes the default-tag marker.
 	SaveFeeRates(
-		executionContext context.Context, setting entities.TradeJournalSetting,
-	) (entities.TradeJournalSetting, error)
+		executionContext context.Context, setting tradejournal.TradeJournalSetting,
+	) (tradejournal.TradeJournalSetting, error)
 	MarkDefaultMistakeTagsSeeded(executionContext context.Context, userID uint, seededAt time.Time) error
 }

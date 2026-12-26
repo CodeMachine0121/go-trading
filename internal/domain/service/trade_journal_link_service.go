@@ -6,9 +6,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -36,7 +35,7 @@ func NewTradeJournalLinkService(
 
 // OfferJournalLink leaves the round unchanged when no identifier can be minted, since a missing link must never cost the person the signal.
 func (linkService *TradeJournalLinkService) OfferJournalLink(round strategybot.StrategyBotRoundDto) strategybot.StrategyBotRoundDto {
-	linkDomain := domains.NewTradeJournalLinkDomain(round)
+	linkDomain := tradejournal.NewTradeJournalLinkDomain(round)
 	if !linkDomain.Offered() {
 		return round
 	}
@@ -56,32 +55,32 @@ func (linkService *TradeJournalLinkService) OfferJournalLink(round strategybot.S
 
 func (linkService *TradeJournalLinkService) FindOwnedRound(
 	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
-) (dto.JournalLinkRoundDto, error) {
+) (tradejournal.JournalLinkRoundDto, error) {
 	return linkService.ownedRound(executionContext, viewerID, journalLinkIdentifier)
 }
 
 // ownedRound answers the same not-found for a forgotten round and for somebody else's bot, so links cannot be probed.
 func (linkService *TradeJournalLinkService) ownedRound(
 	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
-) (dto.JournalLinkRoundDto, error) {
+) (tradejournal.JournalLinkRoundDto, error) {
 	runRecord, isRemembered, findError := linkService.strategyBotRunRecordRepository.FindByJournalLinkIdentifier(
 		executionContext, journalLinkIdentifier)
 	if findError != nil {
-		return dto.JournalLinkRoundDto{}, findError
+		return tradejournal.JournalLinkRoundDto{}, findError
 	}
 	if !isRemembered {
-		return dto.JournalLinkRoundDto{}, fmt.Errorf("%w: 這一輪的建議已不在紀錄中", domains.ErrJournalLinkNotFound)
+		return tradejournal.JournalLinkRoundDto{}, fmt.Errorf("%w: 這一輪的建議已不在紀錄中", tradejournal.ErrJournalLinkNotFound)
 	}
 
 	strategyBot, botError := linkService.strategyBotRepository.FindOne(executionContext, runRecord.StrategyBotID)
 	if errors.Is(botError, strategybot.ErrStrategyBotNotFound) || (botError == nil && strategyBot.OwnerID != viewerID) {
-		return dto.JournalLinkRoundDto{}, fmt.Errorf("%w: 找不到這一輪的建議", domains.ErrJournalLinkNotFound)
+		return tradejournal.JournalLinkRoundDto{}, fmt.Errorf("%w: 找不到這一輪的建議", tradejournal.ErrJournalLinkNotFound)
 	}
 	if botError != nil {
-		return dto.JournalLinkRoundDto{}, botError
+		return tradejournal.JournalLinkRoundDto{}, botError
 	}
 
-	return dto.JournalLinkRoundDto{
+	return tradejournal.JournalLinkRoundDto{
 		StrategyBotID:            strategyBot.ID,
 		StrategyBotName:          strategyBot.Name,
 		Symbol:                   runRecord.Symbol,
@@ -103,7 +102,7 @@ func (linkService *TradeJournalLinkService) ownedRound(
 // FindOwnedRoundIfRemembered is nil for a blank identifier or a round that can no longer be read, so a trade can still be recorded without its source.
 func (linkService *TradeJournalLinkService) FindOwnedRoundIfRemembered(
 	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
-) *dto.JournalLinkRoundDto {
+) *tradejournal.JournalLinkRoundDto {
 	if journalLinkIdentifier == "" {
 		return nil
 	}
