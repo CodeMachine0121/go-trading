@@ -47,12 +47,11 @@ func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *tes
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
 		})
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(dueAt.Add(time.Second)).AnyTimes()
+	now := func() time.Time { return dueAt.Add(time.Second) }
 
 	strategyBotService := service.NewStrategyBotService(
 		strategyBotRepository, strategyBotRunRecordRepository, nil, nil, nil,
-		pendingMessageRepository, contractAutoOrderRepository, transactionRepository, clockProxy)
+		pendingMessageRepository, contractAutoOrderRepository, transactionRepository, now)
 
 	_, applied, recordError := strategyBotService.RecordRound(t.Context(), 3, dueAt, "replica-a",
 		dto.StrategyBotRoundOutcomeDto{WatchedSymbolOutcomes: []dto.StrategyBotWatchedSymbolRoundOutcomeDto{{

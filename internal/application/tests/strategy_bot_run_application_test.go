@@ -194,8 +194,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 			return strategyBotRepository.FindOne(executionContext, id)
 		}).AnyTimes()
 
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(botRunNow).AnyTimes()
+	now := func() time.Time { return botRunNow }
 
 	// 讓測試能模擬「別的分身正在跑的時候按下去」。
 	claimHeldElsewhere := false
@@ -285,25 +284,25 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 			service.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,
 				contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
-				contractFundingRateSettlementRepository, pendingMessageRepository, contractAutoOrderRepository, transactionRepository, clockProxy),
+				contractFundingRateSettlementRepository, pendingMessageRepository, contractAutoOrderRepository, transactionRepository, now),
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			indicator.NewIndicatorCalculationService(
-				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, clockProxy.Now,
+				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, indicatorScriptProxy, now,
 				marketCatalog, queryMaxResults, nil),
 			indicator.NewContractIndicatorCalculationService(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository,
 				contractPositionStatisticRepository, contractIndicatorScriptProxy,
-				contractorderflow.NewContractOrderFlowService(tradeHistoryProxy, clockProxy.Now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
-				clockProxy.Now,
+				contractorderflow.NewContractOrderFlowService(tradeHistoryProxy, now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
+				now,
 				marketCatalog, queryMaxResults, nil),
 			kcandle.NewKCandleService(
-				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, queryMaxResults, nil),
+				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, queryMaxResults, nil),
 			contractkcandle.NewKCandleContractService(
-				kCandleContractRepository, kCandleContractSummaryDayRepository, contractTradingSymbolRepository, clockProxy.Now, marketCatalog, queryMaxResults, nil),
+				kCandleContractRepository, kCandleContractSummaryDayRepository, contractTradingSymbolRepository, now, marketCatalog, queryMaxResults, nil),
 			service.NewTradeJournalLinkService(
 				opaqueIdentifierProxy, nil, nil, "https://app.example.com"),
-			clockProxy,
+			now,
 			thisReplicaName,
 			4,
 			time.Minute,

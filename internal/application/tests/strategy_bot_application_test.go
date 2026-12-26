@@ -48,7 +48,6 @@ type strategyBotApplicationUnderTest struct {
 	tradingStrategyRepository   *tradingstrategy.MockTradingStrategyRepository
 	telegramDeliveryRepository  *telegramdelivery.MockTelegramDeliveryRepository
 	binanceTradingKeyRepository *binancetradingkey.MockBinanceTradingKeyRepository
-	clockProxy                  *mocks.MockIClockProxy
 	// Consulted when saving a contract bot: is the contract followed, and how much leverage may it carry.
 	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
@@ -72,9 +71,7 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(controller)
 	binanceTradingKeyRepository := binancetradingkey.NewMockBinanceTradingKeyRepository(controller)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC) }
 
 	// 啟動與停止會寫一則待送通知；寄送是郵差的事，這裡一則都不該直接送出。
 	secretSealProxy := binancetradingkey.NewMockSecretSealProxy(controller)
@@ -137,14 +134,14 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 			service.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,
 				contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
-				contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, clockProxy),
+				contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, now),
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			telegramDeliveryService,
 			binancetradingkey.NewBinanceTradingKeyService(
 				binanceTradingKeyRepository, secretSealProxy,
 				binancetradingkey.NewMockTradingKeyVerificationProxy(controller)),
 			pendingmessage.NewPendingMessageService(
-				pendingMessageRepository, nil, nil, telegramDeliveryService, clockProxy.Now,
+				pendingMessageRepository, nil, nil, telegramDeliveryService, now,
 				"replica-under-test", 2*time.Minute, 8),
 		),
 		strategyBotRepository:          strategyBotRepository,
@@ -156,7 +153,6 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 		tradingStrategyRepository:      tradingStrategyRepository,
 		telegramDeliveryRepository:     telegramDeliveryRepository,
 		binanceTradingKeyRepository:    binanceTradingKeyRepository,
-		clockProxy:                     clockProxy,
 
 		contractTradingSymbolRepository:         contractTradingSymbolRepository,
 		contractMaintenanceMarginTierRepository: contractMaintenanceMarginTierRepository,

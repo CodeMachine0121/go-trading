@@ -58,8 +58,7 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 	secretSealProxy := telegramdelivery.NewMockSecretSealProxy(controller)
 	secretSealProxy.EXPECT().Unseal("sealed").Return("the-token", nil).AnyTimes()
 	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(controller)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(dispatchNow).AnyTimes()
+	now := func() time.Time { return dispatchNow }
 	trimmedBefore := []time.Time{}
 	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, cutoff time.Time) error {
@@ -68,13 +67,13 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 			return nil
 		}).AnyTimes()
 
-	strategyBotService := service.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, clockProxy)
+	strategyBotService := service.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, now)
 
 	return pendingMessageDispatchUnderTest{
 		dispatchApplication: pendingmessage.NewPendingMessageDispatchApplication(pendingmessage.NewPendingMessageService(
 			pendingMessageRepository, strategyBotService, strategyBotService,
 			telegramdelivery.NewTelegramDeliveryService(telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy),
-			clockProxy.Now, dispatchReplica, 2*time.Minute, 8)),
+			now, dispatchReplica, 2*time.Minute, 8)),
 		pendingMessageRepository:   pendingMessageRepository,
 		strategyBotRepository:      strategyBotRepository,
 		telegramDeliveryRepository: telegramDeliveryRepository,

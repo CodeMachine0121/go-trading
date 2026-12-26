@@ -55,8 +55,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 
 	mockController := gomock.NewController(t)
 
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(scanNow).AnyTimes()
+	now := func() time.Time { return scanNow }
 
 	strategyBotRepository := mocks.NewMockIStrategyBotRepository(mockController)
 	// 歷史每一輪都會寫，但寫入成敗不是這些測試關心的事。
@@ -86,35 +85,35 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), nil, autoordertest.NotInvolved(t), nil,
-				clockProxy),
+				now),
 			tradingstrategy.NewTradingStrategyService(
 				tradingstrategy.NewMockTradingStrategyRepository(mockController)),
 			strategyscript.NewStrategyScriptService(
 				strategyscript.NewMockStrategyScriptRepository(mockController), publishedStrategyScriptRepository),
 			indicator.NewIndicatorCalculationService(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
-				indicator.NewMockIndicatorScriptProxy(mockController), clockProxy.Now,
+				indicator.NewMockIndicatorScriptProxy(mockController), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			indicator.NewContractIndicatorCalculationService(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 				contractmarketdata.NewMockContractPositionStatisticRepository(mockController),
-				indicator.NewMockContractIndicatorScriptProxy(mockController), contractorderflowtest.NoOrderFlow(t), clockProxy.Now,
+				indicator.NewMockContractIndicatorScriptProxy(mockController), contractorderflowtest.NoOrderFlow(t), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			kcandle.NewKCandleService(
-				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now,
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			contractkcandle.NewKCandleContractService(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
-				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy.Now,
+				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			service.NewTradeJournalLinkService(
 				user.NewMockOpaqueIdentifierProxy(mockController), nil, nil, "https://app.example.com"),
-			clockProxy,
+			now,
 			"replica-under-test",
 			4,
 			time.Minute,

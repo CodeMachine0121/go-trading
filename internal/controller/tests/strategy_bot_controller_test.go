@@ -82,8 +82,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC) }
 
 	secretSealProxy := binancetradingkey.NewMockSecretSealProxy(mockController)
 	secretSealProxy.EXPECT().Unseal(gomock.Any()).Return("the-token", nil).AnyTimes()
@@ -125,7 +124,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	strategyBotService := service.NewStrategyBotService(
 		strategyBotRepository, strategyBotRunRecordRepository,
 		contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
-		contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, clockProxy)
+		contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, now)
 	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 	tradingStrategyService := tradingstrategy.NewTradingStrategyService(tradingStrategyRepository)
@@ -142,7 +141,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 			strategyBotService, tradingStrategyService, telegramDeliveryService,
 			binanceTradingKeyService,
 			pendingmessage.NewPendingMessageService(
-				pendingMessageRepository, strategyBotService, strategyBotService, telegramDeliveryService, clockProxy.Now,
+				pendingMessageRepository, strategyBotService, strategyBotService, telegramDeliveryService, now,
 				"replica-under-test", 2*time.Minute, 8)),
 		// 「立即運算」那一條走時鐘那一側，而它走的必須是同一條路。
 		application.NewStrategyBotRunApplication(
@@ -152,21 +151,21 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 			indicator.NewIndicatorCalculationService(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
 				indicator.NewMockIndicatorScriptProxy(mockController),
-				clockProxy.Now, marketCatalog, 1000, nil),
+				now, marketCatalog, 1000, nil),
 			indicator.NewContractIndicatorCalculationService(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 				contractmarketdata.NewMockContractPositionStatisticRepository(mockController),
 				indicator.NewMockContractIndicatorScriptProxy(mockController), contractorderflowtest.NoOrderFlow(t),
-				clockProxy.Now, marketCatalog, 1000, nil),
+				now, marketCatalog, 1000, nil),
 			kcandle.NewKCandleService(
-				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, 1000, nil),
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, 1000, nil),
 			contractkcandle.NewKCandleContractService(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
-				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy.Now, marketCatalog, 1000, nil),
+				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now, marketCatalog, 1000, nil),
 			service.NewTradeJournalLinkService(
 				user.NewMockOpaqueIdentifierProxy(mockController), nil, nil, "https://app.example.com"),
-			clockProxy,
+			now,
 			"replica-under-test",
 			4,
 			time.Minute,

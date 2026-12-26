@@ -62,7 +62,7 @@ func (deps strategyBotDeps) register(engine gin.IRouter) strategyBotFeature {
 		deps.candles.Service,
 		deps.contractCandles.Service,
 		deps.above.tradeJournalLink,
-		deps.clock,
+		deps.clock.Now,
 		deps.settings.Replica.Name,
 		deps.settings.StrategyBot.MaxConcurrentRounds,
 		deps.settings.StrategyBot.RoundTimeout,

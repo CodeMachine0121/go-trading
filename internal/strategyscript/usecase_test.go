@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -68,7 +69,7 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 				tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, autoordertest.NotInvolved(t), nil,
-				mocks.NewMockIClockProxy(controller)),
+				testsupport.NeverReadsTime(t)),
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewSymbolScreeningProfileService(
 				screeningProfileRepository, mocks.NewMockISymbolScreeningRunRepository(controller), nil)),

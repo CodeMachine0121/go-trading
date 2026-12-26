@@ -36,7 +36,7 @@ type StrategyBotService struct {
 	// contractAutoOrderRepository queues a round's auto order in the round's own transaction and reads results back beside the round.
 	contractAutoOrderRepository autoorder.IContractAutoOrderRepository
 	transactionRepository       domaininterface.ITransactionRepository
-	clockProxy                  domaininterface.IClockProxy
+	now                         func() time.Time
 }
 
 func NewStrategyBotService(
@@ -48,7 +48,7 @@ func NewStrategyBotService(
 	pendingMessageRepository pendingmessage.IPendingMessageRepository,
 	contractAutoOrderRepository autoorder.IContractAutoOrderRepository,
 	transactionRepository domaininterface.ITransactionRepository,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 ) *StrategyBotService {
 	return &StrategyBotService{
 		strategyBotRepository:                   strategyBotRepository,
@@ -59,7 +59,7 @@ func NewStrategyBotService(
 		pendingMessageRepository:                pendingMessageRepository,
 		contractAutoOrderRepository:             contractAutoOrderRepository,
 		transactionRepository:                   transactionRepository,
-		clockProxy:                              clockProxy,
+		now:                                     now,
 	}
 }
 
@@ -326,7 +326,7 @@ func (strategyBotService *StrategyBotService) StartStrategyBot(
 		return dto.StrategyBotDto{}, false, startableError
 	}
 
-	startedBot := runStateDomain.Start(strategyBotService.clockProxy.Now())
+	startedBot := runStateDomain.Start(strategyBotService.now())
 	if updateError := strategyBotService.strategyBotRepository.UpdateRunState(
 		executionContext, startedBot); updateError != nil {
 		return dto.StrategyBotDto{}, false, updateError
@@ -407,7 +407,7 @@ func (strategyBotService *StrategyBotService) DisableAutoOrder(
 func (strategyBotService *StrategyBotService) ClaimDueStrategyBots(
 	executionContext context.Context, limit int, claimant string, claimDuration time.Duration,
 ) ([]dto.StrategyBotDto, error) {
-	now := strategyBotService.clockProxy.Now()
+	now := strategyBotService.now()
 
 	bots, claimError := strategyBotService.strategyBotRepository.ClaimDue(
 		executionContext, now, limit, claimant, now.Add(claimDuration))
@@ -434,7 +434,7 @@ func (strategyBotService *StrategyBotService) ReleaseStrategyBotClaim(
 func (strategyBotService *StrategyBotService) ClaimStrategyBot(
 	executionContext context.Context, id uint, claimant string, claimDuration time.Duration,
 ) error {
-	now := strategyBotService.clockProxy.Now()
+	now := strategyBotService.now()
 
 	claimed, claimError := strategyBotService.strategyBotRepository.ClaimOne(
 		executionContext, id, claimant, now, now.Add(claimDuration))
@@ -507,7 +507,7 @@ func (strategyBotService *StrategyBotService) RequireCurrentMarket(
 	botDto dto.StrategyBotDto, newestCandleOpenTime time.Time, hasNewestCandle bool,
 ) error {
 	return domains.NewStrategyBotMarketDomain(botDto.MarketDataKind, "").RequireCurrentMarket(
-		newestCandleOpenTime, hasNewestCandle, strategyBotService.clockProxy.Now())
+		newestCandleOpenTime, hasNewestCandle, strategyBotService.now())
 }
 
 // ReadRoundFailure decides whether a round failure on a watched symbol halts the bot, halts that symbol or waits for the next round, kept in one place so there is one list of hopeless failures.
@@ -592,7 +592,7 @@ func (strategyBotService *StrategyBotService) RecordRound(
 				return strategyBotService.strategyBotRepository.ReleaseRoundClaim(transactionContext, id, claimant)
 			}
 
-			ranAt := strategyBotService.clockProxy.Now()
+			ranAt := strategyBotService.now()
 			endedBot, botHaltReason := roundOutcome.ApplyTo(domains.NewStrategyBotRunStateDomain(storedBot), dueAt, ranAt)
 
 			if updateError := strategyBotService.strategyBotRepository.UpdateRunState(

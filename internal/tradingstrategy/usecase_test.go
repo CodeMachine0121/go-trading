@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -47,7 +48,6 @@ func newTradingStrategyApplicationUnderTest(t *testing.T) tradingStrategyApplica
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	strategyBotRunRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(controller)
-	clockProxy := mocks.NewMockIClockProxy(controller)
 
 	return tradingStrategyApplicationUnderTest{
 		tradingStrategyApplication: tradingstrategy.NewTradingStrategyApplication(
@@ -59,7 +59,7 @@ func newTradingStrategyApplicationUnderTest(t *testing.T) tradingStrategyApplica
 				tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, autoordertest.NotInvolved(t), nil,
-				clockProxy),
+				testsupport.NeverReadsTime(t)),
 		),
 		tradingStrategyRepository:         tradingStrategyRepository,
 		strategyBotRepository:             strategyBotRepository,

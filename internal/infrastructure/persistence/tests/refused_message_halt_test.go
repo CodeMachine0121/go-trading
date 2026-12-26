@@ -7,10 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -55,15 +53,14 @@ func TestARefusedMessageHaltsItsBotWhollyOrNotAtAll(t *testing.T) {
 						}
 					}))
 			}
-			clockProxy := mocks.NewMockIClockProxy(gomock.NewController(t))
-			clockProxy.EXPECT().Now().Return(queuedAt).AnyTimes()
+			now := func() time.Time { return queuedAt }
 			strategyBotRepository := persistence.NewStrategyBotRepository(testBed.database)
 			transactionRepository := persistence.NewTransactionRepository(testBed.database)
-			strategyBotService := service.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, clockProxy)
+			strategyBotService := service.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, now)
 			pendingMessageService := pendingmessage.NewPendingMessageService(
 				testBed.repository, strategyBotService, strategyBotService,
 				telegramdelivery.NewTelegramDeliveryService(persistence.NewTelegramDeliveryRepository(testBed.database), nil, nil),
-				clockProxy.Now, "replica-a", time.Minute, 1)
+				now, "replica-a", time.Minute, 1)
 
 			_, dispatchError := pendingMessageService.DispatchPendingMessages(t.Context())
 

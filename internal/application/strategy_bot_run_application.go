@@ -9,7 +9,6 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -39,7 +38,7 @@ type StrategyBotRunApplication struct {
 	kCandleService                      *kcandle.KCandleService
 	kCandleContractService              *contractkcandle.KCandleContractService
 	tradeJournalLinkService             *service.TradeJournalLinkService
-	clockProxy                          domaininterface.IClockProxy
+	now                                 func() time.Time
 	// replicaName is who this replica's round claims say is running the bot.
 	replicaName         string
 	maxConcurrentRounds int
@@ -57,7 +56,7 @@ func NewStrategyBotRunApplication(
 	kCandleService *kcandle.KCandleService,
 	kCandleContractService *contractkcandle.KCandleContractService,
 	tradeJournalLinkService *service.TradeJournalLinkService,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	replicaName string,
 	maxConcurrentRounds int,
 	roundTimeout time.Duration,
@@ -72,7 +71,7 @@ func NewStrategyBotRunApplication(
 		kCandleService:                      kCandleService,
 		kCandleContractService:              kCandleContractService,
 		tradeJournalLinkService:             tradeJournalLinkService,
-		clockProxy:                          clockProxy,
+		now:                                 now,
 		replicaName:                         replicaName,
 		maxConcurrentRounds:                 maxConcurrentRounds,
 		roundTimeout:                        roundTimeout,
@@ -377,7 +376,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) readSignals(
 	executionContext context.Context, botDto dto.StrategyBotDto, symbol string,
 	tradingStrategyDto tradingstrategy.TradingStrategyDto, runnableStrategyScripts []strategyscript.RunnableStrategyScriptDto,
 ) (map[string]position.SignalVo, []dto.StrategyBotSourceSignalDto, error) {
-	endTime := strategyBotRunApplication.clockProxy.Now()
+	endTime := strategyBotRunApplication.now()
 	startTime := endTime.Add(-strategyBotObservationWindowLength)
 
 	signalsByLabel := map[string]position.SignalVo{}
