@@ -88,7 +88,7 @@ func main() {
 	serveError := serve(
 		shutdownSignalled,
 		server,
-		job.NewBackgroundJobManager(
+		job.NewJobScheduler(
 			backgroundJobsFor(applicationConfig, jobLeadershipApplication, features)),
 		features.follows.Stop,
 		dutyHolder,

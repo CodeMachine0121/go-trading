@@ -18,11 +18,11 @@ func TestStartAllStartsEveryJobItHolds(t *testing.T) {
 		backgroundJobs = append(backgroundJobs, backgroundJob)
 	}
 
-	NewBackgroundJobManager(backgroundJobs).StartAll(t.Context())
+	NewJobScheduler(backgroundJobs).StartAll(t.Context())
 }
 
 func TestStartAllWithNoJobsDoesNothing(t *testing.T) {
-	NewBackgroundJobManager([]IBackgroundJob{}).StartAll(t.Context())
+	NewJobScheduler([]IBackgroundJob{}).StartAll(t.Context())
 }
 
 func TestStopAllStopsEveryJobItHolds(t *testing.T) {
@@ -34,11 +34,11 @@ func TestStopAllStopsEveryJobItHolds(t *testing.T) {
 		backgroundJobs = append(backgroundJobs, backgroundJob)
 	}
 
-	NewBackgroundJobManager(backgroundJobs).StopAll()
+	NewJobScheduler(backgroundJobs).StopAll()
 }
 
 func TestStopAllWithNoJobsDoesNothing(t *testing.T) {
-	NewBackgroundJobManager([]IBackgroundJob{}).StopAll()
+	NewJobScheduler([]IBackgroundJob{}).StopAll()
 }
 
 func TestWaitAllReturnsOnceEveryJobHasFinished(t *testing.T) {
@@ -48,7 +48,7 @@ func TestWaitAllReturnsOnceEveryJobHasFinished(t *testing.T) {
 	backgroundJob := NewMockBackgroundJob(mockController)
 	backgroundJob.EXPECT().Finished().Return(finished)
 
-	assert.True(t, NewBackgroundJobManager([]IBackgroundJob{backgroundJob}).WaitAll(t.Context()))
+	assert.True(t, NewJobScheduler([]IBackgroundJob{backgroundJob}).WaitAll(t.Context()))
 }
 
 func TestWaitAllGivesUpWhenAJobNeverFinishes(t *testing.T) {
@@ -58,7 +58,7 @@ func TestWaitAllGivesUpWhenAJobNeverFinishes(t *testing.T) {
 	waiting, giveUp := context.WithTimeout(t.Context(), 50*time.Millisecond)
 	defer giveUp()
 
-	assert.False(t, NewBackgroundJobManager([]IBackgroundJob{backgroundJob}).WaitAll(waiting))
+	assert.False(t, NewJobScheduler([]IBackgroundJob{backgroundJob}).WaitAll(waiting))
 }
 
 func TestAJobFinishesOnceStoppedAndItsRoundHasEnded(t *testing.T) {

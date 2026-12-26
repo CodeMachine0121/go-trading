@@ -47,13 +47,13 @@ const shutdownGrace = 15 * time.Second
 func serve(
 	shutdownSignalled context.Context,
 	server *http.Server,
-	backgroundJobManager *job.BackgroundJobManager,
+	jobScheduler *job.JobScheduler,
 	stopLiveFollows func(),
 	jobLeadership *replica.JobLeadershipApplication,
 ) error {
 	backgroundJobWork, giveUpOnBackgroundJobWork := context.WithCancel(context.Background())
 	defer giveUpOnBackgroundJobWork()
-	defer releaseLeadership(jobLeadership, backgroundJobManager, giveUpOnBackgroundJobWork)
+	defer releaseLeadership(jobLeadership, jobScheduler, giveUpOnBackgroundJobWork)
 
 	if jobLeadership != nil {
 		renewal, endRenewal := context.WithTimeout(context.Background(), leadershipCallTimeout)
@@ -63,7 +63,7 @@ func serve(
 		endRenewal()
 	}
 
-	backgroundJobManager.StartAll(backgroundJobWork)
+	jobScheduler.StartAll(backgroundJobWork)
 
 	// Buffered so the goroutine can exit even if shutdown won the race and nobody reads it.
 	listenFailures := make(chan error, 1)
@@ -72,14 +72,14 @@ func serve(
 	select {
 	case listenError := <-listenFailures:
 		// The server stopping on its own is a failure, but jobs are still stopped before returning.
-		backgroundJobManager.StopAll()
+		jobScheduler.StopAll()
 		stopLiveFollows()
 
 		return fmt.Errorf("listen on %s: %w", server.Addr, listenError)
 	case <-shutdownSignalled.Done():
 	}
 
-	backgroundJobManager.StopAll()
+	jobScheduler.StopAll()
 	stopLiveFollows()
 
 	drainRequests, stopDraining := context.WithTimeout(context.Background(), shutdownGrace)
@@ -95,7 +95,7 @@ func serve(
 // releaseLeadership cuts off the job rounds, waits until they have actually ended, and only then gives the duty back.
 func releaseLeadership(
 	jobLeadership *replica.JobLeadershipApplication,
-	backgroundJobManager *job.BackgroundJobManager,
+	jobScheduler *job.JobScheduler,
 	giveUpOnBackgroundJobWork context.CancelFunc,
 ) {
 	if jobLeadership == nil {
@@ -108,7 +108,7 @@ func releaseLeadership(
 	defer endWaiting()
 
 	// A round that will not end in time keeps the duty: the lease then runs out on its own, which is the safe way round.
-	if !backgroundJobManager.WaitAll(waiting) {
+	if !jobScheduler.WaitAll(waiting) {
 		log.Printf("job leadership kept: a background round did not end within %s, so the lease is left to run out",
 			backgroundRoundEndGrace)
 

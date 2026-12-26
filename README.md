@@ -753,7 +753,7 @@ internal/
 ├── <feature>/           一個業務功能一個資料夾：資料、規則、介面、用例、路由與測試都在裡面
 ├── controller/          整個程式共用的 middleware 與跨功能的守門測試
 ├── domain/              還沒搬走的共用介面（時鐘、交易、背景工作）與釘住已存資料的測試
-├── job/                 背景工作：一工作一檔，統一由 BackgroundJobManager 啟動與停止
+├── job/                 背景工作：一工作一檔，統一由 JobScheduler 啟動與停止
 │   └── tests/
 └── infrastructure/
     ├── binance/         幣安行情、下單與金鑰驗證的呼叫與電報格式正規化

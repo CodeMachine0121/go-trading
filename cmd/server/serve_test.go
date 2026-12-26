@@ -41,7 +41,7 @@ func TestServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
 		serveFinished <- serve(
 			shutdownSignalled,
 			listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]job.IBackgroundJob{backgroundJob}),
+			job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}),
 			func() { liveFollowsStopped <- struct{}{} },
 			nil,
 		)
@@ -72,7 +72,7 @@ func TestServeReportsAnAddressItCannotListenOn(t *testing.T) {
 		Addr:              takenListener.Addr().String(),
 		Handler:           http.NewServeMux(),
 		ReadHeaderTimeout: readHeaderTimeout,
-	}, job.NewBackgroundJobManager([]job.IBackgroundJob{backgroundJob}), func() {}, nil)
+	}, job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}), func() {}, nil)
 
 	require.Error(t, serveError)
 	assert.Contains(t, serveError.Error(), takenListener.Addr().String())
@@ -85,7 +85,7 @@ func TestServeWithNoBackgroundJobsStillShutsDown(t *testing.T) {
 		serveFinished <- serve(
 			shutdownSignalled,
 			listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]job.IBackgroundJob{}),
+			job.NewJobScheduler([]job.IBackgroundJob{}),
 			func() {},
 			nil,
 		)
@@ -204,7 +204,7 @@ func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *
 	serveFinished := make(chan error, 1)
 	go func() {
 		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]job.IBackgroundJob{backgroundJob}), func() {}, jobLeadership)
+			job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}), func() {}, jobLeadership)
 	}()
 	assert.Equal(t, "acquired", nextEvent(t, events))
 	assert.Equal(t, "started", nextEvent(t, events))
@@ -249,7 +249,7 @@ func TestServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.
 	serveFinished := make(chan error, 1)
 	go func() {
 		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]job.IBackgroundJob{}), func() {}, jobLeadership)
+			job.NewJobScheduler([]job.IBackgroundJob{}), func() {}, jobLeadership)
 	}()
 	signalShutdown()
 
@@ -275,7 +275,7 @@ func TestServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
 	serveFinished := make(chan error, 1)
 	go func() {
 		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]job.IBackgroundJob{}), func() {}, jobLeadership)
+			job.NewJobScheduler([]job.IBackgroundJob{}), func() {}, jobLeadership)
 	}()
 	signalShutdown()
 
@@ -305,7 +305,7 @@ func TestServeKeepsTheDutyWhenARoundWillNotEnd(t *testing.T) {
 	serveFinished := make(chan error, 1)
 	go func() {
 		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]job.IBackgroundJob{backgroundJob}), func() {}, jobLeadership)
+			job.NewJobScheduler([]job.IBackgroundJob{backgroundJob}), func() {}, jobLeadership)
 	}()
 	signalShutdown()
 
