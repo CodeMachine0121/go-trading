@@ -1,4 +1,4 @@
-package security_test
+package security
 
 import (
 	"fmt"
@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -29,7 +28,7 @@ func TestCachingAccessTokenProxyReusesVerifiedClaimsAndWarmsFromUserIdentifiedBy
 		inner := user.NewMockAccessTokenProxy(mockController)
 		inner.EXPECT().ClaimsOf("valid-token").Return(expectedClaims, nil).Times(1)
 
-		proxy := security.NewCachingAccessTokenProxy(inner, func() time.Time { return now }, 30*time.Second, 100)
+		proxy := NewCachingAccessTokenProxy(inner, func() time.Time { return now }, 30*time.Second, 100)
 
 		firstClaims, firstError := proxy.ClaimsOf("valid-token")
 		require.NoError(t, firstError)
@@ -45,7 +44,7 @@ func TestCachingAccessTokenProxyReusesVerifiedClaimsAndWarmsFromUserIdentifiedBy
 		inner := user.NewMockAccessTokenProxy(mockController)
 		inner.EXPECT().ClaimsOf("valid-token").Return(expectedClaims, nil).Times(1)
 
-		proxy := security.NewCachingAccessTokenProxy(inner, func() time.Time { return now }, 30*time.Second, 100)
+		proxy := NewCachingAccessTokenProxy(inner, func() time.Time { return now }, 30*time.Second, 100)
 
 		userID, identifyError := proxy.UserIdentifiedBy("valid-token")
 		require.NoError(t, identifyError)
@@ -62,7 +61,7 @@ func TestCachingAccessTokenProxyReusesVerifiedClaimsAndWarmsFromUserIdentifiedBy
 		issued := user.AccessTokenVo{AccessToken: "issued-jwt", ExpiresAt: expectedClaims.ExpiresAt}
 		inner.EXPECT().Issue(expectedClaims).Return(issued, nil).Times(1)
 
-		proxy := security.NewCachingAccessTokenProxy(inner, nil, 30*time.Second, 100)
+		proxy := NewCachingAccessTokenProxy(inner, nil, 30*time.Second, 100)
 
 		got, issueError := proxy.Issue(expectedClaims)
 		require.NoError(t, issueError)
@@ -81,7 +80,7 @@ func TestCachingAccessTokenProxyEnforcesTtlAndTokenExpiryStrictly(t *testing.T) 
 		claims := user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: baseTime.Add(15 * time.Minute)}
 		inner.EXPECT().ClaimsOf("ttl-token").Return(claims, nil).Times(2)
 
-		proxy := security.NewCachingAccessTokenProxy(inner, func() time.Time { return currentTime }, 30*time.Second, 100)
+		proxy := NewCachingAccessTokenProxy(inner, func() time.Time { return currentTime }, 30*time.Second, 100)
 
 		_, err := proxy.ClaimsOf("ttl-token")
 		require.NoError(t, err)
@@ -107,7 +106,7 @@ func TestCachingAccessTokenProxyEnforcesTtlAndTokenExpiryStrictly(t *testing.T) 
 			inner.EXPECT().ClaimsOf("short-lived").Return(user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired).Times(1),
 		)
 
-		proxy := security.NewCachingAccessTokenProxy(inner, func() time.Time { return currentTime }, 60*time.Second, 100)
+		proxy := NewCachingAccessTokenProxy(inner, func() time.Time { return currentTime }, 60*time.Second, 100)
 
 		got, err := proxy.ClaimsOf("short-lived")
 		require.NoError(t, err)
@@ -129,7 +128,7 @@ func TestCachingAccessTokenProxyNeverCachesInvalidTokensOrDisabledTtl(t *testing
 		inner.EXPECT().ClaimsOf("bad-token").
 			Return(user.AccessTokenClaimsVo{}, user.ErrAuthenticationRequired).Times(2)
 
-		proxy := security.NewCachingAccessTokenProxy(inner, func() time.Time { return now }, 30*time.Second, 100)
+		proxy := NewCachingAccessTokenProxy(inner, func() time.Time { return now }, 30*time.Second, 100)
 
 		_, firstError := proxy.ClaimsOf("bad-token")
 		require.ErrorIs(t, firstError, user.ErrAuthenticationRequired)
@@ -143,7 +142,7 @@ func TestCachingAccessTokenProxyNeverCachesInvalidTokensOrDisabledTtl(t *testing
 		claims := user.AccessTokenClaimsVo{UserID: 7, ExpiresAt: now.Add(15 * time.Minute)}
 		inner.EXPECT().ClaimsOf("valid-token").Return(claims, nil).Times(2)
 
-		proxy := security.NewCachingAccessTokenProxy(inner, nil, 0, 100)
+		proxy := NewCachingAccessTokenProxy(inner, nil, 0, 100)
 
 		_, firstError := proxy.ClaimsOf("valid-token")
 		require.NoError(t, firstError)
@@ -165,7 +164,7 @@ func TestCachingAccessTokenProxyEnforcesCapacityBoundAndConcurrencySafety(t *tes
 			return user.AccessTokenClaimsVo{UserID: 1, ExpiresAt: baseTime.Add(10 * time.Minute)}, nil
 		}).AnyTimes()
 
-		proxy := security.NewCachingAccessTokenProxy(inner, func() time.Time { return baseTime }, 30*time.Second, 2)
+		proxy := NewCachingAccessTokenProxy(inner, func() time.Time { return baseTime }, 30*time.Second, 2)
 
 		for index := range 3 {
 			_, err := proxy.ClaimsOf(fmt.Sprintf("token-%d", index))
@@ -191,7 +190,7 @@ func TestCachingAccessTokenProxyEnforcesCapacityBoundAndConcurrencySafety(t *tes
 			return user.AccessTokenClaimsVo{UserID: 9, ExpiresAt: baseTime.Add(10 * time.Minute)}, nil
 		}).AnyTimes()
 
-		proxy := security.NewCachingAccessTokenProxy(inner, func() time.Time { return baseTime }, 30*time.Second, 16)
+		proxy := NewCachingAccessTokenProxy(inner, func() time.Time { return baseTime }, 30*time.Second, 16)
 
 		var waitGroup sync.WaitGroup
 		for worker := range 24 {

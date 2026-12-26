@@ -1,4 +1,4 @@
-package security_test
+package security
 
 import (
 	"strings"
@@ -7,12 +7,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 )
 
 func TestBcryptPasswordProofProxyProveNeverHandsBackThePassword(t *testing.T) {
-	passwordProofProxy := security.NewBcryptPasswordProofProxy()
+	passwordProofProxy := NewBcryptPasswordProofProxy()
 
 	passwordProof, err := passwordProofProxy.Prove("correct horse")
 
@@ -22,7 +20,7 @@ func TestBcryptPasswordProofProxyProveNeverHandsBackThePassword(t *testing.T) {
 }
 
 func TestBcryptPasswordProofProxyProveGivesADifferentProofEveryTime(t *testing.T) {
-	passwordProofProxy := security.NewBcryptPasswordProofProxy()
+	passwordProofProxy := NewBcryptPasswordProofProxy()
 
 	firstProof, firstError := passwordProofProxy.Prove("correct horse")
 	secondProof, secondError := passwordProofProxy.Prove("correct horse")
@@ -36,7 +34,7 @@ func TestBcryptPasswordProofProxyProveGivesADifferentProofEveryTime(t *testing.T
 }
 
 func TestBcryptPasswordProofProxyMatches(t *testing.T) {
-	passwordProofProxy := security.NewBcryptPasswordProofProxy()
+	passwordProofProxy := NewBcryptPasswordProofProxy()
 	passwordProof, err := passwordProofProxy.Prove("correct horse")
 	require.NoError(t, err)
 
@@ -81,7 +79,7 @@ func TestBcryptPasswordProofProxyMatches(t *testing.T) {
 }
 
 func TestBcryptPasswordProofProxyProveRefusesAPasswordItCouldOnlyReadTheFrontOf(t *testing.T) {
-	passwordProofProxy := security.NewBcryptPasswordProofProxy()
+	passwordProofProxy := NewBcryptPasswordProofProxy()
 
 	_, err := passwordProofProxy.Prove(strings.Repeat("a", 73))
 
@@ -93,7 +91,7 @@ const minimumRefusalEffort = 10 * time.Millisecond
 
 func TestBcryptPasswordProofProxyRefusingNoProofCostsWhatRefusingAWrongOneCosts(t *testing.T) {
 	// Without the decoy, an unknown address would be refused instantly, leaking "not registered" through timing.
-	passwordProofProxy := security.NewBcryptPasswordProofProxy()
+	passwordProofProxy := NewBcryptPasswordProofProxy()
 
 	startedAt := time.Now()
 	matches := passwordProofProxy.Matches("correct horse", "")

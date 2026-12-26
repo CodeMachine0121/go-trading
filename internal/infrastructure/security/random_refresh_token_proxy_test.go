@@ -1,12 +1,10 @@
-package security_test
+package security
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 )
 
 // digestLength is hex SHA-256, fixed regardless of input.
@@ -16,7 +14,7 @@ const digestLength = 64
 const minimumRefreshTokenLength = 26
 
 func TestRandomRefreshTokenProxyMintNeverHandsBackTheDigestAsTheValue(t *testing.T) {
-	refreshTokenProxy := security.NewRandomRefreshTokenProxy()
+	refreshTokenProxy := NewRandomRefreshTokenProxy()
 
 	refreshToken, err := refreshTokenProxy.Mint()
 
@@ -29,7 +27,7 @@ func TestRandomRefreshTokenProxyMintNeverHandsBackTheDigestAsTheValue(t *testing
 }
 
 func TestRandomRefreshTokenProxyMintNeverRepeatsItself(t *testing.T) {
-	refreshTokenProxy := security.NewRandomRefreshTokenProxy()
+	refreshTokenProxy := NewRandomRefreshTokenProxy()
 
 	first, firstError := refreshTokenProxy.Mint()
 	second, secondError := refreshTokenProxy.Mint()
@@ -41,7 +39,7 @@ func TestRandomRefreshTokenProxyMintNeverRepeatsItself(t *testing.T) {
 }
 
 func TestRandomRefreshTokenProxyDigestOfAgreesWithWhatWasMinted(t *testing.T) {
-	refreshTokenProxy := security.NewRandomRefreshTokenProxy()
+	refreshTokenProxy := NewRandomRefreshTokenProxy()
 
 	refreshToken, err := refreshTokenProxy.Mint()
 
@@ -51,14 +49,14 @@ func TestRandomRefreshTokenProxyDigestOfAgreesWithWhatWasMinted(t *testing.T) {
 
 func TestRandomRefreshTokenProxyDigestOfIsTheSameEveryTime(t *testing.T) {
 	// Unlike a password proof, the digest must be deterministic so the session can be looked up by it.
-	refreshTokenProxy := security.NewRandomRefreshTokenProxy()
+	refreshTokenProxy := NewRandomRefreshTokenProxy()
 
 	assert.Equal(t, refreshTokenProxy.DigestOf("a-refresh-token"),
 		refreshTokenProxy.DigestOf("a-refresh-token"))
 }
 
 func TestRandomRefreshTokenProxyDigestOf(t *testing.T) {
-	refreshTokenProxy := security.NewRandomRefreshTokenProxy()
+	refreshTokenProxy := NewRandomRefreshTokenProxy()
 
 	testCases := []struct {
 		name         string
@@ -77,7 +75,7 @@ func TestRandomRefreshTokenProxyDigestOf(t *testing.T) {
 }
 
 func TestRandomRefreshTokenProxyDigestOfTellsDifferentProofsApart(t *testing.T) {
-	refreshTokenProxy := security.NewRandomRefreshTokenProxy()
+	refreshTokenProxy := NewRandomRefreshTokenProxy()
 
 	assert.NotEqual(t, refreshTokenProxy.DigestOf("one"), refreshTokenProxy.DigestOf("two"))
 }

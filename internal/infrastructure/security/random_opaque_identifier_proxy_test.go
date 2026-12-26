@@ -1,19 +1,17 @@
-package security_test
+package security
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 )
 
 // minimumOpaqueIdentifierLength is a floor (at least 128 bits of randomness), not an exact length.
 const minimumOpaqueIdentifierLength = 26
 
 func TestRandomOpaqueIdentifierProxyMint(t *testing.T) {
-	opaqueIdentifierProxy := security.NewRandomOpaqueIdentifierProxy()
+	opaqueIdentifierProxy := NewRandomOpaqueIdentifierProxy()
 
 	first, firstError := opaqueIdentifierProxy.Mint()
 	second, secondError := opaqueIdentifierProxy.Mint()
@@ -27,7 +25,7 @@ func TestRandomOpaqueIdentifierProxyMint(t *testing.T) {
 }
 
 func TestRandomOpaqueIdentifierProxyDigestOf(t *testing.T) {
-	opaqueIdentifierProxy := security.NewRandomOpaqueIdentifierProxy()
+	opaqueIdentifierProxy := NewRandomOpaqueIdentifierProxy()
 	minted, mintError := opaqueIdentifierProxy.Mint()
 	require.NoError(t, mintError)
 
