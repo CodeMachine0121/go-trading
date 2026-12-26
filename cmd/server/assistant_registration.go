@@ -25,7 +25,7 @@ type assistantDeps struct {
 	drawings   chartdrawing.Feature
 	scripts    strategyscript.Feature
 	indicators indicator.Feature
-	strategies tradingStrategyFeature
+	strategies tradingstrategy.Feature
 	backtests  backtestFeature
 }
 
@@ -42,7 +42,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 			deps.stored.assistantCreatedSubject,
 			[]domaininterface.IAssistantRevisionApplier{
 				assistantqueries.NewStrategyScriptRevisionApplier(deps.scripts.Application),
-				assistantqueries.NewTradingStrategyRevisionApplier(deps.strategies.application),
+				assistantqueries.NewTradingStrategyRevisionApplier(deps.strategies.Application),
 			},
 			deps.clock,
 		),
@@ -56,7 +56,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 			deps.candles.Application,
 			deps.indicators.Application,
 			deps.scripts.Application,
-			deps.strategies.application,
+			deps.strategies.Application,
 			deps.backtests.tradingStrategyBacktest,
 			assistantRevisionApplication,
 			deps.drawings.Application,

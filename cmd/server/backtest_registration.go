@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // backtestDeps is what the backtest feature needs of the rest of the program.
@@ -16,7 +17,7 @@ type backtestDeps struct {
 	signInGuards
 	orderFlow  contractOrderFlowFeature
 	scripts    strategyscript.Feature
-	strategies tradingStrategyFeature
+	strategies tradingstrategy.Feature
 }
 
 // backtestFeature is what the backtest feature offers to the others.
@@ -100,7 +101,7 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 
 	backtestSignalSourceService := service.NewBacktestSignalSourceService(deps.scripts.Service)
 	tradingStrategyBacktestApplication := application.NewTradingStrategyBacktestApplication(
-		deps.strategies.service,
+		deps.strategies.Service,
 		backtestSignalSourceService,
 		backtestService,
 		contractBacktestService,

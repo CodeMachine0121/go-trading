@@ -6,6 +6,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // tradeJournalDeps is what the trade journal feature needs of the rest of the program.
@@ -13,7 +14,7 @@ type tradeJournalDeps struct {
 	foundation
 	signInGuards
 	above      upwardServices
-	strategies tradingStrategyFeature
+	strategies tradingstrategy.Feature
 	backtests  backtestFeature
 }
 
@@ -32,7 +33,7 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 	contractTradeRecordController := controller.NewContractTradeRecordController(
 		application.NewContractTradeJournalApplication(contractTradeJournalService, deps.above.tradeJournalLink),
 		application.NewContractTradeLiveComparisonApplication(
-			contractTradeJournalService, deps.strategies.service, deps.backtests.signalSource, deps.backtests.contractService,
+			contractTradeJournalService, deps.strategies.Service, deps.backtests.signalSource, deps.backtests.contractService,
 			deps.settings.BacktestTimeAllowance),
 	)
 	engine.POST("/contract-trade-records", deps.requiresSignIn, contractTradeRecordController.RecordTrade)
@@ -64,7 +65,7 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 	spotTradeRecordController := controller.NewSpotTradeRecordController(
 		application.NewSpotTradeJournalApplication(spotTradeJournalService, deps.above.tradeJournalLink),
 		application.NewSpotTradeLiveComparisonApplication(
-			spotTradeJournalService, deps.strategies.service, deps.backtests.signalSource, deps.backtests.service,
+			spotTradeJournalService, deps.strategies.Service, deps.backtests.signalSource, deps.backtests.service,
 			deps.settings.BacktestTimeAllowance),
 	)
 	engine.POST("/spot-trade-records", deps.requiresSignIn, spotTradeRecordController.RecordTrade)

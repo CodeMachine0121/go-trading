@@ -15,29 +15,11 @@ type tradingStrategyDeps struct {
 	scripts strategyscript.Feature
 }
 
-// tradingStrategyFeature is what the trading strategy feature offers to the others.
-type tradingStrategyFeature struct {
-	application *tradingstrategy.TradingStrategyApplication
-	service     *tradingstrategy.TradingStrategyService
-}
-
-func (deps tradingStrategyDeps) register(engine gin.IRouter) tradingStrategyFeature {
-	tradingStrategyApplication := tradingstrategy.NewTradingStrategyApplication(
-		deps.above.tradingStrategy,
-		deps.scripts.Service,
-		deps.above.strategyBot,
-	)
-
-	tradingStrategyHandler := tradingstrategy.NewTradingStrategyHandler(tradingStrategyApplication)
-
-	engine.POST("/trading-strategies", deps.requiresSignIn, tradingStrategyHandler.CreateTradingStrategy)
-	engine.GET("/trading-strategies", deps.requiresSignIn, tradingStrategyHandler.ListTradingStrategies)
-	engine.GET("/trading-strategies/:id", deps.requiresSignIn, tradingStrategyHandler.GetTradingStrategy)
-	engine.PUT("/trading-strategies/:id", deps.requiresSignIn, tradingStrategyHandler.UpdateTradingStrategy)
-	engine.DELETE("/trading-strategies/:id", deps.requiresSignIn, tradingStrategyHandler.DeleteTradingStrategy)
-
-	return tradingStrategyFeature{
-		application: tradingStrategyApplication,
-		service:     deps.above.tradingStrategy,
-	}
+func (deps tradingStrategyDeps) register(engine gin.IRouter) tradingstrategy.Feature {
+	return tradingstrategy.Register(engine, tradingstrategy.Deps{
+		Strategies:     deps.above.tradingStrategy,
+		Scripts:        deps.scripts.Service,
+		StrategyBots:   deps.above.strategyBot,
+		RequiresSignIn: deps.requiresSignIn,
+	})
 }

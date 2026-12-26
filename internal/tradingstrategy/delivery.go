@@ -13,6 +13,40 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
+// Deps is what the trading strategy feature needs of the rest of the program.
+type Deps struct {
+	// Strategies is the one service the rest of the program reads trading strategies through too.
+	Strategies *TradingStrategyService
+	// Scripts resolves the strategy script each signal source names.
+	Scripts *strategyscript.StrategyScriptService
+	// StrategyBots says which bots still follow a trading strategy.
+	StrategyBots   IStrategyBotReferenceReader
+	RequiresSignIn gin.HandlerFunc
+}
+
+// Feature is what the trading strategy feature offers to the others.
+type Feature struct {
+	Application *TradingStrategyApplication
+	Service     *TradingStrategyService
+}
+
+// Register builds the feature once and registers its routes.
+func Register(router gin.IRouter, deps Deps) Feature {
+	feature := Feature{
+		Application: NewTradingStrategyApplication(deps.Strategies, deps.Scripts, deps.StrategyBots),
+		Service:     deps.Strategies,
+	}
+
+	tradingStrategyHandler := NewTradingStrategyHandler(feature.Application)
+	router.POST("/trading-strategies", deps.RequiresSignIn, tradingStrategyHandler.CreateTradingStrategy)
+	router.GET("/trading-strategies", deps.RequiresSignIn, tradingStrategyHandler.ListTradingStrategies)
+	router.GET("/trading-strategies/:id", deps.RequiresSignIn, tradingStrategyHandler.GetTradingStrategy)
+	router.PUT("/trading-strategies/:id", deps.RequiresSignIn, tradingStrategyHandler.UpdateTradingStrategy)
+	router.DELETE("/trading-strategies/:id", deps.RequiresSignIn, tradingStrategyHandler.DeleteTradingStrategy)
+
+	return feature
+}
+
 // TradingStrategyRequest serves create and full rewrite; the ID and owner never come from the body, and it holds rules only, no bot settings.
 type TradingStrategyRequest struct {
 	Name string `json:"name"`
