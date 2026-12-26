@@ -13,6 +13,7 @@ import (
 	"gorm.io/gorm/logger"
 
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -88,11 +89,11 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&entities.KCandleContractHistorySyncRun{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
-		Delete(&entities.ContractFundingRateSettlement{}).Error)
+		Delete(&contractmarketdata.ContractFundingRateSettlement{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
-		Delete(&entities.ContractPositionStatistic{}).Error)
+		Delete(&contractmarketdata.ContractPositionStatistic{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
-		Delete(&entities.ContractMaintenanceMarginTier{}).Error)
+		Delete(&contractmarketdata.ContractMaintenanceMarginTier{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&entities.JobLeadershipLease{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).

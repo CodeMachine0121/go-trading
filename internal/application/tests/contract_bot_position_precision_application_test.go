@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -83,7 +84,7 @@ func TestStrategyBotRunApplicationStillSuggestsWhenTheVenueCannotBeRead(t *testi
 	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(nil, storageFailure)
 	underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-		Return(entities.ContractFundingRateSettlement{}, false, storageFailure)
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, storageFailure)
 
 	dueBot := aDueContractBot("")
 	dueBot.PositionPlanCapital = decimal.NewFromInt(1000)

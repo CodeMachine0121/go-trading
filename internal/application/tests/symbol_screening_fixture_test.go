@@ -10,6 +10,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -46,8 +47,8 @@ type symbolScreeningUnderTest struct {
 	strategyScriptRepo   *mocks.MockIStrategyScriptRepository
 	marketDataProxy      *mocks.MockIContractMarketDataProxy
 	symbolLookupProxy    *tradingsymbol.MockContractSymbolLookupProxy
-	fundingRateProxy     *mocks.MockIContractFundingRateProxy
-	marginTierProxy      *mocks.MockIContractMaintenanceMarginTierProxy
+	fundingRateProxy     *contractmarketdata.MockContractFundingRateProxy
+	marginTierProxy      *contractmarketdata.MockContractMaintenanceMarginTierProxy
 	contractScriptProxy  *mocks.MockIContractIndicatorScriptProxy
 	savedCandidatesMutex *sync.Mutex
 	savedCandidates      map[string]entities.SymbolScreeningCandidate
@@ -77,8 +78,8 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		strategyScriptRepo:   mocks.NewMockIStrategyScriptRepository(controller),
 		marketDataProxy:      mocks.NewMockIContractMarketDataProxy(controller),
 		symbolLookupProxy:    tradingsymbol.NewMockContractSymbolLookupProxy(controller),
-		fundingRateProxy:     mocks.NewMockIContractFundingRateProxy(controller),
-		marginTierProxy:      mocks.NewMockIContractMaintenanceMarginTierProxy(controller),
+		fundingRateProxy:     contractmarketdata.NewMockContractFundingRateProxy(controller),
+		marginTierProxy:      contractmarketdata.NewMockContractMaintenanceMarginTierProxy(controller),
 		contractScriptProxy:  mocks.NewMockIContractIndicatorScriptProxy(controller),
 		savedCandidatesMutex: &sync.Mutex{},
 		savedCandidates:      map[string]entities.SymbolScreeningCandidate{},
@@ -89,9 +90,9 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 	}
 
 	contractBacktestService := service.NewContractBacktestService(
-		mocks.NewMockIKCandleContractRepository(controller), mocks.NewMockIContractFundingRateSettlementRepository(controller),
-		mocks.NewMockIContractPositionStatisticRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
-		mocks.NewMockIContractMaintenanceMarginTierRepository(controller), underTest.contractScriptProxy,
+		mocks.NewMockIKCandleContractRepository(controller), contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
+		contractmarketdata.NewMockContractPositionStatisticRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
+		contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller), underTest.contractScriptProxy,
 		noOrderFlowService(t), clockProxy, 50000, 0)
 	marketDataService := service.NewSymbolScreeningMarketDataService(
 		underTest.kCandleRepository, underTest.settlementRepository, underTest.marketDataProxy,

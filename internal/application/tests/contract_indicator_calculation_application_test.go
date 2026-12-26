@@ -12,6 +12,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -69,12 +70,12 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 
 	kCandleContractRepository := mocks.NewMockIKCandleContractRepository(controller)
-	contractFundingRateSettlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(controller)
+	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
 	contractFundingRateSettlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(entities.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	contractPositionStatisticRepository := mocks.NewMockIContractPositionStatisticRepository(controller)
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
+	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
 	contractPositionStatisticRepository.EXPECT().FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
 	contractPositionStatisticRepository.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).

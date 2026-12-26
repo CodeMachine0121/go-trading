@@ -5,8 +5,7 @@ import (
 	"errors"
 	"log"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -14,17 +13,17 @@ import (
 type ContractWatchlistApplication struct {
 	contractTradingSymbolService     *tradingsymbol.ContractTradingSymbolService
 	contractKCandleIngestionService  *service.ContractKCandleIngestionService
-	contractFundingRateService       *service.ContractFundingRateService
-	contractPositionStatisticService *service.ContractPositionStatisticService
-	maintenanceMarginTierService     *service.ContractMaintenanceMarginTierService
+	contractFundingRateService       *contractmarketdata.ContractFundingRateService
+	contractPositionStatisticService *contractmarketdata.ContractPositionStatisticService
+	maintenanceMarginTierService     *contractmarketdata.ContractMaintenanceMarginTierService
 }
 
 func NewContractWatchlistApplication(
 	contractTradingSymbolService *tradingsymbol.ContractTradingSymbolService,
 	contractKCandleIngestionService *service.ContractKCandleIngestionService,
-	contractFundingRateService *service.ContractFundingRateService,
-	contractPositionStatisticService *service.ContractPositionStatisticService,
-	maintenanceMarginTierService *service.ContractMaintenanceMarginTierService,
+	contractFundingRateService *contractmarketdata.ContractFundingRateService,
+	contractPositionStatisticService *contractmarketdata.ContractPositionStatisticService,
+	maintenanceMarginTierService *contractmarketdata.ContractMaintenanceMarginTierService,
 ) *ContractWatchlistApplication {
 	return &ContractWatchlistApplication{
 		contractTradingSymbolService:     contractTradingSymbolService,
@@ -64,7 +63,7 @@ func (contractWatchlistApplication *ContractWatchlistApplication) AddToWatchlist
 	marginReport, marginError := contractWatchlistApplication.maintenanceMarginTierService.
 		RefreshLadders(executionContext)
 	switch {
-	case errors.Is(marginError, domains.ErrContractAccountCredentialsMissing):
+	case errors.Is(marginError, contractmarketdata.ErrContractAccountCredentialsMissing):
 	case marginError != nil:
 		log.Printf("contract watchlist: %s was added but its maintenance margin ladder could not be fetched: %v",
 			symbol, marginError)
@@ -88,7 +87,7 @@ func (contractWatchlistApplication *ContractWatchlistApplication) RemoveFromWatc
 
 // noteCatchUpFailure logs both an outright error and a report of venue/storage failures, since a round reports per-contract failures instead of erroring.
 func (contractWatchlistApplication *ContractWatchlistApplication) noteCatchUpFailure(
-	symbol string, seriesName string, symbolReport dto.ContractSeriesSymbolReportDto, catchUpError error,
+	symbol string, seriesName string, symbolReport contractmarketdata.ContractSeriesSymbolReportDto, catchUpError error,
 ) {
 	if catchUpError != nil {
 		log.Printf("contract watchlist: %s was added but its %s could not be caught up: %v",

@@ -6,8 +6,8 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -22,7 +22,7 @@ type ContractBacktestSimulationDomain struct {
 	buckets        []dto.KCandleContractDto
 	// signals holds exactly one opinion per bar.
 	signals     []SignalDomain
-	settlements []entities.ContractFundingRateSettlement
+	settlements []contractmarketdata.ContractFundingRateSettlement
 }
 
 func NewContractBacktestSimulationDomain(
@@ -34,7 +34,7 @@ func NewContractBacktestSimulationDomain(
 	interval market.AggregationIntervalDomain,
 	buckets []dto.KCandleContractDto,
 	signals []SignalDomain,
-	settlements []entities.ContractFundingRateSettlement,
+	settlements []contractmarketdata.ContractFundingRateSettlement,
 ) ContractBacktestSimulationDomain {
 	return ContractBacktestSimulationDomain{
 		initialCapital: initialCapital,
@@ -57,7 +57,7 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() dto.ContractBac
 		simulationDomain.initialCapital, simulationDomain.positionTerms.TransactionCosts(), simulationDomain.positionTerms.Slippage())
 
 	earliestFirstSettlements := slices.Clone(simulationDomain.settlements)
-	slices.SortFunc(earliestFirstSettlements, func(former, latter entities.ContractFundingRateSettlement) int {
+	slices.SortFunc(earliestFirstSettlements, func(former, latter contractmarketdata.ContractFundingRateSettlement) int {
 		return former.SettlementTime.Compare(latter.SettlementTime)
 	})
 	nextSettlement := 0

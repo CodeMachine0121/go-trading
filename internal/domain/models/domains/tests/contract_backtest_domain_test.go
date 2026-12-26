@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -48,8 +49,8 @@ func contractReplaySpecification() tradingsymbol.ContractTradingSymbol {
 	}
 }
 
-func contractReplayTier(tier int, floor string, notionalCap string, rate string, maximumLeverage int) entities.ContractMaintenanceMarginTier {
-	return entities.ContractMaintenanceMarginTier{
+func contractReplayTier(tier int, floor string, notionalCap string, rate string, maximumLeverage int) contractmarketdata.ContractMaintenanceMarginTier {
+	return contractmarketdata.ContractMaintenanceMarginTier{
 		Symbol:                "BTCUSDT",
 		Tier:                  tier,
 		NotionalFloor:         decimal.RequireFromString(floor),
@@ -64,7 +65,7 @@ func contractReplayTier(tier int, floor string, notionalCap string, rate string,
 func contractReplayRules(
 	t *testing.T,
 	specification tradingsymbol.ContractTradingSymbol,
-	tiers ...entities.ContractMaintenanceMarginTier,
+	tiers ...contractmarketdata.ContractMaintenanceMarginTier,
 ) domains.ContractTradingRulesDomain {
 	t.Helper()
 
@@ -90,7 +91,7 @@ func replayContract(
 	requestDto dto.ContractBacktestRequestDto,
 	tradingRules domains.ContractTradingRulesDomain,
 	bars []contractReplayBar,
-	settlements ...entities.ContractFundingRateSettlement,
+	settlements ...contractmarketdata.ContractFundingRateSettlement,
 ) dto.ContractBacktestResultDto {
 	t.Helper()
 
@@ -169,8 +170,8 @@ func contractReplayCandles(aggregationInterval string, bars []contractReplayBar)
 	return kCandleContracts
 }
 
-func contractSettlementAt(settlementTime time.Time, rate string, markPrice string) entities.ContractFundingRateSettlement {
-	settlement := entities.ContractFundingRateSettlement{
+func contractSettlementAt(settlementTime time.Time, rate string, markPrice string) contractmarketdata.ContractFundingRateSettlement {
+	settlement := contractmarketdata.ContractFundingRateSettlement{
 		Symbol:         "BTCUSDT",
 		SettlementTime: settlementTime,
 		FundingRate:    decimal.RequireFromString(rate),

@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -26,8 +26,8 @@ var (
 	errStatisticsBroken  = errors.New("statistics storage went away")
 )
 
-func archivedAt(statisticTime time.Time) vo.ContractPositionStatisticArchiveVo {
-	return vo.ContractPositionStatisticArchiveVo{
+func archivedAt(statisticTime time.Time) contractmarketdata.ContractPositionStatisticArchiveVo {
+	return contractmarketdata.ContractPositionStatisticArchiveVo{
 		Symbol:                          "BTCUSDT",
 		StatisticTime:                   statisticTime,
 		OpenInterest:                    decimal.NewNullDecimal(decimal.RequireFromString("106479.865")),
@@ -37,8 +37,8 @@ func archivedAt(statisticTime time.Time) vo.ContractPositionStatisticArchiveVo {
 	}
 }
 
-func archivedWholeDay(day time.Time) []vo.ContractPositionStatisticArchiveVo {
-	statistics := make([]vo.ContractPositionStatisticArchiveVo, 0, 288)
+func archivedWholeDay(day time.Time) []contractmarketdata.ContractPositionStatisticArchiveVo {
+	statistics := make([]contractmarketdata.ContractPositionStatisticArchiveVo, 0, 288)
 	for index := range 288 {
 		statistics = append(statistics, archivedAt(day.Add(time.Duration(index)*5*time.Minute)))
 	}
@@ -119,7 +119,7 @@ func (underTest contractIngestionUnderTest) holdingStatistics(day time.Time, hel
 }
 
 func (underTest contractIngestionUnderTest) archiveAnswers(
-	day time.Time, statistics []vo.ContractPositionStatisticArchiveVo, found bool, fetchError error,
+	day time.Time, statistics []contractmarketdata.ContractPositionStatisticArchiveVo, found bool, fetchError error,
 ) *gomock.Call {
 	return underTest.archiveProxy.EXPECT().
 		FetchDailyPositionStatistics(gomock.Any(), "BTCUSDT", day).Return(statistics, found, fetchError)
@@ -172,9 +172,9 @@ func TestContractHistorySyncFillsADayOfStatisticsInFromTheArchive(t *testing.T) 
 	underTest.holdingStatistics(statisticDayTwo, 0)
 	underTest.archiveAnswers(statisticDayOne, archivedWholeDay(statisticDayOne), true, nil)
 	underTest.archiveAnswers(statisticDayTwo, nil, false, nil)
-	savedStatistics := make([]entities.ContractPositionStatistic, 0)
+	savedStatistics := make([]contractmarketdata.ContractPositionStatistic, 0)
 	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, statistics []entities.ContractPositionStatistic) (int, error) {
+		DoAndReturn(func(_ context.Context, statistics []contractmarketdata.ContractPositionStatistic) (int, error) {
 			savedStatistics = append(savedStatistics, statistics...)
 
 			return len(statistics), nil
@@ -245,7 +245,7 @@ func TestContractHistorySyncSkipsTheArchivedStatisticsThatBreakARule(t *testing.
 	runWrites := underTest.keepsEveryContractSyncRunWrite()
 	underTest.holdingStatistics(statisticDayOne, 0)
 	underTest.holdingStatistics(statisticDayTwo, 288)
-	underTest.archiveAnswers(statisticDayOne, []vo.ContractPositionStatisticArchiveVo{
+	underTest.archiveAnswers(statisticDayOne, []contractmarketdata.ContractPositionStatisticArchiveVo{
 		archivedAt(statisticDayOne), negativeRatio, missingTopTrader, negativeOpenInterest, offTheGrid,
 	}, true, nil)
 	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil)
@@ -407,7 +407,7 @@ func TestContractHistorySyncWalksTheStatisticsOnlyOnceTheCandlesAreDone(t *testi
 	underTest.holdingStatistics(statisticDayOne, 0)
 	underTest.holdingStatistics(statisticDayTwo, 0)
 	candleChunksDoneAtFirstArchiveQuestion := make([]bool, 0, 2)
-	askedArchive := func(_ context.Context, _ string, _ time.Time) ([]vo.ContractPositionStatisticArchiveVo, bool, error) {
+	askedArchive := func(_ context.Context, _ string, _ time.Time) ([]contractmarketdata.ContractPositionStatisticArchiveVo, bool, error) {
 		latest := runWrites.latest()
 		candleChunksDoneAtFirstArchiveQuestion = append(candleChunksDoneAtFirstArchiveQuestion,
 			latest.CompletedChunks == latest.TotalChunks)
@@ -432,11 +432,11 @@ func TestContractHistorySyncWritesHowManyDaysAreBehindItBeforeAskingAboutTheNext
 	underTest.holdingStatistics(statisticDayTwo, 0)
 	underTest.archiveAnswers(statisticDayOne, archivedWholeDay(statisticDayOne), true, nil)
 	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(288, nil)
-	progressWhenAskingAboutDayTwo := dto.ContractPositionStatisticSyncProgressDto{}
+	progressWhenAskingAboutDayTwo := contractmarketdata.ContractPositionStatisticSyncProgressDto{}
 	underTest.archiveAnswers(statisticDayTwo, nil, false, nil).DoAndReturn(
-		func(_ context.Context, _ string, _ time.Time) ([]vo.ContractPositionStatisticArchiveVo, bool, error) {
+		func(_ context.Context, _ string, _ time.Time) ([]contractmarketdata.ContractPositionStatisticArchiveVo, bool, error) {
 			latest := runWrites.latest()
-			progressWhenAskingAboutDayTwo = dto.ContractPositionStatisticSyncProgressDto{
+			progressWhenAskingAboutDayTwo = contractmarketdata.ContractPositionStatisticSyncProgressDto{
 				CompletedDays: latest.PositionStatisticCompletedDays,
 				StoredCount:   latest.PositionStatisticStoredCount,
 			}
@@ -482,7 +482,7 @@ func TestContractHistorySyncRunReadsBackWithBothGroupsApart(t *testing.T) {
 	assert.Equal(t, 1000, readRun.StoredCount)
 	assert.Equal(t, 2, readRun.SkippedCount)
 	assert.Equal(t, "candles refused", readRun.FetchFailureReason)
-	assert.Equal(t, dto.ContractPositionStatisticSyncProgressDto{
+	assert.Equal(t, contractmarketdata.ContractPositionStatisticSyncProgressDto{
 		TotalDays: 181, CompletedDays: 20, StoredCount: 500, SkippedCount: 3,
 		FetchFailureReason: "archive refused",
 	}, readRun.PositionStatistic)
@@ -527,14 +527,14 @@ func TestContractHistorySyncStoresEachDayOnItsOwnBeforeReadingTheNext(t *testing
 	events := make([]string, 0, 4)
 	for _, day := range []time.Time{statisticDayOne, statisticDayTwo} {
 		underTest.archiveAnswers(day, nil, false, nil).DoAndReturn(
-			func(_ context.Context, _ string, askedDay time.Time) ([]vo.ContractPositionStatisticArchiveVo, bool, error) {
+			func(_ context.Context, _ string, askedDay time.Time) ([]contractmarketdata.ContractPositionStatisticArchiveVo, bool, error) {
 				events = append(events, "read "+askedDay.Format("01-02"))
 
 				return archivedWholeDay(askedDay), true, nil
 			})
 	}
 	underTest.statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, statistics []entities.ContractPositionStatistic) (int, error) {
+		DoAndReturn(func(_ context.Context, statistics []contractmarketdata.ContractPositionStatistic) (int, error) {
 			events = append(events, "store "+statistics[0].StatisticTime.Format("01-02"))
 
 			return len(statistics), nil

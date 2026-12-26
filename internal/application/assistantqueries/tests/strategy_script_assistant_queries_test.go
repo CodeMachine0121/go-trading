@@ -13,6 +13,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -51,8 +52,8 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 			strategyBotRepository,
 			mocks.NewMockIStrategyBotRunRecordRepository(controller),
 			tradingsymbol.NewMockContractTradingSymbolRepository(controller),
-			mocks.NewMockIContractMaintenanceMarginTierRepository(controller),
-			mocks.NewMockIContractFundingRateSettlementRepository(controller), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
+			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
+			contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
 			mocks.NewMockIClockProxy(controller)),
 		service.NewTradingStrategyService(mocks.NewMockITradingStrategyRepository(controller)),
 		service.NewSymbolScreeningProfileService(

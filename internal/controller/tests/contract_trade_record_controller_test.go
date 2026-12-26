@@ -15,6 +15,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -58,9 +59,9 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 		Return(tradingsymbol.ContractTradingSymbol{}, true, nil).AnyTimes()
 	contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
 		Return([]tradingsymbol.ContractTradingSymbol{}, nil).AnyTimes()
-	maintenanceMarginTierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(mockController)
+	maintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController)
 	maintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	fundingRateSettlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)
+	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
 	fundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	kCandleContractRepository := mocks.NewMockIKCandleContractRepository(mockController)
 	kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
@@ -84,7 +85,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 				mocks.NewMockIPublishedStrategyScriptRepository(mockController))),
 			service.NewContractBacktestService(
 				kCandleContractRepository, fundingRateSettlementRepository,
-				mocks.NewMockIContractPositionStatisticRepository(mockController), contractTradingSymbolRepository,
+				contractmarketdata.NewMockContractPositionStatisticRepository(mockController), contractTradingSymbolRepository,
 				maintenanceMarginTierRepository, mocks.NewMockIContractIndicatorScriptProxy(mockController), noOrderFlowService(t),
 				clockProxy, 1000, 0), time.Minute),
 	)

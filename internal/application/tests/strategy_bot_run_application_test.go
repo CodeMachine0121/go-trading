@@ -15,6 +15,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -100,8 +101,8 @@ type strategyBotRunUnderTest struct {
 	kCandleContractSummaryDayRepository     *mocks.MockIKCandleContractSummaryDayRepository
 	contractIndicatorScriptProxy            *mocks.MockIContractIndicatorScriptProxy
 	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
-	contractMaintenanceMarginTierRepository *mocks.MockIContractMaintenanceMarginTierRepository
-	contractFundingRateSettlementRepository *mocks.MockIContractFundingRateSettlementRepository
+	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
+	contractFundingRateSettlementRepository *contractmarketdata.MockContractFundingRateSettlementRepository
 	// queue is what the rounds queued to say, checked against expectQueuedMessage when the test ends.
 	queue *roundMessageQueue
 	// appendFailure and enqueueFailure make booking a round in fail at that write.
@@ -239,12 +240,12 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	// 只有合約機器人會讀到；資金費率與持倉統計與這些測試無關。
 	kCandleContractRepository := mocks.NewMockIKCandleContractRepository(controller)
 	kCandleContractSummaryDayRepository := mocks.NewMockIKCandleContractSummaryDayRepository(controller)
-	contractFundingRateSettlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(controller)
+	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	contractFundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
 	contractFundingRateSettlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(entities.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	contractPositionStatisticRepository := mocks.NewMockIContractPositionStatisticRepository(controller)
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
+	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
 	contractPositionStatisticRepository.EXPECT().FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
 	contractPositionStatisticRepository.EXPECT().FindAtTimes(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -252,7 +253,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	contractIndicatorScriptProxy := mocks.NewMockIContractIndicatorScriptProxy(controller)
 	tradeHistoryProxy := mocks.NewMockIContractTradeHistoryProxy(controller)
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
-	contractMaintenanceMarginTierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(controller)
+	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	queuedAutoOrders := []entities.ContractAutoOrder{}
 	autoOrderEnqueueFailure := error(nil)

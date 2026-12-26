@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -14,18 +14,18 @@ import (
 type ContractReplayInputDomain struct {
 	symbol        string
 	specification tradingsymbol.ContractTradingSpecificationVo
-	marginTiers   []vo.ContractMaintenanceMarginTierVo
+	marginTiers   []contractmarketdata.ContractMaintenanceMarginTierVo
 	kCandles      []entities.KCandleContract
-	settlements   []entities.ContractFundingRateSettlement
+	settlements   []contractmarketdata.ContractFundingRateSettlement
 	confirmedAt   time.Time
 }
 
 func NewContractReplayInputDomain(
 	symbol string,
 	specification tradingsymbol.ContractTradingSpecificationVo,
-	marginTiers []vo.ContractMaintenanceMarginTierVo,
+	marginTiers []contractmarketdata.ContractMaintenanceMarginTierVo,
 	kCandles []entities.KCandleContract,
-	settlements []entities.ContractFundingRateSettlement,
+	settlements []contractmarketdata.ContractFundingRateSettlement,
 	confirmedAt time.Time,
 ) ContractReplayInputDomain {
 	return ContractReplayInputDomain{
@@ -42,7 +42,7 @@ func NewContractReplayInputDomain(
 func NewReplayContractTradingRulesDomain(
 	contractTradingSymbol tradingsymbol.ContractTradingSymbol,
 	isRegistered bool,
-	maintenanceMarginTiers []entities.ContractMaintenanceMarginTier,
+	maintenanceMarginTiers []contractmarketdata.ContractMaintenanceMarginTier,
 ) (ContractTradingRulesDomain, error) {
 	tradingRules, rulesError := NewContractTradingRulesDomain(contractTradingSymbol, isRegistered, maintenanceMarginTiers)
 	if rulesError != nil {
@@ -61,8 +61,8 @@ func (replayInputDomain ContractReplayInputDomain) TradingRules() (ContractTradi
 	contractTradingSymbol := specificationDomain.ApplyTo(
 		tradingsymbol.ContractTradingSymbol{Symbol: replayInputDomain.symbol}, replayInputDomain.confirmedAt)
 
-	storedTiers := []entities.ContractMaintenanceMarginTier{}
-	if ladderDomain, ladderError := NewContractMaintenanceMarginLadderDomain(vo.ContractMaintenanceMarginLadderVo{
+	storedTiers := []contractmarketdata.ContractMaintenanceMarginTier{}
+	if ladderDomain, ladderError := contractmarketdata.NewContractMaintenanceMarginLadderDomain(contractmarketdata.ContractMaintenanceMarginLadderVo{
 		Symbol: replayInputDomain.symbol, Tiers: replayInputDomain.marginTiers,
 	}); ladderError == nil {
 		storedTiers = ladderDomain.ToEntities(replayInputDomain.confirmedAt)
@@ -84,8 +84,8 @@ func (replayInputDomain ContractReplayInputDomain) CandlesIn(query kcandle.KCand
 
 func (replayInputDomain ContractReplayInputDomain) SettlementsIn(
 	query kcandle.KCandleQueryDomain,
-) []entities.ContractFundingRateSettlement {
-	inside := make([]entities.ContractFundingRateSettlement, 0, len(replayInputDomain.settlements))
+) []contractmarketdata.ContractFundingRateSettlement {
+	inside := make([]contractmarketdata.ContractFundingRateSettlement, 0, len(replayInputDomain.settlements))
 	for _, settlement := range replayInputDomain.settlements {
 		if !settlement.SettlementTime.Before(query.StartTime()) && !settlement.SettlementTime.After(query.EndTime()) {
 			inside = append(inside, settlement)
@@ -97,8 +97,8 @@ func (replayInputDomain ContractReplayInputDomain) SettlementsIn(
 
 func (replayInputDomain ContractReplayInputDomain) LatestSettlementBefore(
 	cutoff time.Time,
-) (entities.ContractFundingRateSettlement, bool) {
-	latest := entities.ContractFundingRateSettlement{}
+) (contractmarketdata.ContractFundingRateSettlement, bool) {
+	latest := contractmarketdata.ContractFundingRateSettlement{}
 	found := false
 	for _, settlement := range replayInputDomain.settlements {
 		if settlement.SettlementTime.Before(cutoff) && (!found || settlement.SettlementTime.After(latest.SettlementTime)) {

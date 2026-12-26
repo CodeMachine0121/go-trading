@@ -10,6 +10,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -24,8 +25,8 @@ type StrategyBotService struct {
 	strategyBotRepository                   domaininterface.IStrategyBotRepository
 	strategyBotRunRecordRepository          domaininterface.IStrategyBotRunRecordRepository
 	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
-	contractMaintenanceMarginTierRepository domaininterface.IContractMaintenanceMarginTierRepository
-	contractFundingRateSettlementRepository domaininterface.IContractFundingRateSettlementRepository
+	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
+	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	pendingMessageRepository                domaininterface.IPendingMessageRepository
 	// contractAutoOrderRepository queues a round's auto order in the round's own transaction and reads results back beside the round.
 	contractAutoOrderRepository domaininterface.IContractAutoOrderRepository
@@ -37,8 +38,8 @@ func NewStrategyBotService(
 	strategyBotRepository domaininterface.IStrategyBotRepository,
 	strategyBotRunRecordRepository domaininterface.IStrategyBotRunRecordRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
-	contractMaintenanceMarginTierRepository domaininterface.IContractMaintenanceMarginTierRepository,
-	contractFundingRateSettlementRepository domaininterface.IContractFundingRateSettlementRepository,
+	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
+	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	pendingMessageRepository domaininterface.IPendingMessageRepository,
 	contractAutoOrderRepository domaininterface.IContractAutoOrderRepository,
 	transactionRepository domaininterface.ITransactionRepository,

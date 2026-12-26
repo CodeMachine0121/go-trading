@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -241,7 +242,7 @@ func aContractSpecification() tradingsymbol.ContractTradingSymbol {
 // out: its entry, its ladder, and the rate last settled — none at all when blank.
 func (underTest strategyBotRunUnderTest) expectTheVenue(
 	specification tradingsymbol.ContractTradingSymbol,
-	tiers []entities.ContractMaintenanceMarginTier,
+	tiers []contractmarketdata.ContractMaintenanceMarginTier,
 	latestFundingRate string,
 ) {
 	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
@@ -251,13 +252,13 @@ func (underTest strategyBotRunUnderTest) expectTheVenue(
 
 	if latestFundingRate == "" {
 		underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-			Return(entities.ContractFundingRateSettlement{}, false, nil)
+			Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil)
 
 		return
 	}
 
 	underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT").
-		Return(entities.ContractFundingRateSettlement{
+		Return(contractmarketdata.ContractFundingRateSettlement{
 			Symbol: "BTCUSDT", FundingRate: decimal.RequireFromString(latestFundingRate),
 		}, true, nil)
 }

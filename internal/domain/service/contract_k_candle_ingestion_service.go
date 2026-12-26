@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -29,7 +30,7 @@ type ContractKCandleIngestionService struct {
 	roundCandleCount    int
 	backfillLookback    time.Duration
 	// positionStatisticService fills the position statistics half of each history sync.
-	positionStatisticService *ContractPositionStatisticService
+	positionStatisticService *contractmarketdata.ContractPositionStatisticService
 	historySyncCapacity      kcandle.KCandleHistorySyncCapacityDomain
 	// historySyncStartMutex makes counting and recording one step, so two starts cannot both take the last place.
 	historySyncStartMutex sync.Mutex
@@ -46,7 +47,7 @@ func NewContractKCandleIngestionService(
 	marketCatalogDomain market.MarketCatalogDomain,
 	roundCandleCount int,
 	backfillLookback time.Duration,
-	positionStatisticService *ContractPositionStatisticService,
+	positionStatisticService *contractmarketdata.ContractPositionStatisticService,
 	historySyncMaxConcurrentSyncs int,
 	replicaName string,
 ) *ContractKCandleIngestionService {
@@ -132,7 +133,7 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) StartHis
 	chunks := ingestionDomain.HistoryChunks(
 		registeredSymbol.Symbol, market.MarketCrypto, lookback.Duration())
 	// Statistics use the same clock reading and lookback so both histories cover the same stretch.
-	positionStatisticHistory := domains.NewContractPositionStatisticHistoryDomain(
+	positionStatisticHistory := contractmarketdata.NewContractPositionStatisticHistoryDomain(
 		ingestionDomain.CurrentTime(), lookback.Duration())
 
 	syncRun, saveError := contractKCandleIngestionService.recordRunningHistorySync(
@@ -157,7 +158,7 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) StartHis
 		ingestionDomain:                 ingestionDomain,
 		chunks:                          chunks,
 		positionStatisticHistory:        positionStatisticHistory,
-		positionStatisticProgress: dto.ContractPositionStatisticSyncProgressDto{
+		positionStatisticProgress: contractmarketdata.ContractPositionStatisticSyncProgressDto{
 			TotalDays: len(positionStatisticHistory.Days()),
 		},
 	}).run()

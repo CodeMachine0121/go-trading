@@ -18,8 +18,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 )
 
@@ -111,7 +111,7 @@ func TestMaintenanceMarginProxyAsksNothingWithoutAnAccount(t *testing.T) {
 
 		ladders, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
 
-		assert.ErrorIs(t, fetchError, domains.ErrContractAccountCredentialsMissing)
+		assert.ErrorIs(t, fetchError, contractmarketdata.ErrContractAccountCredentialsMissing)
 		assert.Nil(t, ladders)
 	}
 	assert.Equal(t, int32(0), asked.Load())
@@ -148,7 +148,7 @@ func TestMaintenanceMarginProxyTellsARefusedAccountFromAnyOtherFailure(t *testin
 
 			require.Error(t, fetchError)
 			assert.Nil(t, ladders)
-			assert.Equal(t, testCase.isRefusedAccount, errors.Is(fetchError, domains.ErrContractAccountCredentialsRefused))
+			assert.Equal(t, testCase.isRefusedAccount, errors.Is(fetchError, contractmarketdata.ErrContractAccountCredentialsRefused))
 			assert.NotContains(t, fetchError.Error(), testAccountKey)
 			assert.NotContains(t, fetchError.Error(), testAccountSecret)
 		})

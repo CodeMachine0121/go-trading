@@ -13,6 +13,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -46,7 +47,7 @@ type strategyBotApplicationUnderTest struct {
 	clockProxy                  *mocks.MockIClockProxy
 	// Consulted when saving a contract bot: is the contract followed, and how much leverage may it carry.
 	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
-	contractMaintenanceMarginTierRepository *mocks.MockIContractMaintenanceMarginTierRepository
+	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
 	// storedAutoOrders are what the rounds' auto orders read back as; autoOrderReadFailure makes reading them fail.
 	storedAutoOrders     *[]entities.ContractAutoOrder
 	autoOrderReadFailure *error
@@ -91,8 +92,8 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(controller)
 
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(controller)
-	contractMaintenanceMarginTierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(controller)
-	contractFundingRateSettlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(controller)
+	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
+	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	// The rounds' auto orders, read back beside the history; none unless a test stores some.
 	storedAutoOrders := []entities.ContractAutoOrder{}
 	autoOrderReadFailure := error(nil)

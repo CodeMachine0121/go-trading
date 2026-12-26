@@ -13,7 +13,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 )
 
 const (
@@ -53,7 +53,7 @@ func NewBinanceContractPositionStatisticArchiveProxy(
 // FetchDailyPositionStatistics returns one UTC day's statistics in file order; a day with no file yet (or before listing) returns found = false.
 func (archiveProxy *BinanceContractPositionStatisticArchiveProxy) FetchDailyPositionStatistics(
 	executionContext context.Context, symbol string, day time.Time,
-) ([]vo.ContractPositionStatisticArchiveVo, bool, error) {
+) ([]contractmarketdata.ContractPositionStatisticArchiveVo, bool, error) {
 	if waitError := archiveProxy.pacer.WaitForTurn(executionContext); waitError != nil {
 		return nil, false, waitError
 	}
@@ -121,7 +121,7 @@ func (archiveProxy *BinanceContractPositionStatisticArchiveProxy) FetchDailyPosi
 		}
 	}
 
-	statistics := make([]vo.ContractPositionStatisticArchiveVo, 0, len(rows)-1)
+	statistics := make([]contractmarketdata.ContractPositionStatisticArchiveVo, 0, len(rows)-1)
 	for _, row := range rows[1:] {
 		statisticTime, timeError := time.ParseInLocation(archiveStatisticTimeLayout,
 			strings.TrimSpace(row[columnIndexes[archiveStatisticTimeColumn]]), time.UTC)
@@ -129,7 +129,7 @@ func (archiveProxy *BinanceContractPositionStatisticArchiveProxy) FetchDailyPosi
 			return nil, false, fmt.Errorf("%s: read statistic time: %w", unreadableDay, timeError)
 		}
 
-		statistic := vo.ContractPositionStatisticArchiveVo{Symbol: symbol, StatisticTime: statisticTime}
+		statistic := contractmarketdata.ContractPositionStatisticArchiveVo{Symbol: symbol, StatisticTime: statisticTime}
 		// Checked in column order so a row with two bad cells always reports the same one.
 		for _, figureColumn := range []struct {
 			name        string

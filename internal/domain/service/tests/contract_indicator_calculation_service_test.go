@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -57,14 +58,14 @@ func oneCandleAtEachHour(hours ...int) []entities.KCandleContract {
 	return kCandleContracts
 }
 
-func aSettlement(settlementTime time.Time, fundingRate string) entities.ContractFundingRateSettlement {
-	return entities.ContractFundingRateSettlement{
+func aSettlement(settlementTime time.Time, fundingRate string) contractmarketdata.ContractFundingRateSettlement {
+	return contractmarketdata.ContractFundingRateSettlement{
 		Symbol: "BTCUSDT", SettlementTime: settlementTime, FundingRate: decimal.RequireFromString(fundingRate),
 	}
 }
 
-func aStatistic(statisticTime time.Time, openInterest string) entities.ContractPositionStatistic {
-	return entities.ContractPositionStatistic{
+func aStatistic(statisticTime time.Time, openInterest string) contractmarketdata.ContractPositionStatistic {
+	return contractmarketdata.ContractPositionStatistic{
 		Symbol: "BTCUSDT", StatisticTime: statisticTime, OpenInterest: decimal.RequireFromString(openInterest),
 	}
 }
@@ -80,8 +81,8 @@ type contractCalculationUnderTest struct {
 	contractIndicatorCalculationService     *service.ContractIndicatorCalculationService
 	kCandleContractRepository               *mocks.MockIKCandleContractRepository
 	kCandleContractSummaryDayRepository     *mocks.MockIKCandleContractSummaryDayRepository
-	contractFundingRateSettlementRepository *mocks.MockIContractFundingRateSettlementRepository
-	contractPositionStatisticRepository     *mocks.MockIContractPositionStatisticRepository
+	contractFundingRateSettlementRepository *contractmarketdata.MockContractFundingRateSettlementRepository
+	contractPositionStatisticRepository     *contractmarketdata.MockContractPositionStatisticRepository
 	contractIndicatorScriptProxy            *mocks.MockIContractIndicatorScriptProxy
 }
 
@@ -89,8 +90,8 @@ func newContractCalculationUnderTest(t *testing.T) contractCalculationUnderTest 
 	controller := gomock.NewController(t)
 	kCandleContractRepository := mocks.NewMockIKCandleContractRepository(controller)
 	kCandleContractSummaryDayRepository := mocks.NewMockIKCandleContractSummaryDayRepository(controller)
-	contractFundingRateSettlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(controller)
-	contractPositionStatisticRepository := mocks.NewMockIContractPositionStatisticRepository(controller)
+	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
+	contractPositionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
 	contractIndicatorScriptProxy := mocks.NewMockIContractIndicatorScriptProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(contractCalculationNow).AnyTimes()
@@ -113,8 +114,8 @@ func (fixture contractCalculationUnderTest) barsHandedToTheScript(
 	t *testing.T,
 	requestDto dto.IndicatorCalculationRequestDto,
 	kCandleContracts []entities.KCandleContract,
-	settlements []entities.ContractFundingRateSettlement,
-	statistics []entities.ContractPositionStatistic,
+	settlements []contractmarketdata.ContractFundingRateSettlement,
+	statistics []contractmarketdata.ContractPositionStatistic,
 ) []vo.ContractKCandleVo {
 	t.Helper()
 	fixture.holdContractCandles(kCandleContracts)
@@ -175,7 +176,7 @@ func (fixture contractCalculationUnderTest) holdContractCandles(kCandleContracts
 }
 
 // holdStatistics stubs the statistic times inside a stretch and the statistics stamped at the times asked for.
-func (fixture contractCalculationUnderTest) holdStatistics(statistics []entities.ContractPositionStatistic) {
+func (fixture contractCalculationUnderTest) holdStatistics(statistics []contractmarketdata.ContractPositionStatistic) {
 	fixture.contractPositionStatisticRepository.EXPECT().
 		FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]time.Time, error) {
@@ -189,8 +190,8 @@ func (fixture contractCalculationUnderTest) holdStatistics(statistics []entities
 		}).AnyTimes()
 	fixture.contractPositionStatisticRepository.EXPECT().
 		FindAtTimes(gomock.Any(), "BTCUSDT", gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, statisticTimes []time.Time) ([]entities.ContractPositionStatistic, error) {
-			found := []entities.ContractPositionStatistic{}
+		DoAndReturn(func(_ context.Context, _ string, statisticTimes []time.Time) ([]contractmarketdata.ContractPositionStatistic, error) {
+			found := []contractmarketdata.ContractPositionStatistic{}
 			for _, statistic := range statistics {
 				if slices.ContainsFunc(statisticTimes, statistic.StatisticTime.Equal) {
 					found = append(found, statistic)
@@ -201,11 +202,11 @@ func (fixture contractCalculationUnderTest) holdStatistics(statistics []entities
 }
 
 // holdSettlements stubs the range read with the settlements inside the stretch and the lead-in read with the latest one before the cut-off.
-func (fixture contractCalculationUnderTest) holdSettlements(settlements []entities.ContractFundingRateSettlement) {
+func (fixture contractCalculationUnderTest) holdSettlements(settlements []contractmarketdata.ContractFundingRateSettlement) {
 	fixture.contractFundingRateSettlementRepository.EXPECT().
 		FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]entities.ContractFundingRateSettlement, error) {
-			inside := []entities.ContractFundingRateSettlement{}
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractmarketdata.ContractFundingRateSettlement, error) {
+			inside := []contractmarketdata.ContractFundingRateSettlement{}
 			for _, settlement := range settlements {
 				if !settlement.SettlementTime.Before(query.StartTime()) && !settlement.SettlementTime.After(query.EndTime()) {
 					inside = append(inside, settlement)
@@ -215,8 +216,8 @@ func (fixture contractCalculationUnderTest) holdSettlements(settlements []entiti
 		}).AnyTimes()
 	fixture.contractFundingRateSettlementRepository.EXPECT().
 		FindLatestBefore(gomock.Any(), "BTCUSDT", gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time) (entities.ContractFundingRateSettlement, bool, error) {
-			latest, found := entities.ContractFundingRateSettlement{}, false
+		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time) (contractmarketdata.ContractFundingRateSettlement, bool, error) {
+			latest, found := contractmarketdata.ContractFundingRateSettlement{}, false
 			for _, settlement := range settlements {
 				if settlement.SettlementTime.Before(cutoffTime) && (!found || settlement.SettlementTime.After(latest.SettlementTime)) {
 					latest, found = settlement, true
@@ -307,7 +308,7 @@ func TestContractCalculationFeedsTheLatestBarsWhenMoreAreStoredThanAskedFor(t *t
 func TestContractCalculationHasNoBarWhereNoContractCandleWasStored(t *testing.T) {
 	bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
 		t, hourlyRequest(8, 11), oneCandleAtEachHour(8, 10), nil,
-		[]entities.ContractPositionStatistic{aStatistic(onTheDay(9, 30), "5000")})
+		[]contractmarketdata.ContractPositionStatistic{aStatistic(onTheDay(9, 30), "5000")})
 
 	require.Len(t, bars, 2)
 	assert.Equal(t, onTheDay(8, 0).Unix(), bars[0].OpenTimeUnixSeconds)
@@ -319,7 +320,7 @@ func TestContractCalculationCarriesTheFundingRateInForceAtEachClose(t *testing.T
 		name                string
 		request             dto.IndicatorCalculationRequestDto
 		kCandleContracts    []entities.KCandleContract
-		settlements         []entities.ContractFundingRateSettlement
+		settlements         []contractmarketdata.ContractFundingRateSettlement
 		barOpen             time.Time
 		expectedFundingRate float64
 		expectedSettled     bool
@@ -327,35 +328,35 @@ func TestContractCalculationCarriesTheFundingRateInForceAtEachClose(t *testing.T
 		{
 			name:    "the bar a settlement falls in carries its rate and says it settled",
 			request: hourlyRequest(7, 17), kCandleContracts: oneCandleAtEachHour(7, 8, 9, 10, 11, 12, 13, 14, 15, 16),
-			settlements: []entities.ContractFundingRateSettlement{
+			settlements: []contractmarketdata.ContractFundingRateSettlement{
 				aSettlement(onTheDay(8, 0), "0.0001"), aSettlement(onTheDay(16, 0), "0.0005")},
 			barOpen: onTheDay(8, 0), expectedFundingRate: 0.0001, expectedSettled: true,
 		},
 		{
 			name:    "a bar between two settlements inherits the earlier rate without settling",
 			request: hourlyRequest(7, 17), kCandleContracts: oneCandleAtEachHour(7, 8, 9, 10, 11, 12, 13, 14, 15, 16),
-			settlements: []entities.ContractFundingRateSettlement{
+			settlements: []contractmarketdata.ContractFundingRateSettlement{
 				aSettlement(onTheDay(8, 0), "0.0001"), aSettlement(onTheDay(16, 0), "0.0005")},
 			barOpen: onTheDay(15, 0), expectedFundingRate: 0.0001, expectedSettled: false,
 		},
 		{
 			name:    "a settlement a millisecond past the hour is not in the bar before it",
 			request: hourlyRequest(7, 9), kCandleContracts: oneCandleAtEachHour(7, 8),
-			settlements: []entities.ContractFundingRateSettlement{
+			settlements: []contractmarketdata.ContractFundingRateSettlement{
 				aSettlement(onTheDay(0, 0), "0.0001"), aSettlement(onTheDay(8, 0).Add(time.Millisecond), "0.0002")},
 			barOpen: onTheDay(7, 0), expectedFundingRate: 0.0001, expectedSettled: false,
 		},
 		{
 			name:    "a settlement a millisecond past the hour is in the bar it falls in",
 			request: hourlyRequest(7, 9), kCandleContracts: oneCandleAtEachHour(7, 8),
-			settlements: []entities.ContractFundingRateSettlement{
+			settlements: []contractmarketdata.ContractFundingRateSettlement{
 				aSettlement(onTheDay(0, 0), "0.0001"), aSettlement(onTheDay(8, 0).Add(time.Millisecond), "0.0002")},
 			barOpen: onTheDay(8, 0), expectedFundingRate: 0.0002, expectedSettled: true,
 		},
 		{
 			name:    "a negative rate is carried as it is",
 			request: hourlyRequest(8, 9), kCandleContracts: oneCandleAtEachHour(8),
-			settlements: []entities.ContractFundingRateSettlement{aSettlement(onTheDay(8, 0), "-0.00003")},
+			settlements: []contractmarketdata.ContractFundingRateSettlement{aSettlement(onTheDay(8, 0), "-0.00003")},
 			barOpen:     onTheDay(8, 0), expectedFundingRate: -0.00003, expectedSettled: true,
 		},
 		{
@@ -366,13 +367,13 @@ func TestContractCalculationCarriesTheFundingRateInForceAtEachClose(t *testing.T
 		{
 			name:    "the last settlement before the window carries into the first bar",
 			request: hourlyRequest(10, 11), kCandleContracts: oneCandleAtEachHour(10),
-			settlements: []entities.ContractFundingRateSettlement{aSettlement(onTheDay(8, 0), "0.0001")},
+			settlements: []contractmarketdata.ContractFundingRateSettlement{aSettlement(onTheDay(8, 0), "0.0001")},
 			barOpen:     onTheDay(10, 0), expectedFundingRate: 0.0001, expectedSettled: false,
 		},
 		{
 			name:    "settlements arriving out of order are still read latest-last",
 			request: hourlyRequest(8, 9), kCandleContracts: oneCandleAtEachHour(8),
-			settlements: []entities.ContractFundingRateSettlement{
+			settlements: []contractmarketdata.ContractFundingRateSettlement{
 				aSettlement(onTheDay(8, 0), "0.0003"), aSettlement(onTheDay(0, 0), "0.0001")},
 			barOpen: onTheDay(8, 0), expectedFundingRate: 0.0003, expectedSettled: true,
 		},
@@ -398,7 +399,7 @@ func TestContractCalculationTakesTheLastOfSeveralSettlementsInsideOneBar(t *test
 	theDayBefore := []entities.KCandleContract{aStoredContractCandle(time.Date(2026, 8, 28, 12, 0, 0, 0, time.UTC))}
 
 	bars := newContractCalculationUnderTest(t).barsHandedToTheScript(t, dailyRequest, theDayBefore,
-		[]entities.ContractFundingRateSettlement{
+		[]contractmarketdata.ContractFundingRateSettlement{
 			aSettlement(time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC), "0.0001"),
 			aSettlement(time.Date(2026, 8, 28, 8, 0, 0, 0, time.UTC), "-0.0002"),
 			aSettlement(time.Date(2026, 8, 28, 16, 0, 0, 0, time.UTC), "0.0003"),
@@ -410,7 +411,7 @@ func TestContractCalculationTakesTheLastOfSeveralSettlementsInsideOneBar(t *test
 }
 
 func TestContractCalculationCarriesTheLatestRecentEnoughPositionStatistic(t *testing.T) {
-	everyFiveMinutesFromNine := make([]entities.ContractPositionStatistic, 0, 12)
+	everyFiveMinutesFromNine := make([]contractmarketdata.ContractPositionStatistic, 0, 12)
 	for minute := 0; minute < 60; minute += 5 {
 		everyFiveMinutesFromNine = append(everyFiveMinutesFromNine,
 			aStatistic(onTheDay(9, minute), decimal.NewFromInt(int64(1000+minute)).String()))
@@ -433,7 +434,7 @@ func TestContractCalculationCarriesTheLatestRecentEnoughPositionStatistic(t *tes
 		name                 string
 		request              dto.IndicatorCalculationRequestDto
 		kCandleContracts     []entities.KCandleContract
-		statistics           []entities.ContractPositionStatistic
+		statistics           []contractmarketdata.ContractPositionStatistic
 		barOpen              time.Time
 		expectedOpenInterest float64
 	}{
@@ -445,39 +446,39 @@ func TestContractCalculationCarriesTheLatestRecentEnoughPositionStatistic(t *tes
 		{
 			name:    "a one-minute bar carries the statistic taken within five minutes of its close",
 			request: oneMinuteRequest(0, 5), kCandleContracts: oneCandleAtEachMinute(0, 1, 2, 3, 4),
-			statistics: []entities.ContractPositionStatistic{aStatistic(onTheDay(9, 0), "5000")},
+			statistics: []contractmarketdata.ContractPositionStatistic{aStatistic(onTheDay(9, 0), "5000")},
 			barOpen:    onTheDay(9, 3), expectedOpenInterest: 5000,
 		},
 		{
 			name:    "a one-minute bar whose latest statistic is older than five minutes carries zero",
 			request: oneMinuteRequest(5, 6), kCandleContracts: oneCandleAtEachMinute(5),
-			statistics: []entities.ContractPositionStatistic{aStatistic(onTheDay(9, 0), "5000")},
+			statistics: []contractmarketdata.ContractPositionStatistic{aStatistic(onTheDay(9, 0), "5000")},
 			barOpen:    onTheDay(9, 5), expectedOpenInterest: 0,
 		},
 		{
 			name:    "an hour bar with no statistic inside it carries zero rather than the one before",
 			request: hourlyRequest(9, 10), kCandleContracts: oneCandleAtEachHour(9),
-			statistics: []entities.ContractPositionStatistic{aStatistic(onTheDay(8, 55), "5000")},
+			statistics: []contractmarketdata.ContractPositionStatistic{aStatistic(onTheDay(8, 55), "5000")},
 			barOpen:    onTheDay(9, 0), expectedOpenInterest: 0,
 		},
 		{
 			name:    "a statistic taken at a bar's close belongs to the next bar, not this one",
 			request: hourlyRequest(9, 11), kCandleContracts: oneCandleAtEachHour(9, 10),
-			statistics: []entities.ContractPositionStatistic{
+			statistics: []contractmarketdata.ContractPositionStatistic{
 				aStatistic(onTheDay(9, 50), "5000"), aStatistic(onTheDay(10, 0), "6000")},
 			barOpen: onTheDay(9, 0), expectedOpenInterest: 5000,
 		},
 		{
 			name:    "the next bar carries the statistic taken at its open",
 			request: hourlyRequest(9, 11), kCandleContracts: oneCandleAtEachHour(9, 10),
-			statistics: []entities.ContractPositionStatistic{
+			statistics: []contractmarketdata.ContractPositionStatistic{
 				aStatistic(onTheDay(9, 50), "5000"), aStatistic(onTheDay(10, 0), "6000")},
 			barOpen: onTheDay(10, 0), expectedOpenInterest: 6000,
 		},
 		{
 			name:    "statistics arriving out of order are still read latest-last",
 			request: hourlyRequest(9, 10), kCandleContracts: oneCandleAtEachHour(9),
-			statistics: []entities.ContractPositionStatistic{
+			statistics: []contractmarketdata.ContractPositionStatistic{
 				aStatistic(onTheDay(9, 55), "5000"), aStatistic(onTheDay(9, 5), "1000")},
 			barOpen: onTheDay(9, 0), expectedOpenInterest: 5000,
 		},
@@ -499,7 +500,7 @@ func TestContractCalculationCarriesTheLatestRecentEnoughPositionStatistic(t *tes
 }
 
 func TestContractCalculationCarriesEveryFigureOfThePositionStatistic(t *testing.T) {
-	statistic := entities.ContractPositionStatistic{
+	statistic := contractmarketdata.ContractPositionStatistic{
 		Symbol: "BTCUSDT", StatisticTime: onTheDay(9, 55),
 		OpenInterest: decimal.RequireFromString("5000"), OpenInterestValue: decimal.RequireFromString("450000000"),
 		AccountLongShare: decimal.RequireFromString("0.47"), AccountShortShare: decimal.RequireFromString("0.53"),
@@ -509,7 +510,7 @@ func TestContractCalculationCarriesEveryFigureOfThePositionStatistic(t *testing.
 	}
 
 	bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
-		t, hourlyRequest(9, 10), oneCandleAtEachHour(9), nil, []entities.ContractPositionStatistic{statistic})
+		t, hourlyRequest(9, 10), oneCandleAtEachHour(9), nil, []contractmarketdata.ContractPositionStatistic{statistic})
 
 	require.Len(t, bars, 1)
 	assert.Equal(t, 5000.0, bars[0].OpenInterest)
@@ -527,7 +528,7 @@ func TestContractCalculationReadsFundingAndPositioningOverTheStretchTheBarsCover
 	fixture.holdContractCandles(oneCandleAtEachHour(10, 11))
 	fixture.contractFundingRateSettlementRepository.EXPECT().
 		FindInRange(gomock.Any(), gomock.Any(), 3).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]entities.ContractFundingRateSettlement, error) {
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 			// From the first bar's open to the last bar's close; the rate already in force is read separately.
 			assert.Equal(t, onTheDay(10, 0), query.StartTime())
 			assert.Equal(t, onTheDay(12, 0), query.EndTime())
@@ -536,7 +537,7 @@ func TestContractCalculationReadsFundingAndPositioningOverTheStretchTheBarsCover
 		})
 	fixture.contractFundingRateSettlementRepository.EXPECT().
 		FindLatestBefore(gomock.Any(), "BTCUSDT", onTheDay(10, 0)).
-		Return(entities.ContractFundingRateSettlement{}, false, nil)
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil)
 	fixture.contractPositionStatisticRepository.EXPECT().
 		FindStatisticTimesInRange(gomock.Any(), gomock.Any(), 26).
 		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]time.Time, error) {
@@ -717,7 +718,7 @@ func TestContractCalculationPassesOnWhatWentWrong(t *testing.T) {
 			FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
 		fixture.contractFundingRateSettlementRepository.EXPECT().
 			FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(entities.ContractFundingRateSettlement{}, false, storageDown)
+			Return(contractmarketdata.ContractFundingRateSettlement{}, false, storageDown)
 		fixture.holdStatistics(nil)
 
 		_, err := fixture.contractIndicatorCalculationService.CalculateContractIndicator(t.Context(), hourlyRequest(8, 11))
@@ -772,7 +773,7 @@ func TestContractCalculationCarriesTheRateInForceHoweverLongAgoItWasSettled(t *t
 
 	bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
 		t, hourlyRequest(10, 12), oneCandleAtEachHour(10, 11),
-		[]entities.ContractFundingRateSettlement{aSettlement(twoDaysEarlier, "0.0004")}, nil)
+		[]contractmarketdata.ContractFundingRateSettlement{aSettlement(twoDaysEarlier, "0.0004")}, nil)
 
 	require.Len(t, bars, 2)
 	for _, bar := range bars {
@@ -784,7 +785,7 @@ func TestContractCalculationCarriesTheRateInForceHoweverLongAgoItWasSettled(t *t
 func TestContractCalculationCarriesTheEarlierRateOnEveryBarBetweenTwoSettlements(t *testing.T) {
 	bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
 		t, hourlyRequest(8, 17), oneCandleAtEachHour(8, 9, 10, 11, 12, 13, 14, 15, 16),
-		[]entities.ContractFundingRateSettlement{
+		[]contractmarketdata.ContractFundingRateSettlement{
 			aSettlement(onTheDay(8, 0), "0.0001"), aSettlement(onTheDay(16, 0), "0.0005")}, nil)
 
 	for hour := 9; hour <= 15; hour++ {
@@ -797,7 +798,7 @@ func TestContractCalculationCarriesTheEarlierRateOnEveryBarBetweenTwoSettlements
 func TestContractCalculationLeavesASettlementAtTheCloseToTheNextBar(t *testing.T) {
 	bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
 		t, hourlyRequest(7, 9), oneCandleAtEachHour(7, 8),
-		[]entities.ContractFundingRateSettlement{
+		[]contractmarketdata.ContractFundingRateSettlement{
 			aSettlement(onTheDay(0, 0), "0.0001"), aSettlement(onTheDay(8, 0), "0.0002")}, nil)
 
 	sevenOClock := barOpeningAt(t, bars, onTheDay(7, 0))
@@ -809,8 +810,8 @@ func TestContractCalculationLeavesASettlementAtTheCloseToTheNextBar(t *testing.T
 }
 
 // everyStatisticFigure has all eight figures non-zero, so a bar carrying zeros was handed none of them.
-func everyStatisticFigure(statisticTime time.Time) entities.ContractPositionStatistic {
-	return entities.ContractPositionStatistic{
+func everyStatisticFigure(statisticTime time.Time) contractmarketdata.ContractPositionStatistic {
+	return contractmarketdata.ContractPositionStatistic{
 		Symbol: "BTCUSDT", StatisticTime: statisticTime,
 		OpenInterest: decimal.RequireFromString("5000"), OpenInterestValue: decimal.RequireFromString("450000000"),
 		AccountLongShare: decimal.RequireFromString("0.47"), AccountShortShare: decimal.RequireFromString("0.53"),
@@ -841,7 +842,7 @@ func TestContractCalculationCarriesAllZerosForAStatisticThatIsNotRecentEnough(t 
 
 		bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
 			t, requestDto, []entities.KCandleContract{aStoredContractCandle(onTheDay(9, 5))},
-			nil, []entities.ContractPositionStatistic{everyStatisticFigure(onTheDay(9, 0))})
+			nil, []contractmarketdata.ContractPositionStatistic{everyStatisticFigure(onTheDay(9, 0))})
 
 		assertCarriesNoPositionStatistic(t, barOpeningAt(t, bars, onTheDay(9, 5)))
 	})
@@ -849,7 +850,7 @@ func TestContractCalculationCarriesAllZerosForAStatisticThatIsNotRecentEnough(t 
 	t.Run("an hour bar whose latest statistic is from before it", func(t *testing.T) {
 		bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
 			t, hourlyRequest(9, 10), oneCandleAtEachHour(9),
-			nil, []entities.ContractPositionStatistic{everyStatisticFigure(onTheDay(8, 55))})
+			nil, []contractmarketdata.ContractPositionStatistic{everyStatisticFigure(onTheDay(8, 55))})
 
 		assertCarriesNoPositionStatistic(t, barOpeningAt(t, bars, onTheDay(9, 0)))
 	})
@@ -858,7 +859,7 @@ func TestContractCalculationCarriesAllZerosForAStatisticThatIsNotRecentEnough(t 
 func TestContractCalculationAnswersAStretchBeforeStatisticsWereRecordedWithFundingAndPricesIntact(t *testing.T) {
 	bars := newContractCalculationUnderTest(t).barsHandedToTheScript(
 		t, hourlyRequest(9, 10), oneCandleAtEachHour(9),
-		[]entities.ContractFundingRateSettlement{aSettlement(onTheDay(8, 0), "0.0001")}, nil)
+		[]contractmarketdata.ContractFundingRateSettlement{aSettlement(onTheDay(8, 0), "0.0001")}, nil)
 
 	require.Len(t, bars, 1)
 	assertCarriesNoPositionStatistic(t, bars[0])

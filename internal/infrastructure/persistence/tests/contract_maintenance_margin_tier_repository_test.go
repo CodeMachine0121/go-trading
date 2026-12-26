@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 )
 
-func storedTier(symbol string, tier int, floor string, cap string, confirmedAt time.Time) entities.ContractMaintenanceMarginTier {
-	return entities.ContractMaintenanceMarginTier{
+func storedTier(symbol string, tier int, floor string, cap string, confirmedAt time.Time) contractmarketdata.ContractMaintenanceMarginTier {
+	return contractmarketdata.ContractMaintenanceMarginTier{
 		Symbol:                symbol,
 		Tier:                  tier,
 		NotionalFloor:         decimal.RequireFromString(floor),
@@ -29,13 +29,13 @@ func storedTier(symbol string, tier int, floor string, cap string, confirmedAt t
 func TestContractMaintenanceMarginTierRepositoryReplacesALadderWhole(t *testing.T) {
 	database := newTestDatabase(t)
 	tierRepository := persistence.NewContractMaintenanceMarginTierRepository(database)
-	require.NoError(t, tierRepository.ReplaceLadders(t.Context(), map[string][]entities.ContractMaintenanceMarginTier{
+	require.NoError(t, tierRepository.ReplaceLadders(t.Context(), map[string][]contractmarketdata.ContractMaintenanceMarginTier{
 		"BTCUSDT": {storedTier("BTCUSDT", 3, "250000", "1000000", at(8, 0)),
 			storedTier("BTCUSDT", 1, "0", "50000", at(8, 0)), storedTier("BTCUSDT", 2, "50000", "250000", at(8, 0))},
 		"ETHUSDT": {storedTier("ETHUSDT", 1, "0", "10000", at(8, 0))},
 	}))
 
-	replaceError := tierRepository.ReplaceLadders(t.Context(), map[string][]entities.ContractMaintenanceMarginTier{
+	replaceError := tierRepository.ReplaceLadders(t.Context(), map[string][]contractmarketdata.ContractMaintenanceMarginTier{
 		"BTCUSDT": {storedTier("BTCUSDT", 1, "0", "60000", at(9, 0)), storedTier("BTCUSDT", 2, "60000", "300000", at(9, 0))},
 	})
 
@@ -54,7 +54,7 @@ func TestContractMaintenanceMarginTierRepositoryReplacesALadderWhole(t *testing.
 func TestContractMaintenanceMarginTierRepositoryReadsTiersFirstFirst(t *testing.T) {
 	database := newTestDatabase(t)
 	tierRepository := persistence.NewContractMaintenanceMarginTierRepository(database)
-	require.NoError(t, tierRepository.ReplaceLadders(t.Context(), map[string][]entities.ContractMaintenanceMarginTier{
+	require.NoError(t, tierRepository.ReplaceLadders(t.Context(), map[string][]contractmarketdata.ContractMaintenanceMarginTier{
 		"BTCUSDT": {storedTier("BTCUSDT", 2, "50000", "250000", at(8, 0)), storedTier("BTCUSDT", 1, "0", "50000", at(8, 0))},
 	}))
 
@@ -72,12 +72,12 @@ func TestContractMaintenanceMarginTierRepositoryReadsTiersFirstFirst(t *testing.
 func TestContractMaintenanceMarginTierRepositoryReplacesNothingWhenOneLadderCannotBeWritten(t *testing.T) {
 	database := newTestDatabase(t)
 	tierRepository := persistence.NewContractMaintenanceMarginTierRepository(database)
-	require.NoError(t, tierRepository.ReplaceLadders(t.Context(), map[string][]entities.ContractMaintenanceMarginTier{
+	require.NoError(t, tierRepository.ReplaceLadders(t.Context(), map[string][]contractmarketdata.ContractMaintenanceMarginTier{
 		"BTCUSDT": {storedTier("BTCUSDT", 1, "0", "50000", at(8, 0))},
 	}))
 
 	// Two tiers with the same number break the unique key partway through.
-	replaceError := tierRepository.ReplaceLadders(t.Context(), map[string][]entities.ContractMaintenanceMarginTier{
+	replaceError := tierRepository.ReplaceLadders(t.Context(), map[string][]contractmarketdata.ContractMaintenanceMarginTier{
 		"BTCUSDT": {storedTier("BTCUSDT", 1, "0", "60000", at(9, 0)), storedTier("BTCUSDT", 1, "60000", "90000", at(9, 0))},
 	})
 
@@ -90,12 +90,12 @@ func TestContractMaintenanceMarginTierRepositoryReplacesNothingWhenOneLadderCann
 func TestContractMaintenanceMarginTierRepositoryClearsALadderGivenNoTiers(t *testing.T) {
 	database := newTestDatabase(t)
 	tierRepository := persistence.NewContractMaintenanceMarginTierRepository(database)
-	require.NoError(t, tierRepository.ReplaceLadders(t.Context(), map[string][]entities.ContractMaintenanceMarginTier{
+	require.NoError(t, tierRepository.ReplaceLadders(t.Context(), map[string][]contractmarketdata.ContractMaintenanceMarginTier{
 		"BTCUSDT": {storedTier("BTCUSDT", 1, "0", "50000", at(8, 0))},
 	}))
 
 	require.NoError(t, tierRepository.ReplaceLadders(t.Context(),
-		map[string][]entities.ContractMaintenanceMarginTier{"BTCUSDT": {}}))
+		map[string][]contractmarketdata.ContractMaintenanceMarginTier{"BTCUSDT": {}}))
 
 	bitcoin, _ := tierRepository.FindBySymbol(t.Context(), "BTCUSDT")
 	assert.Empty(t, bitcoin)
@@ -108,7 +108,7 @@ func TestContractMaintenanceMarginTierRepositorySaysSoWhenStorageIsUnreachable(t
 	require.NoError(t, connectionError)
 	require.NoError(t, connection.Close())
 
-	replaceError := tierRepository.ReplaceLadders(t.Context(), map[string][]entities.ContractMaintenanceMarginTier{
+	replaceError := tierRepository.ReplaceLadders(t.Context(), map[string][]contractmarketdata.ContractMaintenanceMarginTier{
 		"BTCUSDT": {storedTier("BTCUSDT", 1, "0", "50000", at(8, 0))},
 	})
 	_, findError := tierRepository.FindBySymbol(t.Context(), "BTCUSDT")
@@ -122,7 +122,7 @@ func TestContractMaintenanceMarginTierRepositoryReplacesNothingWhenAnOldLadderCa
 	tierRepository := persistence.NewContractMaintenanceMarginTierRepository(database)
 
 	// PostgreSQL refuses a NUL inside text, so removing that contract's old ladder fails.
-	replaceError := tierRepository.ReplaceLadders(t.Context(), map[string][]entities.ContractMaintenanceMarginTier{
+	replaceError := tierRepository.ReplaceLadders(t.Context(), map[string][]contractmarketdata.ContractMaintenanceMarginTier{
 		"BAD\x00USDT": {storedTier("BAD\x00USDT", 1, "0", "50000", at(8, 0))},
 	})
 
@@ -133,8 +133,8 @@ func TestContractMaintenanceMarginTierRepositoryLetsTwoRefreshesMeet(t *testing.
 	// A watchlist addition racing the daily refresh: both replace the same ladder concurrently and neither may fail.
 	database := newTestDatabase(t)
 	tierRepository := persistence.NewContractMaintenanceMarginTierRepository(database)
-	ladder := func(confirmedAt time.Time) map[string][]entities.ContractMaintenanceMarginTier {
-		return map[string][]entities.ContractMaintenanceMarginTier{"BTCUSDT": {
+	ladder := func(confirmedAt time.Time) map[string][]contractmarketdata.ContractMaintenanceMarginTier {
+		return map[string][]contractmarketdata.ContractMaintenanceMarginTier{"BTCUSDT": {
 			storedTier("BTCUSDT", 1, "0", "50000", confirmedAt),
 			storedTier("BTCUSDT", 2, "50000", "250000", confirmedAt),
 		}}

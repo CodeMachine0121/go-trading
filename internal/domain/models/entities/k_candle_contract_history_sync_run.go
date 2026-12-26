@@ -3,6 +3,7 @@ package entities
 import (
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
@@ -56,7 +57,7 @@ func (kCandleContractHistorySyncRun KCandleContractHistorySyncRun) ToDto() dto.K
 		FailureReason:      kCandleContractHistorySyncRun.FailureReason,
 		StartedAt:          kCandleContractHistorySyncRun.StartedAt.UTC(),
 		FinishedAt:         kCandleContractHistorySyncRun.FinishedAt,
-	}, PositionStatistic: dto.ContractPositionStatisticSyncProgressDto{
+	}, PositionStatistic: contractmarketdata.ContractPositionStatisticSyncProgressDto{
 		TotalDays:          kCandleContractHistorySyncRun.PositionStatisticTotalDays,
 		CompletedDays:      kCandleContractHistorySyncRun.PositionStatisticCompletedDays,
 		StoredCount:        kCandleContractHistorySyncRun.PositionStatisticStoredCount,

@@ -10,9 +10,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -22,15 +21,15 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	// proxies carry no expectations, so any venue call fails.
 	mockController := gomock.NewController(t)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	settlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)
-	statisticRepository := mocks.NewMockIContractPositionStatisticRepository(mockController)
+	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
+	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 23, 10, 0, 0, 0, time.UTC)).AnyTimes()
-	fundingRateService := service.NewContractFundingRateService(settlementRepository, symbolRepository,
-		mocks.NewMockIContractFundingRateProxy(mockController), clockProxy.Now, 1000)
-	positionStatisticService := service.NewContractPositionStatisticService(statisticRepository, symbolRepository,
-		mocks.NewMockIContractPositionStatisticProxy(mockController),
-		mocks.NewMockIContractPositionStatisticArchiveProxy(mockController), clockProxy.Now, 1000)
+	fundingRateService := contractmarketdata.NewContractFundingRateService(settlementRepository, symbolRepository,
+		contractmarketdata.NewMockContractFundingRateProxy(mockController), clockProxy.Now, 1000)
+	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(statisticRepository, symbolRepository,
+		contractmarketdata.NewMockContractPositionStatisticProxy(mockController),
+		contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), clockProxy.Now, 1000)
 	watchlistApplication := application.NewContractWatchlistApplication(
 		tradingsymbol.NewContractTradingSymbolService(symbolRepository,
 			mocks.NewMockIKCandleContractRepository(mockController),
@@ -44,21 +43,20 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	symbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]tradingsymbol.ContractTradingSymbol{}, nil).Times(2)
 	settledAt := time.Date(2026, 9, 23, 8, 0, 0, 0, time.UTC)
 	settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(
-		[]entities.ContractFundingRateSettlement{
+		[]contractmarketdata.ContractFundingRateSettlement{
 			{Symbol: "BTCUSDT", SettlementTime: settledAt, FundingRate: decimal.RequireFromString("0.0001")},
 		}, nil)
 	statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(
-		[]entities.ContractPositionStatistic{{Symbol: "BTCUSDT", StatisticTime: settledAt}}, nil)
+		[]contractmarketdata.ContractPositionStatistic{{Symbol: "BTCUSDT", StatisticTime: settledAt}}, nil)
 
 	removeError := watchlistApplication.RemoveFromWatchlist(t.Context(), "BTCUSDT")
-	fundingRateReport, fundingRateError := application.NewContractFundingRateApplication(fundingRateService).
+	fundingRateReport, fundingRateError := contractmarketdata.NewContractFundingRateApplication(fundingRateService).
 		RunRound(t.Context())
-	positionStatisticReport, positionStatisticError := application.
-		NewContractPositionStatisticApplication(positionStatisticService).RunRound(t.Context())
+	positionStatisticReport, positionStatisticError := contractmarketdata.NewContractPositionStatisticApplication(positionStatisticService).RunRound(t.Context())
 	aDay := kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: settledAt.Add(-time.Hour), EndTime: settledAt.Add(time.Hour)}
-	heldSettlements, settlementsError := application.NewContractFundingRateApplication(fundingRateService).
+	heldSettlements, settlementsError := contractmarketdata.NewContractFundingRateApplication(fundingRateService).
 		GetSettlementsInRange(t.Context(), aDay)
-	heldStatistics, statisticsError := application.NewContractPositionStatisticApplication(positionStatisticService).
+	heldStatistics, statisticsError := contractmarketdata.NewContractPositionStatisticApplication(positionStatisticService).
 		GetStatisticsInRange(t.Context(), aDay)
 
 	require.NoError(t, removeError)

@@ -10,6 +10,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -58,7 +59,7 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 			<-executionContext.Done()
 			return tradingsymbol.ContractSymbolListingVo{}, executionContext.Err()
 		}).AnyTimes()
-	marginTierProxy := mocks.NewMockIContractMaintenanceMarginTierProxy(controller)
+	marginTierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(controller)
 	marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(nil, nil).AnyTimes()
 	underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, run entities.SymbolScreeningRun) (bool, error) {
@@ -70,7 +71,7 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 
 	marketDataService := service.NewSymbolScreeningMarketDataService(
 		underTest.kCandleRepository, underTest.settlementRepository, mocks.NewMockIContractMarketDataProxy(controller),
-		symbolLookupProxy, mocks.NewMockIContractFundingRateProxy(controller), marginTierProxy, clockProxy)
+		symbolLookupProxy, contractmarketdata.NewMockContractFundingRateProxy(controller), marginTierProxy, clockProxy)
 	underTest.application = application.NewSymbolScreeningApplication(
 		service.NewSymbolScreeningProfileService(mocks.NewMockISymbolScreeningProfileRepository(controller),
 			underTest.runRepository, service.NewStrategyScriptService(mocks.NewMockIStrategyScriptRepository(controller),

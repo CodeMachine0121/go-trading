@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -158,8 +158,8 @@ func TestMarketDataKindDomainKeepsABotsKindOnARewrite(t *testing.T) {
 }
 
 // aLadderToppingAt is a ladder whose smallest tier allows that leverage and whose next tier allows less.
-func aLadderToppingAt(maximumLeverage int) []entities.ContractMaintenanceMarginTier {
-	return []entities.ContractMaintenanceMarginTier{
+func aLadderToppingAt(maximumLeverage int) []contractmarketdata.ContractMaintenanceMarginTier {
+	return []contractmarketdata.ContractMaintenanceMarginTier{
 		{Symbol: "BTCUSDT", Tier: 1, MaximumLeverage: maximumLeverage},
 		{Symbol: "BTCUSDT", Tier: 2, MaximumLeverage: maximumLeverage / 2},
 	}
@@ -170,7 +170,7 @@ func TestContractStrategyBotMarketDomainAdmitsOnlyAFollowedContract(t *testing.T
 		name            string
 		symbol          tradingsymbol.ContractTradingSymbol
 		isRegistered    bool
-		tiers           []entities.ContractMaintenanceMarginTier
+		tiers           []contractmarketdata.ContractMaintenanceMarginTier
 		leverage        string
 		expectedRefusal string
 	}{

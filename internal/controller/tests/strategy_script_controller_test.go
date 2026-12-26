@@ -16,6 +16,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -55,8 +56,8 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 				botsAnswering(mockController, botsUsingScript),
 				mocks.NewMockIStrategyBotRunRecordRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
-				mocks.NewMockIContractMaintenanceMarginTierRepository(mockController),
-				mocks.NewMockIContractFundingRateSettlementRepository(mockController), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
+				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
+				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
 				mocks.NewMockIClockProxy(mockController)),
 			service.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewSymbolScreeningProfileService(

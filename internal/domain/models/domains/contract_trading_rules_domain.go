@@ -8,8 +8,8 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -33,7 +33,7 @@ type ContractTradingRulesDomain struct {
 	minimumQuantity decimal.Decimal
 	minimumNotional decimal.Decimal
 	// tiers is sorted smallest first; without a ladder it holds one stand-in tier from the specification.
-	tiers             []vo.ContractMaintenanceMarginTierVo
+	tiers             []contractmarketdata.ContractMaintenanceMarginTierVo
 	hasLadder         bool
 	ladderConfirmedAt time.Time
 }
@@ -42,7 +42,7 @@ type ContractTradingRulesDomain struct {
 func NewContractTradingRulesDomain(
 	contractTradingSymbol tradingsymbol.ContractTradingSymbol,
 	isRegistered bool,
-	maintenanceMarginTiers []entities.ContractMaintenanceMarginTier,
+	maintenanceMarginTiers []contractmarketdata.ContractMaintenanceMarginTier,
 ) (ContractTradingRulesDomain, error) {
 	if !isRegistered || contractTradingSymbol.SpecificationUpdatedAt == nil ||
 		!contractTradingSymbol.MaintenanceMarginRate.Valid {
@@ -57,7 +57,7 @@ func NewContractTradingRulesDomain(
 	}
 
 	if len(maintenanceMarginTiers) == 0 {
-		tradingRulesDomain.tiers = []vo.ContractMaintenanceMarginTierVo{{
+		tradingRulesDomain.tiers = []contractmarketdata.ContractMaintenanceMarginTierVo{{
 			Tier:                  1,
 			MaintenanceMarginRate: contractTradingSymbol.MaintenanceMarginRate.Decimal,
 		}}
@@ -65,9 +65,9 @@ func NewContractTradingRulesDomain(
 		return tradingRulesDomain, nil
 	}
 
-	tiers := make([]vo.ContractMaintenanceMarginTierVo, 0, len(maintenanceMarginTiers))
+	tiers := make([]contractmarketdata.ContractMaintenanceMarginTierVo, 0, len(maintenanceMarginTiers))
 	for _, maintenanceMarginTier := range maintenanceMarginTiers {
-		tiers = append(tiers, vo.ContractMaintenanceMarginTierVo{
+		tiers = append(tiers, contractmarketdata.ContractMaintenanceMarginTierVo{
 			Tier:                  maintenanceMarginTier.Tier,
 			NotionalFloor:         maintenanceMarginTier.NotionalFloor,
 			NotionalCap:           maintenanceMarginTier.NotionalCap,
@@ -77,7 +77,7 @@ func NewContractTradingRulesDomain(
 		})
 		tradingRulesDomain.ladderConfirmedAt = maintenanceMarginTier.ConfirmedAt.UTC()
 	}
-	slices.SortFunc(tiers, func(earlier, later vo.ContractMaintenanceMarginTierVo) int {
+	slices.SortFunc(tiers, func(earlier, later contractmarketdata.ContractMaintenanceMarginTierVo) int {
 		return cmp.Compare(earlier.Tier, later.Tier)
 	})
 
@@ -170,7 +170,7 @@ func (tradingRulesDomain ContractTradingRulesDomain) HasLadder() bool {
 // TierFor is the first tier whose cap the notional does not exceed, or the last tier when it exceeds every cap.
 func (tradingRulesDomain ContractTradingRulesDomain) TierFor(
 	notional decimal.Decimal,
-) vo.ContractMaintenanceMarginTierVo {
+) contractmarketdata.ContractMaintenanceMarginTierVo {
 	for _, tier := range tradingRulesDomain.tiers {
 		if notional.LessThanOrEqual(tier.NotionalCap) {
 			return tier

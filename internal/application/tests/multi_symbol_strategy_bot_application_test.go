@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -163,12 +164,12 @@ func TestStrategyBotApplicationRefusesAContractBotWhenAnyOfItsSymbolsCannotBeTra
 	testCases := []struct {
 		name            string
 		dogeWatched     bool
-		dogeLadder      []entities.ContractMaintenanceMarginTier
+		dogeLadder      []contractmarketdata.ContractMaintenanceMarginTier
 		expectedRefusal string
 	}{
 		{name: "one symbol nobody follows", dogeWatched: false, expectedRefusal: "DOGEUSDT 不在合約追蹤名單上"},
 		{name: "one symbol allowing less leverage than the bot's", dogeWatched: true,
-			dogeLadder:      []entities.ContractMaintenanceMarginTier{{Symbol: "DOGEUSDT", Tier: 1, MaximumLeverage: 20}},
+			dogeLadder:      []contractmarketdata.ContractMaintenanceMarginTier{{Symbol: "DOGEUSDT", Tier: 1, MaximumLeverage: 20}},
 			expectedRefusal: "DOGEUSDT 最高只能開 20 倍槓桿"},
 	}
 

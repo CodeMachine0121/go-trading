@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -81,8 +82,8 @@ type contractIngestionUnderTest struct {
 	symbolRepository          *tradingsymbol.MockContractTradingSymbolRepository
 	marketDataProxy           *mocks.MockIContractMarketDataProxy
 	clockProxy                *mocks.MockIClockProxy
-	statisticRepository       *mocks.MockIContractPositionStatisticRepository
-	archiveProxy              *mocks.MockIContractPositionStatisticArchiveProxy
+	statisticRepository       *contractmarketdata.MockContractPositionStatisticRepository
+	archiveProxy              *contractmarketdata.MockContractPositionStatisticArchiveProxy
 }
 
 // newContractIngestionUnderTest is for candle cases: the archive and statistics store hold nothing, so the statistics half stores nothing.
@@ -144,8 +145,8 @@ func newContractHistorySyncUnderTestCounting(
 	syncRunRepository.EXPECT().CountRunning(gomock.Any()).DoAndReturn(countRunning).AnyTimes()
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	marketDataProxy := mocks.NewMockIContractMarketDataProxy(mockController)
-	statisticRepository := mocks.NewMockIContractPositionStatisticRepository(mockController)
-	archiveProxy := mocks.NewMockIContractPositionStatisticArchiveProxy(mockController)
+	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
+	archiveProxy := contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
 	clockProxy.EXPECT().Sleep(gomock.Any()).AnyTimes()
@@ -156,9 +157,9 @@ func newContractHistorySyncUnderTestCounting(
 			marketDataProxy, clockProxy,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			roundCandleCount, lookback,
-			service.NewContractPositionStatisticService(
+			contractmarketdata.NewContractPositionStatisticService(
 				statisticRepository, symbolRepository,
-				mocks.NewMockIContractPositionStatisticProxy(mockController),
+				contractmarketdata.NewMockContractPositionStatisticProxy(mockController),
 				archiveProxy, clockProxy.Now, 1000), 2, "replica-under-test"),
 		kCandleContractRepository: kCandleContractRepository,
 		syncRunRepository:         syncRunRepository,

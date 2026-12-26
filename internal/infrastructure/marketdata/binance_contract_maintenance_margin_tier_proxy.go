@@ -14,9 +14,8 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -66,9 +65,9 @@ func NewBinanceContractMaintenanceMarginTierProxy(
 
 func (tierProxy *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarginLadders(
 	executionContext context.Context,
-) ([]vo.ContractMaintenanceMarginLadderVo, error) {
+) ([]contractmarketdata.ContractMaintenanceMarginLadderVo, error) {
 	if tierProxy.apiKey == "" || tierProxy.apiSecret == "" {
-		return nil, domains.ErrContractAccountCredentialsMissing
+		return nil, contractmarketdata.ErrContractAccountCredentialsMissing
 	}
 
 	if waitError := tierProxy.pacer.WaitForTurn(executionContext); waitError != nil {
@@ -98,7 +97,7 @@ func (tierProxy *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarg
 
 	if response.StatusCode == http.StatusUnauthorized || response.StatusCode == http.StatusForbidden {
 		return nil, fmt.Errorf("%w: contract account source answered %d",
-			domains.ErrContractAccountCredentialsRefused, response.StatusCode)
+			contractmarketdata.ErrContractAccountCredentialsRefused, response.StatusCode)
 	}
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("contract account source answered %d", response.StatusCode)
@@ -110,7 +109,7 @@ func (tierProxy *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarg
 			wiretypename.Keep(decodeError, wiretypename.MarketData))
 	}
 
-	ladders := make([]vo.ContractMaintenanceMarginLadderVo, 0, len(reportedBrackets))
+	ladders := make([]contractmarketdata.ContractMaintenanceMarginLadderVo, 0, len(reportedBrackets))
 	for _, reportedBracket := range reportedBrackets {
 		ladder, convertError := reportedBracket.toContractMaintenanceMarginLadderVo()
 		if convertError != nil {
@@ -124,11 +123,11 @@ func (tierProxy *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarg
 
 // toContractMaintenanceMarginLadderVo maps the venue's "cum" to the tier's fixed deduction and "initialLeverage" to its maximum leverage.
 func (reportedBracket binanceLeverageBracket) toContractMaintenanceMarginLadderVo() (
-	vo.ContractMaintenanceMarginLadderVo, error,
+	contractmarketdata.ContractMaintenanceMarginLadderVo, error,
 ) {
-	tiers := make([]vo.ContractMaintenanceMarginTierVo, 0, len(reportedBracket.Brackets))
+	tiers := make([]contractmarketdata.ContractMaintenanceMarginTierVo, 0, len(reportedBracket.Brackets))
 	for _, bracket := range reportedBracket.Brackets {
-		tier := vo.ContractMaintenanceMarginTierVo{
+		tier := contractmarketdata.ContractMaintenanceMarginTierVo{
 			Tier: bracket.Bracket, MaximumLeverage: bracket.InitialLeverage,
 		}
 		for _, figure := range []struct {
@@ -143,7 +142,7 @@ func (reportedBracket binanceLeverageBracket) toContractMaintenanceMarginLadderV
 		} {
 			value, parseError := decimal.NewFromString(figure.number.String())
 			if parseError != nil {
-				return vo.ContractMaintenanceMarginLadderVo{}, fmt.Errorf(
+				return contractmarketdata.ContractMaintenanceMarginLadderVo{}, fmt.Errorf(
 					"read %s of %s from contract account source: %w",
 					figure.name, reportedBracket.Symbol, parseError)
 			}
@@ -152,5 +151,5 @@ func (reportedBracket binanceLeverageBracket) toContractMaintenanceMarginLadderV
 		tiers = append(tiers, tier)
 	}
 
-	return vo.ContractMaintenanceMarginLadderVo{Symbol: reportedBracket.Symbol, Tiers: tiers}, nil
+	return contractmarketdata.ContractMaintenanceMarginLadderVo{Symbol: reportedBracket.Symbol, Tiers: tiers}, nil
 }

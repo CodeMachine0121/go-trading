@@ -8,13 +8,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-func statisticOf(symbol string, statisticTime time.Time, openInterest string) entities.ContractPositionStatistic {
-	return entities.ContractPositionStatistic{
+func statisticOf(symbol string, statisticTime time.Time, openInterest string) contractmarketdata.ContractPositionStatistic {
+	return contractmarketdata.ContractPositionStatistic{
 		Symbol:                          symbol,
 		StatisticTime:                   statisticTime,
 		OpenInterest:                    decimal.RequireFromString(openInterest),
@@ -32,11 +32,11 @@ func TestContractPositionStatisticRepositoryKeepsTheFirstAnswerForOneMoment(t *t
 	database := newTestDatabase(t)
 	statisticRepository := persistence.NewContractPositionStatisticRepository(database)
 	firstCount, firstError := statisticRepository.SaveAllIfAbsent(t.Context(),
-		[]entities.ContractPositionStatistic{statisticOf("BTCUSDT", at(9, 5), "100")})
+		[]contractmarketdata.ContractPositionStatistic{statisticOf("BTCUSDT", at(9, 5), "100")})
 	require.NoError(t, firstError)
 
 	secondCount, secondError := statisticRepository.SaveAllIfAbsent(t.Context(),
-		[]entities.ContractPositionStatistic{
+		[]contractmarketdata.ContractPositionStatistic{
 			statisticOf("BTCUSDT", at(9, 5), "999"),
 			statisticOf("BTCUSDT", at(9, 10), "101"),
 		})
@@ -59,7 +59,7 @@ func TestContractPositionStatisticRepositoryKeepsTheFirstAnswerForOneMoment(t *t
 func TestContractPositionStatisticRepositoryReadsARangeEarliestFirstBothEndsIncluded(t *testing.T) {
 	database := newTestDatabase(t)
 	statisticRepository := persistence.NewContractPositionStatisticRepository(database)
-	_, saveError := statisticRepository.SaveAllIfAbsent(t.Context(), []entities.ContractPositionStatistic{
+	_, saveError := statisticRepository.SaveAllIfAbsent(t.Context(), []contractmarketdata.ContractPositionStatistic{
 		statisticOf("BTCUSDT", at(9, 10), "2"),
 		statisticOf("BTCUSDT", at(9, 0), "0"),
 		statisticOf("BTCUSDT", at(9, 5), "1"),
@@ -103,7 +103,7 @@ func TestContractPositionStatisticRepositorySaysSoWhenStorageIsUnreachable(t *te
 	query, _ := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: at(0, 0), EndTime: at(1, 0)})
 
 	_, saveError := statisticRepository.SaveAllIfAbsent(t.Context(),
-		[]entities.ContractPositionStatistic{statisticOf("BTCUSDT", at(9, 5), "1")})
+		[]contractmarketdata.ContractPositionStatistic{statisticOf("BTCUSDT", at(9, 5), "1")})
 	_, _, latestError := statisticRepository.FindLatest(t.Context(), "BTCUSDT")
 	_, rangeError := statisticRepository.FindInRange(t.Context(), query, 10)
 	_, timesError := statisticRepository.FindStatisticTimesInRange(t.Context(), query, 10)
@@ -120,7 +120,7 @@ func TestContractPositionStatisticRepositoryStoresAThirtyDayCatchUpInOneCall(t *
 	// 8640 ten-column statistics exceed one statement's parameter limit.
 	database := newTestDatabase(t)
 	statisticRepository := persistence.NewContractPositionStatisticRepository(database)
-	thirtyDays := make([]entities.ContractPositionStatistic, 0, 8640)
+	thirtyDays := make([]contractmarketdata.ContractPositionStatistic, 0, 8640)
 	firstMoment := at(0, 0).Add(-30 * 24 * time.Hour)
 	for index := range 8640 {
 		thirtyDays = append(thirtyDays, statisticOf("BTCUSDT", firstMoment.Add(time.Duration(index)*5*time.Minute), "1"))
@@ -138,7 +138,7 @@ func TestContractPositionStatisticRepositoryStoresAThirtyDayCatchUpInOneCall(t *
 func TestContractPositionStatisticRepositoryCountsOneContractsStatisticsBothEndsIncluded(t *testing.T) {
 	database := newTestDatabase(t)
 	statisticRepository := persistence.NewContractPositionStatisticRepository(database)
-	_, saveError := statisticRepository.SaveAllIfAbsent(t.Context(), []entities.ContractPositionStatistic{
+	_, saveError := statisticRepository.SaveAllIfAbsent(t.Context(), []contractmarketdata.ContractPositionStatistic{
 		statisticOf("BTCUSDT", at(9, 0), "100"),
 		statisticOf("BTCUSDT", at(9, 5), "101"),
 		statisticOf("BTCUSDT", at(9, 10), "102"),
@@ -173,7 +173,7 @@ func TestContractPositionStatisticRepositoryCountsOneContractsStatisticsBothEnds
 func TestContractPositionStatisticRepositoryListsOneContractsStatisticTimesEarliestFirstBothEndsIncluded(t *testing.T) {
 	database := newTestDatabase(t)
 	statisticRepository := persistence.NewContractPositionStatisticRepository(database)
-	_, saveError := statisticRepository.SaveAllIfAbsent(t.Context(), []entities.ContractPositionStatistic{
+	_, saveError := statisticRepository.SaveAllIfAbsent(t.Context(), []contractmarketdata.ContractPositionStatistic{
 		statisticOf("BTCUSDT", at(9, 10), "2"),
 		statisticOf("BTCUSDT", at(8, 55), "0"),
 		statisticOf("BTCUSDT", at(9, 0), "0"),
@@ -196,7 +196,7 @@ func TestContractPositionStatisticRepositoryListsOneContractsStatisticTimesEarli
 func TestContractPositionStatisticRepositoryReadsOnlyTheStatisticsAtTheTimesAskedFor(t *testing.T) {
 	database := newTestDatabase(t)
 	statisticRepository := persistence.NewContractPositionStatisticRepository(database)
-	_, saveError := statisticRepository.SaveAllIfAbsent(t.Context(), []entities.ContractPositionStatistic{
+	_, saveError := statisticRepository.SaveAllIfAbsent(t.Context(), []contractmarketdata.ContractPositionStatistic{
 		statisticOf("BTCUSDT", at(9, 0), "100"),
 		statisticOf("BTCUSDT", at(9, 5), "101"),
 		statisticOf("BTCUSDT", at(9, 10), "102"),

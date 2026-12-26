@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -334,7 +335,7 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 	underTest.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
 	underTest.contractFundingRateSettlementRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any()).
-		Return(entities.ContractFundingRateSettlement{}, false, nil).AnyTimes()
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
 }
 
 func TestAMultiSymbolContractBotQueuesOneAutoOrderPerSymbol(t *testing.T) {

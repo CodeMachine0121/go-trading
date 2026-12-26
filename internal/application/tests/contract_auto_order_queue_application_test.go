@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -243,7 +244,7 @@ func TestABotLeftAtNoLeverageQueuesOrdersAtOneTimes(t *testing.T) {
 func TestARoundThatCannotOpenSaysWhyInTheMessagesWords(t *testing.T) {
 	smallestNotional := aContractSpecification()
 	smallestNotional.MinimumNotional = decimal.NewNullDecimal(decimal.NewFromInt(200))
-	twoTimesAtMost := []entities.ContractMaintenanceMarginTier{{
+	twoTimesAtMost := []contractmarketdata.ContractMaintenanceMarginTier{{
 		Symbol: "BTCUSDT", Tier: 1, NotionalCap: decimal.NewFromInt(1000000),
 		MaintenanceMarginRate: decimal.RequireFromString("0.004"), MaximumLeverage: 2,
 	}}

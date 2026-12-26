@@ -5,6 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
@@ -23,7 +24,7 @@ type ContractBacktestPositionDomain struct {
 	margin           decimal.Decimal
 	fundingFeePaid   decimal.Decimal
 	exitPrices       vo.ExitPricesVo
-	maintenanceTier  vo.ContractMaintenanceMarginTierVo
+	maintenanceTier  contractmarketdata.ContractMaintenanceMarginTierVo
 	transactionCosts BacktestTransactionCostsDomain
 	slippage         BacktestSlippageDomain
 	entryCost        decimal.Decimal
@@ -32,7 +33,7 @@ type ContractBacktestPositionDomain struct {
 // NewHeldContractPositionDomain is a position known only by what is held, its margin being the notional over the leverage; it answers where that would be liquidated.
 func NewHeldContractPositionDomain(
 	direction vo.PositionDirectionVo, entryPrice decimal.Decimal, quantity decimal.Decimal, leverage decimal.Decimal,
-	maintenanceTier vo.ContractMaintenanceMarginTierVo,
+	maintenanceTier contractmarketdata.ContractMaintenanceMarginTierVo,
 ) ContractBacktestPositionDomain {
 	return ContractBacktestPositionDomain{
 		direction:       direction,

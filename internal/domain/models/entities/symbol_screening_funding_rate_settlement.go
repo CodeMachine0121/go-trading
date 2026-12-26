@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 )
 
 type SymbolScreeningFundingRateSettlement struct {
@@ -19,8 +21,8 @@ func (symbolScreeningFundingRateSettlement SymbolScreeningFundingRateSettlement)
 	return "SymbolScreeningFundingRateSettlements"
 }
 
-func (symbolScreeningFundingRateSettlement SymbolScreeningFundingRateSettlement) ToContractFundingRateSettlement() ContractFundingRateSettlement {
-	return ContractFundingRateSettlement{
+func (symbolScreeningFundingRateSettlement SymbolScreeningFundingRateSettlement) ToContractFundingRateSettlement() contractmarketdata.ContractFundingRateSettlement {
+	return contractmarketdata.ContractFundingRateSettlement{
 		Symbol:         symbolScreeningFundingRateSettlement.Symbol,
 		SettlementTime: symbolScreeningFundingRateSettlement.SettlementTime.UTC(),
 		FundingRate:    symbolScreeningFundingRateSettlement.FundingRate,

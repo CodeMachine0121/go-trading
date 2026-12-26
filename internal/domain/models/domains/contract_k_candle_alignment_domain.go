@@ -4,8 +4,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -57,25 +57,25 @@ func (alignmentDomain ContractKCandleAlignmentDomain) SettlementReadLimit() int 
 
 // StatisticQuery reaches one statistic interval before the first bar, the furthest a finer bar may look back.
 func (alignmentDomain ContractKCandleAlignmentDomain) StatisticQuery() kcandle.KCandleQueryDomain {
-	return alignmentDomain.queryReachingBack(ContractPositionStatisticInterval)
+	return alignmentDomain.queryReachingBack(contractmarketdata.ContractPositionStatisticInterval)
 }
 
 func (alignmentDomain ContractKCandleAlignmentDomain) StatisticReadLimit() int {
-	return alignmentDomain.readLimitReachingBack(ContractPositionStatisticInterval, ContractPositionStatisticInterval)
+	return alignmentDomain.readLimitReachingBack(contractmarketdata.ContractPositionStatisticInterval, contractmarketdata.ContractPositionStatisticInterval)
 }
 
 // Aligning gives each bar the rate of the latest settlement before its close, whether one fell inside the bar, and the latest position statistic before its close if inside the bar or within one statistic interval of the close (else zeros, so stale data never looks current).
 // Inputs may arrive in any order; the settlements should include the lead-in one from SettlementLeadInCutoff.
 func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
-	settlements []entities.ContractFundingRateSettlement,
-	statistics []entities.ContractPositionStatistic,
+	settlements []contractmarketdata.ContractFundingRateSettlement,
+	statistics []contractmarketdata.ContractPositionStatistic,
 ) []vo.ContractKCandleVo {
 	earliestFirstSettlements := slices.Clone(settlements)
-	slices.SortFunc(earliestFirstSettlements, func(former, latter entities.ContractFundingRateSettlement) int {
+	slices.SortFunc(earliestFirstSettlements, func(former, latter contractmarketdata.ContractFundingRateSettlement) int {
 		return former.SettlementTime.Compare(latter.SettlementTime)
 	})
 	earliestFirstStatistics := slices.Clone(statistics)
-	slices.SortFunc(earliestFirstStatistics, func(former, latter entities.ContractPositionStatistic) int {
+	slices.SortFunc(earliestFirstStatistics, func(former, latter contractmarketdata.ContractPositionStatistic) int {
 		return former.StatisticTime.Compare(latter.StatisticTime)
 	})
 
@@ -193,7 +193,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) isRecentEnoughStatistic(
 	statisticTime time.Time, bucketStart time.Time, bucketEnd time.Time,
 ) bool {
 	earliestRecentEnough := bucketStart
-	if statisticReach := bucketEnd.Add(-ContractPositionStatisticInterval); statisticReach.Before(bucketStart) {
+	if statisticReach := bucketEnd.Add(-contractmarketdata.ContractPositionStatisticInterval); statisticReach.Before(bucketStart) {
 		earliestRecentEnough = statisticReach
 	}
 

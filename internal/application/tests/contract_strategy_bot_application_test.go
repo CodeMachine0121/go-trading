@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -45,7 +46,7 @@ func (underTest strategyBotApplicationUnderTest) expectTheNamedTradingStrategyIs
 // expectTheContract says how the system stands with BTCUSDT on the contract side:
 // whether it follows it, and the ladder it holds for it.
 func (underTest strategyBotApplicationUnderTest) expectTheContract(
-	isWatched bool, tiers []entities.ContractMaintenanceMarginTier,
+	isWatched bool, tiers []contractmarketdata.ContractMaintenanceMarginTier,
 ) {
 	underTest.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: isWatched}, true, nil)
@@ -54,8 +55,8 @@ func (underTest strategyBotApplicationUnderTest) expectTheContract(
 }
 
 // aLadderAllowing is a ladder whose smallest tier allows that much leverage.
-func aLadderAllowing(maximumLeverage int) []entities.ContractMaintenanceMarginTier {
-	return []entities.ContractMaintenanceMarginTier{
+func aLadderAllowing(maximumLeverage int) []contractmarketdata.ContractMaintenanceMarginTier {
+	return []contractmarketdata.ContractMaintenanceMarginTier{
 		{Symbol: "BTCUSDT", Tier: 1, MaximumLeverage: maximumLeverage},
 		{Symbol: "BTCUSDT", Tier: 2, MaximumLeverage: maximumLeverage / 5},
 	}

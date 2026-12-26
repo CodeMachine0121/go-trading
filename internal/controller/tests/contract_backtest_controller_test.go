@@ -16,6 +16,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -59,18 +60,18 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	clockProxy.EXPECT().Now().Return(backtestRouterNow).AnyTimes()
 
 	kCandleContractRepository := mocks.NewMockIKCandleContractRepository(mockController)
-	settlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)
+	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
 	settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.ContractFundingRateSettlement{}, nil).AnyTimes()
+		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
 	settlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(entities.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	statisticRepository := mocks.NewMockIContractPositionStatisticRepository(mockController)
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
+	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
 	statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.ContractPositionStatistic{}, nil).AnyTimes()
+		Return([]contractmarketdata.ContractPositionStatistic{}, nil).AnyTimes()
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	tierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(mockController)
+	tierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController)
 	tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return([]entities.ContractMaintenanceMarginTier{}, nil).AnyTimes()
+		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
 	contractIndicatorScriptProxy := mocks.NewMockIContractIndicatorScriptProxy(mockController)
 
 	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 )
 
 // ContractFundingRateIngestionJob syncs funding rate settlements on start and every interval, separate from the candle job because settlements happen only a few times a day.
@@ -14,7 +15,7 @@ type ContractFundingRateIngestionJob struct {
 }
 
 func NewContractFundingRateIngestionJob(
-	contractFundingRateApplication *application.ContractFundingRateApplication,
+	contractFundingRateApplication *contractmarketdata.ContractFundingRateApplication,
 	jobLeadershipApplication *application.JobLeadershipApplication,
 	interval time.Duration,
 ) *ContractFundingRateIngestionJob {

@@ -12,7 +12,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -68,8 +68,8 @@ func NewBinanceContractPositionStatisticProxy(
 // FetchPositionStatistics returns statistics oldest first; open interest decides which moments exist, and any failed request fails the whole call.
 func (positionStatisticProxy *BinanceContractPositionStatisticProxy) FetchPositionStatistics(
 	executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
-) ([]vo.ContractPositionStatisticVo, error) {
-	statistics := make([]vo.ContractPositionStatisticVo, 0)
+) ([]contractmarketdata.ContractPositionStatisticVo, error) {
+	statistics := make([]contractmarketdata.ContractPositionStatisticVo, 0)
 
 	for chunkStart := startTime.UTC(); !chunkStart.After(endTime); {
 		chunkEnd := chunkStart.Add((positionStatisticPageLimit - 1) * positionStatisticStep)
@@ -131,17 +131,17 @@ func (positionStatisticProxy *BinanceContractPositionStatisticProxy) FetchPositi
 // toContractPositionStatisticVo joins the ratios for the same moment, leaving a missing one absent for the domain to judge.
 func (openInterest binanceOpenInterest) toContractPositionStatisticVo(
 	symbol string, accountSplits map[int64]longShortSplitFigures, topTraderSplits map[int64]longShortSplitFigures,
-) (vo.ContractPositionStatisticVo, error) {
+) (contractmarketdata.ContractPositionStatisticVo, error) {
 	openInterestAmount, amountError := decimal.NewFromString(openInterest.SumOpenInterest)
 	if amountError != nil {
-		return vo.ContractPositionStatisticVo{}, fmt.Errorf("read open interest for %s: %w", symbol, amountError)
+		return contractmarketdata.ContractPositionStatisticVo{}, fmt.Errorf("read open interest for %s: %w", symbol, amountError)
 	}
 	openInterestValue, valueError := decimal.NewFromString(openInterest.SumOpenInterestValue)
 	if valueError != nil {
-		return vo.ContractPositionStatisticVo{}, fmt.Errorf("read open interest value for %s: %w", symbol, valueError)
+		return contractmarketdata.ContractPositionStatisticVo{}, fmt.Errorf("read open interest value for %s: %w", symbol, valueError)
 	}
 
-	statistic := vo.ContractPositionStatisticVo{
+	statistic := contractmarketdata.ContractPositionStatisticVo{
 		Symbol:            symbol,
 		StatisticTime:     time.UnixMilli(openInterest.Timestamp).UTC(),
 		OpenInterest:      openInterestAmount,

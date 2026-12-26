@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 )
 
 type ContractMaintenanceMarginTierRepository struct {
@@ -20,14 +20,14 @@ func NewContractMaintenanceMarginTierRepository(database *gorm.DB) *ContractMain
 
 // ReplaceLadders deletes and rewrites each contract's ladder in one transaction, so dropped tiers disappear.
 func (tierRepository *ContractMaintenanceMarginTierRepository) ReplaceLadders(
-	executionContext context.Context, laddersBySymbol map[string][]entities.ContractMaintenanceMarginTier,
+	executionContext context.Context, laddersBySymbol map[string][]contractmarketdata.ContractMaintenanceMarginTier,
 ) error {
 	transactionError := tierRepository.database.WithContext(executionContext).
 		Transaction(func(transaction *gorm.DB) error {
 			for symbol, tiers := range laddersBySymbol {
 				if deleteError := transaction.
-					Where(&entities.ContractMaintenanceMarginTier{Symbol: symbol}).
-					Delete(&entities.ContractMaintenanceMarginTier{}).Error; deleteError != nil {
+					Where(&contractmarketdata.ContractMaintenanceMarginTier{Symbol: symbol}).
+					Delete(&contractmarketdata.ContractMaintenanceMarginTier{}).Error; deleteError != nil {
 					return deleteError
 				}
 				if len(tiers) == 0 {
@@ -57,11 +57,11 @@ func (tierRepository *ContractMaintenanceMarginTierRepository) ReplaceLadders(
 // FindBySymbol returns one contract's ladder, first tier first.
 func (tierRepository *ContractMaintenanceMarginTierRepository) FindBySymbol(
 	executionContext context.Context, symbol string,
-) ([]entities.ContractMaintenanceMarginTier, error) {
-	tiers := make([]entities.ContractMaintenanceMarginTier, 0)
+) ([]contractmarketdata.ContractMaintenanceMarginTier, error) {
+	tiers := make([]contractmarketdata.ContractMaintenanceMarginTier, 0)
 
 	result := tierRepository.database.WithContext(executionContext).
-		Where(&entities.ContractMaintenanceMarginTier{Symbol: symbol}).
+		Where(&contractmarketdata.ContractMaintenanceMarginTier{Symbol: symbol}).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "tier"}}).
 		Find(&tiers)
 	if result.Error != nil {

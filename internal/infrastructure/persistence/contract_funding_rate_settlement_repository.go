@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -27,7 +27,7 @@ const fundingRateSettlementSaveBatchSize = 1000
 
 // SaveAllIfAbsent inserts new settlements in batches and returns the count stored; an empty input skips the store because the driver rejects empty inserts.
 func (settlementRepository *ContractFundingRateSettlementRepository) SaveAllIfAbsent(
-	executionContext context.Context, settlements []entities.ContractFundingRateSettlement,
+	executionContext context.Context, settlements []contractmarketdata.ContractFundingRateSettlement,
 ) (int, error) {
 	if len(settlements) == 0 {
 		return 0, nil
@@ -48,18 +48,18 @@ func (settlementRepository *ContractFundingRateSettlementRepository) SaveAllIfAb
 
 func (settlementRepository *ContractFundingRateSettlementRepository) FindLatest(
 	executionContext context.Context, symbol string,
-) (entities.ContractFundingRateSettlement, bool, error) {
-	latestSettlement := entities.ContractFundingRateSettlement{}
+) (contractmarketdata.ContractFundingRateSettlement, bool, error) {
+	latestSettlement := contractmarketdata.ContractFundingRateSettlement{}
 
 	result := settlementRepository.database.WithContext(executionContext).
-		Where(&entities.ContractFundingRateSettlement{Symbol: symbol}).
+		Where(&contractmarketdata.ContractFundingRateSettlement{Symbol: symbol}).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "settlement_time"}, Desc: true}).
 		First(&latestSettlement)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.ContractFundingRateSettlement{}, false, nil
+		return contractmarketdata.ContractFundingRateSettlement{}, false, nil
 	}
 	if result.Error != nil {
-		return entities.ContractFundingRateSettlement{}, false,
+		return contractmarketdata.ContractFundingRateSettlement{}, false,
 			fmt.Errorf("find latest contract funding rate settlement: %w", result.Error)
 	}
 
@@ -68,8 +68,8 @@ func (settlementRepository *ContractFundingRateSettlementRepository) FindLatest(
 
 func (settlementRepository *ContractFundingRateSettlementRepository) FindLatestBefore(
 	executionContext context.Context, symbol string, cutoffTime time.Time,
-) (entities.ContractFundingRateSettlement, bool, error) {
-	latestSettlement := entities.ContractFundingRateSettlement{}
+) (contractmarketdata.ContractFundingRateSettlement, bool, error) {
+	latestSettlement := contractmarketdata.ContractFundingRateSettlement{}
 
 	result := settlementRepository.database.WithContext(executionContext).
 		Clauses(clause.Where{Exprs: []clause.Expression{
@@ -79,10 +79,10 @@ func (settlementRepository *ContractFundingRateSettlementRepository) FindLatestB
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "settlement_time"}, Desc: true}).
 		First(&latestSettlement)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.ContractFundingRateSettlement{}, false, nil
+		return contractmarketdata.ContractFundingRateSettlement{}, false, nil
 	}
 	if result.Error != nil {
-		return entities.ContractFundingRateSettlement{}, false,
+		return contractmarketdata.ContractFundingRateSettlement{}, false,
 			fmt.Errorf("find latest contract funding rate settlement before cutoff: %w", result.Error)
 	}
 
@@ -91,8 +91,8 @@ func (settlementRepository *ContractFundingRateSettlementRepository) FindLatestB
 
 func (settlementRepository *ContractFundingRateSettlementRepository) FindInRange(
 	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
-) ([]entities.ContractFundingRateSettlement, error) {
-	settlements := make([]entities.ContractFundingRateSettlement, 0, min(limit, preallocationCeiling))
+) ([]contractmarketdata.ContractFundingRateSettlement, error) {
+	settlements := make([]contractmarketdata.ContractFundingRateSettlement, 0, min(limit, preallocationCeiling))
 
 	result := settlementRepository.database.WithContext(executionContext).
 		Clauses(clause.Where{Exprs: []clause.Expression{
@@ -112,11 +112,11 @@ func (settlementRepository *ContractFundingRateSettlementRepository) FindInRange
 
 func (settlementRepository *ContractFundingRateSettlementRepository) FindInSymbolWindows(
 	executionContext context.Context, windows []kcandle.SymbolTimeWindowVo,
-) ([]entities.ContractFundingRateSettlement, error) {
+) ([]contractmarketdata.ContractFundingRateSettlement, error) {
 	// Each window costs three parameters, so windows go fifty to a query to keep the statement small.
 	const windowsPerQuery = 50
 
-	settlements := []entities.ContractFundingRateSettlement{}
+	settlements := []contractmarketdata.ContractFundingRateSettlement{}
 	for chunk := range slices.Chunk(windows, windowsPerQuery) {
 		windowConditions := make([]clause.Expression, 0, len(chunk))
 		for _, window := range chunk {
@@ -127,7 +127,7 @@ func (settlementRepository *ContractFundingRateSettlementRepository) FindInSymbo
 			))
 		}
 
-		chunkSettlements := []entities.ContractFundingRateSettlement{}
+		chunkSettlements := []contractmarketdata.ContractFundingRateSettlement{}
 		result := settlementRepository.database.WithContext(executionContext).
 			Where(clause.Or(windowConditions...)).
 			Order(clause.OrderByColumn{Column: clause.Column{Name: "symbol"}}).

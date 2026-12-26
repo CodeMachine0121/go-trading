@@ -19,6 +19,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -42,7 +43,7 @@ type strategyBotRouterUnderTest struct {
 	binanceTradingKeyRepository *binancetradingkey.MockBinanceTradingKeyRepository
 	// contractTradingSymbolRepository and contractMaintenanceMarginTierRepository validate contract bots on save.
 	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
-	contractMaintenanceMarginTierRepository *mocks.MockIContractMaintenanceMarginTierRepository
+	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
 	// outstandingEntry is whether the bot still has an entry order resting at the venue.
 	outstandingEntry *bool
 	// unsettledAutoOrderSymbols are the watched symbols with an auto order not yet done.
@@ -92,8 +93,8 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 
 	// 兩邊共用同一組 service，因為一台機器人只有一份狀態。
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	contractMaintenanceMarginTierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(mockController)
-	contractFundingRateSettlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)
+	contractMaintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController)
+	contractFundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
 	outstandingEntry := false
 	contractAutoOrderRepository := contractAutoOrderRepositoryNotInvolved(t)
 	contractAutoOrderRepository.EXPECT().ExistsOutstandingEntry(gomock.Any(), gomock.Any()).
@@ -146,8 +147,8 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 				clockProxy, marketCatalog, 1000, nil),
 			service.NewContractIndicatorCalculationService(
 				mocks.NewMockIKCandleContractRepository(mockController), mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
-				mocks.NewMockIContractFundingRateSettlementRepository(mockController),
-				mocks.NewMockIContractPositionStatisticRepository(mockController),
+				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
+				contractmarketdata.NewMockContractPositionStatisticRepository(mockController),
 				mocks.NewMockIContractIndicatorScriptProxy(mockController), noOrderFlowService(t),
 				clockProxy, marketCatalog, 1000, nil),
 			kcandle.NewKCandleService(

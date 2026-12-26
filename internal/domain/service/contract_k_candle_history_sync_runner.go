@@ -6,8 +6,7 @@ import (
 	"runtime/debug"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -35,8 +34,8 @@ type contractKCandleHistorySyncRunner struct {
 	completedChunks int
 	symbolReport    kcandle.KCandleSymbolIngestionReportDto
 	// positionStatisticHistory and positionStatisticProgress track the statistics walk the same way.
-	positionStatisticHistory  domains.ContractPositionStatisticHistoryDomain
-	positionStatisticProgress dto.ContractPositionStatisticSyncProgressDto
+	positionStatisticHistory  contractmarketdata.ContractPositionStatisticHistoryDomain
+	positionStatisticProgress contractmarketdata.ContractPositionStatisticSyncProgressDto
 }
 
 // run deliberately ignores the caller's context so a dropped connection cannot cancel the fetch.
@@ -99,7 +98,7 @@ func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) record
 }
 
 func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) recordPositionStatisticProgress(
-	progress dto.ContractPositionStatisticSyncProgressDto,
+	progress contractmarketdata.ContractPositionStatisticSyncProgressDto,
 ) {
 	contractKCandleHistorySyncRunner.positionStatisticProgress = progress
 

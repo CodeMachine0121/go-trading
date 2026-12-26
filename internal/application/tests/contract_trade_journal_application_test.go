@@ -11,6 +11,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -33,8 +34,8 @@ type contractTradeJournalApplicationUnderTest struct {
 	tradeJournalSettingRepository           *mocks.MockITradeJournalSettingRepository
 	tradingStrategyRepository               *mocks.MockITradingStrategyRepository
 	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
-	contractMaintenanceMarginTierRepository *mocks.MockIContractMaintenanceMarginTierRepository
-	contractFundingRateSettlementRepository *mocks.MockIContractFundingRateSettlementRepository
+	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
+	contractFundingRateSettlementRepository *contractmarketdata.MockContractFundingRateSettlementRepository
 	kCandleContractRepository               *mocks.MockIKCandleContractRepository
 	strategyBotRepository                   *mocks.MockIStrategyBotRepository
 	strategyBotRunRecordRepository          *mocks.MockIStrategyBotRunRecordRepository
@@ -48,8 +49,8 @@ func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJour
 		tradeJournalSettingRepository:           mocks.NewMockITradeJournalSettingRepository(mockController),
 		tradingStrategyRepository:               mocks.NewMockITradingStrategyRepository(mockController),
 		contractTradingSymbolRepository:         tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
-		contractMaintenanceMarginTierRepository: mocks.NewMockIContractMaintenanceMarginTierRepository(mockController),
-		contractFundingRateSettlementRepository: mocks.NewMockIContractFundingRateSettlementRepository(mockController),
+		contractMaintenanceMarginTierRepository: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
+		contractFundingRateSettlementRepository: contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 		kCandleContractRepository:               mocks.NewMockIKCandleContractRepository(mockController),
 		strategyBotRepository:                   mocks.NewMockIStrategyBotRepository(mockController),
 		strategyBotRunRecordRepository:          mocks.NewMockIStrategyBotRunRecordRepository(mockController),
@@ -76,13 +77,13 @@ func (fixture contractTradeJournalApplicationUnderTest) quietMarket() {
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
 		DoAndReturn(registeredContracts).AnyTimes()
 	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
-		Return([]entities.ContractFundingRateSettlement{}, nil).AnyTimes()
+		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
 	fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).
 		Return([]entities.KCandleContract{}, nil).AnyTimes()
 	fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(kcandle.PriceExtremesVo{}, nil).AnyTimes()
 	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return([]entities.ContractMaintenanceMarginTier{}, nil).AnyTimes()
+		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
 }
 
 // registeredContracts answers every asked contract as registered, without a specification.
@@ -565,7 +566,7 @@ func TestContractTradeJournalApplicationGetTrade(t *testing.T) {
 		fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []kcandle.SymbolTimeWindowVo{
 			{Symbol: "BTCUSDT", StartTime: journalEntryAt, EndTime: journalMoment},
 		}).Return(
-			[]entities.ContractFundingRateSettlement{{
+			[]contractmarketdata.ContractFundingRateSettlement{{
 				Symbol: "BTCUSDT", SettlementTime: time.Date(2026, 9, 25, 16, 0, 0, 0, time.UTC),
 				FundingRate: decimal.RequireFromString("0.0001"), MarkPrice: percentage("100000"),
 			}}, nil)
@@ -621,9 +622,9 @@ func TestContractTradeJournalApplicationGetTrade(t *testing.T) {
 
 	t.Run("a long holding reads every settlement of its window in one call", func(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
-		settlements := make([]entities.ContractFundingRateSettlement, 1001)
+		settlements := make([]contractmarketdata.ContractFundingRateSettlement, 1001)
 		for index := range settlements {
-			settlements[index] = entities.ContractFundingRateSettlement{
+			settlements[index] = contractmarketdata.ContractFundingRateSettlement{
 				Symbol: "BTCUSDT", SettlementTime: journalEntryAt.Add(time.Duration(index+1) * time.Minute), FundingRate: decimal.Zero,
 			}
 		}
@@ -713,7 +714,7 @@ func TestContractTradeJournalApplicationGivesEachTradeOnlyItsOwnSettlements(t *t
 	stillOpen.ID = 21
 	stillOpen.Direction = "short"
 	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).Return(
-		[]entities.ContractFundingRateSettlement{
+		[]contractmarketdata.ContractFundingRateSettlement{
 			{Symbol: "BTCUSDT", SettlementTime: journalEntryAt.Add(2 * time.Hour), FundingRate: decimal.RequireFromString("0.0001"), MarkPrice: percentage("100000")},
 		}, nil)
 	fixture.quietMarket()
@@ -973,7 +974,7 @@ func TestContractTradeJournalApplicationReadsMarketFactsOncePerPage(t *testing.T
 				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []kcandle.SymbolTimeWindowVo{
 					{Symbol: "BTCUSDT", StartTime: journalEntryAt.Add(-10 * time.Hour), EndTime: journalMoment},
 					{Symbol: "ETHUSDT", StartTime: journalEntryAt, EndTime: closedAt},
-				}).Return([]entities.ContractFundingRateSettlement{}, nil).Times(1)
+				}).Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Times(1)
 				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"BTCUSDT"}).
 					Return([]entities.KCandleContract{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil).Times(1)
 			},
@@ -989,7 +990,7 @@ func TestContractTradeJournalApplicationReadsMarketFactsOncePerPage(t *testing.T
 				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
 					DoAndReturn(registeredContracts).Times(1)
 				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
-					Return([]entities.ContractFundingRateSettlement{}, nil).Times(1)
+					Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Times(1)
 				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Times(0)
 				fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 			},
@@ -1045,7 +1046,7 @@ func TestContractTradeJournalApplicationStatisticsReadFundingOverTheWholeHolding
 	// The window starts at the opening, not at the start of the period, so funding paid before the period still counts.
 	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []kcandle.SymbolTimeWindowVo{
 		{Symbol: "BTCUSDT", StartTime: openedAt, EndTime: closedAt},
-	}).Return([]entities.ContractFundingRateSettlement{}, nil).Times(1)
+	}).Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).Times(1)
 
 	statistics, err := fixture.application.GetStatistics(context.Background(), journalOwnerID, "30d")
 

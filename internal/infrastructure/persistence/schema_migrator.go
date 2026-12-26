@@ -12,6 +12,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -121,9 +122,9 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&entities.KCandleContractSummary{},
 		&tradingsymbol.ContractTradingSymbol{},
 		&entities.KCandleContractHistorySyncRun{},
-		&entities.ContractFundingRateSettlement{},
-		&entities.ContractPositionStatistic{},
-		&entities.ContractMaintenanceMarginTier{},
+		&contractmarketdata.ContractFundingRateSettlement{},
+		&contractmarketdata.ContractPositionStatistic{},
+		&contractmarketdata.ContractMaintenanceMarginTier{},
 		&entities.TradeJournalSetting{},
 		&entities.TradeTag{},
 		&entities.ChartDrawingBoard{},

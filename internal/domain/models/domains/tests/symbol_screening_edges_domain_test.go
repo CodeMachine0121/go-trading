@@ -10,10 +10,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -152,7 +152,7 @@ func TestSymbolScreeningPeriodWarmsUpByTheScriptsOwnLookBack(t *testing.T) {
 func TestContractReplayInputFiltersWhatAReplayReads(t *testing.T) {
 	start := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 	kCandles := []entities.KCandleContract{{OpenTime: start}, {OpenTime: start.Add(4 * time.Hour)}, {OpenTime: start.Add(8 * time.Hour)}}
-	settlements := []entities.ContractFundingRateSettlement{
+	settlements := []contractmarketdata.ContractFundingRateSettlement{
 		{SettlementTime: start.Add(-8 * time.Hour)}, {SettlementTime: start}, {SettlementTime: start.Add(8 * time.Hour)},
 	}
 	replayInput := domains.NewContractReplayInputDomain(
@@ -186,11 +186,11 @@ func TestContractReplayInputTradingRules(t *testing.T) {
 		"LINKUSDT", brokenSpecification, nil, nil, nil, screeningNow).TradingRules()
 
 	ladderRules, ladderError := domains.NewContractReplayInputDomain("LINKUSDT", screeningSpecificationFor("LINKUSDT"),
-		[]vo.ContractMaintenanceMarginTierVo{{Tier: 1, NotionalCap: decimal.NewFromInt(50_000),
+		[]contractmarketdata.ContractMaintenanceMarginTierVo{{Tier: 1, NotionalCap: decimal.NewFromInt(50_000),
 			MaintenanceMarginRate: decimal.RequireFromString("0.01"), MaximumLeverage: 20}},
 		nil, nil, screeningNow).TradingRules()
 	unreadableLadderRules, unreadableLadderError := domains.NewContractReplayInputDomain("LINKUSDT",
-		screeningSpecificationFor("LINKUSDT"), []vo.ContractMaintenanceMarginTierVo{{Tier: 0}}, nil, nil, screeningNow).
+		screeningSpecificationFor("LINKUSDT"), []contractmarketdata.ContractMaintenanceMarginTierVo{{Tier: 0}}, nil, nil, screeningNow).
 		TradingRules()
 
 	assert.ErrorIs(t, brokenError, tradingsymbol.ErrContractTradingSpecificationValidation)

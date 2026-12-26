@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 )
 
 // ContractMaintenanceMarginTierRefreshJob refreshes maintenance margin tiers on start and every interval; it is only assembled when an account is configured.
@@ -15,7 +16,7 @@ type ContractMaintenanceMarginTierRefreshJob struct {
 }
 
 func NewContractMaintenanceMarginTierRefreshJob(
-	tierApplication *application.ContractMaintenanceMarginTierApplication,
+	tierApplication *contractmarketdata.ContractMaintenanceMarginTierApplication,
 	jobLeadershipApplication *application.JobLeadershipApplication,
 	interval time.Duration,
 ) *ContractMaintenanceMarginTierRefreshJob {

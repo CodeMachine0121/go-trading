@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -25,8 +25,8 @@ type SymbolScreeningMarketDataService struct {
 	settlementRepository       domaininterface.ISymbolScreeningFundingRateSettlementRepository
 	contractMarketDataProxy    domaininterface.IContractMarketDataProxy
 	contractSymbolLookupProxy  tradingsymbol.IContractSymbolLookupProxy
-	contractFundingRateProxy   domaininterface.IContractFundingRateProxy
-	maintenanceMarginTierProxy domaininterface.IContractMaintenanceMarginTierProxy
+	contractFundingRateProxy   contractmarketdata.IContractFundingRateProxy
+	maintenanceMarginTierProxy contractmarketdata.IContractMaintenanceMarginTierProxy
 	clockProxy                 domaininterface.IClockProxy
 }
 
@@ -35,8 +35,8 @@ func NewSymbolScreeningMarketDataService(
 	settlementRepository domaininterface.ISymbolScreeningFundingRateSettlementRepository,
 	contractMarketDataProxy domaininterface.IContractMarketDataProxy,
 	contractSymbolLookupProxy tradingsymbol.IContractSymbolLookupProxy,
-	contractFundingRateProxy domaininterface.IContractFundingRateProxy,
-	maintenanceMarginTierProxy domaininterface.IContractMaintenanceMarginTierProxy,
+	contractFundingRateProxy contractmarketdata.IContractFundingRateProxy,
+	maintenanceMarginTierProxy contractmarketdata.IContractMaintenanceMarginTierProxy,
 	clockProxy domaininterface.IClockProxy,
 ) *SymbolScreeningMarketDataService {
 	return &SymbolScreeningMarketDataService{
@@ -53,16 +53,16 @@ func NewSymbolScreeningMarketDataService(
 // MarginTiersBySymbol reads every contract's ladder once per run; without account credentials it is empty, and replays fall back to the base rate.
 func (marketDataService *SymbolScreeningMarketDataService) MarginTiersBySymbol(
 	executionContext context.Context,
-) (map[string][]vo.ContractMaintenanceMarginTierVo, error) {
+) (map[string][]contractmarketdata.ContractMaintenanceMarginTierVo, error) {
 	ladders, fetchError := marketDataService.maintenanceMarginTierProxy.FetchMaintenanceMarginLadders(executionContext)
-	if errors.Is(fetchError, domains.ErrContractAccountCredentialsMissing) {
-		return map[string][]vo.ContractMaintenanceMarginTierVo{}, nil
+	if errors.Is(fetchError, contractmarketdata.ErrContractAccountCredentialsMissing) {
+		return map[string][]contractmarketdata.ContractMaintenanceMarginTierVo{}, nil
 	}
 	if fetchError != nil {
 		return nil, fetchError
 	}
 
-	tiersBySymbol := make(map[string][]vo.ContractMaintenanceMarginTierVo, len(ladders))
+	tiersBySymbol := make(map[string][]contractmarketdata.ContractMaintenanceMarginTierVo, len(ladders))
 	for _, ladder := range ladders {
 		tiersBySymbol[ladder.Symbol] = ladder.Tiers
 	}
@@ -75,7 +75,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 	executionContext context.Context,
 	symbol string,
 	period domains.SymbolScreeningPeriodDomain,
-	marginTiers []vo.ContractMaintenanceMarginTierVo,
+	marginTiers []contractmarketdata.ContractMaintenanceMarginTierVo,
 ) (tradingsymbol.ContractSymbolListingVo, []entities.KCandleContract, domains.ContractReplayInputDomain, error) {
 	listing, lookUpError := marketDataService.contractSymbolLookupProxy.LookUpSymbol(executionContext, symbol)
 	if lookUpError != nil {
@@ -177,7 +177,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 	for _, kCandle := range stored {
 		kCandleContracts = append(kCandleContracts, kCandle.ToKCandleContract())
 	}
-	settlements := make([]entities.ContractFundingRateSettlement, 0, len(storedSettlements))
+	settlements := make([]contractmarketdata.ContractFundingRateSettlement, 0, len(storedSettlements))
 	for _, settlement := range storedSettlements {
 		settlements = append(settlements, settlement.ToContractFundingRateSettlement())
 	}

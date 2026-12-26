@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
@@ -22,7 +22,7 @@ func TestKCandleContractHistorySyncRunKeepsTheCandlesAndTheStatisticsApart(t *te
 	assert.Equal(t, 1000, runDto.StoredCount)
 	assert.Equal(t, 4, runDto.SkippedCount)
 	assert.Equal(t, "candles refused", runDto.FetchFailureReason)
-	assert.Equal(t, dto.ContractPositionStatisticSyncProgressDto{
+	assert.Equal(t, contractmarketdata.ContractPositionStatisticSyncProgressDto{
 		TotalDays: 181, CompletedDays: 181, StoredCount: 500, SkippedCount: 2,
 		FetchFailureReason: "archive refused",
 	}, runDto.PositionStatistic)
@@ -31,7 +31,7 @@ func TestKCandleContractHistorySyncRunKeepsTheCandlesAndTheStatisticsApart(t *te
 func TestKCandleContractHistorySyncRunFromBeforeTheStatisticsHasNoneOfThem(t *testing.T) {
 	runDto := entities.KCandleContractHistorySyncRun{StoredCount: 30, TotalChunks: 3}.ToDto()
 
-	assert.Equal(t, dto.ContractPositionStatisticSyncProgressDto{}, runDto.PositionStatistic)
+	assert.Equal(t, contractmarketdata.ContractPositionStatisticSyncProgressDto{}, runDto.PositionStatistic)
 	assert.Equal(t, 30, runDto.StoredCount)
 }
 

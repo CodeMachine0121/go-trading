@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -26,7 +26,7 @@ const positionStatisticSaveBatchSize = 1000
 
 // SaveAllIfAbsent inserts new statistics in batches and returns the count stored; an empty input skips the store because the driver rejects empty inserts.
 func (statisticRepository *ContractPositionStatisticRepository) SaveAllIfAbsent(
-	executionContext context.Context, statistics []entities.ContractPositionStatistic,
+	executionContext context.Context, statistics []contractmarketdata.ContractPositionStatistic,
 ) (int, error) {
 	if len(statistics) == 0 {
 		return 0, nil
@@ -47,18 +47,18 @@ func (statisticRepository *ContractPositionStatisticRepository) SaveAllIfAbsent(
 
 func (statisticRepository *ContractPositionStatisticRepository) FindLatest(
 	executionContext context.Context, symbol string,
-) (entities.ContractPositionStatistic, bool, error) {
-	latestStatistic := entities.ContractPositionStatistic{}
+) (contractmarketdata.ContractPositionStatistic, bool, error) {
+	latestStatistic := contractmarketdata.ContractPositionStatistic{}
 
 	result := statisticRepository.database.WithContext(executionContext).
-		Where(&entities.ContractPositionStatistic{Symbol: symbol}).
+		Where(&contractmarketdata.ContractPositionStatistic{Symbol: symbol}).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "statistic_time"}, Desc: true}).
 		First(&latestStatistic)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.ContractPositionStatistic{}, false, nil
+		return contractmarketdata.ContractPositionStatistic{}, false, nil
 	}
 	if result.Error != nil {
-		return entities.ContractPositionStatistic{}, false,
+		return contractmarketdata.ContractPositionStatistic{}, false,
 			fmt.Errorf("find latest contract position statistic: %w", result.Error)
 	}
 
@@ -72,7 +72,7 @@ func (statisticRepository *ContractPositionStatisticRepository) CountInRange(
 	heldCount := int64(0)
 
 	result := statisticRepository.database.WithContext(executionContext).
-		Model(&entities.ContractPositionStatistic{}).
+		Model(&contractmarketdata.ContractPositionStatistic{}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Gte{Column: "statistic_time", Value: startTime.UTC()}).
 		Where(clause.Lte{Column: "statistic_time", Value: endTime.UTC()}).
@@ -86,8 +86,8 @@ func (statisticRepository *ContractPositionStatisticRepository) CountInRange(
 
 func (statisticRepository *ContractPositionStatisticRepository) FindInRange(
 	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
-) ([]entities.ContractPositionStatistic, error) {
-	statistics := make([]entities.ContractPositionStatistic, 0, min(limit, preallocationCeiling))
+) ([]contractmarketdata.ContractPositionStatistic, error) {
+	statistics := make([]contractmarketdata.ContractPositionStatistic, 0, min(limit, preallocationCeiling))
 
 	result := statisticRepository.database.WithContext(executionContext).
 		Clauses(clause.Where{Exprs: []clause.Expression{
@@ -111,7 +111,7 @@ func (statisticRepository *ContractPositionStatisticRepository) FindStatisticTim
 	statisticTimes := make([]time.Time, 0, min(limit, preallocationCeiling))
 
 	result := statisticRepository.database.WithContext(executionContext).
-		Model(&entities.ContractPositionStatistic{}).
+		Model(&contractmarketdata.ContractPositionStatistic{}).
 		Clauses(clause.Where{Exprs: []clause.Expression{
 			clause.Eq{Column: clause.Column{Name: "symbol"}, Value: query.Symbol()},
 			clause.Gte{Column: clause.Column{Name: "statistic_time"}, Value: query.StartTime()},
@@ -134,8 +134,8 @@ func (statisticRepository *ContractPositionStatisticRepository) FindStatisticTim
 // FindAtTimes skips the query for no times, since an empty IN list matches nothing anyway.
 func (statisticRepository *ContractPositionStatisticRepository) FindAtTimes(
 	executionContext context.Context, symbol string, statisticTimes []time.Time,
-) ([]entities.ContractPositionStatistic, error) {
-	statistics := make([]entities.ContractPositionStatistic, 0, len(statisticTimes))
+) ([]contractmarketdata.ContractPositionStatistic, error) {
+	statistics := make([]contractmarketdata.ContractPositionStatistic, 0, len(statisticTimes))
 	if len(statisticTimes) == 0 {
 		return statistics, nil
 	}

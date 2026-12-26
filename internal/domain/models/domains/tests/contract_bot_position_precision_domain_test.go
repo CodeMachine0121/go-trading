@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -37,15 +37,15 @@ func aSpecifiedContract(tickSize string) tradingsymbol.ContractTradingSymbol {
 }
 
 func aVenue(
-	contract tradingsymbol.ContractTradingSymbol, tiers []entities.ContractMaintenanceMarginTier, fundingRate string,
+	contract tradingsymbol.ContractTradingSymbol, tiers []contractmarketdata.ContractMaintenanceMarginTier, fundingRate string,
 ) domains.ContractStrategyBotVenueDomain {
 	if fundingRate == "" {
 		return domains.NewContractStrategyBotVenueDomain(
-			contract, true, tiers, entities.ContractFundingRateSettlement{}, false)
+			contract, true, tiers, contractmarketdata.ContractFundingRateSettlement{}, false)
 	}
 
 	return domains.NewContractStrategyBotVenueDomain(contract, true, tiers,
-		entities.ContractFundingRateSettlement{FundingRate: decimal.RequireFromString(fundingRate)}, true)
+		contractmarketdata.ContractFundingRateSettlement{FundingRate: decimal.RequireFromString(fundingRate)}, true)
 }
 
 // aPrecisionPlan is 1,000 staked whole at that leverage.
@@ -135,7 +135,7 @@ func TestPositionPlanDomainSaysWhyTheVenueWouldRefuseASuggestion(t *testing.T) {
 			venue: aVenue(largeMinimum, nil, ""), expectedReason: "belowMinimumQuantity",
 			expectedWords: "交易所不收這一筆：數量 50 低於最小下單量 100"},
 		{name: "more leverage than the notional's tier allows", settings: aPrecisionPlan(20, "2", "4"),
-			venue: aVenue(aSpecifiedContract("0.01"), []entities.ContractMaintenanceMarginTier{
+			venue: aVenue(aSpecifiedContract("0.01"), []contractmarketdata.ContractMaintenanceMarginTier{
 				{Tier: 1, NotionalCap: decimal.NewFromInt(10000), MaintenanceMarginRate: decimal.RequireFromString("0.004"),
 					MaximumLeverage: 125},
 				{Tier: 2, NotionalFloor: decimal.NewFromInt(10000), NotionalCap: decimal.NewFromInt(50000),
@@ -199,7 +199,7 @@ func TestPositionPlanDomainEstimatesWhereAContractSuggestionWouldBeClosedOut(t *
 // With the full ladder the estimate uses the notional's own tier.
 func TestPositionPlanDomainEstimatesFromTheNotionalsOwnTier(t *testing.T) {
 	positionPlanDto := planOnVenue(t, aPrecisionPlan(5, "0", "0"), vo.TargetPositionLong, "100",
-		aVenue(aSpecifiedContract("0.01"), []entities.ContractMaintenanceMarginTier{
+		aVenue(aSpecifiedContract("0.01"), []contractmarketdata.ContractMaintenanceMarginTier{
 			{Tier: 1, NotionalCap: decimal.NewFromInt(50000), MaintenanceMarginRate: decimal.RequireFromString("0.005"),
 				MaximumLeverage: 125},
 		}, ""))
@@ -293,7 +293,7 @@ func TestPositionPlanDomainEstimatesWhatFundingCosts(t *testing.T) {
 func TestPositionPlanDomainSuggestsOnAContractWithNoSpecificationYet(t *testing.T) {
 	unspecified := domains.NewContractStrategyBotVenueDomain(
 		tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil,
-		entities.ContractFundingRateSettlement{FundingRate: decimal.RequireFromString("0.0001")}, true)
+		contractmarketdata.ContractFundingRateSettlement{FundingRate: decimal.RequireFromString("0.0001")}, true)
 
 	t.Run("figures, and the reason there are no more", func(t *testing.T) {
 		positionPlanDto := planOnVenue(t, aPrecisionPlan(5, "2", "4"), vo.TargetPositionLong, "100", unspecified)

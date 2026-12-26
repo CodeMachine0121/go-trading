@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -29,10 +30,10 @@ var errStorageUnavailable = errors.New("storage unavailable")
 // contractBacktestServiceMocks answer normally unless a case makes one fail.
 type contractBacktestServiceMocks struct {
 	kCandleContractRepository    *mocks.MockIKCandleContractRepository
-	settlementRepository         *mocks.MockIContractFundingRateSettlementRepository
-	statisticRepository          *mocks.MockIContractPositionStatisticRepository
+	settlementRepository         *contractmarketdata.MockContractFundingRateSettlementRepository
+	statisticRepository          *contractmarketdata.MockContractPositionStatisticRepository
 	tradingSymbolRepository      *tradingsymbol.MockContractTradingSymbolRepository
-	tierRepository               *mocks.MockIContractMaintenanceMarginTierRepository
+	tierRepository               *contractmarketdata.MockContractMaintenanceMarginTierRepository
 	contractIndicatorScriptProxy *mocks.MockIContractIndicatorScriptProxy
 	tradeHistoryProxy            *mocks.MockIContractTradeHistoryProxy
 }
@@ -55,10 +56,10 @@ func newContractBacktestServiceWarmingUp(
 	controller := gomock.NewController(t)
 	boundaries := contractBacktestServiceMocks{
 		kCandleContractRepository:    mocks.NewMockIKCandleContractRepository(controller),
-		settlementRepository:         mocks.NewMockIContractFundingRateSettlementRepository(controller),
-		statisticRepository:          mocks.NewMockIContractPositionStatisticRepository(controller),
+		settlementRepository:         contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
+		statisticRepository:          contractmarketdata.NewMockContractPositionStatisticRepository(controller),
 		tradingSymbolRepository:      tradingsymbol.NewMockContractTradingSymbolRepository(controller),
-		tierRepository:               mocks.NewMockIContractMaintenanceMarginTierRepository(controller),
+		tierRepository:               contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 		contractIndicatorScriptProxy: mocks.NewMockIContractIndicatorScriptProxy(controller),
 		tradeHistoryProxy:            mocks.NewMockIContractTradeHistoryProxy(controller),
 	}
@@ -74,7 +75,7 @@ func newContractBacktestServiceWarmingUp(
 			SpecificationUpdatedAt: &confirmedAt,
 		}, true, nil).AnyTimes()
 	boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return([]entities.ContractMaintenanceMarginTier{}, nil).AnyTimes()
+		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
 
 	kCandleContracts := make([]entities.KCandleContract, 0, 2)
 	for hour := range 2 {
@@ -88,11 +89,11 @@ func newContractBacktestServiceWarmingUp(
 	boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(kCandleContracts, nil).AnyTimes()
 	boundaries.settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.ContractFundingRateSettlement{}, nil).AnyTimes()
+		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
 	boundaries.settlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(entities.ContractFundingRateSettlement{}, false, nil).AnyTimes()
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
 	boundaries.statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.ContractPositionStatistic{}, nil).AnyTimes()
+		Return([]contractmarketdata.ContractPositionStatistic{}, nil).AnyTimes()
 	boundaries.contractIndicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]map[string]vo.IndicatorValueVo{
@@ -164,7 +165,7 @@ func contractBacktestServiceFailures() []contractBacktestServiceFailure {
 		}},
 		{name: "the settlement before the stretch cannot be read", failWith: func(boundaries contractBacktestServiceMocks) {
 			boundaries.settlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(entities.ContractFundingRateSettlement{}, false, errStorageUnavailable)
+				Return(contractmarketdata.ContractFundingRateSettlement{}, false, errStorageUnavailable)
 		}},
 		{name: "the position statistics cannot be read", failWith: func(boundaries contractBacktestServiceMocks) {
 			boundaries.statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -247,7 +248,7 @@ func TestContractBacktestServiceRefusals(t *testing.T) {
 	t.Run("the funding in force before the stretch is lined up for the script but never paid", func(t *testing.T) {
 		contractBacktestService := newContractBacktestServiceUnderTest(t, func(boundaries contractBacktestServiceMocks) {
 			boundaries.settlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(entities.ContractFundingRateSettlement{
+				Return(contractmarketdata.ContractFundingRateSettlement{
 					Symbol: "BTCUSDT", SettlementTime: contractBacktestServiceStart.Add(-8 * time.Hour),
 					FundingRate: decimal.RequireFromString("0.01"),
 				}, true, nil)

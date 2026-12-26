@@ -9,13 +9,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-func settlementOf(symbol string, settlementTime time.Time, rate string) entities.ContractFundingRateSettlement {
-	return entities.ContractFundingRateSettlement{
+func settlementOf(symbol string, settlementTime time.Time, rate string) contractmarketdata.ContractFundingRateSettlement {
+	return contractmarketdata.ContractFundingRateSettlement{
 		Symbol:         symbol,
 		SettlementTime: settlementTime,
 		FundingRate:    decimal.RequireFromString(rate),
@@ -27,11 +27,11 @@ func TestContractFundingRateSettlementRepositoryKeepsTheFirstAnswerForOneSettlem
 	database := newTestDatabase(t)
 	settlementRepository := persistence.NewContractFundingRateSettlementRepository(database)
 	firstCount, firstError := settlementRepository.SaveAllIfAbsent(t.Context(),
-		[]entities.ContractFundingRateSettlement{settlementOf("BTCUSDT", at(8, 0), "0.0001")})
+		[]contractmarketdata.ContractFundingRateSettlement{settlementOf("BTCUSDT", at(8, 0), "0.0001")})
 	require.NoError(t, firstError)
 
 	secondCount, secondError := settlementRepository.SaveAllIfAbsent(t.Context(),
-		[]entities.ContractFundingRateSettlement{
+		[]contractmarketdata.ContractFundingRateSettlement{
 			settlementOf("BTCUSDT", at(8, 0), "0.0009"),
 			settlementOf("BTCUSDT", at(16, 0), "-0.00003"),
 		})
@@ -58,7 +58,7 @@ func TestContractFundingRateSettlementRepositoryReadsARangeEarliestFirstBothEnds
 	settlementRepository := persistence.NewContractFundingRateSettlementRepository(database)
 	withoutMarkPrice := settlementOf("BTCUSDT", at(0, 0), "0.0001")
 	withoutMarkPrice.MarkPrice = decimal.NullDecimal{}
-	_, saveError := settlementRepository.SaveAllIfAbsent(t.Context(), []entities.ContractFundingRateSettlement{
+	_, saveError := settlementRepository.SaveAllIfAbsent(t.Context(), []contractmarketdata.ContractFundingRateSettlement{
 		settlementOf("BTCUSDT", at(16, 0), "0.0003"),
 		withoutMarkPrice,
 		settlementOf("BTCUSDT", at(8, 0), "0.0002"),
@@ -89,7 +89,7 @@ func TestContractFundingRateSettlementRepositoryKeepsTheMillisecond(t *testing.T
 	settlementRepository := persistence.NewContractFundingRateSettlementRepository(database)
 	settledAt := at(8, 0).Add(time.Millisecond)
 	_, saveError := settlementRepository.SaveAllIfAbsent(t.Context(),
-		[]entities.ContractFundingRateSettlement{settlementOf("BTCUSDT", settledAt, "0.0001")})
+		[]contractmarketdata.ContractFundingRateSettlement{settlementOf("BTCUSDT", settledAt, "0.0001")})
 	require.NoError(t, saveError)
 
 	latest, _, findError := settlementRepository.FindLatest(t.Context(), "BTCUSDT")
@@ -122,7 +122,7 @@ func TestContractFundingRateSettlementRepositorySaysSoWhenStorageIsUnreachable(t
 	})
 
 	_, saveError := settlementRepository.SaveAllIfAbsent(t.Context(),
-		[]entities.ContractFundingRateSettlement{settlementOf("BTCUSDT", at(8, 0), "0.0001")})
+		[]contractmarketdata.ContractFundingRateSettlement{settlementOf("BTCUSDT", at(8, 0), "0.0001")})
 	_, _, latestError := settlementRepository.FindLatest(t.Context(), "BTCUSDT")
 	_, rangeError := settlementRepository.FindInRange(t.Context(), query, 10)
 
@@ -135,7 +135,7 @@ func TestContractFundingRateSettlementRepositoryStoresAHistoryLongerThanOneState
 	// 17000 four-column settlements exceed one statement's parameter limit.
 	database := newTestDatabase(t)
 	settlementRepository := persistence.NewContractFundingRateSettlementRepository(database)
-	longHistory := make([]entities.ContractFundingRateSettlement, 0, 17000)
+	longHistory := make([]contractmarketdata.ContractFundingRateSettlement, 0, 17000)
 	firstSettlement := at(0, 0).Add(-17000 * time.Hour)
 	for index := range 17000 {
 		longHistory = append(longHistory, settlementOf("BTCUSDT", firstSettlement.Add(time.Duration(index)*time.Hour), "0.0001"))
@@ -150,7 +150,7 @@ func TestContractFundingRateSettlementRepositoryStoresAHistoryLongerThanOneState
 func TestContractFundingRateSettlementRepositoryFindsTheLatestBeforeACutOff(t *testing.T) {
 	database := newTestDatabase(t)
 	settlementRepository := persistence.NewContractFundingRateSettlementRepository(database)
-	_, saveError := settlementRepository.SaveAllIfAbsent(t.Context(), []entities.ContractFundingRateSettlement{
+	_, saveError := settlementRepository.SaveAllIfAbsent(t.Context(), []contractmarketdata.ContractFundingRateSettlement{
 		settlementOf("BTCUSDT", at(0, 0), "0.0001"),
 		settlementOf("BTCUSDT", at(8, 0), "0.0002"),
 		settlementOf("ETHUSDT", at(7, 0), "0.0009"),
@@ -222,7 +222,7 @@ func TestContractFundingRateSettlementRepositoryReadsEachSymbolWithinItsOwnWindo
 		t.Run(testCase.name, func(t *testing.T) {
 			database := newTestDatabase(t)
 			repository := persistence.NewContractFundingRateSettlementRepository(database)
-			settlements := []entities.ContractFundingRateSettlement{}
+			settlements := []contractmarketdata.ContractFundingRateSettlement{}
 			for eightHours := range 6 {
 				settlements = append(settlements,
 					settlementOf("BTCUSDT", settlementAt(eightHours), "0.0001"),
@@ -248,7 +248,7 @@ func TestContractFundingRateSettlementRepositoryReadsMoreWindowsThanOneQueryCarr
 	database := newTestDatabase(t)
 	repository := persistence.NewContractFundingRateSettlementRepository(database)
 	settlementTime := time.Date(2026, 9, 20, 0, 0, 0, 0, time.UTC)
-	settlements := []entities.ContractFundingRateSettlement{}
+	settlements := []contractmarketdata.ContractFundingRateSettlement{}
 	windows := []kcandle.SymbolTimeWindowVo{}
 	for index := range 60 {
 		symbol := fmt.Sprintf("COIN%02dUSDT", index)

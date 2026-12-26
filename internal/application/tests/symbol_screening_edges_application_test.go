@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -267,7 +268,7 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 		underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(aQueuedRun(), true, nil)
 		underTest.runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
 		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-			Return(nil, domains.ErrContractAccountCredentialsMissing)
+			Return(nil, contractmarketdata.ErrContractAccountCredentialsMissing)
 		underTest.candidateRepository.EXPECT().FindByRun(gomock.Any(), screeningRunID).Return(nil, errStorageUnavailable)
 		underTest.candidateRepository.EXPECT().CancelUnfinished(gomock.Any(), screeningRunID).Return(nil)
 		underTest.runWritesSucceed()
@@ -320,7 +321,7 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 		underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(aQueuedRun(), true, nil)
 		underTest.runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
 		underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-			Return([]vo.ContractMaintenanceMarginLadderVo{{Symbol: "FOOUSDT"}}, nil)
+			Return([]contractmarketdata.ContractMaintenanceMarginLadderVo{{Symbol: "FOOUSDT"}}, nil)
 		underTest.candidateRepository.EXPECT().FindByRun(gomock.Any(), screeningRunID).
 			Return(screeningCandidates("FOOUSDT"), nil)
 		gomock.InOrder(
@@ -368,7 +369,7 @@ func (underTest symbolScreeningUnderTest) prepares(
 	underTest.settlementRepository.EXPECT().FindInRange(gomock.Any(), symbol, gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), symbol, gomock.Any()).
-		Return([]vo.ContractFundingRateSettlementVo{
+		Return([]contractmarketdata.ContractFundingRateSettlementVo{
 			{Symbol: symbol, SettlementTime: screeningPeriodEnd.Add(-200 * screeningDay), FundingRate: decimal.RequireFromString("0.0001")},
 			{Symbol: symbol, SettlementTime: screeningPeriodEnd.Add(-8 * time.Hour), FundingRate: decimal.Zero},
 			{Symbol: symbol, SettlementTime: screeningPeriodEnd.Add(8 * time.Hour), FundingRate: decimal.Zero},
@@ -723,7 +724,7 @@ func TestSymbolScreeningRefusesALeverageTheContractsLadderDoesNotAllow(t *testin
 	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(run, true, nil)
 	underTest.runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
-		Return([]vo.ContractMaintenanceMarginLadderVo{{Symbol: "LINKUSDT", Tiers: []vo.ContractMaintenanceMarginTierVo{{
+		Return([]contractmarketdata.ContractMaintenanceMarginLadderVo{{Symbol: "LINKUSDT", Tiers: []contractmarketdata.ContractMaintenanceMarginTierVo{{
 			Tier: 1, NotionalCap: decimal.NewFromInt(5_000_000), MaintenanceMarginRate: decimal.RequireFromString("0.01"),
 			MaximumLeverage: 20,
 		}}}}, nil)

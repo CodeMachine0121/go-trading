@@ -13,6 +13,7 @@ import (
 	"go.uber.org/mock/gomock"
 	"gorm.io/gorm"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -140,12 +141,12 @@ func seedPositioningAndFunding(
 	isRecorded func(time.Time) bool, random *rand.Rand,
 ) {
 	t.Helper()
-	statistics := make([]entities.ContractPositionStatistic, 0)
-	for moment := start; moment.Before(end); moment = moment.Add(domains.ContractPositionStatisticInterval) {
+	statistics := make([]contractmarketdata.ContractPositionStatistic, 0)
+	for moment := start; moment.Before(end); moment = moment.Add(contractmarketdata.ContractPositionStatisticInterval) {
 		if !isRecorded(moment) || random.IntN(15) == 0 {
 			continue
 		}
-		statistics = append(statistics, entities.ContractPositionStatistic{
+		statistics = append(statistics, contractmarketdata.ContractPositionStatistic{
 			Symbol: symbol, StatisticTime: moment,
 			OpenInterest: readsFigure(random, 5000), OpenInterestValue: readsFigure(random, 500000),
 			AccountLongShare: readsFigure(random, 0), AccountShortShare: readsFigure(random, 0),
@@ -156,9 +157,9 @@ func seedPositioningAndFunding(
 	_, statisticsError := persistence.NewContractPositionStatisticRepository(database).SaveAllIfAbsent(t.Context(), statistics)
 	require.NoError(t, statisticsError)
 
-	settlements := make([]entities.ContractFundingRateSettlement, 0)
+	settlements := make([]contractmarketdata.ContractFundingRateSettlement, 0)
 	for moment := start.Add(-8 * time.Hour); moment.Before(end); moment = moment.Add(8 * time.Hour) {
-		settlements = append(settlements, entities.ContractFundingRateSettlement{
+		settlements = append(settlements, contractmarketdata.ContractFundingRateSettlement{
 			Symbol: symbol, SettlementTime: moment.Add(time.Millisecond), FundingRate: decimal.New(random.Int64N(20)-10, -5),
 		})
 	}

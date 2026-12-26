@@ -9,6 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -64,8 +65,8 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 		service.NewStrategyBotService(
 			strategyBotRepository, strategyBotRunRecordRepository,
 			tradingsymbol.NewMockContractTradingSymbolRepository(controller),
-			mocks.NewMockIContractMaintenanceMarginTierRepository(controller),
-			mocks.NewMockIContractFundingRateSettlementRepository(controller), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
+			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
+			contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
 			clockProxy),
 	)
 
@@ -352,8 +353,8 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 				mocks.NewMockIStrategyBotRepository(controller),
 				mocks.NewMockIStrategyBotRunRecordRepository(controller),
 				tradingsymbol.NewMockContractTradingSymbolRepository(controller),
-				mocks.NewMockIContractMaintenanceMarginTierRepository(controller),
-				mocks.NewMockIContractFundingRateSettlementRepository(controller), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
+				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
+				contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
 				mocks.NewMockIClockProxy(controller)),
 		),
 		// Refused before anything is stored, so nothing is remembered as created.

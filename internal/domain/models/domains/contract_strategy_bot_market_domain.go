@@ -5,7 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -23,7 +23,7 @@ func NewContractStrategyBotMarketDomain(
 	symbol string,
 	contractTradingSymbol tradingsymbol.ContractTradingSymbol,
 	isRegistered bool,
-	maintenanceMarginTiers []entities.ContractMaintenanceMarginTier,
+	maintenanceMarginTiers []contractmarketdata.ContractMaintenanceMarginTier,
 ) ContractStrategyBotMarketDomain {
 	maximumLeverage := 0
 	for _, maintenanceMarginTier := range maintenanceMarginTiers {

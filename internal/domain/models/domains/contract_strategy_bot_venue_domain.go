@@ -3,8 +3,8 @@ package domains
 import (
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -22,8 +22,8 @@ type ContractStrategyBotVenueDomain struct {
 func NewContractStrategyBotVenueDomain(
 	contractTradingSymbol tradingsymbol.ContractTradingSymbol,
 	isRegistered bool,
-	maintenanceMarginTiers []entities.ContractMaintenanceMarginTier,
-	latestSettlement entities.ContractFundingRateSettlement,
+	maintenanceMarginTiers []contractmarketdata.ContractMaintenanceMarginTier,
+	latestSettlement contractmarketdata.ContractFundingRateSettlement,
 	hasSettlement bool,
 ) ContractStrategyBotVenueDomain {
 	// A missing specification only means the rules cannot be applied yet, reported via hasTradingRules.

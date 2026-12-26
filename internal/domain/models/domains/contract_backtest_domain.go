@@ -6,6 +6,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -183,7 +184,7 @@ func (contractBacktestDomain ContractBacktestDomain) openTimesOf(buckets []dto.K
 func (contractBacktestDomain ContractBacktestDomain) ReplayOver(
 	alignment ContractKCandleAlignmentDomain,
 	signals []SignalDomain,
-	settlements []entities.ContractFundingRateSettlement,
+	settlements []contractmarketdata.ContractFundingRateSettlement,
 	conflictedFlags []bool,
 ) dto.ContractBacktestResultDto {
 	buckets := alignment.Buckets()

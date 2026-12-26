@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 )
 
 // ContractPositionStatisticIngestionJob records position statistics on start and every interval; the venue keeps only thirty days, so missed days are lost for good.
@@ -14,7 +15,7 @@ type ContractPositionStatisticIngestionJob struct {
 }
 
 func NewContractPositionStatisticIngestionJob(
-	positionStatisticApplication *application.ContractPositionStatisticApplication,
+	positionStatisticApplication *contractmarketdata.ContractPositionStatisticApplication,
 	jobLeadershipApplication *application.JobLeadershipApplication,
 	interval time.Duration,
 ) *ContractPositionStatisticIngestionJob {

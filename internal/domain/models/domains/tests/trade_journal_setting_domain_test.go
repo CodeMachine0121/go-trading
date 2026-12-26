@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -164,8 +165,8 @@ func TestTradeStatisticsPeriodDomain(t *testing.T) {
 
 func TestFundingSettlementScheduleDomain(t *testing.T) {
 	fourHours := 4
-	eightHourSchedule := domains.NewFundingSettlementScheduleDomain(tradingsymbol.ContractTradingSymbol{})
-	fourHourSchedule := domains.NewFundingSettlementScheduleDomain(
+	eightHourSchedule := contractmarketdata.NewFundingSettlementScheduleDomain(tradingsymbol.ContractTradingSymbol{})
+	fourHourSchedule := contractmarketdata.NewFundingSettlementScheduleDomain(
 		tradingsymbol.ContractTradingSymbol{FundingIntervalHours: &fourHours})
 	morning := time.Date(2026, 9, 25, 9, 0, 0, 0, time.UTC)
 

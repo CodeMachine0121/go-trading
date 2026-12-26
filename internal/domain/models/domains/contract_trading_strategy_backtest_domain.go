@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -109,7 +110,7 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) SignalsAtPac
 func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) ReplayOver(
 	alignment ContractKCandleAlignmentDomain,
 	signalsBySource [][]SignalDomain,
-	settlements []entities.ContractFundingRateSettlement,
+	settlements []contractmarketdata.ContractFundingRateSettlement,
 ) dto.ContractBacktestResultDto {
 	verdicts, conflictedFlags := strategyBacktestDomain.sources.Combine(
 		len(alignment.Buckets()), signalsBySource)

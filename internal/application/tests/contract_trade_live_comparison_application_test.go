@@ -11,6 +11,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -47,22 +48,22 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 		kCandleContractRepository:       mocks.NewMockIKCandleContractRepository(controller),
 		contractIndicatorScriptProxy:    mocks.NewMockIContractIndicatorScriptProxy(controller),
 	}
-	fundingRateSettlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(controller)
+	fundingRateSettlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(controller)
 	fundingRateSettlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.ContractFundingRateSettlement{}, nil).AnyTimes()
+		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
 	fundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).
-		Return([]entities.ContractFundingRateSettlement{}, nil).AnyTimes()
+		Return([]contractmarketdata.ContractFundingRateSettlement{}, nil).AnyTimes()
 	// The journal's live figures read every traded contract at once; only the replay reads one by name.
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
 		DoAndReturn(registeredContracts).AnyTimes()
 	fundingRateSettlementRepository.EXPECT().FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(entities.ContractFundingRateSettlement{}, false, nil).AnyTimes()
-	positionStatisticRepository := mocks.NewMockIContractPositionStatisticRepository(controller)
+		Return(contractmarketdata.ContractFundingRateSettlement{}, false, nil).AnyTimes()
+	positionStatisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(controller)
 	positionStatisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.ContractPositionStatistic{}, nil).AnyTimes()
-	maintenanceMarginTierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(controller)
+		Return([]contractmarketdata.ContractPositionStatistic{}, nil).AnyTimes()
+	maintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
 	maintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-		Return([]entities.ContractMaintenanceMarginTier{}, nil).AnyTimes()
+		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
 	tradeJournalSettingRepository := mocks.NewMockITradeJournalSettingRepository(controller)
 	tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), backtestViewerID).
 		Return(entities.TradeJournalSetting{TakerFeeRate: percentage("0.05")}, true, nil).AnyTimes()
@@ -295,8 +296,8 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		journalService := service.NewContractTradeJournalService(
 			recordRepository, mocks.NewMockITradeTagRepository(controller), settingRepository,
 			mocks.NewMockITradingStrategyRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
-			mocks.NewMockIContractMaintenanceMarginTierRepository(controller),
-			mocks.NewMockIContractFundingRateSettlementRepository(controller), mocks.NewMockIKCandleContractRepository(controller),
+			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
+			contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), mocks.NewMockIKCandleContractRepository(controller),
 			mocks.NewMockIClockProxy(controller))
 
 		_, err := journalService.PlanLiveComparison(context.Background(), backtestViewerID, contractReplayTradingStrategyID)

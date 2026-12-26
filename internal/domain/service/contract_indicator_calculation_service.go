@@ -6,6 +6,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -17,8 +18,8 @@ import (
 // ContractIndicatorCalculationService is the application layer's only entry point for running indicator scripts over contract bars; request rules are the spot calculation's, with a round-the-clock calendar.
 type ContractIndicatorCalculationService struct {
 	summarizedSeriesReader                  KCandleContractSummarizedSeriesReader
-	contractFundingRateSettlementRepository domaininterface.IContractFundingRateSettlementRepository
-	contractPositionStatisticRepository     domaininterface.IContractPositionStatisticRepository
+	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
+	contractPositionStatisticRepository     contractmarketdata.IContractPositionStatisticRepository
 	contractIndicatorScriptProxy            domaininterface.IContractIndicatorScriptProxy
 	contractOrderFlowService                *ContractOrderFlowService
 	clockProxy                              domaininterface.IClockProxy
@@ -29,8 +30,8 @@ type ContractIndicatorCalculationService struct {
 func NewContractIndicatorCalculationService(
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
 	kCandleContractSummaryDayRepository domaininterface.IKCandleContractSummaryDayRepository,
-	contractFundingRateSettlementRepository domaininterface.IContractFundingRateSettlementRepository,
-	contractPositionStatisticRepository domaininterface.IContractPositionStatisticRepository,
+	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
+	contractPositionStatisticRepository contractmarketdata.IContractPositionStatisticRepository,
 	contractIndicatorScriptProxy domaininterface.IContractIndicatorScriptProxy,
 	contractOrderFlowService *ContractOrderFlowService,
 	clockProxy domaininterface.IClockProxy,
@@ -77,10 +78,10 @@ func (contractIndicatorCalculationService *ContractIndicatorCalculationService) 
 		return dto.IndicatorCalculationResultDto{}, selectionError
 	}
 
-	settlements := make([]entities.ContractFundingRateSettlement, 0)
-	leadInSettlement := entities.ContractFundingRateSettlement{}
+	settlements := make([]contractmarketdata.ContractFundingRateSettlement, 0)
+	leadInSettlement := contractmarketdata.ContractFundingRateSettlement{}
 	hasLeadIn := false
-	statistics := make([]entities.ContractPositionStatistic, 0)
+	statistics := make([]contractmarketdata.ContractPositionStatistic, 0)
 	reading, readingContext := errgroup.WithContext(executionContext)
 	reading.Go(func() error {
 		foundSettlements, findSettlementsError := contractIndicatorCalculationService.

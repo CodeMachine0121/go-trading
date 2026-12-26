@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -31,8 +32,8 @@ type ContractTradeJournalService struct {
 	tradeJournalSettingRepository           domaininterface.ITradeJournalSettingRepository
 	tradingStrategyRepository               domaininterface.ITradingStrategyRepository
 	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
-	contractMaintenanceMarginTierRepository domaininterface.IContractMaintenanceMarginTierRepository
-	contractFundingRateSettlementRepository domaininterface.IContractFundingRateSettlementRepository
+	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
+	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	kCandleContractRepository               domaininterface.IKCandleContractRepository
 	clockProxy                              domaininterface.IClockProxy
 }
@@ -43,8 +44,8 @@ func NewContractTradeJournalService(
 	tradeJournalSettingRepository domaininterface.ITradeJournalSettingRepository,
 	tradingStrategyRepository domaininterface.ITradingStrategyRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
-	contractMaintenanceMarginTierRepository domaininterface.IContractMaintenanceMarginTierRepository,
-	contractFundingRateSettlementRepository domaininterface.IContractFundingRateSettlementRepository,
+	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
+	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
 	clockProxy domaininterface.IClockProxy,
 ) *ContractTradeJournalService {
@@ -634,7 +635,7 @@ func (journalService *ContractTradeJournalService) marketFactsOf(
 	factsByRecord := map[uint]vo.ContractTradeMarketFactsVo{}
 	for _, symbol := range symbols {
 		// A contract missing from the list, or a list that could not be read, leaves the schedule unknown.
-		schedule := domains.NewFundingSettlementScheduleDomain(contractSymbols[symbol])
+		schedule := contractmarketdata.NewFundingSettlementScheduleDomain(contractSymbols[symbol])
 		for _, record := range recordsBySymbol[symbol] {
 			holdingEnd := journalService.holdingEndOf(record)
 			facts := latestPricesBySymbol[symbol]

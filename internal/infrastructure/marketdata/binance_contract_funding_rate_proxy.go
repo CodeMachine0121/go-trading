@@ -11,7 +11,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -48,14 +48,14 @@ func NewBinanceContractFundingRateProxy(
 // FetchFundingRateSettlements returns every settlement strictly after the given moment, oldest first, across as many pages as needed.
 func (binanceContractFundingRateProxy *BinanceContractFundingRateProxy) FetchFundingRateSettlements(
 	executionContext context.Context, symbol string, after time.Time,
-) ([]vo.ContractFundingRateSettlementVo, error) {
+) ([]contractmarketdata.ContractFundingRateSettlementVo, error) {
 	nextStartTime := earliestFundingRateSettlement
 	if !after.IsZero() {
 		// The venue's start is inclusive and the caller already has the settlement at `after`.
 		nextStartTime = after.Add(time.Millisecond)
 	}
 
-	settlements := make([]vo.ContractFundingRateSettlementVo, 0)
+	settlements := make([]contractmarketdata.ContractFundingRateSettlementVo, 0)
 	for {
 		page, fetchError := binanceContractFundingRateProxy.fetchPage(
 			executionContext, symbol, nextStartTime)
@@ -125,10 +125,10 @@ func (binanceContractFundingRateProxy *BinanceContractFundingRateProxy) fetchPag
 
 func (reportedSettlement binanceFundingRateSettlement) toContractFundingRateSettlementVo(
 	symbol string,
-) (vo.ContractFundingRateSettlementVo, error) {
+) (contractmarketdata.ContractFundingRateSettlementVo, error) {
 	fundingRate, rateError := decimal.NewFromString(reportedSettlement.FundingRate)
 	if rateError != nil {
-		return vo.ContractFundingRateSettlementVo{}, fmt.Errorf(
+		return contractmarketdata.ContractFundingRateSettlementVo{}, fmt.Errorf(
 			"read funding rate for %s: %w", symbol, rateError)
 	}
 
@@ -136,13 +136,13 @@ func (reportedSettlement binanceFundingRateSettlement) toContractFundingRateSett
 	if reportedSettlement.MarkPrice != "" {
 		parsedMarkPrice, markPriceError := decimal.NewFromString(reportedSettlement.MarkPrice)
 		if markPriceError != nil {
-			return vo.ContractFundingRateSettlementVo{}, fmt.Errorf(
+			return contractmarketdata.ContractFundingRateSettlementVo{}, fmt.Errorf(
 				"read settlement mark price for %s: %w", symbol, markPriceError)
 		}
 		markPrice = decimal.NewNullDecimal(parsedMarkPrice)
 	}
 
-	return vo.ContractFundingRateSettlementVo{
+	return contractmarketdata.ContractFundingRateSettlementVo{
 		Symbol:         symbol,
 		SettlementTime: time.UnixMilli(reportedSettlement.FundingTime).UTC(),
 		FundingRate:    fundingRate,

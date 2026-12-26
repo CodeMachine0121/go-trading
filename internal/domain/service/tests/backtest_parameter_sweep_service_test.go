@@ -13,11 +13,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -380,7 +380,7 @@ func TestParameterSweepServiceEndsWithNoMatrixWhenStopped(t *testing.T) {
 func withBitcoinLeverageCappedAt(maximumLeverage int) func(contractBacktestServiceMocks) {
 	return func(boundaries contractBacktestServiceMocks) {
 		boundaries.tierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
-			Return([]entities.ContractMaintenanceMarginTier{{
+			Return([]contractmarketdata.ContractMaintenanceMarginTier{{
 				Symbol: "BTCUSDT", Tier: 1, NotionalFloor: decimal.Zero, NotionalCap: decimal.RequireFromString("1000000"),
 				MaintenanceMarginRate: decimal.RequireFromString("0.004"), MaximumLeverage: maximumLeverage,
 				ConfirmedAt: contractBacktestServiceStart,

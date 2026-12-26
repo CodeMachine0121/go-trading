@@ -11,6 +11,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -78,8 +79,8 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 			service.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
-				mocks.NewMockIContractMaintenanceMarginTierRepository(mockController),
-				mocks.NewMockIContractFundingRateSettlementRepository(mockController), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
+				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
+				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), nil, contractAutoOrderRepositoryNotInvolved(t), nil,
 				clockProxy),
 			service.NewTradingStrategyService(
 				mocks.NewMockITradingStrategyRepository(mockController)),
@@ -92,8 +93,8 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 				1000, nil),
 			service.NewContractIndicatorCalculationService(
 				mocks.NewMockIKCandleContractRepository(mockController), mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
-				mocks.NewMockIContractFundingRateSettlementRepository(mockController),
-				mocks.NewMockIContractPositionStatisticRepository(mockController),
+				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
+				contractmarketdata.NewMockContractPositionStatisticRepository(mockController),
 				mocks.NewMockIContractIndicatorScriptProxy(mockController), noOrderFlowService(t), clockProxy,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
