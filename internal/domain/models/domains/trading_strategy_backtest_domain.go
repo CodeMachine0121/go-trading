@@ -40,18 +40,18 @@ func NewTradingStrategyBacktestDomain(
 
 	// The interval comes from the trading strategy's sources, not the caller.
 	pace := sources.Pace()
-	backtest, backtestError := NewBacktestDomain(
+	backtestDomain, backtestError := NewBacktestDomain(
 		requestDto.ToBacktestRequestDto(string(pace.Interval().Value())), maxCandleCount, now)
 	if backtestError != nil {
 		return TradingStrategyBacktestDomain{}, backtestError
 	}
 
-	backtest, paceError := backtest.pacedBy(pace, maxCandleCount)
+	backtestDomain, paceError := backtestDomain.pacedBy(pace, maxCandleCount)
 	if paceError != nil {
 		return TradingStrategyBacktestDomain{}, paceError
 	}
 
-	return TradingStrategyBacktestDomain{backtest: backtest, sources: sources}, nil
+	return TradingStrategyBacktestDomain{backtest: backtestDomain, sources: sources}, nil
 }
 
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) Symbol() string {

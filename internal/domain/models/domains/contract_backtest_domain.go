@@ -38,12 +38,12 @@ func NewContractBacktestDomain(
 		return ContractBacktestDomain{}, executionRefusal
 	}
 
-	backtest, backtestError := NewBacktestDomain(requestDto.ToBacktestRequestDto(), maxCandleCount, now)
+	backtestDomain, backtestError := NewBacktestDomain(requestDto.ToBacktestRequestDto(), maxCandleCount, now)
 	if backtestError != nil {
 		return ContractBacktestDomain{}, backtestError
 	}
 
-	if reachError := backtest.requireOrderFlowReach(backtest.Parameters()); reachError != nil {
+	if reachError := backtestDomain.requireOrderFlowReach(backtestDomain.Parameters()); reachError != nil {
 		return ContractBacktestDomain{}, reachError
 	}
 
@@ -72,7 +72,7 @@ func NewContractBacktestDomain(
 			"這個合約標的最高只能開 %d 倍槓桿", maximumLeverage))
 	}
 
-	positionTerms := position.NewContractPositionTermsDomain(backtest.positionTerms, leverage, tradingRules)
+	positionTerms := position.NewContractPositionTermsDomain(backtestDomain.positionTerms, leverage, tradingRules)
 	if positionTerms.NeverOpensAnything() {
 		return ContractBacktestDomain{}, BacktestValidationFailure(
 			BacktestPositionSizingValueField,
@@ -81,7 +81,7 @@ func NewContractBacktestDomain(
 	}
 
 	return ContractBacktestDomain{
-		backtest:      backtest,
+		backtest:      backtestDomain,
 		tradingMode:   tradingMode,
 		positionTerms: positionTerms,
 		tradingRules:  tradingRules,

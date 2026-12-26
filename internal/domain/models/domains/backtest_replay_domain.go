@@ -26,9 +26,9 @@ func (replayDomain BacktestReplayDomain) ToDto() dto.BacktestResultDto {
 
 // ToSleeve keeps, beside the report, only what a portfolio adds together, so the candles can be let go before the next symbol is read.
 func (replayDomain BacktestReplayDomain) ToSleeve() BacktestSleeveDomain {
-	backtest := replayDomain.backtest
-	inputOpenTimes := backtest.openTimesOf(replayDomain.inputKCandles)
-	tradeStartIndex := backtest.tradeStartIndex(inputOpenTimes)
+	backtestDomain := replayDomain.backtest
+	inputOpenTimes := backtestDomain.openTimesOf(replayDomain.inputKCandles)
+	tradeStartIndex := backtestDomain.tradeStartIndex(inputOpenTimes)
 	openTimes := inputOpenTimes[tradeStartIndex:]
 
 	sleeve := BacktestSleeveDomain{
@@ -37,11 +37,11 @@ func (replayDomain BacktestReplayDomain) ToSleeve() BacktestSleeveDomain {
 		dailyCloses: make([]vo.DailyCloseVo, 0),
 	}
 	buyAndHold := NewBacktestBuyAndHoldDomain(
-		backtestUnitCapital, backtest.positionTerms.TransactionCosts(), backtest.positionTerms.Slippage())
+		backtestUnitCapital, backtestDomain.positionTerms.TransactionCosts(), backtestDomain.positionTerms.Slippage())
 	for candleIndex, inputKCandle := range replayDomain.inputKCandles[tradeStartIndex:] {
 		candleTime, closePrice := openTimes[candleIndex], decimal.NewFromFloat(inputKCandle.Close)
 		switch {
-		case !backtest.fillTiming.FillsAtNextOpen():
+		case !backtestDomain.fillTiming.FillsAtNextOpen():
 			buyAndHold.FillAt(closePrice)
 		case candleIndex > 0:
 			buyAndHold.FillAt(decimal.NewFromFloat(inputKCandle.Open))
@@ -56,8 +56,8 @@ func (replayDomain BacktestReplayDomain) ToSleeve() BacktestSleeveDomain {
 		sleeve.dailyCloses = append(sleeve.dailyCloses, vo.DailyCloseVo{Date: date, Close: closePrice})
 	}
 	sleeve.buyAndHoldPoints = buyAndHold.equityCurve.PointDtos()
-	if backtest.dcaPlan.Accumulates() {
-		sleeve.completeMonths = backtest.depositCalendarOver(openTimes, replayDomain.market).CompleteMonths()
+	if backtestDomain.dcaPlan.Accumulates() {
+		sleeve.completeMonths = backtestDomain.depositCalendarOver(openTimes, replayDomain.market).CompleteMonths()
 	}
 
 	return sleeve
