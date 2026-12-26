@@ -12,7 +12,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -21,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -109,7 +109,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
-			service.NewTradeJournalLinkService(
+			tradejournal.NewTradeJournalLinkService(
 				user.NewMockOpaqueIdentifierProxy(mockController), nil, nil, "https://app.example.com"),
 			now,
 			"replica-under-test",

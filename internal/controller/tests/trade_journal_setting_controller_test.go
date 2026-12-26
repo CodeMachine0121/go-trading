@@ -13,19 +13,16 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 )
 
 type tradeJournalSettingRouterUnderTest struct {
 	engine                        *gin.Engine
-	tradeJournalSettingRepository *mocks.MockITradeJournalSettingRepository
-	tradeTagRepository            *mocks.MockITradeTagRepository
-	contractTradeRecordRepository *mocks.MockIContractTradeRecordRepository
+	tradeJournalSettingRepository *tradejournal.MockTradeJournalSettingRepository
+	tradeTagRepository            *tradejournal.MockTradeTagRepository
+	contractTradeRecordRepository *tradejournal.MockContractTradeRecordRepository
 }
 
 func newTradeJournalSettingRouterUnderTest(t *testing.T) tradeJournalSettingRouterUnderTest {
@@ -33,14 +30,14 @@ func newTradeJournalSettingRouterUnderTest(t *testing.T) tradeJournalSettingRout
 	mockController := gomock.NewController(t)
 	now := func() time.Time { return time.Date(2026, 9, 27, 10, 0, 0, 0, time.UTC) }
 	fixture := tradeJournalSettingRouterUnderTest{
-		tradeJournalSettingRepository: mocks.NewMockITradeJournalSettingRepository(mockController),
-		tradeTagRepository:            mocks.NewMockITradeTagRepository(mockController),
-		contractTradeRecordRepository: mocks.NewMockIContractTradeRecordRepository(mockController),
+		tradeJournalSettingRepository: tradejournal.NewMockTradeJournalSettingRepository(mockController),
+		tradeTagRepository:            tradejournal.NewMockTradeTagRepository(mockController),
+		contractTradeRecordRepository: tradejournal.NewMockContractTradeRecordRepository(mockController),
 	}
-	spotTradeRecordRepository := mocks.NewMockISpotTradeRecordRepository(mockController)
+	spotTradeRecordRepository := tradejournal.NewMockSpotTradeRecordRepository(mockController)
 	spotTradeRecordRepository.EXPECT().CountByTag(gomock.Any(), gomock.Any()).Return(int64(0), nil).AnyTimes()
-	settingController := controller.NewTradeJournalSettingController(application.NewTradeJournalSettingApplication(
-		service.NewTradeJournalSettingService(
+	settingController := controller.NewTradeJournalSettingController(tradejournal.NewTradeJournalSettingApplication(
+		tradejournal.NewTradeJournalSettingService(
 			fixture.tradeJournalSettingRepository, fixture.tradeTagRepository, fixture.contractTradeRecordRepository,
 			spotTradeRecordRepository, now)))
 

@@ -1,4 +1,4 @@
-package service_test
+package tradejournal
 
 import (
 	"context"
@@ -11,11 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
-	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -31,7 +29,7 @@ func TestTradeJournalLinkServiceOfferJournalLink(t *testing.T) {
 		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
 		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "k3y"}, nil)
 
-		round := service.NewTradeJournalLinkService(
+		round := NewTradeJournalLinkService(
 			opaqueIdentifierProxy, nil, nil, "https://app.example.com").
 			OfferJournalLink(aContractRoundSuggestingAShort())
 
@@ -44,7 +42,7 @@ func TestTradeJournalLinkServiceOfferJournalLink(t *testing.T) {
 		spotRound := aContractRoundSuggestingAShort()
 		spotRound.MarketDataKind = string(market.MarketDataKindKCandle)
 
-		round := service.NewTradeJournalLinkService(
+		round := NewTradeJournalLinkService(
 			opaqueIdentifierProxy, nil, nil, "https://app.example.com").
 			OfferJournalLink(spotRound)
 
@@ -58,7 +56,7 @@ func TestTradeJournalLinkServiceOfferJournalLink(t *testing.T) {
 			Symbol: "2330", MarketDataKind: string(market.MarketDataKindKCandle), Verdict: string(position.SignalSell),
 		}
 
-		round := service.NewTradeJournalLinkService(
+		round := NewTradeJournalLinkService(
 			opaqueIdentifierProxy, nil, nil, "https://app.example.com").OfferJournalLink(spotExit)
 
 		assert.Equal(t, "https://app.example.com/spot-trade-journal/new?journalLink=s9", round.JournalLinkUrl)
@@ -68,7 +66,7 @@ func TestTradeJournalLinkServiceOfferJournalLink(t *testing.T) {
 		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
 		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{}, errors.New("no randomness"))
 
-		round := service.NewTradeJournalLinkService(
+		round := NewTradeJournalLinkService(
 			opaqueIdentifierProxy, nil, nil, "https://app.example.com").
 			OfferJournalLink(aContractRoundSuggestingAShort())
 
@@ -91,7 +89,7 @@ func TestTradeJournalLinkServiceFindOwnedRound(t *testing.T) {
 		MarketDataKind: string(market.MarketDataKindKCandle), TradingStrategyID: 11,
 	}
 
-	newLinkService := func(t *testing.T, found bool, bot strategybot.StrategyBot, botError error) *service.TradeJournalLinkService {
+	newLinkService := func(t *testing.T, found bool, bot strategybot.StrategyBot, botError error) *TradeJournalLinkService {
 		mockController := gomock.NewController(t)
 		runRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(mockController)
 		runRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
@@ -99,7 +97,7 @@ func TestTradeJournalLinkServiceFindOwnedRound(t *testing.T) {
 		botRepository := strategybot.NewMockStrategyBotRepository(mockController)
 		botRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(bot, botError).AnyTimes()
 
-		return service.NewTradeJournalLinkService(
+		return NewTradeJournalLinkService(
 			user.NewMockOpaqueIdentifierProxy(mockController), runRecordRepository, botRepository, "https://app.example.com")
 	}
 
@@ -117,14 +115,14 @@ func TestTradeJournalLinkServiceFindOwnedRound(t *testing.T) {
 	t.Run("a round the bot has forgotten says so", func(t *testing.T) {
 		_, findError := newLinkService(t, false, spotBot, nil).FindOwnedRound(context.Background(), ownerID, "abc")
 
-		assert.ErrorIs(t, findError, tradejournal.ErrJournalLinkNotFound)
+		assert.ErrorIs(t, findError, ErrJournalLinkNotFound)
 		assert.Contains(t, findError.Error(), "這一輪的建議已不在紀錄中")
 	})
 
 	t.Run("somebody else's bot is not found", func(t *testing.T) {
 		_, findError := newLinkService(t, true, spotBot, nil).FindOwnedRound(context.Background(), ownerID+1, "abc")
 
-		assert.ErrorIs(t, findError, tradejournal.ErrJournalLinkNotFound)
+		assert.ErrorIs(t, findError, ErrJournalLinkNotFound)
 		assert.Contains(t, findError.Error(), "找不到這一輪的建議")
 	})
 
@@ -132,7 +130,7 @@ func TestTradeJournalLinkServiceFindOwnedRound(t *testing.T) {
 		_, findError := newLinkService(t, true, strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(3)).
 			FindOwnedRound(context.Background(), ownerID, "abc")
 
-		assert.ErrorIs(t, findError, tradejournal.ErrJournalLinkNotFound)
+		assert.ErrorIs(t, findError, ErrJournalLinkNotFound)
 	})
 
 	t.Run("a bot that cannot be read passes the failure on", func(t *testing.T) {

@@ -4,6 +4,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
@@ -18,7 +19,7 @@ type upwardServices struct {
 	strategyBot            *strategybot.StrategyBotService
 	tradingStrategy        *tradingstrategy.TradingStrategyService
 	symbolScreeningProfile *service.SymbolScreeningProfileService
-	tradeJournalLink       *service.TradeJournalLinkService
+	tradeJournalLink       *tradejournal.TradeJournalLinkService
 }
 
 func newUpwardServices(base foundation) upwardServices {
@@ -42,7 +43,7 @@ func newUpwardServices(base foundation) upwardServices {
 	symbolScreeningProfileService := service.NewSymbolScreeningProfileService(
 		base.stored.symbolScreeningProfile, base.stored.symbolScreeningRun, strategyScriptService)
 
-	tradeJournalLinkService := service.NewTradeJournalLinkService(
+	tradeJournalLinkService := tradejournal.NewTradeJournalLinkService(
 		base.outside.opaqueIdentifier,
 		base.stored.strategyBotRunRecord,
 		base.stored.strategyBot,

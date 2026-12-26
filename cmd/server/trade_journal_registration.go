@@ -3,10 +3,9 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
@@ -20,7 +19,7 @@ type tradeJournalDeps struct {
 }
 
 func (deps tradeJournalDeps) register(engine gin.IRouter) {
-	contractTradeJournalService := service.NewContractTradeJournalService(
+	contractTradeJournalService := tradejournal.NewContractTradeJournalService(
 		deps.stored.contractTradeRecord,
 		deps.stored.tradeTag,
 		deps.stored.tradeJournalSetting,
@@ -32,8 +31,8 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 		deps.clock.Now,
 	)
 	contractTradeRecordController := controller.NewContractTradeRecordController(
-		application.NewContractTradeJournalApplication(contractTradeJournalService, deps.above.tradeJournalLink),
-		application.NewContractTradeLiveComparisonApplication(
+		tradejournal.NewContractTradeJournalApplication(contractTradeJournalService, deps.above.tradeJournalLink),
+		tradejournal.NewContractTradeLiveComparisonApplication(
 			contractTradeJournalService, deps.strategies.Service, deps.backtests.SignalSourceService, deps.backtests.ContractService,
 			deps.settings.BacktestTimeAllowance),
 	)
@@ -55,7 +54,7 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 	engine.GET("/trading-strategies/:id/contract-trade-comparison", deps.requiresSignIn,
 		contractTradeRecordController.CompareWithBacktest)
 
-	spotTradeJournalService := service.NewSpotTradeJournalService(
+	spotTradeJournalService := tradejournal.NewSpotTradeJournalService(
 		deps.stored.spotTradeRecord,
 		deps.stored.tradeTag,
 		deps.stored.tradingStrategy,
@@ -64,8 +63,8 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 		deps.clock.Now,
 	)
 	spotTradeRecordController := controller.NewSpotTradeRecordController(
-		application.NewSpotTradeJournalApplication(spotTradeJournalService, deps.above.tradeJournalLink),
-		application.NewSpotTradeLiveComparisonApplication(
+		tradejournal.NewSpotTradeJournalApplication(spotTradeJournalService, deps.above.tradeJournalLink),
+		tradejournal.NewSpotTradeLiveComparisonApplication(
 			spotTradeJournalService, deps.strategies.Service, deps.backtests.SignalSourceService, deps.backtests.Service,
 			deps.settings.BacktestTimeAllowance),
 	)
@@ -88,7 +87,7 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 		spotTradeRecordController.CompareWithBacktest)
 
 	tradeJournalSettingController := controller.NewTradeJournalSettingController(
-		application.NewTradeJournalSettingApplication(service.NewTradeJournalSettingService(
+		tradejournal.NewTradeJournalSettingApplication(tradejournal.NewTradeJournalSettingService(
 			deps.stored.tradeJournalSetting, deps.stored.tradeTag, deps.stored.contractTradeRecord, deps.stored.spotTradeRecord,
 			deps.clock.Now)))
 	engine.GET("/users/me/trade-journal-settings", deps.requiresSignIn, tradeJournalSettingController.GetSetting)

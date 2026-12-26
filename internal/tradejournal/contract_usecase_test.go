@@ -1,4 +1,4 @@
-package application_test
+package tradejournal
 
 import (
 	"context"
@@ -10,15 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
-	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -27,11 +23,11 @@ import (
 var journalEntryAt = time.Date(2026, 9, 25, 14, 3, 0, 0, time.UTC)
 
 type contractTradeJournalApplicationUnderTest struct {
-	application                             *application.ContractTradeJournalApplication
-	journalService                          *service.ContractTradeJournalService
-	contractTradeRecordRepository           *mocks.MockIContractTradeRecordRepository
-	tradeTagRepository                      *mocks.MockITradeTagRepository
-	tradeJournalSettingRepository           *mocks.MockITradeJournalSettingRepository
+	application                             *ContractTradeJournalApplication
+	journalService                          *ContractTradeJournalService
+	contractTradeRecordRepository           *MockContractTradeRecordRepository
+	tradeTagRepository                      *MockTradeTagRepository
+	tradeJournalSettingRepository           *MockTradeJournalSettingRepository
 	tradingStrategyRepository               *tradingstrategy.MockTradingStrategyRepository
 	contractTradingSymbolRepository         *tradingsymbol.MockContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
@@ -44,9 +40,9 @@ type contractTradeJournalApplicationUnderTest struct {
 func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJournalApplicationUnderTest {
 	mockController := gomock.NewController(t)
 	fixture := contractTradeJournalApplicationUnderTest{
-		contractTradeRecordRepository:           mocks.NewMockIContractTradeRecordRepository(mockController),
-		tradeTagRepository:                      mocks.NewMockITradeTagRepository(mockController),
-		tradeJournalSettingRepository:           mocks.NewMockITradeJournalSettingRepository(mockController),
+		contractTradeRecordRepository:           NewMockContractTradeRecordRepository(mockController),
+		tradeTagRepository:                      NewMockTradeTagRepository(mockController),
+		tradeJournalSettingRepository:           NewMockTradeJournalSettingRepository(mockController),
 		tradingStrategyRepository:               tradingstrategy.NewMockTradingStrategyRepository(mockController),
 		contractTradingSymbolRepository:         tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 		contractMaintenanceMarginTierRepository: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
@@ -57,13 +53,13 @@ func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJour
 	}
 	now := func() time.Time { return journalMoment }
 
-	fixture.journalService = service.NewContractTradeJournalService(
+	fixture.journalService = NewContractTradeJournalService(
 		fixture.contractTradeRecordRepository, fixture.tradeTagRepository, fixture.tradeJournalSettingRepository,
 		fixture.tradingStrategyRepository, fixture.contractTradingSymbolRepository,
 		fixture.contractMaintenanceMarginTierRepository, fixture.contractFundingRateSettlementRepository,
 		fixture.kCandleContractRepository, now)
-	fixture.application = application.NewContractTradeJournalApplication(fixture.journalService,
-		service.NewTradeJournalLinkService(user.NewMockOpaqueIdentifierProxy(mockController),
+	fixture.application = NewContractTradeJournalApplication(fixture.journalService,
+		NewTradeJournalLinkService(user.NewMockOpaqueIdentifierProxy(mockController),
 			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"))
 
 	return fixture
@@ -97,50 +93,50 @@ func registeredContracts(_ context.Context, symbols []string) ([]tradingsymbol.C
 
 func (fixture contractTradeJournalApplicationUnderTest) withoutFeeRates() {
 	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
-		Return(tradejournal.TradeJournalSetting{}, false, nil).AnyTimes()
+		Return(TradeJournalSetting{}, false, nil).AnyTimes()
 }
 
-func journalFill(id uint, kind tradejournal.ContractTradeFillKindVo, filledAt time.Time, price string, quantity string) tradejournal.ContractTradeFill {
-	return tradejournal.ContractTradeFill{
+func journalFill(id uint, kind ContractTradeFillKindVo, filledAt time.Time, price string, quantity string) ContractTradeFill {
+	return ContractTradeFill{
 		ID: id, Kind: string(kind), FilledAt: filledAt, Price: decimal.RequireFromString(price),
 		Quantity: decimal.RequireFromString(quantity), Liquidity: "taker",
 	}
 }
 
-func aStoredOpenTrade() tradejournal.ContractTradeRecord {
-	return tradejournal.ContractTradeRecord{
+func aStoredOpenTrade() ContractTradeRecord {
+	return ContractTradeRecord{
 		ID: 27, OwnerID: journalOwnerID, Symbol: "BTCUSDT", Direction: "long", Leverage: decimal.NewFromInt(10),
-		Status: string(tradejournal.ContractTradeStatusOpen), OpenedAt: journalEntryAt,
-		Fills: []tradejournal.ContractTradeFill{journalFill(1, tradejournal.ContractTradeFillKindEntry, journalEntryAt, "97905", "0.051")},
+		Status: string(ContractTradeStatusOpen), OpenedAt: journalEntryAt,
+		Fills: []ContractTradeFill{journalFill(1, ContractTradeFillKindEntry, journalEntryAt, "97905", "0.051")},
 	}
 }
 
-func aStoredClosedTrade() tradejournal.ContractTradeRecord {
+func aStoredClosedTrade() ContractTradeRecord {
 	record := aStoredOpenTrade()
 	closedAt := journalEntryAt.Add(26 * time.Hour)
-	record.Status = string(tradejournal.ContractTradeStatusClosed)
+	record.Status = string(ContractTradeStatusClosed)
 	record.ClosedAt = &closedAt
-	record.Fills = append(record.Fills, journalFill(2, tradejournal.ContractTradeFillKindExit, closedAt, "100420", "0.051"))
+	record.Fills = append(record.Fills, journalFill(2, ContractTradeFillKindExit, closedAt, "100420", "0.051"))
 
 	return record
 }
 
-func aLongWrite() tradejournal.ContractTradeRecordWriteDto {
-	return tradejournal.ContractTradeRecordWriteDto{
+func aLongWrite() ContractTradeRecordWriteDto {
+	return ContractTradeRecordWriteDto{
 		Symbol: "btcusdt", Direction: "long", Leverage: decimal.NewFromInt(10),
-		FirstEntryFill: tradejournal.ContractTradeFillWriteDto{
+		FirstEntryFill: ContractTradeFillWriteDto{
 			Kind: "entry", FilledAt: &journalEntryAt,
 			Price: decimal.RequireFromString("97905"), Quantity: decimal.RequireFromString("0.030"),
 		},
 	}
 }
 
-func echoCreated(_ context.Context, record tradejournal.ContractTradeRecord) (tradejournal.ContractTradeRecord, error) {
+func echoCreated(_ context.Context, record ContractTradeRecord) (ContractTradeRecord, error) {
 	record.ID = 31
 	return record, nil
 }
 
-func echoSaved(_ context.Context, record tradejournal.ContractTradeRecord) (tradejournal.ContractTradeRecord, error) {
+func echoSaved(_ context.Context, record ContractTradeRecord) (ContractTradeRecord, error) {
 	return record, nil
 }
 
@@ -148,11 +144,11 @@ func TestContractTradeJournalApplicationRecordTrade(t *testing.T) {
 	t.Run("a long is recorded for the person, priced at their taker rate", func(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
-			Return(tradejournal.TradeJournalSetting{TakerFeeRate: percentage("0.05")}, true, nil)
-		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Len(0)).Return([]tradejournal.TradeTag{}, nil)
+			Return(TradeJournalSetting{TakerFeeRate: percentage("0.05")}, true, nil)
+		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Len(0)).Return([]TradeTag{}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().
 			FindOpenByOwnerSymbolDirection(gomock.Any(), journalOwnerID, "BTCUSDT", "long").
-			Return(tradejournal.ContractTradeRecord{}, false, nil)
+			Return(ContractTradeRecord{}, false, nil)
 		fixture.contractTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(echoCreated)
 		fixture.quietMarket()
 
@@ -177,7 +173,7 @@ func TestContractTradeJournalApplicationRecordTrade(t *testing.T) {
 
 		_, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, write)
 
-		require.ErrorIs(t, err, tradejournal.ErrContractTradeValidation)
+		require.ErrorIs(t, err, ErrContractTradeValidation)
 		assert.Contains(t, err.Error(), "找不到這個合約標的 ABCUSDT")
 	})
 
@@ -188,21 +184,21 @@ func TestContractTradeJournalApplicationRecordTrade(t *testing.T) {
 
 		_, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, write)
 
-		require.ErrorIs(t, err, tradejournal.ErrContractTradeValidation)
+		require.ErrorIs(t, err, ErrContractTradeValidation)
 	})
 
 	t.Run("a second open long on the same contract points at the first", func(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		fixture.quietMarket()
 		fixture.withoutFeeRates()
-		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return([]tradejournal.TradeTag{}, nil)
+		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return([]TradeTag{}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().
 			FindOpenByOwnerSymbolDirection(gomock.Any(), journalOwnerID, "BTCUSDT", "long").
 			Return(aStoredOpenTrade(), true, nil)
 
 		_, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, aLongWrite())
 
-		require.ErrorIs(t, err, tradejournal.ErrContractTradeOpenPositionExists)
+		require.ErrorIs(t, err, ErrContractTradeOpenPositionExists)
 		assert.Contains(t, err.Error(), "BTCUSDT 做多 已有持倉中的 #27，請在那一筆加倉")
 	})
 
@@ -213,9 +209,9 @@ func TestContractTradeJournalApplicationRecordTrade(t *testing.T) {
 		strategy := tradingstrategy.TradingStrategy{ID: 12, OwnerID: journalOwnerID, Name: "BTC 趨勢跟隨", MarketDataKind: "contractKCandle"}
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12}).
 			Return([]tradingstrategy.TradingStrategy{strategy}, nil).Times(2)
-		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return([]tradejournal.TradeTag{}, nil)
+		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return([]TradeTag{}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(tradejournal.ContractTradeRecord{}, false, nil)
+			Return(ContractTradeRecord{}, false, nil)
 		fixture.contractTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(echoCreated)
 		write := aLongWrite()
 		write.TradingStrategyID = new(uint(12))
@@ -246,7 +242,7 @@ func TestContractTradeJournalApplicationRecordTrade(t *testing.T) {
 		_, strangerError := fixture.application.RecordTrade(context.Background(), journalOwnerID, strangerWrite)
 		_, missingError := fixture.application.RecordTrade(context.Background(), journalOwnerID, missingWrite)
 
-		require.ErrorIs(t, spotError, tradejournal.ErrContractTradeValidation)
+		require.ErrorIs(t, spotError, ErrContractTradeValidation)
 		assert.Contains(t, spotError.Error(), "只能指名合約交易策略")
 		require.ErrorIs(t, strangerError, tradingstrategy.ErrTradingStrategyNotFound)
 		require.ErrorIs(t, missingError, tradingstrategy.ErrTradingStrategyNotFound)
@@ -256,59 +252,59 @@ func TestContractTradeJournalApplicationRecordTrade(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		fixture.quietMarket()
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), []uint{6}).
-			Return([]tradejournal.TradeTag{{ID: 6, OwnerID: 99, Kind: "setup", Name: "突破"}}, nil)
+			Return([]TradeTag{{ID: 6, OwnerID: 99, Kind: "setup", Name: "突破"}}, nil)
 		write := aLongWrite()
 		write.SetupTagIDs = []uint{6}
 
 		_, err := fixture.application.RecordTrade(context.Background(), journalOwnerID, write)
 
-		require.ErrorIs(t, err, tradejournal.ErrTradeTagNotFound)
+		require.ErrorIs(t, err, ErrTradeTagNotFound)
 	})
 
 	t.Run("rule breaks and storage failures stop the recording", func(t *testing.T) {
-		for name, arrange := range map[string]func(fixture contractTradeJournalApplicationUnderTest) (tradejournal.ContractTradeRecordWriteDto, error){
-			"reading the contract": func(fixture contractTradeJournalApplicationUnderTest) (tradejournal.ContractTradeRecordWriteDto, error) {
+		for name, arrange := range map[string]func(fixture contractTradeJournalApplicationUnderTest) (ContractTradeRecordWriteDto, error){
+			"reading the contract": func(fixture contractTradeJournalApplicationUnderTest) (ContractTradeRecordWriteDto, error) {
 				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 					Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageDown)
 				return aLongWrite(), errStorageDown
 			},
-			"reading tags": func(fixture contractTradeJournalApplicationUnderTest) (tradejournal.ContractTradeRecordWriteDto, error) {
+			"reading tags": func(fixture contractTradeJournalApplicationUnderTest) (ContractTradeRecordWriteDto, error) {
 				fixture.quietMarket()
 				fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
 				return aLongWrite(), errStorageDown
 			},
-			"reading fee rates": func(fixture contractTradeJournalApplicationUnderTest) (tradejournal.ContractTradeRecordWriteDto, error) {
+			"reading fee rates": func(fixture contractTradeJournalApplicationUnderTest) (ContractTradeRecordWriteDto, error) {
 				fixture.quietMarket()
 				fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil)
 				fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).
-					Return(tradejournal.TradeJournalSetting{}, false, errStorageDown)
+					Return(TradeJournalSetting{}, false, errStorageDown)
 				return aLongWrite(), errStorageDown
 			},
-			"a leverage below one": func(fixture contractTradeJournalApplicationUnderTest) (tradejournal.ContractTradeRecordWriteDto, error) {
+			"a leverage below one": func(fixture contractTradeJournalApplicationUnderTest) (ContractTradeRecordWriteDto, error) {
 				fixture.quietMarket()
 				fixture.withoutFeeRates()
 				fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil)
 				write := aLongWrite()
 				write.Leverage = decimal.RequireFromString("0.5")
-				return write, tradejournal.ErrContractTradeValidation
+				return write, ErrContractTradeValidation
 			},
-			"looking for an open trade": func(fixture contractTradeJournalApplicationUnderTest) (tradejournal.ContractTradeRecordWriteDto, error) {
+			"looking for an open trade": func(fixture contractTradeJournalApplicationUnderTest) (ContractTradeRecordWriteDto, error) {
 				fixture.quietMarket()
 				fixture.withoutFeeRates()
 				fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil)
 				fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(tradejournal.ContractTradeRecord{}, false, errStorageDown)
+					Return(ContractTradeRecord{}, false, errStorageDown)
 				return aLongWrite(), errStorageDown
 			},
-			"a race lost to the open-trade rule": func(fixture contractTradeJournalApplicationUnderTest) (tradejournal.ContractTradeRecordWriteDto, error) {
+			"a race lost to the open-trade rule": func(fixture contractTradeJournalApplicationUnderTest) (ContractTradeRecordWriteDto, error) {
 				fixture.quietMarket()
 				fixture.withoutFeeRates()
 				fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil)
 				fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(tradejournal.ContractTradeRecord{}, false, nil)
+					Return(ContractTradeRecord{}, false, nil)
 				fixture.contractTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).
-					Return(tradejournal.ContractTradeRecord{}, tradejournal.ContractTradeOpenPositionExists("BTCUSDT", "做多", 0))
-				return aLongWrite(), tradejournal.ErrContractTradeOpenPositionExists
+					Return(ContractTradeRecord{}, ContractTradeOpenPositionExists("BTCUSDT", "做多", 0))
+				return aLongWrite(), ErrContractTradeOpenPositionExists
 			},
 		} {
 			t.Run(name, func(t *testing.T) {
@@ -332,7 +328,7 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture.contractTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(echoSaved)
 		exitAt := journalEntryAt.Add(26 * time.Hour)
 
-		recordDto, err := fixture.application.AddFill(context.Background(), journalOwnerID, 27, tradejournal.ContractTradeFillWriteDto{
+		recordDto, err := fixture.application.AddFill(context.Background(), journalOwnerID, 27, ContractTradeFillWriteDto{
 			Kind: "exit", FilledAt: &exitAt, Price: decimal.RequireFromString("100420"), Quantity: decimal.RequireFromString("0.051"),
 		})
 
@@ -352,7 +348,7 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(aStoredOpenTrade(), nil)
 		fixture.contractTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(echoSaved)
 
-		recordDto, err := fixture.application.AddFill(context.Background(), journalOwnerID, 27, tradejournal.ContractTradeFillWriteDto{
+		recordDto, err := fixture.application.AddFill(context.Background(), journalOwnerID, 27, ContractTradeFillWriteDto{
 			Kind: "entry", Price: decimal.RequireFromString("97960"), Quantity: decimal.RequireFromString("0.021"),
 		})
 
@@ -368,18 +364,18 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 		ctx := context.Background()
 
-		_, addError := fixture.application.AddFill(ctx, journalOwnerID, 27, tradejournal.ContractTradeFillWriteDto{})
-		_, amendError := fixture.application.AmendFill(ctx, journalOwnerID, 27, 1, tradejournal.ContractTradeFillWriteDto{})
+		_, addError := fixture.application.AddFill(ctx, journalOwnerID, 27, ContractTradeFillWriteDto{})
+		_, amendError := fixture.application.AmendFill(ctx, journalOwnerID, 27, 1, ContractTradeFillWriteDto{})
 		_, removeError := fixture.application.RemoveFill(ctx, journalOwnerID, 27, 1)
-		_, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 27, tradejournal.ContractTradePlanWriteDto{})
+		_, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 27, ContractTradePlanWriteDto{})
 		_, noteError := fixture.application.AddNote(ctx, journalOwnerID, 27, "hi")
-		_, reviewError := fixture.application.WriteReview(ctx, journalOwnerID, 27, tradejournal.ContractTradeReviewWriteDto{})
+		_, reviewError := fixture.application.WriteReview(ctx, journalOwnerID, 27, ContractTradeReviewWriteDto{})
 		_, tagError := fixture.application.AssignSetupTags(ctx, journalOwnerID, 27, nil)
 		_, getError := fixture.application.GetTrade(ctx, journalOwnerID, 27)
 		deleteError := fixture.application.DeleteTrade(ctx, journalOwnerID, 27)
 
 		for _, err := range []error{addError, amendError, removeError, planError, noteError, reviewError, tagError, getError, deleteError} {
-			require.ErrorIs(t, err, tradejournal.ErrContractTradeNotFound)
+			require.ErrorIs(t, err, ErrContractTradeNotFound)
 			assert.Contains(t, err.Error(), "找不到這筆交易")
 		}
 	})
@@ -389,10 +385,10 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture.withoutFeeRates()
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(aStoredClosedTrade(), nil)
 
-		_, err := fixture.application.AmendPlan(context.Background(), journalOwnerID, 27, tradejournal.ContractTradePlanWriteDto{
+		_, err := fixture.application.AmendPlan(context.Background(), journalOwnerID, 27, ContractTradePlanWriteDto{
 			PlannedStopLossPrice: percentage("96380")})
 
-		require.ErrorIs(t, err, tradejournal.ErrContractTradeLocked)
+		require.ErrorIs(t, err, ErrContractTradeLocked)
 	})
 
 	t.Run("an open trade's fill, plan, note and tags change", func(t *testing.T) {
@@ -400,17 +396,17 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture.quietMarket()
 		fixture.withoutFeeRates()
 		stored := aStoredOpenTrade()
-		stored.Fills = append(stored.Fills, journalFill(2, tradejournal.ContractTradeFillKindEntry, journalEntryAt.Add(time.Minute), "97960", "0.021"))
+		stored.Fills = append(stored.Fills, journalFill(2, ContractTradeFillKindEntry, journalEntryAt.Add(time.Minute), "97960", "0.021"))
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(stored, nil).AnyTimes()
 		fixture.contractTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(echoSaved).AnyTimes()
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), []uint{8}).
-			Return([]tradejournal.TradeTag{{ID: 8, OwnerID: journalOwnerID, Kind: "setup", Name: "突破"}}, nil)
+			Return([]TradeTag{{ID: 8, OwnerID: journalOwnerID, Kind: "setup", Name: "突破"}}, nil)
 		ctx := context.Background()
 
-		amended, amendError := fixture.application.AmendFill(ctx, journalOwnerID, 27, 1, tradejournal.ContractTradeFillWriteDto{
+		amended, amendError := fixture.application.AmendFill(ctx, journalOwnerID, 27, 1, ContractTradeFillWriteDto{
 			Kind: "entry", FilledAt: &journalEntryAt, Price: decimal.RequireFromString("97900"), Quantity: decimal.RequireFromString("0.051")})
 		removed, removeError := fixture.application.RemoveFill(ctx, journalOwnerID, 27, 2)
-		planned, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 27, tradejournal.ContractTradePlanWriteDto{
+		planned, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 27, ContractTradePlanWriteDto{
 			PlannedStopLossPrice: percentage("96380"), EntryReason: "突破前高"})
 		noted, noteError := fixture.application.AddNote(ctx, journalOwnerID, 27, "加碼太急")
 		tagged, tagError := fixture.application.AssignSetupTags(ctx, journalOwnerID, 27, []uint{8})
@@ -434,10 +430,10 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(aStoredClosedTrade(), nil)
 		fixture.contractTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(echoSaved)
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), []uint{4}).
-			Return([]tradejournal.TradeTag{{ID: 4, OwnerID: journalOwnerID, Kind: "mistake", Name: "提早出場"}}, nil)
+			Return([]TradeTag{{ID: 4, OwnerID: journalOwnerID, Kind: "mistake", Name: "提早出場"}}, nil)
 
 		recordDto, err := fixture.application.WriteReview(context.Background(), journalOwnerID, 27,
-			tradejournal.ContractTradeReviewWriteDto{WentWrong: "提早出場", ExecutionScore: 4, MistakeTagIDs: []uint{4}})
+			ContractTradeReviewWriteDto{WentWrong: "提早出場", ExecutionScore: 4, MistakeTagIDs: []uint{4}})
 
 		require.NoError(t, err)
 		assert.Equal(t, "reviewed", recordDto.Status)
@@ -449,41 +445,41 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 	t.Run("a deleted trade answers not found to every change and is never saved", func(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(12)).
-			Return(tradejournal.ContractTradeRecord{}, tradejournal.ContractTradeNotFound(12)).AnyTimes()
+			Return(ContractTradeRecord{}, ContractTradeNotFound(12)).AnyTimes()
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 		ctx := context.Background()
 
-		_, addError := fixture.application.AddFill(ctx, journalOwnerID, 12, tradejournal.ContractTradeFillWriteDto{})
-		_, amendError := fixture.application.AmendFill(ctx, journalOwnerID, 12, 1, tradejournal.ContractTradeFillWriteDto{})
+		_, addError := fixture.application.AddFill(ctx, journalOwnerID, 12, ContractTradeFillWriteDto{})
+		_, amendError := fixture.application.AmendFill(ctx, journalOwnerID, 12, 1, ContractTradeFillWriteDto{})
 		_, removeError := fixture.application.RemoveFill(ctx, journalOwnerID, 12, 1)
-		_, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 12, tradejournal.ContractTradePlanWriteDto{})
+		_, planError := fixture.application.AmendPlan(ctx, journalOwnerID, 12, ContractTradePlanWriteDto{})
 		_, noteError := fixture.application.AddNote(ctx, journalOwnerID, 12, "事後補記")
-		_, reviewError := fixture.application.WriteReview(ctx, journalOwnerID, 12, tradejournal.ContractTradeReviewWriteDto{})
+		_, reviewError := fixture.application.WriteReview(ctx, journalOwnerID, 12, ContractTradeReviewWriteDto{})
 		_, tagError := fixture.application.AssignSetupTags(ctx, journalOwnerID, 12, nil)
 		_, getError := fixture.application.GetTrade(ctx, journalOwnerID, 12)
 		deleteError := fixture.application.DeleteTrade(ctx, journalOwnerID, 12)
 
 		for _, err := range []error{addError, amendError, removeError, planError, noteError, reviewError, tagError, getError, deleteError} {
-			require.ErrorIs(t, err, tradejournal.ErrContractTradeNotFound)
+			require.ErrorIs(t, err, ErrContractTradeNotFound)
 			assert.Contains(t, err.Error(), "找不到這筆交易")
 		}
 	})
 
 	t.Run("failures while changing come back as they are", func(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
-		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(40)).Return(tradejournal.ContractTradeRecord{}, tradejournal.ContractTradeNotFound(40))
+		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(40)).Return(ContractTradeRecord{}, ContractTradeNotFound(40))
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(aStoredOpenTrade(), nil).AnyTimes()
 		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
-			Return(tradejournal.TradeJournalSetting{}, false, errStorageDown)
+			Return(TradeJournalSetting{}, false, errStorageDown)
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, errStorageDown).Times(2)
 		ctx := context.Background()
 
 		_, missingError := fixture.application.AddNote(ctx, journalOwnerID, 40, "x")
 		_, settingError := fixture.application.AddNote(ctx, journalOwnerID, 27, "x")
-		_, reviewTagError := fixture.application.WriteReview(ctx, journalOwnerID, 27, tradejournal.ContractTradeReviewWriteDto{})
+		_, reviewTagError := fixture.application.WriteReview(ctx, journalOwnerID, 27, ContractTradeReviewWriteDto{})
 		_, setupTagError := fixture.application.AssignSetupTags(ctx, journalOwnerID, 27, []uint{1})
 
-		require.ErrorIs(t, missingError, tradejournal.ErrContractTradeNotFound)
+		require.ErrorIs(t, missingError, ErrContractTradeNotFound)
 		require.ErrorIs(t, settingError, errStorageDown)
 		require.ErrorIs(t, reviewTagError, errStorageDown)
 		require.ErrorIs(t, setupTagError, errStorageDown)
@@ -493,12 +489,12 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		fixture.withoutFeeRates()
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(aStoredOpenTrade(), nil).Times(2)
-		fixture.contractTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(tradejournal.ContractTradeRecord{}, errStorageDown)
+		fixture.contractTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(ContractTradeRecord{}, errStorageDown)
 
 		_, blankNoteError := fixture.application.AddNote(context.Background(), journalOwnerID, 27, " ")
 		_, saveError := fixture.application.AddNote(context.Background(), journalOwnerID, 27, "ok")
 
-		require.ErrorIs(t, blankNoteError, tradejournal.ErrContractTradeValidation)
+		require.ErrorIs(t, blankNoteError, ErrContractTradeValidation)
 		require.ErrorIs(t, saveError, errStorageDown)
 	})
 
@@ -508,7 +504,7 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 		stored := aStoredOpenTrade()
 		stored.Fills[0].Fee = decimal.RequireFromString("1.47")
 		fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), journalOwnerID).
-			Return(tradejournal.TradeJournalSetting{TakerFeeRate: percentage("0.04")}, true, nil)
+			Return(TradeJournalSetting{TakerFeeRate: percentage("0.04")}, true, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(stored, nil)
 		fixture.contractTradeRecordRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(echoSaved)
 
@@ -530,11 +526,11 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(33)).Return(aStoredClosedTrade(), nil)
 		fixture.contractTradeRecordRepository.EXPECT().MarkDeleted(gomock.Any(), uint(33), gomock.Any()).
-			Return(tradejournal.ContractTradeNotFound(33))
+			Return(ContractTradeNotFound(33))
 
 		err := fixture.application.DeleteTrade(context.Background(), journalOwnerID, 33)
 
-		require.ErrorIs(t, err, tradejournal.ErrContractTradeNotFound)
+		require.ErrorIs(t, err, ErrContractTradeNotFound)
 	})
 
 	t.Run("someone else's trade is not found and stays untouched", func(t *testing.T) {
@@ -545,7 +541,7 @@ func TestContractTradeJournalApplicationChangesATrade(t *testing.T) {
 
 		err := fixture.application.DeleteTrade(context.Background(), journalOwnerID, 33)
 
-		require.ErrorIs(t, err, tradejournal.ErrContractTradeNotFound)
+		require.ErrorIs(t, err, ErrContractTradeNotFound)
 	})
 }
 
@@ -649,14 +645,14 @@ func TestContractTradeJournalApplicationListTrades(t *testing.T) {
 		orphaned.ID = 26
 		orphaned.TradingStrategyID = new(uint(13))
 		openedSince := journalMoment.AddDate(0, 0, -7)
-		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, tradejournal.TradeListFilterVo{
+		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, TradeListFilterVo{
 			Status: "open", Symbol: "BTCUSDT", OpenedSince: &openedSince, Limit: 20,
-		}).Return([]tradejournal.ContractTradeRecord{linked, orphaned}, int64(2), nil)
+		}).Return([]ContractTradeRecord{linked, orphaned}, int64(2), nil)
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12, 13}).
 			Return([]tradingstrategy.TradingStrategy{{ID: 12, Name: "BTC 趨勢跟隨"}}, nil)
 
 		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID,
-			tradejournal.ContractTradeListQueryDto{Status: "open", Symbol: "btcusdt", Period: "7d"})
+			ContractTradeListQueryDto{Status: "open", Symbol: "btcusdt", Period: "7d"})
 
 		require.NoError(t, err)
 		assert.Equal(t, int64(2), page.TotalCount)
@@ -671,12 +667,12 @@ func TestContractTradeJournalApplicationListTrades(t *testing.T) {
 		fixture.quietMarket()
 		linked := aStoredOpenTrade()
 		linked.TradingStrategyID = new(uint(12))
-		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, tradejournal.TradeListFilterVo{Limit: 200}).
-			Return([]tradejournal.ContractTradeRecord{linked}, int64(1), nil)
+		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, TradeListFilterVo{Limit: 200}).
+			Return([]ContractTradeRecord{linked}, int64(1), nil)
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12}).
 			Return(nil, errStorageDown)
 
-		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, tradejournal.ContractTradeListQueryDto{Limit: 500})
+		page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{Limit: 500})
 
 		require.NoError(t, err)
 		assert.False(t, page.Trades[0].TradingStrategyDeleted)
@@ -686,15 +682,15 @@ func TestContractTradeJournalApplicationListTrades(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, int64(0), errStorageDown)
 
-		_, statusError := fixture.application.ListTrades(context.Background(), journalOwnerID, tradejournal.ContractTradeListQueryDto{Status: "planned"})
-		_, symbolError := fixture.application.ListTrades(context.Background(), journalOwnerID, tradejournal.ContractTradeListQueryDto{Symbol: "BTC\x00USDT"})
-		_, periodError := fixture.application.ListTrades(context.Background(), journalOwnerID, tradejournal.ContractTradeListQueryDto{Period: "1y"})
-		_, readError := fixture.application.ListTrades(context.Background(), journalOwnerID, tradejournal.ContractTradeListQueryDto{})
+		_, statusError := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{Status: "planned"})
+		_, symbolError := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{Symbol: "BTC\x00USDT"})
+		_, periodError := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{Period: "1y"})
+		_, readError := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{})
 
-		require.ErrorIs(t, statusError, tradejournal.ErrContractTradeValidation)
+		require.ErrorIs(t, statusError, ErrContractTradeValidation)
 		assert.Contains(t, statusError.Error(), "狀態只有 open、closed 與 reviewed")
-		require.ErrorIs(t, symbolError, tradejournal.ErrContractTradeValidation)
-		require.ErrorIs(t, periodError, tradejournal.ErrContractTradeValidation)
+		require.ErrorIs(t, symbolError, ErrContractTradeValidation)
+		require.ErrorIs(t, periodError, ErrContractTradeValidation)
 		require.ErrorIs(t, readError, errStorageDown)
 	})
 }
@@ -718,9 +714,9 @@ func TestContractTradeJournalApplicationGivesEachTradeOnlyItsOwnSettlements(t *t
 		}, nil)
 	fixture.quietMarket()
 	fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, gomock.Any()).
-		Return([]tradejournal.ContractTradeRecord{later, earlier, stillOpen}, int64(3), nil)
+		Return([]ContractTradeRecord{later, earlier, stillOpen}, int64(3), nil)
 
-	page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, tradejournal.ContractTradeListQueryDto{})
+	page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{})
 
 	require.NoError(t, err)
 	require.Len(t, page.Trades, 3)
@@ -739,7 +735,7 @@ func TestContractTradeJournalApplicationGetStatistics(t *testing.T) {
 		losing.ID = 28
 		losing.Fills[1].Price = decimal.RequireFromString("97000")
 		fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwner(gomock.Any(), journalOwnerID, &closedSince).
-			Return([]tradejournal.ContractTradeRecord{winning, losing}, nil)
+			Return([]ContractTradeRecord{winning, losing}, nil)
 
 		statistics, err := fixture.application.GetStatistics(context.Background(), journalOwnerID, "")
 
@@ -757,7 +753,7 @@ func TestContractTradeJournalApplicationGetStatistics(t *testing.T) {
 		_, periodError := fixture.application.GetStatistics(context.Background(), journalOwnerID, "1y")
 		_, readError := fixture.application.GetStatistics(context.Background(), journalOwnerID, "all")
 
-		require.ErrorIs(t, periodError, tradejournal.ErrContractTradeValidation)
+		require.ErrorIs(t, periodError, ErrContractTradeValidation)
 		require.ErrorIs(t, readError, errStorageDown)
 	})
 }
@@ -784,7 +780,7 @@ func TestContractTradeJournalApplicationPrepareJournalLink(t *testing.T) {
 
 		_, err := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
 
-		require.ErrorIs(t, err, tradejournal.ErrJournalLinkNotFound)
+		require.ErrorIs(t, err, ErrJournalLinkNotFound)
 		assert.Contains(t, err.Error(), "這條連結屬於現貨交易日誌")
 	})
 
@@ -794,7 +790,7 @@ func TestContractTradeJournalApplicationPrepareJournalLink(t *testing.T) {
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "round-link-1").Return(runRecord, true, nil)
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategyBot, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), journalOwnerID, "BTCUSDT", "long").
-			Return(tradejournal.ContractTradeRecord{}, false, nil)
+			Return(ContractTradeRecord{}, false, nil)
 
 		prefill, err := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
 
@@ -838,7 +834,7 @@ func TestContractTradeJournalApplicationPrepareJournalLink(t *testing.T) {
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "round-link-1").Return(runRecord, true, nil)
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategyBot, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(tradejournal.ContractTradeRecord{}, false, nil)
+			Return(ContractTradeRecord{}, false, nil)
 
 		prefill, err := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
 
@@ -863,11 +859,11 @@ func TestContractTradeJournalApplicationPrepareJournalLink(t *testing.T) {
 		_, strangerError := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
 		_, deletedError := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
 
-		require.ErrorIs(t, forgottenError, tradejournal.ErrJournalLinkNotFound)
+		require.ErrorIs(t, forgottenError, ErrJournalLinkNotFound)
 		assert.Contains(t, forgottenError.Error(), "這一輪的建議已不在紀錄中")
-		require.ErrorIs(t, strangerError, tradejournal.ErrJournalLinkNotFound)
+		require.ErrorIs(t, strangerError, ErrJournalLinkNotFound)
 		assert.Contains(t, strangerError.Error(), "找不到這一輪的建議")
-		require.ErrorIs(t, deletedError, tradejournal.ErrJournalLinkNotFound)
+		require.ErrorIs(t, deletedError, ErrJournalLinkNotFound)
 	})
 
 	t.Run("storage failures come back as they are", func(t *testing.T) {
@@ -880,7 +876,7 @@ func TestContractTradeJournalApplicationPrepareJournalLink(t *testing.T) {
 			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategyBot, nil),
 		)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(tradejournal.ContractTradeRecord{}, false, errStorageDown)
+			Return(ContractTradeRecord{}, false, errStorageDown)
 
 		_, runError := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "a")
 		_, botError := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "round-link-1")
@@ -902,7 +898,7 @@ func TestContractTradeJournalApplicationRecordsWhereATradeCameFrom(t *testing.T)
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "round-link-1").Return(runRecord, true, nil)
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategyBot, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(tradejournal.ContractTradeRecord{}, false, nil)
+			Return(ContractTradeRecord{}, false, nil)
 		fixture.contractTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(echoCreated)
 		write := aLongWrite()
 		write.JournalLinkIdentifier = "round-link-1"
@@ -928,7 +924,7 @@ func TestContractTradeJournalApplicationRecordsWhereATradeCameFrom(t *testing.T)
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "gone").
 			Return(strategybot.StrategyBotRunRecord{}, false, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(tradejournal.ContractTradeRecord{}, false, nil)
+			Return(ContractTradeRecord{}, false, nil)
 		fixture.contractTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(echoCreated)
 		write := aLongWrite()
 		write.JournalLinkIdentifier = "gone"
@@ -940,7 +936,7 @@ func TestContractTradeJournalApplicationRecordsWhereATradeCameFrom(t *testing.T)
 	})
 }
 
-func aClosedTradeOn(id uint, symbol string, openedAt time.Time, closedAt time.Time) tradejournal.ContractTradeRecord {
+func aClosedTradeOn(id uint, symbol string, openedAt time.Time, closedAt time.Time) ContractTradeRecord {
 	record := aStoredClosedTrade()
 	record.ID = id
 	record.Symbol = symbol
@@ -956,13 +952,13 @@ func TestContractTradeJournalApplicationReadsMarketFactsOncePerPage(t *testing.T
 	closedAt := journalEntryAt.Add(26 * time.Hour)
 	testCases := []struct {
 		name    string
-		records []tradejournal.ContractTradeRecord
+		records []ContractTradeRecord
 		arrange func(fixture contractTradeJournalApplicationUnderTest)
-		verify  func(t *testing.T, page tradejournal.ContractTradeRecordPageDto)
+		verify  func(t *testing.T, page ContractTradeRecordPageDto)
 	}{
 		{
 			name: "two symbols and one open trade cost one read of each kind",
-			records: []tradejournal.ContractTradeRecord{
+			records: []ContractTradeRecord{
 				aStoredOpenTrade(),
 				aClosedTradeOn(26, "BTCUSDT", journalEntryAt.Add(-10*time.Hour), closedAt),
 				aClosedTradeOn(25, "ETHUSDT", journalEntryAt, closedAt),
@@ -977,14 +973,14 @@ func TestContractTradeJournalApplicationReadsMarketFactsOncePerPage(t *testing.T
 				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"BTCUSDT"}).
 					Return([]contractkcandle.KCandleContract{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil).Times(1)
 			},
-			verify: func(t *testing.T, page tradejournal.ContractTradeRecordPageDto) {
+			verify: func(t *testing.T, page ContractTradeRecordPageDto) {
 				require.Len(t, page.Trades, 3)
 				assert.Equal(t, "30.35", page.Trades[0].Outcome.FloatingProfit.Amount.StringFixed(2))
 			},
 		},
 		{
 			name:    "a page with nothing open and no strategy reads no latest price and no names",
-			records: []tradejournal.ContractTradeRecord{aClosedTradeOn(25, "ETHUSDT", journalEntryAt, closedAt)},
+			records: []ContractTradeRecord{aClosedTradeOn(25, "ETHUSDT", journalEntryAt, closedAt)},
 			arrange: func(fixture contractTradeJournalApplicationUnderTest) {
 				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).
 					DoAndReturn(registeredContracts).Times(1)
@@ -993,14 +989,14 @@ func TestContractTradeJournalApplicationReadsMarketFactsOncePerPage(t *testing.T
 				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Times(0)
 				fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 			},
-			verify: func(t *testing.T, page tradejournal.ContractTradeRecordPageDto) {
+			verify: func(t *testing.T, page ContractTradeRecordPageDto) {
 				require.Len(t, page.Trades, 1)
 				assert.False(t, page.Trades[0].TradingStrategyDeleted)
 			},
 		},
 		{
 			name: "unreadable settlements and prices are reported missing, not zero",
-			records: []tradejournal.ContractTradeRecord{
+			records: []ContractTradeRecord{
 				aStoredOpenTrade(),
 				aClosedTradeOn(25, "ETHUSDT", journalEntryAt, closedAt),
 			},
@@ -1010,7 +1006,7 @@ func TestContractTradeJournalApplicationReadsMarketFactsOncePerPage(t *testing.T
 					Return(nil, errStorageDown)
 				fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
 			},
-			verify: func(t *testing.T, page tradejournal.ContractTradeRecordPageDto) {
+			verify: func(t *testing.T, page ContractTradeRecordPageDto) {
 				require.Len(t, page.Trades, 2)
 				assert.Equal(t, "noLatestPrice", page.Trades[0].Outcome.FloatingProfit.UnavailableReason)
 				assert.Equal(t, "noSettlementData", page.Trades[1].Outcome.Funding.UnavailableReason)
@@ -1025,7 +1021,7 @@ func TestContractTradeJournalApplicationReadsMarketFactsOncePerPage(t *testing.T
 			fixture.contractTradeRecordRepository.EXPECT().FindPageByOwner(gomock.Any(), journalOwnerID, gomock.Any()).
 				Return(testCase.records, int64(len(testCase.records)), nil)
 
-			page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, tradejournal.ContractTradeListQueryDto{})
+			page, err := fixture.application.ListTrades(context.Background(), journalOwnerID, ContractTradeListQueryDto{})
 
 			require.NoError(t, err)
 			testCase.verify(t, page)
@@ -1040,7 +1036,7 @@ func TestContractTradeJournalApplicationStatisticsReadFundingOverTheWholeHolding
 	longHeld := aClosedTradeOn(30, "BTCUSDT", openedAt, closedAt)
 	closedSince := journalMoment.AddDate(0, 0, -30)
 	fixture.contractTradeRecordRepository.EXPECT().FindClosedByOwner(gomock.Any(), journalOwnerID, &closedSince).
-		Return([]tradejournal.ContractTradeRecord{longHeld}, nil)
+		Return([]ContractTradeRecord{longHeld}, nil)
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).DoAndReturn(registeredContracts)
 	// The window starts at the opening, not at the start of the period, so funding paid before the period still counts.
 	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []kcandle.SymbolTimeWindowVo{
@@ -1060,14 +1056,14 @@ func TestContractTradeJournalApplicationRecordsSeveralFillsAtOnce(t *testing.T) 
 	}
 	testCases := []struct {
 		name             string
-		additionalFills  []tradejournal.ContractTradeFillWriteDto
+		additionalFills  []ContractTradeFillWriteDto
 		expectedError    error
 		expectedCreates  int
 		expectedPosition string
 	}{
 		{
 			name: "the first fill and the further ones are created as one trade",
-			additionalFills: []tradejournal.ContractTradeFillWriteDto{
+			additionalFills: []ContractTradeFillWriteDto{
 				{Kind: "entry", FilledAt: fillAt(time.Minute), Price: decimal.RequireFromString("98000"), Quantity: decimal.RequireFromString("0.011")},
 				{Kind: "exit", FilledAt: fillAt(time.Hour), Price: decimal.RequireFromString("99000"), Quantity: decimal.RequireFromString("0.020")},
 			},
@@ -1076,11 +1072,11 @@ func TestContractTradeJournalApplicationRecordsSeveralFillsAtOnce(t *testing.T) 
 		},
 		{
 			name: "one fill the trade cannot take stores nothing",
-			additionalFills: []tradejournal.ContractTradeFillWriteDto{
+			additionalFills: []ContractTradeFillWriteDto{
 				{Kind: "entry", FilledAt: fillAt(time.Minute), Price: decimal.RequireFromString("98000"), Quantity: decimal.RequireFromString("0.011")},
 				{Kind: "exit", FilledAt: fillAt(time.Hour), Price: decimal.RequireFromString("99000"), Quantity: decimal.RequireFromString("0.050")},
 			},
-			expectedError:   tradejournal.ErrContractTradeValidation,
+			expectedError:   ErrContractTradeValidation,
 			expectedCreates: 0,
 		},
 	}
@@ -1090,12 +1086,12 @@ func TestContractTradeJournalApplicationRecordsSeveralFillsAtOnce(t *testing.T) 
 			fixture := newContractTradeJournalApplicationUnderTest(t)
 			fixture.quietMarket()
 			fixture.withoutFeeRates()
-			fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return([]tradejournal.TradeTag{}, nil)
+			fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return([]TradeTag{}, nil)
 			fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(tradejournal.ContractTradeRecord{}, false, nil).Times(testCase.expectedCreates)
+				Return(ContractTradeRecord{}, false, nil).Times(testCase.expectedCreates)
 			createdFillCount := 0
 			fixture.contractTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(
-				func(executionContext context.Context, record tradejournal.ContractTradeRecord) (tradejournal.ContractTradeRecord, error) {
+				func(executionContext context.Context, record ContractTradeRecord) (ContractTradeRecord, error) {
 					createdFillCount = len(record.Fills)
 					return echoCreated(executionContext, record)
 				}).Times(testCase.expectedCreates)
@@ -1120,8 +1116,8 @@ func TestContractTradeJournalApplicationAddsSeveralFillsAtOnce(t *testing.T) {
 	exitAt := journalEntryAt.Add(26 * time.Hour)
 	testCases := []struct {
 		name          string
-		stored        tradejournal.ContractTradeRecord
-		fills         []tradejournal.ContractTradeFillWriteDto
+		stored        ContractTradeRecord
+		fills         []ContractTradeFillWriteDto
 		expectedError error
 		expectedSaves int
 		expectedFills int
@@ -1129,7 +1125,7 @@ func TestContractTradeJournalApplicationAddsSeveralFillsAtOnce(t *testing.T) {
 		{
 			name:   "every fill lands in one save and the detail is worked out once",
 			stored: aStoredOpenTrade(),
-			fills: []tradejournal.ContractTradeFillWriteDto{
+			fills: []ContractTradeFillWriteDto{
 				{Kind: "entry", FilledAt: &addedAt, Price: decimal.RequireFromString("97960"), Quantity: decimal.RequireFromString("0.021")},
 				{Kind: "exit", FilledAt: &exitAt, Price: decimal.RequireFromString("100420"), Quantity: decimal.RequireFromString("0.072")},
 			},
@@ -1139,25 +1135,25 @@ func TestContractTradeJournalApplicationAddsSeveralFillsAtOnce(t *testing.T) {
 		{
 			name:   "a fill the trade cannot take saves none of them",
 			stored: aStoredOpenTrade(),
-			fills: []tradejournal.ContractTradeFillWriteDto{
+			fills: []ContractTradeFillWriteDto{
 				{Kind: "entry", FilledAt: &addedAt, Price: decimal.RequireFromString("97960"), Quantity: decimal.RequireFromString("0.021")},
 				{Kind: "exit", FilledAt: &exitAt, Price: decimal.RequireFromString("100420"), Quantity: decimal.RequireFromString("0.500")},
 			},
-			expectedError: tradejournal.ErrContractTradeValidation,
+			expectedError: ErrContractTradeValidation,
 		},
 		{
 			name:          "an empty batch is refused",
 			stored:        aStoredOpenTrade(),
-			fills:         []tradejournal.ContractTradeFillWriteDto{},
-			expectedError: tradejournal.ErrContractTradeValidation,
+			fills:         []ContractTradeFillWriteDto{},
+			expectedError: ErrContractTradeValidation,
 		},
 		{
 			name:   "a closed trade takes no batch",
 			stored: aStoredClosedTrade(),
-			fills: []tradejournal.ContractTradeFillWriteDto{
+			fills: []ContractTradeFillWriteDto{
 				{Kind: "entry", FilledAt: &addedAt, Price: decimal.RequireFromString("97960"), Quantity: decimal.RequireFromString("0.021")},
 			},
-			expectedError: tradejournal.ErrContractTradeLocked,
+			expectedError: ErrContractTradeLocked,
 		},
 	}
 

@@ -8,7 +8,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -17,13 +16,13 @@ import (
 )
 
 type SpotTradeRecordController struct {
-	spotTradeJournalApplication        *application.SpotTradeJournalApplication
-	spotTradeLiveComparisonApplication *application.SpotTradeLiveComparisonApplication
+	spotTradeJournalApplication        *tradejournal.SpotTradeJournalApplication
+	spotTradeLiveComparisonApplication *tradejournal.SpotTradeLiveComparisonApplication
 }
 
 func NewSpotTradeRecordController(
-	spotTradeJournalApplication *application.SpotTradeJournalApplication,
-	spotTradeLiveComparisonApplication *application.SpotTradeLiveComparisonApplication,
+	spotTradeJournalApplication *tradejournal.SpotTradeJournalApplication,
+	spotTradeLiveComparisonApplication *tradejournal.SpotTradeLiveComparisonApplication,
 ) *SpotTradeRecordController {
 	return &SpotTradeRecordController{
 		spotTradeJournalApplication:        spotTradeJournalApplication,

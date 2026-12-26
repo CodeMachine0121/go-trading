@@ -48,7 +48,7 @@ var (
 		"autoorder/usecase_test.go":                 {"strategybot"},
 		"indicator/script_failure_delivery_test.go": {"infrastructure/script"},
 		"pendingmessage/usecase_test.go":            {"domain/interface/mocks", "strategybot"},
-		"strategybot/round_usecase_test.go":         {"domain/service"},
+		"strategybot/round_usecase_test.go":         {"tradejournal"},
 		"strategyscript/authorship_domain_test.go":  {"domain/models/domains", "indicator"},
 		"strategyscript/usecase_test.go": {
 			"domain/interface/mocks", "domain/service", "strategybot", "tradingstrategy",

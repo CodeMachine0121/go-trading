@@ -1,4 +1,4 @@
-package application_test
+package tradejournal
 
 import (
 	"context"
@@ -10,12 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -24,14 +21,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
-	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type liveComparisonUnderTest struct {
-	application                     *application.ContractTradeLiveComparisonApplication
-	contractTradeRecordRepository   *mocks.MockIContractTradeRecordRepository
+	application                     *ContractTradeLiveComparisonApplication
+	contractTradeRecordRepository   *MockContractTradeRecordRepository
 	tradingStrategyRepository       *tradingstrategy.MockTradingStrategyRepository
 	strategyScriptRepository        *strategyscript.MockStrategyScriptRepository
 	contractTradingSymbolRepository *tradingsymbol.MockContractTradingSymbolRepository
@@ -47,7 +43,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 	controller := gomock.NewController(t)
 	now := func() time.Time { return comparisonStart.Add(30 * 24 * time.Hour) }
 	fixture := liveComparisonUnderTest{
-		contractTradeRecordRepository:   mocks.NewMockIContractTradeRecordRepository(controller),
+		contractTradeRecordRepository:   NewMockContractTradeRecordRepository(controller),
 		tradingStrategyRepository:       tradingstrategy.NewMockTradingStrategyRepository(controller),
 		strategyScriptRepository:        strategyscript.NewMockStrategyScriptRepository(controller),
 		contractTradingSymbolRepository: tradingsymbol.NewMockContractTradingSymbolRepository(controller),
@@ -70,16 +66,16 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 	maintenanceMarginTierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller)
 	maintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
-	tradeJournalSettingRepository := mocks.NewMockITradeJournalSettingRepository(controller)
+	tradeJournalSettingRepository := NewMockTradeJournalSettingRepository(controller)
 	tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), comparisonViewerID).
-		Return(tradejournal.TradeJournalSetting{TakerFeeRate: percentage("0.05")}, true, nil).AnyTimes()
+		Return(TradeJournalSetting{TakerFeeRate: percentage("0.05")}, true, nil).AnyTimes()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	fixture.application = application.NewContractTradeLiveComparisonApplication(
-		service.NewContractTradeJournalService(
-			fixture.contractTradeRecordRepository, mocks.NewMockITradeTagRepository(controller),
+	fixture.application = NewContractTradeLiveComparisonApplication(
+		NewContractTradeJournalService(
+			fixture.contractTradeRecordRepository, NewMockTradeTagRepository(controller),
 			tradeJournalSettingRepository, fixture.tradingStrategyRepository, fixture.contractTradingSymbolRepository,
 			maintenanceMarginTierRepository, fundingRateSettlementRepository, fixture.kCandleContractRepository,
 			now),
@@ -101,24 +97,24 @@ func (fixture liveComparisonUnderTest) theScriptIsOwned() {
 	}, nil).AnyTimes()
 }
 
-func aLinkedClosedTrade(id uint, symbol string, direction string, entry string, exit string, leverage int64, closedDay int) tradejournal.ContractTradeRecord {
+func aLinkedClosedTrade(id uint, symbol string, direction string, entry string, exit string, leverage int64, closedDay int) ContractTradeRecord {
 	tradingStrategyID := comparedContractTradingStrategyID
 	openedAt := comparisonStart.AddDate(0, 0, closedDay-1)
 	closedAt := comparisonStart.AddDate(0, 0, closedDay)
 
-	return tradejournal.ContractTradeRecord{
+	return ContractTradeRecord{
 		ID: id, OwnerID: comparisonViewerID, Symbol: symbol, Direction: direction, Leverage: decimal.NewFromInt(leverage),
-		Status: string(tradejournal.ContractTradeStatusClosed), OpenedAt: openedAt, ClosedAt: &closedAt,
+		Status: string(ContractTradeStatusClosed), OpenedAt: openedAt, ClosedAt: &closedAt,
 		TradingStrategyID: &tradingStrategyID,
-		Fills: []tradejournal.ContractTradeFill{
-			journalFill(id*10+1, tradejournal.ContractTradeFillKindEntry, openedAt, entry, "1"),
-			journalFill(id*10+2, tradejournal.ContractTradeFillKindExit, closedAt, exit, "1"),
+		Fills: []ContractTradeFill{
+			journalFill(id*10+1, ContractTradeFillKindEntry, openedAt, entry, "1"),
+			journalFill(id*10+2, ContractTradeFillKindExit, closedAt, exit, "1"),
 		},
 	}
 }
 
 // slippedLinkedTrade marks a trade as started from a bot round quoting referencePrice; a short entered at 100 under 100.5 slipped 0.5 ÷ 100.5.
-func slippedLinkedTrade(trade tradejournal.ContractTradeRecord, referencePrice string) tradejournal.ContractTradeRecord {
+func slippedLinkedTrade(trade ContractTradeRecord, referencePrice string) ContractTradeRecord {
 	strategyBotID, runNumber := uint(3), 412
 	trade.SourceStrategyBotID = &strategyBotID
 	trade.SourceRunNumber = &runNumber
@@ -133,7 +129,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		fixture.theScriptIsOwned()
 		fixture.contractTradeRecordRepository.EXPECT().
 			FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, comparedContractTradingStrategyID).
-			Return([]tradejournal.ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "short", "100", "90", 10, 2)}, nil)
+			Return([]ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "short", "100", "90", 10, 2)}, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
 			Return(aComparedContractTradingStrategy(), nil)
 		specifiedAt := comparisonStart
@@ -162,7 +158,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		fixture.theScriptIsOwned()
 		fixture.contractTradeRecordRepository.EXPECT().
 			FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, comparedContractTradingStrategyID).
-			Return([]tradejournal.ContractTradeRecord{
+			Return([]ContractTradeRecord{
 				slippedLinkedTrade(aLinkedClosedTrade(1, "BTCUSDT", "short", "100", "90", 10, 2), "100.5"),
 				aLinkedClosedTrade(2, "BTCUSDT", "long", "100", "95", 5, 3),
 				aLinkedClosedTrade(3, "ETHUSDT", "long", "3000", "3100", 5, 4),
@@ -228,7 +224,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 			Return(tradingsymbol.ContractTradingSymbol{}, true, nil).AnyTimes()
 		fixture.contractTradeRecordRepository.EXPECT().
 			FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, comparedContractTradingStrategyID).
-			Return([]tradejournal.ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "long", "100", "110", 5, 2)}, nil)
+			Return([]ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "long", "100", "110", 5, 2)}, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(comparedContractTradingStrategyID))
 
@@ -278,7 +274,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 			Return(tradingsymbol.ContractTradingSymbol{}, true, nil).AnyTimes()
 		fixture.contractTradeRecordRepository.EXPECT().
 			FindClosedByOwnerAndTradingStrategy(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]tradejournal.ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "long", "100", "110", 5, 2)}, nil)
+			Return([]ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "long", "100", "110", 5, 2)}, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
 			Return(aComparedContractTradingStrategy(), nil)
 		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), comparedContractScriptID).
@@ -295,12 +291,12 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 
 	t.Run("fee rates that cannot be read stop the comparison", func(t *testing.T) {
 		controller := gomock.NewController(t)
-		recordRepository := mocks.NewMockIContractTradeRecordRepository(controller)
+		recordRepository := NewMockContractTradeRecordRepository(controller)
 		recordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
-		settingRepository := mocks.NewMockITradeJournalSettingRepository(controller)
-		settingRepository.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).Return(tradejournal.TradeJournalSetting{}, false, errStorageDown)
-		journalService := service.NewContractTradeJournalService(
-			recordRepository, mocks.NewMockITradeTagRepository(controller), settingRepository,
+		settingRepository := NewMockTradeJournalSettingRepository(controller)
+		settingRepository.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).Return(TradeJournalSetting{}, false, errStorageDown)
+		journalService := NewContractTradeJournalService(
+			recordRepository, NewMockTradeTagRepository(controller), settingRepository,
 			tradingstrategy.NewMockTradingStrategyRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 			contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), contractkcandle.NewMockKCandleContractRepository(controller),

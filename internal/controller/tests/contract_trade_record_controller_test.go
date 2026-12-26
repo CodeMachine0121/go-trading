@@ -14,13 +14,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -38,11 +35,11 @@ var tradeRouterNow = time.Date(2026, 9, 27, 10, 0, 0, 0, time.UTC)
 
 type contractTradeRouterUnderTest struct {
 	engine                         *gin.Engine
-	contractTradeRecordRepository  *mocks.MockIContractTradeRecordRepository
-	tradeTagRepository             *mocks.MockITradeTagRepository
+	contractTradeRecordRepository  *tradejournal.MockContractTradeRecordRepository
+	tradeTagRepository             *tradejournal.MockTradeTagRepository
 	tradingStrategyRepository      *tradingstrategy.MockTradingStrategyRepository
 	strategyBotRunRecordRepository *strategybot.MockStrategyBotRunRecordRepository
-	tradeJournalSettingRepository  *mocks.MockITradeJournalSettingRepository
+	tradeJournalSettingRepository  *tradejournal.MockTradeJournalSettingRepository
 	strategyBotRepository          *strategybot.MockStrategyBotRepository
 }
 
@@ -51,11 +48,11 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 	mockController := gomock.NewController(t)
 	now := func() time.Time { return tradeRouterNow }
 	fixture := contractTradeRouterUnderTest{
-		contractTradeRecordRepository:  mocks.NewMockIContractTradeRecordRepository(mockController),
-		tradeTagRepository:             mocks.NewMockITradeTagRepository(mockController),
+		contractTradeRecordRepository:  tradejournal.NewMockContractTradeRecordRepository(mockController),
+		tradeTagRepository:             tradejournal.NewMockTradeTagRepository(mockController),
 		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(mockController),
 		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(mockController),
-		tradeJournalSettingRepository:  mocks.NewMockITradeJournalSettingRepository(mockController),
+		tradeJournalSettingRepository:  tradejournal.NewMockTradeJournalSettingRepository(mockController),
 		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(mockController),
 	}
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
@@ -74,15 +71,15 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 	fixture.tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), gomock.Any()).
 		Return(tradejournal.TradeJournalSetting{}, false, nil).AnyTimes()
 
-	journalService := service.NewContractTradeJournalService(
+	journalService := tradejournal.NewContractTradeJournalService(
 		fixture.contractTradeRecordRepository, fixture.tradeTagRepository, fixture.tradeJournalSettingRepository,
 		fixture.tradingStrategyRepository, contractTradingSymbolRepository, maintenanceMarginTierRepository,
 		fundingRateSettlementRepository, kCandleContractRepository, now)
 	recordController := controller.NewContractTradeRecordController(
-		application.NewContractTradeJournalApplication(journalService, service.NewTradeJournalLinkService(
+		tradejournal.NewContractTradeJournalApplication(journalService, tradejournal.NewTradeJournalLinkService(
 			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
 			fixture.strategyBotRepository, "https://console.example")),
-		application.NewContractTradeLiveComparisonApplication(
+		tradejournal.NewContractTradeLiveComparisonApplication(
 			journalService, tradingstrategy.NewTradingStrategyService(fixture.tradingStrategyRepository),
 			backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 				strategyscript.NewMockStrategyScriptRepository(mockController),

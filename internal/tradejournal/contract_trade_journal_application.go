@@ -1,20 +1,17 @@
-package application
+package tradejournal
 
 import (
 	"context"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
-	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 )
 
 type ContractTradeJournalApplication struct {
-	contractTradeJournalService *service.ContractTradeJournalService
-	tradeJournalLinkService     *service.TradeJournalLinkService
+	contractTradeJournalService *ContractTradeJournalService
+	tradeJournalLinkService     *TradeJournalLinkService
 }
 
 func NewContractTradeJournalApplication(
-	contractTradeJournalService *service.ContractTradeJournalService,
-	tradeJournalLinkService *service.TradeJournalLinkService,
+	contractTradeJournalService *ContractTradeJournalService,
+	tradeJournalLinkService *TradeJournalLinkService,
 ) *ContractTradeJournalApplication {
 	return &ContractTradeJournalApplication{
 		contractTradeJournalService: contractTradeJournalService,
@@ -24,8 +21,8 @@ func NewContractTradeJournalApplication(
 
 // RecordTrade still records a trade whose link round was forgotten since the page opened, only without its source.
 func (journalApplication *ContractTradeJournalApplication) RecordTrade(
-	executionContext context.Context, viewerID uint, writeDto tradejournal.ContractTradeRecordWriteDto,
-) (tradejournal.ContractTradeRecordDto, error) {
+	executionContext context.Context, viewerID uint, writeDto ContractTradeRecordWriteDto,
+) (ContractTradeRecordDto, error) {
 	linkRound := journalApplication.tradeJournalLinkService.FindOwnedRoundIfRemembered(
 		executionContext, viewerID, writeDto.JournalLinkIdentifier)
 
@@ -33,50 +30,50 @@ func (journalApplication *ContractTradeJournalApplication) RecordTrade(
 }
 
 func (journalApplication *ContractTradeJournalApplication) AddFill(
-	executionContext context.Context, viewerID uint, id uint, fillDto tradejournal.ContractTradeFillWriteDto,
-) (tradejournal.ContractTradeRecordDto, error) {
+	executionContext context.Context, viewerID uint, id uint, fillDto ContractTradeFillWriteDto,
+) (ContractTradeRecordDto, error) {
 	return journalApplication.contractTradeJournalService.AddFill(executionContext, viewerID, id, fillDto)
 }
 
 func (journalApplication *ContractTradeJournalApplication) AddFills(
-	executionContext context.Context, viewerID uint, id uint, fillDtos []tradejournal.ContractTradeFillWriteDto,
-) (tradejournal.ContractTradeRecordDto, error) {
+	executionContext context.Context, viewerID uint, id uint, fillDtos []ContractTradeFillWriteDto,
+) (ContractTradeRecordDto, error) {
 	return journalApplication.contractTradeJournalService.AddFills(executionContext, viewerID, id, fillDtos)
 }
 
 func (journalApplication *ContractTradeJournalApplication) AmendFill(
-	executionContext context.Context, viewerID uint, id uint, fillID uint, fillDto tradejournal.ContractTradeFillWriteDto,
-) (tradejournal.ContractTradeRecordDto, error) {
+	executionContext context.Context, viewerID uint, id uint, fillID uint, fillDto ContractTradeFillWriteDto,
+) (ContractTradeRecordDto, error) {
 	return journalApplication.contractTradeJournalService.AmendFill(executionContext, viewerID, id, fillID, fillDto)
 }
 
 func (journalApplication *ContractTradeJournalApplication) RemoveFill(
 	executionContext context.Context, viewerID uint, id uint, fillID uint,
-) (tradejournal.ContractTradeRecordDto, error) {
+) (ContractTradeRecordDto, error) {
 	return journalApplication.contractTradeJournalService.RemoveFill(executionContext, viewerID, id, fillID)
 }
 
 func (journalApplication *ContractTradeJournalApplication) AmendPlan(
-	executionContext context.Context, viewerID uint, id uint, planDto tradejournal.ContractTradePlanWriteDto,
-) (tradejournal.ContractTradeRecordDto, error) {
+	executionContext context.Context, viewerID uint, id uint, planDto ContractTradePlanWriteDto,
+) (ContractTradeRecordDto, error) {
 	return journalApplication.contractTradeJournalService.AmendPlan(executionContext, viewerID, id, planDto)
 }
 
 func (journalApplication *ContractTradeJournalApplication) AddNote(
 	executionContext context.Context, viewerID uint, id uint, content string,
-) (tradejournal.ContractTradeRecordDto, error) {
+) (ContractTradeRecordDto, error) {
 	return journalApplication.contractTradeJournalService.AddNote(executionContext, viewerID, id, content)
 }
 
 func (journalApplication *ContractTradeJournalApplication) WriteReview(
-	executionContext context.Context, viewerID uint, id uint, reviewDto tradejournal.ContractTradeReviewWriteDto,
-) (tradejournal.ContractTradeRecordDto, error) {
+	executionContext context.Context, viewerID uint, id uint, reviewDto ContractTradeReviewWriteDto,
+) (ContractTradeRecordDto, error) {
 	return journalApplication.contractTradeJournalService.WriteReview(executionContext, viewerID, id, reviewDto)
 }
 
 func (journalApplication *ContractTradeJournalApplication) AssignSetupTags(
 	executionContext context.Context, viewerID uint, id uint, setupTagIDs []uint,
-) (tradejournal.ContractTradeRecordDto, error) {
+) (ContractTradeRecordDto, error) {
 	return journalApplication.contractTradeJournalService.AssignSetupTags(executionContext, viewerID, id, setupTagIDs)
 }
 
@@ -88,29 +85,29 @@ func (journalApplication *ContractTradeJournalApplication) DeleteTrade(
 
 func (journalApplication *ContractTradeJournalApplication) GetTrade(
 	executionContext context.Context, viewerID uint, id uint,
-) (tradejournal.ContractTradeRecordDto, error) {
+) (ContractTradeRecordDto, error) {
 	return journalApplication.contractTradeJournalService.GetTrade(executionContext, viewerID, id)
 }
 
 func (journalApplication *ContractTradeJournalApplication) ListTrades(
-	executionContext context.Context, viewerID uint, queryDto tradejournal.ContractTradeListQueryDto,
-) (tradejournal.ContractTradeRecordPageDto, error) {
+	executionContext context.Context, viewerID uint, queryDto ContractTradeListQueryDto,
+) (ContractTradeRecordPageDto, error) {
 	return journalApplication.contractTradeJournalService.ListTrades(executionContext, viewerID, queryDto)
 }
 
 func (journalApplication *ContractTradeJournalApplication) GetStatistics(
 	executionContext context.Context, viewerID uint, period string,
-) (tradejournal.ContractTradeStatisticsDto, error) {
+) (ContractTradeStatisticsDto, error) {
 	return journalApplication.contractTradeJournalService.GetStatistics(executionContext, viewerID, period)
 }
 
 func (journalApplication *ContractTradeJournalApplication) PrepareJournalLink(
 	executionContext context.Context, viewerID uint, journalLinkIdentifier string,
-) (tradejournal.ContractTradePrefillDto, error) {
+) (ContractTradePrefillDto, error) {
 	linkRound, linkError := journalApplication.tradeJournalLinkService.FindOwnedRound(
 		executionContext, viewerID, journalLinkIdentifier)
 	if linkError != nil {
-		return tradejournal.ContractTradePrefillDto{}, linkError
+		return ContractTradePrefillDto{}, linkError
 	}
 
 	return journalApplication.contractTradeJournalService.PrepareJournalLink(executionContext, viewerID, linkRound)

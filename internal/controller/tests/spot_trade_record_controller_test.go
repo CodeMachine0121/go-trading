@@ -14,11 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
@@ -33,8 +30,8 @@ import (
 
 type spotTradeRouterUnderTest struct {
 	engine                         *gin.Engine
-	spotTradeRecordRepository      *mocks.MockISpotTradeRecordRepository
-	tradeTagRepository             *mocks.MockITradeTagRepository
+	spotTradeRecordRepository      *tradejournal.MockSpotTradeRecordRepository
+	tradeTagRepository             *tradejournal.MockTradeTagRepository
 	tradingStrategyRepository      *tradingstrategy.MockTradingStrategyRepository
 	strategyBotRunRecordRepository *strategybot.MockStrategyBotRunRecordRepository
 	strategyBotRepository          *strategybot.MockStrategyBotRepository
@@ -45,8 +42,8 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 	mockController := gomock.NewController(t)
 	now := func() time.Time { return tradeRouterNow }
 	fixture := spotTradeRouterUnderTest{
-		spotTradeRecordRepository:      mocks.NewMockISpotTradeRecordRepository(mockController),
-		tradeTagRepository:             mocks.NewMockITradeTagRepository(mockController),
+		spotTradeRecordRepository:      tradejournal.NewMockSpotTradeRecordRepository(mockController),
+		tradeTagRepository:             tradejournal.NewMockTradeTagRepository(mockController),
 		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(mockController),
 		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(mockController),
 		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(mockController),
@@ -60,14 +57,14 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 		Return(kcandle.PriceExtremesVo{}, nil).AnyTimes()
 	fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 
-	journalService := service.NewSpotTradeJournalService(
+	journalService := tradejournal.NewSpotTradeJournalService(
 		fixture.spotTradeRecordRepository, fixture.tradeTagRepository, fixture.tradingStrategyRepository,
 		tradingSymbolRepository, kCandleRepository, now)
 	recordController := controller.NewSpotTradeRecordController(
-		application.NewSpotTradeJournalApplication(journalService, service.NewTradeJournalLinkService(
+		tradejournal.NewSpotTradeJournalApplication(journalService, tradejournal.NewTradeJournalLinkService(
 			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
 			fixture.strategyBotRepository, "https://console.example")),
-		application.NewSpotTradeLiveComparisonApplication(
+		tradejournal.NewSpotTradeLiveComparisonApplication(
 			journalService, tradingstrategy.NewTradingStrategyService(fixture.tradingStrategyRepository),
 			backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 				strategyscript.NewMockStrategyScriptRepository(mockController),
