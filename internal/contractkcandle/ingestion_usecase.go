@@ -200,8 +200,8 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) GetHisto
 	return syncRun.ToDto(), nil
 }
 
-// FailInterruptedHistorySyncs fails the contract runs cut off by the last shutdown and returns how many.
-func (contractKCandleIngestionService *ContractKCandleIngestionService) FailInterruptedHistorySyncs(
+// FailInterruptedWork fails the contract runs cut off by the last shutdown and returns how many.
+func (contractKCandleIngestionService *ContractKCandleIngestionService) FailInterruptedWork(
 	executionContext context.Context, liveReplicaNames []string,
 ) (int, error) {
 	return contractKCandleIngestionService.kCandleContractHistorySyncRunRepository.FailRunningOutside(

@@ -1860,7 +1860,7 @@ func TestClearingInterruptedHistorySyncsSaysHowManyThereWere(t *testing.T) {
 	underTest.historySyncRunRepository.EXPECT().
 		FailRunningOutside(gomock.Any(), []string{"replica-b"}, gomock.Any(), gomock.Any()).Return(3, nil)
 
-	clearedCount, sweepError := underTest.service.FailInterruptedHistorySyncs(t.Context(), []string{"replica-b"})
+	clearedCount, sweepError := underTest.service.FailInterruptedWork(t.Context(), []string{"replica-b"})
 
 	require.NoError(t, sweepError)
 	assert.Equal(t, 3, clearedCount)

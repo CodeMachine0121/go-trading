@@ -273,8 +273,8 @@ func (assistantConversationService *AssistantConversationService) start(
 	return startedConversation.ID, startedConversation.Turns[0].ID, nil
 }
 
-// FailInterruptedAnswers marks answers left running by replicas no longer alive as failed and returns how many.
-func (assistantConversationService *AssistantConversationService) FailInterruptedAnswers(
+// FailInterruptedWork marks answers left running by replicas no longer alive as failed and returns how many.
+func (assistantConversationService *AssistantConversationService) FailInterruptedWork(
 	executionContext context.Context, liveReplicaNames []string,
 ) (int, error) {
 	return assistantConversationService.conversationRepository.FailRunningTurnsOutside(

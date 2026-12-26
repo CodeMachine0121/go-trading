@@ -78,24 +78,24 @@ func (interruptedWorkApplication *InterruptedWorkApplication) failWorkOutside(
 	executionContext context.Context, liveReplicaNames []string,
 ) (dto.InterruptedWorkDto, error) {
 	answerCount, answerError := interruptedWorkApplication.assistantConversationService.
-		FailInterruptedAnswers(executionContext, liveReplicaNames)
+		FailInterruptedWork(executionContext, liveReplicaNames)
 	if answerError != nil {
 		return dto.InterruptedWorkDto{}, answerError
 	}
 
 	historySyncCount, historySyncError := interruptedWorkApplication.kCandleIngestionService.
-		FailInterruptedHistorySyncs(executionContext, liveReplicaNames)
+		FailInterruptedWork(executionContext, liveReplicaNames)
 	if historySyncError != nil {
 		return dto.InterruptedWorkDto{Answers: answerCount}, historySyncError
 	}
 
 	contractHistorySyncCount, contractHistorySyncError := interruptedWorkApplication.contractKCandleIngestionService.
-		FailInterruptedHistorySyncs(executionContext, liveReplicaNames)
+		FailInterruptedWork(executionContext, liveReplicaNames)
 	if contractHistorySyncError != nil {
 		return dto.InterruptedWorkDto{Answers: answerCount, HistorySyncs: historySyncCount}, contractHistorySyncError
 	}
 
-	backtestRunCount, backtestRunError := interruptedWorkApplication.backtestRunService.FailInterruptedRuns(
+	backtestRunCount, backtestRunError := interruptedWorkApplication.backtestRunService.FailInterruptedWork(
 		executionContext, liveReplicaNames)
 	if backtestRunError != nil {
 		return dto.InterruptedWorkDto{
@@ -104,7 +104,7 @@ func (interruptedWorkApplication *InterruptedWorkApplication) failWorkOutside(
 	}
 
 	symbolScreeningRunCount, symbolScreeningRunError := interruptedWorkApplication.symbolScreeningRunService.
-		FailInterruptedRuns(executionContext, liveReplicaNames)
+		FailInterruptedWork(executionContext, liveReplicaNames)
 
 	return dto.InterruptedWorkDto{
 		Answers:              answerCount,

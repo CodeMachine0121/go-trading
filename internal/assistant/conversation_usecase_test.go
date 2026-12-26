@@ -736,7 +736,7 @@ func TestFailInterruptedAnswersClearsWhatTheLastShutdownCutOff(t *testing.T) {
 			return 3, nil
 		})
 
-	interruptedCount, sweepError := fixture.assistantConversationService.FailInterruptedAnswers(
+	interruptedCount, sweepError := fixture.assistantConversationService.FailInterruptedWork(
 		t.Context(), []string{"replica-b"})
 
 	require.NoError(t, sweepError)
@@ -749,7 +749,7 @@ func TestFailInterruptedAnswersReportsAFailureToSweep(t *testing.T) {
 	fixture.conversationRepository.EXPECT().FailRunningTurnsOutside(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(0, errors.New("storage unavailable"))
 
-	_, sweepError := fixture.assistantConversationService.FailInterruptedAnswers(t.Context(), nil)
+	_, sweepError := fixture.assistantConversationService.FailInterruptedWork(t.Context(), nil)
 
 	require.Error(t, sweepError)
 }

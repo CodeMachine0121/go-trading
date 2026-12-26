@@ -471,7 +471,7 @@ func TestBacktestRunServiceSweepsAndClearsOut(t *testing.T) {
 		fixture.runRepository.EXPECT().
 			FailRunningOutside(gomock.Any(), []string{"replica-b"}, "被重新啟動打斷", backtestRunServiceNow).Return(2, nil)
 
-		sweptCount, err := fixture.backtestRunService.FailInterruptedRuns(t.Context(), []string{"replica-b"})
+		sweptCount, err := fixture.backtestRunService.FailInterruptedWork(t.Context(), []string{"replica-b"})
 
 		require.NoError(t, err)
 		assert.Equal(t, 2, sweptCount)

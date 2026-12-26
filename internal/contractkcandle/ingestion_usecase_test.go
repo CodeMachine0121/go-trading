@@ -623,7 +623,7 @@ func TestContractHistorySyncSweepsTheRunsARestartCutOff(t *testing.T) {
 		FailRunningOutside(gomock.Any(), []string{"replica-b"}, "interrupted by restart", ingestionAt(9, 7, 30)).
 		Return(2, nil)
 
-	sweptCount, sweepError := underTest.service.FailInterruptedHistorySyncs(t.Context(), []string{"replica-b"})
+	sweptCount, sweepError := underTest.service.FailInterruptedWork(t.Context(), []string{"replica-b"})
 
 	require.NoError(t, sweepError)
 	assert.Equal(t, 2, sweptCount)

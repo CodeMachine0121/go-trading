@@ -239,8 +239,8 @@ func (runService *SymbolScreeningRunService) StopRunner() {
 	runService.runnerEnded.Wait()
 }
 
-// FailInterruptedRuns fails runs left by vanished replicas together with their unfinished candidates.
-func (runService *SymbolScreeningRunService) FailInterruptedRuns(
+// FailInterruptedWork fails runs left by vanished replicas together with their unfinished candidates.
+func (runService *SymbolScreeningRunService) FailInterruptedWork(
 	executionContext context.Context, liveReplicaNames []string,
 ) (int, error) {
 	failedIDs := []uint{}

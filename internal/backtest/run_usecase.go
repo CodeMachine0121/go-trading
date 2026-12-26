@@ -329,8 +329,8 @@ func (backtestRunService *BacktestRunService) StopRunners() {
 	backtestRunService.runnersEnded.Wait()
 }
 
-// FailInterruptedRuns fails runs left running by replicas no longer alive; queued runs are untouched, since any replica can still take them.
-func (backtestRunService *BacktestRunService) FailInterruptedRuns(
+// FailInterruptedWork fails runs left running by replicas no longer alive; queued runs are untouched, since any replica can still take them.
+func (backtestRunService *BacktestRunService) FailInterruptedWork(
 	executionContext context.Context, liveReplicaNames []string,
 ) (int, error) {
 	return backtestRunService.backtestRunRepository.FailRunningOutside(

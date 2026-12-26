@@ -198,8 +198,8 @@ func (kCandleIngestionService *KCandleIngestionService) GetHistorySyncRun(
 	return syncRun.ToDto(), nil
 }
 
-// FailInterruptedHistorySyncs fails runs left running by replicas no longer alive, since a run lives only in the replica that started it.
-func (kCandleIngestionService *KCandleIngestionService) FailInterruptedHistorySyncs(
+// FailInterruptedWork fails runs left running by replicas no longer alive, since a run lives only in the replica that started it.
+func (kCandleIngestionService *KCandleIngestionService) FailInterruptedWork(
 	executionContext context.Context, liveReplicaNames []string,
 ) (int, error) {
 	return kCandleIngestionService.kCandleHistorySyncRunRepository.FailRunningOutside(
