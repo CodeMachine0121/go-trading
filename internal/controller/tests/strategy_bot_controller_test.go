@@ -40,7 +40,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
-	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 type strategyBotRouterUnderTest struct {
@@ -164,8 +163,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 			contractkcandle.NewKCandleContractService(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now, marketCatalog, 1000, nil),
-			service.NewTradeJournalLinkService(
-				user.NewMockOpaqueIdentifierProxy(mockController), nil, nil, "https://app.example.com"),
+			mocks.NewMockIJournalLinkOfferer(mockController),
 			now,
 			"replica-under-test",
 			4,

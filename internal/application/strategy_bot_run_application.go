@@ -9,6 +9,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -37,7 +38,7 @@ type StrategyBotRunApplication struct {
 	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService
 	kCandleService                      *kcandle.KCandleService
 	kCandleContractService              *contractkcandle.KCandleContractService
-	tradeJournalLinkService             *service.TradeJournalLinkService
+	journalLinkOfferer                  domaininterface.IJournalLinkOfferer
 	now                                 func() time.Time
 	// replicaName is who this replica's round claims say is running the bot.
 	replicaName         string
@@ -55,7 +56,7 @@ func NewStrategyBotRunApplication(
 	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService,
 	kCandleService *kcandle.KCandleService,
 	kCandleContractService *contractkcandle.KCandleContractService,
-	tradeJournalLinkService *service.TradeJournalLinkService,
+	journalLinkOfferer domaininterface.IJournalLinkOfferer,
 	now func() time.Time,
 	replicaName string,
 	maxConcurrentRounds int,
@@ -70,7 +71,7 @@ func NewStrategyBotRunApplication(
 		contractIndicatorCalculationService: contractIndicatorCalculationService,
 		kCandleService:                      kCandleService,
 		kCandleContractService:              kCandleContractService,
-		tradeJournalLinkService:             tradeJournalLinkService,
+		journalLinkOfferer:                  journalLinkOfferer,
 		now:                                 now,
 		replicaName:                         replicaName,
 		maxConcurrentRounds:                 maxConcurrentRounds,
@@ -481,5 +482,5 @@ func (strategyBotRunApplication *StrategyBotRunApplication) composeRoundMessage(
 
 	// Planned once so the message and the history carry identical figures.
 	round = strategyBotRunApplication.strategyBotService.PlanRoundPosition(executionContext, round)
-	return strategyBotRunApplication.tradeJournalLinkService.OfferJournalLink(round)
+	return strategyBotRunApplication.journalLinkOfferer.OfferJournalLink(round)
 }
