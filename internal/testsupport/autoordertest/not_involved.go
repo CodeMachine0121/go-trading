@@ -1,4 +1,5 @@
-package assistantqueries_test
+// Package autoordertest holds what the tests of several features set up the same way about auto orders.
+package autoordertest
 
 import (
 	"testing"
@@ -8,8 +9,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 )
 
-// contractAutoOrderRepositoryNotInvolved stands in where no auto order is queued: history reads find none, and queuing one fails the test.
-func contractAutoOrderRepositoryNotInvolved(t *testing.T) *mocks.MockIContractAutoOrderRepository {
+// NotInvolved stands in where no auto order is queued: history reads find none, and queuing one fails the test.
+func NotInvolved(t *testing.T) *mocks.MockIContractAutoOrderRepository {
+	t.Helper()
+
 	contractAutoOrderRepository := mocks.NewMockIContractAutoOrderRepository(gomock.NewController(t))
 	contractAutoOrderRepository.EXPECT().FindByBotRunNumbers(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, nil).AnyTimes()
