@@ -18,27 +18,13 @@ type binanceTradingKeyFeature struct {
 }
 
 func (deps binanceTradingKeyDeps) register(engine gin.IRouter) binanceTradingKeyFeature {
-	binanceTradingKeyService := binancetradingkey.NewBinanceTradingKeyService(
-		deps.stored.binanceTradingKey,
-		deps.outside.secretSeal,
-		deps.outside.tradingKeyVerification,
-	)
-
-	binanceTradingKeyHandler := binancetradingkey.NewBinanceTradingKeyHandler(
-		binancetradingkey.NewBinanceTradingKeyApplication(binanceTradingKeyService),
-	)
-
-	// Only the user in the browser may see the key tail or change anything: a trading key must never pass through an AI conversation.
-	engine.GET("/users/me/binance-trading-key",
-		deps.requiresWebSignIn, binanceTradingKeyHandler.GetTradingKey)
-	engine.GET("/users/me/binance-trading-key/status",
-		deps.requiresSignIn, binanceTradingKeyHandler.GetTradingKeyStatus)
-	engine.PUT("/users/me/binance-trading-key",
-		deps.requiresWebSignIn, binanceTradingKeyHandler.SaveTradingKey)
-	engine.DELETE("/users/me/binance-trading-key",
-		deps.requiresWebSignIn, binanceTradingKeyHandler.RemoveTradingKey)
-
 	return binanceTradingKeyFeature{
-		service: binanceTradingKeyService,
+		service: binancetradingkey.Register(engine, binancetradingkey.Deps{
+			TradingKeys:       deps.stored.binanceTradingKey,
+			SecretSeal:        deps.outside.secretSeal,
+			Verifications:     deps.outside.tradingKeyVerification,
+			RequiresSignIn:    deps.requiresSignIn,
+			RequiresWebSignIn: deps.requiresWebSignIn,
+		}),
 	}
 }

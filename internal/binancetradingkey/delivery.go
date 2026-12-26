@@ -10,6 +10,34 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
+// Deps is what the Binance trading key feature needs of the rest of the program.
+type Deps struct {
+	TradingKeys   IBinanceTradingKeyRepository
+	SecretSeal    ISecretSealProxy
+	Verifications ITradingKeyVerificationProxy
+
+	RequiresSignIn    gin.HandlerFunc
+	RequiresWebSignIn gin.HandlerFunc
+}
+
+// Register builds the feature once and registers its routes. It returns the service, which the strategy bots share.
+func Register(router gin.IRouter, deps Deps) *BinanceTradingKeyService {
+	binanceTradingKeyService := NewBinanceTradingKeyService(deps.TradingKeys, deps.SecretSeal, deps.Verifications)
+	binanceTradingKeyHandler := NewBinanceTradingKeyHandler(NewBinanceTradingKeyApplication(binanceTradingKeyService))
+
+	// Only the user in the browser may see the key tail or change anything: a trading key must never pass through an AI conversation.
+	router.GET("/users/me/binance-trading-key",
+		deps.RequiresWebSignIn, binanceTradingKeyHandler.GetTradingKey)
+	router.GET("/users/me/binance-trading-key/status",
+		deps.RequiresSignIn, binanceTradingKeyHandler.GetTradingKeyStatus)
+	router.PUT("/users/me/binance-trading-key",
+		deps.RequiresWebSignIn, binanceTradingKeyHandler.SaveTradingKey)
+	router.DELETE("/users/me/binance-trading-key",
+		deps.RequiresWebSignIn, binanceTradingKeyHandler.RemoveTradingKey)
+
+	return binanceTradingKeyService
+}
+
 type BinanceTradingKeyHandler struct {
 	binanceTradingKeyApplication *BinanceTradingKeyApplication
 }

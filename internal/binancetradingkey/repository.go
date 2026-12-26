@@ -18,12 +18,12 @@ type IBinanceTradingKeyRepository interface {
 	DeleteByUser(executionContext context.Context, userID uint) error
 }
 
-// ISecretSealProxy reversibly encrypts secrets such as bot tokens, unlike IPasswordProofProxy's one-way hashing.
+// ISecretSealProxy reversibly encrypts the trading key, unlike the one-way hashing of a password.
 // Without a key both methods return ErrSecretSealUnavailable; there is deliberately no fallback that stores a secret unencrypted.
 type ISecretSealProxy interface {
 	// Seal is randomized, so the same secret yields different results.
 	Seal(plaintext string) (string, error)
-	// Unseal errors on unreadable input rather than returning an empty token that would be sent as if real.
+	// Unseal errors on unreadable input rather than returning an empty key that would be used as if real.
 	Unseal(sealed string) (string, error)
 }
 
