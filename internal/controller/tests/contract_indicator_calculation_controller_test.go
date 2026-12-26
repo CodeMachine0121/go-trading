@@ -79,7 +79,7 @@ func newContractIndicatorRouterUnderTest(t *testing.T) contractIndicatorRouterUn
 			service.NewContractIndicatorCalculationService(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository, contractPositionStatisticRepository,
 				contractIndicatorScriptProxy,
-				service.NewContractOrderFlowService(tradeHistoryProxy, clockProxy, service.NewContractOrderFlowMemory(1<<20)),
+				service.NewContractOrderFlowService(tradeHistoryProxy, clockProxy.Now, service.NewContractOrderFlowMemory(1<<20)),
 				clockProxy,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				queryMaxResults, nil)))

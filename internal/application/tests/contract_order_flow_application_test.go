@@ -94,7 +94,7 @@ func newOrderFlowUnderTest(t *testing.T, memoryBudgetBytes int64) orderFlowUnder
 		service.NewContractIndicatorCalculationService(
 			fixture.kCandleContractRepository, fixture.summaryDayRepository, settlementRepository, statisticRepository,
 			fixture.contractIndicatorScriptProxy,
-			service.NewContractOrderFlowService(fixture.tradeHistoryProxy, clockProxy,
+			service.NewContractOrderFlowService(fixture.tradeHistoryProxy, clockProxy.Now,
 				service.NewContractOrderFlowMemory(memoryBudgetBytes)),
 			clockProxy, marketCatalog, 100_000, nil))
 

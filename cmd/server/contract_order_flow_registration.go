@@ -17,7 +17,7 @@ func (deps contractOrderFlowDeps) register() contractOrderFlowFeature {
 	// One memory for every contract calculation, replay and bot round, so a day gathered by one is there for the others.
 	contractOrderFlowService := service.NewContractOrderFlowService(
 		deps.outside.contractTradeHistory,
-		deps.clock,
+		deps.clock.Now,
 		service.NewContractOrderFlowMemory(deps.settings.ContractOrderFlow.MemoryBytes),
 	)
 

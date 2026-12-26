@@ -197,7 +197,7 @@ func newContractReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) c
 			persistence.NewContractFundingRateSettlementRepository(database),
 			persistence.NewContractPositionStatisticRepository(database),
 			scriptProxy,
-			service.NewContractOrderFlowService(mocks.NewMockIContractTradeHistoryProxy(controller), clockProxy,
+			service.NewContractOrderFlowService(mocks.NewMockIContractTradeHistoryProxy(controller), clockProxy.Now,
 				service.NewContractOrderFlowMemory(1<<20)),
 			clockProxy, readsMarketCatalog(), readsMaxCandleCount, nil),
 		handedBars: handedBars,

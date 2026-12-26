@@ -112,7 +112,7 @@ func newContractBacktestServiceWarmingUp(
 		boundaries.tradingSymbolRepository,
 		boundaries.tierRepository,
 		boundaries.contractIndicatorScriptProxy,
-		service.NewContractOrderFlowService(boundaries.tradeHistoryProxy, clockProxy, service.NewContractOrderFlowMemory(1<<20)),
+		service.NewContractOrderFlowService(boundaries.tradeHistoryProxy, clockProxy.Now, service.NewContractOrderFlowMemory(1<<20)),
 		clockProxy,
 		1000,
 		defaultWarmupBarCount,

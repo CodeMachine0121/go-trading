@@ -19,18 +19,18 @@ const contractOrderFlowConcurrentDays = 4
 // ContractOrderFlowService attaches order flow footprints to contract bars when the script declared a price step: it works out which days are needed, takes each from memory, the day's archive, or the live venue, and has the reach merge them into bars. Nothing is stored.
 type ContractOrderFlowService struct {
 	contractTradeHistoryProxy domaininterface.IContractTradeHistoryProxy
-	clockProxy                domaininterface.IClockProxy
+	now                       func() time.Time
 	memory                    *ContractOrderFlowMemory
 }
 
 func NewContractOrderFlowService(
 	contractTradeHistoryProxy domaininterface.IContractTradeHistoryProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	memory *ContractOrderFlowMemory,
 ) *ContractOrderFlowService {
 	return &ContractOrderFlowService{
 		contractTradeHistoryProxy: contractTradeHistoryProxy,
-		clockProxy:                clockProxy,
+		now:                       now,
 		memory:                    memory,
 	}
 }
@@ -55,9 +55,9 @@ func (contractOrderFlowService *ContractOrderFlowService) AttachFootprints(
 
 	// The last bar's final trades may not have reached the live venue yet; reading before they settle would remember its minute as whole without them. Waited once, before any day's lock is held, so nobody queues behind a sleep.
 	settleError := error(nil)
-	if settledAt := reach.LiveSettledAt(); contractOrderFlowService.clockProxy.Now().Before(settledAt) {
+	if settledAt := reach.LiveSettledAt(); contractOrderFlowService.now().Before(settledAt) {
 		select {
-		case <-time.After(settledAt.Sub(contractOrderFlowService.clockProxy.Now())):
+		case <-time.After(settledAt.Sub(contractOrderFlowService.now())):
 		case <-gatheringContext.Done():
 			settleError = gatheringContext.Err()
 		}
@@ -123,7 +123,7 @@ func (contractOrderFlowService *ContractOrderFlowService) gatherDay(
 		return day, nil
 	}
 
-	now := contractOrderFlowService.clockProxy.Now()
+	now := contractOrderFlowService.now()
 	if day.ReadsFromArchive(now) {
 		ledger := domains.NewOrderFlowMinuteLedgerDomain(priceStep)
 		isPublished, archiveError := contractOrderFlowService.contractTradeHistoryProxy.VisitDailyTrades(
