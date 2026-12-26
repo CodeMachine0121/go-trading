@@ -8,5 +8,5 @@ type TestMessageRequest struct {
 }
 
 func (testMessageRequest TestMessageRequest) ToTestMessageDto() dto.TestMessageDto {
-	return dto.TestMessageDto{Message: testMessageRequest.Message}
+	return dto.TestMessageDto(testMessageRequest)
 }

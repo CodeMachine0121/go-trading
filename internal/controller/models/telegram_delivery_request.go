@@ -9,8 +9,5 @@ type TelegramDeliveryRequest struct {
 }
 
 func (telegramDeliveryRequest TelegramDeliveryRequest) ToTelegramDeliveryWriteDto() dto.TelegramDeliveryWriteDto {
-	return dto.TelegramDeliveryWriteDto{
-		BotToken: telegramDeliveryRequest.BotToken,
-		ChatID:   telegramDeliveryRequest.ChatID,
-	}
+	return dto.TelegramDeliveryWriteDto(telegramDeliveryRequest)
 }
