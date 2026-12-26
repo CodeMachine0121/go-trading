@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/claude"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketrouting"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/telegram"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/yaegi"
@@ -26,9 +27,9 @@ type proxies struct {
 	opaqueIdentifier *security.RandomOpaqueIdentifierProxy
 	secretSeal       *security.AesSecretSealProxy
 
-	marketData     *marketdata.MarketRoutedMarketDataProxy
-	symbolLookup   *marketdata.MarketRoutedSymbolLookupProxy
-	liveMarketData *marketdata.MarketRoutedLiveMarketDataProxy
+	marketData     *marketrouting.MarketRoutedMarketDataProxy
+	symbolLookup   *marketrouting.MarketRoutedSymbolLookupProxy
+	liveMarketData *marketrouting.MarketRoutedLiveMarketDataProxy
 
 	contractMarketData               *marketdata.BinanceContractMarketDataProxy
 	contractLiveMarketData           *marketdata.BinanceLiveMarketDataProxy
@@ -106,7 +107,7 @@ func newProxies(
 		opaqueIdentifier: security.NewRandomOpaqueIdentifierProxy(),
 		secretSeal:       security.NewAesSecretSealProxy(applicationConfig.Secrets.SealKey),
 
-		marketData: marketdata.NewMarketRoutedMarketDataProxy(
+		marketData: marketrouting.NewMarketRoutedMarketDataProxy(
 			map[market.MarketVo]kcandle.IMarketDataProxy{
 				market.MarketCrypto: marketdata.NewBinanceMarketDataProxy(
 					ingestion.MarketDataBaseUrl, ingestion.MarketDataRequestTimeout, venuePacers.crypto),
@@ -121,14 +122,14 @@ func newProxies(
 					venuePacers.taiwanStock,
 				),
 			}),
-		symbolLookup: marketdata.NewMarketRoutedSymbolLookupProxy(
+		symbolLookup: marketrouting.NewMarketRoutedSymbolLookupProxy(
 			map[market.MarketVo]tradingsymbol.ISymbolLookupProxy{
 				market.MarketCrypto: marketdata.NewBinanceSymbolLookupProxy(
 					ingestion.SymbolCatalogUrl, ingestion.MarketDataRequestTimeout, venuePacers.crypto),
 				market.MarketTaiwanStock: marketdata.NewFugleSymbolLookupProxy(
 					taiwanStock.TickerUrl, taiwanStock.ApiKey, taiwanStock.RequestTimeout, venuePacers.taiwanStock),
 			}),
-		liveMarketData: marketdata.NewMarketRoutedLiveMarketDataProxy(
+		liveMarketData: marketrouting.NewMarketRoutedLiveMarketDataProxy(
 			map[market.MarketVo]livefollow.ILiveMarketDataProxy{
 				market.MarketCrypto: marketdata.NewBinanceLiveMarketDataProxy(liveFollow.MarketDataStreamUrl),
 				// Same venue and pacer as stored history, so live and stored figures agree and share one allowance.

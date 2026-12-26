@@ -1,4 +1,4 @@
-package marketdata_test
+package marketrouting
 
 import (
 	"testing"
@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -30,7 +29,7 @@ func TestFetchingIsSentToTheSourceThatServesTheWindowsMarket(t *testing.T) {
 	taiwanSource.EXPECT().FetchKCandles(gomock.Any(), window).
 		Return([]kcandle.MarketKCandleVo{{Symbol: "2330"}}, nil)
 
-	marketKCandles, fetchError := marketdata.NewMarketRoutedMarketDataProxy(
+	marketKCandles, fetchError := NewMarketRoutedMarketDataProxy(
 		map[market.MarketVo]kcandle.IMarketDataProxy{
 			market.MarketTaiwanStock: taiwanSource,
 			market.MarketCrypto:      cryptoSource,
@@ -42,7 +41,7 @@ func TestFetchingIsSentToTheSourceThatServesTheWindowsMarket(t *testing.T) {
 }
 
 func TestFetchingForAMarketWithNoSourceIsAFailureRatherThanNothing(t *testing.T) {
-	marketKCandles, fetchError := marketdata.NewMarketRoutedMarketDataProxy(
+	marketKCandles, fetchError := NewMarketRoutedMarketDataProxy(
 		map[market.MarketVo]kcandle.IMarketDataProxy{}).
 		FetchKCandles(t.Context(), market.NewKCandleFetchWindowVo(
 			"2330", market.MarketTaiwanStock, routedWindowStart, routedWindowEnd))
@@ -60,7 +59,7 @@ func TestFollowingIsSentToTheSourceThatServesTheTargetsMarket(t *testing.T) {
 	feed := make(chan livefollow.LiveKCandleVo)
 	taiwanSource.EXPECT().FollowKCandles(gomock.Any(), target).Return(feed, nil)
 
-	liveKCandles, followError := marketdata.NewMarketRoutedLiveMarketDataProxy(
+	liveKCandles, followError := NewMarketRoutedLiveMarketDataProxy(
 		map[market.MarketVo]livefollow.ILiveMarketDataProxy{
 			market.MarketTaiwanStock: taiwanSource,
 			market.MarketCrypto:      cryptoSource,
@@ -71,7 +70,7 @@ func TestFollowingIsSentToTheSourceThatServesTheTargetsMarket(t *testing.T) {
 }
 
 func TestFollowingAMarketWithNoSourceIsAFailure(t *testing.T) {
-	_, followError := marketdata.NewMarketRoutedLiveMarketDataProxy(
+	_, followError := NewMarketRoutedLiveMarketDataProxy(
 		map[market.MarketVo]livefollow.ILiveMarketDataProxy{}).
 		FollowKCandles(t.Context(), tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"2330"}))
 
@@ -86,7 +85,7 @@ func TestALookupIsSentToTheSourceThatServesThatMarket(t *testing.T) {
 	taiwanSource.EXPECT().LookUpSymbol(gomock.Any(), market.MarketTaiwanStock, "2330").
 		Return(tradingsymbol.SymbolListingVo{IsListed: true, DisplayName: "台積電"}, nil)
 
-	listing, lookupError := marketdata.NewMarketRoutedSymbolLookupProxy(
+	listing, lookupError := NewMarketRoutedSymbolLookupProxy(
 		map[market.MarketVo]tradingsymbol.ISymbolLookupProxy{
 			market.MarketTaiwanStock: taiwanSource,
 			market.MarketCrypto:      cryptoSource,
@@ -99,7 +98,7 @@ func TestALookupIsSentToTheSourceThatServesThatMarket(t *testing.T) {
 }
 
 func TestALookupForAMarketWithNoSourceIsAFailureRatherThanANo(t *testing.T) {
-	listing, lookupError := marketdata.NewMarketRoutedSymbolLookupProxy(
+	listing, lookupError := NewMarketRoutedSymbolLookupProxy(
 		map[market.MarketVo]tradingsymbol.ISymbolLookupProxy{}).
 		LookUpSymbol(t.Context(), market.MarketTaiwanStock, "2330")
 
@@ -116,7 +115,7 @@ func TestRoutingWorksFromItsOwnCopyOfTheSources(t *testing.T) {
 		Return([]kcandle.MarketKCandleVo{}, nil)
 
 	sources := map[market.MarketVo]kcandle.IMarketDataProxy{market.MarketTaiwanStock: taiwanSource}
-	marketRoutedMarketDataProxy := marketdata.NewMarketRoutedMarketDataProxy(sources)
+	marketRoutedMarketDataProxy := NewMarketRoutedMarketDataProxy(sources)
 	delete(sources, market.MarketTaiwanStock)
 
 	_, fetchError := marketRoutedMarketDataProxy.FetchKCandles(t.Context(), window)

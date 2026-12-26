@@ -10,7 +10,7 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketrouting"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -63,7 +63,7 @@ func main() {
 			tradingsymbol.NewTradingSymbolService(
 				persistence.NewTradingSymbolRepository(database),
 				persistence.NewKCandleRepository(database),
-				marketdata.NewMarketRoutedSymbolLookupProxy(nil),
+				marketrouting.NewMarketRoutedSymbolLookupProxy(nil),
 				currentTime,
 				market.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			),
