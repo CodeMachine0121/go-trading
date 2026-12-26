@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // ContractKCandleIngestionJob backfills before keeping up, and is separate from the spot job so one venue's failures cannot stall the other.
@@ -112,7 +112,7 @@ func (contractKCandleIngestionJob *ContractKCandleIngestionJob) runRound(executi
 // report logs only failures.
 func (contractKCandleIngestionJob *ContractKCandleIngestionJob) report(
 	stage string,
-	ingestionReport dto.KCandleIngestionReportDto,
+	ingestionReport kcandle.KCandleIngestionReportDto,
 	runError error,
 ) {
 	if runError != nil {

@@ -4,18 +4,18 @@ import (
 	"context"
 	"log"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type WatchlistApplication struct {
 	tradingSymbolService    *tradingsymbol.TradingSymbolService
-	kCandleIngestionService *service.KCandleIngestionService
+	kCandleIngestionService *kcandle.KCandleIngestionService
 }
 
 func NewWatchlistApplication(
 	tradingSymbolService *tradingsymbol.TradingSymbolService,
-	kCandleIngestionService *service.KCandleIngestionService,
+	kCandleIngestionService *kcandle.KCandleIngestionService,
 ) *WatchlistApplication {
 	return &WatchlistApplication{
 		tradingSymbolService:    tradingSymbolService,

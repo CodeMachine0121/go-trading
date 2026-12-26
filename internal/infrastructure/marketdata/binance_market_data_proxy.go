@@ -9,14 +9,13 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // kCandleInterval is derived from the domain interval; the "<n>m" spelling only holds for whole minutes under an hour.
-var kCandleInterval = strconv.Itoa(domains.KCandleIntervalMinutes) + "m"
+var kCandleInterval = strconv.Itoa(kcandle.KCandleIntervalMinutes) + "m"
 
 const pageLimit = 1000
 
@@ -42,8 +41,8 @@ func NewBinanceMarketDataProxy(
 // FetchKCandles pages until the source stops returning candles inside the window, so out-of-window data cannot loop forever; an empty window is not an error.
 func (binanceMarketDataProxy *BinanceMarketDataProxy) FetchKCandles(
 	executionContext context.Context, window market.KCandleFetchWindowVo,
-) ([]vo.MarketKCandleVo, error) {
-	marketKCandles := make([]vo.MarketKCandleVo, 0)
+) ([]kcandle.MarketKCandleVo, error) {
+	marketKCandles := make([]kcandle.MarketKCandleVo, 0)
 
 	for nextStartTime := window.StartTime; !nextStartTime.After(window.EndTime); {
 		page, fetchError := binanceMarketDataProxy.fetchPage(
@@ -69,7 +68,7 @@ func (binanceMarketDataProxy *BinanceMarketDataProxy) fetchPage(
 	symbol string,
 	startTime time.Time,
 	endTime time.Time,
-) ([]vo.MarketKCandleVo, error) {
+) ([]kcandle.MarketKCandleVo, error) {
 	if waitError := binanceMarketDataProxy.pacer.WaitForTurn(executionContext); waitError != nil {
 		return nil, waitError
 	}
@@ -111,7 +110,7 @@ func (binanceMarketDataProxy *BinanceMarketDataProxy) fetchPage(
 			"read market source answer for %s: trailing content after the answer", symbol)
 	}
 
-	marketKCandles := make([]vo.MarketKCandleVo, 0, len(kLines))
+	marketKCandles := make([]kcandle.MarketKCandleVo, 0, len(kLines))
 	for _, kLine := range kLines {
 		marketKCandle, convertError := kLine.toMarketKCandleVo(symbol)
 		if convertError != nil {

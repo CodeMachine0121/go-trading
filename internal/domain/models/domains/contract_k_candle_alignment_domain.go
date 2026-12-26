@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -45,7 +46,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) SettlementLeadInCutoff() t
 }
 
 // SettlementQuery spans from the first bar's open to the last bar's close.
-func (alignmentDomain ContractKCandleAlignmentDomain) SettlementQuery() KCandleQueryDomain {
+func (alignmentDomain ContractKCandleAlignmentDomain) SettlementQuery() kcandle.KCandleQueryDomain {
 	return alignmentDomain.queryReachingBack(0)
 }
 
@@ -55,7 +56,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) SettlementReadLimit() int 
 }
 
 // StatisticQuery reaches one statistic interval before the first bar, the furthest a finer bar may look back.
-func (alignmentDomain ContractKCandleAlignmentDomain) StatisticQuery() KCandleQueryDomain {
+func (alignmentDomain ContractKCandleAlignmentDomain) StatisticQuery() kcandle.KCandleQueryDomain {
 	return alignmentDomain.queryReachingBack(ContractPositionStatisticInterval)
 }
 
@@ -95,7 +96,7 @@ func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
 		}
 
 		contractKCandleVo := vo.ContractKCandleVo{
-			KCandleVo: vo.KCandleVo{
+			KCandleVo: kcandle.KCandleVo{
 				Symbol:              bucket.Symbol,
 				OpenTimeUnixSeconds: bucketStart.Unix(),
 				Open:                bucket.Open.InexactFloat64(),
@@ -115,16 +116,16 @@ func (alignmentDomain ContractKCandleAlignmentDomain) Aligning(
 				Close: bucket.MarkClose.InexactFloat64(),
 			},
 			Index: vo.PriceLineVo{
-				Open:  NewOptionalFigureDomain(bucket.IndexOpen).AsScriptFigure(),
-				High:  NewOptionalFigureDomain(bucket.IndexHigh).AsScriptFigure(),
-				Low:   NewOptionalFigureDomain(bucket.IndexLow).AsScriptFigure(),
-				Close: NewOptionalFigureDomain(bucket.IndexClose).AsScriptFigure(),
+				Open:  kcandle.NewOptionalFigureDomain(bucket.IndexOpen).AsScriptFigure(),
+				High:  kcandle.NewOptionalFigureDomain(bucket.IndexHigh).AsScriptFigure(),
+				Low:   kcandle.NewOptionalFigureDomain(bucket.IndexLow).AsScriptFigure(),
+				Close: kcandle.NewOptionalFigureDomain(bucket.IndexClose).AsScriptFigure(),
 			},
 			PremiumIndex: vo.PriceLineVo{
-				Open:  NewOptionalFigureDomain(bucket.PremiumIndexOpen).AsScriptFigure(),
-				High:  NewOptionalFigureDomain(bucket.PremiumIndexHigh).AsScriptFigure(),
-				Low:   NewOptionalFigureDomain(bucket.PremiumIndexLow).AsScriptFigure(),
-				Close: NewOptionalFigureDomain(bucket.PremiumIndexClose).AsScriptFigure(),
+				Open:  kcandle.NewOptionalFigureDomain(bucket.PremiumIndexOpen).AsScriptFigure(),
+				High:  kcandle.NewOptionalFigureDomain(bucket.PremiumIndexHigh).AsScriptFigure(),
+				Low:   kcandle.NewOptionalFigureDomain(bucket.PremiumIndexLow).AsScriptFigure(),
+				Close: kcandle.NewOptionalFigureDomain(bucket.PremiumIndexClose).AsScriptFigure(),
 			},
 		}
 
@@ -222,11 +223,11 @@ func (alignmentDomain ContractKCandleAlignmentDomain) OrderFlowReach(
 }
 
 // queryReachingBack spans from reach before the first bar to the last bar's close.
-func (alignmentDomain ContractKCandleAlignmentDomain) queryReachingBack(reach time.Duration) KCandleQueryDomain {
+func (alignmentDomain ContractKCandleAlignmentDomain) queryReachingBack(reach time.Duration) kcandle.KCandleQueryDomain {
 	firstBucket := alignmentDomain.buckets[0]
 	lastBucket := alignmentDomain.buckets[len(alignmentDomain.buckets)-1]
 
-	return NewKCandleStretchQueryDomain(
+	return kcandle.NewKCandleStretchQueryDomain(
 		firstBucket.Symbol,
 		firstBucket.OpenTime.UTC().Add(-reach),
 		lastBucket.OpenTime.UTC().Add(alignmentDomain.interval.Duration()))

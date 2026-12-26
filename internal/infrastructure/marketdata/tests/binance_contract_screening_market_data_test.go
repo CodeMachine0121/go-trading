@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 func fourHourKLineJson(openTime time.Time, closePrice string) string {
@@ -33,7 +33,7 @@ func TestContractProxyFetchesTheVenuesOwnFourHourCandlesWithTheirMarkPrice(t *te
 		"["+fourHourKLineJson(firstOpen, "105")+","+fourHourKLineJson(firstOpen.Add(4*time.Hour), "107")+"]",
 		"["+fourHourMarkJson(firstOpen, "104.5")+"]")
 
-	kCandles, fetchError := venue.proxyFor(unpaced()).FetchAggregatedKCandles(t.Context(), vo.AggregatedKCandleFetchWindowVo{
+	kCandles, fetchError := venue.proxyFor(unpaced()).FetchAggregatedKCandles(t.Context(), kcandle.AggregatedKCandleFetchWindowVo{
 		Symbol: "LINKUSDT", Interval: "4h", Step: 4 * time.Hour,
 		StartTime: firstOpen, EndTime: firstOpen.Add(8*time.Hour - time.Millisecond),
 	})
@@ -88,7 +88,7 @@ func TestContractProxyAsksTheVenueForTheCoarseIntervalItself(t *testing.T) {
 		server.URL, server.URL, server.URL, server.URL, requestTimeout, unpaced())
 	firstOpen := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 
-	_, fetchError := proxy.FetchAggregatedKCandles(t.Context(), vo.AggregatedKCandleFetchWindowVo{
+	_, fetchError := proxy.FetchAggregatedKCandles(t.Context(), kcandle.AggregatedKCandleFetchWindowVo{
 		Symbol: "LINKUSDT", Interval: "4h", Step: 4 * time.Hour, StartTime: firstOpen, EndTime: firstOpen.Add(24 * time.Hour),
 	})
 
@@ -100,7 +100,7 @@ func TestContractProxyAsksTheVenueForTheCoarseIntervalItself(t *testing.T) {
 
 func TestContractProxySaysSoWhenTheCoarseCandlesCannotBeHad(t *testing.T) {
 	firstOpen := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
-	window := vo.AggregatedKCandleFetchWindowVo{
+	window := kcandle.AggregatedKCandleFetchWindowVo{
 		Symbol: "LINKUSDT", Interval: "4h", Step: 4 * time.Hour, StartTime: firstOpen, EndTime: firstOpen.Add(8 * time.Hour),
 	}
 	testCases := []struct {

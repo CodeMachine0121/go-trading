@@ -5,8 +5,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -57,7 +56,7 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) Symbol() stri
 	return tradingStrategyBacktestDomain.backtest.Symbol()
 }
 
-func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) KCandleQuery() KCandleQueryDomain {
+func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) KCandleQuery() kcandle.KCandleQueryDomain {
 	return tradingStrategyBacktestDomain.backtest.KCandleQuery()
 }
 
@@ -66,14 +65,14 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceCandleL
 }
 
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ReplayedCandles(
-	kCandles []entities.KCandle,
-) []entities.KCandle {
+	kCandles []kcandle.KCandle,
+) []kcandle.KCandle {
 	return tradingStrategyBacktestDomain.backtest.ReplayedCandles(kCandles)
 }
 
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SelectInputCandles(
-	kCandles []entities.KCandle,
-) ([]vo.KCandleVo, error) {
+	kCandles []kcandle.KCandle,
+) ([]kcandle.KCandleVo, error) {
 	return tradingStrategyBacktestDomain.backtest.SelectInputCandles(kCandles)
 }
 
@@ -83,15 +82,15 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceIsAtPac
 
 // SourceInputCandles is what a source coarser than the pace reads: its own finished bars from the same candles.
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceInputCandles(
-	index int, kCandles []entities.KCandle,
-) []vo.KCandleVo {
+	index int, kCandles []kcandle.KCandle,
+) []kcandle.KCandleVo {
 	return tradingStrategyBacktestDomain.backtest.FinishedCandlesAt(
 		tradingStrategyBacktestDomain.sources.SourceInterval(index), kCandles)
 }
 
 // SignalsAtPace lets a coarser source speak on each pace candle with its last finished bar only.
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SignalsAtPace(
-	index int, sourceKCandles []vo.KCandleVo, sourceSignals []SignalDomain, paceKCandles []vo.KCandleVo,
+	index int, sourceKCandles []kcandle.KCandleVo, sourceSignals []SignalDomain, paceKCandles []kcandle.KCandleVo,
 ) []SignalDomain {
 	return tradingStrategyBacktestDomain.sources.Pace().SignalsAtPace(
 		tradingStrategyBacktestDomain.sources.SourceInterval(index),
@@ -120,7 +119,7 @@ func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) SourceParamet
 
 // ReadyToReplay combines each candle's source signals into one opinion, noting the candles where both conditions held.
 func (tradingStrategyBacktestDomain TradingStrategyBacktestDomain) ReadyToReplay(
-	inputKCandles []vo.KCandleVo, signalsBySource [][]SignalDomain, market market.MarketDomain,
+	inputKCandles []kcandle.KCandleVo, signalsBySource [][]SignalDomain, market market.MarketDomain,
 ) BacktestReplayDomain {
 	verdicts, conflictedFlags := tradingStrategyBacktestDomain.sources.Combine(
 		len(inputKCandles), signalsBySource)

@@ -11,7 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -66,7 +66,7 @@ func (kCandleContractController *KCandleContractController) GetKCandleContractsI
 	}
 
 	contractDtos, findError := kCandleContractController.kCandleContractApplication.
-		GetKCandleContractsInRange(ginContext.Request.Context(), dto.KCandleQueryDto{
+		GetKCandleContractsInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,
 			EndTime:   endTime,
@@ -111,7 +111,7 @@ func (kCandleContractController *KCandleContractController) GetKCandleContractSe
 	}
 
 	seriesDto, findError := kCandleContractController.kCandleContractApplication.
-		GetKCandleContractSeries(ginContext.Request.Context(), dto.KCandleSeriesQueryDto{
+		GetKCandleContractSeries(ginContext.Request.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol:                 ginContext.Query("symbol"),
 			StartTime:              startTime,
 			EndTime:                endTime,

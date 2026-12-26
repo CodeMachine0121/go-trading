@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -51,16 +52,16 @@ func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol
 		finishedHourCandle := kCandleAt(at(8, 10), "100")
 		finishedHourCandle.Symbol = symbol
 		holdingKCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, symbol,
-			[]entities.KCandle{finishedHourCandle, candle})
+			[]kcandle.KCandle{finishedHourCandle, candle})
 		underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), symbol, 1).
-			Return([]entities.KCandle{candle}, nil).AnyTimes()
+			Return([]kcandle.KCandle{candle}, nil).AnyTimes()
 	}
 
 	underTest.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, script string, _ domains.IndicatorResultTypeDomain,
-			candles []vo.KCandleVo, _ domains.StrategyScriptParametersDomain,
+			candles []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			symbol := candles[len(candles)-1].Symbol
 			for _, failingSymbol := range failingSymbols {

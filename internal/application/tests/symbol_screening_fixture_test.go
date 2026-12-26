@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -233,8 +234,8 @@ func (underTest symbolScreeningUnderTest) isTrading(symbol string, dailyChange f
 	underTest.fundingRateProxy.EXPECT().FetchFundingRateSettlements(gomock.Any(), symbol, gomock.Any()).
 		Return(nil, nil).AnyTimes()
 	underTest.marketDataProxy.EXPECT().FetchAggregatedKCandles(gomock.Any(), gomock.Cond(
-		func(window vo.AggregatedKCandleFetchWindowVo) bool { return window.Symbol == symbol })).
-		DoAndReturn(func(_ context.Context, window vo.AggregatedKCandleFetchWindowVo) ([]vo.ContractMarketKCandleVo, error) {
+		func(window kcandle.AggregatedKCandleFetchWindowVo) bool { return window.Symbol == symbol })).
+		DoAndReturn(func(_ context.Context, window kcandle.AggregatedKCandleFetchWindowVo) ([]vo.ContractMarketKCandleVo, error) {
 			return dailyBars(symbol, window.StartTime, dailyChange), nil
 		}).AnyTimes()
 }

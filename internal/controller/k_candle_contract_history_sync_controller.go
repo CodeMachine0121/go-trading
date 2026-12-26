@@ -8,9 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -34,7 +32,7 @@ func NewKCandleContractHistorySyncController(
 func (kCandleContractHistorySyncController *KCandleContractHistorySyncController) StartSymbolHistorySync(
 	ginContext *gin.Context,
 ) {
-	var historySyncRequest models.KCandleHistorySyncRequest
+	var historySyncRequest kcandle.KCandleHistorySyncRequest
 	if bindError := ginContext.ShouldBindJSON(&historySyncRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "請指定交易標的與回溯天數"})
 
@@ -48,7 +46,7 @@ func (kCandleContractHistorySyncController *KCandleContractHistorySyncController
 			kCandleContractHistorySyncController.lookbackCeilingDays)
 	// Each case calls for a different caller action: shorten, register or retype, wait for the running sync, wait for a free place, or retry later.
 	switch {
-	case errors.Is(syncError, domains.ErrKCandleHistoryLookback),
+	case errors.Is(syncError, kcandle.ErrKCandleHistoryLookback),
 		errors.Is(syncError, tradingsymbol.ErrTradingSymbolNamed):
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": syncError.Error()})
 
@@ -57,11 +55,11 @@ func (kCandleContractHistorySyncController *KCandleContractHistorySyncController
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": syncError.Error()})
 
 		return
-	case errors.Is(syncError, domains.ErrKCandleHistorySyncCapacityReached):
+	case errors.Is(syncError, kcandle.ErrKCandleHistorySyncCapacityReached):
 		ginContext.JSON(http.StatusTooManyRequests, gin.H{"message": syncError.Error()})
 
 		return
-	case errors.Is(syncError, domains.ErrKCandleHistorySyncInProgress):
+	case errors.Is(syncError, kcandle.ErrKCandleHistorySyncInProgress):
 		ginContext.JSON(http.StatusConflict, gin.H{"message": syncError.Error()})
 
 		return
@@ -87,7 +85,7 @@ func (kCandleContractHistorySyncController *KCandleContractHistorySyncController
 
 	syncRun, findError := kCandleContractHistorySyncController.kCandleContractIngestionApplication.
 		GetSymbolHistorySync(ginContext.Request.Context(), uint(id))
-	if errors.Is(findError, service.ErrKCandleHistorySyncRunNotFound) {
+	if errors.Is(findError, kcandle.ErrKCandleHistorySyncRunNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": findError.Error()})
 
 		return

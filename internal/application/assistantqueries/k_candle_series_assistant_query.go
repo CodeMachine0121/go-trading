@@ -5,10 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -23,12 +22,12 @@ type kCandleSeriesAssistantArguments struct {
 // KCandleSeriesAssistantQuery lets the assistant read a stretch of market at a chosen coarseness,
 // capped at the most recent candles and with a note whenever it is shown less than it asked for.
 type KCandleSeriesAssistantQuery struct {
-	kCandleApplication *application.KCandleApplication
+	kCandleApplication *kcandle.KCandleApplication
 	candleLimit        int
 }
 
 func NewKCandleSeriesAssistantQuery(
-	kCandleApplication *application.KCandleApplication, candleLimit int,
+	kCandleApplication *kcandle.KCandleApplication, candleLimit int,
 ) *KCandleSeriesAssistantQuery {
 	return &KCandleSeriesAssistantQuery{
 		kCandleApplication: kCandleApplication,
@@ -87,7 +86,7 @@ func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Run(
 	}
 
 	seriesDto, seriesError := kCandleSeriesAssistantQuery.kCandleApplication.GetKCandleSeries(
-		executionContext, dto.KCandleSeriesQueryDto{
+		executionContext, kcandle.KCandleSeriesQueryDto{
 			Symbol:    seriesArguments.Symbol,
 			StartTime: startTime,
 			EndTime:   endTime,
@@ -100,11 +99,11 @@ func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Run(
 	shownCandles, truncated := mostRecentCandles(seriesDto.KCandles, candleLimit)
 
 	payload, marshalError := json.Marshal(struct {
-		Symbol   string           `json:"symbol"`
-		Interval string           `json:"interval"`
-		Count    int              `json:"count"`
-		KCandles []dto.KCandleDto `json:"kCandles"`
-		Note     string           `json:"note,omitempty"`
+		Symbol   string               `json:"symbol"`
+		Interval string               `json:"interval"`
+		Count    int                  `json:"count"`
+		KCandles []kcandle.KCandleDto `json:"kCandles"`
+		Note     string               `json:"note,omitempty"`
 	}{
 		Symbol:   seriesDto.Symbol,
 		Interval: seriesDto.Interval,

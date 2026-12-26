@@ -16,9 +16,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -26,17 +26,17 @@ import (
 var errSymbolLookupFailed = errors.New("the symbol registry is unreachable")
 
 // riskAdjustedStoredCandles closes days one to three at 110, 99 and 108.9 after opening the first day at 100.
-func riskAdjustedStoredCandles() []entities.KCandle {
+func riskAdjustedStoredCandles() []kcandle.KCandle {
 	closes := []struct {
 		offset     time.Duration
 		closePrice string
 	}{
 		{0, "100"}, {23 * time.Hour, "110"}, {47 * time.Hour, "99"}, {71 * time.Hour, "108.9"},
 	}
-	kCandles := make([]entities.KCandle, 0, len(closes))
+	kCandles := make([]kcandle.KCandle, 0, len(closes))
 	for _, candle := range closes {
 		price := decimal.RequireFromString(candle.closePrice)
-		kCandles = append(kCandles, entities.KCandle{
+		kCandles = append(kCandles, kcandle.KCandle{
 			Symbol: "2330", OpenTime: contractBacktestServiceStart.Add(candle.offset),
 			Open: price, High: price, Low: price, Close: price,
 		})
@@ -48,7 +48,7 @@ func riskAdjustedStoredCandles() []entities.KCandle {
 // buyingFirstThenHolding buys on the first candle and holds afterwards.
 func buyingFirstThenHolding(
 	_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-	kCandles []vo.KCandleVo, _ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+	kCandles []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error) {
 	perCandleIndicatorValues := make([]map[string]vo.IndicatorValueVo, 0, len(kCandles))
 	for candleIndex := range kCandles {
@@ -76,7 +76,7 @@ func riskAdjustedBacktestService(
 	t.Helper()
 
 	controller := gomock.NewController(t)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	if readsCandles {
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).

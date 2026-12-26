@@ -1,8 +1,10 @@
 package vo
 
+import "github.com/CodeMachine0121/go-trading/internal/kcandle"
+
 // ContractKCandleVo is one contract bar with its funding rate and position statistics aligned; it embeds KCandleVo so spot scripts keep working, and missing figures read as zero (e.g. zero open interest likely means "not recorded").
 type ContractKCandleVo struct {
-	KCandleVo
+	kcandle.KCandleVo
 	TradeCount int64
 	// Mark, Index and PremiumIndex are merged across the bucket like the traded prices.
 	Mark         PriceLineVo

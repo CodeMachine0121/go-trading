@@ -4,9 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 //go:generate go tool mockgen -source=i_k_candle_contract_repository.go -destination=mocks/mock_i_k_candle_contract_repository.go -package=mocks
@@ -33,7 +32,7 @@ type IKCandleContractRepository interface {
 		executionContext context.Context, symbol string, openTime time.Time,
 	) (entities.KCandleContract, error)
 	FindInRange(
-		executionContext context.Context, query domains.KCandleQueryDomain, limit int,
+		executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 	) ([]entities.KCandleContract, error)
 	// FindDistinctSymbols returns each symbol with stored candles once, ordered by name.
 	FindDistinctSymbols(executionContext context.Context) ([]string, error)
@@ -49,7 +48,7 @@ type IKCandleContractRepository interface {
 	// FindPriceExtremesInRange answers the highest high and lowest low with both ends included, without reading every candle.
 	FindPriceExtremesInRange(
 		executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
-	) (vo.PriceExtremesVo, error)
+	) (kcandle.PriceExtremesVo, error)
 	// FindLatestBySymbols returns the newest candle of each symbol that has any; symbols without candles are absent and duplicates count once.
 	FindLatestBySymbols(
 		executionContext context.Context, symbols []string,

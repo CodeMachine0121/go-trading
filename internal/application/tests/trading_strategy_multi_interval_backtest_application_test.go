@@ -13,8 +13,8 @@ import (
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // A paces at one hour and B reads four hours: B's first bar finishes with the fourth hour, so the
@@ -25,7 +25,7 @@ func TestTradingStrategyBacktestHearsACoarserSourceOnlyOnceItsBarHasFinished(t *
 		FindOne(gomock.Any(), replayedTradingStrategyID).
 		Return(aReplayedTradingStrategy("1h", "4h"), nil)
 
-	hourlyCandles := []entities.KCandle{}
+	hourlyCandles := []kcandle.KCandle{}
 	for hour := range 8 {
 		hourlyCandles = append(hourlyCandles, storedHourlyCandle(hour, fmt.Sprintf("%d", 100+10*hour)))
 	}
@@ -40,7 +40,7 @@ func TestTradingStrategyBacktestHearsACoarserSourceOnlyOnceItsBarHasFinished(t *
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, kCandles []vo.KCandleVo,
+			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, kCandles []kcandle.KCandleVo,
 			_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			answer := answers[len(candleCountsBySource)]
@@ -71,7 +71,7 @@ func TestTradingStrategyBacktestDoesNotRunACoarserSourceWithNoFinishedBar(t *tes
 		FindOne(gomock.Any(), replayedTradingStrategyID).
 		Return(aReplayedTradingStrategy("1h", "4h"), nil)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil)
+		Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(signalsSaying(vo.SignalBuy, vo.SignalBuy), nil).Times(1)

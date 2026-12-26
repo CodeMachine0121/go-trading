@@ -7,6 +7,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -14,16 +15,16 @@ import (
 type KCandleContractSummarizedSeriesReader struct {
 	kCandleContractRepository domaininterface.IKCandleContractRepository
 	summaryDayRepository      domaininterface.IKCandleContractSummaryDayRepository
-	summaryFlight             *KCandleSummaryFlight[entities.KCandleContractSummaryDay]
+	summaryFlight             *kcandle.KCandleSummaryFlight[entities.KCandleContractSummaryDay]
 }
 
 func NewKCandleContractSummarizedSeriesReader(
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
 	summaryDayRepository domaininterface.IKCandleContractSummaryDayRepository,
-	summaryFlight *KCandleSummaryFlight[entities.KCandleContractSummaryDay],
+	summaryFlight *kcandle.KCandleSummaryFlight[entities.KCandleContractSummaryDay],
 ) KCandleContractSummarizedSeriesReader {
 	if summaryFlight == nil {
-		summaryFlight = NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
+		summaryFlight = kcandle.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
 	}
 	return KCandleContractSummarizedSeriesReader{
 		kCandleContractRepository: kCandleContractRepository,
@@ -33,9 +34,9 @@ func NewKCandleContractSummarizedSeriesReader(
 }
 
 func (reader KCandleContractSummarizedSeriesReader) read(
-	executionContext context.Context, seriesQueryDomain domains.KCandleSeriesQueryDomain, now time.Time,
+	executionContext context.Context, seriesQueryDomain kcandle.KCandleSeriesQueryDomain, now time.Time,
 ) ([]entities.KCandleContract, error) {
-	planDomain := domains.NewKCandleSummaryPlanDomain(seriesQueryDomain, now)
+	planDomain := kcandle.NewKCandleSummaryPlanDomain(seriesQueryDomain, now)
 	if !planDomain.UsesSummaries() {
 		return reader.kCandleContractRepository.FindInRange(
 			executionContext, seriesQueryDomain.RangeQuery(), seriesQueryDomain.SourceCandleLimit())
@@ -64,7 +65,7 @@ func (reader KCandleContractSummarizedSeriesReader) read(
 
 // Summaries uses a day merged while it changed for this answer but leaves storing it to the next request, which will see the change.
 func (reader KCandleContractSummarizedSeriesReader) Summaries(
-	executionContext context.Context, planDomain domains.KCandleSummaryPlanDomain,
+	executionContext context.Context, planDomain kcandle.KCandleSummaryPlanDomain,
 ) ([]entities.KCandleContractSummary, error) {
 	summaryDays, findError := reader.summaryDayRepository.FindDaysInRange(executionContext,
 		planDomain.Symbol(), planDomain.SummaryInterval(), planDomain.SummarizedStart(), planDomain.SummarizedEnd())
@@ -134,7 +135,7 @@ func (reader KCandleContractSummarizedSeriesReader) Summaries(
 
 // ReadLatestBuckets gathers the source candles of the latest finished buckets an indicator calculation needs, reading summaries stretch by stretch and jumping over stretches with no candles until enough buckets are found or history runs out.
 func (reader KCandleContractSummarizedSeriesReader) ReadLatestBuckets(
-	executionContext context.Context, reachDomain domains.IndicatorSourceReachDomain, now time.Time,
+	executionContext context.Context, reachDomain kcandle.IndicatorSourceReachDomain, now time.Time,
 ) ([]entities.KCandleContract, error) {
 	if !reachDomain.ReadsSummaries() {
 		return reader.kCandleContractRepository.FindLatestBefore(

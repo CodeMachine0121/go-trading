@@ -9,8 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -29,16 +28,16 @@ func (kCandleSummaryDayRepository *KCandleSummaryDayRepository) FindDaysInRange(
 	interval market.AggregationIntervalVo,
 	startTime time.Time,
 	endTime time.Time,
-) ([]entities.KCandleSummaryDay, error) {
-	summaryDays := make([]entities.KCandleSummaryDay, 0)
-	summaries := make([]entities.KCandleSummary, 0)
+) ([]kcandle.KCandleSummaryDay, error) {
+	summaryDays := make([]kcandle.KCandleSummaryDay, 0)
+	summaries := make([]kcandle.KCandleSummary, 0)
 
 	// One snapshot for both reads, or an invalidation landing between them would show a summarized day with its summaries already gone.
 	transactionError := kCandleSummaryDayRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			dayResult := transaction.
 				Where(clause.Eq{Column: "symbol", Value: symbol}).
-				Where(clause.Gte{Column: "day", Value: startTime.UTC().Truncate(domains.KCandleSummaryDayLength)}).
+				Where(clause.Gte{Column: "day", Value: startTime.UTC().Truncate(kcandle.KCandleSummaryDayLength)}).
 				Where(clause.Lt{Column: "day", Value: endTime.UTC()}).
 				Order("day").
 				Find(&summaryDays)
@@ -63,9 +62,9 @@ func (kCandleSummaryDayRepository *KCandleSummaryDayRepository) FindDaysInRange(
 		return nil, transactionError
 	}
 
-	summariesByDay := make(map[time.Time][]entities.KCandleSummary, len(summaryDays))
+	summariesByDay := make(map[time.Time][]kcandle.KCandleSummary, len(summaryDays))
 	for _, summary := range summaries {
-		day := summary.OpenTime.UTC().Truncate(domains.KCandleSummaryDayLength)
+		day := summary.OpenTime.UTC().Truncate(kcandle.KCandleSummaryDayLength)
 		summariesByDay[day] = append(summariesByDay[day], summary)
 	}
 	for index := range summaryDays {
@@ -79,7 +78,7 @@ func (kCandleSummaryDayRepository *KCandleSummaryDayRepository) FindDaysInRange(
 }
 
 func (kCandleSummaryDayRepository *KCandleSummaryDayRepository) SaveSummarized(
-	executionContext context.Context, summaryDay entities.KCandleSummaryDay,
+	executionContext context.Context, summaryDay kcandle.KCandleSummaryDay,
 ) (bool, error) {
 	isStored := false
 
@@ -92,12 +91,12 @@ func (kCandleSummaryDayRepository *KCandleSummaryDayRepository) SaveSummarized(
 					DoUpdates: clause.Assignments(map[string]any{"summarized": true}),
 					Where: clause.Where{Exprs: []clause.Expression{
 						clause.Eq{Column: clause.Column{
-							Table: entities.KCandleSummaryDay{}.TableName(), Name: "revision"}, Value: summaryDay.Revision},
+							Table: kcandle.KCandleSummaryDay{}.TableName(), Name: "revision"}, Value: summaryDay.Revision},
 						clause.Eq{Column: clause.Column{
-							Table: entities.KCandleSummaryDay{}.TableName(), Name: "summarized"}, Value: false},
+							Table: kcandle.KCandleSummaryDay{}.TableName(), Name: "summarized"}, Value: false},
 					}},
 				}).
-				Create(&entities.KCandleSummaryDay{
+				Create(&kcandle.KCandleSummaryDay{
 					Symbol:     summaryDay.Symbol,
 					Day:        summaryDay.Day.UTC(),
 					Revision:   summaryDay.Revision,

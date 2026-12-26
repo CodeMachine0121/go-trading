@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -26,7 +27,7 @@ const replayedTradingStrategyID = uint(11)
 
 type tradingStrategyBacktestUnderTest struct {
 	application               *application.TradingStrategyBacktestApplication
-	kCandleRepository         *mocks.MockIKCandleRepository
+	kCandleRepository         *kcandle.MockKCandleRepository
 	indicatorScriptProxy      *mocks.MockIIndicatorScriptProxy
 	tradingStrategyRepository *mocks.MockITradingStrategyRepository
 	strategyScriptRepository  *mocks.MockIStrategyScriptRepository
@@ -36,7 +37,7 @@ type tradingStrategyBacktestUnderTest struct {
 // condition and conflict rules run for real.
 func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUnderTest {
 	controller := gomock.NewController(t)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
@@ -153,7 +154,7 @@ func TestTradingStrategyBacktestReplaysTheWholeSetOfRules(t *testing.T) {
 		FindOne(gomock.Any(), replayedTradingStrategyID).
 		Return(aReplayedTradingStrategy("1h", "1h"), nil)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{
+		Return([]kcandle.KCandle{
 			storedHourlyCandle(0, "100"),
 			storedHourlyCandle(1, "110"),
 			storedHourlyCandle(2, "120"),
@@ -182,7 +183,7 @@ func TestTradingStrategyBacktestTakesItsCoarsenessFromTheSources(t *testing.T) {
 		FindOne(gomock.Any(), replayedTradingStrategyID).
 		Return(aReplayedTradingStrategy("1h"), nil)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{
+		Return([]kcandle.KCandle{
 			storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
 		}, nil)
 	fixture.expectSourceSignals([]vo.SignalVo{vo.SignalHold, vo.SignalHold})
@@ -201,7 +202,7 @@ func TestTradingStrategyBacktestCountsNoConflictWhenTheTwoTreesCannotBothHold(t 
 		FindOne(gomock.Any(), replayedTradingStrategyID).
 		Return(aReplayedTradingStrategy("1h", "1h"), nil)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{
+		Return([]kcandle.KCandle{
 			storedHourlyCandle(0, "100"),
 			storedHourlyCandle(1, "110"),
 			storedHourlyCandle(2, "120"),
@@ -239,7 +240,7 @@ func TestTradingStrategyBacktestTreatsAConflictAsDoingNothingAndSaysHowOften(t *
 		FindOne(gomock.Any(), replayedTradingStrategyID).
 		Return(aConflictingTradingStrategy(), nil)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{
+		Return([]kcandle.KCandle{
 			storedHourlyCandle(0, "100"),
 			storedHourlyCandle(1, "110"),
 			storedHourlyCandle(2, "120"),
@@ -274,7 +275,7 @@ func TestTradingStrategyBacktestRefusesOneThatIsNotThisPersons(t *testing.T) {
 // A single-source trading strategy must give the same report as replaying that script alone.
 func TestTradingStrategyBacktestOfOneSourceMatchesReplayingThatScript(t *testing.T) {
 	signals := []vo.SignalVo{vo.SignalBuy, vo.SignalHold, vo.SignalSell}
-	candles := []entities.KCandle{
+	candles := []kcandle.KCandle{
 		storedHourlyCandle(0, "100"),
 		storedHourlyCandle(1, "110"),
 		storedHourlyCandle(2, "120"),
@@ -332,7 +333,7 @@ func TestTradingStrategyBacktestAnswersTheSameForOneThatIsNotThere(t *testing.T)
 // sources.
 func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing.T) {
 	controller := gomock.NewController(t)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
@@ -369,7 +370,7 @@ func TestTradingStrategyBacktestRefusesAStretchWithTooFewCandles(t *testing.T) {
 		FindOne(gomock.Any(), replayedTradingStrategyID).
 		Return(aReplayedTradingStrategy("1h"), nil)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{storedHourlyCandle(0, "100")}, nil)
+		Return([]kcandle.KCandle{storedHourlyCandle(0, "100")}, nil)
 
 	_, err := fixture.run()
 
@@ -382,13 +383,13 @@ func TestTradingStrategyBacktestForTheAssistantRunsUnderTheOnDemandAllowance(t *
 	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), replayedTradingStrategyID).
 		Return(aReplayedTradingStrategy("1h"), nil)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil)
+		Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil)
 	calledAt := time.Now()
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), nil).
 		DoAndReturn(func(
 			executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			_ []vo.KCandleVo, _ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+			_ []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			deadline, hasDeadline := executionContext.Deadline()
 			assert.True(t, hasDeadline)

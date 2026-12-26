@@ -10,8 +10,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
@@ -31,10 +31,10 @@ func momentAt(clockReading string) time.Time {
 }
 
 // storedCandlesNewestFirst mirrors storage order; only open times matter to grouping.
-func storedCandlesNewestFirst(openTimes ...string) []entities.KCandle {
-	kCandles := make([]entities.KCandle, 0, len(openTimes))
+func storedCandlesNewestFirst(openTimes ...string) []kcandle.KCandle {
+	kCandles := make([]kcandle.KCandle, 0, len(openTimes))
 	for _, openTime := range openTimes {
-		kCandles = append(kCandles, entities.KCandle{
+		kCandles = append(kCandles, kcandle.KCandle{
 			Symbol:   "BTCUSDT",
 			OpenTime: momentAt(openTime),
 			Close:    decimal.RequireFromString("100"),
@@ -45,12 +45,12 @@ func storedCandlesNewestFirst(openTimes ...string) []entities.KCandle {
 }
 
 // fullBucketsNewestFirst fills whole hours with twelve five-minute candles so a read's limit lands exactly on a bucket boundary.
-func fullBucketsNewestFirst(hours ...string) []entities.KCandle {
-	kCandles := make([]entities.KCandle, 0, len(hours)*12)
+func fullBucketsNewestFirst(hours ...string) []kcandle.KCandle {
+	kCandles := make([]kcandle.KCandle, 0, len(hours)*12)
 	for _, hour := range hours {
 		hourStart := momentAt(hour)
 		for minute := 55; minute >= 0; minute -= 5 {
-			kCandles = append(kCandles, entities.KCandle{
+			kCandles = append(kCandles, kcandle.KCandle{
 				Symbol:   "BTCUSDT",
 				OpenTime: hourStart.Add(time.Duration(minute) * time.Minute),
 				Close:    decimal.RequireFromString("100"),
@@ -142,7 +142,7 @@ func calculationWithLookback(
 	return calculationDomain
 }
 
-func bucketOpenTimesOf(kCandleVos []vo.KCandleVo) []time.Time {
+func bucketOpenTimesOf(kCandleVos []kcandle.KCandleVo) []time.Time {
 	openTimes := make([]time.Time, 0, len(kCandleVos))
 	for _, kCandleVo := range kCandleVos {
 		openTimes = append(openTimes, time.Unix(kCandleVo.OpenTimeUnixSeconds, 0).UTC())
@@ -410,14 +410,14 @@ func TestSelectInputCandlesNeverHandsOverABucketTheReadCutInHalf(t *testing.T) {
 	calculationDomain := calculationFor(t, "1h", 2)
 	require.Equal(t, 180, calculationDomain.SourceCandleLimit())
 
-	readToTheLimit := make([]entities.KCandle, 0, 180)
+	readToTheLimit := make([]kcandle.KCandle, 0, 180)
 	readToTheLimit = append(readToTheLimit, fullBucketsNewestFirst(
 		"2026-09-03T08:00:00Z", "2026-09-03T07:00:00Z")...)
 	for minute := 55; minute >= 0; minute -= 5 {
 		if len(readToTheLimit) == 36 {
 			break
 		}
-		readToTheLimit = append(readToTheLimit, entities.KCandle{
+		readToTheLimit = append(readToTheLimit, kcandle.KCandle{
 			Symbol:   "BTCUSDT",
 			OpenTime: momentAt("2026-09-03T06:00:00Z").Add(time.Duration(minute) * time.Minute),
 			Close:    decimal.RequireFromString("100"),
@@ -651,7 +651,7 @@ func TestSelectInputCandlesMergesEachBucketBeforeHandingItOver(t *testing.T) {
 	// The script sees one merged candle per bucket.
 	calculationDomain := calculationFor(t, "1h", 1)
 
-	kCandleVos, selectionError := calculationDomain.SelectInputCandles([]entities.KCandle{
+	kCandleVos, selectionError := calculationDomain.SelectInputCandles([]kcandle.KCandle{
 		{
 			Symbol: "BTCUSDT", OpenTime: momentAt("2026-09-03T07:05:00Z"),
 			Open:  decimal.RequireFromString("120"),

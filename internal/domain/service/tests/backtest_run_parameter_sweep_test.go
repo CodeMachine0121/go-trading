@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 func sweptSpotScriptRun(stopLossPercentages ...int64) dto.BacktestRunRequestDto {
@@ -84,7 +85,7 @@ func TestBacktestRunnerStoresNoMatrixForACancelledSweep(t *testing.T) {
 
 func TestBacktestRunnerGivesASweepItsOwnAllowanceRatherThanASingleRuns(t *testing.T) {
 	fixture := newBacktestRunServiceAllowing(t, time.Minute, 30*time.Millisecond, time.Minute, 1,
-		func(executionContext context.Context, kCandles []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+		func(executionContext context.Context, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			time.Sleep(40 * time.Millisecond)
 			return buyingThenSelling(executionContext, kCandles, progress)
@@ -110,7 +111,7 @@ func TestBacktestRunnerCompletesASweepWhoseCellsFail(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			replayed := atomic.Int32{}
 			fixture := newBacktestRunServiceUnderTest(t, time.Minute, 1, func(
-				executionContext context.Context, kCandles []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+				executionContext context.Context, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 			) ([]map[string]vo.IndicatorValueVo, error) {
 				stopLoss := []string{"50", "60"}[replayed.Add(1)-1]
 				if testCase.failingStopLoss[stopLoss] {

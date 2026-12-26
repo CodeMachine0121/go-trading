@@ -1,0 +1,12 @@
+package kcandle
+
+// KCandleHistorySyncRequest has no interval field because only one-minute candles are stored and coarser ones are computed; unlike the catch-up, the caller picks how far back.
+type KCandleHistorySyncRequest struct {
+	Symbol string `json:"symbol"`
+	// No default: a missing value arrives as zero and is refused.
+	LookbackDays int `json:"lookbackDays"`
+}
+
+func (kCandleHistorySyncRequest KCandleHistorySyncRequest) ToSyncDto() KCandleHistorySyncDto {
+	return KCandleHistorySyncDto(kCandleHistorySyncRequest)
+}

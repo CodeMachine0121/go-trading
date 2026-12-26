@@ -9,7 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 type ContractPositionStatisticController struct {
@@ -41,7 +41,7 @@ func (statisticController *ContractPositionStatisticController) GetStatisticsInR
 	}
 
 	statisticDtos, findError := statisticController.positionStatisticApplication.
-		GetStatisticsInRange(ginContext.Request.Context(), dto.KCandleQueryDto{
+		GetStatisticsInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,
 			EndTime:   endTime,

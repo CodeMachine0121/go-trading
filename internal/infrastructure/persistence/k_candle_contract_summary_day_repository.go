@@ -9,8 +9,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -37,7 +37,7 @@ func (kCandleContractSummaryDayRepository *KCandleContractSummaryDayRepository) 
 		func(transaction *gorm.DB) error {
 			dayResult := transaction.
 				Where(clause.Eq{Column: "symbol", Value: symbol}).
-				Where(clause.Gte{Column: "day", Value: startTime.UTC().Truncate(domains.KCandleSummaryDayLength)}).
+				Where(clause.Gte{Column: "day", Value: startTime.UTC().Truncate(kcandle.KCandleSummaryDayLength)}).
 				Where(clause.Lt{Column: "day", Value: endTime.UTC()}).
 				Order("day").
 				Find(&summaryDays)
@@ -64,7 +64,7 @@ func (kCandleContractSummaryDayRepository *KCandleContractSummaryDayRepository) 
 
 	summariesByDay := make(map[time.Time][]entities.KCandleContractSummary, len(summaryDays))
 	for _, summary := range summaries {
-		day := summary.OpenTime.UTC().Truncate(domains.KCandleSummaryDayLength)
+		day := summary.OpenTime.UTC().Truncate(kcandle.KCandleSummaryDayLength)
 		summariesByDay[day] = append(summariesByDay[day], summary)
 	}
 	for index := range summaryDays {

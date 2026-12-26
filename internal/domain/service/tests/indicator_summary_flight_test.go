@@ -12,19 +12,18 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t *testing.T) {
 	mockController := gomock.NewController(t)
-	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
-	summaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
+	summaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(mockController)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
@@ -35,14 +34,14 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 	clockProxy.EXPECT().Now().Return(now).AnyTimes()
 	catalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
-	sharedFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
-	kCandleService := service.NewKCandleService(
+	sharedFlight := kcandle.NewKCandleSummaryFlight[kcandle.KCandleSummaryDay]()
+	kCandleService := kcandle.NewKCandleService(
 		kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, catalog, 1000, sharedFlight)
 	indicatorService := service.NewIndicatorCalculationService(
 		kCandleRepository, summaryDayRepository, tradingSymbolRepository, scriptProxy, clockProxy, catalog, 1000, sharedFlight)
 
 	price := decimal.RequireFromString("105")
-	dayMinutes := []entities.KCandle{{
+	dayMinutes := []kcandle.KCandle{{
 		Symbol: "BTCUSDT", OpenTime: octoberDay(11).Add(time.Hour),
 		Open: price, High: price, Low: price, Close: price, Volume: decimal.RequireFromString("1"),
 	}}
@@ -55,7 +54,7 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 	secondProbed := make(chan struct{})
 	kCandleRepository.EXPECT().
 		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
-		DoAndReturn(func(_ context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+		DoAndReturn(func(_ context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			if probeCount.Add(1) == 2 {
 				close(secondProbed)
 			}
@@ -67,7 +66,7 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 	// Cross-service coalescing: chart series + indicator calculation read and write octoberDay(11) once.
 	kCandleRepository.EXPECT().
 		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
-		DoAndReturn(func(_ context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+		DoAndReturn(func(_ context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			close(inFlightEntered)
 			<-releaseFlight
 			return dayMinutes, nil
@@ -87,7 +86,7 @@ func TestSpotSummaryFlightSharesCoalescingAcrossSeriesAndIndicatorCalculation(t 
 
 	go func() {
 		defer waitGroup.Done()
-		_, seriesErr = kCandleService.GetKCandleSeries(t.Context(), dto.KCandleSeriesQueryDto{
+		_, seriesErr = kCandleService.GetKCandleSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 		})
 	}()

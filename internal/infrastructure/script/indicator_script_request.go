@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // indicatorScriptRequestHeader is read first and carries the market kind, limits and allowance needed before the rest of the request.
@@ -72,7 +73,7 @@ func (header indicatorScriptRequestHeader) answer(
 
 	switch header.MarketKind {
 	case spotIndicatorScriptInput.marketKind:
-		return indicatorScriptRunner[vo.KCandleVo]{
+		return indicatorScriptRunner[kcandle.KCandleVo]{
 			executionTimeout: header.ExecutionTimeout,
 			input:            spotIndicatorScriptInput,
 		}.answer(decoder, emitElement)

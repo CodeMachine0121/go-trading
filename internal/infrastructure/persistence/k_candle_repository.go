@@ -12,9 +12,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // preallocationCeiling caps upfront slice capacity, since aggregated read limits can reach hundreds of thousands even over an empty table.
@@ -28,7 +26,7 @@ var figureColumns = []string{
 
 type KCandleRepository struct {
 	database            *gorm.DB
-	summaryInvalidation kCandleSummaryInvalidation[entities.KCandleSummaryDay, entities.KCandleSummary]
+	summaryInvalidation kCandleSummaryInvalidation[kcandle.KCandleSummaryDay, kcandle.KCandleSummary]
 }
 
 func NewKCandleRepository(database *gorm.DB) *KCandleRepository {
@@ -36,8 +34,8 @@ func NewKCandleRepository(database *gorm.DB) *KCandleRepository {
 }
 
 func (kCandleRepository *KCandleRepository) Save(
-	executionContext context.Context, kCandle entities.KCandle,
-) (entities.KCandle, error) {
+	executionContext context.Context, kCandle kcandle.KCandle,
+) (kcandle.KCandle, error) {
 	transactionError := kCandleRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
@@ -54,7 +52,7 @@ func (kCandleRepository *KCandleRepository) Save(
 				transaction, kCandle.Symbol, []time.Time{kCandle.OpenTime})
 		})
 	if transactionError != nil {
-		return entities.KCandle{}, transactionError
+		return kcandle.KCandle{}, transactionError
 	}
 
 	return kCandle, nil
@@ -62,7 +60,7 @@ func (kCandleRepository *KCandleRepository) Save(
 
 // SaveAllIfAbsent inserts new candles in one statement (per-row round trips dominate multi-year backfills) and returns the count stored; an empty input skips the store because the driver rejects empty inserts.
 func (kCandleRepository *KCandleRepository) SaveAllIfAbsent(
-	executionContext context.Context, kCandles []entities.KCandle,
+	executionContext context.Context, kCandles []kcandle.KCandle,
 ) (int, error) {
 	if len(kCandles) == 0 {
 		return 0, nil
@@ -112,7 +110,7 @@ func (kCandleRepository *KCandleRepository) CountInRange(
 	heldCount := int64(0)
 
 	result := kCandleRepository.database.WithContext(executionContext).
-		Model(&entities.KCandle{}).
+		Model(&kcandle.KCandle{}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Gte{Column: "open_time", Value: startTime.UTC()}).
 		Where(clause.Lte{Column: "open_time", Value: endTime.UTC()}).
@@ -125,27 +123,27 @@ func (kCandleRepository *KCandleRepository) CountInRange(
 }
 
 func (kCandleRepository *KCandleRepository) Update(
-	executionContext context.Context, kCandle entities.KCandle,
-) (entities.KCandle, error) {
+	executionContext context.Context, kCandle kcandle.KCandle,
+) (kcandle.KCandle, error) {
 	transactionError := kCandleRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
-				Model(&entities.KCandle{}).
-				Where(&entities.KCandle{Symbol: kCandle.Symbol, OpenTime: kCandle.OpenTime}).
+				Model(&kcandle.KCandle{}).
+				Where(&kcandle.KCandle{Symbol: kCandle.Symbol, OpenTime: kCandle.OpenTime}).
 				Select(figureColumns).
 				Updates(kCandle)
 			if result.Error != nil {
 				return fmt.Errorf("update k candle: %w", result.Error)
 			}
 			if result.RowsAffected == 0 {
-				return domains.ErrKCandleNotFound
+				return kcandle.ErrKCandleNotFound
 			}
 
 			return kCandleRepository.summaryInvalidation.invalidate(
 				transaction, kCandle.Symbol, []time.Time{kCandle.OpenTime})
 		})
 	if transactionError != nil {
-		return entities.KCandle{}, transactionError
+		return kcandle.KCandle{}, transactionError
 	}
 
 	return kCandle, nil
@@ -153,17 +151,17 @@ func (kCandleRepository *KCandleRepository) Update(
 
 func (kCandleRepository *KCandleRepository) FindOne(
 	executionContext context.Context, symbol string, openTime time.Time,
-) (entities.KCandle, error) {
-	var kCandle entities.KCandle
+) (kcandle.KCandle, error) {
+	var kCandle kcandle.KCandle
 
 	result := kCandleRepository.database.WithContext(executionContext).
-		Where(&entities.KCandle{Symbol: symbol, OpenTime: openTime}).
+		Where(&kcandle.KCandle{Symbol: symbol, OpenTime: openTime}).
 		First(&kCandle)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.KCandle{}, domains.ErrKCandleNotFound
+		return kcandle.KCandle{}, kcandle.ErrKCandleNotFound
 	}
 	if result.Error != nil {
-		return entities.KCandle{}, fmt.Errorf("find k candle: %w", result.Error)
+		return kcandle.KCandle{}, fmt.Errorf("find k candle: %w", result.Error)
 	}
 
 	return kCandle, nil
@@ -171,9 +169,9 @@ func (kCandleRepository *KCandleRepository) FindOne(
 
 // FindInRange returns at most limit candles in the inclusive range, earliest first.
 func (kCandleRepository *KCandleRepository) FindInRange(
-	executionContext context.Context, query domains.KCandleQueryDomain, limit int,
-) ([]entities.KCandle, error) {
-	kCandles := make([]entities.KCandle, 0, min(limit, preallocationCeiling))
+	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
+) ([]kcandle.KCandle, error) {
+	kCandles := make([]kcandle.KCandle, 0, min(limit, preallocationCeiling))
 
 	result := kCandleRepository.database.WithContext(executionContext).
 		Clauses(clause.Where{Exprs: []clause.Expression{
@@ -196,7 +194,7 @@ func (kCandleRepository *KCandleRepository) FindDistinctSymbols(executionContext
 	symbols := make([]string, 0)
 
 	result := kCandleRepository.database.WithContext(executionContext).
-		Model(&entities.KCandle{}).
+		Model(&kcandle.KCandle{}).
 		Distinct().
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "symbol"}}).
 		Pluck("symbol", &symbols)
@@ -210,11 +208,11 @@ func (kCandleRepository *KCandleRepository) FindDistinctSymbols(executionContext
 // FindLatest returns at most limit candles, newest first; reversing is the caller's concern.
 func (kCandleRepository *KCandleRepository) FindLatest(
 	executionContext context.Context, symbol string, limit int,
-) ([]entities.KCandle, error) {
-	kCandles := make([]entities.KCandle, 0, min(limit, preallocationCeiling))
+) ([]kcandle.KCandle, error) {
+	kCandles := make([]kcandle.KCandle, 0, min(limit, preallocationCeiling))
 
 	result := kCandleRepository.database.WithContext(executionContext).
-		Where(&entities.KCandle{Symbol: symbol}).
+		Where(&kcandle.KCandle{Symbol: symbol}).
 		Order(clause.OrderByColumn{Column: clause.Column{Name: "open_time"}, Desc: true}).
 		Limit(limit).
 		Find(&kCandles)
@@ -228,8 +226,8 @@ func (kCandleRepository *KCandleRepository) FindLatest(
 // FindLatestBefore returns at most limit candles strictly before the cut-off, newest first, so a cut-off on a bucket edge reads the bucket ending there.
 func (kCandleRepository *KCandleRepository) FindLatestBefore(
 	executionContext context.Context, symbol string, cutoffTime time.Time, limit int,
-) ([]entities.KCandle, error) {
-	kCandles := make([]entities.KCandle, 0, min(limit, preallocationCeiling))
+) ([]kcandle.KCandle, error) {
+	kCandles := make([]kcandle.KCandle, 0, min(limit, preallocationCeiling))
 
 	result := kCandleRepository.database.WithContext(executionContext).
 		Clauses(clause.Where{Exprs: []clause.Expression{
@@ -252,13 +250,13 @@ func (kCandleRepository *KCandleRepository) Delete(
 	return kCandleRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			result := transaction.
-				Where(&entities.KCandle{Symbol: symbol, OpenTime: openTime}).
-				Delete(&entities.KCandle{})
+				Where(&kcandle.KCandle{Symbol: symbol, OpenTime: openTime}).
+				Delete(&kcandle.KCandle{})
 			if result.Error != nil {
 				return fmt.Errorf("delete k candle: %w", result.Error)
 			}
 			if result.RowsAffected == 0 {
-				return domains.ErrKCandleNotFound
+				return kcandle.ErrKCandleNotFound
 			}
 
 			return kCandleRepository.summaryInvalidation.invalidate(transaction, symbol, []time.Time{openTime})
@@ -268,27 +266,27 @@ func (kCandleRepository *KCandleRepository) Delete(
 // FindPriceExtremesInRange aggregates in the database because a week's holding is ten thousand one-minute candles, as on the contract side.
 func (kCandleRepository *KCandleRepository) FindPriceExtremesInRange(
 	executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
-) (vo.PriceExtremesVo, error) {
+) (kcandle.PriceExtremesVo, error) {
 	extremes := struct {
 		HighestPrice decimal.NullDecimal
 		LowestPrice  decimal.NullDecimal
 	}{}
 
 	result := kCandleRepository.database.WithContext(executionContext).
-		Model(&entities.KCandle{}).
+		Model(&kcandle.KCandle{}).
 		Select("MAX(high) AS highest_price, MIN(low) AS lowest_price").
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Gte{Column: "open_time", Value: startTime.UTC()}).
 		Where(clause.Lte{Column: "open_time", Value: endTime.UTC()}).
 		Scan(&extremes)
 	if result.Error != nil {
-		return vo.PriceExtremesVo{}, fmt.Errorf("find price extremes: %w", result.Error)
+		return kcandle.PriceExtremesVo{}, fmt.Errorf("find price extremes: %w", result.Error)
 	}
 	if !extremes.HighestPrice.Valid || !extremes.LowestPrice.Valid {
-		return vo.PriceExtremesVo{}, nil
+		return kcandle.PriceExtremesVo{}, nil
 	}
 
-	return vo.PriceExtremesVo{
+	return kcandle.PriceExtremesVo{
 		HighestPrice: extremes.HighestPrice.Decimal,
 		LowestPrice:  extremes.LowestPrice.Decimal,
 		Has:          true,
@@ -297,12 +295,12 @@ func (kCandleRepository *KCandleRepository) FindPriceExtremesInRange(
 
 func (kCandleRepository *KCandleRepository) FindLatestBySymbols(
 	executionContext context.Context, symbols []string,
-) ([]entities.KCandle, error) {
+) ([]kcandle.KCandle, error) {
 	requestedSymbols := slices.Clone(symbols)
 	slices.Sort(requestedSymbols)
 	requestedSymbols = slices.Compact(requestedSymbols)
 
-	latestKCandles := []entities.KCandle{}
+	latestKCandles := []kcandle.KCandle{}
 	if len(requestedSymbols) == 0 {
 		return latestKCandles, nil
 	}
@@ -319,7 +317,7 @@ func (kCandleRepository *KCandleRepository) FindLatestBySymbols(
 		Raw("SELECT latest.* FROM jsonb_array_elements_text(?::jsonb) AS requested(symbol) "+
 			"CROSS JOIN LATERAL (SELECT * FROM ? WHERE symbol = requested.symbol ORDER BY open_time DESC LIMIT 1) AS latest "+
 			"ORDER BY latest.symbol ASC",
-			string(encodedSymbols), clause.Table{Name: entities.KCandle{}.TableName()}).
+			string(encodedSymbols), clause.Table{Name: kcandle.KCandle{}.TableName()}).
 		Scan(&latestKCandles)
 	if result.Error != nil {
 		return nil, fmt.Errorf("find latest K candles of several symbols: %w", result.Error)

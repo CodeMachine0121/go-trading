@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -54,8 +55,8 @@ func indicatorRouterStrategyScriptStore(
 
 type indicatorRouterUnderTest struct {
 	engine                      *gin.Engine
-	kCandleRepository           *mocks.MockIKCandleRepository
-	kCandleSummaryDayRepository *mocks.MockIKCandleSummaryDayRepository
+	kCandleRepository           *kcandle.MockKCandleRepository
+	kCandleSummaryDayRepository *kcandle.MockKCandleSummaryDayRepository
 	indicatorScriptProxy        *mocks.MockIIndicatorScriptProxy
 }
 
@@ -68,8 +69,8 @@ func newIndicatorRouterUnderTest(t *testing.T) indicatorRouterUnderTest {
 func newIndicatorRouterRunning(t *testing.T, declaredResultType string) indicatorRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
-	kCandleSummaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
+	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(mockController)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	// Every symbol here trades around the clock unless a case says otherwise.
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
@@ -111,7 +112,7 @@ func (fixture indicatorRouterUnderTest) post(body string) *httptest.ResponseReco
 func (fixture indicatorRouterUnderTest) expectTwoUsableCandles() {
 	fixture.kCandleRepository.EXPECT().
 		FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorRouterNow, 3).
-		Return([]entities.KCandle{
+		Return([]kcandle.KCandle{
 			kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100"),
 		}, nil)
 }
@@ -138,7 +139,7 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 	t.Run("reads at the coarseness and up to the moment the body named", func(t *testing.T) {
 		// An end time of 14:30 stops at 14:00 since that hour is unfinished; the finished day is summarized on the way.
 		fixture := newIndicatorRouterUnderTest(t)
-		storedCandles := []entities.KCandle{
+		storedCandles := []kcandle.KCandle{
 			kCandleAt(time.Date(2025, 3, 1, 12, 0, 0, 0, time.UTC), "100"),
 			kCandleAt(time.Date(2025, 3, 1, 13, 0, 0, 0, time.UTC), "100"),
 			kCandleAt(time.Date(2025, 3, 1, 14, 0, 0, 0, time.UTC), "100"),
@@ -148,8 +149,8 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 				time.Date(2025, 3, 1, 12, 0, 0, 0, time.UTC), time.Date(2025, 3, 1, 14, 0, 0, 0, time.UTC)).
 			Return(nil, nil)
 		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, limit int) ([]entities.KCandle, error) {
-				inRange := []entities.KCandle{}
+			DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
+				inRange := []kcandle.KCandle{}
 				for _, storedCandle := range storedCandles {
 					if !storedCandle.OpenTime.Before(query.StartTime()) && !storedCandle.OpenTime.After(query.EndTime()) {
 						inRange = append(inRange, storedCandle)
@@ -211,7 +212,7 @@ func TestCalculateIndicatorResponses(t *testing.T) {
 		fixture := newIndicatorRouterUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorRouterNow, 3).
-			Return([]entities.KCandle{kCandleAt(at(9, 0), "100")}, nil)
+			Return([]kcandle.KCandle{kCandleAt(at(9, 0), "100")}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(map[string]vo.IndicatorValueVo{}, nil)
@@ -426,7 +427,7 @@ func TestCalculateIndicatorNamesAStretchThatHoldsNoMarketAsItsOwnKind(t *testing
 		application.NewIndicatorCalculationApplication(
 			indicatorRouterStrategyScriptStore(mockController, ""),
 			service.NewIndicatorCalculationService(
-				mocks.NewMockIKCandleRepository(mockController), mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
+				kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
 				mocks.NewMockIIndicatorScriptProxy(mockController), clockProxy,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 					market.MarketTaiwanStock: {

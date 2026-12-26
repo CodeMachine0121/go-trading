@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
@@ -233,7 +234,7 @@ func (fixture contractIndicatorRouterUnderTest) expectDailyContractCandles(dayCo
 		FindDaysInRange(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fixture.kCandleContractSummaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil).AnyTimes()
 	fixture.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
 			earliestFirst := []entities.KCandleContract{}
 			for index := len(newestFirst) - 1; index >= 0; index-- {
 				openTime := newestFirst[index].OpenTime

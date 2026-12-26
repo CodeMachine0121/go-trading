@@ -9,6 +9,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -28,14 +29,14 @@ type fugleCandle struct {
 }
 
 // toMarketKCandleVo leaves the three figures this venue does not publish absent rather than zero, and keeps volume in shares as reported.
-func (fugleCandle fugleCandle) toMarketKCandleVo(symbol string) (vo.MarketKCandleVo, error) {
+func (fugleCandle fugleCandle) toMarketKCandleVo(symbol string) (kcandle.MarketKCandleVo, error) {
 	openTime, parseError := time.Parse(time.RFC3339, fugleCandle.Date)
 	if parseError != nil {
-		return vo.MarketKCandleVo{}, fmt.Errorf(
+		return kcandle.MarketKCandleVo{}, fmt.Errorf(
 			"read open time from market source for %s: %w", symbol, parseError)
 	}
 
-	return vo.MarketKCandleVo{
+	return kcandle.MarketKCandleVo{
 		Symbol:   symbol,
 		OpenTime: openTime.UTC(),
 		Open:     fugleCandle.Open,

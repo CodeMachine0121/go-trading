@@ -14,6 +14,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // These cases send the worker malformed input to pin that it always answers; the local wire types match the worker's by field name.
@@ -36,7 +37,7 @@ type workerRequest struct {
 	ResultType     string
 	Parameters     []workerRequestParameter
 	ForEachElement bool
-	Input          []vo.KCandleVo
+	Input          []kcandle.KCandleVo
 }
 
 type workerValue struct {

@@ -5,10 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -22,12 +21,12 @@ type kCandleRangeAssistantArguments struct {
 // KCandleRangeAssistantQuery lets the assistant read raw one-minute candles for questions that
 // need minute detail; it obeys the same ceiling and the aggregated series is the cheaper default.
 type KCandleRangeAssistantQuery struct {
-	kCandleApplication *application.KCandleApplication
+	kCandleApplication *kcandle.KCandleApplication
 	candleLimit        int
 }
 
 func NewKCandleRangeAssistantQuery(
-	kCandleApplication *application.KCandleApplication, candleLimit int,
+	kCandleApplication *kcandle.KCandleApplication, candleLimit int,
 ) *KCandleRangeAssistantQuery {
 	return &KCandleRangeAssistantQuery{
 		kCandleApplication: kCandleApplication,
@@ -81,7 +80,7 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
 	}
 
 	kCandleDtos, findError := kCandleRangeAssistantQuery.kCandleApplication.GetKCandlesInRange(
-		executionContext, dto.KCandleQueryDto{
+		executionContext, kcandle.KCandleQueryDto{
 			Symbol:    rangeArguments.Symbol,
 			StartTime: startTime,
 			EndTime:   endTime,
@@ -93,10 +92,10 @@ func (kCandleRangeAssistantQuery *KCandleRangeAssistantQuery) Run(
 	shownCandles, truncated := mostRecentCandles(kCandleDtos, candleLimit)
 
 	payload, marshalError := json.Marshal(struct {
-		Symbol   string           `json:"symbol"`
-		Count    int              `json:"count"`
-		KCandles []dto.KCandleDto `json:"kCandles"`
-		Note     string           `json:"note,omitempty"`
+		Symbol   string               `json:"symbol"`
+		Count    int                  `json:"count"`
+		KCandles []kcandle.KCandleDto `json:"kCandles"`
+		Note     string               `json:"note,omitempty"`
 	}{
 		Symbol:   rangeArguments.Symbol,
 		Count:    len(shownCandles),

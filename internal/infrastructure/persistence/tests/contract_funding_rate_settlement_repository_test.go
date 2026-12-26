@@ -9,11 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 func settlementOf(symbol string, settlementTime time.Time, rate string) entities.ContractFundingRateSettlement {
@@ -45,7 +43,7 @@ func TestContractFundingRateSettlementRepositoryKeepsTheFirstAnswerForOneSettlem
 	require.NoError(t, findError)
 	require.True(t, hasLatest)
 	assert.Equal(t, at(16, 0), latest.SettlementTime.UTC())
-	query, queryError := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{
+	query, queryError := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: at(8, 0), EndTime: at(8, 0),
 	})
 	require.NoError(t, queryError)
@@ -68,7 +66,7 @@ func TestContractFundingRateSettlementRepositoryReadsARangeEarliestFirstBothEnds
 		settlementOf("BTCUSDT", at(23, 0), "0.0004"),
 	})
 	require.NoError(t, saveError)
-	query, queryError := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{
+	query, queryError := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: at(0, 0), EndTime: at(16, 0),
 	})
 	require.NoError(t, queryError)
@@ -119,7 +117,7 @@ func TestContractFundingRateSettlementRepositorySaysSoWhenStorageIsUnreachable(t
 	connection, connectionError := database.DB()
 	require.NoError(t, connectionError)
 	require.NoError(t, connection.Close())
-	query, _ := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{
+	query, _ := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: at(0, 0), EndTime: at(1, 0),
 	})
 
@@ -199,12 +197,12 @@ func TestContractFundingRateSettlementRepositoryReadsEachSymbolWithinItsOwnWindo
 	}
 	testCases := []struct {
 		name     string
-		windows  []vo.SymbolTimeWindowVo
+		windows  []kcandle.SymbolTimeWindowVo
 		expected []string
 	}{
 		{
 			name: "each symbol keeps to its own window, both ends included",
-			windows: []vo.SymbolTimeWindowVo{
+			windows: []kcandle.SymbolTimeWindowVo{
 				{Symbol: "BTCUSDT", StartTime: settlementAt(0), EndTime: settlementAt(2)},
 				{Symbol: "ETHUSDT", StartTime: settlementAt(3), EndTime: settlementAt(5)},
 			},
@@ -215,7 +213,7 @@ func TestContractFundingRateSettlementRepositoryReadsEachSymbolWithinItsOwnWindo
 		},
 		{
 			name:     "no windows read nothing",
-			windows:  []vo.SymbolTimeWindowVo{},
+			windows:  []kcandle.SymbolTimeWindowVo{},
 			expected: []string{},
 		},
 	}
@@ -251,11 +249,11 @@ func TestContractFundingRateSettlementRepositoryReadsMoreWindowsThanOneQueryCarr
 	repository := persistence.NewContractFundingRateSettlementRepository(database)
 	settlementTime := time.Date(2026, 9, 20, 0, 0, 0, 0, time.UTC)
 	settlements := []entities.ContractFundingRateSettlement{}
-	windows := []vo.SymbolTimeWindowVo{}
+	windows := []kcandle.SymbolTimeWindowVo{}
 	for index := range 60 {
 		symbol := fmt.Sprintf("COIN%02dUSDT", index)
 		settlements = append(settlements, settlementOf(symbol, settlementTime, "0.0001"))
-		windows = append(windows, vo.SymbolTimeWindowVo{Symbol: symbol, StartTime: settlementTime, EndTime: settlementTime})
+		windows = append(windows, kcandle.SymbolTimeWindowVo{Symbol: symbol, StartTime: settlementTime, EndTime: settlementTime})
 	}
 	_, saveError := repository.SaveAllIfAbsent(t.Context(), settlements)
 	require.NoError(t, saveError)
@@ -270,7 +268,7 @@ func TestContractFundingRateSettlementRepositoryFindInSymbolWindowsReportsAStora
 	repository := persistence.NewContractFundingRateSettlementRepository(closedDatabase(t))
 	settlementTime := time.Date(2026, 9, 20, 0, 0, 0, 0, time.UTC)
 
-	_, findError := repository.FindInSymbolWindows(t.Context(), []vo.SymbolTimeWindowVo{
+	_, findError := repository.FindInSymbolWindows(t.Context(), []kcandle.SymbolTimeWindowVo{
 		{Symbol: "BTCUSDT", StartTime: settlementTime, EndTime: settlementTime},
 	})
 

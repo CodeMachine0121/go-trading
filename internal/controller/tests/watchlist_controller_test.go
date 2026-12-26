@@ -14,10 +14,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -26,26 +23,26 @@ import (
 type watchlistRouterUnderTest struct {
 	engine                  *gin.Engine
 	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
-	kCandleRepository       *mocks.MockIKCandleRepository
+	kCandleRepository       *kcandle.MockKCandleRepository
 	symbolLookupProxy       *tradingsymbol.MockSymbolLookupProxy
-	marketDataProxy         *mocks.MockIMarketDataProxy
+	marketDataProxy         *kcandle.MockMarketDataProxy
 }
 
 func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
-	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 	symbolLookupProxy := tradingsymbol.NewMockSymbolLookupProxy(mockController)
-	marketDataProxy := mocks.NewMockIMarketDataProxy(mockController)
+	marketDataProxy := kcandle.NewMockMarketDataProxy(mockController)
 
 	watchlistController := controller.NewWatchlistController(
 		application.NewWatchlistApplication(
 			tradingsymbol.NewTradingSymbolService(
 				tradingSymbolRepository, kCandleRepository,
 				symbolLookupProxy, watchlistNow,
-				watchlistMarketCatalog()), service.NewKCandleIngestionService(
-				kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository,
+				watchlistMarketCatalog()), kcandle.NewKCandleIngestionService(
+				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository,
 				marketDataProxy, watchlistNow, testsupport.NeverSleeps(t),
 				watchlistMarketCatalog(), 5, time.Hour, 2, "replica-under-test")))
 
@@ -126,8 +123,8 @@ func TestAnActivatedUserAddsASymbolToTheWatchlist(t *testing.T) {
 			return nil
 		})
 	// Joining the watchlist catches the symbol up; the source has nothing new.
-	fixture.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "ETHUSDT", 1).Return([]entities.KCandle{}, nil)
-	fixture.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Return([]vo.MarketKCandleVo{}, nil)
+	fixture.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "ETHUSDT", 1).Return([]kcandle.KCandle{}, nil)
+	fixture.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Return([]kcandle.MarketKCandleVo{}, nil)
 	request := httptest.NewRequest(http.MethodPost, "/watchlist", strings.NewReader(`{"symbol":"ETHUSDT","market":"crypto"}`))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", testsupport.SignedInProof)

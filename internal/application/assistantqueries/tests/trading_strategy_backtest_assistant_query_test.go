@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -34,7 +35,7 @@ var (
 type tradingStrategyBacktestAssistantQueryUnderTest struct {
 	backtestAssistantQuery    *assistantqueries.TradingStrategyBacktestAssistantQuery
 	tradingStrategyRepository *mocks.MockITradingStrategyRepository
-	kCandleRepository         *mocks.MockIKCandleRepository
+	kCandleRepository         *kcandle.MockKCandleRepository
 	indicatorScriptProxy      *mocks.MockIIndicatorScriptProxy
 }
 
@@ -50,7 +51,7 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 ) tradingStrategyBacktestAssistantQueryUnderTest {
 	controller := gomock.NewController(t)
 
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(replayNow).AnyTimes()
@@ -106,8 +107,8 @@ func aReplayableTradingStrategy(intervals ...string) entities.TradingStrategy {
 }
 
 // replayedCandle builds a stored candle that many hours into the stretch.
-func replayedCandle(hour int, closePrice string) entities.KCandle {
-	return entities.KCandle{
+func replayedCandle(hour int, closePrice string) kcandle.KCandle {
+	return kcandle.KCandle{
 		Symbol:   "BTCUSDT",
 		OpenTime: replayStart.Add(time.Duration(hour) * time.Hour),
 		Open:     decimal.RequireFromString(closePrice),
@@ -183,7 +184,7 @@ func TestTradingStrategyBacktestAssistantQueryHandsBackTheReportCard(t *testing.
 		FindOne(gomock.Any(), assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{
+		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "110"), replayedCandle(2, "120"),
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
@@ -208,7 +209,7 @@ func TestTradingStrategyBacktestAssistantQueryLeavesTheEquityCurveOut(t *testing
 		FindOne(gomock.Any(), assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{
+		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "110"),
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
@@ -227,7 +228,7 @@ func TestTradingStrategyBacktestAssistantQueryAlwaysReportsTheConflictCount(t *t
 		FindOne(gomock.Any(), assistantTradingStrategyID).
 		Return(aConflictingTradingStrategy(), nil)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{
+		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "110"), replayedCandle(2, "120"),
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
@@ -261,11 +262,11 @@ func TestTradingStrategyBacktestAssistantQueryIsCutOffByTheOnDemandAllowance(t *
 		FindOne(gomock.Any(), assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{replayedCandle(0, "100"), replayedCandle(1, "110")}, nil)
+		Return([]kcandle.KCandle{replayedCandle(0, "100"), replayedCandle(1, "110")}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain, _ []vo.KCandleVo,
+			executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain, _ []kcandle.KCandleVo,
 			_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			<-executionContext.Done()
@@ -327,7 +328,7 @@ func TestTradingStrategyBacktestAssistantQueryCapsTheTradesItHandsOverAndSaysSo(
 
 	// Alternating buy and sell every candle maximises round trips.
 	candleCount := 260
-	candles := make([]entities.KCandle, 0, candleCount)
+	candles := make([]kcandle.KCandle, 0, candleCount)
 	signals := make([]vo.SignalVo, 0, candleCount)
 	for candleIndex := range candleCount {
 		candles = append(candles, replayedCandle(candleIndex, "100"))
@@ -365,7 +366,7 @@ func TestTradingStrategyBacktestAssistantQuerySaysNothingAboutTruncationWhenNoth
 		FindOne(gomock.Any(), assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{
+		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "110"), replayedCandle(2, "120"),
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
@@ -384,7 +385,7 @@ func TestTradingStrategyBacktestAssistantQueryReplaysSpot(t *testing.T) {
 		FindOne(gomock.Any(), assistantTradingStrategyID).
 		Return(aReplayableTradingStrategy("1h"), nil)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{
+		Return([]kcandle.KCandle{
 			replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
@@ -410,7 +411,7 @@ func TestTradingStrategyBacktestAssistantQueryChargesWhatTheAssistantSaysItCosts
 			FindOne(gomock.Any(), assistantTradingStrategyID).
 			Return(aReplayableTradingStrategy("1h"), nil)
 		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]entities.KCandle{
+			Return([]kcandle.KCandle{
 				replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
@@ -484,7 +485,7 @@ func TestTradingStrategyBacktestAssistantQuerySlipsEveryFillItWasToldTo(t *testi
 			FindOne(gomock.Any(), assistantTradingStrategyID).
 			Return(aReplayableTradingStrategy("1h"), nil)
 		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]entities.KCandle{
+			Return([]kcandle.KCandle{
 				replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
@@ -534,7 +535,7 @@ func TestTradingStrategyBacktestAssistantQuerySimulatesTheExitDistancesItWasGive
 			FindOne(gomock.Any(), assistantTradingStrategyID).
 			Return(aReplayableTradingStrategy("1h"), nil)
 		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]entities.KCandle{
+			Return([]kcandle.KCandle{
 				replayedCandle(0, "100"), replayedCandle(1, "120"), replayedCandle(2, "90"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().

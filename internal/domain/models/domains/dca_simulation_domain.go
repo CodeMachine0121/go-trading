@@ -6,7 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // DcaSimulationDomain replays an accumulating account candle by candle, with its first-day baseline and buy-and-hold beside it, as pure arithmetic.
@@ -16,7 +16,7 @@ type DcaSimulationDomain struct {
 	positionTerms BacktestPositionTermsDomain
 	fillTiming    BacktestFillTimingDomain
 	calendar      DepositPeriodCalendarDomain
-	inputKCandles []vo.KCandleVo
+	inputKCandles []kcandle.KCandleVo
 	// signals holds exactly one opinion per candle.
 	signals            []SignalDomain
 	tradingDaysPerYear int
@@ -28,7 +28,7 @@ func NewDcaSimulationDomain(
 	positionTerms BacktestPositionTermsDomain,
 	fillTiming BacktestFillTimingDomain,
 	calendar DepositPeriodCalendarDomain,
-	inputKCandles []vo.KCandleVo,
+	inputKCandles []kcandle.KCandleVo,
 	signals []SignalDomain,
 	tradingDaysPerYear int,
 ) DcaSimulationDomain {

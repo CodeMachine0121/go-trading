@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -35,7 +36,7 @@ func NewContractIndicatorCalculationService(
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,
-	summaryFlight *KCandleSummaryFlight[entities.KCandleContractSummaryDay],
+	summaryFlight *kcandle.KCandleSummaryFlight[entities.KCandleContractSummaryDay],
 ) *ContractIndicatorCalculationService {
 	return &ContractIndicatorCalculationService{
 		summarizedSeriesReader: NewKCandleContractSummarizedSeriesReader(

@@ -10,10 +10,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -22,27 +19,27 @@ import (
 type watchlistApplicationUnderTest struct {
 	watchlistApplication    *application.WatchlistApplication
 	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
-	kCandleRepository       *mocks.MockIKCandleRepository
+	kCandleRepository       *kcandle.MockKCandleRepository
 	symbolLookupProxy       *tradingsymbol.MockSymbolLookupProxy
-	marketDataProxy         *mocks.MockIMarketDataProxy
+	marketDataProxy         *kcandle.MockMarketDataProxy
 }
 
 // newWatchlistApplicationUnderTest wires the real domain service, mocking only storage.
 func newWatchlistApplicationUnderTest(t *testing.T) watchlistApplicationUnderTest {
 	controller := gomock.NewController(t)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 
 	symbolLookupProxy := tradingsymbol.NewMockSymbolLookupProxy(controller)
-	marketDataProxy := mocks.NewMockIMarketDataProxy(controller)
+	marketDataProxy := kcandle.NewMockMarketDataProxy(controller)
 
 	return watchlistApplicationUnderTest{
 		watchlistApplication: application.NewWatchlistApplication(
 			tradingsymbol.NewTradingSymbolService(
 				tradingSymbolRepository, kCandleRepository,
 				symbolLookupProxy, watchlistNow,
-				watchlistMarketCatalog()), service.NewKCandleIngestionService(
-				kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(controller), tradingSymbolRepository,
+				watchlistMarketCatalog()), kcandle.NewKCandleIngestionService(
+				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(controller), tradingSymbolRepository,
 				marketDataProxy, watchlistNow, testsupport.NeverSleeps(t),
 				watchlistMarketCatalog(), 5, time.Hour, 2, "replica-under-test")),
 		tradingSymbolRepository: tradingSymbolRepository,
@@ -93,13 +90,13 @@ func TestWatchlistApplicationAddToWatchlist(t *testing.T) {
 				Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true,
 			}, true, nil)
 		fixture.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-			Return([]entities.KCandle{}, nil)
+			Return([]kcandle.KCandle{}, nil)
 		caughtUp := make(chan struct{}, 1)
 		fixture.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ market.KCandleFetchWindowVo) ([]vo.MarketKCandleVo, error) {
+			DoAndReturn(func(_ context.Context, _ market.KCandleFetchWindowVo) ([]kcandle.MarketKCandleVo, error) {
 				caughtUp <- struct{}{}
 
-				return []vo.MarketKCandleVo{}, nil
+				return []kcandle.MarketKCandleVo{}, nil
 			})
 
 		addError := fixture.watchlistApplication.AddToWatchlist(

@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -142,7 +143,7 @@ func TestKCandleContractServiceRefusesACandleWithoutItsMarkPrice(t *testing.T) {
 
 func TestKCandleContractServiceReadsARangeAndRefusesOneTooWide(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
-	queryDto := dto.KCandleQueryDto{
+	queryDto := kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: ingestionAt(9, 0, 0), EndTime: ingestionAt(9, 9, 0),
 	}
 	underTest.repository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), contractQueryMaxResults+1).
@@ -172,7 +173,7 @@ func TestKCandleContractServiceAnswersAnEmptyRangeWithNothingRatherThanAFailure(
 		Return([]entities.KCandleContract{}, nil)
 
 	contractCandles, findError := underTest.service.GetKCandleContractsInRange(
-		t.Context(), dto.KCandleQueryDto{
+		t.Context(), kcandle.KCandleQueryDto{
 			Symbol: "BTCUSDT", StartTime: ingestionAt(9, 0, 0), EndTime: ingestionAt(9, 9, 0),
 		})
 
@@ -235,7 +236,7 @@ func TestKCandleContractServicePassesStorageFailuresOn(t *testing.T) {
 		Return(entities.KCandleContract{}, errSourceUnreachable)
 
 	_, saveError := underTest.service.SaveKCandleContract(t.Context(), contractWriteDto())
-	_, rangeError := underTest.service.GetKCandleContractsInRange(t.Context(), dto.KCandleQueryDto{
+	_, rangeError := underTest.service.GetKCandleContractsInRange(t.Context(), kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: ingestionAt(9, 0, 0), EndTime: ingestionAt(9, 9, 0),
 	})
 	_, readError := underTest.service.GetKCandleContract(t.Context(), "BTCUSDT", ingestionAt(9, 0, 0))
@@ -249,7 +250,7 @@ func TestKCandleContractServicePassesStorageFailuresOn(t *testing.T) {
 func TestKCandleContractServiceRefusesAQueryItCannotRead(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
 
-	_, queryError := underTest.service.GetKCandleContractsInRange(t.Context(), dto.KCandleQueryDto{
+	_, queryError := underTest.service.GetKCandleContractsInRange(t.Context(), kcandle.KCandleQueryDto{
 		Symbol: "", StartTime: ingestionAt(9, 0, 0), EndTime: ingestionAt(9, 9, 0),
 	})
 
@@ -259,7 +260,7 @@ func TestKCandleContractServiceRefusesAQueryItCannotRead(t *testing.T) {
 func TestKCandleContractServiceMergesAStretchByInterval(t *testing.T) {
 	underTest := newContractServiceUnderTest(t)
 	underTest.repository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ any, query domains.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
+		func(_ any, query kcandle.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
 			assert.Equal(t, "BTCUSDT", query.Symbol())
 			// Enough to read every minute of the stretch asked about.
 			assert.GreaterOrEqual(t, limit, 10)
@@ -270,7 +271,7 @@ func TestKCandleContractServiceMergesAStretchByInterval(t *testing.T) {
 			return []entities.KCandleContract{first, second}, nil
 		})
 
-	series, seriesError := underTest.service.GetKCandleContractSeries(t.Context(), dto.KCandleSeriesQueryDto{
+	series, seriesError := underTest.service.GetKCandleContractSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 		Symbol: "btcusdt", StartTime: ingestionAt(9, 0, 0), EndTime: ingestionAt(9, 9, 0), Interval: "5m",
 	})
 
@@ -286,7 +287,7 @@ func TestKCandleContractServiceMergesAWeekendStretchBecauseContractsNeverClose(t
 	// The hours asked about are on a Sunday: a market that closes has no trading time in them.
 	require.Equal(t, time.Sunday, ingestionAt(3, 0, 0).Weekday())
 	underTest.repository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ any, _ domains.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
+		func(_ any, _ kcandle.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
 			// Every minute of all three hours can be read.
 			assert.GreaterOrEqual(t, limit, 3*60)
 
@@ -296,7 +297,7 @@ func TestKCandleContractServiceMergesAWeekendStretchBecauseContractsNeverClose(t
 			}, nil
 		})
 
-	series, seriesError := underTest.service.GetKCandleContractSeries(t.Context(), dto.KCandleSeriesQueryDto{
+	series, seriesError := underTest.service.GetKCandleContractSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: ingestionAt(3, 0, 0), EndTime: ingestionAt(5, 59, 0), Interval: "1h",
 	})
 
@@ -311,17 +312,17 @@ func TestKCandleContractServiceRefusesASeriesItCannotAnswerInItsOwnWords(t *test
 	oneMonth := ingestionAt(9, 0, 0).Add(30 * 24 * time.Hour)
 	testCases := []struct {
 		name            string
-		queryDto        dto.KCandleSeriesQueryDto
+		queryDto        kcandle.KCandleSeriesQueryDto
 		expectedMessage string
 	}{
-		{name: "兩種說法同時給", queryDto: dto.KCandleSeriesQueryDto{Symbol: "BTCUSDT", StartTime: ingestionAt(9, 0, 0),
+		{name: "兩種說法同時給", queryDto: kcandle.KCandleSeriesQueryDto{Symbol: "BTCUSDT", StartTime: ingestionAt(9, 0, 0),
 			EndTime: ingestionAt(9, 9, 0), Interval: "5m", DisplayableCandleCount: &displayable},
 			expectedMessage: "彙總刻度與可顯示根數只能挑一種說法"},
-		{name: "認不得的刻度", queryDto: dto.KCandleSeriesQueryDto{Symbol: "BTCUSDT", StartTime: ingestionAt(9, 0, 0),
+		{name: "認不得的刻度", queryDto: kcandle.KCandleSeriesQueryDto{Symbol: "BTCUSDT", StartTime: ingestionAt(9, 0, 0),
 			EndTime: ingestionAt(9, 9, 0), Interval: "2m"}, expectedMessage: "彙總刻度只能是"},
-		{name: "區間過大", queryDto: dto.KCandleSeriesQueryDto{Symbol: "BTCUSDT", StartTime: ingestionAt(9, 0, 0),
+		{name: "區間過大", queryDto: kcandle.KCandleSeriesQueryDto{Symbol: "BTCUSDT", StartTime: ingestionAt(9, 0, 0),
 			EndTime: oneMonth, Interval: "1m"}, expectedMessage: "時間區間過大"},
-		{name: "沒指定合約標的", queryDto: dto.KCandleSeriesQueryDto{StartTime: ingestionAt(9, 0, 0),
+		{name: "沒指定合約標的", queryDto: kcandle.KCandleSeriesQueryDto{StartTime: ingestionAt(9, 0, 0),
 			EndTime: ingestionAt(9, 9, 0)}, expectedMessage: "必須指定交易標的"},
 	}
 
@@ -342,7 +343,7 @@ func TestKCandleContractServicePassesAStorageFailureOnWhenMergingASeries(t *test
 	underTest.repository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, errors.New("storage unreachable"))
 
-	_, seriesError := underTest.service.GetKCandleContractSeries(t.Context(), dto.KCandleSeriesQueryDto{
+	_, seriesError := underTest.service.GetKCandleContractSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: ingestionAt(9, 0, 0), EndTime: ingestionAt(9, 9, 0), Interval: "5m",
 	})
 

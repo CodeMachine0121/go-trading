@@ -10,8 +10,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -35,8 +35,8 @@ func backtestRequest() dto.BacktestRequestDto {
 }
 
 // storedBacktestCandleAt builds a stored five-minute candle hours after the stretch start.
-func storedBacktestCandleAt(hour int, closePrice int64) entities.KCandle {
-	return entities.KCandle{
+func storedBacktestCandleAt(hour int, closePrice int64) kcandle.KCandle {
+	return kcandle.KCandle{
 		Symbol:   "BTCUSDT",
 		OpenTime: backtestStart.Add(time.Duration(hour) * time.Hour),
 		Open:     decimal.NewFromInt(closePrice),
@@ -214,7 +214,7 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 			backtestRequest(), backtestMaxCandleCount, backtestNow)
 		require.NoError(t, err)
 
-		inputKCandles, selectionError := backtestDomain.SelectInputCandles([]entities.KCandle{
+		inputKCandles, selectionError := backtestDomain.SelectInputCandles([]kcandle.KCandle{
 			storedBacktestCandleAt(0, 100),
 			storedBacktestCandleAt(1, 110),
 			storedBacktestCandleAt(2, 120),
@@ -235,7 +235,7 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 			requestDto, backtestMaxCandleCount, backtestNow)
 		require.NoError(t, err)
 
-		inputKCandles, selectionError := backtestDomain.SelectInputCandles([]entities.KCandle{
+		inputKCandles, selectionError := backtestDomain.SelectInputCandles([]kcandle.KCandle{
 			storedBacktestCandleAt(0, 100),
 			storedBacktestCandleAt(1, 110),
 			storedBacktestCandleAt(2, 120),
@@ -250,7 +250,7 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 			backtestRequest(), backtestMaxCandleCount, backtestNow)
 		require.NoError(t, err)
 
-		inputKCandles, selectionError := backtestDomain.SelectInputCandles([]entities.KCandle{
+		inputKCandles, selectionError := backtestDomain.SelectInputCandles([]kcandle.KCandle{
 			storedBacktestCandleAt(0, 100),
 			storedBacktestCandleAt(1, 110),
 		})
@@ -264,7 +264,7 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 			backtestRequest(), backtestMaxCandleCount, backtestNow)
 		require.NoError(t, err)
 
-		_, selectionError := backtestDomain.SelectInputCandles([]entities.KCandle{
+		_, selectionError := backtestDomain.SelectInputCandles([]kcandle.KCandle{
 			storedBacktestCandleAt(0, 100),
 		})
 
@@ -292,7 +292,7 @@ func TestBacktestDomainSimulation(t *testing.T) {
 		require.NoError(t, err)
 
 		result := backtestDomain.ReplayOver(
-			[]vo.KCandleVo{replayedCandleAt(0, 100), replayedCandleAt(1, 110)},
+			[]kcandle.KCandleVo{replayedCandleAt(0, 100), replayedCandleAt(1, 110)},
 			signalDomainsSaying(vo.SignalBuy, vo.SignalHold), nil, market.MarketDomain{})
 
 		assert.True(t, decimal.NewFromInt(20000).Equal(result.Summary.InitialCapital))
@@ -306,7 +306,7 @@ func TestBacktestDomainSimulation(t *testing.T) {
 		require.NoError(t, err)
 
 		result := backtestDomain.ReplayOver(
-			[]vo.KCandleVo{replayedCandleAt(0, 100), replayedCandleAt(1, 110)},
+			[]kcandle.KCandleVo{replayedCandleAt(0, 100), replayedCandleAt(1, 110)},
 			signalDomainsSaying(vo.SignalHold, vo.SignalHold), nil, market.MarketDomain{})
 
 		assert.Equal(t, "BTCUSDT", result.Symbol)

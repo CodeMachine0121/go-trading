@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -70,7 +71,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 
-	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 
 	return job.NewStrategyBotScanJob(
 		application.NewStrategyBotRunApplication(
@@ -85,7 +86,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 			service.NewStrategyScriptService(
 				mocks.NewMockIStrategyScriptRepository(mockController), publishedStrategyScriptRepository),
 			service.NewIndicatorCalculationService(
-				kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository,
 				mocks.NewMockIIndicatorScriptProxy(mockController), clockProxy,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
@@ -96,8 +97,8 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 				mocks.NewMockIContractIndicatorScriptProxy(mockController), noOrderFlowService(t), clockProxy,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
-			service.NewKCandleService(
-				kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now,
+			kcandle.NewKCandleService(
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				1000, nil),
 			service.NewKCandleContractService(

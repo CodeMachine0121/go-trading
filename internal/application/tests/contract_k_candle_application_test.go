@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -178,7 +179,7 @@ func TestContractApplicationReadsUpdatesAndDeletesOneCandle(t *testing.T) {
 	underTest.candleRepository.EXPECT().Delete(gomock.Any(), "BTCUSDT", contractAt(9, 0)).Return(nil)
 
 	rangeCandles, rangeError := underTest.candleApplication.GetKCandleContractsInRange(
-		t.Context(), dto.KCandleQueryDto{
+		t.Context(), kcandle.KCandleQueryDto{
 			Symbol: "BTCUSDT", StartTime: contractAt(9, 0), EndTime: contractAt(9, 5),
 		})
 	readCandle, readError := underTest.candleApplication.GetKCandleContract(
@@ -316,19 +317,19 @@ func TestContractIngestionApplicationStartsAndReadsAHistorySync(t *testing.T) {
 		Return(100000, nil).AnyTimes()
 	underTest.syncRunRepository.EXPECT().FindOne(gomock.Any(), uint(11)).Return(
 		entities.KCandleContractHistorySyncRun{
-			ID: 11, Symbol: "BTCUSDT", Status: string(vo.KCandleHistorySyncSucceeded),
+			ID: 11, Symbol: "BTCUSDT", Status: string(kcandle.KCandleHistorySyncSucceeded),
 			StartedAt: contractAt(9, 0),
 		}, true, nil)
 
 	startedRun, startError := underTest.ingestionApplication.StartSymbolHistorySync(
-		t.Context(), dto.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 1}, 3650)
+		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: 1}, 3650)
 	readRun, readError := underTest.ingestionApplication.GetSymbolHistorySync(t.Context(), 11)
 
 	require.NoError(t, startError)
 	require.NoError(t, readError)
 	assert.Equal(t, uint(11), startedRun.ID)
-	assert.Equal(t, string(vo.KCandleHistorySyncRunning), startedRun.Status)
-	assert.Equal(t, string(vo.KCandleHistorySyncSucceeded), readRun.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncRunning), startedRun.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncSucceeded), readRun.Status)
 }
 
 // catchUpRecords is where the application writes down what could not be caught up.

@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -150,7 +150,7 @@ func TestKCandleSeriesQueryDomainCutsContractCandlesIntoTheBucketsItChose(t *tes
 	roundTheClock := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}).
 		MarketOf(string(market.MarketCrypto))
 	displayable := 100
-	seriesQuery, queryError := domains.NewKCandleSeriesQueryDomain(dto.KCandleSeriesQueryDto{
+	seriesQuery, queryError := kcandle.NewKCandleSeriesQueryDomain(kcandle.KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: time.Date(2026, 9, 23, 0, 0, 0, 0, time.UTC),
 		EndTime: time.Date(2026, 9, 23, 23, 59, 0, 0, time.UTC), DisplayableCandleCount: &displayable,
 	}, roundTheClock, 1000)

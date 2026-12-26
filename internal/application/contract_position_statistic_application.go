@@ -5,6 +5,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 type ContractPositionStatisticApplication struct {
@@ -27,7 +28,7 @@ func (positionStatisticApplication *ContractPositionStatisticApplication) RunRou
 
 // GetStatisticsInRange returns statistics earliest first.
 func (positionStatisticApplication *ContractPositionStatisticApplication) GetStatisticsInRange(
-	executionContext context.Context, queryDto dto.KCandleQueryDto,
+	executionContext context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]dto.ContractPositionStatisticDto, error) {
 	return positionStatisticApplication.contractPositionStatisticService.FindStatisticsInRange(
 		executionContext, queryDto)

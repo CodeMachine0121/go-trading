@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -31,7 +32,7 @@ type StrategyBotRunApplication struct {
 	strategyScriptService               *service.StrategyScriptService
 	indicatorCalculationService         *service.IndicatorCalculationService
 	contractIndicatorCalculationService *service.ContractIndicatorCalculationService
-	kCandleService                      *service.KCandleService
+	kCandleService                      *kcandle.KCandleService
 	kCandleContractService              *service.KCandleContractService
 	tradeJournalLinkService             *service.TradeJournalLinkService
 	clockProxy                          domaininterface.IClockProxy
@@ -49,7 +50,7 @@ func NewStrategyBotRunApplication(
 	strategyScriptService *service.StrategyScriptService,
 	indicatorCalculationService *service.IndicatorCalculationService,
 	contractIndicatorCalculationService *service.ContractIndicatorCalculationService,
-	kCandleService *service.KCandleService,
+	kCandleService *kcandle.KCandleService,
 	kCandleContractService *service.KCandleContractService,
 	tradeJournalLinkService *service.TradeJournalLinkService,
 	clockProxy domaininterface.IClockProxy,

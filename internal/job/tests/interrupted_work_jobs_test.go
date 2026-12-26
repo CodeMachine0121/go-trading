@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -45,7 +46,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 
 			return 1, nil
 		}).AnyTimes()
-	historySyncRunRepository := mocks.NewMockIKCandleHistorySyncRunRepository(controller)
+	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(controller)
 	historySyncRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(2, nil).AnyTimes()
 	contractHistorySyncRepository := mocks.NewMockIKCandleContractHistorySyncRunRepository(controller)
@@ -73,8 +74,8 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 			service.NewReplicaPresenceService(heartbeatRepository, clockProxy, "replica-a", 10*time.Second),
 			service.NewAssistantConversationService(conversationRepository, mocks.NewMockIAssistantProxy(controller),
 				[]domaininterface.IAssistantQuery{}, clockProxy, 20, 8, 300000, 2000, "replica-a"),
-			service.NewKCandleIngestionService(mocks.NewMockIKCandleRepository(controller), historySyncRunRepository,
-				tradingsymbol.NewMockTradingSymbolRepository(controller), mocks.NewMockIMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep,
+			kcandle.NewKCandleIngestionService(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
+				tradingsymbol.NewMockTradingSymbolRepository(controller), kcandle.NewMockMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep,
 				catalog, 5, 24*time.Hour, 2, "replica-a"),
 			service.NewContractKCandleIngestionService(mocks.NewMockIKCandleContractRepository(controller),
 				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(controller),

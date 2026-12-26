@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -32,7 +33,7 @@ type chartDrawingAssistantQueriesUnderTest struct {
 	listQuery                   *assistantqueries.ChartDrawingListAssistantQuery
 	removeQuery                 *assistantqueries.ChartDrawingRemoveAssistantQuery
 	chartDrawingBoardRepository *mocks.MockIChartDrawingBoardRepository
-	kCandleRepository           *mocks.MockIKCandleRepository
+	kCandleRepository           *kcandle.MockKCandleRepository
 }
 
 // newChartDrawingAssistantQueriesUnderTest mocks only storage, so the assistant meets the rules a connector does.
@@ -45,10 +46,10 @@ func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistan
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	chartDrawingBoardRepository := mocks.NewMockIChartDrawingBoardRepository(controller)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	chartDrawingApplication := application.NewChartDrawingApplication(service.NewChartDrawingService(
 		chartDrawingBoardRepository,
-		service.NewKCandleService(kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller),
+		kcandle.NewKCandleService(kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller),
 			tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, queryMaxResults, nil),
 		service.NewKCandleContractService(mocks.NewMockIKCandleContractRepository(controller),
 			mocks.NewMockIKCandleContractSummaryDayRepository(controller),
@@ -96,7 +97,7 @@ func TestChartDrawingCreateAssistantQuery(t *testing.T) {
 	t.Run("drawings land on the asker's board tied to the answer they came from", func(t *testing.T) {
 		fixture := newChartDrawingAssistantQueriesUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]entities.KCandle{{
+			Return([]kcandle.KCandle{{
 				Symbol: "BTCUSDT", OpenTime: assistantDrawingHour, Open: decimal.RequireFromString("61500"),
 				High: decimal.RequireFromString("62400"), Low: decimal.RequireFromString("61200"),
 				Close: decimal.RequireFromString("61800"), Volume: decimal.RequireFromString("1"),

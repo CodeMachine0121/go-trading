@@ -10,13 +10,12 @@ import (
 	"time"
 
 	_interface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // fugleTimeframe is derived from the domain interval.
-var fugleTimeframe = strconv.Itoa(domains.KCandleIntervalMinutes)
+var fugleTimeframe = strconv.Itoa(kcandle.KCandleIntervalMinutes)
 
 const fugleApiKeyHeader = "X-API-KEY"
 
@@ -54,8 +53,8 @@ func NewFugleMarketDataProxy(
 // FetchKCandles returns candles oldest first; an empty window is not an error.
 func (fugleMarketDataProxy *FugleMarketDataProxy) FetchKCandles(
 	executionContext context.Context, window market.KCandleFetchWindowVo,
-) ([]vo.MarketKCandleVo, error) {
-	marketKCandles := make([]vo.MarketKCandleVo, 0)
+) ([]kcandle.MarketKCandleVo, error) {
+	marketKCandles := make([]kcandle.MarketKCandleVo, 0)
 
 	today := fugleMarketDataProxy.clockProxy.Now().In(fugleMarketDataProxy.marketDomain.Zone())
 	lastLocalDay := fugleMarketDataProxy.localDayOf(window.EndTime)
@@ -88,7 +87,7 @@ func (fugleMarketDataProxy *FugleMarketDataProxy) fetchDay(
 	symbol string,
 	localDay time.Time,
 	today time.Time,
-) ([]vo.MarketKCandleVo, error) {
+) ([]kcandle.MarketKCandleVo, error) {
 	if waitError := fugleMarketDataProxy.pacer.WaitForTurn(executionContext); waitError != nil {
 		return nil, waitError
 	}
@@ -110,7 +109,7 @@ func (fugleMarketDataProxy *FugleMarketDataProxy) fetchDay(
 
 	dayKCandles, askError := fugleMarketDataProxy.ask(
 		executionContext, baseUrl+"/"+url.PathEscape(symbol), queryValues, symbol)
-	if errors.Is(askError, domains.ErrMarketDataNotHeld) {
+	if errors.Is(askError, kcandle.ErrMarketDataNotHeld) {
 		// Name the day, since "nothing held" is about one day and a run of them is read day by day.
 		return nil, fmt.Errorf("%w on %s", askError, localDay.Format(time.DateOnly))
 	}
@@ -123,7 +122,7 @@ func (fugleMarketDataProxy *FugleMarketDataProxy) ask(
 	requestUrl string,
 	queryValues url.Values,
 	symbol string,
-) ([]vo.MarketKCandleVo, error) {
+) ([]kcandle.MarketKCandleVo, error) {
 	request, buildError := http.NewRequestWithContext(
 		executionContext, http.MethodGet, requestUrl+"?"+queryValues.Encode(), nil)
 	if buildError != nil {
@@ -140,7 +139,7 @@ func (fugleMarketDataProxy *FugleMarketDataProxy) ask(
 	// The source answers a day it holds nothing for (a holiday the calendar does not know) with not found; only that answer is marked, so every other failure stays a refusal.
 	if response.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("%w: market source answered %d for %s",
-			domains.ErrMarketDataNotHeld, response.StatusCode, symbol)
+			kcandle.ErrMarketDataNotHeld, response.StatusCode, symbol)
 	}
 
 	if response.StatusCode != http.StatusOK {
@@ -152,7 +151,7 @@ func (fugleMarketDataProxy *FugleMarketDataProxy) ask(
 		return nil, decodeError
 	}
 
-	marketKCandles := make([]vo.MarketKCandleVo, 0, len(candlesAnswer.Data))
+	marketKCandles := make([]kcandle.MarketKCandleVo, 0, len(candlesAnswer.Data))
 	for _, reportedCandle := range candlesAnswer.Data {
 		marketKCandle, convertError := reportedCandle.toMarketKCandleVo(symbol)
 		if convertError != nil {

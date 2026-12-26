@@ -6,6 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // BacktestPositionDomain is a replay's single long spot position; unit count and exit prices are fixed at entry so valuations never drift from re-division.
@@ -76,7 +77,7 @@ func (backtestPositionDomain BacktestPositionDomain) ValueAt(
 // A stop gapped through at the open fills at the open; a gapped take profit still fills at its own price, which can only understate it.
 // Touches are judged on the unslipped levels; only the fill itself is moved down by slippage.
 func (backtestPositionDomain BacktestPositionDomain) ExitOn(
-	kCandle vo.KCandleVo, exitTime time.Time,
+	kCandle kcandle.KCandleVo, exitTime time.Time,
 ) (vo.ClosedTradeVo, bool) {
 	candleHigh := decimal.NewFromFloat(kCandle.High)
 	candleLow := decimal.NewFromFloat(kCandle.Low)

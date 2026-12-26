@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -582,11 +583,11 @@ func (journalService *ContractTradeJournalService) marketFactsOf(
 	}
 
 	// Each window runs from the symbol's earliest opening to its latest holding end, so a trade opened before a statistics period still gets its whole holding.
-	windows := make([]vo.SymbolTimeWindowVo, 0, len(symbols))
+	windows := make([]kcandle.SymbolTimeWindowVo, 0, len(symbols))
 	openSymbols := []string{}
 	for _, symbol := range symbols {
 		symbolRecords := recordsBySymbol[symbol]
-		window := vo.SymbolTimeWindowVo{
+		window := kcandle.SymbolTimeWindowVo{
 			Symbol: symbol, StartTime: symbolRecords[0].OpenedAt, EndTime: journalService.holdingEndOf(symbolRecords[0]),
 		}
 		hasOpenTrade := false

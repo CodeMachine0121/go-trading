@@ -1,5 +1,7 @@
 package dto
 
+import "github.com/CodeMachine0121/go-trading/internal/kcandle"
+
 const (
 	// KCandleFollowStatusForming is the in-progress candle; shown but never stored.
 	KCandleFollowStatusForming = "forming"
@@ -16,9 +18,9 @@ const (
 
 // KCandleFollowUpdateDto has a zero KCandle when Status is stalled.
 type KCandleFollowUpdateDto struct {
-	Symbol  string     `json:"symbol"`
-	Status  string     `json:"status"`
-	KCandle KCandleDto `json:"kCandle"`
+	Symbol  string             `json:"symbol"`
+	Status  string             `json:"status"`
+	KCandle kcandle.KCandleDto `json:"kCandle"`
 	// EncodedJson is this update's own JSON, filled once by the publisher and never changed afterwards,
 	// so every viewer can write the same bytes; empty means not encoded yet.
 	EncodedJson []byte `json:"-"`

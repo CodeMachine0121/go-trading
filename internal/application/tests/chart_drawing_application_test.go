@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -32,7 +33,7 @@ var errChartDrawingStorageDown = errors.New("storage down")
 type chartDrawingApplicationUnderTest struct {
 	application                 *application.ChartDrawingApplication
 	chartDrawingBoardRepository *mocks.MockIChartDrawingBoardRepository
-	kCandleRepository           *mocks.MockIKCandleRepository
+	kCandleRepository           *kcandle.MockKCandleRepository
 	kCandleContractRepository   *mocks.MockIKCandleContractRepository
 }
 
@@ -46,12 +47,12 @@ func newChartDrawingApplicationUnderTest(t *testing.T) chartDrawingApplicationUn
 	marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 	fixture := chartDrawingApplicationUnderTest{
 		chartDrawingBoardRepository: mocks.NewMockIChartDrawingBoardRepository(mockController),
-		kCandleRepository:           mocks.NewMockIKCandleRepository(mockController),
+		kCandleRepository:           kcandle.NewMockKCandleRepository(mockController),
 		kCandleContractRepository:   mocks.NewMockIKCandleContractRepository(mockController),
 	}
 	fixture.application = application.NewChartDrawingApplication(service.NewChartDrawingService(
 		fixture.chartDrawingBoardRepository,
-		service.NewKCandleService(fixture.kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(mockController),
+		kcandle.NewKCandleService(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController),
 			tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, 1000, nil),
 		service.NewKCandleContractService(fixture.kCandleContractRepository,
 			mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
@@ -107,13 +108,13 @@ func (fixture chartDrawingApplicationUnderTest) savesEcho(expectedRevision int64
 // minutesOfTheHour answers the hourly bucket at 08:00 with three minutes whose lowest low is 61200.
 func (fixture chartDrawingApplicationUnderTest) minutesOfTheHour() {
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			if !query.StartTime().Equal(chartDrawingAnchorHour) {
-				return []entities.KCandle{}, nil
+				return []kcandle.KCandle{}, nil
 			}
 
-			minute := func(offset time.Duration, low string, closePrice string) entities.KCandle {
-				return entities.KCandle{
+			minute := func(offset time.Duration, low string, closePrice string) kcandle.KCandle {
+				return kcandle.KCandle{
 					Symbol: "BTCUSDT", OpenTime: chartDrawingAnchorHour.Add(offset),
 					Open: decimal.RequireFromString("61500"), High: decimal.RequireFromString("62400"),
 					Low: decimal.RequireFromString(low), Close: decimal.RequireFromString(closePrice),
@@ -121,7 +122,7 @@ func (fixture chartDrawingApplicationUnderTest) minutesOfTheHour() {
 				}
 			}
 
-			return []entities.KCandle{
+			return []kcandle.KCandle{
 				minute(0, "61400", "61450"), minute(time.Minute, "61200", "61300"), minute(59*time.Minute, "61350", "61800"),
 			}, nil
 		}).AnyTimes()
@@ -411,7 +412,7 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 	t.Run("an anchor with no candle refuses the batch and writes nothing", func(t *testing.T) {
 		fixture := newChartDrawingApplicationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]entities.KCandle{}, nil)
+			Return([]kcandle.KCandle{}, nil)
 
 		_, addError := fixture.application.AddAssistantDrawings(context.Background(), snapLowBatch("spot"))
 
@@ -426,15 +427,15 @@ func TestChartDrawingApplicationAddAssistantDrawings(t *testing.T) {
 		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
 			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market.MarketTaiwanStock)}, true, nil)
-		kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
-		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return([]entities.KCandle{}, nil).AnyTimes()
-		summaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(mockController)
+		kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
+		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return([]kcandle.KCandle{}, nil).AnyTimes()
+		summaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(mockController)
 		summaryDayRepository.EXPECT().FindDaysInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(nil, nil).AnyTimes()
 		marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}, market.MarketTaiwanStock: {}})
 		taiwanApplication := application.NewChartDrawingApplication(service.NewChartDrawingService(
 			mocks.NewMockIChartDrawingBoardRepository(mockController),
-			service.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, 1000, nil),
+			kcandle.NewKCandleService(kCandleRepository, summaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, 1000, nil),
 			service.NewKCandleContractService(mocks.NewMockIKCandleContractRepository(mockController),
 				mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),

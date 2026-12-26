@@ -12,10 +12,10 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -274,7 +274,7 @@ func TestFundingRateSettlementsReadBackEarliestFirst(t *testing.T) {
 			{Symbol: "BTCUSDT", SettlementTime: settledAt(8), FundingRate: decimal.RequireFromString("-0.0002")},
 		}, nil)
 
-	settlements, findError := underTest.service.FindSettlementsInRange(t.Context(), dto.KCandleQueryDto{
+	settlements, findError := underTest.service.FindSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: settledAt(0), EndTime: settledAt(8),
 	})
 
@@ -287,13 +287,13 @@ func TestFundingRateSettlementsReadBackEarliestFirst(t *testing.T) {
 func TestFundingRateSettlementsRefuseAQueryTheyCannotAnswer(t *testing.T) {
 	testCases := []struct {
 		name            string
-		queryDto        dto.KCandleQueryDto
+		queryDto        kcandle.KCandleQueryDto
 		arrange         func(underTest fundingRateServiceUnderTest)
 		expectedMessage string
 	}{
-		{name: "沒指定合約標的", queryDto: dto.KCandleQueryDto{StartTime: settledAt(0), EndTime: settledAt(8)},
+		{name: "沒指定合約標的", queryDto: kcandle.KCandleQueryDto{StartTime: settledAt(0), EndTime: settledAt(8)},
 			arrange: func(fundingRateServiceUnderTest) {}, expectedMessage: "必須指定交易標的"},
-		{name: "區間裡超過上限", queryDto: dto.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: settledAt(0), EndTime: settledAt(8)},
+		{name: "區間裡超過上限", queryDto: kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: settledAt(0), EndTime: settledAt(8)},
 			arrange: func(underTest fundingRateServiceUnderTest) {
 				underTest.settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(make([]entities.ContractFundingRateSettlement, 4), nil)
@@ -318,7 +318,7 @@ func TestFundingRateSettlementsPassAStorageFailureOn(t *testing.T) {
 	underTest.settlementRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, errors.New("storage unreachable"))
 
-	_, findError := underTest.service.FindSettlementsInRange(t.Context(), dto.KCandleQueryDto{
+	_, findError := underTest.service.FindSettlementsInRange(t.Context(), kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: settledAt(0), EndTime: settledAt(8),
 	})
 

@@ -14,9 +14,8 @@ import (
 	reflect "reflect"
 	time "time"
 
-	domains "github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	kcandle "github.com/CodeMachine0121/go-trading/internal/kcandle"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -89,7 +88,7 @@ func (mr *MockIKCandleContractRepositoryMockRecorder) FindDistinctSymbols(execut
 }
 
 // FindInRange mocks base method.
-func (m *MockIKCandleContractRepository) FindInRange(executionContext context.Context, query domains.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
+func (m *MockIKCandleContractRepository) FindInRange(executionContext context.Context, query kcandle.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindInRange", executionContext, query, limit)
 	ret0, _ := ret[0].([]entities.KCandleContract)
@@ -164,10 +163,10 @@ func (mr *MockIKCandleContractRepositoryMockRecorder) FindOne(executionContext, 
 }
 
 // FindPriceExtremesInRange mocks base method.
-func (m *MockIKCandleContractRepository) FindPriceExtremesInRange(executionContext context.Context, symbol string, startTime, endTime time.Time) (vo.PriceExtremesVo, error) {
+func (m *MockIKCandleContractRepository) FindPriceExtremesInRange(executionContext context.Context, symbol string, startTime, endTime time.Time) (kcandle.PriceExtremesVo, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindPriceExtremesInRange", executionContext, symbol, startTime, endTime)
-	ret0, _ := ret[0].(vo.PriceExtremesVo)
+	ret0, _ := ret[0].(kcandle.PriceExtremesVo)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // replayStart begins every replay; candles are one hour apart.
@@ -21,8 +22,8 @@ const (
 	sellSignal = vo.SignalSell
 )
 
-func replayedCandleAt(candleIndex int, closePrice float64) vo.KCandleVo {
-	return vo.KCandleVo{
+func replayedCandleAt(candleIndex int, closePrice float64) kcandle.KCandleVo {
+	return kcandle.KCandleVo{
 		Symbol:              "BTCUSDT",
 		OpenTimeUnixSeconds: replayStart.Add(time.Duration(candleIndex) * time.Hour).Unix(),
 		Close:               closePrice,
@@ -44,7 +45,7 @@ func replayOf(
 		sizingMode, decimal.NewFromInt(sizingValue))
 	require.NoError(t, err)
 
-	inputKCandles := make([]vo.KCandleVo, 0, len(closePrices))
+	inputKCandles := make([]kcandle.KCandleVo, 0, len(closePrices))
 	for candleIndex, closePrice := range closePrices {
 		inputKCandles = append(inputKCandles, replayedCandleAt(candleIndex, closePrice))
 	}

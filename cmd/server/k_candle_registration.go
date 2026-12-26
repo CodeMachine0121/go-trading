@@ -3,10 +3,7 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // kCandleDeps is what the K-candle feature needs of the rest of the program.
@@ -17,18 +14,18 @@ type kCandleDeps struct {
 
 // kCandleFeature is what the K-candle feature offers to the others.
 type kCandleFeature struct {
-	application      *application.KCandleApplication
-	service          *service.KCandleService
-	ingestion        *application.KCandleIngestionApplication
-	ingestionService *service.KCandleIngestionService
-	summaryFlight    *service.KCandleSummaryFlight[entities.KCandleSummaryDay]
+	application      *kcandle.KCandleApplication
+	service          *kcandle.KCandleService
+	ingestion        *kcandle.KCandleIngestionApplication
+	ingestionService *kcandle.KCandleIngestionService
+	summaryFlight    *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay]
 }
 
 func (deps kCandleDeps) register(engine gin.IRouter) kCandleFeature {
 	// Shared across chart series, interactive/bot indicators, and the summary job so concurrent missing-day reads coalesce.
-	spotSummaryFlight := service.NewKCandleSummaryFlight[entities.KCandleSummaryDay]()
+	spotSummaryFlight := kcandle.NewKCandleSummaryFlight[kcandle.KCandleSummaryDay]()
 
-	kCandleService := service.NewKCandleService(
+	kCandleService := kcandle.NewKCandleService(
 		deps.stored.kCandle,
 		deps.stored.kCandleSummaryDay,
 		deps.stored.tradingSymbol,
@@ -39,9 +36,9 @@ func (deps kCandleDeps) register(engine gin.IRouter) kCandleFeature {
 		spotSummaryFlight,
 	)
 
-	kCandleApplication := application.NewKCandleApplication(kCandleService)
+	kCandleApplication := kcandle.NewKCandleApplication(kCandleService)
 
-	kCandleController := controller.NewKCandleController(kCandleApplication)
+	kCandleController := kcandle.NewKCandleController(kCandleApplication)
 
 	engine.POST("/k-candles", deps.requiresSignIn, kCandleController.CreateKCandle)
 	engine.GET("/k-candles", deps.requiresSignIn, kCandleController.GetKCandlesInRange)
@@ -51,7 +48,7 @@ func (deps kCandleDeps) register(engine gin.IRouter) kCandleFeature {
 	engine.DELETE("/k-candles/:symbol/:openTime", deps.requiresSignIn, kCandleController.DeleteKCandle)
 
 	// 與背景工作共用同一份實例，否則「今天休市」會各記各的。
-	kCandleIngestionService := service.NewKCandleIngestionService(
+	kCandleIngestionService := kcandle.NewKCandleIngestionService(
 		deps.stored.kCandle,
 		deps.stored.kCandleHistorySyncRun,
 		deps.stored.tradingSymbol,
@@ -63,13 +60,13 @@ func (deps kCandleDeps) register(engine gin.IRouter) kCandleFeature {
 		deps.settings.Ingestion.BackfillLookback,
 		deps.settings.Ingestion.HistorySyncMaxConcurrentSyncs, deps.settings.Replica.Name,
 	)
-	kCandleIngestionApplication := application.NewKCandleIngestionApplication(kCandleIngestionService)
+	kCandleIngestionApplication := kcandle.NewKCandleIngestionApplication(kCandleIngestionService)
 
 	engine.POST("/k-candles/backfill", deps.requiresSignIn,
-		controller.NewKCandleBackfillController(kCandleIngestionApplication).CatchUpSymbol)
+		kcandle.NewKCandleBackfillController(kCandleIngestionApplication).CatchUpSymbol)
 
 	// 歷史同步先回 202 與一筆輪次，因為長區間抓取要數千次請求，進度由下面的查詢路由取得。
-	kCandleHistorySyncController := controller.NewKCandleHistorySyncController(
+	kCandleHistorySyncController := kcandle.NewKCandleHistorySyncController(
 		kCandleIngestionApplication,
 		deps.settings.Ingestion.HistorySyncMaxLookbackDays,
 	)

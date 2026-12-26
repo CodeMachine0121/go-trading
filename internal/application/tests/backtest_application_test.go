@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -38,7 +39,7 @@ type backtestUnderTest struct {
 	backtestApplication  *application.BacktestApplication
 	backtestService      *service.BacktestService
 	runQueue             backtestRunQueue
-	kCandleRepository    *mocks.MockIKCandleRepository
+	kCandleRepository    *kcandle.MockKCandleRepository
 	indicatorScriptProxy *mocks.MockIIndicatorScriptProxy
 }
 
@@ -46,7 +47,7 @@ type backtestUnderTest struct {
 // execution.
 func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 	controller := gomock.NewController(t)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
@@ -96,8 +97,8 @@ func replayRequestDto() dto.BacktestRequestDto {
 }
 
 // storedHourlyCandle builds a stored candle that many hours into the stretch.
-func storedHourlyCandle(hour int, closePrice string) entities.KCandle {
-	return entities.KCandle{
+func storedHourlyCandle(hour int, closePrice string) kcandle.KCandle {
+	return kcandle.KCandle{
 		Symbol:   "BTCUSDT",
 		OpenTime: backtestStart.Add(time.Duration(hour) * time.Hour),
 		Open:     decimal.RequireFromString(closePrice),
@@ -248,14 +249,14 @@ func TestRunBacktest(t *testing.T) {
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(
-				_ context.Context, query domains.KCandleQueryDomain, limit int,
-			) ([]entities.KCandle, error) {
+				_ context.Context, query kcandle.KCandleQueryDomain, limit int,
+			) ([]kcandle.KCandle, error) {
 				assert.Equal(t, "BTCUSDT", query.Symbol())
 				assert.Equal(t, backtestStart, query.StartTime())
 				assert.Equal(t, backtestStart.Add(4*time.Hour), query.EndTime())
 				// Five hourly buckets plus one spare, sixty one-minute candles each.
 				assert.Equal(t, 6*60, limit)
-				return []entities.KCandle{
+				return []kcandle.KCandle{
 					storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
 				}, nil
 			})
@@ -271,7 +272,7 @@ func TestRunBacktest(t *testing.T) {
 	t.Run("replays the script over the finished hours, oldest first", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]entities.KCandle{
+			Return([]kcandle.KCandle{
 				storedHourlyCandle(0, "100"),
 				storedHourlyCandle(1, "110"),
 				storedHourlyCandle(2, "120"),
@@ -282,7 +283,7 @@ func TestRunBacktest(t *testing.T) {
 				_ context.Context,
 				_ string,
 				resultType domains.IndicatorResultTypeDomain,
-				kCandleVos []vo.KCandleVo,
+				kCandleVos []kcandle.KCandleVo,
 				_ domains.StrategyScriptParametersDomain,
 				_ domaininterface.IReplayProgressSink,
 			) ([]map[string]vo.IndicatorValueVo, error) {
@@ -303,7 +304,7 @@ func TestRunBacktest(t *testing.T) {
 	t.Run("hands back the report card, the trades and the curve together", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]entities.KCandle{
+			Return([]kcandle.KCandle{
 				storedHourlyCandle(0, "100"),
 				storedHourlyCandle(1, "110"),
 				storedHourlyCandle(2, "120"),
@@ -335,7 +336,7 @@ func TestRunBacktest(t *testing.T) {
 	t.Run("a strategy script that only ever holds reports no trades rather than a failure", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]entities.KCandle{
+			Return([]kcandle.KCandle{
 				storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
@@ -354,7 +355,7 @@ func TestRunBacktest(t *testing.T) {
 	t.Run("a stretch holding one finished hour is refused", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]entities.KCandle{storedHourlyCandle(0, "100")}, nil)
+			Return([]kcandle.KCandle{storedHourlyCandle(0, "100")}, nil)
 
 		_, err := fixture.backtestService.RunBacktest(t.Context(), replayRequestDto(), nil)
 
@@ -374,7 +375,7 @@ func TestRunBacktest(t *testing.T) {
 	t.Run("a script that could not run brings the replay down", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]entities.KCandle{
+			Return([]kcandle.KCandle{
 				storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
@@ -389,7 +390,7 @@ func TestRunBacktest(t *testing.T) {
 	t.Run("a knob the script reads but nobody declared is reported by name", func(t *testing.T) {
 		fixture := newBacktestUnderTest(t)
 		fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return([]entities.KCandle{
+			Return([]kcandle.KCandle{
 				storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110"),
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
@@ -468,7 +469,7 @@ const backtestStrangerID = uint(2)
 // not per the argument, and used as the usage says.
 func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) backtestUnderTest {
 	controller := gomock.NewController(t)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()

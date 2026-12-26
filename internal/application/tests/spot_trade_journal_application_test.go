@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -32,7 +33,7 @@ type spotTradeJournalApplicationUnderTest struct {
 	tradeTagRepository             *mocks.MockITradeTagRepository
 	tradingStrategyRepository      *mocks.MockITradingStrategyRepository
 	tradingSymbolRepository        *tradingsymbol.MockTradingSymbolRepository
-	kCandleRepository              *mocks.MockIKCandleRepository
+	kCandleRepository              *kcandle.MockKCandleRepository
 	strategyBotRepository          *mocks.MockIStrategyBotRepository
 	strategyBotRunRecordRepository *mocks.MockIStrategyBotRunRecordRepository
 }
@@ -44,7 +45,7 @@ func newSpotTradeJournalApplicationUnderTest(t *testing.T) spotTradeJournalAppli
 		tradeTagRepository:             mocks.NewMockITradeTagRepository(mockController),
 		tradingStrategyRepository:      mocks.NewMockITradingStrategyRepository(mockController),
 		tradingSymbolRepository:        tradingsymbol.NewMockTradingSymbolRepository(mockController),
-		kCandleRepository:              mocks.NewMockIKCandleRepository(mockController),
+		kCandleRepository:              kcandle.NewMockKCandleRepository(mockController),
 		strategyBotRepository:          mocks.NewMockIStrategyBotRepository(mockController),
 		strategyBotRunRecordRepository: mocks.NewMockIStrategyBotRunRecordRepository(mockController),
 	}
@@ -66,7 +67,7 @@ func newSpotTradeJournalApplicationUnderTest(t *testing.T) spotTradeJournalAppli
 func (fixture spotTradeJournalApplicationUnderTest) quietMarket() {
 	fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
 	fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(vo.PriceExtremesVo{}, nil).AnyTimes()
+		Return(kcandle.PriceExtremesVo{}, nil).AnyTimes()
 }
 
 func (fixture spotTradeJournalApplicationUnderTest) knowsSymbol(symbol string, market string) {
@@ -446,9 +447,9 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 		held.TradingStrategyID = &followed
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(held, nil)
 		fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"2330"}).
-			Return([]entities.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil)
+			Return([]kcandle.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil)
 		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), "2330", spotBoughtAt, journalMoment).
-			Return(vo.PriceExtremesVo{Has: true, LowestPrice: decimal.RequireFromString("1020"),
+			Return(kcandle.PriceExtremesVo{Has: true, LowestPrice: decimal.RequireFromString("1020"),
 				HighestPrice: decimal.RequireFromString("1090")}, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{followed}).
 			Return([]entities.TradingStrategy{}, nil)
@@ -467,7 +468,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldTaiwanTrade(), nil)
 		fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
 		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(vo.PriceExtremesVo{}, errStorageDown)
+			Return(kcandle.PriceExtremesVo{}, errStorageDown)
 
 		trade, err := fixture.application.GetTrade(context.Background(), journalOwnerID, 5)
 
@@ -721,7 +722,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 	}
 
 	newComparison := func(t *testing.T, onDemandAllowance time.Duration) (*application.SpotTradeLiveComparisonApplication, *mocks.MockISpotTradeRecordRepository,
-		*mocks.MockITradingStrategyRepository, *mocks.MockIStrategyScriptRepository, *mocks.MockIKCandleRepository,
+		*mocks.MockITradingStrategyRepository, *mocks.MockIStrategyScriptRepository, *kcandle.MockKCandleRepository,
 		*mocks.MockIIndicatorScriptProxy) {
 		controller := gomock.NewController(t)
 		clockProxy := mocks.NewMockIClockProxy(controller)
@@ -729,7 +730,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 		spotTradeRecordRepository := mocks.NewMockISpotTradeRecordRepository(controller)
 		tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(controller)
 		strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
-		kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 		indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 		publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
 		publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -758,7 +759,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).Return(spotTradingStrategy, nil)
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(entities.StrategyScript{
 			ID: spotScriptID, OwnerID: backtestViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
-		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return([]entities.KCandle{
+		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return([]kcandle.KCandle{
 			{Symbol: "2330", OpenTime: backtestStart.AddDate(0, 0, 1), Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
 				Low: decimal.NewFromInt(100), Close: decimal.NewFromInt(100), Volume: decimal.NewFromInt(1)},
 			{Symbol: "2330", OpenTime: backtestStart.AddDate(0, 0, 1).Add(time.Hour), Open: decimal.NewFromInt(110), High: decimal.NewFromInt(110),
@@ -791,7 +792,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(entities.StrategyScript{
 			ID: spotScriptID, OwnerID: backtestViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(executionContext context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+			DoAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 				<-executionContext.Done()
 				return nil, executionContext.Err()
 			})
@@ -897,7 +898,7 @@ func TestSpotTradeJournalApplicationReadsLatestPricesOncePerPage(t *testing.T) {
 			records: []entities.SpotTradeRecord{aHeldTradeOf(5, "2330"), aHeldTradeOf(6, "0050"), aSoldTrade(7, "2317")},
 			arrange: func(fixture spotTradeJournalApplicationUnderTest) {
 				fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"2330", "0050"}).
-					Return([]entities.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil).Times(1)
+					Return([]kcandle.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil).Times(1)
 			},
 			verify: func(t *testing.T, page dto.SpotTradeRecordPageDto) {
 				require.Len(t, page.Trades, 3)
@@ -1033,7 +1034,7 @@ func TestSpotTradeJournalApplicationRecordsAndAddsSeveralFillsAtOnce(t *testing.
 					}).Times(testCase.expectedSaves)
 				// The swing is read only by the detail, so it counts how many times the detail was worked out.
 				fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(vo.PriceExtremesVo{}, nil).Times(testCase.expectedSaves)
+					Return(kcandle.PriceExtremesVo{}, nil).Times(testCase.expectedSaves)
 				fixture.quietMarket()
 
 				trade, err := fixture.application.AddFills(context.Background(), journalOwnerID, 5, testCase.fills)

@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -91,8 +92,8 @@ func (queue *roundMessageQueue) add(pendingMessage entities.PendingMessage) {
 type strategyBotRunUnderTest struct {
 	strategyBotRunApplication               *application.StrategyBotRunApplication
 	strategyBotRepository                   *mocks.MockIStrategyBotRepository
-	kCandleRepository                       *mocks.MockIKCandleRepository
-	kCandleSummaryDayRepository             *mocks.MockIKCandleSummaryDayRepository
+	kCandleRepository                       *kcandle.MockKCandleRepository
+	kCandleSummaryDayRepository             *kcandle.MockKCandleSummaryDayRepository
 	indicatorScriptProxy                    *mocks.MockIIndicatorScriptProxy
 	strategyScriptRepository                *mocks.MockIStrategyScriptRepository
 	kCandleContractRepository               *mocks.MockIKCandleContractRepository
@@ -148,8 +149,8 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 
 			return bookedRunNumber, nil
 		}).AnyTimes()
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
-	kCandleSummaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
+	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(controller)
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
 	queue := newRoundMessageQueue(t)
@@ -286,7 +287,7 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 				service.NewContractOrderFlowService(tradeHistoryProxy, clockProxy, service.NewContractOrderFlowMemory(1<<20)),
 				clockProxy,
 				marketCatalog, queryMaxResults, nil),
-			service.NewKCandleService(
+			kcandle.NewKCandleService(
 				kCandleRepository, kCandleSummaryDayRepository, tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, queryMaxResults, nil),
 			service.NewKCandleContractService(
 				kCandleContractRepository, kCandleContractSummaryDayRepository, contractTradingSymbolRepository, clockProxy, marketCatalog, queryMaxResults, nil),
@@ -407,13 +408,13 @@ func (underTest strategyBotRunUnderTest) expectSources(
 		}).AnyTimes()
 
 	holdingKCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, "BTCUSDT",
-		[]entities.KCandle{kCandleAt(at(8, 10), "100"), kCandleAt(at(9, 10), "100")})
+		[]kcandle.KCandle{kCandleAt(at(8, 10), "100"), kCandleAt(at(9, 10), "100")})
 
 	underTest.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, script string, _ domains.IndicatorResultTypeDomain,
-			_ []vo.KCandleVo, _ domains.StrategyScriptParametersDomain,
+			_ []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			return map[string]vo.IndicatorValueVo{
 				vo.SignalIndicatorKey: {Signal: signalsByScript[script]},
@@ -434,7 +435,7 @@ func TestStrategyBotRunApplicationSendsAConclusionThatChanged(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(aDueBot(""), nil).AnyTimes()
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
+		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
 
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "【買入】早盤突破 · BTCUSDT")
@@ -586,7 +587,7 @@ func TestStrategyBotRunApplicationHaltsWhenAScriptWillNotRun(t *testing.T) {
 			}, nil
 		}).AnyTimes()
 	holdingKCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, "BTCUSDT",
-		[]entities.KCandle{kCandleAt(at(8, 10), "100"), kCandleAt(at(9, 10), "100")})
+		[]kcandle.KCandle{kCandleAt(at(8, 10), "100"), kCandleAt(at(9, 10), "100")})
 	underTest.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, domains.ErrIndicatorScriptFailed).AnyTimes()
@@ -810,7 +811,7 @@ func TestStrategyBotRunApplicationStillSendsWhenNoCandleIsStoredAtAll(t *testing
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(aDueBot(""), nil).AnyTimes()
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandle{}, nil)
+		Return([]kcandle.KCandle{}, nil)
 
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "【買入】")
@@ -845,17 +846,17 @@ func TestStrategyBotRunApplicationReadsEachSourceAtItsOwnCoarseness(t *testing.T
 		FindLatestBefore(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, _ string, cutoffTime time.Time, _ int,
-		) ([]entities.KCandle, error) {
+		) ([]kcandle.KCandle, error) {
 			cutoffs <- cutoffTime
 
-			return []entities.KCandle{kCandleAt(at(9, 10), "100")}, nil
+			return []kcandle.KCandle{kCandleAt(at(9, 10), "100")}, nil
 		}).AnyTimes()
 	underTest.kCandleRepository.EXPECT().
 		FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			cutoffs <- query.EndTime().Add(time.Microsecond)
 
-			return []entities.KCandle{kCandleAt(at(8, 10), "100")}, nil
+			return []kcandle.KCandle{kCandleAt(at(8, 10), "100")}, nil
 		}).AnyTimes()
 
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
@@ -888,7 +889,7 @@ func TestStrategyBotRunApplicationSaysNothingForABotDeletedMidRound(t *testing.T
 		Return(entities.StrategyBot{}, domains.StrategyBotNotFound(strategyBotID)).AnyTimes()
 	// The message is composed before the round is booked in; booking is where a changed bot is caught.
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil).AnyTimes()
+		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil).AnyTimes()
 
 	underTest.expectNoRoundMessage()
 
@@ -911,7 +912,7 @@ func TestStrategyBotRunApplicationDoesNotUndoARestartThatHappenedMidRound(t *tes
 		Return(restarted, nil).AnyTimes()
 	// The message is composed before the round is booked in; booking is where a changed bot is caught.
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil).AnyTimes()
+		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil).AnyTimes()
 
 	// 寫回會推遲剛啟動的第一輪並復活被清空的上次訊號，所以一個字都不寫。
 	underTest.strategyBotRepository.EXPECT().
@@ -930,7 +931,7 @@ func TestStrategyBotRunApplicationRunsARoundByHandDownTheSamePath(t *testing.T) 
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(aDueBot(""), nil).AnyTimes()
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil).AnyTimes()
+		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil).AnyTimes()
 
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "【買入】")
@@ -954,7 +955,7 @@ func TestStrategyBotRunApplicationRunsAStoppedBotByHand(t *testing.T) {
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(stoppedBot, nil).AnyTimes()
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil).AnyTimes()
+		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil).AnyTimes()
 	underTest.expectQueuedMessage(func(string) {})
 
 	underTest.strategyBotRepository.EXPECT().
@@ -1047,7 +1048,7 @@ func TestStrategyBotRunApplicationSuggestsAPositionAndRemembersIt(t *testing.T) 
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(plannedBot, nil).AnyTimes()
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
+		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
 
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "開倉金額 5000")
@@ -1080,7 +1081,7 @@ func TestStrategyBotRunApplicationLinksASpotRoundToTheSpotJournal(t *testing.T) 
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(aDueBot(""), nil).AnyTimes()
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
+		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
 	underTest.expectQueuedMessage(func(message string) {
 		assert.True(t, strings.HasSuffix(message,
 			"\n\n📝 記到交易日誌：https://app.example.com/spot-trade-journal/new?journalLink=round-link-1"+
@@ -1110,7 +1111,7 @@ func TestStrategyBotRunApplicationSpotBotStillOnlySpeaksWithAutoOrderSwitchedOn(
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(switchedOnBot, nil).AnyTimes()
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
+		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
 	underTest.expectQueuedMessage(func(message string) {
 		assert.Contains(t, message, "【買入】早盤突破 · BTCUSDT")
 	})
@@ -1181,7 +1182,7 @@ func TestStrategyBotRunApplicationQueuesAChangedConclusionWithTheRound(t *testin
 				Return([]entities.StrategyBot{dueBot}, nil)
 			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(dueBot, nil).AnyTimes()
 			underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-				Return([]entities.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
+				Return([]kcandle.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
 			underTest.expectQueuedMessage(func(message string) {
 				assert.Contains(t, message, "【買入】早盤突破 · BTCUSDT")
 				assert.True(t, strings.HasSuffix(message, "\n\n🔖 Run 52"), message)
@@ -1218,7 +1219,7 @@ func TestStrategyBotRunApplicationQueuesNothingWhenTheRoundCannotBeKept(t *testi
 		Return([]entities.StrategyBot{aDueBot("")}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(aDueBot(""), nil).AnyTimes()
 	underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return([]entities.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
+		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).
 		Return(errors.New("the database went away"))
 	// No queued message is expected: the queue's check at the end of the test fails on any.
@@ -1275,7 +1276,7 @@ func TestStrategyBotRunApplicationReportsARoundItCouldNotBookIn(t *testing.T) {
 			} else {
 				underTest.expectSources(vo.SignalBuy, vo.SignalBuy)
 				underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-					Return([]entities.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
+					Return([]kcandle.KCandle{kCandleAt(at(9, 10), "64180.5")}, nil)
 			}
 			if testCase.failAppend {
 				*underTest.appendFailure = errors.New("history unavailable")

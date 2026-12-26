@@ -10,9 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 type KCandleHistorySyncRunRepository struct {
@@ -25,13 +23,13 @@ func NewKCandleHistorySyncRunRepository(database *gorm.DB) *KCandleHistorySyncRu
 
 // Save writes the whole row; a run has a single writer goroutine, and a column list would go stale when fields are added.
 func (kCandleHistorySyncRunRepository *KCandleHistorySyncRunRepository) Save(
-	executionContext context.Context, syncRun entities.KCandleHistorySyncRun,
-) (entities.KCandleHistorySyncRun, error) {
+	executionContext context.Context, syncRun kcandle.KCandleHistorySyncRun,
+) (kcandle.KCandleHistorySyncRun, error) {
 	// Counts are named explicitly so zero values are written rather than skipped.
 	saved := kCandleHistorySyncRunRepository.database.WithContext(executionContext).
 		Select("*").Omit("ID").Save(&syncRun)
 	if saved.Error != nil {
-		return entities.KCandleHistorySyncRun{},
+		return kcandle.KCandleHistorySyncRun{},
 			kCandleHistorySyncRunRepository.writeFailureOf(saved.Error, syncRun.Symbol)
 	}
 
@@ -46,7 +44,7 @@ func (kCandleHistorySyncRunRepository *KCandleHistorySyncRunRepository) writeFai
 	if isPostgresError &&
 		postgresError.Code == uniqueViolationCode &&
 		postgresError.ConstraintName == KCandleHistorySyncOneRunningPerSymbolIndex {
-		return domains.KCandleHistorySyncInProgress(symbol)
+		return kcandle.KCandleHistorySyncInProgress(symbol)
 	}
 
 	return fmt.Errorf("save k candle history sync run: %w", writeError)
@@ -54,16 +52,16 @@ func (kCandleHistorySyncRunRepository *KCandleHistorySyncRunRepository) writeFai
 
 func (kCandleHistorySyncRunRepository *KCandleHistorySyncRunRepository) FindOne(
 	executionContext context.Context, id uint,
-) (entities.KCandleHistorySyncRun, bool, error) {
-	syncRun := entities.KCandleHistorySyncRun{}
+) (kcandle.KCandleHistorySyncRun, bool, error) {
+	syncRun := kcandle.KCandleHistorySyncRun{}
 	found := kCandleHistorySyncRunRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
 		First(&syncRun)
 	if errors.Is(found.Error, gorm.ErrRecordNotFound) {
-		return entities.KCandleHistorySyncRun{}, false, nil
+		return kcandle.KCandleHistorySyncRun{}, false, nil
 	}
 	if found.Error != nil {
-		return entities.KCandleHistorySyncRun{}, false,
+		return kcandle.KCandleHistorySyncRun{}, false,
 			fmt.Errorf("find k candle history sync run: %w", found.Error)
 	}
 
@@ -75,8 +73,8 @@ func (kCandleHistorySyncRunRepository *KCandleHistorySyncRunRepository) CountRun
 ) (int, error) {
 	runningCount := int64(0)
 	counted := kCandleHistorySyncRunRepository.database.WithContext(executionContext).
-		Model(&entities.KCandleHistorySyncRun{}).
-		Where(clause.Eq{Column: "status", Value: string(vo.KCandleHistorySyncRunning)}).
+		Model(&kcandle.KCandleHistorySyncRun{}).
+		Where(clause.Eq{Column: "status", Value: string(kcandle.KCandleHistorySyncRunning)}).
 		Count(&runningCount)
 	if counted.Error != nil {
 		return 0, fmt.Errorf("count running k candle history sync runs: %w", counted.Error)
@@ -97,12 +95,12 @@ func (kCandleHistorySyncRunRepository *KCandleHistorySyncRunRepository) FailRunn
 
 	// The finish time is set too, so a swept run does not look still in flight.
 	swept := kCandleHistorySyncRunRepository.database.WithContext(executionContext).
-		Model(&entities.KCandleHistorySyncRun{}).
-		Where(clause.Eq{Column: "status", Value: string(vo.KCandleHistorySyncRunning)}).
+		Model(&kcandle.KCandleHistorySyncRun{}).
+		Where(clause.Eq{Column: "status", Value: string(kcandle.KCandleHistorySyncRunning)}).
 		Where(clause.Not(clause.IN{Column: "replica_name", Values: liveReplicaValues})).
 		Select("status", "failure_reason", "finished_at").
-		Updates(entities.KCandleHistorySyncRun{
-			Status:        string(vo.KCandleHistorySyncFailed),
+		Updates(kcandle.KCandleHistorySyncRun{
+			Status:        string(kcandle.KCandleHistorySyncFailed),
 			FailureReason: reason,
 			FinishedAt:    &finishedAt,
 		})

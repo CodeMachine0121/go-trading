@@ -14,10 +14,10 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -55,7 +55,7 @@ func newSummarizedContractSeriesUnderTest(t *testing.T) summarizedContractSeries
 func (underTest summarizedContractSeriesUnderTest) series(
 	t *testing.T, interval string, startTime time.Time, endTime time.Time,
 ) (dto.KCandleContractSeriesDto, error) {
-	return underTest.service.GetKCandleContractSeries(t.Context(), dto.KCandleSeriesQueryDto{
+	return underTest.service.GetKCandleContractSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 		Symbol: "BTCUSDT", StartTime: startTime, EndTime: endTime, Interval: interval,
 	})
 }
@@ -82,7 +82,7 @@ func stretchOf(startTime time.Time, endTime time.Time) gomock.Matcher {
 }
 
 func (matcher stretchMatcher) Matches(candidate any) bool {
-	query, isQuery := candidate.(domains.KCandleQueryDomain)
+	query, isQuery := candidate.(kcandle.KCandleQueryDomain)
 
 	return isQuery && query.StartTime().Equal(matcher.startTime) && query.EndTime().Equal(matcher.endTime)
 }
@@ -383,10 +383,10 @@ func TestCoarseSeriesReportsWhicheverReadFails(t *testing.T) {
 func TestNineHundredSummarizedDaysAnswerEveryFigureOfEachDaysSummary(t *testing.T) {
 	underTest := newSummarizedContractSeriesUnderTest(t)
 	firstDay := time.Date(2024, 4, 1, 0, 0, 0, 0, time.UTC)
-	lastDayEnd := firstDay.Add(900 * domains.KCandleSummaryDayLength)
+	lastDayEnd := firstDay.Add(900 * kcandle.KCandleSummaryDayLength)
 	summaryDays := make([]entities.KCandleContractSummaryDay, 0, 900)
 	for dayIndex := range 900 {
-		day := firstDay.Add(time.Duration(dayIndex) * domains.KCandleSummaryDayLength)
+		day := firstDay.Add(time.Duration(dayIndex) * kcandle.KCandleSummaryDayLength)
 		summary := entities.KCandleContractSummary{
 			Symbol: "BTCUSDT", Interval: string(market.AggregationIntervalOneDay), OpenTime: day,
 			Open: decimal.NewFromInt(int64(1000 + dayIndex)), High: decimal.NewFromInt(int64(2000 + dayIndex)),
@@ -494,7 +494,7 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(summarizedSeriesNow).AnyTimes()
 
-	contractFlight := service.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
+	contractFlight := kcandle.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
 	contractService := service.NewKCandleContractService(
 		kCandleRepository, summaryDayRepository, tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 		clockProxy, market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, contractFlight)
@@ -512,7 +512,7 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 	secondProbed := make(chan struct{})
 	kCandleRepository.EXPECT().
 		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(12).Add(-time.Microsecond)), 1).
-		DoAndReturn(func(_ context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandleContract, error) {
+		DoAndReturn(func(_ context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]entities.KCandleContract, error) {
 			if probeCount.Add(1) == 2 {
 				close(secondProbed)
 			}
@@ -523,7 +523,7 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 	releaseFlight := make(chan struct{})
 	kCandleRepository.EXPECT().
 		FindInRange(gomock.Any(), stretchOf(octoberDay(11), octoberDay(11).Add(lastMicrosecondOfADay)), minutesInADay).
-		DoAndReturn(func(_ context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandleContract, error) {
+		DoAndReturn(func(_ context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]entities.KCandleContract, error) {
 			close(inFlightEntered)
 			<-releaseFlight
 			return dayMinutes, nil
@@ -541,7 +541,7 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 
 	go func() {
 		defer waitGroup.Done()
-		dailySeries, dailyErr = contractService.GetKCandleContractSeries(t.Context(), dto.KCandleSeriesQueryDto{
+		dailySeries, dailyErr = contractService.GetKCandleContractSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "1d",
 		})
 	}()
@@ -550,7 +550,7 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 
 	go func() {
 		defer waitGroup.Done()
-		fourHourSeries, fourHourErr = contractService.GetKCandleContractSeries(t.Context(), dto.KCandleSeriesQueryDto{
+		fourHourSeries, fourHourErr = contractService.GetKCandleContractSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: octoberDay(11), EndTime: octoberDay(12), Interval: "4h",
 		})
 	}()

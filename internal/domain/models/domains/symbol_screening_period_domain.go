@@ -7,6 +7,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 const (
@@ -65,8 +66,8 @@ func (periodDomain SymbolScreeningPeriodDomain) FetchStartTime() time.Time {
 	return periodDomain.startTime.Add(-time.Duration(periodDomain.warmupBarCount) * periodDomain.step)
 }
 
-func (periodDomain SymbolScreeningPeriodDomain) FetchWindow(symbol string) vo.AggregatedKCandleFetchWindowVo {
-	return vo.AggregatedKCandleFetchWindowVo{
+func (periodDomain SymbolScreeningPeriodDomain) FetchWindow(symbol string) kcandle.AggregatedKCandleFetchWindowVo {
+	return kcandle.AggregatedKCandleFetchWindowVo{
 		Symbol:    symbol,
 		Interval:  periodDomain.snapshot.AggregationInterval,
 		Step:      periodDomain.step,

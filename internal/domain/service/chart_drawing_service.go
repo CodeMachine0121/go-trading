@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // assistantBoardWriteAttempts bounds the rereads when the person saves the same board while the assistant writes it.
@@ -16,14 +17,14 @@ const assistantBoardWriteAttempts = 3
 // ChartDrawingService keeps each person's chart drawing boards and gives the assistant a pen that only reaches its own drawings.
 type ChartDrawingService struct {
 	chartDrawingBoardRepository domaininterface.IChartDrawingBoardRepository
-	kCandleService              *KCandleService
+	kCandleService              *kcandle.KCandleService
 	kCandleContractService      *KCandleContractService
 	limits                      vo.ChartDrawingLimitsVo
 }
 
 func NewChartDrawingService(
 	chartDrawingBoardRepository domaininterface.IChartDrawingBoardRepository,
-	kCandleService *KCandleService,
+	kCandleService *kcandle.KCandleService,
 	kCandleContractService *KCandleContractService,
 	limits vo.ChartDrawingLimitsVo,
 ) *ChartDrawingService {

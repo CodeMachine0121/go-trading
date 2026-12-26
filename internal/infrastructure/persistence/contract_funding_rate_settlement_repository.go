@@ -10,9 +10,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 type ContractFundingRateSettlementRepository struct {
@@ -91,7 +90,7 @@ func (settlementRepository *ContractFundingRateSettlementRepository) FindLatestB
 }
 
 func (settlementRepository *ContractFundingRateSettlementRepository) FindInRange(
-	executionContext context.Context, query domains.KCandleQueryDomain, limit int,
+	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]entities.ContractFundingRateSettlement, error) {
 	settlements := make([]entities.ContractFundingRateSettlement, 0, min(limit, preallocationCeiling))
 
@@ -112,7 +111,7 @@ func (settlementRepository *ContractFundingRateSettlementRepository) FindInRange
 }
 
 func (settlementRepository *ContractFundingRateSettlementRepository) FindInSymbolWindows(
-	executionContext context.Context, windows []vo.SymbolTimeWindowVo,
+	executionContext context.Context, windows []kcandle.SymbolTimeWindowVo,
 ) ([]entities.ContractFundingRateSettlement, error) {
 	// Each window costs three parameters, so windows go fifty to a query to keep the statement small.
 	const windowsPerQuery = 50

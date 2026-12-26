@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // strategyScriptStrangerID is somebody who owns none of the strategy scripts in this file.
@@ -231,7 +232,7 @@ func TestRunningAnAlgorithmNobodySavedNeverTouchesTheStrategyScriptStore(t *test
 	fixture := newIndicatorUnderTest(t)
 	fixture.kCandleRepository.EXPECT().
 		FindLatestBefore(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100")}, nil)
+		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100")}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), "剛剛寫的那一段", gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(map[string]vo.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)

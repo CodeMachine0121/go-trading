@@ -12,10 +12,10 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -277,23 +277,23 @@ func TestPositionStatisticRoundForOneContractPassesAStorageFailureOn(t *testing.
 func TestPositionStatisticsReadBack(t *testing.T) {
 	testCases := []struct {
 		name            string
-		queryDto        dto.KCandleQueryDto
+		queryDto        kcandle.KCandleQueryDto
 		held            []entities.ContractPositionStatistic
 		heldError       error
 		expectedCount   int
 		expectedMessage string
 		isValidation    bool
 	}{
-		{name: "由早到晚", queryDto: dto.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: statisticMoment(9, 0), EndTime: statisticMoment(9, 5)},
+		{name: "由早到晚", queryDto: kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: statisticMoment(9, 0), EndTime: statisticMoment(9, 5)},
 			held: []entities.ContractPositionStatistic{
 				{Symbol: "BTCUSDT", StatisticTime: statisticMoment(9, 0)},
 				{Symbol: "BTCUSDT", StatisticTime: statisticMoment(9, 5)},
 			}, expectedCount: 2},
-		{name: "沒指定合約標的", queryDto: dto.KCandleQueryDto{StartTime: statisticMoment(9, 0), EndTime: statisticMoment(9, 5)},
+		{name: "沒指定合約標的", queryDto: kcandle.KCandleQueryDto{StartTime: statisticMoment(9, 0), EndTime: statisticMoment(9, 5)},
 			expectedMessage: "必須指定交易標的", isValidation: true},
-		{name: "超過上限", queryDto: dto.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: statisticMoment(9, 0), EndTime: statisticMoment(9, 5)},
+		{name: "超過上限", queryDto: kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: statisticMoment(9, 0), EndTime: statisticMoment(9, 5)},
 			held: make([]entities.ContractPositionStatistic, 4), expectedMessage: "單次最多 3 筆", isValidation: true},
-		{name: "讀不到", queryDto: dto.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: statisticMoment(9, 0), EndTime: statisticMoment(9, 5)},
+		{name: "讀不到", queryDto: kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: statisticMoment(9, 0), EndTime: statisticMoment(9, 5)},
 			heldError: errors.New("storage unreachable"), expectedMessage: "storage unreachable"},
 	}
 

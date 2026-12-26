@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -122,8 +123,8 @@ func newRelayTestBedWith(
 
 			return nil
 		}).AnyTimes()
-	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
-	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(entities.KCandle{}, nil).AnyTimes()
+	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
+	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(kcandle.KCandle{}, nil).AnyTimes()
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	watched := make([]tradingsymbol.TradingSymbol, 0, len(symbols))
 	for _, symbol := range symbols {

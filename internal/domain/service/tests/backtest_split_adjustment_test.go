@@ -15,9 +15,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -29,15 +29,15 @@ func splitBacktestService(t *testing.T, registeredMarket market.MarketVo, seenCl
 	t.Helper()
 	controller := gomock.NewController(t)
 
-	kCandles := make([]entities.KCandle, 0, 4)
+	kCandles := make([]kcandle.KCandle, 0, 4)
 	for day, price := range []int64{188, 188, 47, 47} {
 		storedPrice := decimal.NewFromInt(price)
-		kCandles = append(kCandles, entities.KCandle{
+		kCandles = append(kCandles, kcandle.KCandle{
 			Symbol: "0050", OpenTime: splitStart.AddDate(0, 0, day),
 			Open: storedPrice, High: storedPrice, Low: storedPrice, Close: storedPrice, Volume: decimal.NewFromInt(1),
 		})
 	}
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(kCandles, nil)
 
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
@@ -45,7 +45,7 @@ func splitBacktestService(t *testing.T, registeredMarket market.MarketVo, seenCl
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			executionContext context.Context, script string, resultType domains.IndicatorResultTypeDomain,
-			replayedKCandles []vo.KCandleVo, parameters domains.StrategyScriptParametersDomain,
+			replayedKCandles []kcandle.KCandleVo, parameters domains.StrategyScriptParametersDomain,
 			progress domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			for _, kCandle := range replayedKCandles {
@@ -108,17 +108,17 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			controller := gomock.NewController(t)
-			kCandles := make([]entities.KCandle, 0)
+			kCandles := make([]kcandle.KCandle, 0)
 			for hour, storedPrice := range map[int]int64{0: 188, 1: 188, 2: 188, 3: 188, 4: 188, 24: 47} {
 				price := decimal.NewFromInt(storedPrice)
-				kCandles = append(kCandles, entities.KCandle{
+				kCandles = append(kCandles, kcandle.KCandle{
 					Symbol: "0050", OpenTime: startTime.Add(time.Duration(hour) * time.Hour),
 					Open: price, High: price, Low: price, Close: price, Volume: decimal.NewFromInt(1)})
 			}
-			slices.SortFunc(kCandles, func(one entities.KCandle, other entities.KCandle) int {
+			slices.SortFunc(kCandles, func(one kcandle.KCandle, other kcandle.KCandle) int {
 				return one.OpenTime.Compare(other.OpenTime)
 			})
-			kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+			kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 			kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(kCandles, nil)
 			seenCloses := make([]float64, 0)
 			indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
@@ -126,7 +126,7 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				DoAndReturn(func(
 					executionContext context.Context, script string, resultType domains.IndicatorResultTypeDomain,
-					replayedKCandles []vo.KCandleVo, parameters domains.StrategyScriptParametersDomain,
+					replayedKCandles []kcandle.KCandleVo, parameters domains.StrategyScriptParametersDomain,
 					progress domaininterface.IReplayProgressSink,
 				) ([]map[string]vo.IndicatorValueVo, error) {
 					for _, kCandle := range replayedKCandles {

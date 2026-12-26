@@ -9,7 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -29,11 +29,11 @@ type contractKCandleHistorySyncRunner struct {
 	contractKCandleIngestionService *ContractKCandleIngestionService
 	syncRun                         entities.KCandleContractHistorySyncRun
 	registeredSymbol                tradingsymbol.ContractTradingSymbol
-	ingestionDomain                 domains.KCandleIngestionDomain
+	ingestionDomain                 kcandle.KCandleIngestionDomain
 	chunks                          []market.KCandleFetchWindowVo
 	// completedChunks and symbolReport track actual progress so even an unplanned ending (e.g. a panic) reports it.
 	completedChunks int
-	symbolReport    dto.KCandleSymbolIngestionReportDto
+	symbolReport    kcandle.KCandleSymbolIngestionReportDto
 	// positionStatisticHistory and positionStatisticProgress track the statistics walk the same way.
 	positionStatisticHistory  domains.ContractPositionStatisticHistoryDomain
 	positionStatisticProgress dto.ContractPositionStatisticSyncProgressDto
@@ -89,7 +89,7 @@ func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) run() 
 
 // recordProgress updates the run after each chunk so progress is visible.
 func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) recordProgress(
-	completedChunks int, symbolReport dto.KCandleSymbolIngestionReportDto,
+	completedChunks int, symbolReport kcandle.KCandleSymbolIngestionReportDto,
 ) {
 	contractKCandleHistorySyncRunner.completedChunks = completedChunks
 	contractKCandleHistorySyncRunner.symbolReport = symbolReport
@@ -134,9 +134,9 @@ func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) record
 	syncRun := contractKCandleHistorySyncRunner.currentRun()
 	syncRun.FailureReason = failureReason
 	syncRun.FinishedAt = &finishedAt
-	syncRun.Status = string(vo.KCandleHistorySyncSucceeded)
+	syncRun.Status = string(kcandle.KCandleHistorySyncSucceeded)
 	if failureReason != "" {
-		syncRun.Status = string(vo.KCandleHistorySyncFailed)
+		syncRun.Status = string(kcandle.KCandleHistorySyncFailed)
 	}
 
 	contractKCandleHistorySyncRunner.save(executionContext, syncRun, contractEndingWriteAttempts)

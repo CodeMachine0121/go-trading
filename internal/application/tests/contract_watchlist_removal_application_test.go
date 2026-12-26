@@ -11,9 +11,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -55,7 +55,7 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 		RunRound(t.Context())
 	positionStatisticReport, positionStatisticError := application.
 		NewContractPositionStatisticApplication(positionStatisticService).RunRound(t.Context())
-	aDay := dto.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: settledAt.Add(-time.Hour), EndTime: settledAt.Add(time.Hour)}
+	aDay := kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: settledAt.Add(-time.Hour), EndTime: settledAt.Add(time.Hour)}
 	heldSettlements, settlementsError := application.NewContractFundingRateApplication(fundingRateService).
 		GetSettlementsInRange(t.Context(), aDay)
 	heldStatistics, statisticsError := application.NewContractPositionStatisticApplication(positionStatisticService).

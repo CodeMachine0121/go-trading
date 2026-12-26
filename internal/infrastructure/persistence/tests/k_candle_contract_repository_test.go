@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 func contractCandleAt(symbol string, openTime time.Time, closePrice string) entities.KCandleContract {
@@ -84,7 +84,7 @@ func TestKCandleContractRepositoryReadsARangeOfContractCandlesOnly(t *testing.T)
 	_, contractError := contractRepository.Save(
 		t.Context(), contractCandleAt("BTCUSDT", at(9, 0), "101"))
 	require.NoError(t, contractError)
-	query, queryError := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{
+	query, queryError := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(9, 1)})
 	require.NoError(t, queryError)
 
@@ -193,7 +193,7 @@ func TestKCandleContractRepositoryReadsARangeEarliestFirst(t *testing.T) {
 		contractCandleAt("BTCUSDT", at(9, 1), "101"),
 	})
 	require.NoError(t, saveError)
-	query, queryError := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{
+	query, queryError := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(9, 2)})
 	require.NoError(t, queryError)
 
@@ -256,7 +256,7 @@ func TestKCandleContractRepositoryReportsNotFound(t *testing.T) {
 func TestKCandleContractRepositorySaysSoWhenStorageIsUnreachable(t *testing.T) {
 	database := closedDatabase(t)
 	contractRepository := persistence.NewKCandleContractRepository(database)
-	query, queryError := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{
+	query, queryError := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(9, 2)})
 	require.NoError(t, queryError)
 
@@ -385,7 +385,7 @@ func TestKCandleContractRepositoryHandsAnOldCandleOutWithoutTheLaterLines(t *tes
 	_, heldError := contractRepository.Save(
 		t.Context(), candleStoredBeforeTheLaterLines("BTCUSDT", at(9, 0), "100"))
 	require.NoError(t, heldError)
-	query, queryError := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{
+	query, queryError := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{
 		Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(9, 0),
 	})
 	require.NoError(t, queryError)

@@ -7,18 +7,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // startedRun is a sync recorded before any candle is fetched.
-func startedRun(symbol string, totalChunks int) entities.KCandleHistorySyncRun {
-	return entities.KCandleHistorySyncRun{
+func startedRun(symbol string, totalChunks int) kcandle.KCandleHistorySyncRun {
+	return kcandle.KCandleHistorySyncRun{
 		Symbol:       symbol,
 		LookbackDays: 30,
-		Status:       string(vo.KCandleHistorySyncRunning),
+		Status:       string(kcandle.KCandleHistorySyncRunning),
 		TotalChunks:  totalChunks,
 		StartedAt:    time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC),
 	}
@@ -38,7 +37,7 @@ func TestSavingAHistorySyncGivesItSomewhereToBeLookedUp(t *testing.T) {
 	require.True(t, exists)
 	assert.Equal(t, "BTCUSDT", found.Symbol)
 	assert.Equal(t, 30, found.TotalChunks)
-	assert.Equal(t, string(vo.KCandleHistorySyncRunning), found.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncRunning), found.Status)
 	assert.Nil(t, found.FinishedAt)
 }
 
@@ -90,7 +89,7 @@ func TestOneSymbolCannotBeFetchedByTwoHistorySyncsAtOnce(t *testing.T) {
 
 	_, secondError := repository.Save(t.Context(), startedRun("BTCUSDT", 30))
 
-	require.ErrorIs(t, secondError, domains.ErrKCandleHistorySyncInProgress)
+	require.ErrorIs(t, secondError, kcandle.ErrKCandleHistorySyncInProgress)
 	assert.Contains(t, secondError.Error(), "BTCUSDT")
 }
 
@@ -111,7 +110,7 @@ func TestASymbolMayBeFetchedAgainOnceTheRunBeforeItEnded(t *testing.T) {
 	require.NoError(t, firstError)
 
 	finishedAt := time.Date(2026, 9, 7, 2, 0, 0, 0, time.UTC)
-	first.Status = string(vo.KCandleHistorySyncSucceeded)
+	first.Status = string(kcandle.KCandleHistorySyncSucceeded)
 	first.FinishedAt = &finishedAt
 	_, endError := repository.Save(t.Context(), first)
 	require.NoError(t, endError)
@@ -138,7 +137,7 @@ func TestFailingTheRunningHistorySyncsLeavesTheFinishedOnesAlone(t *testing.T) {
 
 	finishedAt := time.Date(2026, 9, 7, 2, 0, 0, 0, time.UTC)
 	succeeded := startedRun("ETHUSDT", 30)
-	succeeded.Status = string(vo.KCandleHistorySyncSucceeded)
+	succeeded.Status = string(kcandle.KCandleHistorySyncSucceeded)
 	succeeded.FinishedAt = &finishedAt
 	succeeded, secondError := repository.Save(t.Context(), succeeded)
 	require.NoError(t, secondError)
@@ -152,14 +151,14 @@ func TestFailingTheRunningHistorySyncsLeavesTheFinishedOnesAlone(t *testing.T) {
 	assert.Equal(t, 1, sweptCount)
 
 	foundInterrupted, _, _ := repository.FindOne(t.Context(), interrupted.ID)
-	assert.Equal(t, string(vo.KCandleHistorySyncFailed), foundInterrupted.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncFailed), foundInterrupted.Status)
 	assert.Equal(t, "interrupted by restart", foundInterrupted.FailureReason)
 	// A swept run must get a finish time, or it reads as still in flight.
 	require.NotNil(t, foundInterrupted.FinishedAt)
 	assert.Equal(t, sweptAt, foundInterrupted.FinishedAt.UTC())
 
 	foundSucceeded, _, _ := repository.FindOne(t.Context(), succeeded.ID)
-	assert.Equal(t, string(vo.KCandleHistorySyncSucceeded), foundSucceeded.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncSucceeded), foundSucceeded.Status)
 }
 
 func TestAHistorySyncRepositorySaysSoWhenStorageIsGone(t *testing.T) {
@@ -191,8 +190,8 @@ func TestCountingRunningHistorySyncsLeavesTheEndedOnesOut(t *testing.T) {
 	_, secondError := repository.Save(t.Context(), startedRun("ETHUSDT", 30))
 	require.NoError(t, secondError)
 	finishedAt := time.Date(2026, 9, 7, 2, 0, 0, 0, time.UTC)
-	for _, endedStatus := range []vo.KCandleHistorySyncRunStatusVo{
-		vo.KCandleHistorySyncSucceeded, vo.KCandleHistorySyncFailed,
+	for _, endedStatus := range []kcandle.KCandleHistorySyncRunStatusVo{
+		kcandle.KCandleHistorySyncSucceeded, kcandle.KCandleHistorySyncFailed,
 	} {
 		endedRun := startedRun("SOLUSDT", 30)
 		endedRun.Status = string(endedStatus)
@@ -206,7 +205,7 @@ func TestCountingRunningHistorySyncsLeavesTheEndedOnesOut(t *testing.T) {
 		t.Context(), entities.KCandleContractHistorySyncRun{
 			Symbol:       "XRPUSDT",
 			LookbackDays: 30,
-			Status:       string(vo.KCandleHistorySyncRunning),
+			Status:       string(kcandle.KCandleHistorySyncRunning),
 			StartedAt:    time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC),
 		})
 	require.NoError(t, contractError)
@@ -234,7 +233,7 @@ func TestSweepingHistorySyncsSparesRunsOfReplicasStillAlive(t *testing.T) {
 	require.NoError(t, sweepError)
 	assert.Equal(t, 1, sweptCount)
 	foundVanished, _, _ := repository.FindOne(t.Context(), vanished.ID)
-	assert.Equal(t, string(vo.KCandleHistorySyncFailed), foundVanished.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncFailed), foundVanished.Status)
 	foundAlive, _, _ := repository.FindOne(t.Context(), alive.ID)
-	assert.Equal(t, string(vo.KCandleHistorySyncRunning), foundAlive.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncRunning), foundAlive.Status)
 }

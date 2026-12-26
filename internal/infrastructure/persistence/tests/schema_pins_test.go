@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -21,9 +22,9 @@ import (
 
 // persistedEntities are all the entities the migrator syncs; TestEveryMigratedEntityIsCheckedForPins keeps the two alike.
 var persistedEntities = []schema.Tabler{
-	&entities.KCandle{},
-	&entities.KCandleSummaryDay{},
-	&entities.KCandleSummary{},
+	&kcandle.KCandle{},
+	&kcandle.KCandleSummaryDay{},
+	&kcandle.KCandleSummary{},
 	&tradingsymbol.TradingSymbol{},
 	&entities.StrategyScript{},
 	&entities.StrategyScriptParameter{},
@@ -47,7 +48,7 @@ var persistedEntities = []schema.Tabler{
 	&entities.TradingStrategySignalSourceParameterValue{},
 	&entities.TradingStrategyConditionNode{},
 	&entities.StrategyBotRunRecord{},
-	&entities.KCandleHistorySyncRun{},
+	&kcandle.KCandleHistorySyncRun{},
 	&entities.KCandleContract{},
 	&entities.KCandleContractSummaryDay{},
 	&entities.KCandleContractSummary{},

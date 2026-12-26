@@ -8,11 +8,12 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // KCandleContractDomain only exists when every rule passed, so no contract candle lacks the mark price that distinguishes it from a spot one.
 type KCandleContractDomain struct {
-	kCandle    KCandleDomain
+	kCandle    kcandle.KCandleDomain
 	tradeCount int64
 	markOpen   decimal.Decimal
 	markHigh   decimal.Decimal
@@ -27,7 +28,7 @@ type KCandleContractDomain struct {
 func NewKCandleContractDomain(
 	writeDto dto.KCandleContractWriteDto, currentTime time.Time,
 ) (KCandleContractDomain, error) {
-	kCandle, kCandleError := NewKCandleDomain(dto.KCandleWriteDto{
+	kCandle, kCandleError := kcandle.NewKCandleDomain(kcandle.KCandleWriteDto{
 		Symbol:              writeDto.Symbol,
 		OpenTime:            writeDto.OpenTime,
 		Open:                writeDto.Open,

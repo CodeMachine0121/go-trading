@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -39,13 +40,13 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 	controller := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, domains.KCandleQueryDomain, int) ([]entities.KCandle, error) {
-			kCandles := []entities.KCandle{}
+		DoAndReturn(func(context.Context, kcandle.KCandleQueryDomain, int) ([]kcandle.KCandle, error) {
+			kCandles := []kcandle.KCandle{}
 			for hour := range 2 {
 				price := decimal.NewFromInt(100)
-				kCandles = append(kCandles, entities.KCandle{
+				kCandles = append(kCandles, kcandle.KCandle{
 					Symbol: "BTCUSDT", OpenTime: currentTime.Add(time.Duration(hour-5) * time.Hour),
 					Open: price, High: price, Low: price, Close: price,
 				})
@@ -58,7 +59,7 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			_ []vo.KCandleVo, _ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
+			_ []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			replaying <- struct{}{}
 			<-executionContext.Done()

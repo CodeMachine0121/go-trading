@@ -9,6 +9,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -91,7 +92,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 // control are absent by design (removing chart drawings reaches only the assistant's own), and each query calls the same use case a person does.
 func assistantQueriesFor(
 	tradingSymbolApplication *tradingsymbol.TradingSymbolApplication,
-	kCandleApplication *application.KCandleApplication,
+	kCandleApplication *kcandle.KCandleApplication,
 	indicatorCalculationApplication *application.IndicatorCalculationApplication,
 	strategyScriptApplication *application.StrategyScriptApplication,
 	tradingStrategyApplication *application.TradingStrategyApplication,

@@ -10,8 +10,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -108,10 +108,10 @@ func TestTradingStrategyBacktestHandsACoarserSourceOnlyItsFinishedBars(t *testin
 	backtestDomain, buildError := domains.NewTradingStrategyBacktestDomain(requestDto, 50000, replayStart.Add(48*time.Hour))
 	require.NoError(t, buildError)
 
-	kCandles := []entities.KCandle{}
+	kCandles := []kcandle.KCandle{}
 	for hour := range 7 {
 		price := decimal.NewFromInt(int64(100 + hour))
-		kCandles = append(kCandles, entities.KCandle{
+		kCandles = append(kCandles, kcandle.KCandle{
 			Symbol: "BTCUSDT", OpenTime: replayStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 		})

@@ -20,13 +20,14 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
 
 // sweptScriptReplay stands in for the script proxy, seeing the threshold the cell sets.
 type sweptScriptReplay func(
-	executionContext context.Context, threshold float64, kCandles []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+	executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error)
 
 type parameterSweepServiceUnderTest struct {
@@ -41,13 +42,13 @@ func newParameterSweepServiceUnderTest(
 	controller := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestRunServiceNow).AnyTimes()
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, domains.KCandleQueryDomain, int) ([]entities.KCandle, error) {
-			kCandles := make([]entities.KCandle, 0, 3)
+		DoAndReturn(func(context.Context, kcandle.KCandleQueryDomain, int) ([]kcandle.KCandle, error) {
+			kCandles := make([]kcandle.KCandle, 0, 3)
 			for hour, closePrice := range []int64{100, 110, 120} {
 				price := decimal.NewFromInt(closePrice)
-				kCandles = append(kCandles, entities.KCandle{
+				kCandles = append(kCandles, kcandle.KCandle{
 					Symbol: "BTCUSDT", OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
 					Open: price, High: price, Low: price, Close: price,
 				})
@@ -59,7 +60,7 @@ func newParameterSweepServiceUnderTest(
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			kCandles []vo.KCandleVo, parameters domains.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
+			kCandles []kcandle.KCandleVo, parameters domains.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			threshold, _ := parameters.NumberOf("門檻")
 			return replay(executionContext, threshold, kCandles, progress)
@@ -76,7 +77,7 @@ func newParameterSweepServiceUnderTest(
 
 // sellingAfterThreshold buys on the first bar and sells on the bar the threshold names (10 → second, 30 → third), reporting every bar; 20 makes the script fail.
 func sellingAfterThreshold(
-	_ context.Context, threshold float64, kCandles []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+	_ context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error) {
 	if threshold == 20 {
 		return nil, errors.New("腳本在第 2 根 K 線出錯")
@@ -285,7 +286,7 @@ func TestParameterSweepServiceRefusesASweepItCannotRead(t *testing.T) {
 func TestParameterSweepServiceReplaysOneCellAtATime(t *testing.T) {
 	replaying, mostAtOnce := atomic.Int32{}, atomic.Int32{}
 	fixture := newParameterSweepServiceUnderTest(t, func(
-		executionContext context.Context, threshold float64, kCandles []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+		executionContext context.Context, threshold float64, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 	) ([]map[string]vo.IndicatorValueVo, error) {
 		now := replaying.Add(1)
 		defer replaying.Add(-1)
@@ -338,7 +339,7 @@ func TestParameterSweepServiceReportsProgressAsAShareOfEveryCell(t *testing.T) {
 
 func TestParameterSweepServiceEndsWithNoMatrixWhenStopped(t *testing.T) {
 	blockedUntilTheEnd := func(
-		executionContext context.Context, _ float64, _ []vo.KCandleVo, _ domaininterface.IReplayProgressSink,
+		executionContext context.Context, _ float64, _ []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink,
 	) ([]map[string]vo.IndicatorValueVo, error) {
 		<-executionContext.Done()
 		return nil, errors.New("算式已中止")

@@ -8,8 +8,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -238,11 +237,11 @@ func (backtestDomain BacktestDomain) isFinishedBy(interval market.AggregationInt
 
 // FinishedCandlesAt aggregates the read candles into another interval, keeping only finished buckets.
 func (backtestDomain BacktestDomain) FinishedCandlesAt(
-	interval market.AggregationIntervalDomain, kCandles []entities.KCandle,
-) []vo.KCandleVo {
-	buckets := NewKCandleSeriesDomain(backtestDomain.symbol, interval, kCandles).Buckets()
+	interval market.AggregationIntervalDomain, kCandles []kcandle.KCandle,
+) []kcandle.KCandleVo {
+	buckets := kcandle.NewKCandleSeriesDomain(backtestDomain.symbol, interval, kCandles).Buckets()
 
-	finishedKCandleVos := make([]vo.KCandleVo, 0, len(buckets))
+	finishedKCandleVos := make([]kcandle.KCandleVo, 0, len(buckets))
 	for _, bucket := range buckets {
 		if backtestDomain.isFinishedBy(interval, bucket.OpenTime()) {
 			finishedKCandleVos = append(finishedKCandleVos, bucket.ToVo())
@@ -292,8 +291,8 @@ func (backtestDomain BacktestDomain) ResultType() IndicatorResultTypeDomain {
 }
 
 // KCandleQuery reads from the warm-up up to and including the cut-off (one harmless extra candle); the replay itself excludes it.
-func (backtestDomain BacktestDomain) KCandleQuery() KCandleQueryDomain {
-	return NewKCandleStretchQueryDomain(backtestDomain.symbol, backtestDomain.readStart(), backtestDomain.readCutoff)
+func (backtestDomain BacktestDomain) KCandleQuery() kcandle.KCandleQueryDomain {
+	return kcandle.NewKCandleStretchQueryDomain(backtestDomain.symbol, backtestDomain.readStart(), backtestDomain.readCutoff)
 }
 
 // requireOrderFlowReach refuses a replay whose whole stretch, warm-up included, spans more days of order flow than one run may hold, so it is refused when submitted rather than after it was queued; a script declaring no price step is never refused.
@@ -319,8 +318,8 @@ func (backtestDomain BacktestDomain) SourceCandleLimit() int {
 }
 
 // ReplayedCandles drops what KCandleQuery reads beyond the replay, so nothing measured across the candles is swayed by one that is never replayed.
-func (backtestDomain BacktestDomain) ReplayedCandles(kCandles []entities.KCandle) []entities.KCandle {
-	replayedKCandles := make([]entities.KCandle, 0, len(kCandles))
+func (backtestDomain BacktestDomain) ReplayedCandles(kCandles []kcandle.KCandle) []kcandle.KCandle {
+	replayedKCandles := make([]kcandle.KCandle, 0, len(kCandles))
 	for _, kCandle := range kCandles {
 		if kCandle.OpenTime.Before(backtestDomain.readCutoff) {
 			replayedKCandles = append(replayedKCandles, kCandle)
@@ -332,12 +331,12 @@ func (backtestDomain BacktestDomain) ReplayedCandles(kCandles []entities.KCandle
 
 // SelectInputCandles aggregates into finished buckets, oldest first, refusing fewer than two.
 func (backtestDomain BacktestDomain) SelectInputCandles(
-	kCandles []entities.KCandle,
-) ([]vo.KCandleVo, error) {
-	buckets := NewKCandleSeriesDomain(
+	kCandles []kcandle.KCandle,
+) ([]kcandle.KCandleVo, error) {
+	buckets := kcandle.NewKCandleSeriesDomain(
 		backtestDomain.symbol, backtestDomain.interval, kCandles).Buckets()
 
-	inputKCandleVos := make([]vo.KCandleVo, 0, len(buckets))
+	inputKCandleVos := make([]kcandle.KCandleVo, 0, len(buckets))
 	for _, bucket := range buckets {
 		if !bucket.OpenTime().Before(backtestDomain.readCutoff) {
 			continue
@@ -360,7 +359,7 @@ func (backtestDomain BacktestDomain) SelectInputCandles(
 }
 
 // splitIndexOf returns the full length for an unsplit replay.
-func (backtestDomain BacktestDomain) splitIndexOf(tradedKCandles []vo.KCandleVo) (int, error) {
+func (backtestDomain BacktestDomain) splitIndexOf(tradedKCandles []kcandle.KCandleVo) (int, error) {
 	if !backtestDomain.segments.IsSplit() {
 		return len(tradedKCandles), nil
 	}
@@ -368,7 +367,7 @@ func (backtestDomain BacktestDomain) splitIndexOf(tradedKCandles []vo.KCandleVo)
 	return backtestDomain.segments.SplitIndex(backtestDomain.openTimesOf(tradedKCandles))
 }
 
-func (backtestDomain BacktestDomain) openTimesOf(kCandles []vo.KCandleVo) []time.Time {
+func (backtestDomain BacktestDomain) openTimesOf(kCandles []kcandle.KCandleVo) []time.Time {
 	openTimes := make([]time.Time, 0, len(kCandles))
 	for _, kCandle := range kCandles {
 		openTimes = append(openTimes, time.Unix(kCandle.OpenTimeUnixSeconds, 0).UTC())
@@ -379,7 +378,7 @@ func (backtestDomain BacktestDomain) openTimesOf(kCandles []vo.KCandleVo) []time
 
 // ReadyToReplay brings the request together with what was read for it; see ReplayOver for what each part means.
 func (backtestDomain BacktestDomain) ReadyToReplay(
-	inputKCandles []vo.KCandleVo, signals []SignalDomain, conflictedFlags []bool, market market.MarketDomain,
+	inputKCandles []kcandle.KCandleVo, signals []SignalDomain, conflictedFlags []bool, market market.MarketDomain,
 ) BacktestReplayDomain {
 	return BacktestReplayDomain{
 		backtest:        backtestDomain,
@@ -401,7 +400,7 @@ func (backtestDomain BacktestDomain) depositCalendarOver(
 // conflictedFlags marks candles where both of a trading strategy's trees held; strategy script replays pass nil.
 // market supplies the trading days per year, so each part annualises its own risk-adjusted returns the same way.
 func (backtestDomain BacktestDomain) ReplayOver(
-	inputKCandles []vo.KCandleVo, signals []SignalDomain, conflictedFlags []bool, market market.MarketDomain,
+	inputKCandles []kcandle.KCandleVo, signals []SignalDomain, conflictedFlags []bool, market market.MarketDomain,
 ) dto.BacktestResultDto {
 	if conflictedFlags == nil {
 		conflictedFlags = make([]bool, len(inputKCandles))
@@ -414,7 +413,7 @@ func (backtestDomain BacktestDomain) ReplayOver(
 	conflictedFlags = conflictedFlags[tradeStartIndex:]
 
 	replayed := func(
-		partKCandles []vo.KCandleVo, partSignals []SignalDomain, partConflictedFlags []bool,
+		partKCandles []kcandle.KCandleVo, partSignals []SignalDomain, partConflictedFlags []bool,
 	) dto.BacktestResultDto {
 		simulate := NewBacktestSimulationDomain(
 			backtestDomain.initialCapital,

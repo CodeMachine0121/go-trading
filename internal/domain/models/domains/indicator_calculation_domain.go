@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -119,8 +120,8 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) SourceCandleLimit()
 }
 
 // SourceReach is where to look for the candles this calculation needs.
-func (indicatorCalculationDomain IndicatorCalculationDomain) SourceReach() IndicatorSourceReachDomain {
-	return NewIndicatorSourceReachDomain(
+func (indicatorCalculationDomain IndicatorCalculationDomain) SourceReach() kcandle.IndicatorSourceReachDomain {
+	return kcandle.NewIndicatorSourceReachDomain(
 		indicatorCalculationDomain.symbol, indicatorCalculationDomain.interval,
 		indicatorCalculationDomain.candleCount, indicatorCalculationDomain.ReadCutoff())
 }
@@ -128,9 +129,9 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) SourceReach() Indic
 // SelectInputCandles merges newest-first candles into finished buckets and returns up to candleCount of the latest, oldest first; a short history answers with fewer values.
 // The earliest bucket may be partial because backfill starts mid-bucket, and it is deliberately kept since a thin bucket cannot be told apart from a truncated one.
 func (indicatorCalculationDomain IndicatorCalculationDomain) SelectInputCandles(
-	newestFirstKCandles []entities.KCandle,
-) ([]vo.KCandleVo, error) {
-	buckets := NewKCandleSeriesDomain(
+	newestFirstKCandles []kcandle.KCandle,
+) ([]kcandle.KCandleVo, error) {
+	buckets := kcandle.NewKCandleSeriesDomain(
 		indicatorCalculationDomain.symbol,
 		indicatorCalculationDomain.interval,
 		newestFirstKCandles,
@@ -142,7 +143,7 @@ func (indicatorCalculationDomain IndicatorCalculationDomain) SelectInputCandles(
 	}
 	latestBuckets := buckets[len(buckets)-usedCandleCount:]
 
-	oldestFirstKCandleVos := make([]vo.KCandleVo, 0, usedCandleCount)
+	oldestFirstKCandleVos := make([]kcandle.KCandleVo, 0, usedCandleCount)
 	for _, bucket := range latestBuckets {
 		oldestFirstKCandleVos = append(oldestFirstKCandleVos, bucket.ToVo())
 	}

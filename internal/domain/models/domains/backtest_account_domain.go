@@ -7,6 +7,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // BacktestAccountDomain holds a replay's free cash, at most one open position (by shape, not by check) and the finished round trips.
@@ -33,7 +34,7 @@ func NewBacktestAccountDomain(
 // ApplyExitLevels closes the open position if this candle reached its stop or target, and is a no-op without distances.
 // It runs before the candle's signal, so an entry candle cannot stop itself out and a stopped-out candle still hears its signal.
 func (backtestAccountDomain *BacktestAccountDomain) ApplyExitLevels(
-	kCandle vo.KCandleVo, candleTime time.Time,
+	kCandle kcandle.KCandleVo, candleTime time.Time,
 ) {
 	if !backtestAccountDomain.hasOpenPosition {
 		return

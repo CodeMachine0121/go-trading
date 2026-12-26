@@ -3,6 +3,7 @@ package domains
 import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 const (
@@ -25,7 +26,7 @@ func NewTradeExcursionDomain(
 
 // ExcursionFor is not computed where only a summary was asked for, and unavailable when the market left no candles for the holding.
 func (excursionDomain TradeExcursionDomain) ExcursionFor(
-	extremesRequested bool, priceExtremes vo.PriceExtremesVo,
+	extremesRequested bool, priceExtremes kcandle.PriceExtremesVo,
 ) dto.TradeExcursionDto {
 	if !extremesRequested {
 		return dto.TradeExcursionDto{UnavailableReason: excursionUnavailableNotComputed}

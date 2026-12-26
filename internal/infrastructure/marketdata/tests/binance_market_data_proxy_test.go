@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -331,7 +331,7 @@ func TestFetchKCandlesReportsAnAnswerItCannotFinishReading(t *testing.T) {
 	assert.Nil(t, marketKCandles)
 }
 
-func openTimesOf(marketKCandles []vo.MarketKCandleVo) []time.Time {
+func openTimesOf(marketKCandles []kcandle.MarketKCandleVo) []time.Time {
 	openTimes := make([]time.Time, 0, len(marketKCandles))
 	for _, marketKCandle := range marketKCandles {
 		openTimes = append(openTimes, marketKCandle.OpenTime)

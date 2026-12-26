@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -101,9 +102,9 @@ func (assistantChartDrawingBatchDomain AssistantChartDrawingBatchDomain) Place()
 }
 
 // AnchorCandleQueries asks for exactly one bucket per distinct anchor time, so the candle read is the one the anchor names.
-func (assistantChartDrawingBatchDomain AssistantChartDrawingBatchDomain) AnchorCandleQueries() []dto.KCandleSeriesQueryDto {
+func (assistantChartDrawingBatchDomain AssistantChartDrawingBatchDomain) AnchorCandleQueries() []kcandle.KCandleSeriesQueryDto {
 	queriedOpenTimes := make(map[time.Time]bool)
-	queries := make([]dto.KCandleSeriesQueryDto, 0)
+	queries := make([]kcandle.KCandleSeriesQueryDto, 0)
 	for _, request := range assistantChartDrawingBatchDomain.requests {
 		for _, anchor := range request.anchors {
 			query := anchor.CandleQuery(assistantChartDrawingBatchDomain.place.Symbol())

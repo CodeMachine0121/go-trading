@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -88,9 +89,9 @@ var ownerlessTables = []ownerlessTable{
 // Migrate syncs every registered entity, drops retired columns, and returns the table names; register new entities in the slice below.
 func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 	migratedEntities := []any{
-		&entities.KCandle{},
-		&entities.KCandleSummaryDay{},
-		&entities.KCandleSummary{},
+		&kcandle.KCandle{},
+		&kcandle.KCandleSummaryDay{},
+		&kcandle.KCandleSummary{},
 		&tradingsymbol.TradingSymbol{},
 		&entities.StrategyScript{},
 		&entities.StrategyScriptParameter{},
@@ -114,7 +115,7 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&entities.TradingStrategySignalSourceParameterValue{},
 		&entities.TradingStrategyConditionNode{},
 		&entities.StrategyBotRunRecord{},
-		&entities.KCandleHistorySyncRun{},
+		&kcandle.KCandleHistorySyncRun{},
 		&entities.KCandleContract{},
 		&entities.KCandleContractSummaryDay{},
 		&entities.KCandleContractSummary{},
@@ -272,9 +273,9 @@ func (schemaMigrator *SchemaMigrator) createPartialIndexes() error {
 	createdHistorySyncIndex := schemaMigrator.database.Exec(
 		fmt.Sprintf(
 			"CREATE UNIQUE INDEX IF NOT EXISTS ? ON ? (symbol) WHERE status = '%s'",
-			vo.KCandleHistorySyncRunning),
+			kcandle.KCandleHistorySyncRunning),
 		clause.Column{Name: KCandleHistorySyncOneRunningPerSymbolIndex},
-		clause.Table{Name: entities.KCandleHistorySyncRun{}.TableName()},
+		clause.Table{Name: kcandle.KCandleHistorySyncRun{}.TableName()},
 	)
 	if createdHistorySyncIndex.Error != nil {
 		return fmt.Errorf("create index %s: %w",
@@ -284,7 +285,7 @@ func (schemaMigrator *SchemaMigrator) createPartialIndexes() error {
 	createdContractHistorySyncIndex := schemaMigrator.database.Exec(
 		fmt.Sprintf(
 			"CREATE UNIQUE INDEX IF NOT EXISTS ? ON ? (symbol) WHERE status = '%s'",
-			vo.KCandleHistorySyncRunning),
+			kcandle.KCandleHistorySyncRunning),
 		clause.Column{Name: KCandleContractHistorySyncOneRunningPerSymbolIndex},
 		clause.Table{Name: entities.KCandleContractHistorySyncRun{}.TableName()},
 	)

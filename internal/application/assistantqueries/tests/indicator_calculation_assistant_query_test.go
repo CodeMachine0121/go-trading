@@ -14,13 +14,14 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type indicatorCalculationAssistantQueryUnderTest struct {
 	assistantQuery           *assistantqueries.IndicatorCalculationAssistantQuery
-	kCandleRepository        *mocks.MockIKCandleRepository
+	kCandleRepository        *kcandle.MockKCandleRepository
 	indicatorScriptProxy     *mocks.MockIIndicatorScriptProxy
 	strategyScriptRepository *mocks.MockIStrategyScriptRepository
 }
@@ -28,7 +29,7 @@ type indicatorCalculationAssistantQueryUnderTest struct {
 // newIndicatorCalculationAssistantQueryUnderTest mocks only storage, the clock and script execution.
 func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalculationAssistantQueryUnderTest {
 	controller := gomock.NewController(t)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
@@ -45,7 +46,7 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 			application.NewIndicatorCalculationApplication(
 				service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 				service.NewIndicatorCalculationService(
-					kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy,
+					kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy,
 					market.NewMarketCatalogDomain(
 						map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 					queryMaxResults, nil),
@@ -60,7 +61,7 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 
 // expectMarketRead returns candles newest first, as an as-of read does; the default is generous to cover a script's declared lookback.
 func (fixture indicatorCalculationAssistantQueryUnderTest) expectMarketRead(candleCount int) {
-	kCandles := make([]entities.KCandle, 0, candleCount)
+	kCandles := make([]kcandle.KCandle, 0, candleCount)
 	for candleNumber := range candleCount {
 		kCandles = append(kCandles, kCandleAt(at(9, 10-candleNumber*5), "100"))
 	}
@@ -128,7 +129,7 @@ func TestIndicatorCalculationAssistantQueryReadsUpToTheMomentItWasGiven(t *testi
 	fixture := newIndicatorCalculationAssistantQueryUnderTest(t)
 	fixture.kCandleRepository.EXPECT().
 		FindLatestBefore(gomock.Any(), "BTCUSDT", at(9, 0), gomock.Any()).
-		Return([]entities.KCandle{
+		Return([]kcandle.KCandle{
 			kCandleAt(at(8, 55), "100"), kCandleAt(at(8, 50), "100"), kCandleAt(at(8, 45), "100"),
 		}, nil)
 	fixture.indicatorScriptProxy.EXPECT().

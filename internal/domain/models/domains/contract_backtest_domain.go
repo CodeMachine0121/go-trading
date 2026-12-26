@@ -8,6 +8,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -96,7 +97,7 @@ func (contractBacktestDomain ContractBacktestDomain) ResultType() IndicatorResul
 }
 
 // KCandleQuery is the same stretch a spot replay of the request would read.
-func (contractBacktestDomain ContractBacktestDomain) KCandleQuery() KCandleQueryDomain {
+func (contractBacktestDomain ContractBacktestDomain) KCandleQuery() kcandle.KCandleQueryDomain {
 	return contractBacktestDomain.backtest.KCandleQuery()
 }
 

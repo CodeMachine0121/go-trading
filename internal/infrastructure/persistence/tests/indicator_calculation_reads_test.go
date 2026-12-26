@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -107,14 +108,14 @@ func seedContractCandles(t testing.TB, database *gorm.DB, symbol string, minutes
 func seedSpotCandles(t testing.TB, database *gorm.DB, symbol string, minutes []time.Time, random *rand.Rand, reportsVolumes bool) {
 	t.Helper()
 	repository := persistence.NewKCandleRepository(database)
-	batch := make([]entities.KCandle, 0, readsSeedBatchSize)
+	batch := make([]kcandle.KCandle, 0, readsSeedBatchSize)
 	flush := func() {
 		_, saveError := repository.SaveAllIfAbsent(t.Context(), batch)
 		require.NoError(t, saveError)
 		batch = batch[:0]
 	}
 	for _, minute := range minutes {
-		kCandle := entities.KCandle{
+		kCandle := kcandle.KCandle{
 			Symbol: symbol, OpenTime: minute,
 			Open: readsFigure(random, 100), High: readsFigure(random, 110), Low: readsFigure(random, 90),
 			Close: readsFigure(random, 100), Volume: readsFigure(random, 5),
@@ -330,19 +331,19 @@ func TestContractIndicatorCalculationReadsTheSameBarsFromSummariesAsFromMinutes(
 type spotReadsUnderTest struct {
 	database           *gorm.DB
 	calculationService *service.IndicatorCalculationService
-	handedCandles      *[]vo.KCandleVo
+	handedCandles      *[]kcandle.KCandleVo
 }
 
 func newSpotReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) spotReadsUnderTest {
 	controller := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(now).AnyTimes()
-	handedCandles := &[]vo.KCandleVo{}
+	handedCandles := &[]kcandle.KCandleVo{}
 	scriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	scriptProxy.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			kCandleVos []vo.KCandleVo, _ domains.StrategyScriptParametersDomain,
+			kCandleVos []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			*handedCandles = kCandleVos
 			return map[string]vo.IndicatorValueVo{}, nil
@@ -360,7 +361,7 @@ func newSpotReadsUnderTest(t testing.TB, database *gorm.DB, now time.Time) spotR
 
 func (underTest spotReadsUnderTest) candlesFromSummaries(
 	executionContext context.Context, requestDto dto.IndicatorCalculationRequestDto,
-) ([]vo.KCandleVo, error) {
+) ([]kcandle.KCandleVo, error) {
 	*underTest.handedCandles = nil
 	_, calculationError := underTest.calculationService.CalculateIndicator(executionContext, requestDto)
 
@@ -369,7 +370,7 @@ func (underTest spotReadsUnderTest) candlesFromSummaries(
 
 func (underTest spotReadsUnderTest) candlesFromMinutes(
 	executionContext context.Context, requestDto dto.IndicatorCalculationRequestDto, market market.MarketVo, now time.Time,
-) ([]vo.KCandleVo, error) {
+) ([]kcandle.KCandleVo, error) {
 	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
 		requestDto, readsMarketCatalog().MarketOf(string(market)), readsMaxCandleCount, now)
 	if validationError != nil {

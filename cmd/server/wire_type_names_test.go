@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -37,8 +38,8 @@ var bodyReadingRoutes = []struct {
 	{"POST /contract-indicator-calculations", models.IndicatorCalculationRequest{}},
 	{"POST /contract-k-candles", models.KCandleContractRequest{}},
 	{"PUT /contract-k-candles/:symbol/:openTime", models.KCandleContractRequest{}},
-	{"POST /contract-k-candles/backfill", models.KCandleBackfillRequest{}},
-	{"POST /contract-k-candles/history", models.KCandleHistorySyncRequest{}},
+	{"POST /contract-k-candles/backfill", kcandle.KCandleBackfillRequest{}},
+	{"POST /contract-k-candles/history", kcandle.KCandleHistorySyncRequest{}},
 	{"POST /contract-trade-records", models.ContractTradeRecordRequest{}},
 	{"POST /contract-trade-records/:id/fills", models.ContractTradeFillRequest{}},
 	{"PUT /contract-trade-records/:id/fills/:fillId", models.ContractTradeFillRequest{}},
@@ -49,10 +50,10 @@ var bodyReadingRoutes = []struct {
 	{"PUT /contract-trade-records/:id/setup-tags", models.ContractTradeSetupTagsRequest{}},
 	{"POST /contract-watchlist", models.ContractWatchlistEntryRequest{}},
 	{"POST /indicator-calculations", models.IndicatorCalculationRequest{}},
-	{"POST /k-candles", models.KCandleRequest{}},
-	{"PUT /k-candles/:symbol/:openTime", models.KCandleRequest{}},
-	{"POST /k-candles/backfill", models.KCandleBackfillRequest{}},
-	{"POST /k-candles/history", models.KCandleHistorySyncRequest{}},
+	{"POST /k-candles", kcandle.KCandleRequest{}},
+	{"PUT /k-candles/:symbol/:openTime", kcandle.KCandleRequest{}},
+	{"POST /k-candles/backfill", kcandle.KCandleBackfillRequest{}},
+	{"POST /k-candles/history", kcandle.KCandleHistorySyncRequest{}},
 	{"POST /oauth/introspection", connectorauthorization.AccessTokenIntrospectionRequest{}},
 	{"POST /oauth/register", connectorauthorization.ConnectorClientRegistrationRequest{}},
 	{"POST /oauth/token", connectorauthorization.ConnectorTokenRequest{}},

@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 var (
@@ -128,7 +129,7 @@ func (underTest contractIngestionUnderTest) startSyncing(t *testing.T, lookbackD
 	t.Helper()
 
 	startedRun, startError := underTest.service.StartHistorySyncFor(
-		t.Context(), dto.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: lookbackDays},
+		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: lookbackDays},
 		contractHistoryCeilingDays)
 	require.NoError(t, startError)
 
@@ -182,7 +183,7 @@ func TestContractHistorySyncFillsADayOfStatisticsInFromTheArchive(t *testing.T) 
 	underTest.startSyncing(t, 1)
 
 	endedRun := runWrites.awaitEnding(t)
-	assert.Equal(t, string(vo.KCandleHistorySyncSucceeded), endedRun.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncSucceeded), endedRun.Status)
 	require.Len(t, savedStatistics, 288)
 	assert.Equal(t, statisticDayOne, savedStatistics[0].StatisticTime)
 	// A ratio of 3 is three parts long in every four, and 1 is half and half.
@@ -252,7 +253,7 @@ func TestContractHistorySyncSkipsTheArchivedStatisticsThatBreakARule(t *testing.
 	underTest.startSyncing(t, 1)
 
 	endedRun := runWrites.awaitEnding(t)
-	assert.Equal(t, string(vo.KCandleHistorySyncSucceeded), endedRun.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncSucceeded), endedRun.Status)
 	assert.Equal(t, 1, endedRun.PositionStatisticStoredCount)
 	assert.Equal(t, 4, endedRun.PositionStatisticSkippedCount)
 }
@@ -270,7 +271,7 @@ func TestContractHistorySyncPassesTheDaysTheArchiveHasNoFileFor(t *testing.T) {
 	underTest.startSyncing(t, 1)
 
 	endedRun := runWrites.awaitEnding(t)
-	assert.Equal(t, string(vo.KCandleHistorySyncSucceeded), endedRun.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncSucceeded), endedRun.Status)
 	assert.Equal(t, 0, endedRun.PositionStatisticStoredCount)
 	assert.Equal(t, 2, endedRun.PositionStatisticCompletedDays)
 	assert.Empty(t, endedRun.PositionStatisticFetchFailureReason)
@@ -297,7 +298,7 @@ func TestContractHistorySyncStopsTheStatisticsWhenTheArchiveRefusesWithoutFailin
 	underTest.startSyncing(t, 4)
 
 	endedRun := runWrites.awaitEnding(t)
-	assert.Equal(t, string(vo.KCandleHistorySyncSucceeded), endedRun.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncSucceeded), endedRun.Status)
 	assert.Empty(t, endedRun.FailureReason)
 	assert.Equal(t, 5, endedRun.PositionStatisticTotalDays)
 	assert.Equal(t, 2, endedRun.PositionStatisticCompletedDays)
@@ -321,7 +322,7 @@ func TestContractHistorySyncStillFillsTheStatisticsInWhenTheCandleSourceRefuses(
 	underTest.startSyncing(t, 1)
 
 	endedRun := runWrites.awaitEnding(t)
-	assert.Equal(t, string(vo.KCandleHistorySyncSucceeded), endedRun.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncSucceeded), endedRun.Status)
 	assert.Contains(t, endedRun.FetchFailureReason, errSourceUnreachable.Error())
 	assert.Equal(t, 2, endedRun.PositionStatisticCompletedDays)
 	assert.Empty(t, endedRun.PositionStatisticFetchFailureReason)
@@ -341,7 +342,7 @@ func TestContractHistorySyncKeepsTheTwoSourcesRefusalsApart(t *testing.T) {
 	underTest.startSyncing(t, 1)
 
 	endedRun := runWrites.awaitEnding(t)
-	assert.Equal(t, string(vo.KCandleHistorySyncSucceeded), endedRun.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncSucceeded), endedRun.Status)
 	assert.Contains(t, endedRun.FetchFailureReason, errSourceUnreachable.Error())
 	assert.NotContains(t, endedRun.FetchFailureReason, errArchiveUnreadable.Error())
 	assert.Contains(t, endedRun.PositionStatisticFetchFailureReason, errArchiveUnreadable.Error())
@@ -376,7 +377,7 @@ func TestContractHistorySyncFailsTheRunWhenStatisticStorageBreaks(t *testing.T) 
 			underTest.startSyncing(t, 1)
 
 			endedRun := runWrites.awaitEnding(t)
-			assert.Equal(t, string(vo.KCandleHistorySyncFailed), endedRun.Status)
+			assert.Equal(t, string(kcandle.KCandleHistorySyncFailed), endedRun.Status)
 			assert.Contains(t, endedRun.FailureReason, errStatisticsBroken.Error())
 		})
 	}
@@ -394,7 +395,7 @@ func TestContractHistorySyncDoesNotReachTheStatisticsWhenTheCandlesBrokeTheSyste
 	underTest.startSyncing(t, 1)
 
 	endedRun := runWrites.awaitEnding(t)
-	assert.Equal(t, string(vo.KCandleHistorySyncFailed), endedRun.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncFailed), endedRun.Status)
 	assert.Equal(t, 0, endedRun.PositionStatisticCompletedDays)
 }
 
@@ -457,7 +458,7 @@ func TestContractHistorySyncRefusingALookbackAsksTheArchiveNothing(t *testing.T)
 		FetchDailyPositionStatistics(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 
 	_, startError := underTest.service.StartHistorySyncFor(
-		t.Context(), dto.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: contractHistoryCeilingDays + 1},
+		t.Context(), kcandle.KCandleHistorySyncDto{Symbol: "BTCUSDT", LookbackDays: contractHistoryCeilingDays + 1},
 		contractHistoryCeilingDays)
 
 	require.Error(t, startError)
@@ -468,7 +469,7 @@ func TestContractHistorySyncRunReadsBackWithBothGroupsApart(t *testing.T) {
 	underTest := newContractHistorySyncUnderTest(t, statisticSyncAt)
 	underTest.syncRunRepository.EXPECT().FindOne(gomock.Any(), uint(7)).Return(
 		entities.KCandleContractHistorySyncRun{
-			ID: 7, Symbol: "BTCUSDT", Status: string(vo.KCandleHistorySyncRunning),
+			ID: 7, Symbol: "BTCUSDT", Status: string(kcandle.KCandleHistorySyncRunning),
 			StoredCount: 1000, SkippedCount: 2, FetchFailureReason: "candles refused",
 			PositionStatisticTotalDays: 181, PositionStatisticCompletedDays: 20,
 			PositionStatisticStoredCount: 500, PositionStatisticSkippedCount: 3,
@@ -511,7 +512,7 @@ func TestContractHistorySyncStoresNothingWhenEveryDayIsAlreadyWhole(t *testing.T
 	underTest.startSyncing(t, 1)
 
 	endedRun := runWrites.awaitEnding(t)
-	assert.Equal(t, string(vo.KCandleHistorySyncSucceeded), endedRun.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncSucceeded), endedRun.Status)
 	assert.Equal(t, 0, endedRun.PositionStatisticStoredCount)
 	assert.Equal(t, 2, endedRun.PositionStatisticCompletedDays)
 }

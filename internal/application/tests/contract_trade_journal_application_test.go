@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -79,7 +80,7 @@ func (fixture contractTradeJournalApplicationUnderTest) quietMarket() {
 	fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).
 		Return([]entities.KCandleContract{}, nil).AnyTimes()
 	fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(vo.PriceExtremesVo{}, nil).AnyTimes()
+		Return(kcandle.PriceExtremesVo{}, nil).AnyTimes()
 	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return([]entities.ContractMaintenanceMarginTier{}, nil).AnyTimes()
 }
@@ -561,7 +562,7 @@ func TestContractTradeJournalApplicationGetTrade(t *testing.T) {
 				Symbol: "BTCUSDT", TickSize: percentage("0.1"), MaintenanceMarginRate: percentage("0.005"), SpecificationUpdatedAt: &specifiedAt,
 			}}, nil).Times(1)
 		fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(nil, nil)
-		fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []vo.SymbolTimeWindowVo{
+		fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []kcandle.SymbolTimeWindowVo{
 			{Symbol: "BTCUSDT", StartTime: journalEntryAt, EndTime: journalMoment},
 		}).Return(
 			[]entities.ContractFundingRateSettlement{{
@@ -571,7 +572,7 @@ func TestContractTradeJournalApplicationGetTrade(t *testing.T) {
 		fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"BTCUSDT"}).
 			Return([]entities.KCandleContract{{Symbol: "BTCUSDT", Close: decimal.RequireFromString("98500")}}, nil)
 		fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), "BTCUSDT", journalEntryAt, journalMoment).
-			Return(vo.PriceExtremesVo{HighestPrice: decimal.RequireFromString("100960"), LowestPrice: decimal.RequireFromString("97110"), Has: true}, nil)
+			Return(kcandle.PriceExtremesVo{HighestPrice: decimal.RequireFromString("100960"), LowestPrice: decimal.RequireFromString("97110"), Has: true}, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(stored, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{12}).
 			Return([]entities.TradingStrategy{}, nil)
@@ -594,7 +595,7 @@ func TestContractTradeJournalApplicationGetTrade(t *testing.T) {
 		fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
 		fixture.kCandleContractRepository.EXPECT().FindLatestBySymbols(gomock.Any(), gomock.Any()).Return(nil, errStorageDown)
 		fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(vo.PriceExtremesVo{}, errStorageDown)
+			Return(kcandle.PriceExtremesVo{}, errStorageDown)
 		fixture.contractTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(27)).Return(aStoredOpenTrade(), nil)
 
 		recordDto, err := fixture.application.GetTrade(context.Background(), journalOwnerID, 27)
@@ -969,7 +970,7 @@ func TestContractTradeJournalApplicationReadsMarketFactsOncePerPage(t *testing.T
 			arrange: func(fixture contractTradeJournalApplicationUnderTest) {
 				fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), []string{"BTCUSDT", "ETHUSDT"}).
 					DoAndReturn(registeredContracts).Times(1)
-				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []vo.SymbolTimeWindowVo{
+				fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []kcandle.SymbolTimeWindowVo{
 					{Symbol: "BTCUSDT", StartTime: journalEntryAt.Add(-10 * time.Hour), EndTime: journalMoment},
 					{Symbol: "ETHUSDT", StartTime: journalEntryAt, EndTime: closedAt},
 				}).Return([]entities.ContractFundingRateSettlement{}, nil).Times(1)
@@ -1042,7 +1043,7 @@ func TestContractTradeJournalApplicationStatisticsReadFundingOverTheWholeHolding
 		Return([]entities.ContractTradeRecord{longHeld}, nil)
 	fixture.contractTradingSymbolRepository.EXPECT().FindBySymbols(gomock.Any(), gomock.Any()).DoAndReturn(registeredContracts)
 	// The window starts at the opening, not at the start of the period, so funding paid before the period still counts.
-	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []vo.SymbolTimeWindowVo{
+	fixture.contractFundingRateSettlementRepository.EXPECT().FindInSymbolWindows(gomock.Any(), []kcandle.SymbolTimeWindowVo{
 		{Symbol: "BTCUSDT", StartTime: openedAt, EndTime: closedAt},
 	}).Return([]entities.ContractFundingRateSettlement{}, nil).Times(1)
 
@@ -1169,7 +1170,7 @@ func TestContractTradeJournalApplicationAddsSeveralFillsAtOnce(t *testing.T) {
 				Times(testCase.expectedSaves)
 			// The excursion is read only by the detail, so it counts how many times the detail was worked out.
 			fixture.kCandleContractRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(vo.PriceExtremesVo{}, nil).Times(testCase.expectedSaves)
+				Return(kcandle.PriceExtremesVo{}, nil).Times(testCase.expectedSaves)
 			fixture.quietMarket()
 
 			recordDto, err := fixture.application.AddFills(context.Background(), journalOwnerID, 27, testCase.fills)

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -17,6 +18,6 @@ type IContractMarketDataProxy interface {
 	) ([]vo.ContractMarketKCandleVo, error)
 	// FetchAggregatedKCandles reads the venue's own coarse candles, traded figures and mark price only.
 	FetchAggregatedKCandles(
-		executionContext context.Context, window vo.AggregatedKCandleFetchWindowVo,
+		executionContext context.Context, window kcandle.AggregatedKCandleFetchWindowVo,
 	) ([]vo.ContractMarketKCandleVo, error)
 }

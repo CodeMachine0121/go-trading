@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -146,7 +147,7 @@ func TestContractTradeOutcomeDomainExcursions(t *testing.T) {
 	t.Run("adverse and favourable runs in R and the share captured", func(t *testing.T) {
 		outcome := journalOutcomeOf(theBitcoinLong(), vo.ContractTradeMarketFactsVo{
 			ExtremesRequested: true,
-			PriceExtremes: vo.PriceExtremesVo{
+			PriceExtremes: kcandle.PriceExtremesVo{
 				LowestPrice: decimal.RequireFromString("97110"), HighestPrice: decimal.RequireFromString("100960"), Has: true,
 			},
 		}).Outcome()
@@ -164,7 +165,7 @@ func TestContractTradeOutcomeDomainExcursions(t *testing.T) {
 
 		outcome := journalOutcomeOf(record, vo.ContractTradeMarketFactsVo{
 			ExtremesRequested: true,
-			PriceExtremes: vo.PriceExtremesVo{
+			PriceExtremes: kcandle.PriceExtremesVo{
 				LowestPrice: decimal.RequireFromString("97110"), HighestPrice: decimal.RequireFromString("100960"), Has: true,
 			},
 		}).Outcome()
@@ -185,7 +186,7 @@ func TestContractTradeOutcomeDomainExcursions(t *testing.T) {
 	t.Run("a trade still held has no share captured yet", func(t *testing.T) {
 		outcome := journalOutcomeOf(openBitcoinLong(), vo.ContractTradeMarketFactsVo{
 			ExtremesRequested: true,
-			PriceExtremes: vo.PriceExtremesVo{
+			PriceExtremes: kcandle.PriceExtremesVo{
 				LowestPrice: decimal.RequireFromString("97110"), HighestPrice: decimal.RequireFromString("100960"), Has: true,
 			},
 		}).Outcome()

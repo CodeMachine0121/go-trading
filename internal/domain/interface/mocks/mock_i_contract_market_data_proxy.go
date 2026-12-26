@@ -14,6 +14,7 @@ import (
 	reflect "reflect"
 
 	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	kcandle "github.com/CodeMachine0121/go-trading/internal/kcandle"
 	market "github.com/CodeMachine0121/go-trading/internal/market"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -43,7 +44,7 @@ func (m *MockIContractMarketDataProxy) EXPECT() *MockIContractMarketDataProxyMoc
 }
 
 // FetchAggregatedKCandles mocks base method.
-func (m *MockIContractMarketDataProxy) FetchAggregatedKCandles(executionContext context.Context, window vo.AggregatedKCandleFetchWindowVo) ([]vo.ContractMarketKCandleVo, error) {
+func (m *MockIContractMarketDataProxy) FetchAggregatedKCandles(executionContext context.Context, window kcandle.AggregatedKCandleFetchWindowVo) ([]vo.ContractMarketKCandleVo, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FetchAggregatedKCandles", executionContext, window)
 	ret0, _ := ret[0].([]vo.ContractMarketKCandleVo)

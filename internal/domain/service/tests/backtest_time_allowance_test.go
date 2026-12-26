@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -36,11 +37,11 @@ func aScriptOutlastingItsAllowance[Input any](
 	return nil, errors.New("stopped because the request ended")
 }
 
-func spotStoredCandles() []entities.KCandle {
-	kCandles := make([]entities.KCandle, 0, 2)
+func spotStoredCandles() []kcandle.KCandle {
+	kCandles := make([]kcandle.KCandle, 0, 2)
 	for hour := range 2 {
 		price := decimal.NewFromInt(100)
-		kCandles = append(kCandles, entities.KCandle{
+		kCandles = append(kCandles, kcandle.KCandle{
 			Symbol: "BTCUSDT", OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
 			Open: price, High: price, Low: price, Close: price,
 		})
@@ -51,13 +52,13 @@ func spotStoredCandles() []entities.KCandle {
 
 func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	controller := gomock.NewController(t)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(spotStoredCandles(), nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(aScriptOutlastingItsAllowance[vo.KCandleVo]).AnyTimes()
+		DoAndReturn(aScriptOutlastingItsAllowance[kcandle.KCandleVo]).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(contractBacktestServiceStart.Add(24 * time.Hour)).AnyTimes()
 	backtestService := service.NewBacktestService(
@@ -198,9 +199,9 @@ func TestContractSplitReplayRunsTheScriptOnceOverTheWholeHistory(t *testing.T) {
 
 func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	controller := gomock.NewController(t)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+		DoAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			<-executionContext.Done()
 
 			return nil, executionContext.Err()
@@ -223,7 +224,7 @@ func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 func TestContractReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	readsSlowly := func(boundaries contractBacktestServiceMocks) {
 		boundaries.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(executionContext context.Context, _ domains.KCandleQueryDomain, _ int) ([]entities.KCandleContract, error) {
+			DoAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]entities.KCandleContract, error) {
 				<-executionContext.Done()
 
 				return nil, executionContext.Err()
@@ -251,13 +252,13 @@ func neverGivenACompartment[Input any](
 func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.T) {
 	spotReplay := func(t *testing.T, executionContext context.Context) error {
 		controller := gomock.NewController(t)
-		kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(spotStoredCandles(), nil)
 		indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 		indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(neverGivenACompartment[vo.KCandleVo])
+			DoAndReturn(neverGivenACompartment[kcandle.KCandleVo])
 		clockProxy := mocks.NewMockIClockProxy(controller)
 		clockProxy.EXPECT().Now().Return(contractBacktestServiceStart.Add(24 * time.Hour)).AnyTimes()
 

@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -73,7 +74,7 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 
 	// The spot follow's mocks have no expectations, so reaching them fails the test.
 	spotFollowService := service.NewKCandleFollowService(
-		mocks.NewMockILiveMarketDataProxy(mockController), mocks.NewMockIKCandleRepository(mockController),
+		mocks.NewMockILiveMarketDataProxy(mockController), kcandle.NewMockKCandleRepository(mockController),
 		tradingsymbol.NewMockTradingSymbolRepository(mockController), clockProxy,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second)
 	t.Cleanup(spotFollowService.Stop)

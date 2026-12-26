@@ -10,8 +10,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -24,8 +24,8 @@ type shortTermBar struct {
 	signal vo.SignalVo
 }
 
-func shortTermCandles(bars []shortTermBar) ([]vo.KCandleVo, []domains.SignalDomain) {
-	candles := make([]vo.KCandleVo, 0, len(bars))
+func shortTermCandles(bars []shortTermBar) ([]kcandle.KCandleVo, []domains.SignalDomain) {
+	candles := make([]kcandle.KCandleVo, 0, len(bars))
 	signals := make([]domains.SignalDomain, 0, len(bars))
 	for barIndex, bar := range bars {
 		open, high, low := bar.open, bar.high, bar.low
@@ -43,7 +43,7 @@ func shortTermCandles(bars []shortTermBar) ([]vo.KCandleVo, []domains.SignalDoma
 			signal = vo.SignalHold
 		}
 
-		candles = append(candles, vo.KCandleVo{
+		candles = append(candles, kcandle.KCandleVo{
 			Symbol:              "BTCUSDT",
 			OpenTimeUnixSeconds: backtestStart.Add(time.Duration(barIndex) * time.Hour).Unix(),
 			Open:                open,
@@ -412,8 +412,8 @@ func TestSpotReplayValidationSplit(t *testing.T) {
 	})
 }
 
-func storedBacktestCandlesForHours(hours ...int) []entities.KCandle {
-	kCandles := make([]entities.KCandle, 0, len(hours))
+func storedBacktestCandlesForHours(hours ...int) []kcandle.KCandle {
+	kCandles := make([]kcandle.KCandle, 0, len(hours))
 	for _, hour := range hours {
 		kCandles = append(kCandles, storedBacktestCandleAt(hour, 100))
 	}

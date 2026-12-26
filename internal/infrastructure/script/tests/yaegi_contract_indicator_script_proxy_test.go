@@ -9,13 +9,14 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 func contractBarsWithClosePrices(closePrices ...float64) []vo.ContractKCandleVo {
 	contractKCandleVos := make([]vo.ContractKCandleVo, 0, len(closePrices))
 	for index, closePrice := range closePrices {
 		contractKCandleVos = append(contractKCandleVos, vo.ContractKCandleVo{
-			KCandleVo: vo.KCandleVo{
+			KCandleVo: kcandle.KCandleVo{
 				Symbol:              "BTCUSDT",
 				OpenTimeUnixSeconds: int64(1000 + index*3600),
 				Close:               closePrice,

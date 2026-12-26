@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
@@ -63,7 +64,7 @@ func replayPortfolio(
 		backtest, validationError := domains.NewBacktestDomain(
 			*portfolio.SleeveRequest(symbolIndex).SpotScript, 10000, time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC))
 		require.NoError(t, validationError)
-		candles, signals := make([]vo.KCandleVo, 0, len(bars)), make([]domains.SignalDomain, 0, len(bars))
+		candles, signals := make([]kcandle.KCandleVo, 0, len(bars)), make([]domains.SignalDomain, 0, len(bars))
 		for _, bar := range bars {
 			if bar.open == 0 {
 				bar.open = bar.close
@@ -71,7 +72,7 @@ func replayPortfolio(
 			if bar.signal == "" {
 				bar.signal = vo.SignalHold
 			}
-			candles = append(candles, vo.KCandleVo{
+			candles = append(candles, kcandle.KCandleVo{
 				Symbol: portfolio.Symbols()[symbolIndex], OpenTimeUnixSeconds: dcaMoment(t, bar.at).Unix(),
 				Open: bar.open, High: max(bar.open, bar.close), Low: min(bar.open, bar.close), Close: bar.close,
 			})

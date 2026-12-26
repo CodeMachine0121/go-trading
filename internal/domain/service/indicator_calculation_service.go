@@ -7,13 +7,13 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 type IndicatorCalculationService struct {
-	summarizedSeriesReader  KCandleSummarizedSeriesReader
+	summarizedSeriesReader  kcandle.KCandleSummarizedSeriesReader
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
 	indicatorScriptProxy    domaininterface.IIndicatorScriptProxy
 	clockProxy              domaininterface.IClockProxy
@@ -22,17 +22,17 @@ type IndicatorCalculationService struct {
 }
 
 func NewIndicatorCalculationService(
-	kCandleRepository domaininterface.IKCandleRepository,
-	kCandleSummaryDayRepository domaininterface.IKCandleSummaryDayRepository,
+	kCandleRepository kcandle.IKCandleRepository,
+	kCandleSummaryDayRepository kcandle.IKCandleSummaryDayRepository,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	indicatorScriptProxy domaininterface.IIndicatorScriptProxy,
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,
-	summaryFlight *KCandleSummaryFlight[entities.KCandleSummaryDay],
+	summaryFlight *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay],
 ) *IndicatorCalculationService {
 	return &IndicatorCalculationService{
-		summarizedSeriesReader: NewKCandleSummarizedSeriesReader(
+		summarizedSeriesReader: kcandle.NewKCandleSummarizedSeriesReader(
 			kCandleRepository, kCandleSummaryDayRepository, summaryFlight),
 		tradingSymbolRepository: tradingSymbolRepository,
 		indicatorScriptProxy:    indicatorScriptProxy,

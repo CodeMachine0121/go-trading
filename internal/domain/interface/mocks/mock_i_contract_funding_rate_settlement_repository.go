@@ -14,9 +14,8 @@ import (
 	reflect "reflect"
 	time "time"
 
-	domains "github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	kcandle "github.com/CodeMachine0121/go-trading/internal/kcandle"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -45,7 +44,7 @@ func (m *MockIContractFundingRateSettlementRepository) EXPECT() *MockIContractFu
 }
 
 // FindInRange mocks base method.
-func (m *MockIContractFundingRateSettlementRepository) FindInRange(executionContext context.Context, query domains.KCandleQueryDomain, limit int) ([]entities.ContractFundingRateSettlement, error) {
+func (m *MockIContractFundingRateSettlementRepository) FindInRange(executionContext context.Context, query kcandle.KCandleQueryDomain, limit int) ([]entities.ContractFundingRateSettlement, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindInRange", executionContext, query, limit)
 	ret0, _ := ret[0].([]entities.ContractFundingRateSettlement)
@@ -60,7 +59,7 @@ func (mr *MockIContractFundingRateSettlementRepositoryMockRecorder) FindInRange(
 }
 
 // FindInSymbolWindows mocks base method.
-func (m *MockIContractFundingRateSettlementRepository) FindInSymbolWindows(executionContext context.Context, windows []vo.SymbolTimeWindowVo) ([]entities.ContractFundingRateSettlement, error) {
+func (m *MockIContractFundingRateSettlementRepository) FindInSymbolWindows(executionContext context.Context, windows []kcandle.SymbolTimeWindowVo) ([]entities.ContractFundingRateSettlement, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindInSymbolWindows", executionContext, windows)
 	ret0, _ := ret[0].([]entities.ContractFundingRateSettlement)

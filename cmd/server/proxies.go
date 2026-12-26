@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/messaging"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -108,7 +109,7 @@ func newProxies(
 		secretSeal:       security.NewAesSecretSealProxy(applicationConfig.Secrets.SealKey),
 
 		marketData: marketdata.NewMarketRoutedMarketDataProxy(
-			map[market.MarketVo]domaininterface.IMarketDataProxy{
+			map[market.MarketVo]kcandle.IMarketDataProxy{
 				market.MarketCrypto: marketdata.NewBinanceMarketDataProxy(
 					ingestion.MarketDataBaseUrl, ingestion.MarketDataRequestTimeout, venuePacers.crypto),
 				market.MarketTaiwanStock: marketdata.NewFugleMarketDataProxy(

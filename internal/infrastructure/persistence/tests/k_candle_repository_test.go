@@ -13,10 +13,9 @@ import (
 	"gorm.io/gorm/logger"
 
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -68,7 +67,7 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 		migratedSchemaFingerprint = schemaFingerprintOf(t, database)
 	}
 	clearedDatabase := database.Session(&gorm.Session{AllowGlobalUpdate: true})
-	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&entities.KCandle{}).Error)
+	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&kcandle.KCandle{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&tradingsymbol.TradingSymbol{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&entities.StrategyScript{}).Error)
 	// Deleting conversations cascades to their turns and lookups.
@@ -78,7 +77,7 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 	// Deleting connectors cascades to their authorization requests and codes.
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&connectorauthorization.ConnectorClient{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
-		Delete(&entities.KCandleHistorySyncRun{}).Error)
+		Delete(&kcandle.KCandleHistorySyncRun{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&entities.KCandleContract{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&entities.SymbolScreeningKCandle{}).Error)
@@ -103,7 +102,7 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&entities.LiveKCandleSnapshot{}).Error)
 	for _, summaryTable := range []any{
-		&entities.KCandleSummaryDay{}, &entities.KCandleSummary{},
+		&kcandle.KCandleSummaryDay{}, &kcandle.KCandleSummary{},
 		&entities.KCandleContractSummaryDay{}, &entities.KCandleContractSummary{},
 	} {
 		require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(summaryTable).Error)
@@ -180,8 +179,8 @@ func at(hour int, minute int) time.Time {
 	return time.Date(2026, 8, 29, hour, minute, 0, 0, time.UTC)
 }
 
-func kCandleAt(symbol string, openTime time.Time, closePrice string) entities.KCandle {
-	return entities.KCandle{
+func kCandleAt(symbol string, openTime time.Time, closePrice string) kcandle.KCandle {
+	return kcandle.KCandle{
 		Symbol:              symbol,
 		OpenTime:            openTime,
 		Open:                decimal.RequireFromString("100"),
@@ -195,8 +194,8 @@ func kCandleAt(symbol string, openTime time.Time, closePrice string) entities.KC
 	}
 }
 
-func queryFor(t *testing.T, symbol string, startTime time.Time, endTime time.Time) domains.KCandleQueryDomain {
-	query, err := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{
+func queryFor(t *testing.T, symbol string, startTime time.Time, endTime time.Time) kcandle.KCandleQueryDomain {
+	query, err := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{
 		Symbol: symbol, StartTime: startTime, EndTime: endTime,
 	})
 	require.NoError(t, err)
@@ -310,7 +309,7 @@ func TestFindOne(t *testing.T) {
 	t.Run("reports not found when no candle carries that symbol and open time", func(t *testing.T) {
 		_, err := kCandleRepository.FindOne(t.Context(), "BTCUSDT", at(9, 5))
 
-		assert.ErrorIs(t, err, domains.ErrKCandleNotFound)
+		assert.ErrorIs(t, err, kcandle.ErrKCandleNotFound)
 	})
 }
 
@@ -343,7 +342,7 @@ func TestUpdate(t *testing.T) {
 	t.Run("reports not found when no candle carries that symbol and open time", func(t *testing.T) {
 		_, err := kCandleRepository.Update(t.Context(), kCandleAt("BTCUSDT", at(9, 5), "120"))
 
-		assert.ErrorIs(t, err, domains.ErrKCandleNotFound)
+		assert.ErrorIs(t, err, kcandle.ErrKCandleNotFound)
 	})
 }
 
@@ -357,13 +356,13 @@ func TestDelete(t *testing.T) {
 		assert.NoError(t, err)
 
 		_, err = kCandleRepository.FindOne(t.Context(), "BTCUSDT", at(9, 0))
-		assert.ErrorIs(t, err, domains.ErrKCandleNotFound)
+		assert.ErrorIs(t, err, kcandle.ErrKCandleNotFound)
 	})
 
 	t.Run("reports not found when no candle carries that symbol and open time", func(t *testing.T) {
 		err := kCandleRepository.Delete(t.Context(), "BTCUSDT", at(9, 5))
 
-		assert.ErrorIs(t, err, domains.ErrKCandleNotFound)
+		assert.ErrorIs(t, err, kcandle.ErrKCandleNotFound)
 	})
 }
 
@@ -378,19 +377,19 @@ func TestEveryOperationReportsAnUnusableStore(t *testing.T) {
 	t.Run("save", func(t *testing.T) {
 		_, err := kCandleRepository.Save(t.Context(), kCandleAt("BTCUSDT", at(9, 0), "100"))
 		assert.Error(t, err)
-		assert.NotErrorIs(t, err, domains.ErrKCandleNotFound)
+		assert.NotErrorIs(t, err, kcandle.ErrKCandleNotFound)
 	})
 
 	t.Run("update", func(t *testing.T) {
 		_, err := kCandleRepository.Update(t.Context(), kCandleAt("BTCUSDT", at(9, 0), "100"))
 		assert.Error(t, err)
-		assert.NotErrorIs(t, err, domains.ErrKCandleNotFound)
+		assert.NotErrorIs(t, err, kcandle.ErrKCandleNotFound)
 	})
 
 	t.Run("read one", func(t *testing.T) {
 		_, err := kCandleRepository.FindOne(t.Context(), "BTCUSDT", at(9, 0))
 		assert.Error(t, err)
-		assert.NotErrorIs(t, err, domains.ErrKCandleNotFound)
+		assert.NotErrorIs(t, err, kcandle.ErrKCandleNotFound)
 	})
 
 	t.Run("read a range", func(t *testing.T) {
@@ -408,7 +407,7 @@ func TestEveryOperationReportsAnUnusableStore(t *testing.T) {
 	t.Run("delete", func(t *testing.T) {
 		err := kCandleRepository.Delete(t.Context(), "BTCUSDT", at(9, 0))
 		assert.Error(t, err)
-		assert.NotErrorIs(t, err, domains.ErrKCandleNotFound)
+		assert.NotErrorIs(t, err, kcandle.ErrKCandleNotFound)
 	})
 }
 
@@ -657,7 +656,7 @@ func TestSaveAllIfAbsentWritesOnlyTheOnesNothingIsHeldFor(t *testing.T) {
 	_, saveError := kCandleRepository.Save(t.Context(), kCandleAt("BTCUSDT", at(9, 1), "100"))
 	require.NoError(t, saveError)
 
-	storedCount, saveAllError := kCandleRepository.SaveAllIfAbsent(t.Context(), []entities.KCandle{
+	storedCount, saveAllError := kCandleRepository.SaveAllIfAbsent(t.Context(), []kcandle.KCandle{
 		kCandleAt("BTCUSDT", at(9, 0), "999"),
 		kCandleAt("BTCUSDT", at(9, 1), "999"),
 		kCandleAt("BTCUSDT", at(9, 2), "999"),
@@ -679,7 +678,7 @@ func TestSaveAllIfAbsentWithNothingToWriteTouchesNothing(t *testing.T) {
 	kCandleRepository := persistence.NewKCandleRepository(newTestDatabase(t))
 
 	storedCount, saveAllError := kCandleRepository.SaveAllIfAbsent(
-		t.Context(), []entities.KCandle{})
+		t.Context(), []kcandle.KCandle{})
 
 	require.NoError(t, saveAllError)
 	assert.Equal(t, 0, storedCount)

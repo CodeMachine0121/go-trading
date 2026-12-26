@@ -11,12 +11,13 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-func candlesWithClosePrices(closePrices ...float64) []vo.KCandleVo {
-	kCandleVos := make([]vo.KCandleVo, 0, len(closePrices))
+func candlesWithClosePrices(closePrices ...float64) []kcandle.KCandleVo {
+	kCandleVos := make([]kcandle.KCandleVo, 0, len(closePrices))
 	for index, closePrice := range closePrices {
-		kCandleVos = append(kCandleVos, vo.KCandleVo{
+		kCandleVos = append(kCandleVos, kcandle.KCandleVo{
 			Symbol:              "BTCUSDT",
 			OpenTimeUnixSeconds: int64(1000 + index*300),
 			Close:               closePrice,
@@ -165,7 +166,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 		indicatorValues, err := spotIndicatorScriptProxy(2*time.Second).Execute(t.Context(),
 			readEverythingScript,
 			resultTypeOf(t, "float"),
-			[]vo.KCandleVo{{Close: 110.5, High: 120.25, Volume: 11.5, OpenTimeUnixSeconds: 1700000000}}, noStrategyScriptParameters(t))
+			[]kcandle.KCandleVo{{Close: 110.5, High: 120.25, Volume: 11.5, OpenTimeUnixSeconds: 1700000000}}, noStrategyScriptParameters(t))
 
 		assert.NoError(t, err)
 		assert.Equal(t, 110.5, numberOf(indicatorValues, "close"))
@@ -631,7 +632,7 @@ func Calculate(data []indicator.KCandle) map[string][]float64 {
 		indicatorValues, err := spotIndicatorScriptProxy(2*time.Second).Execute(t.Context(),
 			twoSeriesScript,
 			resultTypeOf(t, "floatList"),
-			[]vo.KCandleVo{{High: 120, Low: 100}, {High: 130, Low: 110}}, noStrategyScriptParameters(t))
+			[]kcandle.KCandleVo{{High: 120, Low: 100}, {High: 130, Low: 110}}, noStrategyScriptParameters(t))
 
 		assert.NoError(t, err)
 		assert.True(t, indicatorValues["highs"].IsList)

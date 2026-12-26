@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // bar carries a real high and low because exit levels are judged against them; an open left at zero falls back to the close.
@@ -38,13 +39,13 @@ func replayWithExitsOf(
 		decimal.NewFromInt(stopLossPercentage), decimal.NewFromInt(takeProfitPercentage))
 	require.NoError(t, exitLevelsError)
 
-	inputKCandles := make([]vo.KCandleVo, 0, len(bars))
+	inputKCandles := make([]kcandle.KCandleVo, 0, len(bars))
 	for candleIndex, candleBar := range bars {
 		open := candleBar.open
 		if open == 0 {
 			open = candleBar.close
 		}
-		inputKCandles = append(inputKCandles, vo.KCandleVo{
+		inputKCandles = append(inputKCandles, kcandle.KCandleVo{
 			Symbol:              "BTCUSDT",
 			OpenTimeUnixSeconds: replayStart.Add(time.Duration(candleIndex) * time.Hour).Unix(),
 			Open:                open,

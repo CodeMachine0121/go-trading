@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -46,7 +47,7 @@ type KCandleFollowService struct {
 
 func NewKCandleFollowService(
 	liveMarketDataProxy _interface.ILiveMarketDataProxy,
-	kCandleRepository _interface.IKCandleRepository,
+	kCandleRepository kcandle.IKCandleRepository,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	clockProxy _interface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,
@@ -416,7 +417,7 @@ func (kCandleFollowService *KCandleFollowService) report(
 	}
 
 	// Stored through the ordinary K candle rules; failures are only logged because the scheduled round will cover them.
-	kCandleDomain, validationError := domains.NewKCandleDomain(liveKCandle.ToWriteDto(), now)
+	kCandleDomain, validationError := kcandle.NewKCandleDomain(liveKCandle.ToWriteDto(), now)
 	if validationError != nil {
 		log.Printf("live k candle follow: %s at %s skipped: %v",
 			liveKCandle.Symbol, liveKCandle.OpenTime.UTC(), validationError)

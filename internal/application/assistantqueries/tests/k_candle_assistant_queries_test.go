@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 
@@ -12,12 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
 // assistantCandleLimit is small so a test can cross it cheaply.
@@ -26,13 +24,13 @@ const assistantCandleLimit = 3
 type kCandleAssistantQueriesUnderTest struct {
 	seriesAssistantQuery *assistantqueries.KCandleSeriesAssistantQuery
 	rangeAssistantQuery  *assistantqueries.KCandleRangeAssistantQuery
-	kCandleRepository    *mocks.MockIKCandleRepository
+	kCandleRepository    *kcandle.MockKCandleRepository
 }
 
 // newKCandleAssistantQueriesUnderTest mocks only storage and the clock, so the assistant's requests go through every normal rule.
 func newKCandleAssistantQueriesUnderTest(t *testing.T) kCandleAssistantQueriesUnderTest {
 	controller := gomock.NewController(t)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(at(23, 55)).AnyTimes()
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
@@ -40,9 +38,9 @@ func newKCandleAssistantQueriesUnderTest(t *testing.T) kCandleAssistantQueriesUn
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 
-	kCandleApplication := application.NewKCandleApplication(
-		service.NewKCandleService(
-			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, cryptoOnlyCatalog(), queryMaxResults, nil))
+	kCandleApplication := kcandle.NewKCandleApplication(
+		kcandle.NewKCandleService(
+			kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, cryptoOnlyCatalog(), queryMaxResults, nil))
 
 	return kCandleAssistantQueriesUnderTest{
 		seriesAssistantQuery: assistantqueries.NewKCandleSeriesAssistantQuery(
@@ -54,8 +52,8 @@ func newKCandleAssistantQueriesUnderTest(t *testing.T) kCandleAssistantQueriesUn
 }
 
 // storedCandles are five minutes apart, so each lands in its own five-minute bucket.
-func storedCandles(count int) []entities.KCandle {
-	kCandles := make([]entities.KCandle, 0, count)
+func storedCandles(count int) []kcandle.KCandle {
+	kCandles := make([]kcandle.KCandle, 0, count)
 	for candleNumber := range count {
 		kCandles = append(kCandles,
 			kCandleAt(at(9, candleNumber*5), fmt.Sprintf("%d", 100+candleNumber)))
@@ -137,7 +135,7 @@ func TestKCandleSeriesAssistantQuerySaysWhenTheStretchHeldNothing(t *testing.T) 
 	// An empty result is an answer, not a refusal.
 	fixture := newKCandleAssistantQueriesUnderTest(t)
 	fixture.kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return([]entities.KCandle{}, nil)
+		Return([]kcandle.KCandle{}, nil)
 
 	outcome, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, seriesArguments)
 

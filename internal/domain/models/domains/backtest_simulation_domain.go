@@ -7,6 +7,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // BacktestSimulationDomain replays a strategy script candle by candle as pure arithmetic (no storage, clock or interpreter), so trading rules are table-testable.
@@ -14,7 +15,7 @@ type BacktestSimulationDomain struct {
 	initialCapital decimal.Decimal
 	positionTerms  BacktestPositionTermsDomain
 	fillTiming     BacktestFillTimingDomain
-	inputKCandles  []vo.KCandleVo
+	inputKCandles  []kcandle.KCandleVo
 	// signals holds exactly one opinion per candle; the script runner guarantees equal length.
 	signals []SignalDomain
 	// tradingDaysPerYear belongs to the replayed symbol's market and only annualises the risk-adjusted returns.
@@ -26,7 +27,7 @@ func NewBacktestSimulationDomain(
 	initialCapital decimal.Decimal,
 	positionTerms BacktestPositionTermsDomain,
 	fillTiming BacktestFillTimingDomain,
-	inputKCandles []vo.KCandleVo,
+	inputKCandles []kcandle.KCandleVo,
 	signals []SignalDomain,
 	tradingDaysPerYear int,
 ) BacktestSimulationDomain {

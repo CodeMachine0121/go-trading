@@ -15,9 +15,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -27,8 +27,8 @@ const maxCandleCount = 1000
 // calculationNow sits on a five-minute edge, so only the bucket still running is left out.
 var calculationNow = time.Date(2026, 8, 29, 9, 20, 0, 0, time.UTC)
 
-func storedCandleAt(minute int) entities.KCandle {
-	return entities.KCandle{
+func storedCandleAt(minute int) kcandle.KCandle {
+	return kcandle.KCandle{
 		Symbol:   "BTCUSDT",
 		OpenTime: time.Date(2026, 8, 29, 9, minute, 0, 0, time.UTC),
 		Close:    decimal.RequireFromString("100"),
@@ -36,8 +36,8 @@ func storedCandleAt(minute int) entities.KCandle {
 }
 
 // newestFirst builds candles in the order storage returns them: newest first.
-func newestFirst(minutes ...int) []entities.KCandle {
-	kCandles := make([]entities.KCandle, 0, len(minutes))
+func newestFirst(minutes ...int) []kcandle.KCandle {
+	kCandles := make([]kcandle.KCandle, 0, len(minutes))
 	for _, minute := range minutes {
 		kCandles = append(kCandles, storedCandleAt(minute))
 	}
@@ -67,16 +67,16 @@ var oneMinuteCutoff = calculationNow
 
 type calculationUnderTest struct {
 	indicatorCalculationService *service.IndicatorCalculationService
-	kCandleRepository           *mocks.MockIKCandleRepository
-	kCandleSummaryDayRepository *mocks.MockIKCandleSummaryDayRepository
+	kCandleRepository           *kcandle.MockKCandleRepository
+	kCandleSummaryDayRepository *kcandle.MockKCandleSummaryDayRepository
 	tradingSymbolRepository     *tradingsymbol.MockTradingSymbolRepository
 	indicatorScriptProxy        *mocks.MockIIndicatorScriptProxy
 }
 
 func newCalculationUnderTest(t *testing.T) calculationUnderTest {
 	controller := gomock.NewController(t)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
-	kCandleSummaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
+	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(controller)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	// Symbols default to the round-the-clock market, which every stretch in this file assumes.
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
@@ -97,31 +97,31 @@ func newCalculationUnderTest(t *testing.T) calculationUnderTest {
 }
 
 // holdKCandles stubs storage holding exactly these minutes, with the given days already summarized from them, so every read path answers from the same market.
-func (fixture calculationUnderTest) holdKCandles(kCandles []entities.KCandle, summarizedDays ...time.Time) {
+func (fixture calculationUnderTest) holdKCandles(kCandles []kcandle.KCandle, summarizedDays ...time.Time) {
 	fixture.kCandleRepository.EXPECT().
 		FindLatestBefore(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]entities.KCandle, error) {
-			newestFirstHeld := []entities.KCandle{}
+		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]kcandle.KCandle, error) {
+			newestFirstHeld := []kcandle.KCandle{}
 			for _, kCandle := range kCandles {
 				if kCandle.OpenTime.Before(cutoffTime) {
 					newestFirstHeld = append(newestFirstHeld, kCandle)
 				}
 			}
-			slices.SortFunc(newestFirstHeld, func(former, latter entities.KCandle) int {
+			slices.SortFunc(newestFirstHeld, func(former, latter kcandle.KCandle) int {
 				return latter.OpenTime.Compare(former.OpenTime)
 			})
 			return newestFirstHeld[:min(limit, len(newestFirstHeld))], nil
 		}).AnyTimes()
 	fixture.kCandleRepository.EXPECT().
 		FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, limit int) ([]entities.KCandle, error) {
-			earliestFirstHeld := []entities.KCandle{}
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
+			earliestFirstHeld := []kcandle.KCandle{}
 			for _, kCandle := range kCandles {
 				if !kCandle.OpenTime.Before(query.StartTime()) && !kCandle.OpenTime.After(query.EndTime()) {
 					earliestFirstHeld = append(earliestFirstHeld, kCandle)
 				}
 			}
-			slices.SortFunc(earliestFirstHeld, func(former, latter entities.KCandle) int {
+			slices.SortFunc(earliestFirstHeld, func(former, latter kcandle.KCandle) int {
 				return former.OpenTime.Compare(latter.OpenTime)
 			})
 			return earliestFirstHeld[:min(limit, len(earliestFirstHeld))], nil
@@ -130,20 +130,20 @@ func (fixture calculationUnderTest) holdKCandles(kCandles []entities.KCandle, su
 		FindDaysInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, symbol string, interval market.AggregationIntervalVo, startTime time.Time, endTime time.Time,
-		) ([]entities.KCandleSummaryDay, error) {
-			summaryDays := []entities.KCandleSummaryDay{}
+		) ([]kcandle.KCandleSummaryDay, error) {
+			summaryDays := []kcandle.KCandleSummaryDay{}
 			for _, day := range summarizedDays {
-				if day.Before(startTime.Truncate(domains.KCandleSummaryDayLength)) || !day.Before(endTime) {
+				if day.Before(startTime.Truncate(kcandle.KCandleSummaryDayLength)) || !day.Before(endTime) {
 					continue
 				}
-				dayMinutes := []entities.KCandle{}
+				dayMinutes := []kcandle.KCandle{}
 				for _, kCandle := range kCandles {
-					if !kCandle.OpenTime.Before(day) && kCandle.OpenTime.Before(day.Add(domains.KCandleSummaryDayLength)) {
+					if !kCandle.OpenTime.Before(day) && kCandle.OpenTime.Before(day.Add(kcandle.KCandleSummaryDayLength)) {
 						dayMinutes = append(dayMinutes, kCandle)
 					}
 				}
-				summaryDay := domains.NewKCandleSummaryDayDomain(symbol, day, 1, dayMinutes).ToEntity()
-				inRange := []entities.KCandleSummary{}
+				summaryDay := kcandle.NewKCandleSummaryDayDomain(symbol, day, 1, dayMinutes).ToEntity()
+				inRange := []kcandle.KCandleSummary{}
 				for _, summary := range summaryDay.Summaries {
 					if summary.Interval == string(interval) && !summary.OpenTime.Before(startTime) && summary.OpenTime.Before(endTime) {
 						inRange = append(inRange, summary)
@@ -199,7 +199,7 @@ func TestCalculateIndicator(t *testing.T) {
 				_ context.Context,
 				script string,
 				resultType domains.IndicatorResultTypeDomain,
-				kCandleVos []vo.KCandleVo,
+				kCandleVos []kcandle.KCandleVo,
 				_ domains.StrategyScriptParametersDomain,
 			) (map[string]vo.IndicatorValueVo, error) {
 				assert.Len(t, kCandleVos, 3)
@@ -333,7 +333,7 @@ func TestCalculateIndicator(t *testing.T) {
 				_ context.Context,
 				_ string,
 				_ domains.IndicatorResultTypeDomain,
-				kCandleVos []vo.KCandleVo,
+				kCandleVos []kcandle.KCandleVo,
 				_ domains.StrategyScriptParametersDomain,
 			) (map[string]vo.IndicatorValueVo, error) {
 				assert.Len(t, kCandleVos, 3, "手上那三根照樣交給算式")
@@ -389,7 +389,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 				_ context.Context,
 				script string,
 				resultType domains.IndicatorResultTypeDomain,
-				kCandleVos []vo.KCandleVo,
+				kCandleVos []kcandle.KCandleVo,
 				_ domains.StrategyScriptParametersDomain,
 			) (map[string]vo.IndicatorValueVo, error) {
 				assert.Equal(t, vo.IndicatorResultTypeFloatList, resultType.Value())
@@ -429,7 +429,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 				_ context.Context,
 				_ string,
 				resultType domains.IndicatorResultTypeDomain,
-				_ []vo.KCandleVo,
+				_ []kcandle.KCandleVo,
 				_ domains.StrategyScriptParametersDomain,
 			) (map[string]vo.IndicatorValueVo, error) {
 				assert.True(t, resultType.IsSignal())
@@ -519,7 +519,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 				_ context.Context,
 				script string,
 				resultType domains.IndicatorResultTypeDomain,
-				kCandleVos []vo.KCandleVo,
+				kCandleVos []kcandle.KCandleVo,
 				_ domains.StrategyScriptParametersDomain,
 			) (map[string]vo.IndicatorValueVo, error) {
 				assert.Len(t, kCandleVos, 3)
@@ -543,14 +543,14 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+			DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 				assert.Equal(t, time.Date(2026, 8, 29, 7, 0, 0, 0, time.UTC), query.StartTime())
 				assert.Equal(t, time.Date(2026, 8, 29, 8, 59, 59, 999999000, time.UTC), query.EndTime())
-				return []entities.KCandle{}, nil
+				return []kcandle.KCandle{}, nil
 			})
 		fixture.kCandleRepository.EXPECT().
 			FindLatestBefore(gomock.Any(), "BTCUSDT", time.Date(2026, 8, 29, 7, 0, 0, 0, time.UTC), 1).
-			Return([]entities.KCandle{}, nil)
+			Return([]kcandle.KCandle{}, nil)
 
 		requestDto := calculationRequest("BTCUSDT", 2)
 		requestDto.AggregationInterval = "1h"
@@ -671,7 +671,7 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 		for _, testCase := range testCases {
 			t.Run(testCase.name, func(t *testing.T) {
 				fixture := newCalculationUnderTest(t)
-				fixture.holdKCandles(append(newestFirst(15, 10, 5, 0), entities.KCandle{
+				fixture.holdKCandles(append(newestFirst(15, 10, 5, 0), kcandle.KCandle{
 					Symbol: "BTCUSDT", OpenTime: time.Date(2026, 8, 29, 8, 30, 0, 0, time.UTC), Close: decimal.RequireFromString("100"),
 				}))
 				fixture.indicatorScriptProxy.EXPECT().
@@ -702,7 +702,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		t.Helper()
 
 		controller := gomock.NewController(t)
-		kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
 			Return(tradingsymbol.TradingSymbol{Symbol: "2330", Market: string(market)}, true, nil)
@@ -712,7 +712,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 
 		return calculationUnderTest{
 			indicatorCalculationService: service.NewIndicatorCalculationService(
-				kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy,
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy,
 				marketCatalog(), maxCandleCount, nil),
 			kCandleRepository:       kCandleRepository,
 			tradingSymbolRepository: tradingSymbolRepository,
@@ -735,7 +735,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		// 54 格加多讀的一格，五分鐘刻度下一格五根 → 275 根原始 K 線。
 		fixture.kCandleRepository.EXPECT().
 			FindLatestBefore(gomock.Any(), "2330", sessionEnd, 275).
-			Return([]entities.KCandle{}, nil)
+			Return([]kcandle.KCandle{}, nil)
 
 		_, err := fixture.indicatorCalculationService.CalculateIndicator(
 			t.Context(), requestOver(sessionEnd.Add(-24*time.Hour), sessionEnd))
@@ -749,7 +749,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		// 288 格加一 → 1445 根。
 		fixture.kCandleRepository.EXPECT().
 			FindLatestBefore(gomock.Any(), "2330", sessionEnd, 1445).
-			Return([]entities.KCandle{}, nil)
+			Return([]kcandle.KCandle{}, nil)
 
 		_, err := fixture.indicatorCalculationService.CalculateIndicator(
 			t.Context(), requestOver(sessionEnd.Add(-24*time.Hour), sessionEnd))
@@ -768,7 +768,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 
 	t.Run("a symbol nobody registered trades round the clock, as it always did", func(t *testing.T) {
 		controller := gomock.NewController(t)
-		kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+		kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 		tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 		tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2330").
 			Return(tradingsymbol.TradingSymbol{}, false, nil)
@@ -777,10 +777,10 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		// 沒登錄的代號落到永不收盤的市場，所以整段二十四小時都算數：288 格加一。
 		kCandleRepository.EXPECT().
 			FindLatestBefore(gomock.Any(), "2330", sessionEnd, 1445).
-			Return([]entities.KCandle{}, nil)
+			Return([]kcandle.KCandle{}, nil)
 
 		indicatorCalculationService := service.NewIndicatorCalculationService(
-			kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository,
+			kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository,
 			mocks.NewMockIIndicatorScriptProxy(controller), clockProxy,
 			marketCatalog(), maxCandleCount, nil)
 
@@ -799,7 +799,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		clockProxy.EXPECT().Now().Return(askedAt).AnyTimes()
 
 		indicatorCalculationService := service.NewIndicatorCalculationService(
-			mocks.NewMockIKCandleRepository(controller), mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository,
+			kcandle.NewMockKCandleRepository(controller), kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository,
 			mocks.NewMockIIndicatorScriptProxy(controller), clockProxy,
 			marketCatalog(), maxCandleCount, nil)
 
@@ -810,8 +810,8 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 	})
 }
 
-func dailyCandle(month time.Month, day int, hour int, close string) entities.KCandle {
-	return entities.KCandle{
+func dailyCandle(month time.Month, day int, hour int, close string) kcandle.KCandle {
+	return kcandle.KCandle{
 		Symbol: "BTCUSDT", OpenTime: time.Date(2026, month, day, hour, 0, 0, 0, time.UTC),
 		Open: decimal.RequireFromString(close), High: decimal.RequireFromString(close),
 		Low: decimal.RequireFromString(close), Close: decimal.RequireFromString(close), Volume: decimal.RequireFromString("1"),
@@ -828,14 +828,14 @@ func dailyRequestEndingNow(dayCount int) dto.IndicatorCalculationRequestDto {
 
 func (fixture calculationUnderTest) candlesHandedToTheScript(
 	t *testing.T, requestDto dto.IndicatorCalculationRequestDto,
-) ([]vo.KCandleVo, dto.IndicatorCalculationResultDto) {
+) ([]kcandle.KCandleVo, dto.IndicatorCalculationResultDto) {
 	t.Helper()
-	handedCandles := []vo.KCandleVo{}
+	handedCandles := []kcandle.KCandleVo{}
 	fixture.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			kCandleVos []vo.KCandleVo, _ domains.StrategyScriptParametersDomain,
+			kCandleVos []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain,
 		) (map[string]vo.IndicatorValueVo, error) {
 			handedCandles = kCandleVos
 			return map[string]vo.IndicatorValueVo{}, nil
@@ -849,18 +849,18 @@ func (fixture calculationUnderTest) candlesHandedToTheScript(
 
 func TestCalculateIndicatorTakesFinishedDaysFromTheirSummaries(t *testing.T) {
 	fixture := newCalculationUnderTest(t)
-	theTwoDays := []entities.KCandle{
+	theTwoDays := []kcandle.KCandle{
 		dailyCandle(8, 27, 0, "100"), dailyCandle(8, 27, 23, "110"),
 		dailyCandle(8, 28, 0, "120"), dailyCandle(8, 28, 12, "90"), dailyCandle(8, 28, 23, "130"),
 	}
 	fixture.kCandleSummaryDayRepository.EXPECT().
 		FindDaysInRange(gomock.Any(), "BTCUSDT", market.AggregationIntervalOneDay,
 			time.Date(2026, 8, 27, 0, 0, 0, 0, time.UTC), time.Date(2026, 8, 29, 0, 0, 0, 0, time.UTC)).
-		DoAndReturn(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) ([]entities.KCandleSummaryDay, error) {
-			summaryDays := []entities.KCandleSummaryDay{}
+		DoAndReturn(func(context.Context, string, market.AggregationIntervalVo, time.Time, time.Time) ([]kcandle.KCandleSummaryDay, error) {
+			summaryDays := []kcandle.KCandleSummaryDay{}
 			for _, day := range []time.Time{time.Date(2026, 8, 27, 0, 0, 0, 0, time.UTC), time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC)} {
-				summaryDay := domains.NewKCandleSummaryDayDomain("BTCUSDT", day, 1, theTwoDays).ToEntity()
-				dailySummaries := []entities.KCandleSummary{}
+				summaryDay := kcandle.NewKCandleSummaryDayDomain("BTCUSDT", day, 1, theTwoDays).ToEntity()
+				dailySummaries := []kcandle.KCandleSummary{}
 				for _, summary := range summaryDay.Summaries {
 					if summary.Interval == string(market.AggregationIntervalOneDay) && !summary.OpenTime.Before(day) &&
 						summary.OpenTime.Before(day.Add(24*time.Hour)) {
@@ -877,14 +877,14 @@ func TestCalculateIndicatorTakesFinishedDaysFromTheirSummaries(t *testing.T) {
 
 	require.Len(t, kCandleVos, 2)
 	assert.Equal(t, time.Date(2026, 8, 27, 0, 0, 0, 0, time.UTC).Unix(), kCandleVos[0].OpenTimeUnixSeconds)
-	assert.Equal(t, vo.KCandleVo{Symbol: "BTCUSDT", OpenTimeUnixSeconds: time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC).Unix(),
+	assert.Equal(t, kcandle.KCandleVo{Symbol: "BTCUSDT", OpenTimeUnixSeconds: time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC).Unix(),
 		Open: 120, High: 130, Low: 90, Close: 130, Volume: 3}, kCandleVos[1])
 }
 
 func TestCalculateIndicatorReachesPastStretchesWithNoMarketUntilEnoughBucketsAreFound(t *testing.T) {
 	testCases := []struct {
 		name              string
-		held              []entities.KCandle
+		held              []kcandle.KCandle
 		summarizedDays    []time.Time
 		dayCount          int
 		expectedOpenTimes []time.Time
@@ -892,7 +892,7 @@ func TestCalculateIndicatorReachesPastStretchesWithNoMarketUntilEnoughBucketsAre
 	}{
 		{
 			name: "a halt of more than two weeks is skipped",
-			held: []entities.KCandle{
+			held: []kcandle.KCandle{
 				dailyCandle(8, 28, 5, "100"), dailyCandle(8, 27, 5, "100"),
 				dailyCandle(8, 10, 5, "100"), dailyCandle(8, 9, 5, "100"), dailyCandle(8, 8, 5, "100"),
 			},
@@ -905,7 +905,7 @@ func TestCalculateIndicatorReachesPastStretchesWithNoMarketUntilEnoughBucketsAre
 		},
 		{
 			name: "days already summarized and days merged on the way are counted alike",
-			held: []entities.KCandle{
+			held: []kcandle.KCandle{
 				dailyCandle(8, 28, 5, "100"), dailyCandle(8, 20, 5, "100"), dailyCandle(8, 19, 5, "100"),
 			},
 			summarizedDays: []time.Time{time.Date(2026, 8, 20, 0, 0, 0, 0, time.UTC)},
@@ -918,14 +918,14 @@ func TestCalculateIndicatorReachesPastStretchesWithNoMarketUntilEnoughBucketsAre
 		},
 		{
 			name:              "a history shorter than asked for answers with every day it has",
-			held:              []entities.KCandle{dailyCandle(8, 28, 5, "100"), dailyCandle(8, 3, 13, "100")},
+			held:              []kcandle.KCandle{dailyCandle(8, 28, 5, "100"), dailyCandle(8, 3, 13, "100")},
 			dayCount:          4,
 			expectedOpenTimes: []time.Time{time.Date(2026, 8, 3, 0, 0, 0, 0, time.UTC), time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC)},
 			expectedRequired:  4,
 		},
 		{
 			name:              "today's running day is never read",
-			held:              []entities.KCandle{dailyCandle(8, 29, 1, "100"), dailyCandle(8, 28, 5, "100")},
+			held:              []kcandle.KCandle{dailyCandle(8, 29, 1, "100"), dailyCandle(8, 28, 5, "100")},
 			dayCount:          1,
 			expectedOpenTimes: []time.Time{time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC)},
 			expectedRequired:  1,
@@ -946,7 +946,7 @@ func TestCalculateIndicatorReachesPastStretchesWithNoMarketUntilEnoughBucketsAre
 	}
 }
 
-func bucketOpenTimes(kCandleVos []vo.KCandleVo) []time.Time {
+func bucketOpenTimes(kCandleVos []kcandle.KCandleVo) []time.Time {
 	openTimes := make([]time.Time, 0, len(kCandleVos))
 	for _, kCandleVo := range kCandleVos {
 		openTimes = append(openTimes, time.Unix(kCandleVo.OpenTimeUnixSeconds, 0).UTC())
@@ -961,7 +961,7 @@ func TestCalculateIndicatorStopsWhenAnEarlierCandleCannotBeLookedFor(t *testing.
 	fixture.kCandleSummaryDayRepository.EXPECT().
 		FindDaysInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
 	fixture.kCandleRepository.EXPECT().
-		FindInRange(gomock.Any(), gomock.Any(), 1).Return([]entities.KCandle{}, nil)
+		FindInRange(gomock.Any(), gomock.Any(), 1).Return([]kcandle.KCandle{}, nil)
 	fixture.kCandleRepository.EXPECT().
 		FindLatestBefore(gomock.Any(), "BTCUSDT", gomock.Any(), 1).Return(nil, storageDown)
 
@@ -985,11 +985,11 @@ func TestCalculateIndicatorSummarizesTheMissingDaysItReads(t *testing.T) {
 	fixture := newCalculationUnderTest(t)
 	summarizedDays := []time.Time{}
 	fixture.kCandleSummaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, summaryDay entities.KCandleSummaryDay) (bool, error) {
+		DoAndReturn(func(_ context.Context, summaryDay kcandle.KCandleSummaryDay) (bool, error) {
 			summarizedDays = append(summarizedDays, summaryDay.Day)
 			return true, nil
 		}).Times(3)
-	fixture.holdKCandles([]entities.KCandle{
+	fixture.holdKCandles([]kcandle.KCandle{
 		dailyCandle(8, 26, 5, "100"), dailyCandle(8, 27, 5, "110"), dailyCandle(8, 28, 5, "120"),
 	})
 

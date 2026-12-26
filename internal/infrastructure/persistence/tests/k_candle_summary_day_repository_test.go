@@ -12,6 +12,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -20,8 +21,8 @@ var (
 	secondOfMarch = time.Date(2026, 3, 2, 0, 0, 0, 0, time.UTC)
 )
 
-func spotMinuteAt(openTime time.Time, closePrice string) entities.KCandle {
-	return entities.KCandle{
+func spotMinuteAt(openTime time.Time, closePrice string) kcandle.KCandle {
+	return kcandle.KCandle{
 		Symbol: "BTCUSDT", OpenTime: openTime,
 		Open: decimal.RequireFromString("100"), High: decimal.RequireFromString("110"),
 		Low: decimal.RequireFromString("90"), Close: decimal.RequireFromString(closePrice),
@@ -29,8 +30,8 @@ func spotMinuteAt(openTime time.Time, closePrice string) entities.KCandle {
 	}
 }
 
-func spotSummaryAt(interval market.AggregationIntervalVo, openTime time.Time) entities.KCandleSummary {
-	return entities.KCandleSummary{
+func spotSummaryAt(interval market.AggregationIntervalVo, openTime time.Time) kcandle.KCandleSummary {
+	return kcandle.KCandleSummary{
 		Symbol: "BTCUSDT", Interval: string(interval), OpenTime: openTime,
 		Open: decimal.RequireFromString("100"), High: decimal.RequireFromString("110"),
 		Low: decimal.RequireFromString("90"), Close: decimal.RequireFromString("105"),
@@ -38,10 +39,10 @@ func spotSummaryAt(interval market.AggregationIntervalVo, openTime time.Time) en
 	}
 }
 
-func summarizedSpotDay(day time.Time, revision int64) entities.KCandleSummaryDay {
-	return entities.KCandleSummaryDay{
+func summarizedSpotDay(day time.Time, revision int64) kcandle.KCandleSummaryDay {
+	return kcandle.KCandleSummaryDay{
 		Symbol: "BTCUSDT", Day: day, Revision: revision,
-		Summaries: []entities.KCandleSummary{
+		Summaries: []kcandle.KCandleSummary{
 			spotSummaryAt(market.AggregationIntervalOneHour, day.Add(14*time.Hour)),
 			spotSummaryAt(market.AggregationIntervalOneDay, day),
 		},
@@ -49,7 +50,7 @@ func summarizedSpotDay(day time.Time, revision int64) entities.KCandleSummaryDay
 }
 
 // storedSpotDay reads the day back the way a series request would, at the daily interval.
-func storedSpotDay(t *testing.T, database *gorm.DB, day time.Time) entities.KCandleSummaryDay {
+func storedSpotDay(t *testing.T, database *gorm.DB, day time.Time) kcandle.KCandleSummaryDay {
 	summaryDays, findError := persistence.NewKCandleSummaryDayRepository(database).FindDaysInRange(
 		t.Context(), "BTCUSDT", market.AggregationIntervalOneDay, day, day.Add(24*time.Hour))
 	require.NoError(t, findError)
@@ -107,7 +108,7 @@ func TestMinuteWritesInvalidateTheDayTheyTouch(t *testing.T) {
 	}{
 		{"history sync adds a minute", func(t *testing.T, kCandleRepository *persistence.KCandleRepository) {
 			storedCount, saveError := kCandleRepository.SaveAllIfAbsent(t.Context(),
-				[]entities.KCandle{spotMinuteAt(firstOfMarch.Add(14*time.Hour+5*time.Minute), "101")})
+				[]kcandle.KCandle{spotMinuteAt(firstOfMarch.Add(14*time.Hour+5*time.Minute), "101")})
 			require.NoError(t, saveError)
 			require.Equal(t, 1, storedCount)
 		}},
@@ -129,7 +130,7 @@ func TestMinuteWritesInvalidateTheDayTheyTouch(t *testing.T) {
 			database := newTestDatabase(t)
 			kCandleRepository := persistence.NewKCandleRepository(database)
 			_, seedError := kCandleRepository.SaveAllIfAbsent(t.Context(),
-				[]entities.KCandle{spotMinuteAt(firstOfMarch.Add(8*time.Hour+30*time.Minute), "100")})
+				[]kcandle.KCandle{spotMinuteAt(firstOfMarch.Add(8*time.Hour+30*time.Minute), "100")})
 			require.NoError(t, seedError)
 			_, saveError := persistence.NewKCandleSummaryDayRepository(database).SaveSummarized(
 				t.Context(), summarizedSpotDay(firstOfMarch, 1))
@@ -149,13 +150,13 @@ func TestHistorySyncThatStoresNothingNewLeavesTheDaySummarized(t *testing.T) {
 	database := newTestDatabase(t)
 	kCandleRepository := persistence.NewKCandleRepository(database)
 	minute := spotMinuteAt(firstOfMarch.Add(8*time.Hour), "100")
-	_, seedError := kCandleRepository.SaveAllIfAbsent(t.Context(), []entities.KCandle{minute})
+	_, seedError := kCandleRepository.SaveAllIfAbsent(t.Context(), []kcandle.KCandle{minute})
 	require.NoError(t, seedError)
 	_, saveError := persistence.NewKCandleSummaryDayRepository(database).SaveSummarized(
 		t.Context(), summarizedSpotDay(firstOfMarch, 1))
 	require.NoError(t, saveError)
 
-	storedCount, syncError := kCandleRepository.SaveAllIfAbsent(t.Context(), []entities.KCandle{minute})
+	storedCount, syncError := kCandleRepository.SaveAllIfAbsent(t.Context(), []kcandle.KCandle{minute})
 	require.NoError(t, syncError)
 
 	assert.Equal(t, 0, storedCount)
@@ -281,7 +282,7 @@ func TestSummaryAndMinuteWritesReportAStorageThatCannotBeReached(t *testing.T) {
 	operations := map[string]func() error{
 		"save a minute": func() error { _, writeError := kCandleRepository.Save(unreachable, minute); return writeError },
 		"save minutes if absent": func() error {
-			_, writeError := kCandleRepository.SaveAllIfAbsent(unreachable, []entities.KCandle{minute})
+			_, writeError := kCandleRepository.SaveAllIfAbsent(unreachable, []kcandle.KCandle{minute})
 			return writeError
 		},
 		"update a minute": func() error { _, writeError := kCandleRepository.Update(unreachable, minute); return writeError },
@@ -373,7 +374,7 @@ func TestMinuteWritesTheStorageRefusesLeaveTheDaySummarized(t *testing.T) {
 		"save a minute": func() error { _, writeError := kCandleRepository.Save(t.Context(), spotMinute); return writeError },
 		"save new minutes": func() error {
 			_, writeError := kCandleRepository.SaveAllIfAbsent(t.Context(),
-				[]entities.KCandle{spotMinuteAt(firstOfMarch.Add(time.Hour), "123456789012345678901")})
+				[]kcandle.KCandle{spotMinuteAt(firstOfMarch.Add(time.Hour), "123456789012345678901")})
 			return writeError
 		},
 		"update a minute": func() error { _, writeError := kCandleRepository.Update(t.Context(), spotMinute); return writeError },

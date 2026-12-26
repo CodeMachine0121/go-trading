@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -30,7 +31,7 @@ var backtestRunServiceNow = contractBacktestServiceStart.Add(24 * time.Hour)
 
 // scriptReplay stands in for the script proxy: given the replay's context and progress sink, it answers per-bar values.
 type scriptReplay func(
-	executionContext context.Context, kCandles []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+	executionContext context.Context, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error)
 
 type backtestRunServiceUnderTest struct {
@@ -69,11 +70,11 @@ func newBacktestRunServiceAllowing(
 	t.Helper()
 
 	return newBacktestRunServiceReading(t, statusCheckInterval, timeAllowance, parameterSweepTimeAllowance,
-		progressWriteEveryBars, replay, func(domains.KCandleQueryDomain) []entities.KCandle {
-			kCandles := make([]entities.KCandle, 0, 3)
+		progressWriteEveryBars, replay, func(kcandle.KCandleQueryDomain) []kcandle.KCandle {
+			kCandles := make([]kcandle.KCandle, 0, 3)
 			for hour, closePrice := range []int64{100, 110, 120} {
 				price := decimal.NewFromInt(closePrice)
-				kCandles = append(kCandles, entities.KCandle{
+				kCandles = append(kCandles, kcandle.KCandle{
 					Symbol: "BTCUSDT", OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
 					Open: price, High: price, Low: price, Close: price,
 				})
@@ -85,15 +86,15 @@ func newBacktestRunServiceAllowing(
 // newBacktestRunServiceReading reads the candles kCandlesFor answers for each read.
 func newBacktestRunServiceReading(
 	t *testing.T, statusCheckInterval time.Duration, timeAllowance time.Duration, parameterSweepTimeAllowance time.Duration,
-	progressWriteEveryBars int, replay scriptReplay, kCandlesFor func(domains.KCandleQueryDomain) []entities.KCandle,
+	progressWriteEveryBars int, replay scriptReplay, kCandlesFor func(kcandle.KCandleQueryDomain) []kcandle.KCandle,
 ) *backtestRunServiceUnderTest {
 	t.Helper()
 	controller := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestRunServiceNow).AnyTimes()
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 			return kCandlesFor(query), nil
 		}).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
@@ -101,7 +102,7 @@ func newBacktestRunServiceReading(
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			kCandles []vo.KCandleVo, _ domains.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
+			kCandles []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			return replay(executionContext, kCandles, progress)
 		}).AnyTimes()
@@ -205,7 +206,7 @@ func spotScriptRun() dto.BacktestRunRequestDto {
 
 // buyingThenSelling reports every bar to the sink, buying on the first and selling on the second.
 func buyingThenSelling(
-	_ context.Context, kCandles []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+	_ context.Context, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error) {
 	perBar := make([]map[string]vo.IndicatorValueVo, 0, len(kCandles))
 	for barIndex := range kCandles {
@@ -227,7 +228,7 @@ func buyingThenSelling(
 
 // waitingForTheEnd blocks like a long replay until its context ends, saying it has started first.
 func waitingForTheEnd(started chan<- struct{}) scriptReplay {
-	return func(executionContext context.Context, _ []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+	return func(executionContext context.Context, _ []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 	) ([]map[string]vo.IndicatorValueVo, error) {
 		progress.ReplayAdvanced(1, 3)
 		close(started)
@@ -316,14 +317,14 @@ func TestBacktestRunnerEndsAFailureWithItsReason(t *testing.T) {
 	}{
 		{
 			name: "the script failing midway keeps its words", timeAllowance: time.Minute, kind: vo.BacktestRunSpotScript,
-			replay: func(context.Context, []vo.KCandleVo, domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+			replay: func(context.Context, []kcandle.KCandleVo, domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 				return nil, errors.New("算式執行失敗：除以零")
 			},
 			expectedReason: "算式執行失敗：除以零",
 		},
 		{
 			name: "running past the time allowance", timeAllowance: 20 * time.Millisecond, kind: vo.BacktestRunSpotScript,
-			replay: func(executionContext context.Context, _ []vo.KCandleVo, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+			replay: func(executionContext context.Context, _ []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 				<-executionContext.Done()
 				return nil, errors.New("stopped")
 			},
@@ -332,7 +333,7 @@ func TestBacktestRunnerEndsAFailureWithItsReason(t *testing.T) {
 		{
 			name: "waiting the whole allowance for a compartment", timeAllowance: 20 * time.Millisecond,
 			kind: vo.BacktestRunSpotScript,
-			replay: func(executionContext context.Context, _ []vo.KCandleVo, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+			replay: func(executionContext context.Context, _ []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 				<-executionContext.Done()
 				return nil, fmt.Errorf("%w: 算式隔間目前全數忙碌中，請稍後再試", domains.ErrIndicatorScriptCompartmentsBusy)
 			},
@@ -340,7 +341,7 @@ func TestBacktestRunnerEndsAFailureWithItsReason(t *testing.T) {
 		},
 		{
 			name: "the replay breaking down", timeAllowance: time.Minute, kind: vo.BacktestRunSpotScript,
-			replay: func(context.Context, []vo.KCandleVo, domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+			replay: func(context.Context, []kcandle.KCandleVo, domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 				panic("index out of range")
 			},
 			expectedReason: "回測服務壞掉了，這筆沒有跑完",
@@ -367,7 +368,7 @@ func TestBacktestRunnerEndsAFailureWithItsReason(t *testing.T) {
 }
 
 func TestBacktestRunnerWritesProgressEverySoManyBarsAndAtTheEnd(t *testing.T) {
-	fiveBars := func(_ context.Context, _ []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+	fiveBars := func(_ context.Context, _ []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 	) ([]map[string]vo.IndicatorValueVo, error) {
 		for completed := 1; completed <= 5; completed++ {
 			progress.ReplayAdvanced(completed, 5)
@@ -505,7 +506,7 @@ func TestBacktestRunnerFailsAStretchWithNoCandlesInTheRefusalsOwnWords(t *testin
 
 // progressStillArriving returns once its context ends while a second goroutine, like the proxy's reader, keeps reporting bars.
 func progressStillArriving(t *testing.T) scriptReplay {
-	return func(executionContext context.Context, _ []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+	return func(executionContext context.Context, _ []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 	) ([]map[string]vo.IndicatorValueVo, error) {
 		stopReporting := make(chan struct{})
 		reportingStopped := make(chan struct{})
@@ -589,7 +590,7 @@ func TestBacktestRunnerEndsConsistentlyWhileProgressIsStillArriving(t *testing.T
 }
 
 // blockedBeforeAnyProgress waits like a replay stuck for a compartment or on the candle read, reporting nothing.
-func blockedBeforeAnyProgress(executionContext context.Context, _ []vo.KCandleVo, _ domaininterface.IReplayProgressSink,
+func blockedBeforeAnyProgress(executionContext context.Context, _ []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error) {
 	<-executionContext.Done()
 
@@ -640,7 +641,7 @@ func TestBacktestRunnerStopsPromptlyOnceItsRunIsCancelled(t *testing.T) {
 
 func TestBacktestRunnerKeepsReplayingWhileItsRunIsStillRunningHere(t *testing.T) {
 	fixture := newBacktestRunServiceCheckingStatusEvery(t, 5*time.Millisecond, time.Minute, 100,
-		func(executionContext context.Context, kCandles []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+		func(executionContext context.Context, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			time.Sleep(50 * time.Millisecond)
 			return buyingThenSelling(executionContext, kCandles, progress)

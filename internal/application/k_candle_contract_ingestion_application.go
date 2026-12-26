@@ -5,6 +5,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 type KCandleContractIngestionApplication struct {
@@ -21,28 +22,28 @@ func NewKCandleContractIngestionApplication(
 
 func (kCandleContractIngestionApplication *KCandleContractIngestionApplication) RunBackfill(
 	executionContext context.Context,
-) (dto.KCandleIngestionReportDto, error) {
+) (kcandle.KCandleIngestionReportDto, error) {
 	return kCandleContractIngestionApplication.contractKCandleIngestionService.RunBackfill(
 		executionContext)
 }
 
 func (kCandleContractIngestionApplication *KCandleContractIngestionApplication) CatchUpSymbol(
 	executionContext context.Context, symbol string,
-) (dto.KCandleIngestionReportDto, error) {
+) (kcandle.KCandleIngestionReportDto, error) {
 	return kCandleContractIngestionApplication.contractKCandleIngestionService.RunBackfillFor(
 		executionContext, symbol)
 }
 
 func (kCandleContractIngestionApplication *KCandleContractIngestionApplication) RunScheduledRound(
 	executionContext context.Context,
-) (dto.KCandleIngestionReportDto, error) {
+) (kcandle.KCandleIngestionReportDto, error) {
 	return kCandleContractIngestionApplication.contractKCandleIngestionService.RunScheduledRound(
 		executionContext)
 }
 
 // StartSymbolHistorySync starts filling missing minutes in a stretch of one contract's history and returns the run to watch; the ceiling is passed in from the composition root.
 func (kCandleContractIngestionApplication *KCandleContractIngestionApplication) StartSymbolHistorySync(
-	executionContext context.Context, syncDto dto.KCandleHistorySyncDto, lookbackCeilingDays int,
+	executionContext context.Context, syncDto kcandle.KCandleHistorySyncDto, lookbackCeilingDays int,
 ) (dto.KCandleContractHistorySyncRunDto, error) {
 	return kCandleContractIngestionApplication.contractKCandleIngestionService.StartHistorySyncFor(
 		executionContext, syncDto, lookbackCeilingDays)

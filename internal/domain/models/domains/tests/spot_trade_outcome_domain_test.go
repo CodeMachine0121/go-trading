@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 func spotRecordOf(status string, plannedStopLossPrice decimal.NullDecimal, fills ...entities.SpotTradeFill) domains.SpotTradeRecordDomain {
@@ -61,7 +62,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 
 		outcome := domains.NewSpotTradeOutcomeDomain(recordDomain, vo.SpotTradeMarketFactsVo{
 			ExtremesRequested: true,
-			PriceExtremes: vo.PriceExtremesVo{
+			PriceExtremes: kcandle.PriceExtremesVo{
 				Has: true, LowestPrice: decimal.RequireFromString("1020"), HighestPrice: decimal.RequireFromString("1150"),
 			},
 		}).Outcome()
@@ -99,7 +100,7 @@ func TestSpotTradeOutcomeDomain(t *testing.T) {
 
 		outcome := domains.NewSpotTradeOutcomeDomain(recordDomain, vo.SpotTradeMarketFactsVo{
 			LatestPrice: decimal.RequireFromString("1080"), HasLatestPrice: true, ExtremesRequested: true,
-			PriceExtremes: vo.PriceExtremesVo{
+			PriceExtremes: kcandle.PriceExtremesVo{
 				Has: true, LowestPrice: decimal.RequireFromString("1040"), HighestPrice: decimal.RequireFromString("1090"),
 			},
 		}).Outcome()

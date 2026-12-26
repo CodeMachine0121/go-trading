@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -58,7 +59,7 @@ func NewBinanceContractMarketDataProxy(
 func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchKCandles(
 	executionContext context.Context, window market.KCandleFetchWindowVo,
 ) ([]vo.ContractMarketKCandleVo, error) {
-	minuteWindow := vo.AggregatedKCandleFetchWindowVo{
+	minuteWindow := kcandle.AggregatedKCandleFetchWindowVo{
 		Symbol: window.Symbol, Interval: kCandleInterval, Step: intervalStep,
 		StartTime: window.StartTime, EndTime: window.EndTime,
 	}
@@ -128,7 +129,7 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchKCand
 
 // FetchAggregatedKCandles returns the venue's own coarse candles with their mark price, oldest first; index and premium lines are left absent.
 func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) FetchAggregatedKCandles(
-	executionContext context.Context, window vo.AggregatedKCandleFetchWindowVo,
+	executionContext context.Context, window kcandle.AggregatedKCandleFetchWindowVo,
 ) ([]vo.ContractMarketKCandleVo, error) {
 	tradedRows, tradedError := binanceContractMarketDataProxy.fetchRows(
 		executionContext, binanceContractMarketDataProxy.baseUrl, symbolParameter, window)
@@ -166,7 +167,7 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) fetchPrice
 	executionContext context.Context,
 	address string,
 	contractParameter string,
-	window vo.AggregatedKCandleFetchWindowVo,
+	window kcandle.AggregatedKCandleFetchWindowVo,
 ) (map[int64]priceLineFigures, error) {
 	rows, fetchError := binanceContractMarketDataProxy.fetchRows(
 		executionContext, address, contractParameter, window)
@@ -191,7 +192,7 @@ func (binanceContractMarketDataProxy *BinanceContractMarketDataProxy) fetchRows(
 	executionContext context.Context,
 	address string,
 	contractParameter string,
-	window vo.AggregatedKCandleFetchWindowVo,
+	window kcandle.AggregatedKCandleFetchWindowVo,
 ) ([]contractSourceRow, error) {
 	rows := make([]contractSourceRow, 0)
 

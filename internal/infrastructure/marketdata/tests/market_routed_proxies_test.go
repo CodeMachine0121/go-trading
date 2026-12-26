@@ -11,22 +11,23 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 func TestFetchingIsSentToTheSourceThatServesTheWindowsMarket(t *testing.T) {
 	mockController := gomock.NewController(t)
-	taiwanSource := mocks.NewMockIMarketDataProxy(mockController)
-	cryptoSource := mocks.NewMockIMarketDataProxy(mockController)
+	taiwanSource := kcandle.NewMockMarketDataProxy(mockController)
+	cryptoSource := kcandle.NewMockMarketDataProxy(mockController)
 	window := market.NewKCandleFetchWindowVo(
 		"2330", market.MarketTaiwanStock, at(9, 0), at(9, 20))
 	// No expectation on the other source, so asking it fails the test.
 	taiwanSource.EXPECT().FetchKCandles(gomock.Any(), window).
-		Return([]vo.MarketKCandleVo{{Symbol: "2330"}}, nil)
+		Return([]kcandle.MarketKCandleVo{{Symbol: "2330"}}, nil)
 
 	marketKCandles, fetchError := marketdata.NewMarketRoutedMarketDataProxy(
-		map[market.MarketVo]_interface.IMarketDataProxy{
+		map[market.MarketVo]kcandle.IMarketDataProxy{
 			market.MarketTaiwanStock: taiwanSource,
 			market.MarketCrypto:      cryptoSource,
 		}).FetchKCandles(t.Context(), window)
@@ -38,7 +39,7 @@ func TestFetchingIsSentToTheSourceThatServesTheWindowsMarket(t *testing.T) {
 
 func TestFetchingForAMarketWithNoSourceIsAFailureRatherThanNothing(t *testing.T) {
 	marketKCandles, fetchError := marketdata.NewMarketRoutedMarketDataProxy(
-		map[market.MarketVo]_interface.IMarketDataProxy{}).
+		map[market.MarketVo]kcandle.IMarketDataProxy{}).
 		FetchKCandles(t.Context(), market.NewKCandleFetchWindowVo(
 			"2330", market.MarketTaiwanStock, at(9, 0), at(9, 20)))
 
@@ -105,12 +106,12 @@ func TestALookupForAMarketWithNoSourceIsAFailureRatherThanANo(t *testing.T) {
 func TestRoutingWorksFromItsOwnCopyOfTheSources(t *testing.T) {
 	// The map is copied, so a later change by its owner does not repoint routing.
 	mockController := gomock.NewController(t)
-	taiwanSource := mocks.NewMockIMarketDataProxy(mockController)
+	taiwanSource := kcandle.NewMockMarketDataProxy(mockController)
 	window := market.NewKCandleFetchWindowVo("2330", market.MarketTaiwanStock, at(9, 0), at(9, 20))
 	taiwanSource.EXPECT().FetchKCandles(gomock.Any(), window).
-		Return([]vo.MarketKCandleVo{}, nil)
+		Return([]kcandle.MarketKCandleVo{}, nil)
 
-	sources := map[market.MarketVo]_interface.IMarketDataProxy{market.MarketTaiwanStock: taiwanSource}
+	sources := map[market.MarketVo]kcandle.IMarketDataProxy{market.MarketTaiwanStock: taiwanSource}
 	marketRoutedMarketDataProxy := marketdata.NewMarketRoutedMarketDataProxy(sources)
 	delete(sources, market.MarketTaiwanStock)
 

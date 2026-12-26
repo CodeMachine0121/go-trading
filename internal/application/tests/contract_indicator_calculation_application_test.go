@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -32,7 +33,7 @@ const (
 
 type contractIndicatorUnderTest struct {
 	indicatorCalculationApplication *application.IndicatorCalculationApplication
-	kCandleRepository               *mocks.MockIKCandleRepository
+	kCandleRepository               *kcandle.MockKCandleRepository
 	indicatorScriptProxy            *mocks.MockIIndicatorScriptProxy
 	kCandleContractRepository       *mocks.MockIKCandleContractRepository
 	contractIndicatorScriptProxy    *mocks.MockIContractIndicatorScriptProxy
@@ -61,7 +62,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
 
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
@@ -84,7 +85,7 @@ func newContractIndicatorUnderTest(t *testing.T) contractIndicatorUnderTest {
 		indicatorCalculationApplication: application.NewIndicatorCalculationApplication(
 			service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewIndicatorCalculationService(
-				kCandleRepository, mocks.NewMockIKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy, marketCatalog,
+				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy, marketCatalog,
 				queryMaxResults, nil),
 			service.NewContractIndicatorCalculationService(
 				kCandleContractRepository, mocks.NewMockIKCandleContractSummaryDayRepository(controller), contractFundingRateSettlementRepository, contractPositionStatisticRepository,
@@ -117,7 +118,7 @@ func holdingContractCandles(
 			return newestFirst[:min(limit, len(newestFirst))], nil
 		}).AnyTimes()
 	kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), querying(symbol), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
 			earliestFirst := []entities.KCandleContract{}
 			for _, kCandleContract := range kCandleContracts {
 				if !kCandleContract.OpenTime.Before(query.StartTime()) && !kCandleContract.OpenTime.After(query.EndTime()) {
@@ -136,7 +137,7 @@ func holdingContractCandles(
 
 // querying matches a range read of that symbol.
 func querying(symbol string) gomock.Matcher {
-	return gomock.Cond(func(query domains.KCandleQueryDomain) bool { return query.Symbol() == symbol })
+	return gomock.Cond(func(query kcandle.KCandleQueryDomain) bool { return query.Symbol() == symbol })
 }
 
 // storedContractCandlesAt are complete contract K candles at those moments.
@@ -215,7 +216,7 @@ func TestIndicatorCalculationStillRunsASpotScriptOverSpotCandles(t *testing.T) {
 	fixture := newContractIndicatorUnderTest(t)
 	fixture.kCandleRepository.EXPECT().
 		FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorCutoff, gomock.Any()).
-		Return([]entities.KCandle{kCandleAt(at(9, 14), "100")}, nil)
+		Return([]kcandle.KCandle{kCandleAt(at(9, 14), "100")}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), "the spot script", gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(map[string]vo.IndicatorValueVo{"ma": {Numbers: []float64{100}}}, nil)

@@ -5,7 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // LiveKCandleVo is one normalized K candle as the source reports it right now; Closed says whether its interval has finished.
@@ -24,8 +24,8 @@ type LiveKCandleVo struct {
 }
 
 // ToWriteDto converts to the same shape a fetched candle does, so a closing candle goes through the existing rules.
-func (liveKCandleVo LiveKCandleVo) ToWriteDto() dto.KCandleWriteDto {
-	return dto.KCandleWriteDto{
+func (liveKCandleVo LiveKCandleVo) ToWriteDto() kcandle.KCandleWriteDto {
+	return kcandle.KCandleWriteDto{
 		Symbol:              liveKCandleVo.Symbol,
 		OpenTime:            liveKCandleVo.OpenTime.UTC(),
 		Open:                liveKCandleVo.Open,
@@ -40,8 +40,8 @@ func (liveKCandleVo LiveKCandleVo) ToWriteDto() dto.KCandleWriteDto {
 }
 
 // ToDto is the unvalidated view for display, deliberately separate from ToWriteDto.
-func (liveKCandleVo LiveKCandleVo) ToDto() dto.KCandleDto {
-	return dto.KCandleDto{
+func (liveKCandleVo LiveKCandleVo) ToDto() kcandle.KCandleDto {
+	return kcandle.KCandleDto{
 		Symbol:              liveKCandleVo.Symbol,
 		OpenTime:            liveKCandleVo.OpenTime.UTC(),
 		Open:                liveKCandleVo.Open,

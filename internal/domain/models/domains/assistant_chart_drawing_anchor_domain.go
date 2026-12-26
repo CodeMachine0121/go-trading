@@ -9,6 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -49,8 +50,8 @@ func NewAssistantChartDrawingAnchorDomain(
 }
 
 // CandleQuery reads exactly the one bucket the anchor names.
-func (anchorDomain AssistantChartDrawingAnchorDomain) CandleQuery(symbol string) dto.KCandleSeriesQueryDto {
-	return dto.KCandleSeriesQueryDto{
+func (anchorDomain AssistantChartDrawingAnchorDomain) CandleQuery(symbol string) kcandle.KCandleSeriesQueryDto {
+	return kcandle.KCandleSeriesQueryDto{
 		Symbol:    symbol,
 		StartTime: anchorDomain.openTime,
 		EndTime:   anchorDomain.interval.BucketEnd(anchorDomain.openTime),

@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/models"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -28,7 +28,7 @@ func NewKCandleContractBackfillController(
 func (kCandleContractBackfillController *KCandleContractBackfillController) CatchUpSymbol(
 	ginContext *gin.Context,
 ) {
-	var backfillRequest models.KCandleBackfillRequest
+	var backfillRequest kcandle.KCandleBackfillRequest
 	if bindError := ginContext.ShouldBindJSON(&backfillRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "請指定交易標的"})
 

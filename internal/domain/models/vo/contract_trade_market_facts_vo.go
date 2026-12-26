@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // ContractTradeMarketFactsVo is what the market said while a trade was held; each part may be missing and is then reported as such, never as zero.
@@ -16,7 +18,7 @@ type ContractTradeMarketFactsVo struct {
 	HasLatestPrice       bool
 	// ExtremesRequested is false where only a summary is wanted, so excursions are reported as not computed.
 	ExtremesRequested bool
-	PriceExtremes     PriceExtremesVo
+	PriceExtremes     kcandle.PriceExtremesVo
 }
 
 type FundingSettlementVo struct {

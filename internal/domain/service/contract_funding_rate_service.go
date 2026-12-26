@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -93,9 +94,9 @@ func (contractFundingRateService *ContractFundingRateService) RunRoundFor(
 
 // FindSettlementsInRange returns one contract's settlements in range, earliest first; a range over the maximum is refused rather than truncated.
 func (contractFundingRateService *ContractFundingRateService) FindSettlementsInRange(
-	executionContext context.Context, queryDto dto.KCandleQueryDto,
+	executionContext context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]dto.ContractFundingRateSettlementDto, error) {
-	queryDomain, validationError := domains.NewKCandleQueryDomain(queryDto)
+	queryDomain, validationError := kcandle.NewKCandleQueryDomain(queryDto)
 	if validationError != nil {
 		// Re-badge the query model's K candle sentinel error as this path's own.
 		return nil, fmt.Errorf("%w: %w",

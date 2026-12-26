@@ -16,9 +16,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -60,7 +60,7 @@ func liveKCandleAt(openTime time.Time, closePrice string, closed bool) vo.LiveKC
 // followTestBed wires a follow service with timings small enough to outrun and a feed the test hands out.
 type followTestBed struct {
 	service                 *service.KCandleFollowService
-	kCandleReposit          *mocks.MockIKCandleRepository
+	kCandleReposit          *kcandle.MockKCandleRepository
 	tradingSymbolRepository *tradingsymbol.MockTradingSymbolRepository
 	feedsRequested          chan string
 }
@@ -112,7 +112,7 @@ func newFollowTestBedWith(
 
 	mockController := gomock.NewController(t)
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
-	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 
 	// The clock advances on every read; a frozen one would make the ceiling throttle every forming candle, which is all these tests would then measure.
@@ -309,9 +309,9 @@ func TestOnlyAClosedCandleIsStored(t *testing.T) {
 		return feed.kCandles, nil
 	})
 
-	stored := make(chan entities.KCandle, 4)
+	stored := make(chan kcandle.KCandle, 4)
 	testBed.kCandleReposit.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, kCandle entities.KCandle) (entities.KCandle, error) {
+		func(_ context.Context, kCandle kcandle.KCandle) (kcandle.KCandle, error) {
 			stored <- kCandle
 
 			return kCandle, nil
@@ -343,9 +343,9 @@ func TestACandleBreakingARuleIsSkippedAndTheFollowCarriesOn(t *testing.T) {
 		return feed.kCandles, nil
 	})
 
-	stored := make(chan entities.KCandle, 4)
+	stored := make(chan kcandle.KCandle, 4)
 	testBed.kCandleReposit.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, kCandle entities.KCandle) (entities.KCandle, error) {
+		func(_ context.Context, kCandle kcandle.KCandle) (kcandle.KCandle, error) {
 			stored <- kCandle
 
 			return kCandle, nil
@@ -483,7 +483,7 @@ func TestACandleThatCannotBeStoredDoesNotEndTheFollow(t *testing.T) {
 		return feed.kCandles, nil
 	})
 	testBed.kCandleReposit.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(entities.KCandle{}, errors.New("資料庫寫不進去")).AnyTimes()
+		Return(kcandle.KCandle{}, errors.New("資料庫寫不進去")).AnyTimes()
 
 	viewer, cancelViewer := context.WithCancel(context.Background())
 	defer cancelViewer()
@@ -511,7 +511,7 @@ func TestAViewerIsNotHeldUpByASlowDatabase(t *testing.T) {
 	release := make(chan struct{})
 	storing := make(chan struct{}, 4)
 	testBed.kCandleReposit.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, kCandle entities.KCandle) (entities.KCandle, error) {
+		func(_ context.Context, kCandle kcandle.KCandle) (kcandle.KCandle, error) {
 			storing <- struct{}{}
 			<-release
 
@@ -549,7 +549,7 @@ func TestStoppingStoresClosedCandlesStillQueued(t *testing.T) {
 	})
 	stored := make(chan time.Time, 4)
 	testBed.kCandleReposit.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, kCandle entities.KCandle) (entities.KCandle, error) {
+		func(_ context.Context, kCandle kcandle.KCandle) (kcandle.KCandle, error) {
 			time.Sleep(30 * time.Millisecond)
 			stored <- kCandle.OpenTime.UTC()
 
@@ -771,7 +771,7 @@ func newTaiwanFollowTestBedWithCatalog(
 
 	mockController := gomock.NewController(t)
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
-	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	movingClock := testsupport.NewMovingClock(currentTime)
 	clockProxy := mocks.NewMockIClockProxy(mockController)
@@ -1024,7 +1024,7 @@ func TestWatchingASymbolNobodyRegisteredIsRefused(t *testing.T) {
 	clockProxy.EXPECT().Now().Return(followStartedAt).AnyTimes()
 	followService := service.NewKCandleFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController),
-		mocks.NewMockIKCandleRepository(mockController),
+		kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, clockProxy, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
@@ -1126,7 +1126,7 @@ func TestChannelsAreGivenUpBeforeNewOnesAreTaken(t *testing.T) {
 		}).AnyTimes()
 
 	followService := service.NewKCandleFollowService(
-		liveMarketDataProxy, mocks.NewMockIKCandleRepository(mockController),
+		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, clockProxy, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
@@ -1205,7 +1205,7 @@ func TestWatchingFailsWhenTheRegistrationCannotBeRead(t *testing.T) {
 	clockProxy.EXPECT().Now().Return(followStartedAt).AnyTimes()
 	followService := service.NewKCandleFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController),
-		mocks.NewMockIKCandleRepository(mockController),
+		kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, clockProxy, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
@@ -1225,7 +1225,7 @@ func TestHandingOutPlacesFailsWhenTheWatchlistCannotBeRead(t *testing.T) {
 	clockProxy.EXPECT().Now().Return(followStartedAt).AnyTimes()
 	followService := service.NewKCandleFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController),
-		mocks.NewMockIKCandleRepository(mockController),
+		kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, clockProxy, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
@@ -1263,7 +1263,7 @@ func TestHandingOutPlacesLeavesAViewerDrivenFollowAlone(t *testing.T) {
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).
 		Return(make(chan vo.LiveKCandleVo), nil).AnyTimes()
 	followService := service.NewKCandleFollowService(
-		liveMarketDataProxy, mocks.NewMockIKCandleRepository(mockController),
+		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, clockProxy, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
@@ -1323,7 +1323,7 @@ func newSharedChannelTestBed(t *testing.T) *sharedChannelTestBed {
 
 	mockController := gomock.NewController(t)
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
-	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	// The clock advances on every read; a frozen one would make the ceiling throttle every forming candle.
 	clockProxy := mocks.NewMockIClockProxy(mockController)
@@ -1341,7 +1341,7 @@ func newSharedChannelTestBed(t *testing.T) *sharedChannelTestBed {
 
 	// Recording the stored symbol is the only outside view that a shared-line candle was filed under its own symbol.
 	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, kCandle entities.KCandle) (entities.KCandle, error) {
+		func(_ context.Context, kCandle kcandle.KCandle) (kcandle.KCandle, error) {
 			select {
 			case testBed.saved <- kCandle.Symbol:
 			default:
@@ -1584,7 +1584,7 @@ func TestAChannelThatFellSilentIsLetGoOfBeforeTheNextAttempt(t *testing.T) {
 
 	// A zero silence threshold makes every check find the line quiet, forcing repeated retries.
 	followService := service.NewKCandleFollowService(
-		liveMarketDataProxy, mocks.NewMockIKCandleRepository(mockController),
+		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, clockProxy, followMarketCatalog(),
 		time.Nanosecond, 2*time.Millisecond, time.Millisecond, allowingSnapshots(t), time.Second,
 	)

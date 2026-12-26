@@ -13,8 +13,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -324,7 +324,7 @@ func TestFugleReportsASourceThatWillNotAnswer(t *testing.T) {
 
 			require.Error(t, fetchError)
 			// Only a plain "nothing held" may let a history sync carry on past a day.
-			assert.NotErrorIs(t, fetchError, domains.ErrMarketDataNotHeld)
+			assert.NotErrorIs(t, fetchError, kcandle.ErrMarketDataNotHeld)
 		})
 	}
 }
@@ -369,7 +369,7 @@ func TestFugleSaysWhenItHoldsNothingForTheDayAskedAbout(t *testing.T) {
 				"a-key", taipeiMarket(), clockProxy, requestTimeout, unpaced(),
 			).FetchKCandles(t.Context(), fugleWindow(t, testCase.startTime, testCase.endTime))
 
-			assert.ErrorIs(t, fetchError, domains.ErrMarketDataNotHeld)
+			assert.ErrorIs(t, fetchError, kcandle.ErrMarketDataNotHeld)
 			assert.ErrorContains(t, fetchError, testCase.expectedDay, "說出是哪一天沒資料")
 		})
 	}
@@ -471,7 +471,7 @@ func TestFugleReportsAnAddressItCannotEvenAskAt(t *testing.T) {
 		t, "2026-09-08T09:40:00+08:00", "2026-09-08T10:00:00+08:00"))
 
 	require.Error(t, fetchError)
-	assert.NotErrorIs(t, fetchError, domains.ErrMarketDataNotHeld)
+	assert.NotErrorIs(t, fetchError, kcandle.ErrMarketDataNotHeld)
 }
 
 func TestFugleReportsASourceItCannotReach(t *testing.T) {
@@ -486,7 +486,7 @@ func TestFugleReportsASourceItCannotReach(t *testing.T) {
 		t, "2026-09-08T09:40:00+08:00", "2026-09-08T10:00:00+08:00"))
 
 	require.Error(t, fetchError)
-	assert.NotErrorIs(t, fetchError, domains.ErrMarketDataNotHeld)
+	assert.NotErrorIs(t, fetchError, kcandle.ErrMarketDataNotHeld)
 }
 
 func TestFugleReportsALookupAddressItCannotEvenAskAt(t *testing.T) {

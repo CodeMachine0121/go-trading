@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -28,7 +29,7 @@ type interruptedWorkUnderTest struct {
 	interruptedWorkApplication    *application.InterruptedWorkApplication
 	replicaHeartbeatRepository    *mocks.MockIReplicaHeartbeatRepository
 	conversationRepository        *mocks.MockIConversationRepository
-	historySyncRunRepository      *mocks.MockIKCandleHistorySyncRunRepository
+	historySyncRunRepository      *kcandle.MockKCandleHistorySyncRunRepository
 	contractHistorySyncRepository *mocks.MockIKCandleContractHistorySyncRunRepository
 	backtestRunRepository         *mocks.MockIBacktestRunRepository
 	screeningRunRepository        *mocks.MockISymbolScreeningRunRepository
@@ -39,7 +40,7 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 	controller := gomock.NewController(t)
 	replicaHeartbeatRepository := mocks.NewMockIReplicaHeartbeatRepository(controller)
 	conversationRepository := mocks.NewMockIConversationRepository(controller)
-	historySyncRunRepository := mocks.NewMockIKCandleHistorySyncRunRepository(controller)
+	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(controller)
 	contractHistorySyncRepository := mocks.NewMockIKCandleContractHistorySyncRunRepository(controller)
 	backtestRunRepository := mocks.NewMockIBacktestRunRepository(controller)
 	screeningRunRepository := mocks.NewMockISymbolScreeningRunRepository(controller)
@@ -58,8 +59,8 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 			service.NewReplicaPresenceService(replicaHeartbeatRepository, clockProxy, thisSweepingReplica, 10*time.Second),
 			service.NewAssistantConversationService(conversationRepository, mocks.NewMockIAssistantProxy(controller),
 				[]domaininterface.IAssistantQuery{}, clockProxy, 20, 8, 300000, 2000, thisSweepingReplica),
-			service.NewKCandleIngestionService(mocks.NewMockIKCandleRepository(controller), historySyncRunRepository,
-				tradingsymbol.NewMockTradingSymbolRepository(controller), mocks.NewMockIMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep,
+			kcandle.NewKCandleIngestionService(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
+				tradingsymbol.NewMockTradingSymbolRepository(controller), kcandle.NewMockMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep,
 				catalog, 5, 24*time.Hour, 2, thisSweepingReplica),
 			service.NewContractKCandleIngestionService(mocks.NewMockIKCandleContractRepository(controller),
 				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(controller),

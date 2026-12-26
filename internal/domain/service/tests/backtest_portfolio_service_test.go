@@ -15,9 +15,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -53,13 +53,13 @@ func newPortfolioService(
 	controller := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(backtestRunServiceNow).AnyTimes()
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, _ int) ([]entities.KCandle, error) {
-			kCandles := make([]entities.KCandle, 0)
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
+			kCandles := make([]kcandle.KCandle, 0)
 			for hour, closePrice := range closes[query.Symbol()] {
 				price := decimal.NewFromInt(closePrice)
-				kCandles = append(kCandles, entities.KCandle{
+				kCandles = append(kCandles, kcandle.KCandle{
 					Symbol: query.Symbol(), OpenTime: contractBacktestServiceStart.Add(time.Duration(hour) * time.Hour),
 					Open: price, High: price, Low: price, Close: price,
 				})
@@ -71,7 +71,7 @@ func newPortfolioService(
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
 			executionContext context.Context, _ string, _ domains.IndicatorResultTypeDomain,
-			kCandles []vo.KCandleVo, _ domains.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
+			kCandles []kcandle.KCandleVo, _ domains.StrategyScriptParametersDomain, progress domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			return replay(executionContext, kCandles, progress)
 		}).AnyTimes()
@@ -83,7 +83,7 @@ func newPortfolioService(
 
 // buyingAndHolding reports every bar to the sink, so progress can be followed.
 func buyingAndHolding(
-	executionContext context.Context, kCandles []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+	executionContext context.Context, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error) {
 	if progress != nil {
 		progress.ReplayAdvanced(len(kCandles), len(kCandles))
@@ -177,7 +177,7 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 		{"no candles, on a trading strategy", strategyPortfolioRun("0050", "2454"),
 			map[string][]int64{"0050": {100, 100}}, buyingAndHolding, nil, "2454"},
 		{"its script fails", scriptPortfolioRun("0050", "2454"), portfolioCloses,
-			func(_ context.Context, kCandles []vo.KCandleVo, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+			func(_ context.Context, kCandles []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 				if kCandles[0].Symbol == "2454" {
 					return nil, scriptFailure
 				}
@@ -206,7 +206,7 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 func TestOneAllowanceBoundsTheWholePortfolio(t *testing.T) {
 	replayedSymbols := make([]string, 0)
 	portfolioService := newPortfolioService(t, portfolioCloses, portfolioSymbolRepository(t, nil, nil),
-		func(executionContext context.Context, kCandles []vo.KCandleVo, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+		func(executionContext context.Context, kCandles []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 			replayedSymbols = append(replayedSymbols, kCandles[0].Symbol)
 			if kCandles[0].Symbol == "2330" {
 				<-executionContext.Done()

@@ -19,9 +19,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -33,23 +33,23 @@ func goldenReportService(t *testing.T) *service.BacktestService {
 	t.Helper()
 	controller := gomock.NewController(t)
 
-	kCandles := make([]entities.KCandle, 0, 8)
+	kCandles := make([]kcandle.KCandle, 0, 8)
 	for day, closePrice := range []string{"100", "104", "110", "107", "101", "96", "103", "108"} {
 		closing := decimal.RequireFromString(closePrice)
-		kCandles = append(kCandles, entities.KCandle{
+		kCandles = append(kCandles, kcandle.KCandle{
 			Symbol: "BTCUSDT", OpenTime: goldenReportStart.AddDate(0, 0, day),
 			Open: closing.Sub(decimal.NewFromInt(1)), High: closing.Add(decimal.NewFromInt(2)),
 			Low: closing.Sub(decimal.NewFromInt(3)), Close: closing, Volume: decimal.NewFromInt(10),
 		})
 	}
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(kCandles, nil)
 
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
 	indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, replayedKCandles []vo.KCandleVo,
+			_ context.Context, _ string, _ domains.IndicatorResultTypeDomain, replayedKCandles []kcandle.KCandleVo,
 			_ domains.StrategyScriptParametersDomain, _ domaininterface.IReplayProgressSink,
 		) ([]map[string]vo.IndicatorValueVo, error) {
 			signals := []vo.SignalVo{

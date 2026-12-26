@@ -10,9 +10,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 type KCandleContractHistorySyncRunRepository struct {
@@ -48,7 +47,7 @@ func (kCandleContractHistorySyncRunRepository *KCandleContractHistorySyncRunRepo
 	if isPostgresError &&
 		postgresError.Code == uniqueViolationCode &&
 		postgresError.ConstraintName == KCandleContractHistorySyncOneRunningPerSymbolIndex {
-		return domains.KCandleHistorySyncInProgress(symbol)
+		return kcandle.KCandleHistorySyncInProgress(symbol)
 	}
 
 	return fmt.Errorf("save contract k candle history sync run: %w", writeError)
@@ -79,7 +78,7 @@ func (kCandleContractHistorySyncRunRepository *KCandleContractHistorySyncRunRepo
 	runningCount := int64(0)
 	counted := kCandleContractHistorySyncRunRepository.database.WithContext(executionContext).
 		Model(&entities.KCandleContractHistorySyncRun{}).
-		Where(clause.Eq{Column: "status", Value: string(vo.KCandleHistorySyncRunning)}).
+		Where(clause.Eq{Column: "status", Value: string(kcandle.KCandleHistorySyncRunning)}).
 		Count(&runningCount)
 	if counted.Error != nil {
 		return 0, fmt.Errorf("count running contract k candle history sync runs: %w", counted.Error)
@@ -101,11 +100,11 @@ func (kCandleContractHistorySyncRunRepository *KCandleContractHistorySyncRunRepo
 	// The finish time is set too, so a swept run does not look still in flight.
 	swept := kCandleContractHistorySyncRunRepository.database.WithContext(executionContext).
 		Model(&entities.KCandleContractHistorySyncRun{}).
-		Where(clause.Eq{Column: "status", Value: string(vo.KCandleHistorySyncRunning)}).
+		Where(clause.Eq{Column: "status", Value: string(kcandle.KCandleHistorySyncRunning)}).
 		Where(clause.Not(clause.IN{Column: "replica_name", Values: liveReplicaValues})).
 		Select("status", "failure_reason", "finished_at").
 		Updates(entities.KCandleContractHistorySyncRun{
-			Status:        string(vo.KCandleHistorySyncFailed),
+			Status:        string(kcandle.KCandleHistorySyncFailed),
 			FailureReason: reason,
 			FinishedAt:    &finishedAt,
 		})

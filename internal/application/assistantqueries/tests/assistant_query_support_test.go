@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // queryMaxResults is large enough never to interfere with what a case checks.
@@ -24,8 +25,8 @@ func at(hour int, minute int) time.Time {
 	return time.Date(2026, 8, 29, hour, minute, 0, 0, time.UTC)
 }
 
-func kCandleAt(openTime time.Time, closePrice string) entities.KCandle {
-	return entities.KCandle{
+func kCandleAt(openTime time.Time, closePrice string) kcandle.KCandle {
+	return kcandle.KCandle{
 		Symbol:              "BTCUSDT",
 		OpenTime:            openTime,
 		Open:                decimal.RequireFromString("100"),

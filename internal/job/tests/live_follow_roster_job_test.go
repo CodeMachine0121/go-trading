@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -68,7 +69,7 @@ func newRosterJobUnderTestEvery(
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(taiwanSessionMoment).AnyTimes()
 	followService := service.NewKCandleFollowService(
-		liveMarketDataProxy, mocks.NewMockIKCandleRepository(mockController), tradingSymbolRepository, clockProxy,
+		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController), tradingSymbolRepository, clockProxy,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 			market.MarketTaiwanStock: {
 				TradingSession: market.TradingSessionVo{

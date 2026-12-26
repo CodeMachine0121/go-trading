@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
@@ -69,7 +70,7 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
 
 	backtestService := service.NewBacktestService(
-		mocks.NewMockIKCandleRepository(mockController), mocks.NewMockIIndicatorScriptProxy(mockController),
+		kcandle.NewMockKCandleRepository(mockController), mocks.NewMockIIndicatorScriptProxy(mockController),
 		clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
 	runs := newRouterBacktestRuns(t, mockController, clockProxy, backtestService, nil)
 	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, nil, 100)

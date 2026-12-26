@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -532,7 +533,7 @@ func TestContractHistorySyncResponses(t *testing.T) {
 		fixture.syncRunRepository.EXPECT().CountRunning(gomock.Any()).Return(2, nil).Times(1)
 		fixture.syncRunRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(
 			entities.KCandleContractHistorySyncRun{},
-			domains.KCandleHistorySyncInProgress("SOLUSDT"))
+			kcandle.KCandleHistorySyncInProgress("SOLUSDT"))
 
 		lookbackRecorder := fixture.call(http.MethodPost,
 			"/contract-k-candles/history", `{"symbol":"BTCUSDT","lookbackDays":0}`)
@@ -573,7 +574,7 @@ func TestContractHistorySyncResponses(t *testing.T) {
 		fixture := newContractRouterUnderTest(t)
 		fixture.syncRunRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(
 			entities.KCandleContractHistorySyncRun{
-				ID: 5, Symbol: "BTCUSDT", Status: string(vo.KCandleHistorySyncSucceeded),
+				ID: 5, Symbol: "BTCUSDT", Status: string(kcandle.KCandleHistorySyncSucceeded),
 				StartedAt: at(9, 0),
 			}, true, nil)
 		fixture.syncRunRepository.EXPECT().FindOne(gomock.Any(), uint(6)).Return(

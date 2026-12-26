@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -156,7 +157,7 @@ func TestContractReplayInputFiltersWhatAReplayReads(t *testing.T) {
 	}
 	replayInput := domains.NewContractReplayInputDomain(
 		"LINKUSDT", screeningSpecificationFor("LINKUSDT"), nil, kCandles, settlements, screeningNow)
-	query, queryError := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{
+	query, queryError := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{
 		Symbol: "LINKUSDT", StartTime: start.Add(time.Hour), EndTime: start.Add(8 * time.Hour),
 	})
 	require.NoError(t, queryError)

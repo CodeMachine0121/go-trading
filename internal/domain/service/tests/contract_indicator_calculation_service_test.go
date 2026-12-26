@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -154,7 +155,7 @@ func (fixture contractCalculationUnderTest) holdContractCandles(kCandleContracts
 		}).AnyTimes()
 	fixture.kCandleContractRepository.EXPECT().
 		FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]entities.KCandleContract, error) {
 			earliestFirst := []entities.KCandleContract{}
 			for _, kCandleContract := range kCandleContracts {
 				if !kCandleContract.OpenTime.Before(query.StartTime()) && !kCandleContract.OpenTime.After(query.EndTime()) {
@@ -177,7 +178,7 @@ func (fixture contractCalculationUnderTest) holdContractCandles(kCandleContracts
 func (fixture contractCalculationUnderTest) holdStatistics(statistics []entities.ContractPositionStatistic) {
 	fixture.contractPositionStatisticRepository.EXPECT().
 		FindStatisticTimesInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, _ int) ([]time.Time, error) {
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]time.Time, error) {
 			statisticTimes := []time.Time{}
 			for _, statistic := range statistics {
 				if !statistic.StatisticTime.Before(query.StartTime()) && !statistic.StatisticTime.After(query.EndTime()) {
@@ -203,7 +204,7 @@ func (fixture contractCalculationUnderTest) holdStatistics(statistics []entities
 func (fixture contractCalculationUnderTest) holdSettlements(settlements []entities.ContractFundingRateSettlement) {
 	fixture.contractFundingRateSettlementRepository.EXPECT().
 		FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, _ int) ([]entities.ContractFundingRateSettlement, error) {
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]entities.ContractFundingRateSettlement, error) {
 			inside := []entities.ContractFundingRateSettlement{}
 			for _, settlement := range settlements {
 				if !settlement.SettlementTime.Before(query.StartTime()) && !settlement.SettlementTime.After(query.EndTime()) {
@@ -526,7 +527,7 @@ func TestContractCalculationReadsFundingAndPositioningOverTheStretchTheBarsCover
 	fixture.holdContractCandles(oneCandleAtEachHour(10, 11))
 	fixture.contractFundingRateSettlementRepository.EXPECT().
 		FindInRange(gomock.Any(), gomock.Any(), 3).
-		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, _ int) ([]entities.ContractFundingRateSettlement, error) {
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]entities.ContractFundingRateSettlement, error) {
 			// From the first bar's open to the last bar's close; the rate already in force is read separately.
 			assert.Equal(t, onTheDay(10, 0), query.StartTime())
 			assert.Equal(t, onTheDay(12, 0), query.EndTime())
@@ -538,7 +539,7 @@ func TestContractCalculationReadsFundingAndPositioningOverTheStretchTheBarsCover
 		Return(entities.ContractFundingRateSettlement{}, false, nil)
 	fixture.contractPositionStatisticRepository.EXPECT().
 		FindStatisticTimesInRange(gomock.Any(), gomock.Any(), 26).
-		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, _ int) ([]time.Time, error) {
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]time.Time, error) {
 			assert.Equal(t, onTheDay(9, 55), query.StartTime())
 			assert.Equal(t, onTheDay(12, 0), query.EndTime())
 			return []time.Time{onTheDay(9, 55), onTheDay(10, 30), onTheDay(10, 55), onTheDay(11, 55), onTheDay(12, 0)}, nil

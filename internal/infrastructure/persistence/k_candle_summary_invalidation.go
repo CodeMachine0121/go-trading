@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -24,7 +24,7 @@ func (kCandleSummaryInvalidation[TSummaryDay, TSummary]) invalidate(
 
 	invalidatedDays := make(map[time.Time]bool, 1)
 	for _, openTime := range openTimes {
-		day := openTime.UTC().Truncate(domains.KCandleSummaryDayLength)
+		day := openTime.UTC().Truncate(kcandle.KCandleSummaryDayLength)
 		if invalidatedDays[day] {
 			continue
 		}
@@ -51,7 +51,7 @@ func (kCandleSummaryInvalidation[TSummaryDay, TSummary]) invalidate(
 			// Naming the intervals lets the (symbol, interval, open_time) index bound the delete to this day.
 			Where(clause.IN{Column: "interval", Values: summaryIntervalValues}).
 			Where(clause.Gte{Column: "open_time", Value: day}).
-			Where(clause.Lt{Column: "open_time", Value: day.Add(domains.KCandleSummaryDayLength)}).
+			Where(clause.Lt{Column: "open_time", Value: day.Add(kcandle.KCandleSummaryDayLength)}).
 			Delete(new(TSummary))
 		if summaryResult.Error != nil {
 			return fmt.Errorf("delete invalidated k candle summaries: %w", summaryResult.Error)

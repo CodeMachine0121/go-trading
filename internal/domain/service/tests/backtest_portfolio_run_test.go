@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // endedPortfolioRun claims one queued portfolio run and reports how it ended and what it stored.
@@ -95,7 +96,7 @@ func TestAPortfolioIsOneRun(t *testing.T) {
 func TestAShorterSymbolStillWritesItsProgress(t *testing.T) {
 	barCounts := map[float64]int{100: 1000, 200: 400}
 	reportingEveryBar := func(
-		executionContext context.Context, kCandles []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+		executionContext context.Context, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 	) ([]map[string]vo.IndicatorValueVo, error) {
 		barCount := barCounts[kCandles[0].Close]
 		for completed := 1; completed <= barCount; completed++ {
@@ -128,7 +129,7 @@ func TestAPortfolioThatCannotFinishLeavesItsReasonAndNoReport(t *testing.T) {
 	}{
 		{"one symbol has no candles", map[string][]int64{"0050": {100, 100}, "2330": {100, 100}}, time.Minute, buyingAndHolding, "2454"},
 		{"running past the time allowance", portfolioCloses, 20 * time.Millisecond,
-			func(executionContext context.Context, _ []vo.KCandleVo, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
+			func(executionContext context.Context, _ []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink) ([]map[string]vo.IndicatorValueVo, error) {
 				<-executionContext.Done()
 				return nil, errors.New("stopped")
 			}, "超過時間上限"},

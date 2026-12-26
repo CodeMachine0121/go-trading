@@ -7,9 +7,8 @@ import (
 	"time"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -19,7 +18,7 @@ const recentSummaryWindow = 48 * time.Hour
 
 // KCandleSummaryService fills watched symbols' recently finished days ahead of viewers; older gaps are filled when someone looks at them.
 type KCandleSummaryService struct {
-	summarizedSeriesReader          KCandleSummarizedSeriesReader
+	summarizedSeriesReader          kcandle.KCandleSummarizedSeriesReader
 	contractSummarizedSeriesReader  KCandleContractSummarizedSeriesReader
 	tradingSymbolRepository         tradingsymbol.ITradingSymbolRepository
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
@@ -28,19 +27,19 @@ type KCandleSummaryService struct {
 }
 
 func NewKCandleSummaryService(
-	kCandleRepository domaininterface.IKCandleRepository,
-	kCandleSummaryDayRepository domaininterface.IKCandleSummaryDayRepository,
+	kCandleRepository kcandle.IKCandleRepository,
+	kCandleSummaryDayRepository kcandle.IKCandleSummaryDayRepository,
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
 	kCandleContractSummaryDayRepository domaininterface.IKCandleContractSummaryDayRepository,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,
-	spotSummaryFlight *KCandleSummaryFlight[entities.KCandleSummaryDay],
-	contractSummaryFlight *KCandleSummaryFlight[entities.KCandleContractSummaryDay],
+	spotSummaryFlight *kcandle.KCandleSummaryFlight[kcandle.KCandleSummaryDay],
+	contractSummaryFlight *kcandle.KCandleSummaryFlight[entities.KCandleContractSummaryDay],
 ) *KCandleSummaryService {
 	return &KCandleSummaryService{
-		summarizedSeriesReader: NewKCandleSummarizedSeriesReader(
+		summarizedSeriesReader: kcandle.NewKCandleSummarizedSeriesReader(
 			kCandleRepository, kCandleSummaryDayRepository, spotSummaryFlight),
 		contractSummarizedSeriesReader: NewKCandleContractSummarizedSeriesReader(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, contractSummaryFlight),
@@ -53,13 +52,13 @@ func NewKCandleSummaryService(
 
 // SummarizeRecentDays keeps going past a symbol that fails, so one unreadable symbol does not starve the rest, and reports every failure together.
 func (kCandleSummaryService *KCandleSummaryService) SummarizeRecentDays(executionContext context.Context) error {
-	todayStart := kCandleSummaryService.clockProxy.Now().UTC().Truncate(domains.KCandleSummaryDayLength)
-	recentDays := dto.KCandleSeriesQueryDto{
+	todayStart := kCandleSummaryService.clockProxy.Now().UTC().Truncate(kcandle.KCandleSummaryDayLength)
+	recentDays := kcandle.KCandleSeriesQueryDto{
 		StartTime: todayStart.Add(-recentSummaryWindow),
 		EndTime:   todayStart,
 		Interval:  string(market.AggregationIntervalOneDay),
 	}
-	recentDayCount := int(recentSummaryWindow/domains.KCandleSummaryDayLength) + 1
+	recentDayCount := int(recentSummaryWindow/kcandle.KCandleSummaryDayLength) + 1
 
 	watchedSymbols, findError := kCandleSummaryService.tradingSymbolRepository.FindWatched(executionContext)
 	if findError != nil {
@@ -74,11 +73,11 @@ func (kCandleSummaryService *KCandleSummaryService) SummarizeRecentDays(executio
 	symbolErrors := make([]error, 0)
 	for _, watchedSymbol := range watchedSymbols {
 		recentDays.Symbol = watchedSymbol.Symbol
-		seriesQueryDomain, summarizeError := domains.NewKCandleSeriesQueryDomain(recentDays,
+		seriesQueryDomain, summarizeError := kcandle.NewKCandleSeriesQueryDomain(recentDays,
 			kCandleSummaryService.marketCatalogDomain.MarketOf(watchedSymbol.Market), recentDayCount)
 		if summarizeError == nil {
 			_, summarizeError = kCandleSummaryService.summarizedSeriesReader.Summaries(executionContext,
-				domains.NewKCandleSummaryPlanDomain(seriesQueryDomain, todayStart))
+				kcandle.NewKCandleSummaryPlanDomain(seriesQueryDomain, todayStart))
 		}
 		if summarizeError != nil {
 			symbolErrors = append(symbolErrors, fmt.Errorf("summarize %s: %w", watchedSymbol.Symbol, summarizeError))
@@ -86,11 +85,11 @@ func (kCandleSummaryService *KCandleSummaryService) SummarizeRecentDays(executio
 	}
 	for _, watchedContract := range watchedContracts {
 		recentDays.Symbol = watchedContract.Symbol
-		seriesQueryDomain, summarizeError := domains.NewKCandleSeriesQueryDomain(recentDays,
+		seriesQueryDomain, summarizeError := kcandle.NewKCandleSeriesQueryDomain(recentDays,
 			kCandleSummaryService.marketCatalogDomain.MarketOf(string(market.MarketCrypto)), recentDayCount)
 		if summarizeError == nil {
 			_, summarizeError = kCandleSummaryService.contractSummarizedSeriesReader.Summaries(executionContext,
-				domains.NewKCandleSummaryPlanDomain(seriesQueryDomain, todayStart))
+				kcandle.NewKCandleSummaryPlanDomain(seriesQueryDomain, todayStart))
 		}
 		if summarizeError != nil {
 			symbolErrors = append(symbolErrors,

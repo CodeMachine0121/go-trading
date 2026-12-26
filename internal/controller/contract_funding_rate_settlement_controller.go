@@ -9,7 +9,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 type ContractFundingRateSettlementController struct {
@@ -43,7 +43,7 @@ func (settlementController *ContractFundingRateSettlementController) GetSettleme
 	}
 
 	settlementDtos, findError := settlementController.contractFundingRateApplication.
-		GetSettlementsInRange(ginContext.Request.Context(), dto.KCandleQueryDto{
+		GetSettlementsInRange(ginContext.Request.Context(), kcandle.KCandleQueryDto{
 			Symbol:    ginContext.Query("symbol"),
 			StartTime: startTime,
 			EndTime:   endTime,

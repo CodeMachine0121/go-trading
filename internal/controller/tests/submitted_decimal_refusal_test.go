@@ -12,13 +12,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/controller"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // Comparing a number such as 1e100000000 takes many seconds and nothing can interrupt it, so it has to be refused while
 // the body is read. The controllers here have nothing behind them: a request that got any further would answer 500.
 func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing.T) {
-	kCandleController := controller.NewKCandleController(nil)
+	kCandleController := kcandle.NewKCandleController(nil)
 	contractKCandleController := controller.NewKCandleContractController(nil)
 	backtestController := controller.NewBacktestController(nil)
 	strategyBacktestController := controller.NewTradingStrategyBacktestController(nil)

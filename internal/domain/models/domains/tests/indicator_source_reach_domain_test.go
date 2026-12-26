@@ -6,11 +6,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
-func reachStretch(reachDomain domains.IndicatorSourceReachDomain) [2]time.Time {
+func reachStretch(reachDomain kcandle.IndicatorSourceReachDomain) [2]time.Time {
 	rangeQuery := reachDomain.SeriesQuery().RangeQuery()
 
 	return [2]time.Time{rangeQuery.StartTime(), rangeQuery.EndTime()}

@@ -8,10 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 func statisticOf(symbol string, statisticTime time.Time, openInterest string) entities.ContractPositionStatistic {
@@ -49,7 +48,7 @@ func TestContractPositionStatisticRepositoryKeepsTheFirstAnswerForOneMoment(t *t
 	require.NoError(t, findError)
 	require.True(t, hasLatest)
 	assert.Equal(t, at(9, 10), latest.StatisticTime.UTC())
-	query, _ := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: at(9, 5), EndTime: at(9, 5)})
+	query, _ := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: at(9, 5), EndTime: at(9, 5)})
 	held, rangeError := statisticRepository.FindInRange(t.Context(), query, 10)
 	require.NoError(t, rangeError)
 	require.Len(t, held, 1)
@@ -68,7 +67,7 @@ func TestContractPositionStatisticRepositoryReadsARangeEarliestFirstBothEndsIncl
 		statisticOf("BTCUSDT", at(9, 15), "3"),
 	})
 	require.NoError(t, saveError)
-	query, _ := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(9, 10)})
+	query, _ := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(9, 10)})
 
 	held, findError := statisticRepository.FindInRange(t.Context(), query, 10)
 	limited, limitedError := statisticRepository.FindInRange(t.Context(), query, 2)
@@ -101,7 +100,7 @@ func TestContractPositionStatisticRepositorySaysSoWhenStorageIsUnreachable(t *te
 	connection, connectionError := database.DB()
 	require.NoError(t, connectionError)
 	require.NoError(t, connection.Close())
-	query, _ := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: at(0, 0), EndTime: at(1, 0)})
+	query, _ := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: at(0, 0), EndTime: at(1, 0)})
 
 	_, saveError := statisticRepository.SaveAllIfAbsent(t.Context(),
 		[]entities.ContractPositionStatistic{statisticOf("BTCUSDT", at(9, 5), "1")})
@@ -183,7 +182,7 @@ func TestContractPositionStatisticRepositoryListsOneContractsStatisticTimesEarli
 		statisticOf("BTCUSDT", at(9, 15), "3"),
 	})
 	require.NoError(t, saveError)
-	query, _ := domains.NewKCandleQueryDomain(dto.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(9, 10)})
+	query, _ := kcandle.NewKCandleQueryDomain(kcandle.KCandleQueryDto{Symbol: "BTCUSDT", StartTime: at(9, 0), EndTime: at(9, 10)})
 
 	statisticTimes, findError := statisticRepository.FindStatisticTimesInRange(t.Context(), query, 10)
 	limited, limitedError := statisticRepository.FindStatisticTimesInRange(t.Context(), query, 2)

@@ -10,6 +10,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 var assistantAnchorMoment = time.Date(2026, 10, 19, 8, 0, 0, 0, time.UTC)
@@ -150,7 +151,7 @@ func TestAssistantChartDrawingBatchDomainReadsOneBucketPerAnchorTime(t *testing.
 	), chartDrawingLimits)
 	require.NoError(t, batchError)
 
-	assert.Equal(t, []dto.KCandleSeriesQueryDto{
+	assert.Equal(t, []kcandle.KCandleSeriesQueryDto{
 		{Symbol: "BTCUSDT", StartTime: assistantAnchorMoment, EndTime: secondMoment.Add(-time.Nanosecond), Interval: "4h"},
 		{Symbol: "BTCUSDT", StartTime: secondMoment, EndTime: secondMoment.Add(4*time.Hour - time.Nanosecond), Interval: "4h"},
 	}, batch.AnchorCandleQueries())

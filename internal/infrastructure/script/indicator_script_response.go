@@ -8,12 +8,13 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 // scriptTypes are the types of ours a script can name, so the interpreter can name them in what it says about a script.
 var scriptTypes = []reflect.Type{
-	reflect.TypeFor[vo.KCandleVo](), reflect.TypeFor[vo.ContractKCandleVo](), reflect.TypeFor[vo.PriceLineVo](),
+	reflect.TypeFor[kcandle.KCandleVo](), reflect.TypeFor[vo.ContractKCandleVo](), reflect.TypeFor[vo.PriceLineVo](),
 	reflect.TypeFor[vo.OrderFlowFootprintVo](), reflect.TypeFor[vo.OrderFlowPriceLevelVo](), reflect.TypeFor[vo.SignalVo](),
 }
 

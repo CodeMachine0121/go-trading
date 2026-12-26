@@ -4,6 +4,7 @@ import (
 	"reflect"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // indicatorScriptInput describes one market kind's script input; shared by the service and the compartment so both agree.
@@ -18,7 +19,7 @@ var spotIndicatorScriptInput = indicatorScriptInput{
 	marketKind: "kCandle",
 	typeName:   "KCandle",
 	types: map[string]reflect.Value{
-		"KCandle": reflect.ValueOf((*vo.KCandleVo)(nil)),
+		"KCandle": reflect.ValueOf((*kcandle.KCandleVo)(nil)),
 	},
 }
 
@@ -31,6 +32,6 @@ var contractIndicatorScriptInput = indicatorScriptInput{
 		"PriceLine":       reflect.ValueOf((*vo.PriceLineVo)(nil)),
 		"Footprint":       reflect.ValueOf((*vo.OrderFlowFootprintVo)(nil)),
 		"PriceLevel":      reflect.ValueOf((*vo.OrderFlowPriceLevelVo)(nil)),
-		"KCandle":         reflect.ValueOf((*vo.KCandleVo)(nil)),
+		"KCandle":         reflect.ValueOf((*kcandle.KCandleVo)(nil)),
 	},
 }

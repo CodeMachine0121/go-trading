@@ -5,6 +5,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 //go:generate go tool mockgen -source=i_indicator_script_proxy.go -destination=mocks/mock_i_indicator_script_proxy.go -package=mocks
@@ -15,7 +16,7 @@ type IIndicatorScriptProxy interface {
 		executionContext context.Context,
 		script string,
 		resultType domains.IndicatorResultTypeDomain,
-		kCandles []vo.KCandleVo,
+		kCandles []kcandle.KCandleVo,
 		parameters domains.StrategyScriptParametersDomain,
 	) (map[string]vo.IndicatorValueVo, error)
 	// ExecuteForEachCandle runs the script once per candle over the candles up to it, no more than the declared look-back as a live round reads, compiling once so replays stay affordable; the first failure aborts with no partial result.
@@ -23,7 +24,7 @@ type IIndicatorScriptProxy interface {
 		executionContext context.Context,
 		script string,
 		resultType domains.IndicatorResultTypeDomain,
-		kCandles []vo.KCandleVo,
+		kCandles []kcandle.KCandleVo,
 		parameters domains.StrategyScriptParametersDomain,
 		progress IReplayProgressSink,
 	) ([]map[string]vo.IndicatorValueVo, error)

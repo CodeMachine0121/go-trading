@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // assistantMomentOf parses an RFC3339 moment the assistant named, refusing it as an argument
@@ -24,8 +24,8 @@ func assistantMomentOf(namedMoment string, argumentName string) (time.Time, erro
 // mostRecentCandles keeps the newest candles up to the ceiling, because the assistant is asked
 // about where the market is now, and reports whether any were dropped.
 func mostRecentCandles(
-	kCandleDtos []dto.KCandleDto, candleLimit domains.AssistantCandleLimitDomain,
-) ([]dto.KCandleDto, bool) {
+	kCandleDtos []kcandle.KCandleDto, candleLimit domains.AssistantCandleLimitDomain,
+) ([]kcandle.KCandleDto, bool) {
 	if len(kCandleDtos) <= candleLimit.Count() {
 		return kCandleDtos, false
 	}

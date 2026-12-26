@@ -16,17 +16,18 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // walkForwardRunFirstDay starts a stretch of whole days well before the fixture's now.
 var walkForwardRunFirstDay = time.Date(2026, 8, 20, 0, 0, 0, 0, time.UTC)
 
 // everyHourOfTheRead answers one candle per hour of the read, one higher in price each hour.
-func everyHourOfTheRead(query domains.KCandleQueryDomain) []entities.KCandle {
-	kCandles := []entities.KCandle{}
+func everyHourOfTheRead(query kcandle.KCandleQueryDomain) []kcandle.KCandle {
+	kCandles := []kcandle.KCandle{}
 	for openTime := query.StartTime().Truncate(time.Hour); !openTime.After(query.EndTime()); openTime = openTime.Add(time.Hour) {
 		price := decimal.NewFromInt(1000 + int64(openTime.Sub(walkForwardRunFirstDay)/time.Hour))
-		kCandles = append(kCandles, entities.KCandle{
+		kCandles = append(kCandles, kcandle.KCandle{
 			Symbol: "BTCUSDT", OpenTime: openTime, Open: price, High: price, Low: price, Close: price,
 		})
 	}
@@ -74,7 +75,7 @@ func TestBacktestRunnerStoresAWalkForwardValidationsWindowsInPlaceOfAReport(t *t
 
 func TestBacktestRunnerCompletesAWalkForwardValidationWithNothingToChoose(t *testing.T) {
 	holdingThroughout := func(
-		_ context.Context, kCandles []vo.KCandleVo, _ domaininterface.IReplayProgressSink,
+		_ context.Context, kCandles []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink,
 	) ([]map[string]vo.IndicatorValueVo, error) {
 		perBar := make([]map[string]vo.IndicatorValueVo, 0, len(kCandles))
 		for range kCandles {
@@ -109,7 +110,7 @@ func TestBacktestRunnerWritesProgressByFinishedWindows(t *testing.T) {
 	replayed := atomic.Int32{}
 	// Each window replays its tuning day then its validation day; the seventh replay is the fourth window's tuning day.
 	fixture := newBacktestRunServiceReading(t, time.Minute, time.Minute, time.Minute, 100, func(
-		executionContext context.Context, kCandles []vo.KCandleVo, progress domaininterface.IReplayProgressSink,
+		executionContext context.Context, kCandles []kcandle.KCandleVo, progress domaininterface.IReplayProgressSink,
 	) ([]map[string]vo.IndicatorValueVo, error) {
 		if replayed.Add(1) == 7 {
 			<-released
@@ -132,7 +133,7 @@ func TestBacktestRunnerWritesProgressByFinishedWindows(t *testing.T) {
 
 // waitingOutTheWindow holds a replay until its context ends; a walk-forward validation's replays report no bars.
 func waitingOutTheWindow(
-	executionContext context.Context, _ []vo.KCandleVo, _ domaininterface.IReplayProgressSink,
+	executionContext context.Context, _ []kcandle.KCandleVo, _ domaininterface.IReplayProgressSink,
 ) ([]map[string]vo.IndicatorValueVo, error) {
 	<-executionContext.Done()
 

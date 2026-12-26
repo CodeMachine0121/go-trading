@@ -10,8 +10,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -43,11 +43,11 @@ func fourHourlyRequestLookingBack(lookbackCount int) dto.BacktestRequestDto {
 }
 
 // fourHourlyCandlesAround stores the given number of bars before the stretch and every bar of it, all at one price.
-func fourHourlyCandlesAround(barCountBefore int) []entities.KCandle {
-	kCandles := make([]entities.KCandle, 0, barCountBefore+warmupStretchBarCount)
+func fourHourlyCandlesAround(barCountBefore int) []kcandle.KCandle {
+	kCandles := make([]kcandle.KCandle, 0, barCountBefore+warmupStretchBarCount)
 	for barIndex := -barCountBefore; barIndex < warmupStretchBarCount; barIndex++ {
 		price := decimal.NewFromInt(100 + int64(barIndex+barCountBefore))
-		kCandles = append(kCandles, entities.KCandle{
+		kCandles = append(kCandles, kcandle.KCandle{
 			Symbol:   "BTCUSDT",
 			OpenTime: warmupStretchStart.Add(time.Duration(barIndex) * 4 * time.Hour),
 			Open:     price, High: price, Low: price, Close: price,

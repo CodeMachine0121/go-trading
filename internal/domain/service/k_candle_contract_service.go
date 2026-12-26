@@ -9,6 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -30,7 +31,7 @@ func NewKCandleContractService(
 	clockProxy domaininterface.IClockProxy,
 	marketCatalogDomain market.MarketCatalogDomain,
 	queryMaxResults int,
-	summaryFlight *KCandleSummaryFlight[entities.KCandleContractSummaryDay],
+	summaryFlight *kcandle.KCandleSummaryFlight[entities.KCandleContractSummaryDay],
 ) *KCandleContractService {
 	return &KCandleContractService{
 		kCandleContractRepository: kCandleContractRepository,
@@ -45,9 +46,9 @@ func NewKCandleContractService(
 
 // GetKCandleContractSeries merges one stretch into a candle per interval bucket, earliest first, using the spot series' interval and size rules.
 func (kCandleContractService *KCandleContractService) GetKCandleContractSeries(
-	executionContext context.Context, seriesQueryDto dto.KCandleSeriesQueryDto,
+	executionContext context.Context, seriesQueryDto kcandle.KCandleSeriesQueryDto,
 ) (dto.KCandleContractSeriesDto, error) {
-	seriesQueryDomain, validationError := domains.NewKCandleSeriesQueryDomain(
+	seriesQueryDomain, validationError := kcandle.NewKCandleSeriesQueryDomain(
 		seriesQueryDto, kCandleContractService.roundTheClockMarket, kCandleContractService.queryMaxResults)
 	if validationError != nil {
 		// Re-badged so callers recognise the contract validation sentinel.
@@ -92,9 +93,9 @@ func (kCandleContractService *KCandleContractService) SaveKCandleContract(
 
 // GetKCandleContractsInRange returns candles in the range, earliest first, refusing ranges over the configured maximum.
 func (kCandleContractService *KCandleContractService) GetKCandleContractsInRange(
-	executionContext context.Context, queryDto dto.KCandleQueryDto,
+	executionContext context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]dto.KCandleContractDto, error) {
-	queryDomain, validationError := domains.NewKCandleQueryDomain(queryDto)
+	queryDomain, validationError := kcandle.NewKCandleQueryDomain(queryDto)
 	if validationError != nil {
 		// The shared query model answers with the spot sentinel; re-badge it or callers report a bad request as a server error.
 		return nil, fmt.Errorf("%w: %w", domains.ErrKCandleContractValidation, validationError)

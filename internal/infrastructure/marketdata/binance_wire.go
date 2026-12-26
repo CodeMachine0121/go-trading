@@ -7,7 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // Binance K candles are positional arrays, so these indexes are the entire wire schema.
@@ -28,23 +28,23 @@ const (
 type binanceKLine []json.RawMessage
 
 // toMarketKCandleVo converts without validation; K candle rules are applied later.
-func (kLine binanceKLine) toMarketKCandleVo(symbol string) (vo.MarketKCandleVo, error) {
+func (kLine binanceKLine) toMarketKCandleVo(symbol string) (kcandle.MarketKCandleVo, error) {
 	if len(kLine) < kLineFieldCount {
-		return vo.MarketKCandleVo{}, fmt.Errorf(
+		return kcandle.MarketKCandleVo{}, fmt.Errorf(
 			"k candle from market source has %d fields, expected at least %d", len(kLine), kLineFieldCount)
 	}
 
 	openTime, openTimeError := kLine.openTime()
 	if openTimeError != nil {
-		return vo.MarketKCandleVo{}, openTimeError
+		return kcandle.MarketKCandleVo{}, openTimeError
 	}
 
 	figures, figureError := kLine.figures()
 	if figureError != nil {
-		return vo.MarketKCandleVo{}, figureError
+		return kcandle.MarketKCandleVo{}, figureError
 	}
 
-	return vo.MarketKCandleVo{
+	return kcandle.MarketKCandleVo{
 		Symbol:              symbol,
 		OpenTime:            openTime,
 		Open:                figures[openIndex],

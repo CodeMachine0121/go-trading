@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // KCandleContractHistorySyncRun has its own table, so its IDs are unrelated to spot run IDs.
@@ -43,11 +43,11 @@ func (kCandleContractHistorySyncRun KCandleContractHistorySyncRun) TableName() s
 
 // ToDto reuses the spot run's progress shape and adds position statistic progress beside it.
 func (kCandleContractHistorySyncRun KCandleContractHistorySyncRun) ToDto() dto.KCandleContractHistorySyncRunDto {
-	return dto.KCandleContractHistorySyncRunDto{KCandleHistorySyncRunDto: dto.KCandleHistorySyncRunDto{
+	return dto.KCandleContractHistorySyncRunDto{KCandleHistorySyncRunDto: kcandle.KCandleHistorySyncRunDto{
 		ID:                 kCandleContractHistorySyncRun.ID,
 		Symbol:             kCandleContractHistorySyncRun.Symbol,
 		LookbackDays:       kCandleContractHistorySyncRun.LookbackDays,
-		Status:             string(vo.NewKCandleHistorySyncRunStatusVo(kCandleContractHistorySyncRun.Status)),
+		Status:             string(kcandle.NewKCandleHistorySyncRunStatusVo(kCandleContractHistorySyncRun.Status)),
 		TotalChunks:        kCandleContractHistorySyncRun.TotalChunks,
 		CompletedChunks:    kCandleContractHistorySyncRun.CompletedChunks,
 		StoredCount:        kCandleContractHistorySyncRun.StoredCount,

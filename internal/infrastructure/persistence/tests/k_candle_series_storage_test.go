@@ -3,6 +3,7 @@ package persistence_test
 import (
 	"testing"
 
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 
 	"github.com/stretchr/testify/assert"
@@ -10,14 +11,12 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 )
 
 // Which candles fall in a half-covered bucket is decided by the storage range filter, so this needs the real database.
 func TestGetKCandleSeriesAgainstStorage(t *testing.T) {
-	newSeriesService := func(t *testing.T) *service.KCandleService {
+	newSeriesService := func(t *testing.T) *kcandle.KCandleService {
 		t.Helper()
 
 		database := newTestDatabase(t)
@@ -31,14 +30,14 @@ func TestGetKCandleSeriesAgainstStorage(t *testing.T) {
 		clockProxy.EXPECT().Now().Return(at(12, 0)).AnyTimes()
 
 		// 未登錄的交易標的視為永不收盤的市場，所以每一分鐘都算數。
-		return service.NewKCandleService(
+		return kcandle.NewKCandleService(
 			kCandleRepository, persistence.NewKCandleSummaryDayRepository(database), persistence.NewTradingSymbolRepository(database), persistence.NewTradingSymbolRepository(database), clockProxy.Now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			1000, nil)
 	}
 
 	t.Run("a range covering both candles gives each its own hour", func(t *testing.T) {
-		seriesDto, err := newSeriesService(t).GetKCandleSeries(t.Context(), dto.KCandleSeriesQueryDto{
+		seriesDto, err := newSeriesService(t).GetKCandleSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(9, 50), EndTime: at(10, 30), Interval: "1h",
 		})
 
@@ -51,7 +50,7 @@ func TestGetKCandleSeriesAgainstStorage(t *testing.T) {
 	})
 
 	t.Run("a range starting after a candle leaves that candle out of its bucket", func(t *testing.T) {
-		seriesDto, err := newSeriesService(t).GetKCandleSeries(t.Context(), dto.KCandleSeriesQueryDto{
+		seriesDto, err := newSeriesService(t).GetKCandleSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
 			Symbol: "BTCUSDT", StartTime: at(9, 58), EndTime: at(10, 30), Interval: "1h",
 		})
 

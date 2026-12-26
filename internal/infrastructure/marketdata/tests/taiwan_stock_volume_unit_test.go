@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -50,7 +51,7 @@ func TestTheLiveFollowAndTheStoredHistoryReportAMinuteIdentically(t *testing.T) 
 	assert.Equal(t, reportedClose, liveKCandle.Close.String())
 }
 
-func fetchStoredMinute(t *testing.T, sourceUrl string) vo.MarketKCandleVo {
+func fetchStoredMinute(t *testing.T, sourceUrl string) kcandle.MarketKCandleVo {
 	t.Helper()
 
 	clockProxy := mocks.NewMockIClockProxy(gomock.NewController(t))

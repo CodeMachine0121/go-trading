@@ -14,7 +14,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // contractFigureColumns are named explicitly so zero volume and trade count are written rather than skipped.
@@ -189,7 +189,7 @@ func (kCandleContractRepository *KCandleContractRepository) FindOne(
 
 // FindInRange returns at most limit candles in the inclusive range, earliest first.
 func (kCandleContractRepository *KCandleContractRepository) FindInRange(
-	executionContext context.Context, query domains.KCandleQueryDomain, limit int,
+	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]entities.KCandleContract, error) {
 	kCandleContracts := make([]entities.KCandleContract, 0, min(limit, preallocationCeiling))
 
@@ -287,7 +287,7 @@ func (kCandleContractRepository *KCandleContractRepository) Delete(
 // FindPriceExtremesInRange aggregates in the database because a week's holding is ten thousand one-minute candles.
 func (kCandleContractRepository *KCandleContractRepository) FindPriceExtremesInRange(
 	executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
-) (vo.PriceExtremesVo, error) {
+) (kcandle.PriceExtremesVo, error) {
 	extremes := struct {
 		HighestPrice decimal.NullDecimal
 		LowestPrice  decimal.NullDecimal
@@ -301,13 +301,13 @@ func (kCandleContractRepository *KCandleContractRepository) FindPriceExtremesInR
 		Where(clause.Lte{Column: "open_time", Value: endTime.UTC()}).
 		Scan(&extremes)
 	if result.Error != nil {
-		return vo.PriceExtremesVo{}, fmt.Errorf("find contract price extremes: %w", result.Error)
+		return kcandle.PriceExtremesVo{}, fmt.Errorf("find contract price extremes: %w", result.Error)
 	}
 	if !extremes.HighestPrice.Valid || !extremes.LowestPrice.Valid {
-		return vo.PriceExtremesVo{}, nil
+		return kcandle.PriceExtremesVo{}, nil
 	}
 
-	return vo.PriceExtremesVo{
+	return kcandle.PriceExtremesVo{
 		HighestPrice: extremes.HighestPrice.Decimal,
 		LowestPrice:  extremes.LowestPrice.Decimal,
 		Has:          true,

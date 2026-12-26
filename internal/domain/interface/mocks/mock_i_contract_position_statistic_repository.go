@@ -14,8 +14,8 @@ import (
 	reflect "reflect"
 	time "time"
 
-	domains "github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	kcandle "github.com/CodeMachine0121/go-trading/internal/kcandle"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -74,7 +74,7 @@ func (mr *MockIContractPositionStatisticRepositoryMockRecorder) FindAtTimes(exec
 }
 
 // FindInRange mocks base method.
-func (m *MockIContractPositionStatisticRepository) FindInRange(executionContext context.Context, query domains.KCandleQueryDomain, limit int) ([]entities.ContractPositionStatistic, error) {
+func (m *MockIContractPositionStatisticRepository) FindInRange(executionContext context.Context, query kcandle.KCandleQueryDomain, limit int) ([]entities.ContractPositionStatistic, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindInRange", executionContext, query, limit)
 	ret0, _ := ret[0].([]entities.ContractPositionStatistic)
@@ -105,7 +105,7 @@ func (mr *MockIContractPositionStatisticRepositoryMockRecorder) FindLatest(execu
 }
 
 // FindStatisticTimesInRange mocks base method.
-func (m *MockIContractPositionStatisticRepository) FindStatisticTimesInRange(executionContext context.Context, query domains.KCandleQueryDomain, limit int) ([]time.Time, error) {
+func (m *MockIContractPositionStatisticRepository) FindStatisticTimesInRange(executionContext context.Context, query kcandle.KCandleQueryDomain, limit int) ([]time.Time, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindStatisticTimesInRange", executionContext, query, limit)
 	ret0, _ := ret[0].([]time.Time)

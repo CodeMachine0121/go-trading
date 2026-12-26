@@ -9,6 +9,7 @@ import (
 
 	_interface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 const (
@@ -29,11 +30,11 @@ type pendingSnapshotKey struct {
 // kCandleFollowPersistence stores what the live follow saw on its own goroutine, so a slow database delays storage, never a chart.
 // It is execution machinery beside KCandleFollowService, not a domain model; the scheduled ingestion round stays the authoritative store.
 type kCandleFollowPersistence struct {
-	kCandleRepository             _interface.IKCandleRepository
+	kCandleRepository             kcandle.IKCandleRepository
 	liveKCandleSnapshotRepository _interface.ILiveKCandleSnapshotRepository
 
 	// closedKCandles is never closed, so a late enqueue can never panic.
-	closedKCandles chan entities.KCandle
+	closedKCandles chan kcandle.KCandle
 	wake           chan struct{}
 	stopping       chan struct{}
 	done           chan struct{}
@@ -51,14 +52,14 @@ type kCandleFollowPersistence struct {
 }
 
 func newKCandleFollowPersistence(
-	kCandleRepository _interface.IKCandleRepository,
+	kCandleRepository kcandle.IKCandleRepository,
 	liveKCandleSnapshotRepository _interface.ILiveKCandleSnapshotRepository,
 ) *kCandleFollowPersistence {
 	workContext, cancelWork := context.WithCancel(context.Background())
 	persistence := &kCandleFollowPersistence{
 		kCandleRepository:             kCandleRepository,
 		liveKCandleSnapshotRepository: liveKCandleSnapshotRepository,
-		closedKCandles:                make(chan entities.KCandle, closedKCandleQueueSize),
+		closedKCandles:                make(chan kcandle.KCandle, closedKCandleQueueSize),
 		wake:                          make(chan struct{}, 1),
 		stopping:                      make(chan struct{}),
 		done:                          make(chan struct{}),
@@ -72,7 +73,7 @@ func newKCandleFollowPersistence(
 }
 
 // enqueueClosedCandle queues a closed candle for storing, dropping it with a log line when the queue is full or the worker has stopped.
-func (persistence *kCandleFollowPersistence) enqueueClosedCandle(kCandle entities.KCandle) {
+func (persistence *kCandleFollowPersistence) enqueueClosedCandle(kCandle kcandle.KCandle) {
 	select {
 	case <-persistence.stopping:
 		return
@@ -160,7 +161,7 @@ func (persistence *kCandleFollowPersistence) run() {
 }
 
 // saveClosedCandle exists to scope the write's timeout with defer; both the normal path and the shutdown drain store through it.
-func (persistence *kCandleFollowPersistence) saveClosedCandle(kCandle entities.KCandle) {
+func (persistence *kCandleFollowPersistence) saveClosedCandle(kCandle kcandle.KCandle) {
 	writeContext, cancelWrite := context.WithTimeout(persistence.workContext, persistenceWriteTimeout)
 	defer cancelWrite()
 

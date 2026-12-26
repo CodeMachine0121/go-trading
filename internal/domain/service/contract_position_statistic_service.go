@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -97,9 +98,9 @@ func (contractPositionStatisticService *ContractPositionStatisticService) RunRou
 
 // FindStatisticsInRange returns one contract's statistics in range, earliest first; a range over the maximum is refused rather than truncated.
 func (contractPositionStatisticService *ContractPositionStatisticService) FindStatisticsInRange(
-	executionContext context.Context, queryDto dto.KCandleQueryDto,
+	executionContext context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]dto.ContractPositionStatisticDto, error) {
-	queryDomain, validationError := domains.NewKCandleQueryDomain(queryDto)
+	queryDomain, validationError := kcandle.NewKCandleQueryDomain(queryDto)
 	if validationError != nil {
 		return nil, fmt.Errorf("%w: %w", domains.ErrContractPositionStatisticValidation, validationError)
 	}

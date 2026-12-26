@@ -5,13 +5,14 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // BacktestReplayDomain is a judged request with its candles and every candle's opinion in hand: all that is left is to turn it into a report.
 type BacktestReplayDomain struct {
 	backtest        BacktestDomain
-	inputKCandles   []vo.KCandleVo
+	inputKCandles   []kcandle.KCandleVo
 	signals         []SignalDomain
 	conflictedFlags []bool
 	market          market.MarketDomain

@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 type KCandleContractApplication struct {
@@ -26,14 +27,14 @@ func (kCandleContractApplication *KCandleContractApplication) SaveKCandleContrac
 }
 
 func (kCandleContractApplication *KCandleContractApplication) GetKCandleContractSeries(
-	executionContext context.Context, seriesQueryDto dto.KCandleSeriesQueryDto,
+	executionContext context.Context, seriesQueryDto kcandle.KCandleSeriesQueryDto,
 ) (dto.KCandleContractSeriesDto, error) {
 	return kCandleContractApplication.kCandleContractService.GetKCandleContractSeries(
 		executionContext, seriesQueryDto)
 }
 
 func (kCandleContractApplication *KCandleContractApplication) GetKCandleContractsInRange(
-	executionContext context.Context, queryDto dto.KCandleQueryDto,
+	executionContext context.Context, queryDto kcandle.KCandleQueryDto,
 ) ([]dto.KCandleContractDto, error) {
 	return kCandleContractApplication.kCandleContractService.GetKCandleContractsInRange(
 		executionContext, queryDto)

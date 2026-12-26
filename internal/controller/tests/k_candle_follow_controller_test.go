@@ -26,6 +26,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -91,7 +92,7 @@ func newFollowRouterUnderTest(
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
-	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
+	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 	// Storing closed candles is covered by the follow's own tests; here it is just allowed.
 	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
@@ -382,7 +383,7 @@ func TestWatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 
 	kCandleFollowService := service.NewKCandleFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController),
-		mocks.NewMockIKCandleRepository(mockController),
+		kcandle.NewMockKCandleRepository(mockController),
 		tradingSymbolRepository, clockProxy,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second,

@@ -7,13 +7,14 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // BacktestService is the application layer's only entry point for replaying strategy scripts over past market data; it only sequences the domain steps.
 type BacktestService struct {
-	kCandleRepository    domaininterface.IKCandleRepository
+	kCandleRepository    kcandle.IKCandleRepository
 	indicatorScriptProxy domaininterface.IIndicatorScriptProxy
 	clockProxy           domaininterface.IClockProxy
 	// tradingSymbolRepository and marketCatalogDomain only tell a replay which market's year to annualise by.
@@ -24,7 +25,7 @@ type BacktestService struct {
 }
 
 func NewBacktestService(
-	kCandleRepository domaininterface.IKCandleRepository,
+	kCandleRepository kcandle.IKCandleRepository,
 	indicatorScriptProxy domaininterface.IIndicatorScriptProxy,
 	clockProxy domaininterface.IClockProxy,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
@@ -152,7 +153,7 @@ func (backtestService *BacktestService) replayScript(
 	}
 
 	// Adjusted once, before anything reads them, so signals, fills and the benchmark all see one series.
-	kCandles = domains.NewPriceAdjustmentDomain(market).Adjusted(backtestDomain.ReplayedCandles(kCandles))
+	kCandles = kcandle.NewPriceAdjustmentDomain(market).Adjusted(backtestDomain.ReplayedCandles(kCandles))
 
 	inputKCandles, selectionError := backtestDomain.SelectInputCandles(kCandles)
 	if selectionError != nil {
@@ -206,7 +207,7 @@ func (backtestService *BacktestService) replayTradingStrategy(
 	}
 
 	// Adjusted once, before anything reads them, so signals, fills and the benchmark all see one series.
-	kCandles = domains.NewPriceAdjustmentDomain(market).Adjusted(tradingStrategyBacktestDomain.ReplayedCandles(kCandles))
+	kCandles = kcandle.NewPriceAdjustmentDomain(market).Adjusted(tradingStrategyBacktestDomain.ReplayedCandles(kCandles))
 
 	inputKCandles, selectionError := tradingStrategyBacktestDomain.SelectInputCandles(kCandles)
 	if selectionError != nil {

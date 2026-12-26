@@ -8,10 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -148,7 +147,7 @@ func runningContractSyncRun(symbol string) entities.KCandleContractHistorySyncRu
 	return entities.KCandleContractHistorySyncRun{
 		Symbol:       symbol,
 		LookbackDays: 30,
-		Status:       string(vo.KCandleHistorySyncRunning),
+		Status:       string(kcandle.KCandleHistorySyncRunning),
 		TotalChunks:  30,
 		StartedAt:    time.Date(2026, 9, 22, 9, 0, 0, 0, time.UTC),
 	}
@@ -163,7 +162,7 @@ func TestContractHistorySyncRunRepositoryRefusesASecondRunOnTheSameSymbol(t *tes
 	_, secondError := runRepository.Save(t.Context(), runningContractSyncRun("BTCUSDT"))
 	_, otherSymbolError := runRepository.Save(t.Context(), runningContractSyncRun("ETHUSDT"))
 
-	assert.ErrorIs(t, secondError, domains.ErrKCandleHistorySyncInProgress)
+	assert.ErrorIs(t, secondError, kcandle.ErrKCandleHistorySyncInProgress)
 	assert.NoError(t, otherSymbolError)
 }
 
@@ -171,10 +170,10 @@ func TestContractHistorySyncRunRepositoryIsUnaffectedByASpotRunOnTheSameSymbol(t
 	database := newTestDatabase(t)
 	spotRunRepository := persistence.NewKCandleHistorySyncRunRepository(database)
 	contractRunRepository := persistence.NewKCandleContractHistorySyncRunRepository(database)
-	_, spotError := spotRunRepository.Save(t.Context(), entities.KCandleHistorySyncRun{
+	_, spotError := spotRunRepository.Save(t.Context(), kcandle.KCandleHistorySyncRun{
 		Symbol:       "BTCUSDT",
 		LookbackDays: 30,
-		Status:       string(vo.KCandleHistorySyncRunning),
+		Status:       string(kcandle.KCandleHistorySyncRunning),
 		StartedAt:    time.Date(2026, 9, 22, 9, 0, 0, 0, time.UTC),
 	})
 	require.NoError(t, spotError)
@@ -201,7 +200,7 @@ func TestContractHistorySyncRunRepositoryReadsARunBackAndSweepsAnInterruptedOne(
 	storedRun, found, readError := runRepository.FindOne(t.Context(), startedRun.ID)
 	require.NoError(t, readError)
 	require.True(t, found)
-	assert.Equal(t, string(vo.KCandleHistorySyncFailed), storedRun.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncFailed), storedRun.Status)
 	assert.Equal(t, "interrupted by restart", storedRun.FailureReason)
 	require.NotNil(t, storedRun.FinishedAt)
 	assert.Equal(t, sweptAt, storedRun.FinishedAt.UTC())
@@ -212,10 +211,10 @@ func TestContractHistorySyncRunRepositoryCountsOnlyItsOwnRunningRuns(t *testing.
 	database := newTestDatabase(t)
 	runRepository := persistence.NewKCandleContractHistorySyncRunRepository(database)
 	_, spotError := persistence.NewKCandleHistorySyncRunRepository(database).Save(
-		t.Context(), entities.KCandleHistorySyncRun{
+		t.Context(), kcandle.KCandleHistorySyncRun{
 			Symbol:       "XRPUSDT",
 			LookbackDays: 30,
-			Status:       string(vo.KCandleHistorySyncRunning),
+			Status:       string(kcandle.KCandleHistorySyncRunning),
 			StartedAt:    time.Date(2026, 9, 22, 9, 0, 0, 0, time.UTC),
 		})
 	require.NoError(t, spotError)
@@ -223,7 +222,7 @@ func TestContractHistorySyncRunRepositoryCountsOnlyItsOwnRunningRuns(t *testing.
 	require.NoError(t, runningError)
 	finishedAt := time.Date(2026, 9, 22, 10, 0, 0, 0, time.UTC)
 	endedRun := runningContractSyncRun("ETHUSDT")
-	endedRun.Status = string(vo.KCandleHistorySyncSucceeded)
+	endedRun.Status = string(kcandle.KCandleHistorySyncSucceeded)
 	endedRun.FinishedAt = &finishedAt
 	_, endedError := runRepository.Save(t.Context(), endedRun)
 	require.NoError(t, endedError)
@@ -366,7 +365,7 @@ func TestContractHistorySyncSweepSparesRunsOfReplicasStillAlive(t *testing.T) {
 	require.NoError(t, sweepError)
 	assert.Equal(t, 0, sweptCount)
 	storedRun, _, _ := runRepository.FindOne(t.Context(), aliveRun.ID)
-	assert.Equal(t, string(vo.KCandleHistorySyncRunning), storedRun.Status)
+	assert.Equal(t, string(kcandle.KCandleHistorySyncRunning), storedRun.Status)
 }
 
 func TestContractTradingSymbolRepositoryReadsSeveralContractsAtOnce(t *testing.T) {

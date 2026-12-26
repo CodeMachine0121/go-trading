@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -31,8 +32,8 @@ var indicatorCutoff = indicatorNow
 
 type indicatorUnderTest struct {
 	indicatorCalculationApplication *application.IndicatorCalculationApplication
-	kCandleRepository               *mocks.MockIKCandleRepository
-	kCandleSummaryDayRepository     *mocks.MockIKCandleSummaryDayRepository
+	kCandleRepository               *kcandle.MockKCandleRepository
+	kCandleSummaryDayRepository     *kcandle.MockKCandleSummaryDayRepository
 	indicatorScriptProxy            *mocks.MockIIndicatorScriptProxy
 }
 
@@ -45,8 +46,8 @@ const (
 // execution.
 func newIndicatorUnderTest(t *testing.T) indicatorUnderTest {
 	controller := gomock.NewController(t)
-	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
-	kCandleSummaryDayRepository := mocks.NewMockIKCandleSummaryDayRepository(controller)
+	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
+	kCandleSummaryDayRepository := kcandle.NewMockKCandleSummaryDayRepository(controller)
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
@@ -98,7 +99,7 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 		fixture := newIndicatorUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorCutoff, 3).
-			Return([]entities.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil)
+			Return([]kcandle.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(map[string]vo.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
@@ -116,7 +117,7 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 	t.Run("reads at the coarseness asked for, up to the stretch that has finished", func(t *testing.T) {
 		// Two hourly buckets, stopping at 09:00 because that hour has not finished at 09:15.
 		fixture := newIndicatorUnderTest(t)
-		holdingKCandles(fixture.kCandleRepository, fixture.kCandleSummaryDayRepository, "BTCUSDT", []entities.KCandle{
+		holdingKCandles(fixture.kCandleRepository, fixture.kCandleSummaryDayRepository, "BTCUSDT", []kcandle.KCandle{
 			kCandleAt(at(9, 10), "100"), kCandleAt(at(8, 5), "100"), kCandleAt(at(8, 0), "100"),
 			kCandleAt(at(7, 0), "100"), kCandleAt(at(6, 0), "100"),
 		})
@@ -153,7 +154,7 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 		fixture := newIndicatorUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorCutoff, 4).
-			Return([]entities.KCandle{kCandleAt(at(9, 0), "100")}, nil)
+			Return([]kcandle.KCandle{kCandleAt(at(9, 0), "100")}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(map[string]vo.IndicatorValueVo{}, nil)
@@ -187,7 +188,7 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 		fixture := newIndicatorUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorCutoff, 2).
-			Return([]entities.KCandle{kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil)
+			Return([]kcandle.KCandle{kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(nil, fmt.Errorf("%w: 算式無法解讀", domains.ErrIndicatorScriptFailed))
@@ -202,33 +203,33 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 
 // holdingKCandles answers every read of the symbol's spot candles, by count or by range, from these stored minutes, with no day summarized yet.
 func holdingKCandles(
-	kCandleRepository *mocks.MockIKCandleRepository,
-	summaryDayRepository *mocks.MockIKCandleSummaryDayRepository,
+	kCandleRepository *kcandle.MockKCandleRepository,
+	summaryDayRepository *kcandle.MockKCandleSummaryDayRepository,
 	symbol string,
-	kCandles []entities.KCandle,
+	kCandles []kcandle.KCandle,
 ) {
 	kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), symbol, gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]entities.KCandle, error) {
-			newestFirst := []entities.KCandle{}
+		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]kcandle.KCandle, error) {
+			newestFirst := []kcandle.KCandle{}
 			for _, kCandle := range kCandles {
 				if kCandle.OpenTime.Before(cutoffTime) {
 					newestFirst = append(newestFirst, kCandle)
 				}
 			}
-			slices.SortFunc(newestFirst, func(former, latter entities.KCandle) int {
+			slices.SortFunc(newestFirst, func(former, latter kcandle.KCandle) int {
 				return latter.OpenTime.Compare(former.OpenTime)
 			})
 			return newestFirst[:min(limit, len(newestFirst))], nil
 		}).AnyTimes()
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), querying(symbol), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query domains.KCandleQueryDomain, limit int) ([]entities.KCandle, error) {
-			earliestFirst := []entities.KCandle{}
+		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
+			earliestFirst := []kcandle.KCandle{}
 			for _, kCandle := range kCandles {
 				if !kCandle.OpenTime.Before(query.StartTime()) && !kCandle.OpenTime.After(query.EndTime()) {
 					earliestFirst = append(earliestFirst, kCandle)
 				}
 			}
-			slices.SortFunc(earliestFirst, func(former, latter entities.KCandle) int {
+			slices.SortFunc(earliestFirst, func(former, latter kcandle.KCandle) int {
 				return former.OpenTime.Compare(latter.OpenTime)
 			})
 			return earliestFirst[:min(limit, len(earliestFirst))], nil
@@ -247,7 +248,7 @@ func TestIndicatorCalculationApplicationComputesEitherUsage(t *testing.T) {
 		fixture := newIndicatorUnderTest(t)
 		fixture.kCandleRepository.EXPECT().
 			FindLatestBefore(gomock.Any(), "BTCUSDT", indicatorCutoff, 3).
-			Return([]entities.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil)
+			Return([]kcandle.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100"), kCandleAt(at(9, 0), "100")}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			Execute(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(map[string]vo.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)

@@ -9,8 +9,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 type ContractPositionStatisticRepository struct {
@@ -85,7 +85,7 @@ func (statisticRepository *ContractPositionStatisticRepository) CountInRange(
 }
 
 func (statisticRepository *ContractPositionStatisticRepository) FindInRange(
-	executionContext context.Context, query domains.KCandleQueryDomain, limit int,
+	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]entities.ContractPositionStatistic, error) {
 	statistics := make([]entities.ContractPositionStatistic, 0, min(limit, preallocationCeiling))
 
@@ -106,7 +106,7 @@ func (statisticRepository *ContractPositionStatisticRepository) FindInRange(
 }
 
 func (statisticRepository *ContractPositionStatisticRepository) FindStatisticTimesInRange(
-	executionContext context.Context, query domains.KCandleQueryDomain, limit int,
+	executionContext context.Context, query kcandle.KCandleQueryDomain, limit int,
 ) ([]time.Time, error) {
 	statisticTimes := make([]time.Time, 0, min(limit, preallocationCeiling))
 

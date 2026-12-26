@@ -7,6 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // contractKCandleDeps is what the contract K-candle feature needs of the rest of the program.
@@ -22,14 +23,14 @@ type contractKCandleFeature struct {
 	service          *service.KCandleContractService
 	ingestion        *application.KCandleContractIngestionApplication
 	ingestionService *service.ContractKCandleIngestionService
-	summaryFlight    *service.KCandleSummaryFlight[entities.KCandleContractSummaryDay]
+	summaryFlight    *kcandle.KCandleSummaryFlight[entities.KCandleContractSummaryDay]
 }
 
 // register keeps contracts apart from spot all the way from the venue to the store: the same code is a different product
 // at each venue, and one shared table would let them overwrite each other.
 func (deps contractKCandleDeps) register(engine gin.IRouter) contractKCandleFeature {
 	// Shared across chart series, interactive/bot indicators, and the summary job so concurrent missing-day reads coalesce.
-	contractSummaryFlight := service.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
+	contractSummaryFlight := kcandle.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
 
 	contractKCandleIngestionService := service.NewContractKCandleIngestionService(
 		deps.stored.kCandleContract,

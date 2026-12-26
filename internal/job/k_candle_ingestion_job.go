@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -17,7 +17,7 @@ const KCandleIngestionInterval = market.KCandleInterval
 // KCandleIngestionJob backfills before keeping up, in one job so the ordering is sequential code.
 // It works only while this replica is on duty, and backfills again on every return to duty to close the handover gap.
 type KCandleIngestionJob struct {
-	kCandleIngestionApplication *application.KCandleIngestionApplication
+	kCandleIngestionApplication *kcandle.KCandleIngestionApplication
 	jobLeadershipApplication    *application.JobLeadershipApplication
 	interval                    time.Duration
 	done                        chan struct{}
@@ -30,7 +30,7 @@ type KCandleIngestionJob struct {
 
 // NewKCandleIngestionJob reads the watched markets afresh each round.
 func NewKCandleIngestionJob(
-	kCandleIngestionApplication *application.KCandleIngestionApplication,
+	kCandleIngestionApplication *kcandle.KCandleIngestionApplication,
 	jobLeadershipApplication *application.JobLeadershipApplication,
 	interval time.Duration,
 ) *KCandleIngestionJob {
@@ -114,7 +114,7 @@ func (kCandleIngestionJob *KCandleIngestionJob) runRound(executionContext contex
 // report logs only failures.
 func (kCandleIngestionJob *KCandleIngestionJob) report(
 	stage string,
-	ingestionReport dto.KCandleIngestionReportDto,
+	ingestionReport kcandle.KCandleIngestionReportDto,
 	runError error,
 ) {
 	if runError != nil {
