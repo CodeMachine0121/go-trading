@@ -62,7 +62,7 @@ arrives there.
 
 | Today | After the move | Moves with |
 |---|---|---|
-| `internal/infrastructure/security/**` | the same path | infrastructure |
+| `internal/infrastructure/security/**` | the same path | does not move |
 | `internal/controller/middlewares/**` | `cmd/server/cors_middleware.go` | CORS last |
 | `internal/user/**`<br>`internal/requestadmission/**`<br>`internal/connectorauthorization/**`<br>`internal/telegramdelivery/**`<br>`internal/binancetradingkey/**`<br>`internal/autoorder/**`<br>`internal/strategybot/**` | the same path | has moved |
 | `internal/infrastructure/postgres/contract_auto_order_repository.go` | the same path | has moved |

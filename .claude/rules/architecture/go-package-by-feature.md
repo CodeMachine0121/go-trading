@@ -8,11 +8,11 @@
 
 ## 遷移狀態
 
-> **程式碼正在搬。** 27 個 feature **全部搬完了**。還留在舊的層資料夾裡的是：Repository 與 Proxy 的實作（`infrastructure`）、
-> 背景 job（`job`）、CORS middleware 與幾個跨 feature 的守門測試（`controller`）、三個共用介面與釘住文字和已存資料的測試（`domain`）。
+> **程式碼正在搬。** 27 個 feature 與 `infrastructure` **全部搬完了**。還留在舊的層資料夾裡的是：背景 job（`job`）、CORS middleware 與
+> 幾個跨 feature 的守門測試（`controller`）、三個共用介面與釘住文字和已存資料的測試（`domain`）。
 > 本檔其餘各節對它們寫的是**目標**，不是現況。
 
-**怎麼判斷一段程式碼搬了沒：看路徑。** 在 `internal/<feature>/`（下面目錄結構列出的 feature）裡就是已搬；在舊的層資料夾裡就是未搬。
+**怎麼判斷一段程式碼搬了沒：看路徑。** 在 `internal/<feature>/`（下面目錄結構列出的 feature）或 `internal/infrastructure/` 裡就是已搬；在舊的層資料夾裡就是未搬。
 
 | 規則 | 未搬的資料夾 | 已搬的資料夾 |
 | :--- | :--- | :--- |
@@ -32,8 +32,6 @@
 | Domain Service（application 的唯一入口） | `internal/domain/service/` |
 | 用例編排，只拿得到 DTO | `internal/application/` |
 | Gin handler 與 `XxxRequest` | `internal/controller/`、`internal/controller/models/` |
-| Repository 實作、schema 同步 | `internal/infrastructure/persistence/` |
-| 外部資源的 Proxy 實作 | `internal/infrastructure/` 的 `marketdata/`、`exchange/`、`script/`、`assistant/`、`messaging/`、`security/`、`clock/` |
 
 搬遷期間的規則：
 
@@ -209,7 +207,7 @@ UseCase → repository 介面拿到 entity → entity.ToDomain() → 執行業�
 | `Request` 是 HTTP endpoint 的 body | 不變。`Request` 帶 Gin binding tag，只留在 `delivery.go`，進 UseCase 前先轉成 `Dto` |
 | UseCase 的參數用 DTO | 三個以上的值才封裝；`(viewerID, id)` 這種一兩個值直接傳 |
 | 外部資源指外部 API | 算式隔間（子程序）、密碼與 token 運算、密文封存、隨機識別碼也算外部資源，一律走 `Proxy`：`IIndicatorScriptProxy`、`IPasswordProofProxy`、`IAccessTokenProxy`、`ISecretSealProxy` |
-| mock 時間 | 需要「現在」的地方注入 `now func() time.Time`。未搬的資料夾仍用 `IClockProxy`，各 feature 搬的時候才換 |
+| mock 時間 | 需要「現在」的地方注入 `now func() time.Time`。`IClockProxy` 只剩背景 job 的測試在用，job 搬的時候刪掉 |
 | 消費端只 import 提供端的 DTO、VO 與哨兵錯誤 | **暫時的例外**：既有的跨 feature entity 與 domain model import 可以留著，新的不准加。刪掉「遷移狀態」一節之後仍然有效，直到後續工作把剩下的幾對清完，才刪掉這一列。「誰可以 import 誰」的層級不因此放寬 |
 | `RequireXxx` 只在 `authorization` | 登入與身分的守衛在 `user`（`RequireSignIn` 這類） |
 | 金額（共用規則未規定） | 價格、數量、金額、費用、停損**一律用 `shopspring/decimal`**，禁用浮點數；非金額的權重、比例、分數、指標值可用 `float64` |
