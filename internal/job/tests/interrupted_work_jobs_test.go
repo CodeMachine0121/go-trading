@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -67,27 +68,26 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
 		}).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+	now := func() time.Time { return currentTime }
 	catalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
 
 	return interruptedWorkJobsUnderTest{
 		application: application.NewInterruptedWorkApplication(
-			service.NewReplicaPresenceService(heartbeatRepository, clockProxy, "replica-a", 10*time.Second),
+			service.NewReplicaPresenceService(heartbeatRepository, now, "replica-a", 10*time.Second),
 			assistant.NewAssistantConversationService(conversationRepository, assistant.NewMockAssistantProxy(controller),
-				[]assistant.IAssistantQuery{}, clockProxy.Now, 20, 8, 300000, 2000, "replica-a"),
+				[]assistant.IAssistantQuery{}, now, 20, 8, 300000, 2000, "replica-a"),
 			kcandle.NewKCandleIngestionService(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
-				tradingsymbol.NewMockTradingSymbolRepository(controller), kcandle.NewMockMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep,
+				tradingsymbol.NewMockTradingSymbolRepository(controller), kcandle.NewMockMarketDataProxy(controller), now, testsupport.NeverSleeps(t),
 				catalog, 5, 24*time.Hour, 2, "replica-a"),
 			contractkcandle.NewContractKCandleIngestionService(contractkcandle.NewMockKCandleContractRepository(controller),
 				contractHistorySyncRepository, tradingsymbol.NewMockContractTradingSymbolRepository(controller),
-				contractkcandle.NewMockContractMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep, catalog, 5, 24*time.Hour, nil, 2, "replica-a"),
+				contractkcandle.NewMockContractMarketDataProxy(controller), now, testsupport.NeverSleeps(t), catalog, 5, 24*time.Hour, nil, 2, "replica-a"),
 			backtest.NewBacktestRunService(backtestRunRepository, backtest.NewMockBacktestRunResultRepository(controller),
-				backtest.NewMockTransactionRepository(controller), clockProxy.Now, clockProxy.Sleep, nil, nil, nil,
+				backtest.NewMockTransactionRepository(controller), now, testsupport.NeverSleeps(t), nil, nil, nil,
 				nil, nil, backtest.NewBacktestRunAdmissionDomain(3), "replica-a", 30*time.Minute, 0, 100, time.Minute),
 			symbolscreening.NewSymbolScreeningRunService(screeningRunRepository,
 				screeningCandidateRepository, screeningTransactionRepository,
-				clockProxy.Now, clockProxy.Sleep, nil, nil, "replica-a", 20, 2*time.Hour, 200)),
+				now, testsupport.NeverSleeps(t), nil, nil, "replica-a", 20, 2*time.Hour, 200)),
 		beats:  beats,
 		sweeps: sweeps,
 	}

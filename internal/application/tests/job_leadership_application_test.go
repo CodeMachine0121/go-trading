@@ -41,13 +41,11 @@ type movableClock struct {
 func newJobLeadershipApplicationUnderTest(t *testing.T) jobLeadershipApplicationUnderTest {
 	mockController := gomock.NewController(t)
 	jobLeadershipLeaseRepository := mocks.NewMockIJobLeadershipLeaseRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clock := &movableClock{now: renewedAt}
-	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time { return clock.now }).AnyTimes()
 
 	return jobLeadershipApplicationUnderTest{
 		jobLeadershipApplication: application.NewJobLeadershipApplication(service.NewJobLeadershipService(
-			jobLeadershipLeaseRepository, clockProxy,
+			jobLeadershipLeaseRepository, func() time.Time { return clock.now },
 			domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), leadershipReplicaName)),
 		jobLeadershipLeaseRepository: jobLeadershipLeaseRepository,
 		clock:                        clock,

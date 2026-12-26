@@ -35,7 +35,7 @@ type replicaFeature struct {
 func (deps replicaDeps) register() replicaFeature {
 	interruptedWorkApplication := application.NewInterruptedWorkApplication(
 		service.NewReplicaPresenceService(
-			deps.stored.replicaHeartbeat, deps.clock,
+			deps.stored.replicaHeartbeat, deps.clock.Now,
 			deps.settings.Replica.Name, deps.settings.Replica.HeartbeatInterval),
 		deps.assistants.ConversationService, deps.candles.IngestionService, deps.contractCandles.IngestionService,
 		deps.backtests.RunService, deps.screenings.RunService)
@@ -51,7 +51,7 @@ func jobLeadershipApplicationFor(
 ) *application.JobLeadershipApplication {
 	return application.NewJobLeadershipApplication(service.NewJobLeadershipService(
 		persistence.NewJobLeadershipLeaseRepository(database),
-		clock.NewSystemClockProxy(),
+		clock.NewSystemClockProxy().Now,
 		domains.NewJobLeadershipTermDomain(
 			applicationConfig.JobLeadership.LeaseDuration, applicationConfig.JobLeadership.SafetyMargin),
 		applicationConfig.Replica.Name))

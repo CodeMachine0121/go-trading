@@ -16,7 +16,7 @@ const jobLeadershipLeaseName = "background-jobs"
 // JobLeadershipService remembers whether this replica is on duty, so asking costs no storage read.
 type JobLeadershipService struct {
 	jobLeadershipLeaseRepository domaininterface.IJobLeadershipLeaseRepository
-	clockProxy                   domaininterface.IClockProxy
+	now                          func() time.Time
 	term                         domains.JobLeadershipTermDomain
 	replicaName                  string
 
@@ -27,13 +27,13 @@ type JobLeadershipService struct {
 
 func NewJobLeadershipService(
 	jobLeadershipLeaseRepository domaininterface.IJobLeadershipLeaseRepository,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	term domains.JobLeadershipTermDomain,
 	replicaName string,
 ) *JobLeadershipService {
 	return &JobLeadershipService{
 		jobLeadershipLeaseRepository: jobLeadershipLeaseRepository,
-		clockProxy:                   clockProxy,
+		now:                          now,
 		term:                         term,
 		replicaName:                  replicaName,
 	}
@@ -44,7 +44,7 @@ func NewJobLeadershipService(
 func (jobLeadershipService *JobLeadershipService) Renew(
 	executionContext context.Context,
 ) (dto.JobLeadershipChangeDto, error) {
-	acquiredAt := jobLeadershipService.clockProxy.Now()
+	acquiredAt := jobLeadershipService.now()
 
 	acquired, acquireError := jobLeadershipService.jobLeadershipLeaseRepository.Acquire(
 		executionContext, jobLeadershipLeaseName, jobLeadershipService.replicaName,
@@ -77,7 +77,7 @@ func (jobLeadershipService *JobLeadershipService) Renew(
 
 // IsLeader reads the clock on every question, held or not, so each question is a moment the answer can be checked against.
 func (jobLeadershipService *JobLeadershipService) IsLeader() bool {
-	now := jobLeadershipService.clockProxy.Now()
+	now := jobLeadershipService.now()
 
 	jobLeadershipService.mutex.Lock()
 	defer jobLeadershipService.mutex.Unlock()

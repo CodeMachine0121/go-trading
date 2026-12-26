@@ -20,8 +20,7 @@ import (
 func TestJobLeadershipLeaseJobRenewsOnStartAndNeverReleasesOnStop(t *testing.T) {
 	mockController := gomock.NewController(t)
 	leaseRepository := mocks.NewMockIJobLeadershipLeaseRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+	now := func() time.Time { return currentTime }
 	renewals := make(chan string, 8)
 	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), "replica-a", gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, string, string, time.Time, time.Time) (bool, error) {
@@ -30,7 +29,7 @@ func TestJobLeadershipLeaseJobRenewsOnStartAndNeverReleasesOnStop(t *testing.T) 
 		}).AnyTimes()
 	// No Release expectation: stopping the job must leave giving the duty back to the server.
 	leadership := application.NewJobLeadershipApplication(service.NewJobLeadershipService(
-		leaseRepository, clockProxy, domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
+		leaseRepository, now, domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
 
 	leaseJob := job.NewJobLeadershipLeaseJob(leadership, time.Hour)
 	leaseJob.Start(t.Context())
@@ -62,14 +61,13 @@ func TestJobLeadershipLeaseJobSaysWhenTheDutyIsLostOrCannotBeRenewed(t *testing.
 			recorded := captureRecords(t)
 			mockController := gomock.NewController(t)
 			leaseRepository := mocks.NewMockIJobLeadershipLeaseRepository(mockController)
-			clockProxy := mocks.NewMockIClockProxy(mockController)
-			clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+			now := func() time.Time { return currentTime }
 			firstRenewal := leaseRepository.EXPECT().
 				Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(true, nil)
 			leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(false, testCase.acquireError).After(firstRenewal).AnyTimes()
 			leaseJob := job.NewJobLeadershipLeaseJob(application.NewJobLeadershipApplication(
-				service.NewJobLeadershipService(leaseRepository, clockProxy,
+				service.NewJobLeadershipService(leaseRepository, now,
 					domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")),
 				testInterval)
 			t.Cleanup(leaseJob.Stop)
@@ -88,11 +86,10 @@ func TestPendingMessageDispatchJobSaysWhenTheQueueCannotBeRead(t *testing.T) {
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(mockController)
 	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).
 		Return(errors.New("storage unavailable")).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+	now := func() time.Time { return currentTime }
 	dispatchJob := job.NewPendingMessageDispatchJob(pendingmessage.NewPendingMessageDispatchApplication(
 		pendingmessage.NewPendingMessageService(pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(mockController),
-			pendingmessage.NewMockSentSignalForgetter(mockController), nil, clockProxy.Now, "replica-a", 2*time.Minute, 8)),
+			pendingmessage.NewMockSentSignalForgetter(mockController), nil, now, "replica-a", 2*time.Minute, 8)),
 		time.Hour)
 	t.Cleanup(dispatchJob.Stop)
 

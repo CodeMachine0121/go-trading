@@ -35,20 +35,19 @@ func newDuty(t *testing.T, onDuty bool) switchableDuty {
 			return held.Load(), nil
 		}).AnyTimes()
 	clockReads := make(chan struct{}, 1024)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time {
+	now := func() time.Time {
 		select {
 		case clockReads <- struct{}{}:
 		default:
 		}
 
 		return currentTime
-	}).AnyTimes()
+	}
 
 	duty := switchableDuty{
 		clockReads: clockReads,
 		application: application.NewJobLeadershipApplication(service.NewJobLeadershipService(
-			leaseRepository, clockProxy, domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second),
+			leaseRepository, now, domains.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second),
 			"replica-under-test")),
 		held: held,
 	}

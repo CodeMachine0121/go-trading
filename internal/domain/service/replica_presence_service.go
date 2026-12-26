@@ -14,20 +14,20 @@ const replicaHeartbeatsBeforeVanished = 3
 // ReplicaPresenceService says this replica is alive and which others are.
 type ReplicaPresenceService struct {
 	replicaHeartbeatRepository domaininterface.IReplicaHeartbeatRepository
-	clockProxy                 domaininterface.IClockProxy
+	now                        func() time.Time
 	replicaName                string
 	beatInterval               time.Duration
 }
 
 func NewReplicaPresenceService(
 	replicaHeartbeatRepository domaininterface.IReplicaHeartbeatRepository,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	replicaName string,
 	beatInterval time.Duration,
 ) *ReplicaPresenceService {
 	return &ReplicaPresenceService{
 		replicaHeartbeatRepository: replicaHeartbeatRepository,
-		clockProxy:                 clockProxy,
+		now:                        now,
 		replicaName:                replicaName,
 		beatInterval:               beatInterval,
 	}
@@ -35,14 +35,14 @@ func NewReplicaPresenceService(
 
 func (replicaPresenceService *ReplicaPresenceService) Beat(executionContext context.Context) error {
 	return replicaPresenceService.replicaHeartbeatRepository.Beat(
-		executionContext, replicaPresenceService.replicaName, replicaPresenceService.clockProxy.Now())
+		executionContext, replicaPresenceService.replicaName, replicaPresenceService.now())
 }
 
 // OtherLiveReplicaNames is every other replica still beating; this one is left out, so whatever it left behind under its own name before restarting counts as interrupted.
 func (replicaPresenceService *ReplicaPresenceService) OtherLiveReplicaNames(
 	executionContext context.Context,
 ) ([]string, error) {
-	seenSince := replicaPresenceService.clockProxy.Now().Add(
+	seenSince := replicaPresenceService.now().Add(
 		-replicaHeartbeatsBeforeVanished * replicaPresenceService.beatInterval)
 
 	replicaNames, findError := replicaPresenceService.replicaHeartbeatRepository.FindSeenSince(
