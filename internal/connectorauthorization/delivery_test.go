@@ -54,7 +54,7 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 	now := func() time.Time { return connectorRouterMoment }
 	sessionLifetimes := user.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour}
 
-	connectorAuthorizationController := NewConnectorAuthorizationController(
+	connectorAuthorizationHandler := NewConnectorAuthorizationHandler(
 		NewConnectorAuthorizationApplication(
 			NewConnectorAuthorizationService(
 				connectorClientRepository, connectorAuthorizationRequestRepository,
@@ -71,15 +71,15 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 		))
 
 	engine := gin.New()
-	engine.GET("/.well-known/oauth-authorization-server", connectorAuthorizationController.DescribeAuthorizationServer)
-	engine.POST("/oauth/register", connectorAuthorizationController.RegisterConnectorClient)
-	engine.GET("/oauth/authorize", connectorAuthorizationController.StartConnectorAuthorization)
-	engine.GET("/oauth/authorization-requests/:requestId", connectorAuthorizationController.GetConnectorAuthorizationRequest)
+	engine.GET("/.well-known/oauth-authorization-server", connectorAuthorizationHandler.DescribeAuthorizationServer)
+	engine.POST("/oauth/register", connectorAuthorizationHandler.RegisterConnectorClient)
+	engine.GET("/oauth/authorize", connectorAuthorizationHandler.StartConnectorAuthorization)
+	engine.GET("/oauth/authorization-requests/:requestId", connectorAuthorizationHandler.GetConnectorAuthorizationRequest)
 	engine.POST("/oauth/authorization-requests/:requestId/approval", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID),
-		connectorAuthorizationController.ApproveConnectorAuthorization)
-	engine.POST("/oauth/authorization-requests/:requestId/denial", connectorAuthorizationController.DenyConnectorAuthorization)
-	engine.POST("/oauth/token", connectorAuthorizationController.IssueConnectorTokens)
-	engine.POST("/oauth/introspection", connectorAuthorizationController.IntrospectAccessToken)
+		connectorAuthorizationHandler.ApproveConnectorAuthorization)
+	engine.POST("/oauth/authorization-requests/:requestId/denial", connectorAuthorizationHandler.DenyConnectorAuthorization)
+	engine.POST("/oauth/token", connectorAuthorizationHandler.IssueConnectorTokens)
+	engine.POST("/oauth/introspection", connectorAuthorizationHandler.IntrospectAccessToken)
 
 	return connectorRouterUnderTest{
 		engine:                                  engine,

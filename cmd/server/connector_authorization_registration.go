@@ -17,7 +17,7 @@ type connectorAuthorizationDeps struct {
 }
 
 func (deps connectorAuthorizationDeps) register(engine gin.IRouter) {
-	connectorAuthorizationController := connectorauthorization.NewConnectorAuthorizationController(
+	connectorAuthorizationHandler := connectorauthorization.NewConnectorAuthorizationHandler(
 		connectorauthorization.NewConnectorAuthorizationApplication(
 			connectorauthorization.NewConnectorAuthorizationService(
 				deps.stored.connectorClient,
@@ -44,21 +44,21 @@ func (deps connectorAuthorizationDeps) register(engine gin.IRouter) {
 	)
 
 	engine.GET("/.well-known/oauth-authorization-server",
-		connectorAuthorizationController.DescribeAuthorizationServer)
+		connectorAuthorizationHandler.DescribeAuthorizationServer)
 	engine.POST("/oauth/register", deps.credentialRequest,
-		connectorAuthorizationController.RegisterConnectorClient)
+		connectorAuthorizationHandler.RegisterConnectorClient)
 	// Every accepted start writes a pending request, so it spends the stricter allowance.
 	engine.GET("/oauth/authorize", deps.credentialRequest,
-		connectorAuthorizationController.StartConnectorAuthorization)
+		connectorAuthorizationHandler.StartConnectorAuthorization)
 	engine.GET("/oauth/authorization-requests/:requestId",
-		connectorAuthorizationController.GetConnectorAuthorizationRequest)
+		connectorAuthorizationHandler.GetConnectorAuthorizationRequest)
 	engine.POST("/oauth/authorization-requests/:requestId/approval", deps.requiresWebSignIn,
-		connectorAuthorizationController.ApproveConnectorAuthorization)
+		connectorAuthorizationHandler.ApproveConnectorAuthorization)
 	engine.POST("/oauth/authorization-requests/:requestId/denial",
-		connectorAuthorizationController.DenyConnectorAuthorization)
+		connectorAuthorizationHandler.DenyConnectorAuthorization)
 	engine.POST("/oauth/token", deps.connectorTokenRequest,
-		connectorAuthorizationController.IssueConnectorTokens)
+		connectorAuthorizationHandler.IssueConnectorTokens)
 	// Dedicated ledger keyed by verified token subject so the connector server introspecting for many users from one IP never collides.
 	engine.POST(connectorIntrospectionRoutePath, deps.introspectionRequest,
-		connectorAuthorizationController.IntrospectAccessToken)
+		connectorAuthorizationHandler.IntrospectAccessToken)
 }

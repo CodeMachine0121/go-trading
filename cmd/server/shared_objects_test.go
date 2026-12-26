@@ -34,7 +34,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*controller.BacktestRunController](),
 	reflect.TypeFor[*controller.BinanceTradingKeyController](),
 	reflect.TypeFor[*controller.ChartDrawingController](),
-	reflect.TypeFor[*connectorauthorization.ConnectorAuthorizationController](),
+	reflect.TypeFor[*connectorauthorization.ConnectorAuthorizationHandler](),
 	reflect.TypeFor[*controller.ContractFundingRateSettlementController](),
 	reflect.TypeFor[*controller.ContractMaintenanceMarginTierController](),
 	reflect.TypeFor[*controller.ContractPositionStatisticController](),
