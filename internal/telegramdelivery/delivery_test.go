@@ -31,7 +31,7 @@ func newTelegramDeliveryRouterUnderTest(t *testing.T) telegramDeliveryRouterUnde
 	botTokenSealProxy := NewMockBotTokenSealProxy(mockController)
 	messageDeliveryProxy := NewMockMessageDeliveryProxy(mockController)
 
-	telegramDeliveryController := NewTelegramDeliveryController(
+	telegramDeliveryHandler := NewTelegramDeliveryHandler(
 		NewTelegramDeliveryApplication(
 			NewTelegramDeliveryService(
 				telegramDeliveryRepository, botTokenSealProxy, messageDeliveryProxy)))
@@ -41,13 +41,13 @@ func newTelegramDeliveryRouterUnderTest(t *testing.T) telegramDeliveryRouterUnde
 
 	engine := gin.New()
 	engine.GET("/users/me/telegram-delivery",
-		requiresSignIn, telegramDeliveryController.GetDeliverySetting)
+		requiresSignIn, telegramDeliveryHandler.GetDeliverySetting)
 	engine.PUT("/users/me/telegram-delivery",
-		requiresSignIn, telegramDeliveryController.SaveDeliverySetting)
+		requiresSignIn, telegramDeliveryHandler.SaveDeliverySetting)
 	engine.DELETE("/users/me/telegram-delivery",
-		requiresSignIn, telegramDeliveryController.RemoveDeliverySetting)
+		requiresSignIn, telegramDeliveryHandler.RemoveDeliverySetting)
 	engine.POST("/users/me/telegram-delivery/test-message",
-		requiresSignIn, telegramDeliveryController.SendTestMessage)
+		requiresSignIn, telegramDeliveryHandler.SendTestMessage)
 
 	return telegramDeliveryRouterUnderTest{
 		engine:                     engine,

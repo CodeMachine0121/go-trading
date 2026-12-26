@@ -11,25 +11,25 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-type TelegramDeliveryController struct {
+type TelegramDeliveryHandler struct {
 	telegramDeliveryApplication *TelegramDeliveryApplication
 }
 
-func NewTelegramDeliveryController(
+func NewTelegramDeliveryHandler(
 	telegramDeliveryApplication *TelegramDeliveryApplication,
-) *TelegramDeliveryController {
-	return &TelegramDeliveryController{telegramDeliveryApplication: telegramDeliveryApplication}
+) *TelegramDeliveryHandler {
+	return &TelegramDeliveryHandler{telegramDeliveryApplication: telegramDeliveryApplication}
 }
 
 // GetDeliverySetting handles GET /users/me/telegram-delivery.
 // No setting answers 200 with a setting saying so, since that is the resource's ordinary state rather than a 404.
-func (telegramDeliveryController *TelegramDeliveryController) GetDeliverySetting(
+func (telegramDeliveryHandler *TelegramDeliveryHandler) GetDeliverySetting(
 	ginContext *gin.Context,
 ) {
-	telegramDeliveryDto, err := telegramDeliveryController.telegramDeliveryApplication.
+	telegramDeliveryDto, err := telegramDeliveryHandler.telegramDeliveryApplication.
 		GetDeliverySetting(ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
-		telegramDeliveryController.respondWithError(ginContext, err)
+		telegramDeliveryHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -38,7 +38,7 @@ func (telegramDeliveryController *TelegramDeliveryController) GetDeliverySetting
 
 // SaveDeliverySetting handles PUT /users/me/telegram-delivery.
 // PUT because each person has at most one setting and resending leaves the same one.
-func (telegramDeliveryController *TelegramDeliveryController) SaveDeliverySetting(
+func (telegramDeliveryHandler *TelegramDeliveryHandler) SaveDeliverySetting(
 	ginContext *gin.Context,
 ) {
 	var telegramDeliveryRequest TelegramDeliveryRequest
@@ -48,14 +48,14 @@ func (telegramDeliveryController *TelegramDeliveryController) SaveDeliverySettin
 		return
 	}
 
-	telegramDeliveryDto, err := telegramDeliveryController.telegramDeliveryApplication.
+	telegramDeliveryDto, err := telegramDeliveryHandler.telegramDeliveryApplication.
 		SaveDeliverySetting(
 			ginContext.Request.Context(),
 			user.CurrentUserID(ginContext),
 			telegramDeliveryRequest.ToTelegramDeliveryWriteDto(),
 		)
 	if err != nil {
-		telegramDeliveryController.respondWithError(ginContext, err)
+		telegramDeliveryHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -64,12 +64,12 @@ func (telegramDeliveryController *TelegramDeliveryController) SaveDeliverySettin
 
 // RemoveDeliverySetting handles DELETE /users/me/telegram-delivery.
 // Answers 204 whether or not anything was removed, since the requested state holds either way.
-func (telegramDeliveryController *TelegramDeliveryController) RemoveDeliverySetting(
+func (telegramDeliveryHandler *TelegramDeliveryHandler) RemoveDeliverySetting(
 	ginContext *gin.Context,
 ) {
-	if err := telegramDeliveryController.telegramDeliveryApplication.RemoveDeliverySetting(
+	if err := telegramDeliveryHandler.telegramDeliveryApplication.RemoveDeliverySetting(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext)); err != nil {
-		telegramDeliveryController.respondWithError(ginContext, err)
+		telegramDeliveryHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -78,7 +78,7 @@ func (telegramDeliveryController *TelegramDeliveryController) RemoveDeliverySett
 
 // SendTestMessage handles POST /users/me/telegram-delivery/test-message.
 // A message Telegram rejects still answers 200 with the named reason in the body, since the send was attempted; only a send that never happened fails.
-func (telegramDeliveryController *TelegramDeliveryController) SendTestMessage(
+func (telegramDeliveryHandler *TelegramDeliveryHandler) SendTestMessage(
 	ginContext *gin.Context,
 ) {
 	var testMessageRequest TestMessageRequest
@@ -88,14 +88,14 @@ func (telegramDeliveryController *TelegramDeliveryController) SendTestMessage(
 		return
 	}
 
-	testMessageResultDto, err := telegramDeliveryController.telegramDeliveryApplication.
+	testMessageResultDto, err := telegramDeliveryHandler.telegramDeliveryApplication.
 		SendTestMessage(
 			ginContext.Request.Context(),
 			user.CurrentUserID(ginContext),
 			testMessageRequest.ToTestMessageDto(),
 		)
 	if err != nil {
-		telegramDeliveryController.respondWithError(ginContext, err)
+		telegramDeliveryHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -103,7 +103,7 @@ func (telegramDeliveryController *TelegramDeliveryController) SendTestMessage(
 }
 
 // respondWithError maps only this feature's own errors.
-func (telegramDeliveryController *TelegramDeliveryController) respondWithError(
+func (telegramDeliveryHandler *TelegramDeliveryHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	if errors.Is(err, ErrTelegramDeliveryValidation) {

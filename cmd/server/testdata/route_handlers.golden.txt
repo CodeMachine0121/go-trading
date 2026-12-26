@@ -127,10 +127,10 @@ PUT /users/me/chart-drawings/:market/:symbol | ChartDrawingController.ReplaceBoa
 DELETE /users/me/chart-drawings/:market/:symbol/assistant-drawings | ChartDrawingController.RemoveAssistantDrawings
 POST /users/me/chart-drawings/:market/:symbol/assistant-drawings | ChartDrawingController.AddAssistantDrawings
 POST /users/me/password | UserHandler.ChangePassword
-DELETE /users/me/telegram-delivery | TelegramDeliveryController.RemoveDeliverySetting
-GET /users/me/telegram-delivery | TelegramDeliveryController.GetDeliverySetting
-PUT /users/me/telegram-delivery | TelegramDeliveryController.SaveDeliverySetting
-POST /users/me/telegram-delivery/test-message | TelegramDeliveryController.SendTestMessage
+DELETE /users/me/telegram-delivery | TelegramDeliveryHandler.RemoveDeliverySetting
+GET /users/me/telegram-delivery | TelegramDeliveryHandler.GetDeliverySetting
+PUT /users/me/telegram-delivery | TelegramDeliveryHandler.SaveDeliverySetting
+POST /users/me/telegram-delivery/test-message | TelegramDeliveryHandler.SendTestMessage
 GET /users/me/trade-journal-settings | TradeJournalSettingController.GetSetting
 PUT /users/me/trade-journal-settings | TradeJournalSettingController.SaveFeeRates
 GET /users/me/trade-tags | TradeJournalSettingController.ListTags

@@ -24,19 +24,19 @@ func (deps telegramDeliveryDeps) register(engine gin.IRouter) telegramDeliveryFe
 		deps.outside.telegramMessage,
 	)
 
-	telegramDeliveryController := telegramdelivery.NewTelegramDeliveryController(
+	telegramDeliveryHandler := telegramdelivery.NewTelegramDeliveryHandler(
 		telegramdelivery.NewTelegramDeliveryApplication(telegramDeliveryService),
 	)
 
 	engine.GET("/users/me/telegram-delivery",
-		deps.requiresSignIn, telegramDeliveryController.GetDeliverySetting)
+		deps.requiresSignIn, telegramDeliveryHandler.GetDeliverySetting)
 	// PUT because each person has at most one setting, so it is idempotent.
 	engine.PUT("/users/me/telegram-delivery",
-		deps.requiresSignIn, telegramDeliveryController.SaveDeliverySetting)
+		deps.requiresSignIn, telegramDeliveryHandler.SaveDeliverySetting)
 	engine.DELETE("/users/me/telegram-delivery",
-		deps.requiresSignIn, telegramDeliveryController.RemoveDeliverySetting)
+		deps.requiresSignIn, telegramDeliveryHandler.RemoveDeliverySetting)
 	engine.POST("/users/me/telegram-delivery/test-message",
-		deps.requiresSignIn, telegramDeliveryController.SendTestMessage)
+		deps.requiresSignIn, telegramDeliveryHandler.SendTestMessage)
 
 	return telegramDeliveryFeature{
 		service: telegramDeliveryService,
