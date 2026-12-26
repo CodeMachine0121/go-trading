@@ -5,7 +5,7 @@ model or AI provider runs the review. Keep it short and concrete; add a rule whe
 human finds a class of bug the review missed, or when the review keeps raising the same
 false alarm.
 
-**Last updated:** 2026-12-26
+**Last updated:** 2026-12-27
 
 > The code is moving from layers to one folder per feature (`.claude/rules/architecture/go-package-by-feature.md`,
 > 「遷移狀態」). That section lists what has moved. Rules below that name a path give both places; each one counts for whichever
@@ -67,8 +67,9 @@ arrives there.
 | `internal/user/**`<br>`internal/requestadmission/**`<br>`internal/connectorauthorization/**`<br>`internal/telegramdelivery/**`<br>`internal/binancetradingkey/**`<br>`internal/autoorder/**`<br>`internal/strategybot/**` | the same path | has moved |
 | `internal/infrastructure/postgres/contract_auto_order_repository.go` | the same path | has moved |
 | `cmd/server/auto_order_registration.go` | `cmd/server/dependencies.go` | the composition root |
-| `internal/infrastructure/binance/binance_contract_order_*.go`<br>`internal/infrastructure/binance/binance_trading_key_*.go` | the same paths | has moved |
+| `internal/infrastructure/binance/binance_contract_order_*.go`<br>`internal/infrastructure/binance/binance_trading_key_*.go`<br>`internal/infrastructure/binance/binance_contract_maintenance_margin_tier_proxy.go` | the same paths | has moved |
 | `internal/infrastructure/claude/**` | the same path | has moved |
+| `internal/infrastructure/telegram/**` | the same path | has moved |
 | `internal/infrastructure/yaegi/**` | the same path | has moved |
 | `internal/infrastructure/postgres/schema_migrator.go`<br>`internal/infrastructure/postgres/database.go` | the same paths | has moved |
 | `internal/config/**` | the same path | does not move |

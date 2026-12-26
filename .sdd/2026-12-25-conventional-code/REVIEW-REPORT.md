@@ -2494,6 +2494,12 @@ None.
 
 None noted in this diff.
 
+### Lead decision on two more Sensitive paths
+
+Two more places that hold a secret are Sensitive paths from now on, and the table of `.sdd/REVIEW.md` lists them:
+`internal/infrastructure/telegram/**`, which puts the bot token in the address it calls, and
+`internal/infrastructure/binance/binance_contract_maintenance_margin_tier_proxy.go`, which signs with the account's secret.
+
 ### Next
 
 Wave 16 (infrastructure folders) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `51981132958`). Ready to proceed to Wave 17 (`job`, `registerFeatures`, empty layers removal, and adding `internal/infrastructure/telegram/**` and `internal/infrastructure/binance/binance_contract_maintenance_margin_tier_proxy.go` to `.sdd/REVIEW.md` Sensitive paths per lead decision).
