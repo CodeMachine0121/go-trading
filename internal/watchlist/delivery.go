@@ -67,3 +67,15 @@ func (watchlistController *WatchlistController) reportWatchlistFailure(
 
 	ginContext.JSON(http.StatusBadGateway, gin.H{"message": watchlistError.Error()})
 }
+
+type WatchlistEntryRequest struct {
+	Symbol string `json:"symbol"`
+	Market string `json:"market"`
+}
+
+func (watchlistEntryRequest WatchlistEntryRequest) ToDto() tradingsymbol.WatchlistEntryDto {
+	return tradingsymbol.WatchlistEntryDto{
+		Symbol: watchlistEntryRequest.Symbol,
+		Market: watchlistEntryRequest.Market,
+	}
+}

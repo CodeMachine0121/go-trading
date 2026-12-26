@@ -74,3 +74,8 @@ func (contractWatchlistController *ContractWatchlistController) reportWatchlistF
 		ginContext.JSON(http.StatusBadGateway, gin.H{"message": watchlistError.Error()})
 	}
 }
+
+// ContractWatchlistEntryRequest carries only the code, since this list serves a single venue.
+type ContractWatchlistEntryRequest struct {
+	Symbol string `json:"symbol"`
+}
