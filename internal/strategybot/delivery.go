@@ -15,24 +15,24 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-type StrategyBotController struct {
+type StrategyBotHandler struct {
 	strategyBotApplication *StrategyBotApplication
 	// Used only by the run-now route, which deliberately shares the scheduled scan's path so a manual round behaves exactly like an automatic one.
 	strategyBotRunApplication *StrategyBotRunApplication
 }
 
-func NewStrategyBotController(
+func NewStrategyBotHandler(
 	strategyBotApplication *StrategyBotApplication,
 	strategyBotRunApplication *StrategyBotRunApplication,
-) *StrategyBotController {
-	return &StrategyBotController{
+) *StrategyBotHandler {
+	return &StrategyBotHandler{
 		strategyBotApplication:    strategyBotApplication,
 		strategyBotRunApplication: strategyBotRunApplication,
 	}
 }
 
 // CreateStrategyBot handles POST /strategy-bots.
-func (strategyBotController *StrategyBotController) CreateStrategyBot(ginContext *gin.Context) {
+func (strategyBotHandler *StrategyBotHandler) CreateStrategyBot(ginContext *gin.Context) {
 	var strategyBotRequest StrategyBotRequest
 
 	if bindError := ginContext.ShouldBindJSON(&strategyBotRequest); bindError != nil {
@@ -40,12 +40,12 @@ func (strategyBotController *StrategyBotController) CreateStrategyBot(ginContext
 		return
 	}
 
-	strategyBotDto, err := strategyBotController.strategyBotApplication.CreateStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotApplication.CreateStrategyBot(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		strategyBotRequest.ToWriteDto(0))
 	if err != nil {
-		strategyBotController.respondWithError(ginContext, err)
+		strategyBotHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -53,12 +53,12 @@ func (strategyBotController *StrategyBotController) CreateStrategyBot(ginContext
 }
 
 // ListStrategyBots handles GET /strategy-bots, optionally filtered by the marketDataKind query.
-func (strategyBotController *StrategyBotController) ListStrategyBots(ginContext *gin.Context) {
-	strategyBotDtos, err := strategyBotController.strategyBotApplication.ListStrategyBots(
+func (strategyBotHandler *StrategyBotHandler) ListStrategyBots(ginContext *gin.Context) {
+	strategyBotDtos, err := strategyBotHandler.strategyBotApplication.ListStrategyBots(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext),
 		ginContext.Query("marketDataKind"))
 	if err != nil {
-		strategyBotController.respondWithError(ginContext, err)
+		strategyBotHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -66,16 +66,16 @@ func (strategyBotController *StrategyBotController) ListStrategyBots(ginContext 
 }
 
 // GetStrategyBot handles GET /strategy-bots/:id, and serves owners only.
-func (strategyBotController *StrategyBotController) GetStrategyBot(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotController.readID(ginContext)
+func (strategyBotHandler *StrategyBotHandler) GetStrategyBot(ginContext *gin.Context) {
+	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotController.strategyBotApplication.GetStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotApplication.GetStrategyBot(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		strategyBotController.respondWithError(ginContext, err)
+		strategyBotHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -83,8 +83,8 @@ func (strategyBotController *StrategyBotController) GetStrategyBot(ginContext *g
 }
 
 // UpdateStrategyBot handles PUT /strategy-bots/:id.
-func (strategyBotController *StrategyBotController) UpdateStrategyBot(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotController.readID(ginContext)
+func (strategyBotHandler *StrategyBotHandler) UpdateStrategyBot(ginContext *gin.Context) {
+	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
@@ -96,12 +96,12 @@ func (strategyBotController *StrategyBotController) UpdateStrategyBot(ginContext
 		return
 	}
 
-	strategyBotDto, err := strategyBotController.strategyBotApplication.UpdateStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotApplication.UpdateStrategyBot(
 		ginContext.Request.Context(),
 		user.CurrentUserID(ginContext),
 		strategyBotRequest.ToWriteDto(id))
 	if err != nil {
-		strategyBotController.respondWithError(ginContext, err)
+		strategyBotHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -109,15 +109,15 @@ func (strategyBotController *StrategyBotController) UpdateStrategyBot(ginContext
 }
 
 // DeleteStrategyBot handles DELETE /strategy-bots/:id, running or not.
-func (strategyBotController *StrategyBotController) DeleteStrategyBot(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotController.readID(ginContext)
+func (strategyBotHandler *StrategyBotHandler) DeleteStrategyBot(ginContext *gin.Context) {
+	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := strategyBotController.strategyBotApplication.DeleteStrategyBot(
+	if err := strategyBotHandler.strategyBotApplication.DeleteStrategyBot(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
-		strategyBotController.respondWithError(ginContext, err)
+		strategyBotHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -126,16 +126,16 @@ func (strategyBotController *StrategyBotController) DeleteStrategyBot(ginContext
 
 // StartStrategyBot handles POST /strategy-bots/:id/power.
 // Start and stop create and delete one subresource, so repeating either is harmless.
-func (strategyBotController *StrategyBotController) StartStrategyBot(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotController.readID(ginContext)
+func (strategyBotHandler *StrategyBotHandler) StartStrategyBot(ginContext *gin.Context) {
+	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotController.strategyBotApplication.StartStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotApplication.StartStrategyBot(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		strategyBotController.respondWithError(ginContext, err)
+		strategyBotHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -143,16 +143,16 @@ func (strategyBotController *StrategyBotController) StartStrategyBot(ginContext 
 }
 
 // StopStrategyBot handles DELETE /strategy-bots/:id/power.
-func (strategyBotController *StrategyBotController) StopStrategyBot(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotController.readID(ginContext)
+func (strategyBotHandler *StrategyBotHandler) StopStrategyBot(ginContext *gin.Context) {
+	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotController.strategyBotApplication.StopStrategyBot(
+	strategyBotDto, err := strategyBotHandler.strategyBotApplication.StopStrategyBot(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		strategyBotController.respondWithError(ginContext, err)
+		strategyBotHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -160,7 +160,7 @@ func (strategyBotController *StrategyBotController) StopStrategyBot(ginContext *
 }
 
 // readID answers a bad request itself for zero, unreadable or wider-than-column IDs (a wider read would wrap onto another bot); false means the response was already sent.
-func (strategyBotController *StrategyBotController) readID(ginContext *gin.Context) (uint, bool) {
+func (strategyBotHandler *StrategyBotHandler) readID(ginContext *gin.Context) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
 	if parseError != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "機器人識別碼必須是正整數"})
@@ -172,7 +172,7 @@ func (strategyBotController *StrategyBotController) readID(ginContext *gin.Conte
 
 // respondWithError maps a domain error onto the status code that reports it.
 // An invisible strategy script answers as this feature's own not-found, so the response never reveals whether the script exists.
-func (strategyBotController *StrategyBotController) respondWithError(
+func (strategyBotHandler *StrategyBotHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	if errors.Is(err, ErrStrategyBotValidation) ||
@@ -213,16 +213,16 @@ func (strategyBotController *StrategyBotController) respondWithError(
 }
 
 // EnableAutoOrder handles POST /strategy-bots/:id/auto-order; switching on an already-on bot is not a failure.
-func (strategyBotController *StrategyBotController) EnableAutoOrder(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotController.readID(ginContext)
+func (strategyBotHandler *StrategyBotHandler) EnableAutoOrder(ginContext *gin.Context) {
+	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotController.strategyBotApplication.EnableAutoOrder(
+	strategyBotDto, err := strategyBotHandler.strategyBotApplication.EnableAutoOrder(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		strategyBotController.respondWithError(ginContext, err)
+		strategyBotHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -230,16 +230,16 @@ func (strategyBotController *StrategyBotController) EnableAutoOrder(ginContext *
 }
 
 // DisableAutoOrder handles DELETE /strategy-bots/:id/auto-order; it never needs a key.
-func (strategyBotController *StrategyBotController) DisableAutoOrder(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotController.readID(ginContext)
+func (strategyBotHandler *StrategyBotHandler) DisableAutoOrder(ginContext *gin.Context) {
+	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotController.strategyBotApplication.DisableAutoOrder(
+	strategyBotDto, err := strategyBotHandler.strategyBotApplication.DisableAutoOrder(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		strategyBotController.respondWithError(ginContext, err)
+		strategyBotHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -248,16 +248,16 @@ func (strategyBotController *StrategyBotController) DisableAutoOrder(ginContext 
 
 // RunRoundNow handles POST /strategy-bots/:id/runs: run one round right now.
 // Answers with the updated bot rather than the round, which is visible in the run history.
-func (strategyBotController *StrategyBotController) RunRoundNow(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotController.readID(ginContext)
+func (strategyBotHandler *StrategyBotHandler) RunRoundNow(ginContext *gin.Context) {
+	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyBotDto, err := strategyBotController.strategyBotRunApplication.RunRoundNow(
+	strategyBotDto, err := strategyBotHandler.strategyBotRunApplication.RunRoundNow(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		strategyBotController.respondWithError(ginContext, err)
+		strategyBotHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -265,16 +265,16 @@ func (strategyBotController *StrategyBotController) RunRoundNow(ginContext *gin.
 }
 
 // ListRunRecords handles GET /strategy-bots/:id/runs: what this bot has been doing, optionally narrowed by the symbol query to one symbol.
-func (strategyBotController *StrategyBotController) ListRunRecords(ginContext *gin.Context) {
-	id, idIsReadable := strategyBotController.readID(ginContext)
+func (strategyBotHandler *StrategyBotHandler) ListRunRecords(ginContext *gin.Context) {
+	id, idIsReadable := strategyBotHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	runRecordDtos, err := strategyBotController.strategyBotApplication.ListRunRecords(
+	runRecordDtos, err := strategyBotHandler.strategyBotApplication.ListRunRecords(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, ginContext.Query("symbol"))
 	if err != nil {
-		strategyBotController.respondWithError(ginContext, err)
+		strategyBotHandler.respondWithError(ginContext, err)
 		return
 	}
 

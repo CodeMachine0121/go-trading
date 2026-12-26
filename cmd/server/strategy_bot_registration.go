@@ -68,7 +68,7 @@ func (deps strategyBotDeps) register(engine gin.IRouter) strategyBotFeature {
 		deps.settings.ContractOrderFlow.BotPreparationAllowance,
 	)
 
-	strategyBotController := strategybot.NewStrategyBotController(
+	strategyBotHandler := strategybot.NewStrategyBotHandler(
 		strategybot.NewStrategyBotApplication(
 			deps.above.strategyBot,
 			deps.strategies.Service,
@@ -79,20 +79,20 @@ func (deps strategyBotDeps) register(engine gin.IRouter) strategyBotFeature {
 		strategyBotRunApplication,
 	)
 
-	engine.POST("/strategy-bots", deps.requiresSignIn, strategyBotController.CreateStrategyBot)
-	engine.GET("/strategy-bots", deps.requiresSignIn, strategyBotController.ListStrategyBots)
-	engine.GET("/strategy-bots/:id", deps.requiresSignIn, strategyBotController.GetStrategyBot)
-	engine.PUT("/strategy-bots/:id", deps.requiresSignIn, strategyBotController.UpdateStrategyBot)
-	engine.DELETE("/strategy-bots/:id", deps.requiresSignIn, strategyBotController.DeleteStrategyBot)
+	engine.POST("/strategy-bots", deps.requiresSignIn, strategyBotHandler.CreateStrategyBot)
+	engine.GET("/strategy-bots", deps.requiresSignIn, strategyBotHandler.ListStrategyBots)
+	engine.GET("/strategy-bots/:id", deps.requiresSignIn, strategyBotHandler.GetStrategyBot)
+	engine.PUT("/strategy-bots/:id", deps.requiresSignIn, strategyBotHandler.UpdateStrategyBot)
+	engine.DELETE("/strategy-bots/:id", deps.requiresSignIn, strategyBotHandler.DeleteStrategyBot)
 	// Power is an idempotent subresource; named /power rather than /run to avoid confusion with /runs.
-	engine.POST("/strategy-bots/:id/power", deps.requiresSignIn, strategyBotController.StartStrategyBot)
-	engine.DELETE("/strategy-bots/:id/power", deps.requiresSignIn, strategyBotController.StopStrategyBot)
-	engine.GET("/strategy-bots/:id/runs", deps.requiresSignIn, strategyBotController.ListRunRecords)
+	engine.POST("/strategy-bots/:id/power", deps.requiresSignIn, strategyBotHandler.StartStrategyBot)
+	engine.DELETE("/strategy-bots/:id/power", deps.requiresSignIn, strategyBotHandler.StopStrategyBot)
+	engine.GET("/strategy-bots/:id/runs", deps.requiresSignIn, strategyBotHandler.ListRunRecords)
 	// 立刻跑一輪，與排程那一輪走完全同一條路。
-	engine.POST("/strategy-bots/:id/runs", deps.requiresSignIn, strategyBotController.RunRoundNow)
+	engine.POST("/strategy-bots/:id/runs", deps.requiresSignIn, strategyBotHandler.RunRoundNow)
 	// Letting a bot use real money must be pressed by the person, never by a connector.
-	engine.POST("/strategy-bots/:id/auto-order", deps.requiresWebSignIn, strategyBotController.EnableAutoOrder)
-	engine.DELETE("/strategy-bots/:id/auto-order", deps.requiresWebSignIn, strategyBotController.DisableAutoOrder)
+	engine.POST("/strategy-bots/:id/auto-order", deps.requiresWebSignIn, strategyBotHandler.EnableAutoOrder)
+	engine.DELETE("/strategy-bots/:id/auto-order", deps.requiresWebSignIn, strategyBotHandler.DisableAutoOrder)
 
 	return strategyBotFeature{
 		run: strategyBotRunApplication,

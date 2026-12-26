@@ -128,7 +128,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		binanceTradingKeyRepository, secretSealProxy,
 		binancetradingkey.NewMockTradingKeyVerificationProxy(mockController))
 
-	strategyBotController := NewStrategyBotController(
+	strategyBotHandler := NewStrategyBotHandler(
 		NewStrategyBotApplication(
 			strategyBotService, tradingStrategyService, telegramDeliveryService,
 			binanceTradingKeyService,
@@ -165,17 +165,17 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
-	engine.POST("/strategy-bots", requiresSignIn, strategyBotController.CreateStrategyBot)
-	engine.GET("/strategy-bots", requiresSignIn, strategyBotController.ListStrategyBots)
-	engine.GET("/strategy-bots/:id", requiresSignIn, strategyBotController.GetStrategyBot)
-	engine.PUT("/strategy-bots/:id", requiresSignIn, strategyBotController.UpdateStrategyBot)
-	engine.DELETE("/strategy-bots/:id", requiresSignIn, strategyBotController.DeleteStrategyBot)
-	engine.POST("/strategy-bots/:id/power", requiresSignIn, strategyBotController.StartStrategyBot)
-	engine.DELETE("/strategy-bots/:id/power", requiresSignIn, strategyBotController.StopStrategyBot)
-	engine.GET("/strategy-bots/:id/runs", requiresSignIn, strategyBotController.ListRunRecords)
-	engine.POST("/strategy-bots/:id/runs", requiresSignIn, strategyBotController.RunRoundNow)
-	engine.POST("/strategy-bots/:id/auto-order", requiresSignIn, strategyBotController.EnableAutoOrder)
-	engine.DELETE("/strategy-bots/:id/auto-order", requiresSignIn, strategyBotController.DisableAutoOrder)
+	engine.POST("/strategy-bots", requiresSignIn, strategyBotHandler.CreateStrategyBot)
+	engine.GET("/strategy-bots", requiresSignIn, strategyBotHandler.ListStrategyBots)
+	engine.GET("/strategy-bots/:id", requiresSignIn, strategyBotHandler.GetStrategyBot)
+	engine.PUT("/strategy-bots/:id", requiresSignIn, strategyBotHandler.UpdateStrategyBot)
+	engine.DELETE("/strategy-bots/:id", requiresSignIn, strategyBotHandler.DeleteStrategyBot)
+	engine.POST("/strategy-bots/:id/power", requiresSignIn, strategyBotHandler.StartStrategyBot)
+	engine.DELETE("/strategy-bots/:id/power", requiresSignIn, strategyBotHandler.StopStrategyBot)
+	engine.GET("/strategy-bots/:id/runs", requiresSignIn, strategyBotHandler.ListRunRecords)
+	engine.POST("/strategy-bots/:id/runs", requiresSignIn, strategyBotHandler.RunRoundNow)
+	engine.POST("/strategy-bots/:id/auto-order", requiresSignIn, strategyBotHandler.EnableAutoOrder)
+	engine.DELETE("/strategy-bots/:id/auto-order", requiresSignIn, strategyBotHandler.DisableAutoOrder)
 
 	return strategyBotRouterUnderTest{
 		engine:                      engine,

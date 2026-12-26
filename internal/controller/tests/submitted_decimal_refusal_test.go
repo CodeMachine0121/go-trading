@@ -27,7 +27,7 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 	contractKCandleController := contractkcandle.NewKCandleContractHandler(nil)
 	backtestHandler := backtest.NewBacktestHandler(nil)
 	strategyBacktestHandler := backtest.NewTradingStrategyBacktestHandler(nil)
-	strategyBotController := strategybot.NewStrategyBotController(nil, nil)
+	strategyBotHandler := strategybot.NewStrategyBotHandler(nil, nil)
 	spotTradeController := controller.NewSpotTradeRecordController(nil, nil)
 	contractTradeController := controller.NewContractTradeRecordController(nil, nil)
 	journalSettingController := controller.NewTradeJournalSettingController(nil)
@@ -88,9 +88,9 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 			strategyBacktestHandler.SubmitTradingStrategyBacktest, backtestBodies},
 		{http.MethodPost, "/trading-strategies/:id/contract-backtests", "/trading-strategies/1/contract-backtests",
 			strategyBacktestHandler.SubmitContractTradingStrategyBacktest, backtestBodies},
-		{http.MethodPost, "/strategy-bots", "/strategy-bots", strategyBotController.CreateStrategyBot, strategyBotBodies},
+		{http.MethodPost, "/strategy-bots", "/strategy-bots", strategyBotHandler.CreateStrategyBot, strategyBotBodies},
 		{http.MethodPut, "/strategy-bots/:id", "/strategy-bots/1",
-			strategyBotController.UpdateStrategyBot, strategyBotBodies},
+			strategyBotHandler.UpdateStrategyBot, strategyBotBodies},
 		{http.MethodPost, "/spot-trade-records", "/spot-trade-records", spotTradeController.RecordTrade, []string{
 			`{"leverage":%s}`, `{"firstBuyFill":{"price":%s}}`, `{"plan":{"plannedStopLossPrice":%s}}`,
 			`{"additionalFills":[{"fee":%s}]}`,
