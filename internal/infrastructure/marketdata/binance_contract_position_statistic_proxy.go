@@ -13,6 +13,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -52,15 +53,15 @@ type longShortSplitFigures struct {
 type BinanceContractPositionStatisticProxy struct {
 	statisticsBaseUrl string
 	httpClient        *http.Client
-	pacer             RequestPacer
+	pacer             venuehttp.RequestPacer
 }
 
 func NewBinanceContractPositionStatisticProxy(
-	statisticsBaseUrl string, requestTimeout time.Duration, pacer RequestPacer,
+	statisticsBaseUrl string, requestTimeout time.Duration, pacer venuehttp.RequestPacer,
 ) *BinanceContractPositionStatisticProxy {
 	return &BinanceContractPositionStatisticProxy{
 		statisticsBaseUrl: statisticsBaseUrl,
-		httpClient:        NewHttpClient(requestTimeout),
+		httpClient:        venuehttp.NewHttpClient(requestTimeout),
 		pacer:             pacer,
 	}
 }

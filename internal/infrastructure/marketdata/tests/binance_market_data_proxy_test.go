@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -20,8 +21,8 @@ import (
 const requestTimeout = 2 * time.Second
 
 // unpaced is a pacer that never waits, for cases not about pacing.
-func unpaced() marketdata.RequestPacer {
-	return marketdata.NewRequestPacer(0)
+func unpaced() venuehttp.RequestPacer {
+	return venuehttp.NewRequestPacer(0)
 }
 
 func at(hour int, minute int) time.Time {
@@ -145,7 +146,7 @@ func TestFetchKCandlesHoldsItselfToTheRateTheSourceAllows(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 	proxy := marketdata.NewBinanceMarketDataProxy(
-		server.URL, requestTimeout, marketdata.NewRequestPacer(requestsPerMinute))
+		server.URL, requestTimeout, venuehttp.NewRequestPacer(requestsPerMinute))
 
 	_, fetchError := proxy.FetchKCandles(t.Context(),
 		market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(8, 40), at(8, 50)))
@@ -165,7 +166,7 @@ func TestFetchKCandlesHoldsItselfToTheRateTheSourceAllows(t *testing.T) {
 func TestEveryProxyReachingOneVenueSharesItsPace(t *testing.T) {
 	// The allowance is per venue, so both proxies must share one pacer.
 	const requestsPerMinute = 1200
-	venuePacer := marketdata.NewRequestPacer(requestsPerMinute)
+	venuePacer := venuehttp.NewRequestPacer(requestsPerMinute)
 
 	requestTimes := make([]time.Time, 0)
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {

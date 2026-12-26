@@ -12,6 +12,7 @@ import (
 	"github.com/shopspring/decimal"
 	"golang.org/x/sync/singleflight"
 
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -72,7 +73,7 @@ type BinanceContractSymbolLookupProxy struct {
 	fundingInfoUrl string
 	httpClient     *http.Client
 	// The pacer is shared with every proxy on the contract venue, since the allowance is per venue.
-	pacer    RequestPacer
+	pacer    venuehttp.RequestPacer
 	cacheTTL time.Duration
 	now      func() time.Time
 
@@ -89,14 +90,14 @@ func NewBinanceContractSymbolLookupProxy(
 	baseUrl string,
 	fundingInfoUrl string,
 	requestTimeout time.Duration,
-	pacer RequestPacer,
+	pacer venuehttp.RequestPacer,
 	cacheTTL time.Duration,
 	now func() time.Time,
 ) *BinanceContractSymbolLookupProxy {
 	return &BinanceContractSymbolLookupProxy{
 		baseUrl:        baseUrl,
 		fundingInfoUrl: fundingInfoUrl,
-		httpClient:     NewHttpClient(requestTimeout),
+		httpClient:     venuehttp.NewHttpClient(requestTimeout),
 		pacer:          pacer,
 		cacheTTL:       cacheTTL,
 		now:            now,

@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
 func settlementJson(fundingTime time.Time, rate string, markPrice string) string {
@@ -184,7 +185,7 @@ func TestFundingRateProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 func TestFundingRateProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	venue := servedByFundingRateVenue(t, "[]")
 	fundingRateProxy := marketdata.NewBinanceContractFundingRateProxy(
-		venue.url, requestTimeout, marketdata.NewRequestPacer(1))
+		venue.url, requestTimeout, venuehttp.NewRequestPacer(1))
 	abandonedContext, abandon := context.WithCancel(t.Context())
 	abandon()
 

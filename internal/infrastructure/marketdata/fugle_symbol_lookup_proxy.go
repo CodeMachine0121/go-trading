@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -18,16 +19,16 @@ type FugleSymbolLookupProxy struct {
 	apiKey        string
 	httpClient    *http.Client
 	// The pacer is shared with every proxy on the venue, since the allowance is per venue.
-	pacer RequestPacer
+	pacer venuehttp.RequestPacer
 }
 
 func NewFugleSymbolLookupProxy(
-	tickerBaseUrl string, apiKey string, requestTimeout time.Duration, pacer RequestPacer,
+	tickerBaseUrl string, apiKey string, requestTimeout time.Duration, pacer venuehttp.RequestPacer,
 ) *FugleSymbolLookupProxy {
 	return &FugleSymbolLookupProxy{
 		tickerBaseUrl: tickerBaseUrl,
 		apiKey:        apiKey,
-		httpClient:    NewHttpClient(requestTimeout),
+		httpClient:    venuehttp.NewHttpClient(requestTimeout),
 		pacer:         pacer,
 	}
 }

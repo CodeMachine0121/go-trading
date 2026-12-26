@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
 // wholeContractCatalogue is returned for any query, covering a perpetual, a traditional-finance perpetual, a delisted contract and a dated future.
@@ -109,7 +110,7 @@ func TestContractSymbolLookupSaysSoWhenTheSourceCannotBeReached(t *testing.T) {
 
 func TestContractSymbolLookupGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
-		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, marketdata.NewRequestPacer(1), 0, nil)
+		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, venuehttp.NewRequestPacer(1), 0, nil)
 	abandonedContext, abandon := context.WithCancel(t.Context())
 	abandon()
 

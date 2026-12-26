@@ -19,6 +19,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
 const (
@@ -163,7 +164,7 @@ func TestMaintenanceMarginProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 func TestMaintenanceMarginProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	tierProxy := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
 		"http://127.0.0.1:1", testAccountKey, testAccountSecret, requestTimeout,
-		marketdata.NewRequestPacer(1), clockAt(signedAt))
+		venuehttp.NewRequestPacer(1), clockAt(signedAt))
 	abandonedContext, abandon := context.WithCancel(t.Context())
 	abandon()
 

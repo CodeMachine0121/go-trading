@@ -15,6 +15,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -40,7 +41,7 @@ type BinanceContractMaintenanceMarginTierProxy struct {
 	apiKey             string
 	apiSecret          string
 	httpClient         *http.Client
-	pacer              RequestPacer
+	pacer              venuehttp.RequestPacer
 	now                func() time.Time
 }
 
@@ -49,14 +50,14 @@ func NewBinanceContractMaintenanceMarginTierProxy(
 	apiKey string,
 	apiSecret string,
 	requestTimeout time.Duration,
-	pacer RequestPacer,
+	pacer venuehttp.RequestPacer,
 	now func() time.Time,
 ) *BinanceContractMaintenanceMarginTierProxy {
 	return &BinanceContractMaintenanceMarginTierProxy{
 		leverageBracketUrl: leverageBracketUrl,
 		apiKey:             apiKey,
 		apiSecret:          apiSecret,
-		httpClient:         NewHttpClient(requestTimeout),
+		httpClient:         venuehttp.NewHttpClient(requestTimeout),
 		pacer:              pacer,
 		now:                now,
 	}

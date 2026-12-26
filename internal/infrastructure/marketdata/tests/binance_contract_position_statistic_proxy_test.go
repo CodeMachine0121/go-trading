@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
 func statisticAt(hour int, minute int) time.Time {
@@ -216,7 +217,7 @@ func TestPositionStatisticProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 func TestPositionStatisticProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	venue := servedByStatisticsVenue(t, map[string]string{})
 	positionStatisticProxy := marketdata.NewBinanceContractPositionStatisticProxy(
-		venue.baseUrl, requestTimeout, marketdata.NewRequestPacer(1))
+		venue.baseUrl, requestTimeout, venuehttp.NewRequestPacer(1))
 	abandonedContext, abandon := context.WithCancel(t.Context())
 	abandon()
 

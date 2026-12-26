@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -26,7 +27,7 @@ type FugleMarketDataProxy struct {
 	marketDomain      market.MarketDomain
 	now               func() time.Time
 	httpClient        *http.Client
-	pacer             RequestPacer
+	pacer             venuehttp.RequestPacer
 }
 
 func NewFugleMarketDataProxy(
@@ -36,7 +37,7 @@ func NewFugleMarketDataProxy(
 	marketDomain market.MarketDomain,
 	now func() time.Time,
 	requestTimeout time.Duration,
-	pacer RequestPacer,
+	pacer venuehttp.RequestPacer,
 ) *FugleMarketDataProxy {
 	return &FugleMarketDataProxy{
 		intradayBaseUrl:   intradayBaseUrl,
@@ -44,7 +45,7 @@ func NewFugleMarketDataProxy(
 		apiKey:            apiKey,
 		marketDomain:      marketDomain,
 		now:               now,
-		httpClient:        NewHttpClient(requestTimeout),
+		httpClient:        venuehttp.NewHttpClient(requestTimeout),
 		pacer:             pacer,
 	}
 }

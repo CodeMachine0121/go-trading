@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
@@ -24,15 +25,15 @@ type BinanceSymbolLookupProxy struct {
 	baseUrl    string
 	httpClient *http.Client
 	// The pacer is shared with every proxy on the venue, since the allowance is per venue.
-	pacer RequestPacer
+	pacer venuehttp.RequestPacer
 }
 
 func NewBinanceSymbolLookupProxy(
-	baseUrl string, requestTimeout time.Duration, pacer RequestPacer,
+	baseUrl string, requestTimeout time.Duration, pacer venuehttp.RequestPacer,
 ) *BinanceSymbolLookupProxy {
 	return &BinanceSymbolLookupProxy{
 		baseUrl:    baseUrl,
-		httpClient: NewHttpClient(requestTimeout),
+		httpClient: venuehttp.NewHttpClient(requestTimeout),
 		pacer:      pacer,
 	}
 }

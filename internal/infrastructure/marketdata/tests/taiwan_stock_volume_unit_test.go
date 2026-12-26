@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -56,7 +57,7 @@ func fetchStoredMinute(t *testing.T, sourceUrl string) kcandle.MarketKCandleVo {
 
 	marketKCandles, fetchError := marketdata.NewFugleMarketDataProxy(
 		sourceUrl+"/intraday", sourceUrl+"/historical", "a-key", taipeiMarket(),
-		now, 2*time.Second, marketdata.NewRequestPacer(0),
+		now, 2*time.Second, venuehttp.NewRequestPacer(0),
 	).FetchKCandles(t.Context(), market.NewKCandleFetchWindowVo(
 		"0050", market.MarketTaiwanStock,
 		taipeiAt(t, "2026-09-23T09:30:00+08:00"),
@@ -75,7 +76,7 @@ func followLiveMinute(t *testing.T, sourceUrl string) livefollow.LiveKCandleVo {
 
 	liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
 		sourceUrl, "a-key", time.Millisecond, 0, time.Hour,
-		2*time.Second, marketdata.NewRequestPacer(0),
+		2*time.Second, venuehttp.NewRequestPacer(0),
 	).FollowKCandles(executionContext,
 		tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"0050"}))
 	require.NoError(t, followError)

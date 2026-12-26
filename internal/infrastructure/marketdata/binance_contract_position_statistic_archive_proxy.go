@@ -14,6 +14,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
 const (
@@ -37,15 +38,15 @@ const (
 type BinanceContractPositionStatisticArchiveProxy struct {
 	archiveBaseUrl string
 	httpClient     *http.Client
-	pacer          RequestPacer
+	pacer          venuehttp.RequestPacer
 }
 
 func NewBinanceContractPositionStatisticArchiveProxy(
-	archiveBaseUrl string, requestTimeout time.Duration, pacer RequestPacer,
+	archiveBaseUrl string, requestTimeout time.Duration, pacer venuehttp.RequestPacer,
 ) *BinanceContractPositionStatisticArchiveProxy {
 	return &BinanceContractPositionStatisticArchiveProxy{
 		archiveBaseUrl: strings.TrimRight(archiveBaseUrl, "/"),
-		httpClient:     NewHttpClient(requestTimeout),
+		httpClient:     venuehttp.NewHttpClient(requestTimeout),
 		pacer:          pacer,
 	}
 }

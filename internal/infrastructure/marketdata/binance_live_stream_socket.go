@@ -7,13 +7,15 @@ import (
 	"sync"
 
 	"github.com/coder/websocket"
+
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
 // binanceLiveStreamSocket is one physical websocket behind a logical connection; rotation swaps it, so frames it reads are tagged with its generation.
 type binanceLiveStreamSocket struct {
 	connection *websocket.Conn
 	generation int64
-	pacer      RequestPacer
+	pacer      venuehttp.RequestPacer
 
 	// socketContext is the socket's own, never a follow's: the websocket library closes the connection when a Read context is cancelled.
 	socketContext context.Context

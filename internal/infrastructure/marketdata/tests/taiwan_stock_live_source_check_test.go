@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -49,7 +50,7 @@ func TestAgainstTheRealVenue(t *testing.T) {
 	liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
 		"https://api.fugle.tw/marketdata/v1.0/stock/intraday/candles",
 		apiKey, 5*time.Second, 55, 30*time.Second, 10*time.Second,
-		marketdata.NewRequestPacer(55),
+		venuehttp.NewRequestPacer(55),
 	).FollowKCandles(executionContext,
 		tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, liveCheckSymbols))
 	require.NoError(t, followError)

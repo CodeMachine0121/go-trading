@@ -19,6 +19,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -55,8 +56,8 @@ type BinanceContractTradeHistoryProxy struct {
 	liveTradesUrl     string
 	archiveHttpClient *http.Client
 	liveHttpClient    *http.Client
-	archivePacer      RequestPacer
-	livePacer         RequestPacer
+	archivePacer      venuehttp.RequestPacer
+	livePacer         venuehttp.RequestPacer
 	// archiveDownloads holds one token per download allowed at once.
 	archiveDownloads chan struct{}
 }
@@ -66,15 +67,15 @@ func NewBinanceContractTradeHistoryProxy(
 	liveTradesUrl string,
 	archiveTimeout time.Duration,
 	liveTimeout time.Duration,
-	archivePacer RequestPacer,
-	livePacer RequestPacer,
+	archivePacer venuehttp.RequestPacer,
+	livePacer venuehttp.RequestPacer,
 	concurrentArchiveDownloads int,
 ) *BinanceContractTradeHistoryProxy {
 	return &BinanceContractTradeHistoryProxy{
 		archiveBaseUrl:    strings.TrimRight(archiveBaseUrl, "/"),
 		liveTradesUrl:     liveTradesUrl,
-		archiveHttpClient: NewHttpClient(archiveTimeout),
-		liveHttpClient:    NewHttpClient(liveTimeout),
+		archiveHttpClient: venuehttp.NewHttpClient(archiveTimeout),
+		liveHttpClient:    venuehttp.NewHttpClient(liveTimeout),
 		archivePacer:      archivePacer,
 		livePacer:         livePacer,
 		archiveDownloads:  make(chan struct{}, max(concurrentArchiveDownloads, 1)),

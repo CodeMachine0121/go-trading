@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -109,7 +110,7 @@ func servedByContractVenue(
 	return venue
 }
 
-func (venue contractVenue) proxyFor(pacer marketdata.RequestPacer) *marketdata.BinanceContractMarketDataProxy {
+func (venue contractVenue) proxyFor(pacer venuehttp.RequestPacer) *marketdata.BinanceContractMarketDataProxy {
 	return marketdata.NewBinanceContractMarketDataProxy(
 		venue.tradedUrl, venue.markPriceUrl, venue.indexPriceUrl, venue.premiumIndexUrl,
 		requestTimeout, pacer)
@@ -334,7 +335,7 @@ const controlCharacterUrl = "http://\x7f"
 
 func TestContractProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	venue := servedByContractVenue(t, "["+tradedKLineJson(at(9, 0), 1)+"]", "[]")
-	contractProxy := venue.proxyFor(marketdata.NewRequestPacer(1))
+	contractProxy := venue.proxyFor(venuehttp.NewRequestPacer(1))
 	abandonedContext, abandon := context.WithCancel(t.Context())
 	abandon()
 

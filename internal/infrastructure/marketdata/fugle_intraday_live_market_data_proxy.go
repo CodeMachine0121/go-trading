@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -27,7 +28,7 @@ type FugleIntradayLiveMarketDataProxy struct {
 	// quietTimeout is held only to refuse a configuration whose rounds could not beat it.
 	quietTimeout time.Duration
 	httpClient   *http.Client
-	pacer        RequestPacer
+	pacer        venuehttp.RequestPacer
 }
 
 func NewFugleIntradayLiveMarketDataProxy(
@@ -37,7 +38,7 @@ func NewFugleIntradayLiveMarketDataProxy(
 	requestsPerMinute int,
 	quietTimeout time.Duration,
 	requestTimeout time.Duration,
-	pacer RequestPacer,
+	pacer venuehttp.RequestPacer,
 ) *FugleIntradayLiveMarketDataProxy {
 	return &FugleIntradayLiveMarketDataProxy{
 		candlesUrl:        candlesUrl,
@@ -45,7 +46,7 @@ func NewFugleIntradayLiveMarketDataProxy(
 		pollInterval:      pollInterval,
 		requestsPerMinute: requestsPerMinute,
 		quietTimeout:      quietTimeout,
-		httpClient:        NewHttpClient(requestTimeout),
+		httpClient:        venuehttp.NewHttpClient(requestTimeout),
 		pacer:             pacer,
 	}
 }

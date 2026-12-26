@@ -12,6 +12,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -32,15 +33,15 @@ type binanceFundingRateSettlement struct {
 type BinanceContractFundingRateProxy struct {
 	fundingRateUrl string
 	httpClient     *http.Client
-	pacer          RequestPacer
+	pacer          venuehttp.RequestPacer
 }
 
 func NewBinanceContractFundingRateProxy(
-	fundingRateUrl string, requestTimeout time.Duration, pacer RequestPacer,
+	fundingRateUrl string, requestTimeout time.Duration, pacer venuehttp.RequestPacer,
 ) *BinanceContractFundingRateProxy {
 	return &BinanceContractFundingRateProxy{
 		fundingRateUrl: fundingRateUrl,
-		httpClient:     NewHttpClient(requestTimeout),
+		httpClient:     venuehttp.NewHttpClient(requestTimeout),
 		pacer:          pacer,
 	}
 }

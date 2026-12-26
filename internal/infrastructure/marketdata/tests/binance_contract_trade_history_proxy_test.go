@@ -19,6 +19,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
 const tradeArchiveHeader = "agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,is_buyer_maker\n"
@@ -107,7 +108,7 @@ func answering(status int, body []byte) func(http.ResponseWriter, *http.Request)
 func tradeHistoryProxy(archiveUrl string, liveUrl string, concurrentDownloads int) *marketdata.BinanceContractTradeHistoryProxy {
 	return marketdata.NewBinanceContractTradeHistoryProxy(
 		archiveUrl, liveUrl, 5*time.Second, 5*time.Second,
-		marketdata.NewRequestPacer(0), marketdata.NewRequestPacer(0), concurrentDownloads)
+		venuehttp.NewRequestPacer(0), venuehttp.NewRequestPacer(0), concurrentDownloads)
 }
 
 func collecting(trades *[]contractorderflow.ContractAggregatedTradeVo) func(contractorderflow.ContractAggregatedTradeVo) {
@@ -398,7 +399,7 @@ func TestARequestThatWouldWaitPastItsDeadlineForItsTurnIsNotSent(t *testing.T) {
 	host := servedTrades(t, answering(http.StatusNotFound, nil), livePage(t))
 	// One request a minute: the first goes at once, the second would wait far past a short deadline.
 	proxy := marketdata.NewBinanceContractTradeHistoryProxy(host.url, host.url, time.Second, time.Second,
-		marketdata.NewRequestPacer(1), marketdata.NewRequestPacer(1), 1)
+		venuehttp.NewRequestPacer(1), venuehttp.NewRequestPacer(1), 1)
 	_, _ = proxy.VisitDailyTrades(t.Context(), "BTCUSDT", tradeDay, func(contractorderflow.ContractAggregatedTradeVo) {})
 	_ = proxy.VisitTradesBetween(t.Context(), "BTCUSDT", liveStart, liveStart.Add(time.Minute), func(contractorderflow.ContractAggregatedTradeVo) {})
 

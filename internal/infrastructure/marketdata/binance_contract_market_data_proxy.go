@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
@@ -34,7 +35,7 @@ type BinanceContractMarketDataProxy struct {
 	indexPriceUrl   string
 	premiumIndexUrl string
 	httpClient      *http.Client
-	pacer           RequestPacer
+	pacer           venuehttp.RequestPacer
 }
 
 func NewBinanceContractMarketDataProxy(
@@ -43,14 +44,14 @@ func NewBinanceContractMarketDataProxy(
 	indexPriceUrl string,
 	premiumIndexUrl string,
 	requestTimeout time.Duration,
-	pacer RequestPacer,
+	pacer venuehttp.RequestPacer,
 ) *BinanceContractMarketDataProxy {
 	return &BinanceContractMarketDataProxy{
 		baseUrl:         baseUrl,
 		markPriceUrl:    markPriceUrl,
 		indexPriceUrl:   indexPriceUrl,
 		premiumIndexUrl: premiumIndexUrl,
-		httpClient:      NewHttpClient(requestTimeout),
+		httpClient:      venuehttp.NewHttpClient(requestTimeout),
 		pacer:           pacer,
 	}
 }

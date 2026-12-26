@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
 const archiveHeader = "create_time,symbol,sum_open_interest,sum_open_interest_value," +
@@ -83,7 +84,7 @@ func servedByArchive(t *testing.T, status int, body []byte) archiveHost {
 
 func (host archiveHost) proxy() *marketdata.BinanceContractPositionStatisticArchiveProxy {
 	return marketdata.NewBinanceContractPositionStatisticArchiveProxy(
-		host.baseUrl, 5*time.Second, marketdata.NewRequestPacer(0))
+		host.baseUrl, 5*time.Second, venuehttp.NewRequestPacer(0))
 }
 
 func TestArchiveProxyReadsEveryStatisticOfTheDayOldestFirst(t *testing.T) {
@@ -238,7 +239,7 @@ func TestArchiveProxyRefusesWhenTheAnswerIsCutShort(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 	proxy := marketdata.NewBinanceContractPositionStatisticArchiveProxy(
-		server.URL, 5*time.Second, marketdata.NewRequestPacer(0))
+		server.URL, 5*time.Second, venuehttp.NewRequestPacer(0))
 
 	_, found, fetchError := proxy.FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
 
@@ -248,7 +249,7 @@ func TestArchiveProxyRefusesWhenTheAnswerIsCutShort(t *testing.T) {
 
 func TestArchiveProxyRefusesAnAddressItCannotAskAbout(t *testing.T) {
 	proxy := marketdata.NewBinanceContractPositionStatisticArchiveProxy(
-		"http://archive\x7f.invalid", time.Second, marketdata.NewRequestPacer(0))
+		"http://archive\x7f.invalid", time.Second, venuehttp.NewRequestPacer(0))
 
 	_, found, fetchError := proxy.FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
 
@@ -270,7 +271,7 @@ func TestArchiveProxyStopsWhenTheCallerHasGivenUp(t *testing.T) {
 
 func TestArchiveProxyRefusesWhenTheArchiveCannotBeReached(t *testing.T) {
 	unreachable := marketdata.NewBinanceContractPositionStatisticArchiveProxy(
-		"http://127.0.0.1:1", time.Second, marketdata.NewRequestPacer(0))
+		"http://127.0.0.1:1", time.Second, venuehttp.NewRequestPacer(0))
 
 	_, found, fetchError := unreachable.FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
 

@@ -12,6 +12,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 )
 
@@ -111,7 +112,7 @@ func (connection *binanceLiveStreamConnection) dial(
 	return &binanceLiveStreamSocket{
 		connection:    webSocket,
 		generation:    connection.nextGeneration.Add(1),
-		pacer:         NewRequestPacer(controlMessagesPerSecond * 60),
+		pacer:         venuehttp.NewRequestPacer(controlMessagesPerSecond * 60),
 		socketContext: socketContext,
 		cancel:        cancel,
 		outboxSignal:  make(chan struct{}, 1),

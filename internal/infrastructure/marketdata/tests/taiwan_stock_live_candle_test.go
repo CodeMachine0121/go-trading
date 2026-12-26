@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -106,7 +107,7 @@ func followFugleIntraday(
 
 	liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
 		source.server.URL, "a-key", time.Millisecond, 0, time.Hour,
-		2*time.Second, marketdata.NewRequestPacer(0),
+		2*time.Second, venuehttp.NewRequestPacer(0),
 	).FollowKCandles(executionContext,
 		tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, symbols))
 	require.NoError(t, followError)
@@ -242,7 +243,7 @@ func TestAVenueThatWillNotAnswerNeverHandsBackAFeed(t *testing.T) {
 
 			liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
 				source.server.URL, "a-key", time.Millisecond, 0, time.Hour,
-				2*time.Second, marketdata.NewRequestPacer(0),
+				2*time.Second, venuehttp.NewRequestPacer(0),
 			).FollowKCandles(executionContext,
 				tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"0050"}))
 
@@ -283,7 +284,7 @@ func TestAFollowSlowsItselfToWhatTheVenueAllowanceAffords(t *testing.T) {
 	// Sixty a minute across six symbols allows at most one round every six seconds.
 	liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
 		source.server.URL, "a-key", time.Millisecond, 60, time.Hour,
-		2*time.Second, marketdata.NewRequestPacer(0),
+		2*time.Second, venuehttp.NewRequestPacer(0),
 	).FollowKCandles(executionContext, tradingsymbol.NewLiveFollowChannelVo(
 		market.MarketTaiwanStock, []string{"1", "2", "3", "4", "5", "6"}))
 	require.NoError(t, followError)
@@ -315,7 +316,7 @@ func TestACandleWithAnUnreadableDateEndsTheRound(t *testing.T) {
 	executionContext, _ := contextWithCancel(t)
 	liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
 		source.server.URL, "a-key", time.Millisecond, 0, time.Hour,
-		2*time.Second, marketdata.NewRequestPacer(0),
+		2*time.Second, venuehttp.NewRequestPacer(0),
 	).FollowKCandles(executionContext,
 		tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"0050"}))
 
@@ -334,15 +335,15 @@ func TestAFollowThatCannotEvenBeAttemptedIsRefusedAtOnce(t *testing.T) {
 		name             string
 		sourceUrl        string
 		executionContext context.Context
-		pacer            marketdata.RequestPacer
+		pacer            venuehttp.RequestPacer
 	}{
 		{
 			name: "an address that cannot be read", sourceUrl: "://not-an-address",
-			executionContext: context.Background(), pacer: marketdata.NewRequestPacer(0),
+			executionContext: context.Background(), pacer: venuehttp.NewRequestPacer(0),
 		},
 		{
 			name: "the work was called off first", sourceUrl: source.server.URL,
-			executionContext: calledOff, pacer: marketdata.NewRequestPacer(60),
+			executionContext: calledOff, pacer: venuehttp.NewRequestPacer(60),
 		},
 	}
 
@@ -370,7 +371,7 @@ func TestEndingAFollowWaitingForItsNextRoundEndsItAtOnce(t *testing.T) {
 
 	liveKCandles, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
 		source.server.URL, "a-key", time.Hour, 0, 2*time.Hour,
-		2*time.Second, marketdata.NewRequestPacer(0),
+		2*time.Second, venuehttp.NewRequestPacer(0),
 	).FollowKCandles(executionContext,
 		tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, []string{"0050"}))
 	require.NoError(t, followError)
@@ -437,7 +438,7 @@ func TestAWatchlistTooLongForTheAllowanceIsSaidOutLoud(t *testing.T) {
 	// Sixty symbols at sixty a minute is one round a minute, longer than the quiet timeout.
 	_, followError := marketdata.NewFugleIntradayLiveMarketDataProxy(
 		source.server.URL, "a-key", time.Millisecond, 60, 30*time.Second,
-		2*time.Second, marketdata.NewRequestPacer(0),
+		2*time.Second, venuehttp.NewRequestPacer(0),
 	).FollowKCandles(executionContext,
 		tradingsymbol.NewLiveFollowChannelVo(market.MarketTaiwanStock, manySymbols))
 	require.NoError(t, followError)
