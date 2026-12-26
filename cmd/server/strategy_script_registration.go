@@ -23,16 +23,16 @@ func (deps strategyScriptDeps) register(engine gin.IRouter) strategyScriptFeatur
 	strategyScriptApplication := strategyscript.NewStrategyScriptApplication(
 		deps.above.strategyScript, deps.above.strategyBot, deps.above.tradingStrategy, deps.above.symbolScreeningProfile)
 
-	strategyScriptController := strategyscript.NewStrategyScriptController(strategyScriptApplication)
+	strategyScriptHandler := strategyscript.NewStrategyScriptHandler(strategyScriptApplication)
 
-	engine.POST("/strategy-scripts", deps.requiresSignIn, strategyScriptController.CreateStrategyScript)
-	engine.GET("/strategy-scripts", deps.requiresSignIn, strategyScriptController.ListAvailableStrategyScripts)
-	engine.GET("/strategy-scripts/:id", deps.requiresSignIn, strategyScriptController.GetStrategyScript)
-	engine.PUT("/strategy-scripts/:id", deps.requiresSignIn, strategyScriptController.UpdateStrategyScript)
-	engine.PUT("/strategy-scripts/:id/usage", deps.requiresSignIn, strategyScriptController.SwitchStrategyScriptUsage)
-	engine.DELETE("/strategy-scripts/:id", deps.requiresSignIn, strategyScriptController.DeleteStrategyScript)
+	engine.POST("/strategy-scripts", deps.requiresSignIn, strategyScriptHandler.CreateStrategyScript)
+	engine.GET("/strategy-scripts", deps.requiresSignIn, strategyScriptHandler.ListAvailableStrategyScripts)
+	engine.GET("/strategy-scripts/:id", deps.requiresSignIn, strategyScriptHandler.GetStrategyScript)
+	engine.PUT("/strategy-scripts/:id", deps.requiresSignIn, strategyScriptHandler.UpdateStrategyScript)
+	engine.PUT("/strategy-scripts/:id/usage", deps.requiresSignIn, strategyScriptHandler.SwitchStrategyScriptUsage)
+	engine.DELETE("/strategy-scripts/:id", deps.requiresSignIn, strategyScriptHandler.DeleteStrategyScript)
 
-	strategyScriptMarketplaceController := strategyscript.NewStrategyScriptMarketplaceController(
+	strategyScriptMarketplaceHandler := strategyscript.NewStrategyScriptMarketplaceHandler(
 		strategyscript.NewStrategyScriptMarketplaceApplication(
 			strategyscript.NewStrategyScriptMarketplaceService(
 				deps.stored.strategyScript,
@@ -42,10 +42,10 @@ func (deps strategyScriptDeps) register(engine gin.IRouter) strategyScriptFeatur
 		),
 	)
 
-	engine.POST("/strategy-scripts/:id/publication", deps.requiresSignIn, strategyScriptMarketplaceController.PublishStrategyScript)
-	engine.DELETE("/strategy-scripts/:id/publication", deps.requiresSignIn, strategyScriptMarketplaceController.WithdrawStrategyScript)
-	engine.GET("/marketplace/strategy-scripts", deps.requiresSignIn, strategyScriptMarketplaceController.BrowseMarketplace)
-	engine.POST("/marketplace/strategy-scripts/:id/adoption", deps.requiresSignIn, strategyScriptMarketplaceController.AdoptStrategyScript)
+	engine.POST("/strategy-scripts/:id/publication", deps.requiresSignIn, strategyScriptMarketplaceHandler.PublishStrategyScript)
+	engine.DELETE("/strategy-scripts/:id/publication", deps.requiresSignIn, strategyScriptMarketplaceHandler.WithdrawStrategyScript)
+	engine.GET("/marketplace/strategy-scripts", deps.requiresSignIn, strategyScriptMarketplaceHandler.BrowseMarketplace)
+	engine.POST("/marketplace/strategy-scripts/:id/adoption", deps.requiresSignIn, strategyScriptMarketplaceHandler.AdoptStrategyScript)
 
 	return strategyScriptFeature{
 		application: strategyScriptApplication,

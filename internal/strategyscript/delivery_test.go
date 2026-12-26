@@ -47,7 +47,7 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 	botsUsingScript := &[]entities.StrategyBot{}
 	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(mockController)
 	screeningProfileRepository := mocks.NewMockISymbolScreeningProfileRepository(mockController)
-	strategyScriptController := strategyscript.NewStrategyScriptController(
+	strategyScriptHandler := strategyscript.NewStrategyScriptHandler(
 		strategyscript.NewStrategyScriptApplication(
 			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 			service.NewStrategyBotService(
@@ -64,12 +64,12 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
-	engine.POST("/strategy-scripts", requiresSignIn, strategyScriptController.CreateStrategyScript)
-	engine.GET("/strategy-scripts", requiresSignIn, strategyScriptController.ListAvailableStrategyScripts)
-	engine.GET("/strategy-scripts/:id", requiresSignIn, strategyScriptController.GetStrategyScript)
-	engine.PUT("/strategy-scripts/:id", requiresSignIn, strategyScriptController.UpdateStrategyScript)
-	engine.DELETE("/strategy-scripts/:id", requiresSignIn, strategyScriptController.DeleteStrategyScript)
-	engine.PUT("/strategy-scripts/:id/usage", requiresSignIn, strategyScriptController.SwitchStrategyScriptUsage)
+	engine.POST("/strategy-scripts", requiresSignIn, strategyScriptHandler.CreateStrategyScript)
+	engine.GET("/strategy-scripts", requiresSignIn, strategyScriptHandler.ListAvailableStrategyScripts)
+	engine.GET("/strategy-scripts/:id", requiresSignIn, strategyScriptHandler.GetStrategyScript)
+	engine.PUT("/strategy-scripts/:id", requiresSignIn, strategyScriptHandler.UpdateStrategyScript)
+	engine.DELETE("/strategy-scripts/:id", requiresSignIn, strategyScriptHandler.DeleteStrategyScript)
+	engine.PUT("/strategy-scripts/:id/usage", requiresSignIn, strategyScriptHandler.SwitchStrategyScriptUsage)
 
 	return strategyScriptRouterUnderTest{
 		engine: engine, strategyScriptRepository: strategyScriptRepository, botsUsingScript: botsUsingScript,

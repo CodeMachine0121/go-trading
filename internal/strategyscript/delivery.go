@@ -55,16 +55,16 @@ type StrategyScriptUsageRequest struct {
 	Usage string `json:"usage"`
 }
 
-type StrategyScriptController struct {
+type StrategyScriptHandler struct {
 	strategyScriptApplication *StrategyScriptApplication
 }
 
-func NewStrategyScriptController(strategyScriptApplication *StrategyScriptApplication) *StrategyScriptController {
-	return &StrategyScriptController{strategyScriptApplication: strategyScriptApplication}
+func NewStrategyScriptHandler(strategyScriptApplication *StrategyScriptApplication) *StrategyScriptHandler {
+	return &StrategyScriptHandler{strategyScriptApplication: strategyScriptApplication}
 }
 
 // CreateStrategyScript handles POST /strategy-scripts.
-func (strategyScriptController *StrategyScriptController) CreateStrategyScript(ginContext *gin.Context) {
+func (strategyScriptHandler *StrategyScriptHandler) CreateStrategyScript(ginContext *gin.Context) {
 	var strategyScriptRequest StrategyScriptRequest
 
 	if bindError := ginContext.ShouldBindJSON(&strategyScriptRequest); bindError != nil {
@@ -72,10 +72,10 @@ func (strategyScriptController *StrategyScriptController) CreateStrategyScript(g
 		return
 	}
 
-	strategyScriptDto, err := strategyScriptController.strategyScriptApplication.CreateStrategyScript(ginContext.Request.Context(),
+	strategyScriptDto, err := strategyScriptHandler.strategyScriptApplication.CreateStrategyScript(ginContext.Request.Context(),
 		strategyScriptRequest.ToWriteDto(0, user.CurrentUserID(ginContext)))
 	if err != nil {
-		strategyScriptController.respondWithError(ginContext, err)
+		strategyScriptHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -83,11 +83,11 @@ func (strategyScriptController *StrategyScriptController) CreateStrategyScript(g
 }
 
 // ListAvailableStrategyScripts handles GET /strategy-scripts, returning owned and adopted scripts as two lists since adopted ones carry no script.
-func (strategyScriptController *StrategyScriptController) ListAvailableStrategyScripts(ginContext *gin.Context) {
-	availableStrategyScriptsDto, err := strategyScriptController.strategyScriptApplication.ListAvailableStrategyScripts(
+func (strategyScriptHandler *StrategyScriptHandler) ListAvailableStrategyScripts(ginContext *gin.Context) {
+	availableStrategyScriptsDto, err := strategyScriptHandler.strategyScriptApplication.ListAvailableStrategyScripts(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
-		strategyScriptController.respondWithError(ginContext, err)
+		strategyScriptHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -95,16 +95,16 @@ func (strategyScriptController *StrategyScriptController) ListAvailableStrategyS
 }
 
 // GetStrategyScript handles GET /strategy-scripts/:id for owners only; others read published scripts via the marketplace, without the script.
-func (strategyScriptController *StrategyScriptController) GetStrategyScript(ginContext *gin.Context) {
-	id, idIsReadable := strategyScriptController.readID(ginContext)
+func (strategyScriptHandler *StrategyScriptHandler) GetStrategyScript(ginContext *gin.Context) {
+	id, idIsReadable := strategyScriptHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	strategyScriptDto, err := strategyScriptController.strategyScriptApplication.GetStrategyScript(
+	strategyScriptDto, err := strategyScriptHandler.strategyScriptApplication.GetStrategyScript(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		strategyScriptController.respondWithError(ginContext, err)
+		strategyScriptHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -112,8 +112,8 @@ func (strategyScriptController *StrategyScriptController) GetStrategyScript(ginC
 }
 
 // UpdateStrategyScript handles PUT /strategy-scripts/:id.
-func (strategyScriptController *StrategyScriptController) UpdateStrategyScript(ginContext *gin.Context) {
-	id, idIsReadable := strategyScriptController.readID(ginContext)
+func (strategyScriptHandler *StrategyScriptHandler) UpdateStrategyScript(ginContext *gin.Context) {
+	id, idIsReadable := strategyScriptHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
@@ -125,10 +125,10 @@ func (strategyScriptController *StrategyScriptController) UpdateStrategyScript(g
 		return
 	}
 
-	strategyScriptDto, err := strategyScriptController.strategyScriptApplication.UpdateStrategyScript(ginContext.Request.Context(),
+	strategyScriptDto, err := strategyScriptHandler.strategyScriptApplication.UpdateStrategyScript(ginContext.Request.Context(),
 		strategyScriptRequest.ToWriteDto(id, user.CurrentUserID(ginContext)))
 	if err != nil {
-		strategyScriptController.respondWithError(ginContext, err)
+		strategyScriptHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -136,8 +136,8 @@ func (strategyScriptController *StrategyScriptController) UpdateStrategyScript(g
 }
 
 // SwitchStrategyScriptUsage handles PUT /strategy-scripts/:id/usage; marketplace copies may switch too.
-func (strategyScriptController *StrategyScriptController) SwitchStrategyScriptUsage(ginContext *gin.Context) {
-	id, idIsReadable := strategyScriptController.readID(ginContext)
+func (strategyScriptHandler *StrategyScriptHandler) SwitchStrategyScriptUsage(ginContext *gin.Context) {
+	id, idIsReadable := strategyScriptHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
@@ -149,10 +149,10 @@ func (strategyScriptController *StrategyScriptController) SwitchStrategyScriptUs
 		return
 	}
 
-	strategyScriptDto, err := strategyScriptController.strategyScriptApplication.SwitchStrategyScriptUsage(
+	strategyScriptDto, err := strategyScriptHandler.strategyScriptApplication.SwitchStrategyScriptUsage(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, usageRequest.Usage)
 	if err != nil {
-		strategyScriptController.respondWithError(ginContext, err)
+		strategyScriptHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -160,15 +160,15 @@ func (strategyScriptController *StrategyScriptController) SwitchStrategyScriptUs
 }
 
 // DeleteStrategyScript handles DELETE /strategy-scripts/:id.
-func (strategyScriptController *StrategyScriptController) DeleteStrategyScript(ginContext *gin.Context) {
-	id, idIsReadable := strategyScriptController.readID(ginContext)
+func (strategyScriptHandler *StrategyScriptHandler) DeleteStrategyScript(ginContext *gin.Context) {
+	id, idIsReadable := strategyScriptHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := strategyScriptController.strategyScriptApplication.DeleteStrategyScript(
+	if err := strategyScriptHandler.strategyScriptApplication.DeleteStrategyScript(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
-		strategyScriptController.respondWithError(ginContext, err)
+		strategyScriptHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -176,7 +176,7 @@ func (strategyScriptController *StrategyScriptController) DeleteStrategyScript(g
 }
 
 // readID answers a bad request itself for zero or IDs wider than the column (a wider read would wrap onto another script, an unchecked one would surface as a storage failure); false means the response was already sent.
-func (strategyScriptController *StrategyScriptController) readID(ginContext *gin.Context) (uint, bool) {
+func (strategyScriptHandler *StrategyScriptHandler) readID(ginContext *gin.Context) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
 	if parseError != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "策略腳本識別碼必須是正整數"})
@@ -187,7 +187,7 @@ func (strategyScriptController *StrategyScriptController) readID(ginContext *gin
 }
 
 // respondWithError maps only the strategy script's own errors.
-func (strategyScriptController *StrategyScriptController) respondWithError(ginContext *gin.Context, err error) {
+func (strategyScriptHandler *StrategyScriptHandler) respondWithError(ginContext *gin.Context, err error) {
 	if errors.Is(err, ErrStrategyScriptValidation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return

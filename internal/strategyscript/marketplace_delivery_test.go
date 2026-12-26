@@ -33,17 +33,17 @@ func newMarketplaceRouterUnderTest(t *testing.T) marketplaceRouterUnderTest {
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
 	now := func() time.Time { return marketplaceRouterNow }
 
-	marketplaceController := strategyscript.NewStrategyScriptMarketplaceController(
+	marketplaceHandler := strategyscript.NewStrategyScriptMarketplaceHandler(
 		strategyscript.NewStrategyScriptMarketplaceApplication(
 			strategyscript.NewStrategyScriptMarketplaceService(
 				strategyScriptRepository, publishedStrategyScriptRepository, now)))
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
-	engine.POST("/strategy-scripts/:id/publication", requiresSignIn, marketplaceController.PublishStrategyScript)
-	engine.DELETE("/strategy-scripts/:id/publication", requiresSignIn, marketplaceController.WithdrawStrategyScript)
-	engine.GET("/marketplace/strategy-scripts", requiresSignIn, marketplaceController.BrowseMarketplace)
-	engine.POST("/marketplace/strategy-scripts/:id/adoption", requiresSignIn, marketplaceController.AdoptStrategyScript)
+	engine.POST("/strategy-scripts/:id/publication", requiresSignIn, marketplaceHandler.PublishStrategyScript)
+	engine.DELETE("/strategy-scripts/:id/publication", requiresSignIn, marketplaceHandler.WithdrawStrategyScript)
+	engine.GET("/marketplace/strategy-scripts", requiresSignIn, marketplaceHandler.BrowseMarketplace)
+	engine.POST("/marketplace/strategy-scripts/:id/adoption", requiresSignIn, marketplaceHandler.AdoptStrategyScript)
 
 	return marketplaceRouterUnderTest{
 		engine:                            engine,

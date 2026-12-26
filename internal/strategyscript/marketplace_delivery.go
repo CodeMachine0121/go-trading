@@ -11,22 +11,22 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-type StrategyScriptMarketplaceController struct {
+type StrategyScriptMarketplaceHandler struct {
 	strategyScriptMarketplaceApplication *StrategyScriptMarketplaceApplication
 }
 
-func NewStrategyScriptMarketplaceController(
+func NewStrategyScriptMarketplaceHandler(
 	strategyScriptMarketplaceApplication *StrategyScriptMarketplaceApplication,
-) *StrategyScriptMarketplaceController {
-	return &StrategyScriptMarketplaceController{strategyScriptMarketplaceApplication: strategyScriptMarketplaceApplication}
+) *StrategyScriptMarketplaceHandler {
+	return &StrategyScriptMarketplaceHandler{strategyScriptMarketplaceApplication: strategyScriptMarketplaceApplication}
 }
 
 // BrowseMarketplace handles GET /marketplace/strategy-scripts.
-func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) BrowseMarketplace(ginContext *gin.Context) {
-	publishedStrategyScriptDtos, err := strategyScriptMarketplaceController.strategyScriptMarketplaceApplication.BrowseMarketplace(
+func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) BrowseMarketplace(ginContext *gin.Context) {
+	publishedStrategyScriptDtos, err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceApplication.BrowseMarketplace(
 		ginContext.Request.Context())
 	if err != nil {
-		strategyScriptMarketplaceController.respondWithError(ginContext, err)
+		strategyScriptMarketplaceHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -35,15 +35,15 @@ func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) 
 
 // PublishStrategyScript handles POST /strategy-scripts/:id/publication.
 // Publishing sets a state, so repeating it is idempotent.
-func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) PublishStrategyScript(ginContext *gin.Context) {
-	id, idIsReadable := strategyScriptMarketplaceController.readID(ginContext)
+func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) PublishStrategyScript(ginContext *gin.Context) {
+	id, idIsReadable := strategyScriptMarketplaceHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := strategyScriptMarketplaceController.strategyScriptMarketplaceApplication.PublishStrategyScript(
+	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceApplication.PublishStrategyScript(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
-		strategyScriptMarketplaceController.respondWithError(ginContext, err)
+		strategyScriptMarketplaceHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -51,15 +51,15 @@ func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) 
 }
 
 // WithdrawStrategyScript handles DELETE /strategy-scripts/:id/publication.
-func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) WithdrawStrategyScript(ginContext *gin.Context) {
-	id, idIsReadable := strategyScriptMarketplaceController.readID(ginContext)
+func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) WithdrawStrategyScript(ginContext *gin.Context) {
+	id, idIsReadable := strategyScriptMarketplaceHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := strategyScriptMarketplaceController.strategyScriptMarketplaceApplication.WithdrawStrategyScript(
+	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceApplication.WithdrawStrategyScript(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
-		strategyScriptMarketplaceController.respondWithError(ginContext, err)
+		strategyScriptMarketplaceHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -67,15 +67,15 @@ func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) 
 }
 
 // AdoptStrategyScript handles POST /marketplace/strategy-scripts/:id/adoption.
-func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) AdoptStrategyScript(ginContext *gin.Context) {
-	id, idIsReadable := strategyScriptMarketplaceController.readID(ginContext)
+func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) AdoptStrategyScript(ginContext *gin.Context) {
+	id, idIsReadable := strategyScriptMarketplaceHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := strategyScriptMarketplaceController.strategyScriptMarketplaceApplication.AdoptStrategyScript(
+	if err := strategyScriptMarketplaceHandler.strategyScriptMarketplaceApplication.AdoptStrategyScript(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
-		strategyScriptMarketplaceController.respondWithError(ginContext, err)
+		strategyScriptMarketplaceHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -83,7 +83,7 @@ func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) 
 }
 
 // readID answers a bad request itself when the path ID is invalid; false means the response was already sent.
-func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) readID(ginContext *gin.Context) (uint, bool) {
+func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) readID(ginContext *gin.Context) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
 	if parseError != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "策略腳本識別碼必須是正整數"})
@@ -95,7 +95,7 @@ func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) 
 
 // respondWithError maps a domain error onto the status code that reports it.
 // Missing, foreign and unpublished scripts all arrive as one error and answer 404, so strangers cannot probe which identifiers exist.
-func (strategyScriptMarketplaceController *StrategyScriptMarketplaceController) respondWithError(
+func (strategyScriptMarketplaceHandler *StrategyScriptMarketplaceHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	if errors.Is(err, ErrStrategyScriptNotFound) {
