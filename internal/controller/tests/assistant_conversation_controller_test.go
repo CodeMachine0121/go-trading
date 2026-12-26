@@ -15,12 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
@@ -28,8 +24,8 @@ var chatAskedAt = time.Date(2026, 9, 4, 13, 45, 10, 0, time.UTC)
 
 type chatRouterUnderTest struct {
 	engine                 *gin.Engine
-	conversationRepository *mocks.MockIConversationRepository
-	assistantProxy         *mocks.MockIAssistantProxy
+	conversationRepository *assistant.MockConversationRepository
+	assistantProxy         *assistant.MockAssistantProxy
 	// completedTurns receives the turn written back asynchronously; cases that let the answer start must wait for it before teardown.
 	completedTurns chan assistant.AssistantTurn
 }
@@ -38,8 +34,8 @@ type chatRouterUnderTest struct {
 func newChatRouterUnderTest(t *testing.T) chatRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	conversationRepository := mocks.NewMockIConversationRepository(mockController)
-	assistantProxy := mocks.NewMockIAssistantProxy(mockController)
+	conversationRepository := assistant.NewMockConversationRepository(mockController)
+	assistantProxy := assistant.NewMockAssistantProxy(mockController)
 	now := func() time.Time { return chatAskedAt }
 
 	completedTurns := make(chan assistant.AssistantTurn, 1)
@@ -51,11 +47,11 @@ func newChatRouterUnderTest(t *testing.T) chatRouterUnderTest {
 		}).AnyTimes()
 
 	assistantConversationController := controller.NewAssistantConversationController(
-		application.NewAssistantConversationApplication(
-			service.NewAssistantConversationService(
+		assistant.NewAssistantConversationApplication(
+			assistant.NewAssistantConversationService(
 				conversationRepository,
 				assistantProxy,
-				[]domaininterface.IAssistantQuery{},
+				[]assistant.IAssistantQuery{},
 				now,
 				20, 8, 300000, 2000, "replica-under-test",
 			)))

@@ -3,13 +3,10 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -32,24 +29,24 @@ type assistantDeps struct {
 
 // assistantFeature is what the assistant feature offers to the others.
 type assistantFeature struct {
-	conversationService *service.AssistantConversationService
+	conversationService *assistant.AssistantConversationService
 }
 
 func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 	// Rewrites of what a person already has wait for their confirmation; each applier carries out one kind.
-	assistantRevisionApplication := application.NewAssistantRevisionApplication(
-		service.NewAssistantRevisionService(
+	assistantRevisionApplication := assistant.NewAssistantRevisionApplication(
+		assistant.NewAssistantRevisionService(
 			deps.stored.assistantPendingRevision,
 			deps.stored.assistantCreatedSubject,
-			[]domaininterface.IAssistantRevisionApplier{
-				assistantqueries.NewStrategyScriptRevisionApplier(deps.scripts.Application),
-				assistantqueries.NewTradingStrategyRevisionApplier(deps.strategies.Application),
+			[]assistant.IAssistantRevisionApplier{
+				assistant.NewStrategyScriptRevisionApplier(deps.scripts.Application),
+				assistant.NewTradingStrategyRevisionApplier(deps.strategies.Application),
 			},
 			deps.clock.Now,
 		),
 	)
 
-	assistantConversationService := service.NewAssistantConversationService(
+	assistantConversationService := assistant.NewAssistantConversationService(
 		deps.stored.conversation,
 		deps.outside.assistant,
 		assistantQueriesFor(
@@ -70,7 +67,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 		deps.settings.Assistant.DailyUsageAllowance,
 		deps.settings.Assistant.AnswerLengthLimit, deps.settings.Replica.Name,
 	)
-	assistantConversationApplication := application.NewAssistantConversationApplication(assistantConversationService)
+	assistantConversationApplication := assistant.NewAssistantConversationApplication(assistantConversationService)
 
 	assistantConversationController := controller.NewAssistantConversationController(
 		assistantConversationApplication)
@@ -101,27 +98,27 @@ func assistantQueriesFor(
 	strategyScriptApplication *strategyscript.StrategyScriptApplication,
 	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication,
 	tradingStrategyBacktestApplication *backtest.TradingStrategyBacktestApplication,
-	assistantRevisionApplication *application.AssistantRevisionApplication,
+	assistantRevisionApplication *assistant.AssistantRevisionApplication,
 	chartDrawingApplication *chartdrawing.ChartDrawingApplication,
 	candleLimit int,
 	chartDrawingLimits chartdrawing.ChartDrawingLimitsVo,
-) []domaininterface.IAssistantQuery {
-	return []domaininterface.IAssistantQuery{
-		assistantqueries.NewTradingSymbolListAssistantQuery(tradingSymbolApplication),
-		assistantqueries.NewKCandleSeriesAssistantQuery(kCandleApplication, candleLimit),
-		assistantqueries.NewKCandleRangeAssistantQuery(kCandleApplication, candleLimit),
-		assistantqueries.NewIndicatorCalculationAssistantQuery(indicatorCalculationApplication),
-		assistantqueries.NewStrategyScriptListAssistantQuery(strategyScriptApplication),
-		assistantqueries.NewStrategyScriptGetAssistantQuery(strategyScriptApplication),
-		assistantqueries.NewStrategyScriptCreateAssistantQuery(strategyScriptApplication, assistantRevisionApplication),
-		assistantqueries.NewStrategyScriptUpdateAssistantQuery(assistantRevisionApplication),
-		assistantqueries.NewTradingStrategyListAssistantQuery(tradingStrategyApplication),
-		assistantqueries.NewTradingStrategyGetAssistantQuery(tradingStrategyApplication),
-		assistantqueries.NewTradingStrategyCreateAssistantQuery(tradingStrategyApplication, assistantRevisionApplication),
-		assistantqueries.NewTradingStrategyUpdateAssistantQuery(assistantRevisionApplication),
-		assistantqueries.NewTradingStrategyBacktestAssistantQuery(tradingStrategyBacktestApplication),
-		assistantqueries.NewChartDrawingCreateAssistantQuery(chartDrawingApplication, chartDrawingLimits),
-		assistantqueries.NewChartDrawingListAssistantQuery(chartDrawingApplication),
-		assistantqueries.NewChartDrawingRemoveAssistantQuery(chartDrawingApplication),
+) []assistant.IAssistantQuery {
+	return []assistant.IAssistantQuery{
+		assistant.NewTradingSymbolListAssistantQuery(tradingSymbolApplication),
+		assistant.NewKCandleSeriesAssistantQuery(kCandleApplication, candleLimit),
+		assistant.NewKCandleRangeAssistantQuery(kCandleApplication, candleLimit),
+		assistant.NewIndicatorCalculationAssistantQuery(indicatorCalculationApplication),
+		assistant.NewStrategyScriptListAssistantQuery(strategyScriptApplication),
+		assistant.NewStrategyScriptGetAssistantQuery(strategyScriptApplication),
+		assistant.NewStrategyScriptCreateAssistantQuery(strategyScriptApplication, assistantRevisionApplication),
+		assistant.NewStrategyScriptUpdateAssistantQuery(assistantRevisionApplication),
+		assistant.NewTradingStrategyListAssistantQuery(tradingStrategyApplication),
+		assistant.NewTradingStrategyGetAssistantQuery(tradingStrategyApplication),
+		assistant.NewTradingStrategyCreateAssistantQuery(tradingStrategyApplication, assistantRevisionApplication),
+		assistant.NewTradingStrategyUpdateAssistantQuery(assistantRevisionApplication),
+		assistant.NewTradingStrategyBacktestAssistantQuery(tradingStrategyBacktestApplication),
+		assistant.NewChartDrawingCreateAssistantQuery(chartDrawingApplication, chartDrawingLimits),
+		assistant.NewChartDrawingListAssistantQuery(chartDrawingApplication),
+		assistant.NewChartDrawingRemoveAssistantQuery(chartDrawingApplication),
 	}
 }

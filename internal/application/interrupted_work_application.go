@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -14,7 +15,7 @@ import (
 // InterruptedWorkApplication marks as failed what a vanished replica was in the middle of: assistant answers and history syncs live only in the replica that started them.
 type InterruptedWorkApplication struct {
 	replicaPresenceService          *service.ReplicaPresenceService
-	assistantConversationService    *service.AssistantConversationService
+	assistantConversationService    *assistant.AssistantConversationService
 	kCandleIngestionService         *kcandle.KCandleIngestionService
 	contractKCandleIngestionService *contractkcandle.ContractKCandleIngestionService
 	backtestRunService              *backtest.BacktestRunService
@@ -23,7 +24,7 @@ type InterruptedWorkApplication struct {
 
 func NewInterruptedWorkApplication(
 	replicaPresenceService *service.ReplicaPresenceService,
-	assistantConversationService *service.AssistantConversationService,
+	assistantConversationService *assistant.AssistantConversationService,
 	kCandleIngestionService *kcandle.KCandleIngestionService,
 	contractKCandleIngestionService *contractkcandle.ContractKCandleIngestionService,
 	backtestRunService *backtest.BacktestRunService,

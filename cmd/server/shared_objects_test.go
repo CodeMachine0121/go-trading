@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/time/rate"
 
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
@@ -21,7 +22,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
@@ -202,7 +202,7 @@ func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 		{name: "symbol screening run service", object: reflect.TypeFor[*symbolscreening.SymbolScreeningRunService](), expectedCount: 1},
 		{name: "bot round", object: reflect.TypeFor[*strategybot.StrategyBotRunApplication](), expectedCount: 1},
 		{name: "pending message", object: reflect.TypeFor[*pendingmessage.PendingMessageService](), expectedCount: 1},
-		{name: "assistant answer", object: reflect.TypeFor[*service.AssistantConversationService](), expectedCount: 1},
+		{name: "assistant answer", object: reflect.TypeFor[*assistant.AssistantConversationService](), expectedCount: 1},
 		{name: "user identity memory", object: reflect.TypeFor[*user.UserIdentityMemory](), expectedCount: 1, isOnlyForRoutes: true},
 		{name: "verified access tokens", object: reflect.TypeFor[*security.CachingAccessTokenProxy](), expectedCount: 1, isOnlyForRoutes: true},
 		{name: "request allowances", object: reflect.TypeFor[*requestadmission.RequestAdmissionService](), expectedCount: 1, isOnlyForRoutes: true},

@@ -11,12 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
@@ -25,23 +21,23 @@ var revisedSubjectLastChangedAt = time.Date(2026, 9, 3, 8, 0, 0, 0, time.UTC)
 
 type pendingRevisionRouterUnderTest struct {
 	engine                    *gin.Engine
-	pendingRevisionRepository *mocks.MockIAssistantPendingRevisionRepository
-	applier                   *mocks.MockIAssistantRevisionApplier
+	pendingRevisionRepository *assistant.MockAssistantPendingRevisionRepository
+	applier                   *assistant.MockAssistantRevisionApplier
 }
 
 func newPendingRevisionRouterUnderTest(t *testing.T) pendingRevisionRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	pendingRevisionRepository := mocks.NewMockIAssistantPendingRevisionRepository(mockController)
-	applier := mocks.NewMockIAssistantRevisionApplier(mockController)
+	pendingRevisionRepository := assistant.NewMockAssistantPendingRevisionRepository(mockController)
+	applier := assistant.NewMockAssistantRevisionApplier(mockController)
 	applier.EXPECT().SubjectKind().Return(assistant.AssistantRevisionSubjectStrategyScript).AnyTimes()
 
 	pendingRevisionController := controller.NewAssistantPendingRevisionController(
-		application.NewAssistantRevisionApplication(
-			service.NewAssistantRevisionService(
+		assistant.NewAssistantRevisionApplication(
+			assistant.NewAssistantRevisionService(
 				pendingRevisionRepository,
-				mocks.NewMockIAssistantCreatedSubjectRepository(mockController),
-				[]domaininterface.IAssistantRevisionApplier{applier},
+				assistant.NewMockAssistantCreatedSubjectRepository(mockController),
+				[]assistant.IAssistantRevisionApplier{applier},
 				testsupport.NeverReadsTime(t))))
 
 	engine := gin.New()

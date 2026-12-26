@@ -9,9 +9,9 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
@@ -41,7 +41,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 			return nil
 		}).AnyTimes()
 	heartbeatRepository.EXPECT().FindSeenSince(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	conversationRepository := mocks.NewMockIConversationRepository(controller)
+	conversationRepository := assistant.NewMockConversationRepository(controller)
 	conversationRepository.EXPECT().FailRunningTurnsOutside(gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, []string, string) (int, error) {
 			sweeps <- "sweep"
@@ -74,8 +74,8 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 	return interruptedWorkJobsUnderTest{
 		application: application.NewInterruptedWorkApplication(
 			service.NewReplicaPresenceService(heartbeatRepository, clockProxy, "replica-a", 10*time.Second),
-			service.NewAssistantConversationService(conversationRepository, mocks.NewMockIAssistantProxy(controller),
-				[]domaininterface.IAssistantQuery{}, clockProxy.Now, 20, 8, 300000, 2000, "replica-a"),
+			assistant.NewAssistantConversationService(conversationRepository, assistant.NewMockAssistantProxy(controller),
+				[]assistant.IAssistantQuery{}, clockProxy.Now, 20, 8, 300000, 2000, "replica-a"),
 			kcandle.NewKCandleIngestionService(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
 				tradingsymbol.NewMockTradingSymbolRepository(controller), kcandle.NewMockMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep,
 				catalog, 5, 24*time.Hour, 2, "replica-a"),

@@ -11,9 +11,9 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -30,7 +30,7 @@ var sweptAt = time.Date(2026, 10, 3, 8, 0, 0, 0, time.UTC)
 type interruptedWorkUnderTest struct {
 	interruptedWorkApplication    *application.InterruptedWorkApplication
 	replicaHeartbeatRepository    *mocks.MockIReplicaHeartbeatRepository
-	conversationRepository        *mocks.MockIConversationRepository
+	conversationRepository        *assistant.MockConversationRepository
 	historySyncRunRepository      *kcandle.MockKCandleHistorySyncRunRepository
 	contractHistorySyncRepository *contractkcandle.MockKCandleContractHistorySyncRunRepository
 	backtestRunRepository         *backtest.MockBacktestRunRepository
@@ -41,7 +41,7 @@ type interruptedWorkUnderTest struct {
 func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 	controller := gomock.NewController(t)
 	replicaHeartbeatRepository := mocks.NewMockIReplicaHeartbeatRepository(controller)
-	conversationRepository := mocks.NewMockIConversationRepository(controller)
+	conversationRepository := assistant.NewMockConversationRepository(controller)
 	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(controller)
 	contractHistorySyncRepository := contractkcandle.NewMockKCandleContractHistorySyncRunRepository(controller)
 	backtestRunRepository := backtest.NewMockBacktestRunRepository(controller)
@@ -59,8 +59,8 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 	return interruptedWorkUnderTest{
 		interruptedWorkApplication: application.NewInterruptedWorkApplication(
 			service.NewReplicaPresenceService(replicaHeartbeatRepository, clockProxy, thisSweepingReplica, 10*time.Second),
-			service.NewAssistantConversationService(conversationRepository, mocks.NewMockIAssistantProxy(controller),
-				[]domaininterface.IAssistantQuery{}, clockProxy.Now, 20, 8, 300000, 2000, thisSweepingReplica),
+			assistant.NewAssistantConversationService(conversationRepository, assistant.NewMockAssistantProxy(controller),
+				[]assistant.IAssistantQuery{}, clockProxy.Now, 20, 8, 300000, 2000, thisSweepingReplica),
 			kcandle.NewKCandleIngestionService(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
 				tradingsymbol.NewMockTradingSymbolRepository(controller), kcandle.NewMockMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep,
 				catalog, 5, 24*time.Hour, 2, thisSweepingReplica),

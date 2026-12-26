@@ -9,7 +9,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -17,11 +16,11 @@ import (
 )
 
 type AssistantPendingRevisionController struct {
-	assistantRevisionApplication *application.AssistantRevisionApplication
+	assistantRevisionApplication *assistant.AssistantRevisionApplication
 }
 
 func NewAssistantPendingRevisionController(
-	assistantRevisionApplication *application.AssistantRevisionApplication,
+	assistantRevisionApplication *assistant.AssistantRevisionApplication,
 ) *AssistantPendingRevisionController {
 	return &AssistantPendingRevisionController{assistantRevisionApplication: assistantRevisionApplication}
 }

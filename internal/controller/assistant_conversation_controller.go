@@ -8,7 +8,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -16,11 +15,11 @@ import (
 )
 
 type AssistantConversationController struct {
-	assistantConversationApplication *application.AssistantConversationApplication
+	assistantConversationApplication *assistant.AssistantConversationApplication
 }
 
 func NewAssistantConversationController(
-	assistantConversationApplication *application.AssistantConversationApplication,
+	assistantConversationApplication *assistant.AssistantConversationApplication,
 ) *AssistantConversationController {
 	return &AssistantConversationController{
 		assistantConversationApplication: assistantConversationApplication,
