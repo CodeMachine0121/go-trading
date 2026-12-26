@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
 func facing(directions ...string) *[]string {
@@ -318,7 +319,7 @@ func TestStrategyBotApplicationStartsABotThatAnnouncesNoConclusionStillSayingItS
 	silent.MutesSellNotification = true
 	underTest.telegramDeliveryRepository.EXPECT().
 		FindOneByUser(gomock.Any(), strategyBotOwnerID).
-		Return(entities.TelegramDelivery{UserID: strategyBotOwnerID}, nil).AnyTimes()
+		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(silent, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().CountRunningByOwner(gomock.Any(), strategyBotOwnerID).Return(0, nil)
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)

@@ -1,4 +1,4 @@
-package domains_test
+package telegramdelivery
 
 import (
 	"strings"
@@ -6,8 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 func TestNewTestMessageDomainAcceptsAMessageThatCanBeSent(t *testing.T) {
@@ -41,7 +39,7 @@ func TestNewTestMessageDomainAcceptsAMessageThatCanBeSent(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			testMessage, err := domains.NewTestMessageDomain(testCase.message)
+			testMessage, err := NewTestMessageDomain(testCase.message)
 
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedMessage, testMessage.Value())
@@ -67,9 +65,9 @@ func TestNewTestMessageDomainRefusesAMessageThatCannotBeSent(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, err := domains.NewTestMessageDomain(testCase.message)
+			_, err := NewTestMessageDomain(testCase.message)
 
-			require.ErrorIs(t, err, domains.ErrTelegramDeliveryValidation)
+			require.ErrorIs(t, err, ErrTelegramDeliveryValidation)
 			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}

@@ -64,7 +64,7 @@ arrives there.
 |---|---|---|
 | `internal/infrastructure/security/**` | the same path | infrastructure |
 | `internal/controller/middlewares/**` | `cmd/server/cors_middleware.go` | CORS last |
-| `internal/user/**`<br>`internal/requestadmission/**`<br>`internal/connectorauthorization/**` | the same path | has moved |
+| `internal/user/**`<br>`internal/requestadmission/**`<br>`internal/connectorauthorization/**`<br>`internal/telegramdelivery/**` | the same path | has moved |
 | `internal/controller/binance_trading_key_controller.go`<br>`internal/application/binance_trading_key_application.go`<br>`internal/domain/service/binance_trading_key_service.go` | `internal/binancetradingkey/**` | `binancetradingkey` |
 | `internal/application/contract_auto_order_execution_application.go`<br>`internal/domain/service/contract_auto_order_*.go` | `internal/autoorder/**` | `autoorder` |
 | `internal/infrastructure/exchange/**` | `internal/infrastructure/binance/binance_contract_order_*.go`, `internal/infrastructure/binance/binance_trading_key_*.go` | infrastructure |

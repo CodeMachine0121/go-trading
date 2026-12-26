@@ -1,4 +1,4 @@
-package domains_test
+package telegramdelivery
 
 import (
 	"strings"
@@ -6,9 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 func TestNewTelegramDeliveryDomainKeepsWhatWasMeantAndDropsWhatWasNot(t *testing.T) {
@@ -46,8 +43,8 @@ func TestNewTelegramDeliveryDomainKeepsWhatWasMeantAndDropsWhatWasNot(t *testing
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			deliverySetting, err := domains.NewTelegramDeliveryDomain(
-				dto.TelegramDeliveryWriteDto{
+			deliverySetting, err := NewTelegramDeliveryDomain(
+				TelegramDeliveryWriteDto{
 					BotToken: testCase.botToken,
 					ChatID:   testCase.chatID,
 				})
@@ -101,12 +98,12 @@ func TestNewTelegramDeliveryDomainRefusesAHalfGivenSetting(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, err := domains.NewTelegramDeliveryDomain(dto.TelegramDeliveryWriteDto{
+			_, err := NewTelegramDeliveryDomain(TelegramDeliveryWriteDto{
 				BotToken: testCase.botToken,
 				ChatID:   testCase.chatID,
 			})
 
-			require.ErrorIs(t, err, domains.ErrTelegramDeliveryValidation)
+			require.ErrorIs(t, err, ErrTelegramDeliveryValidation)
 			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
@@ -145,8 +142,8 @@ func TestTelegramDeliveryDomainShowsOnlyTheTailOfTheToken(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			deliverySetting, err := domains.NewTelegramDeliveryDomain(
-				dto.TelegramDeliveryWriteDto{BotToken: testCase.botToken, ChatID: "987654"})
+			deliverySetting, err := NewTelegramDeliveryDomain(
+				TelegramDeliveryWriteDto{BotToken: testCase.botToken, ChatID: "987654"})
 			require.NoError(t, err)
 
 			assert.Equal(t, testCase.expectedTail,
@@ -157,7 +154,7 @@ func TestTelegramDeliveryDomainShowsOnlyTheTailOfTheToken(t *testing.T) {
 
 // The entity only ever receives the sealed token.
 func TestTelegramDeliveryDomainToEntityStoresOnlyTheSealedToken(t *testing.T) {
-	deliverySetting, err := domains.NewTelegramDeliveryDomain(dto.TelegramDeliveryWriteDto{
+	deliverySetting, err := NewTelegramDeliveryDomain(TelegramDeliveryWriteDto{
 		BotToken: "123456:AAHqwertyuiop1234",
 		ChatID:   "987654",
 	})

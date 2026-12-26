@@ -10,6 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
 // attemptedAt and the moments derived from it are written out so assertions state the requirement.
@@ -49,61 +50,61 @@ func TestPendingMessageDomainAfterAnAttempt(t *testing.T) {
 	testCases := []struct {
 		name           string
 		attemptCount   int
-		deliveryResult vo.DeliveryResultVo
+		deliveryResult telegramdelivery.DeliveryResultVo
 		// expiresAt overrides the queued message's deadline, which is otherwise five minutes on.
 		expiresAt time.Time
 		expected  vo.PendingMessageAttemptOutcomeVo
 	}{
 		{
-			name: "a delivered message is sent", deliveryResult: vo.DeliveryResultVo{},
+			name: "a delivered message is sent", deliveryResult: telegramdelivery.DeliveryResultVo{},
 			expected: vo.PendingMessageAttemptOutcomeVo{Kind: vo.PendingMessageAttemptSent},
 		},
 		{
 			name: "the first failure waits two seconds", attemptCount: 0,
-			deliveryResult: vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureUnreachable},
+			deliveryResult: telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureUnreachable},
 			expected: vo.PendingMessageAttemptOutcomeVo{Kind: vo.PendingMessageAttemptRetry, AttemptCount: 1,
 				NextAttemptAt: time.Date(2026, 10, 2, 8, 0, 2, 0, time.UTC)},
 		},
 		{
 			name: "the third failure waits eight seconds", attemptCount: 2,
-			deliveryResult: vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureTimedOut},
+			deliveryResult: telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureTimedOut},
 			expected: vo.PendingMessageAttemptOutcomeVo{Kind: vo.PendingMessageAttemptRetry, AttemptCount: 3,
 				NextAttemptAt: time.Date(2026, 10, 2, 8, 0, 8, 0, time.UTC)},
 		},
 		{
 			name: "the wait never grows past five minutes", attemptCount: 20,
-			deliveryResult: vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureUnreachable},
+			deliveryResult: telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureUnreachable},
 			expected: vo.PendingMessageAttemptOutcomeVo{Kind: vo.PendingMessageAttemptRetry, AttemptCount: 21,
 				NextAttemptAt: time.Date(2026, 10, 2, 8, 5, 0, 0, time.UTC)},
 		},
 		{
 			name: "Telegram asking for seven seconds is honoured over a shorter wait", attemptCount: 0,
-			deliveryResult: vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureUnreachable, RetryAfter: 7 * time.Second},
+			deliveryResult: telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureUnreachable, RetryAfter: 7 * time.Second},
 			expected: vo.PendingMessageAttemptOutcomeVo{Kind: vo.PendingMessageAttemptRetry, AttemptCount: 1,
 				NextAttemptAt: time.Date(2026, 10, 2, 8, 0, 7, 0, time.UTC)},
 		},
 		{
 			name: "a longer wait of our own beats a shorter one Telegram asked for", attemptCount: 5,
-			deliveryResult: vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureUnreachable, RetryAfter: 7 * time.Second},
+			deliveryResult: telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureUnreachable, RetryAfter: 7 * time.Second},
 			expected: vo.PendingMessageAttemptOutcomeVo{Kind: vo.PendingMessageAttemptRetry, AttemptCount: 6,
 				NextAttemptAt: time.Date(2026, 10, 2, 8, 1, 4, 0, time.UTC)},
 		},
 		{
 			name: "a wait never runs past the message's deadline", attemptCount: 20,
-			deliveryResult: vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureUnreachable},
+			deliveryResult: telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureUnreachable},
 			expiresAt:      time.Date(2026, 10, 2, 8, 1, 0, 0, time.UTC),
 			expected: vo.PendingMessageAttemptOutcomeVo{Kind: vo.PendingMessageAttemptRetry, AttemptCount: 21,
 				NextAttemptAt: time.Date(2026, 10, 2, 8, 1, 0, 0, time.UTC)},
 		},
 		{
 			name:           "a rejected token is refused and halts the bot",
-			deliveryResult: vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureCredentialRejected},
+			deliveryResult: telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected},
 			expected: vo.PendingMessageAttemptOutcomeVo{Kind: vo.PendingMessageAttemptRefused,
 				AbandonReason: vo.PendingMessageAbandonedCredentialRejected},
 		},
 		{
 			name:           "an unknown chat is refused and halts the bot",
-			deliveryResult: vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureDestinationNotFound},
+			deliveryResult: telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureDestinationNotFound},
 			expected: vo.PendingMessageAttemptOutcomeVo{Kind: vo.PendingMessageAttemptRefused,
 				AbandonReason: vo.PendingMessageAbandonedDestinationNotFound},
 		},
@@ -129,7 +130,7 @@ func TestPendingMessageDomainAfterAnAttemptThatFailedOnThisSide(t *testing.T) {
 		expected     vo.PendingMessageAttemptOutcomeVo
 	}{
 		{
-			name: "a removed delivery setting is refused and halts the bot", deliverError: domains.ErrTelegramDeliveryNotConfigured,
+			name: "a removed delivery setting is refused and halts the bot", deliverError: telegramdelivery.ErrTelegramDeliveryNotConfigured,
 			expected: vo.PendingMessageAttemptOutcomeVo{
 				Kind: vo.PendingMessageAttemptRefused, AbandonReason: vo.PendingMessageAbandonedDeliveryNotConfigured},
 		},
@@ -145,7 +146,7 @@ func TestPendingMessageDomainAfterAnAttemptThatFailedOnThisSide(t *testing.T) {
 			message := domains.NewPendingMessageDomain(aQueuedMessage(vo.PendingMessageSending, 0))
 
 			assert.Equal(t, testCase.expected,
-				message.AfterAttempt(vo.DeliveryResultVo{}, testCase.deliverError, attemptedAt))
+				message.AfterAttempt(telegramdelivery.DeliveryResultVo{}, testCase.deliverError, attemptedAt))
 		})
 	}
 }

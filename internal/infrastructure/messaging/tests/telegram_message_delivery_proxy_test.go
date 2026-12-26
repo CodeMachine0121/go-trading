@@ -13,11 +13,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/messaging"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
-var aCredential = vo.MessageDeliveryCredentialVo{
+var aCredential = telegramdelivery.MessageDeliveryCredentialVo{
 	BotToken: "123456:AAHqwertyuiop1234",
 	ChatID:   "987654",
 }
@@ -41,7 +41,7 @@ func TestTelegramMessageDeliveryProxyReportsAMessageThatWentThrough(t *testing.T
 	result, err := proxy.Deliver(t.Context(), aCredential, "哈囉")
 
 	require.NoError(t, err)
-	assert.Equal(t, vo.DeliveryFailureNone, result.FailureReason)
+	assert.Equal(t, telegramdelivery.DeliveryFailureNone, result.FailureReason)
 }
 
 func TestTelegramMessageDeliveryProxySendsAsTheBotIntoTheChat(t *testing.T) {
@@ -76,68 +76,68 @@ func TestTelegramMessageDeliveryProxySortsEveryRefusalIntoOneOfTheFourReasons(t 
 		name           string
 		statusCode     int
 		body           string
-		expectedReason vo.DeliveryFailureReasonVo
+		expectedReason telegramdelivery.DeliveryFailureReasonVo
 	}{
 		{
 			name:           "a token the destination will not accept",
 			statusCode:     http.StatusUnauthorized,
 			body:           `{"ok":false,"error_code":401,"description":"Unauthorized"}`,
-			expectedReason: vo.DeliveryFailureCredentialRejected,
+			expectedReason: telegramdelivery.DeliveryFailureCredentialRejected,
 		},
 		{
 			name:           "a path that does not exist because the token does not",
 			statusCode:     http.StatusNotFound,
 			body:           `{"ok":false,"error_code":404,"description":"Not Found"}`,
-			expectedReason: vo.DeliveryFailureCredentialRejected,
+			expectedReason: telegramdelivery.DeliveryFailureCredentialRejected,
 		},
 		{
 			name:           "a chat the destination does not know",
 			statusCode:     http.StatusBadRequest,
 			body:           `{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}`,
-			expectedReason: vo.DeliveryFailureDestinationNotFound,
+			expectedReason: telegramdelivery.DeliveryFailureDestinationNotFound,
 		},
 		{
 			name:           "a chat that blocked the bot",
 			statusCode:     http.StatusForbidden,
 			body:           `{"ok":false,"error_code":403,"description":"Forbidden: bot was blocked by the user"}`,
-			expectedReason: vo.DeliveryFailureDestinationNotFound,
+			expectedReason: telegramdelivery.DeliveryFailureDestinationNotFound,
 		},
 		{
 			// Correct token and chat, but nobody has started the bot yet; this must blame the chat so the person knows the fix.
 			name:           "a person who has never started the bot",
 			statusCode:     http.StatusForbidden,
 			body:           `{"ok":false,"error_code":403,"description":"Forbidden: bot can't initiate conversation with a user"}`,
-			expectedReason: vo.DeliveryFailureDestinationNotFound,
+			expectedReason: telegramdelivery.DeliveryFailureDestinationNotFound,
 		},
 		{
 			name:           "a chat with no identifier at all",
 			statusCode:     http.StatusBadRequest,
 			body:           `{"ok":false,"error_code":400,"description":"Bad Request: chat_id is empty"}`,
-			expectedReason: vo.DeliveryFailureDestinationNotFound,
+			expectedReason: telegramdelivery.DeliveryFailureDestinationNotFound,
 		},
 		{
 			name:           "a refusal worded in a way nothing here recognises",
 			statusCode:     http.StatusBadRequest,
 			body:           `{"ok":false,"error_code":400,"description":"Bad Request: something new"}`,
-			expectedReason: vo.DeliveryFailureUnreachable,
+			expectedReason: telegramdelivery.DeliveryFailureUnreachable,
 		},
 		{
 			name:           "the destination having trouble of its own",
 			statusCode:     http.StatusInternalServerError,
 			body:           `{"ok":false,"error_code":500,"description":"Internal Server Error"}`,
-			expectedReason: vo.DeliveryFailureUnreachable,
+			expectedReason: telegramdelivery.DeliveryFailureUnreachable,
 		},
 		{
 			name:           "an answer that cannot be read at all",
 			statusCode:     http.StatusOK,
 			body:           `<html>maintenance</html>`,
-			expectedReason: vo.DeliveryFailureUnreachable,
+			expectedReason: telegramdelivery.DeliveryFailureUnreachable,
 		},
 		{
 			name:           "an answer that contradicts its own status",
 			statusCode:     http.StatusOK,
 			body:           `{"ok":false,"description":"who knows"}`,
-			expectedReason: vo.DeliveryFailureUnreachable,
+			expectedReason: telegramdelivery.DeliveryFailureUnreachable,
 		},
 	}
 
@@ -176,7 +176,7 @@ func TestTelegramMessageDeliveryProxyTellsRunningOutOfTimeApartFromNotBeingThere
 		result, err := proxy.Deliver(t.Context(), aCredential, "哈囉")
 
 		require.NoError(t, err)
-		assert.Equal(t, vo.DeliveryFailureTimedOut, result.FailureReason)
+		assert.Equal(t, telegramdelivery.DeliveryFailureTimedOut, result.FailureReason)
 	})
 
 	t.Run("a caller who gave up before the answer came", func(t *testing.T) {
@@ -189,7 +189,7 @@ func TestTelegramMessageDeliveryProxyTellsRunningOutOfTimeApartFromNotBeingThere
 		result, err := proxy.Deliver(executionContext, aCredential, "哈囉")
 
 		require.NoError(t, err)
-		assert.Equal(t, vo.DeliveryFailureTimedOut, result.FailureReason)
+		assert.Equal(t, telegramdelivery.DeliveryFailureTimedOut, result.FailureReason)
 	})
 
 	t.Run("nothing listening at all", func(t *testing.T) {
@@ -204,7 +204,7 @@ func TestTelegramMessageDeliveryProxyTellsRunningOutOfTimeApartFromNotBeingThere
 		result, err := proxy.Deliver(t.Context(), aCredential, "哈囉")
 
 		require.NoError(t, err)
-		assert.Equal(t, vo.DeliveryFailureUnreachable, result.FailureReason)
+		assert.Equal(t, telegramdelivery.DeliveryFailureUnreachable, result.FailureReason)
 	})
 }
 
@@ -215,7 +215,7 @@ func TestTelegramMessageDeliveryProxyNeverPutsTheAddressInWhatItReturns(t *testi
 	result, err := proxy.Deliver(t.Context(), aCredential, "哈囉")
 
 	require.NoError(t, err)
-	assert.Equal(t, vo.DeliveryFailureUnreachable, result.FailureReason)
+	assert.Equal(t, telegramdelivery.DeliveryFailureUnreachable, result.FailureReason)
 	assert.False(t, strings.Contains(string(result.FailureReason), "AAHqwertyuiop"))
 }
 
@@ -225,7 +225,7 @@ func TestTelegramMessageDeliveryProxyReportsItsOwnFailureWithoutTheToken(t *test
 	result, err := proxy.Deliver(t.Context(), aCredential, "哈囉")
 
 	require.Error(t, err)
-	assert.Equal(t, vo.DeliveryFailureUnreachable, result.FailureReason)
+	assert.Equal(t, telegramdelivery.DeliveryFailureUnreachable, result.FailureReason)
 	assert.NotContains(t, err.Error(), "AAHqwertyuiop1234")
 	assert.NotContains(t, err.Error(), "not-an-address")
 }
@@ -235,28 +235,28 @@ func TestTelegramMessageDeliveryProxyCarriesTheWaitTelegramAsksFor(t *testing.T)
 		name               string
 		statusCode         int
 		body               string
-		expectedReason     vo.DeliveryFailureReasonVo
+		expectedReason     telegramdelivery.DeliveryFailureReasonVo
 		expectedRetryAfter time.Duration
 	}{
 		{
 			name:               "told to slow down for seven seconds",
 			statusCode:         http.StatusTooManyRequests,
 			body:               `{"ok":false,"error_code":429,"description":"Too Many Requests: retry after 7","parameters":{"retry_after":7}}`,
-			expectedReason:     vo.DeliveryFailureUnreachable,
+			expectedReason:     telegramdelivery.DeliveryFailureUnreachable,
 			expectedRetryAfter: 7 * time.Second,
 		},
 		{
 			name:               "told to slow down without saying for how long",
 			statusCode:         http.StatusTooManyRequests,
 			body:               `{"ok":false,"error_code":429,"description":"Too Many Requests"}`,
-			expectedReason:     vo.DeliveryFailureUnreachable,
+			expectedReason:     telegramdelivery.DeliveryFailureUnreachable,
 			expectedRetryAfter: 0,
 		},
 		{
 			name:               "a delivered message asks for no wait",
 			statusCode:         http.StatusOK,
 			body:               `{"ok":true,"result":{}}`,
-			expectedReason:     vo.DeliveryFailureNone,
+			expectedReason:     telegramdelivery.DeliveryFailureNone,
 			expectedRetryAfter: 0,
 		},
 	}

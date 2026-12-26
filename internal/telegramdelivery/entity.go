@@ -1,9 +1,8 @@
-package entities
+package telegramdelivery
 
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -29,8 +28,8 @@ func (telegramDelivery TelegramDelivery) TableName() string {
 }
 
 // ToDto cannot leak the sealed token because TelegramDeliveryDto has no field for it.
-func (telegramDelivery TelegramDelivery) ToDto() dto.TelegramDeliveryDto {
-	return dto.TelegramDeliveryDto{
+func (telegramDelivery TelegramDelivery) ToDto() TelegramDeliveryDto {
+	return TelegramDeliveryDto{
 		Configured:   true,
 		ChatID:       telegramDelivery.ChatID,
 		BotTokenTail: telegramDelivery.BotTokenTail,

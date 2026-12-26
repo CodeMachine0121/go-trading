@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -102,7 +103,7 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&connectorauthorization.ConnectorAuthorizationRequest{},
 		&connectorauthorization.ConnectorAuthorizationCode{},
 		&entities.PublishedStrategyScript{},
-		&entities.TelegramDelivery{},
+		&telegramdelivery.TelegramDelivery{},
 		&entities.BinanceTradingKey{},
 		&entities.TradingStrategy{},
 		&entities.StrategyBot{},

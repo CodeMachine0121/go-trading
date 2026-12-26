@@ -51,7 +51,7 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/domain/models/domains.StrategyBotMessageDomain.positionPlanLines", reason: baseline},
 	{function: "internal/domain/models/domains.StrategyBotMessageDomain.returnToHoldText", reason: baseline},
 	{function: "internal/domain/models/domains.StrategyScriptParametersDomain.declares", reason: baseline},
-	{function: "internal/domain/models/domains.TelegramDeliveryDomain.botTokenTail", reason: baseline},
+	{function: "internal/telegramdelivery.TelegramDeliveryDomain.botTokenTail", reason: baseline},
 	{function: "internal/domain/models/domains.coarsestBucketSpan", reason: baseline},
 	{function: "internal/domain/models/domains.intervalFor", reason: baseline},
 	{function: "internal/domain/models/domains.positionSizingModeFailure", reason: baseline},

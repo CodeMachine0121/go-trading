@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
 // aStoppedBotWatchingBitcoinAndEthereum last said buy on BTC; ETH holds whatever position is given.
@@ -89,7 +90,7 @@ func TestStrategyBotApplicationStartRevivesEveryWatchedSymbolButKeepsWhatAutoOrd
 	stopped.WatchedSymbols[1].HaltReason = string(vo.StrategyBotHaltScriptFailed)
 	stopped.WatchedSymbols[1].Conflicting = true
 	underTest.telegramDeliveryRepository.EXPECT().FindOneByUser(gomock.Any(), strategyBotOwnerID).
-		Return(entities.TelegramDelivery{UserID: strategyBotOwnerID}, nil).AnyTimes()
+		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stopped, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().CountRunningByOwner(gomock.Any(), strategyBotOwnerID).Return(0, nil)
 	started := entities.StrategyBot{}

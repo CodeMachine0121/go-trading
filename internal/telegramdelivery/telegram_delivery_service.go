@@ -1,26 +1,21 @@
-package service
+package telegramdelivery
 
 import (
 	"context"
 	"errors"
-
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // TelegramDeliveryService is the application layer's only entry point for delivery settings; reading never unseals the token, and only deliver does.
 type TelegramDeliveryService struct {
-	telegramDeliveryRepository domaininterface.ITelegramDeliveryRepository
-	botTokenSealProxy          domaininterface.IBotTokenSealProxy
-	messageDeliveryProxy       domaininterface.IMessageDeliveryProxy
+	telegramDeliveryRepository ITelegramDeliveryRepository
+	botTokenSealProxy          IBotTokenSealProxy
+	messageDeliveryProxy       IMessageDeliveryProxy
 }
 
 func NewTelegramDeliveryService(
-	telegramDeliveryRepository domaininterface.ITelegramDeliveryRepository,
-	botTokenSealProxy domaininterface.IBotTokenSealProxy,
-	messageDeliveryProxy domaininterface.IMessageDeliveryProxy,
+	telegramDeliveryRepository ITelegramDeliveryRepository,
+	botTokenSealProxy IBotTokenSealProxy,
+	messageDeliveryProxy IMessageDeliveryProxy,
 ) *TelegramDeliveryService {
 	return &TelegramDeliveryService{
 		telegramDeliveryRepository: telegramDeliveryRepository,
@@ -32,14 +27,14 @@ func NewTelegramDeliveryService(
 // GetDeliverySetting returns the user's setting, or Configured=false when none exists, without ever unsealing the token.
 func (telegramDeliveryService *TelegramDeliveryService) GetDeliverySetting(
 	executionContext context.Context, userID uint,
-) (dto.TelegramDeliveryDto, error) {
+) (TelegramDeliveryDto, error) {
 	delivery, findError := telegramDeliveryService.telegramDeliveryRepository.FindOneByUser(
 		executionContext, userID)
-	if errors.Is(findError, domains.ErrTelegramDeliveryNotConfigured) {
-		return dto.TelegramDeliveryDto{Configured: false}, nil
+	if errors.Is(findError, ErrTelegramDeliveryNotConfigured) {
+		return TelegramDeliveryDto{Configured: false}, nil
 	}
 	if findError != nil {
-		return dto.TelegramDeliveryDto{}, findError
+		return TelegramDeliveryDto{}, findError
 	}
 
 	return delivery.ToDto(), nil
@@ -47,23 +42,23 @@ func (telegramDeliveryService *TelegramDeliveryService) GetDeliverySetting(
 
 // SaveDeliverySetting seals the token before upserting and refuses when sealing is unavailable rather than storing it in the clear.
 func (telegramDeliveryService *TelegramDeliveryService) SaveDeliverySetting(
-	executionContext context.Context, userID uint, writeDto dto.TelegramDeliveryWriteDto,
-) (dto.TelegramDeliveryDto, error) {
-	deliverySetting, validationError := domains.NewTelegramDeliveryDomain(writeDto)
+	executionContext context.Context, userID uint, writeDto TelegramDeliveryWriteDto,
+) (TelegramDeliveryDto, error) {
+	deliverySetting, validationError := NewTelegramDeliveryDomain(writeDto)
 	if validationError != nil {
-		return dto.TelegramDeliveryDto{}, validationError
+		return TelegramDeliveryDto{}, validationError
 	}
 
 	sealedBotToken, sealError := telegramDeliveryService.botTokenSealProxy.Seal(
 		deliverySetting.BotToken())
 	if sealError != nil {
-		return dto.TelegramDeliveryDto{}, sealError
+		return TelegramDeliveryDto{}, sealError
 	}
 
 	savedDelivery, saveError := telegramDeliveryService.telegramDeliveryRepository.Upsert(
 		executionContext, deliverySetting.ToEntity(userID, sealedBotToken))
 	if saveError != nil {
-		return dto.TelegramDeliveryDto{}, saveError
+		return TelegramDeliveryDto{}, saveError
 	}
 
 	return savedDelivery.ToDto(), nil
@@ -78,17 +73,17 @@ func (telegramDeliveryService *TelegramDeliveryService) RemoveDeliverySetting(
 
 // SendTestMessage sends a user-typed message using only the stored setting, so a token can never enter unsealed; a refusing destination is a result, not an error.
 func (telegramDeliveryService *TelegramDeliveryService) SendTestMessage(
-	executionContext context.Context, userID uint, testMessageDto dto.TestMessageDto,
-) (dto.TestMessageResultDto, error) {
-	testMessage, validationError := domains.NewTestMessageDomain(testMessageDto.Message)
+	executionContext context.Context, userID uint, testMessageDto TestMessageDto,
+) (TestMessageResultDto, error) {
+	testMessage, validationError := NewTestMessageDomain(testMessageDto.Message)
 	if validationError != nil {
-		return dto.TestMessageResultDto{}, validationError
+		return TestMessageResultDto{}, validationError
 	}
 
 	deliveryResult, deliverError := telegramDeliveryService.deliver(
 		executionContext, userID, testMessage.Value())
 	if deliverError != nil {
-		return dto.TestMessageResultDto{}, deliverError
+		return TestMessageResultDto{}, deliverError
 	}
 
 	return deliveryResult.FailureReason.ToDto(), nil
@@ -97,29 +92,29 @@ func (telegramDeliveryService *TelegramDeliveryService) SendTestMessage(
 // DeliverPendingMessage sends one queued message; a person without a delivery setting comes back as ErrTelegramDeliveryNotConfigured.
 func (telegramDeliveryService *TelegramDeliveryService) DeliverPendingMessage(
 	executionContext context.Context, userID uint, message string,
-) (vo.DeliveryResultVo, error) {
+) (DeliveryResultVo, error) {
 	return telegramDeliveryService.deliver(executionContext, userID, message)
 }
 
 // deliver is the only path that unseals a bot token, kept as one method so unsealing has exactly one caller.
 func (telegramDeliveryService *TelegramDeliveryService) deliver(
 	executionContext context.Context, userID uint, message string,
-) (vo.DeliveryResultVo, error) {
+) (DeliveryResultVo, error) {
 	delivery, findError := telegramDeliveryService.telegramDeliveryRepository.FindOneByUser(
 		executionContext, userID)
 	if findError != nil {
-		return vo.DeliveryResultVo{}, findError
+		return DeliveryResultVo{}, findError
 	}
 
 	botToken, unsealError := telegramDeliveryService.botTokenSealProxy.Unseal(
 		delivery.SealedBotToken)
 	if unsealError != nil {
-		return vo.DeliveryResultVo{}, unsealError
+		return DeliveryResultVo{}, unsealError
 	}
 
 	return telegramDeliveryService.messageDeliveryProxy.Deliver(
 		executionContext,
-		vo.MessageDeliveryCredentialVo{BotToken: botToken, ChatID: delivery.ChatID},
+		MessageDeliveryCredentialVo{BotToken: botToken, ChatID: delivery.ChatID},
 		message,
 	)
 }

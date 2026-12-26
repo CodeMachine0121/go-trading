@@ -25,6 +25,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -34,7 +35,7 @@ type strategyBotRouterUnderTest struct {
 	strategyBotRepository       *mocks.MockIStrategyBotRepository
 	strategyScriptRepository    *mocks.MockIStrategyScriptRepository
 	tradingStrategyRepository   *mocks.MockITradingStrategyRepository
-	telegramDeliveryRepository  *mocks.MockITelegramDeliveryRepository
+	telegramDeliveryRepository  *telegramdelivery.MockTelegramDeliveryRepository
 	binanceTradingKeyRepository *mocks.MockIBinanceTradingKeyRepository
 	// contractTradingSymbolRepository and contractMaintenanceMarginTierRepository validate contract bots on save.
 	contractTradingSymbolRepository         *mocks.MockIContractTradingSymbolRepository
@@ -63,7 +64,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 			return []entities.StrategyBotRunRecord{{RunNumber: 7, Symbol: "ETHUSDT", Result: "buy"}}, nil
 		}).AnyTimes()
 	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)
-	telegramDeliveryRepository := mocks.NewMockITelegramDeliveryRepository(mockController)
+	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(mockController)
 
 	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -74,7 +75,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 
 	secretSealProxy := mocks.NewMockISecretSealProxy(mockController)
 	secretSealProxy.EXPECT().Unseal(gomock.Any()).Return("the-token", nil).AnyTimes()
-	messageDeliveryProxy := mocks.NewMockIMessageDeliveryProxy(mockController)
+	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(mockController)
 	// 啟停會寫一則待送通知；這些測試只關心路由與狀態碼，故一律放行。
 	pendingMessageRepository := mocks.NewMockIPendingMessageRepository(mockController)
 	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
@@ -116,7 +117,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	strategyScriptService := service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
 	tradingStrategyRepository := mocks.NewMockITradingStrategyRepository(mockController)
 	tradingStrategyService := service.NewTradingStrategyService(tradingStrategyRepository)
-	telegramDeliveryService := service.NewTelegramDeliveryService(
+	telegramDeliveryService := telegramdelivery.NewTelegramDeliveryService(
 		telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy)
 
 	binanceTradingKeyRepository := mocks.NewMockIBinanceTradingKeyRepository(mockController)
@@ -366,7 +367,7 @@ func TestStrategyBotRouterStartsAndStops(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 
 	fixture.telegramDeliveryRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-		Return(entities.TelegramDelivery{UserID: testsupport.SignedInViewerID}, nil).AnyTimes()
+		Return(telegramdelivery.TelegramDelivery{UserID: testsupport.SignedInViewerID}, nil).AnyTimes()
 	fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
 		Return(aStoredStrategyBotRow(vo.StrategyBotStopped), nil)
 	fixture.strategyBotRepository.EXPECT().
@@ -437,7 +438,7 @@ func TestStrategyBotRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 			arrange: func(fixture strategyBotRouterUnderTest) {
 				fixture.telegramDeliveryRepository.EXPECT().
 					FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-					Return(entities.TelegramDelivery{}, domains.ErrTelegramDeliveryNotConfigured)
+					Return(telegramdelivery.TelegramDelivery{}, telegramdelivery.ErrTelegramDeliveryNotConfigured)
 				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
 					Return(aStoredStrategyBotRow(vo.StrategyBotStopped), nil)
 				fixture.strategyBotRepository.EXPECT().
@@ -476,7 +477,7 @@ func TestStrategyBotRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 			arrange: func(fixture strategyBotRouterUnderTest) {
 				fixture.telegramDeliveryRepository.EXPECT().
 					FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-					Return(entities.TelegramDelivery{UserID: testsupport.SignedInViewerID}, nil)
+					Return(telegramdelivery.TelegramDelivery{UserID: testsupport.SignedInViewerID}, nil)
 				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
 					Return(aStoredStrategyBotRow(vo.StrategyBotStopped), nil)
 				fixture.strategyBotRepository.EXPECT().
@@ -616,7 +617,7 @@ func TestStrategyBotRouterReportsStorageThatCouldNotAnswerOnEveryRoute(t *testin
 			arrange: func(fixture strategyBotRouterUnderTest) {
 				fixture.telegramDeliveryRepository.EXPECT().
 					FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
-					Return(entities.TelegramDelivery{UserID: testsupport.SignedInViewerID}, nil)
+					Return(telegramdelivery.TelegramDelivery{UserID: testsupport.SignedInViewerID}, nil)
 				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
 					Return(entities.StrategyBot{}, errors.New("the database went away"))
 			},

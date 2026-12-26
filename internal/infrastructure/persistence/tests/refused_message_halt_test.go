@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
 // The owner has no delivery setting, so the queued message is refused for good and its bot is to be halted.
@@ -60,7 +61,7 @@ func TestARefusedMessageHaltsItsBotWhollyOrNotAtAll(t *testing.T) {
 			strategyBotService := service.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, clockProxy)
 			pendingMessageService := service.NewPendingMessageService(
 				testBed.repository, strategyBotService, strategyBotService,
-				service.NewTelegramDeliveryService(persistence.NewTelegramDeliveryRepository(testBed.database), nil, nil),
+				telegramdelivery.NewTelegramDeliveryService(persistence.NewTelegramDeliveryRepository(testBed.database), nil, nil),
 				clockProxy, "replica-a", time.Minute, 1)
 
 			_, dispatchError := pendingMessageService.DispatchPendingMessages(t.Context())

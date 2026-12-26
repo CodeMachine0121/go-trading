@@ -1,11 +1,8 @@
-package domains
+package telegramdelivery
 
 import (
 	"fmt"
 	"strings"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 // botTokenTailLength is how many trailing token characters may be shown again; a constant, not a setting, so the mask can't be disabled by configuration.
@@ -19,7 +16,7 @@ type TelegramDeliveryDomain struct {
 
 // NewTelegramDeliveryDomain checks the bot token before the chat so the harder one is reported first.
 func NewTelegramDeliveryDomain(
-	telegramDeliveryWriteDto dto.TelegramDeliveryWriteDto,
+	telegramDeliveryWriteDto TelegramDeliveryWriteDto,
 ) (TelegramDeliveryDomain, error) {
 	botToken := strings.TrimSpace(telegramDeliveryWriteDto.BotToken)
 	if botToken == "" {
@@ -44,8 +41,8 @@ func (telegramDeliveryDomain TelegramDeliveryDomain) BotToken() string {
 // ToEntity takes the already-sealed token because sealing is crypto the domain must not know; the row has no field for the plain token.
 func (telegramDeliveryDomain TelegramDeliveryDomain) ToEntity(
 	userID uint, sealedBotToken string,
-) entities.TelegramDelivery {
-	return entities.TelegramDelivery{
+) TelegramDelivery {
+	return TelegramDelivery{
 		UserID:         userID,
 		SealedBotToken: sealedBotToken,
 		BotTokenTail:   telegramDeliveryDomain.botTokenTail(),

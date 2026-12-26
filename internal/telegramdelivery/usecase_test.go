@@ -1,4 +1,4 @@
-package application_test
+package telegramdelivery
 
 import (
 	"context"
@@ -11,13 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 )
 
@@ -30,10 +23,10 @@ const deliveryOwnerID = uint(7)
 var configuredAt = time.Date(2026, 9, 10, 8, 0, 0, 0, time.UTC)
 
 type telegramDeliveryApplicationUnderTest struct {
-	telegramDeliveryApplication *application.TelegramDeliveryApplication
-	telegramDeliveryRepository  *mocks.MockITelegramDeliveryRepository
-	botTokenSealProxy           *mocks.MockIBotTokenSealProxy
-	messageDeliveryProxy        *mocks.MockIMessageDeliveryProxy
+	telegramDeliveryApplication *TelegramDeliveryApplication
+	telegramDeliveryRepository  *MockTelegramDeliveryRepository
+	botTokenSealProxy           *MockBotTokenSealProxy
+	messageDeliveryProxy        *MockMessageDeliveryProxy
 }
 
 // newTelegramDeliveryApplicationUnderTest wires the real domain service and models, mocking only
@@ -42,13 +35,13 @@ func newTelegramDeliveryApplicationUnderTest(
 	t *testing.T,
 ) telegramDeliveryApplicationUnderTest {
 	mockController := gomock.NewController(t)
-	telegramDeliveryRepository := mocks.NewMockITelegramDeliveryRepository(mockController)
-	botTokenSealProxy := mocks.NewMockIBotTokenSealProxy(mockController)
-	messageDeliveryProxy := mocks.NewMockIMessageDeliveryProxy(mockController)
+	telegramDeliveryRepository := NewMockTelegramDeliveryRepository(mockController)
+	botTokenSealProxy := NewMockBotTokenSealProxy(mockController)
+	messageDeliveryProxy := NewMockMessageDeliveryProxy(mockController)
 
 	return telegramDeliveryApplicationUnderTest{
-		telegramDeliveryApplication: application.NewTelegramDeliveryApplication(
-			service.NewTelegramDeliveryService(
+		telegramDeliveryApplication: NewTelegramDeliveryApplication(
+			NewTelegramDeliveryService(
 				telegramDeliveryRepository, botTokenSealProxy, messageDeliveryProxy)),
 		telegramDeliveryRepository: telegramDeliveryRepository,
 		botTokenSealProxy:          botTokenSealProxy,
@@ -57,8 +50,8 @@ func newTelegramDeliveryApplicationUnderTest(
 }
 
 // aStoredDelivery is a setting as it comes back out of the store.
-func aStoredDelivery() entities.TelegramDelivery {
-	return entities.TelegramDelivery{
+func aStoredDelivery() TelegramDelivery {
+	return TelegramDelivery{
 		ID:             1,
 		UserID:         deliveryOwnerID,
 		SealedBotToken: "the-sealed-token",
@@ -105,7 +98,7 @@ func TestTelegramDeliveryApplicationGetDeliverySetting(t *testing.T) {
 		fixture := newTelegramDeliveryApplicationUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
 			FindOneByUser(gomock.Any(), deliveryOwnerID).
-			Return(entities.TelegramDelivery{}, domains.ErrTelegramDeliveryNotConfigured)
+			Return(TelegramDelivery{}, ErrTelegramDeliveryNotConfigured)
 
 		deliveryDto, err := fixture.telegramDeliveryApplication.GetDeliverySetting(
 			context.Background(), deliveryOwnerID)
@@ -121,13 +114,13 @@ func TestTelegramDeliveryApplicationGetDeliverySetting(t *testing.T) {
 		storageFailure := errors.New("the database is not there")
 		fixture.telegramDeliveryRepository.EXPECT().
 			FindOneByUser(gomock.Any(), deliveryOwnerID).
-			Return(entities.TelegramDelivery{}, storageFailure)
+			Return(TelegramDelivery{}, storageFailure)
 
 		_, err := fixture.telegramDeliveryApplication.GetDeliverySetting(
 			context.Background(), deliveryOwnerID)
 
 		require.ErrorIs(t, err, storageFailure)
-		assert.NotErrorIs(t, err, domains.ErrTelegramDeliveryNotConfigured)
+		assert.NotErrorIs(t, err, ErrTelegramDeliveryNotConfigured)
 	})
 }
 
@@ -139,8 +132,8 @@ func TestTelegramDeliveryApplicationSaveDeliverySetting(t *testing.T) {
 			Return("the-sealed-token", nil)
 		fixture.telegramDeliveryRepository.EXPECT().
 			Upsert(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, delivery entities.TelegramDelivery) (
-				entities.TelegramDelivery, error,
+			DoAndReturn(func(_ context.Context, delivery TelegramDelivery) (
+				TelegramDelivery, error,
 			) {
 				assert.Equal(t, deliveryOwnerID, delivery.UserID)
 				assert.Equal(t, "the-sealed-token", delivery.SealedBotToken)
@@ -155,7 +148,7 @@ func TestTelegramDeliveryApplicationSaveDeliverySetting(t *testing.T) {
 
 		deliveryDto, err := fixture.telegramDeliveryApplication.SaveDeliverySetting(
 			context.Background(), deliveryOwnerID,
-			dto.TelegramDeliveryWriteDto{
+			TelegramDeliveryWriteDto{
 				BotToken: "123456:AAHqwertyuiop1234",
 				ChatID:   "987654",
 			})
@@ -174,7 +167,7 @@ func TestTelegramDeliveryApplicationSaveDeliverySetting(t *testing.T) {
 
 		_, err := fixture.telegramDeliveryApplication.SaveDeliverySetting(
 			context.Background(), deliveryOwnerID,
-			dto.TelegramDeliveryWriteDto{BotToken: "123456:AAH", ChatID: "987654"})
+			TelegramDeliveryWriteDto{BotToken: "123456:AAH", ChatID: "987654"})
 
 		// No Upsert is set up, so reaching the store fails the test.
 		require.ErrorIs(t, err, domainerror.ErrSecretSealUnavailable)
@@ -197,14 +190,14 @@ func TestTelegramDeliveryApplicationSaveDeliverySetting(t *testing.T) {
 
 				_, err := fixture.telegramDeliveryApplication.SaveDeliverySetting(
 					context.Background(), deliveryOwnerID,
-					dto.TelegramDeliveryWriteDto{
+					TelegramDeliveryWriteDto{
 						BotToken: testCase.botToken,
 						ChatID:   testCase.chatID,
 					})
 
 				// Neither the lock nor the store is set up, so touching either
 				// fails the test.
-				require.ErrorIs(t, err, domains.ErrTelegramDeliveryValidation)
+				require.ErrorIs(t, err, ErrTelegramDeliveryValidation)
 				assert.Contains(t, err.Error(), testCase.expectedMessage)
 			})
 		}
@@ -216,11 +209,11 @@ func TestTelegramDeliveryApplicationSaveDeliverySetting(t *testing.T) {
 		fixture.botTokenSealProxy.EXPECT().Seal(gomock.Any()).Return("the-sealed-token", nil)
 		fixture.telegramDeliveryRepository.EXPECT().
 			Upsert(gomock.Any(), gomock.Any()).
-			Return(entities.TelegramDelivery{}, writeFailure)
+			Return(TelegramDelivery{}, writeFailure)
 
 		_, err := fixture.telegramDeliveryApplication.SaveDeliverySetting(
 			context.Background(), deliveryOwnerID,
-			dto.TelegramDeliveryWriteDto{BotToken: "123456:AAH", ChatID: "987654"})
+			TelegramDeliveryWriteDto{BotToken: "123456:AAH", ChatID: "987654"})
 
 		require.ErrorIs(t, err, writeFailure)
 	})
@@ -264,16 +257,16 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 			Return("123456:AAHqwertyuiop1234", nil)
 		fixture.messageDeliveryProxy.EXPECT().
 			Deliver(gomock.Any(),
-				vo.MessageDeliveryCredentialVo{
+				MessageDeliveryCredentialVo{
 					BotToken: "123456:AAHqwertyuiop1234",
 					ChatID:   "987654",
 				},
 				"哈囉，這是一則測試").
-			Return(vo.DeliveryResultVo{}, nil)
+			Return(DeliveryResultVo{}, nil)
 
 		result, err := fixture.telegramDeliveryApplication.SendTestMessage(
 			context.Background(), deliveryOwnerID,
-			dto.TestMessageDto{Message: "  哈囉，這是一則測試  "})
+			TestMessageDto{Message: "  哈囉，這是一則測試  "})
 
 		require.NoError(t, err)
 		assert.True(t, result.Delivered)
@@ -284,13 +277,13 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 	t.Run("each refusal comes back as its own reason", func(t *testing.T) {
 		testCases := []struct {
 			name           string
-			reason         vo.DeliveryFailureReasonVo
+			reason         DeliveryFailureReasonVo
 			expectedReason string
 		}{
-			{name: "the token was rejected", reason: vo.DeliveryFailureCredentialRejected, expectedReason: "credentialRejected"},
-			{name: "the chat is unknown", reason: vo.DeliveryFailureDestinationNotFound, expectedReason: "destinationNotFound"},
-			{name: "nothing answered", reason: vo.DeliveryFailureUnreachable, expectedReason: "unreachable"},
-			{name: "the answer never came in time", reason: vo.DeliveryFailureTimedOut, expectedReason: "timedOut"},
+			{name: "the token was rejected", reason: DeliveryFailureCredentialRejected, expectedReason: "credentialRejected"},
+			{name: "the chat is unknown", reason: DeliveryFailureDestinationNotFound, expectedReason: "destinationNotFound"},
+			{name: "nothing answered", reason: DeliveryFailureUnreachable, expectedReason: "unreachable"},
+			{name: "the answer never came in time", reason: DeliveryFailureTimedOut, expectedReason: "timedOut"},
 		}
 
 		for _, testCase := range testCases {
@@ -304,10 +297,10 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 					Return("123456:AAH", nil)
 				fixture.messageDeliveryProxy.EXPECT().
 					Deliver(gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(vo.DeliveryResultVo{FailureReason: testCase.reason}, nil)
+					Return(DeliveryResultVo{FailureReason: testCase.reason}, nil)
 
 				result, err := fixture.telegramDeliveryApplication.SendTestMessage(
-					context.Background(), deliveryOwnerID, dto.TestMessageDto{Message: "哈囉"})
+					context.Background(), deliveryOwnerID, TestMessageDto{Message: "哈囉"})
 
 				require.NoError(t, err, "對方拒絕不是這一次請求的失敗")
 				assert.False(t, result.Delivered)
@@ -323,10 +316,10 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 		fixture.botTokenSealProxy.EXPECT().Unseal(gomock.Any()).Return("123456:AAH", nil)
 		fixture.messageDeliveryProxy.EXPECT().
 			Deliver(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureUnreachable, RetryAfter: 7 * time.Second}, nil)
+			Return(DeliveryResultVo{FailureReason: DeliveryFailureUnreachable, RetryAfter: 7 * time.Second}, nil)
 
 		result, err := fixture.telegramDeliveryApplication.SendTestMessage(
-			context.Background(), deliveryOwnerID, dto.TestMessageDto{Message: "哈囉"})
+			context.Background(), deliveryOwnerID, TestMessageDto{Message: "哈囉"})
 
 		require.NoError(t, err)
 		assert.False(t, result.Delivered)
@@ -337,12 +330,12 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 		fixture := newTelegramDeliveryApplicationUnderTest(t)
 		fixture.telegramDeliveryRepository.EXPECT().
 			FindOneByUser(gomock.Any(), deliveryOwnerID).
-			Return(entities.TelegramDelivery{}, domains.ErrTelegramDeliveryNotConfigured)
+			Return(TelegramDelivery{}, ErrTelegramDeliveryNotConfigured)
 
 		_, err := fixture.telegramDeliveryApplication.SendTestMessage(
-			context.Background(), deliveryOwnerID, dto.TestMessageDto{Message: "哈囉"})
+			context.Background(), deliveryOwnerID, TestMessageDto{Message: "哈囉"})
 
-		require.ErrorIs(t, err, domains.ErrTelegramDeliveryNotConfigured)
+		require.ErrorIs(t, err, ErrTelegramDeliveryNotConfigured)
 	})
 
 	t.Run("a message that cannot be sent is refused before anything is read", func(t *testing.T) {
@@ -365,11 +358,11 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 
 				_, err := fixture.telegramDeliveryApplication.SendTestMessage(
 					context.Background(), deliveryOwnerID,
-					dto.TestMessageDto{Message: testCase.message})
+					TestMessageDto{Message: testCase.message})
 
 				// Nothing is set up, so reading the setting, opening the token or
 				// sending anything fails the test.
-				require.ErrorIs(t, err, domains.ErrTelegramDeliveryValidation)
+				require.ErrorIs(t, err, ErrTelegramDeliveryValidation)
 				assert.Contains(t, err.Error(), testCase.expectedMessage)
 			})
 		}
@@ -387,7 +380,7 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 			Return("", domainerror.ErrSecretSealUnavailable)
 
 		result, err := fixture.telegramDeliveryApplication.SendTestMessage(
-			context.Background(), deliveryOwnerID, dto.TestMessageDto{Message: "哈囉"})
+			context.Background(), deliveryOwnerID, TestMessageDto{Message: "哈囉"})
 
 		require.ErrorIs(t, err, domainerror.ErrSecretSealUnavailable)
 		assert.Empty(t, result.FailureReason)
@@ -402,10 +395,10 @@ func TestTelegramDeliveryApplicationSendTestMessage(t *testing.T) {
 		fixture.botTokenSealProxy.EXPECT().Unseal(gomock.Any()).Return("123456:AAH", nil)
 		fixture.messageDeliveryProxy.EXPECT().
 			Deliver(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureUnreachable}, deliverFailure)
+			Return(DeliveryResultVo{FailureReason: DeliveryFailureUnreachable}, deliverFailure)
 
 		_, err := fixture.telegramDeliveryApplication.SendTestMessage(
-			context.Background(), deliveryOwnerID, dto.TestMessageDto{Message: "哈囉"})
+			context.Background(), deliveryOwnerID, TestMessageDto{Message: "哈囉"})
 
 		require.ErrorIs(t, err, deliverFailure)
 	})

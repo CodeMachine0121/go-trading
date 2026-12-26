@@ -1,4 +1,4 @@
-package vo
+package telegramdelivery
 
 // MessageDeliveryCredentialVo is the only type holding a usable bot token; it lives for one hop from domain to infrastructure and never travels back out.
 type MessageDeliveryCredentialVo struct {

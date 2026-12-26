@@ -9,6 +9,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
 // pendingMessageReadLimit bounds one look at the queue; since each person contributes only their oldest message and anything already expired, it is reached only with this many people waiting at once.
@@ -22,7 +23,7 @@ type PendingMessageService struct {
 	pendingMessageRepository domaininterface.IPendingMessageRepository
 	strategyBotHalter        domaininterface.IStrategyBotHalter
 	sentSignalForgetter      domaininterface.ISentSignalForgetter
-	telegramDeliveryService  *TelegramDeliveryService
+	telegramDeliveryService  *telegramdelivery.TelegramDeliveryService
 	clockProxy               domaininterface.IClockProxy
 	replicaName              string
 	// sendTimeout is how long a replica holds a message it is sending; past it, another replica sends it again.
@@ -37,7 +38,7 @@ func NewPendingMessageService(
 	pendingMessageRepository domaininterface.IPendingMessageRepository,
 	strategyBotHalter domaininterface.IStrategyBotHalter,
 	sentSignalForgetter domaininterface.ISentSignalForgetter,
-	telegramDeliveryService *TelegramDeliveryService,
+	telegramDeliveryService *telegramdelivery.TelegramDeliveryService,
 	clockProxy domaininterface.IClockProxy,
 	replicaName string,
 	sendTimeout time.Duration,

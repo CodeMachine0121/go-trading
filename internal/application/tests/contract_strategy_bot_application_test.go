@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
 // aContractBotWrite is a contract bot as it arrives to be saved: it watches BTCUSDT on
@@ -287,7 +288,7 @@ func TestStrategyBotApplicationCountsContractBotsTowardsTheRunningLimit(t *testi
 			underTest := newStrategyBotApplicationUnderTest(t)
 			underTest.telegramDeliveryRepository.EXPECT().
 				FindOneByUser(gomock.Any(), strategyBotOwnerID).
-				Return(entities.TelegramDelivery{
+				Return(telegramdelivery.TelegramDelivery{
 					UserID: strategyBotOwnerID, SealedBotToken: "sealed", ChatID: "987654",
 				}, nil).AnyTimes()
 			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).

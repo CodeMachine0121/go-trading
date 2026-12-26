@@ -1,4 +1,4 @@
-package dto
+package telegramdelivery
 
 // TestMessageResultDto reports a Telegram rejection as a result, not a request failure;
 // FailureReason is empty on success.

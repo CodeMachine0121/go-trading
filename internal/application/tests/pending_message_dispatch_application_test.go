@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
 var (
@@ -37,8 +38,8 @@ type pendingMessageDispatchUnderTest struct {
 	dispatchApplication        *application.PendingMessageDispatchApplication
 	pendingMessageRepository   *mocks.MockIPendingMessageRepository
 	strategyBotRepository      *mocks.MockIStrategyBotRepository
-	telegramDeliveryRepository *mocks.MockITelegramDeliveryRepository
-	messageDeliveryProxy       *mocks.MockIMessageDeliveryProxy
+	telegramDeliveryRepository *telegramdelivery.MockTelegramDeliveryRepository
+	messageDeliveryProxy       *telegramdelivery.MockMessageDeliveryProxy
 	// trimmedBefore lists the cutoff of every trim of settled messages.
 	trimmedBefore *[]time.Time
 }
@@ -52,10 +53,10 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(context.WithValue(executionContext, insideTransaction{}, true))
 		}).AnyTimes()
-	telegramDeliveryRepository := mocks.NewMockITelegramDeliveryRepository(controller)
-	botTokenSealProxy := mocks.NewMockIBotTokenSealProxy(controller)
+	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(controller)
+	botTokenSealProxy := telegramdelivery.NewMockBotTokenSealProxy(controller)
 	botTokenSealProxy.EXPECT().Unseal("sealed").Return("the-token", nil).AnyTimes()
-	messageDeliveryProxy := mocks.NewMockIMessageDeliveryProxy(controller)
+	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(controller)
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(dispatchNow).AnyTimes()
 	trimmedBefore := []time.Time{}
@@ -71,7 +72,7 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 	return pendingMessageDispatchUnderTest{
 		dispatchApplication: application.NewPendingMessageDispatchApplication(service.NewPendingMessageService(
 			pendingMessageRepository, strategyBotService, strategyBotService,
-			service.NewTelegramDeliveryService(telegramDeliveryRepository, botTokenSealProxy, messageDeliveryProxy),
+			telegramdelivery.NewTelegramDeliveryService(telegramDeliveryRepository, botTokenSealProxy, messageDeliveryProxy),
 			clockProxy, dispatchReplica, 2*time.Minute, 8)),
 		pendingMessageRepository:   pendingMessageRepository,
 		strategyBotRepository:      strategyBotRepository,
@@ -110,11 +111,11 @@ func (underTest pendingMessageDispatchUnderTest) claimSucceeds() {
 
 func (underTest pendingMessageDispatchUnderTest) recipientHasADeliverySetting() {
 	underTest.telegramDeliveryRepository.EXPECT().FindOneByUser(gomock.Any(), queuedRecipient).
-		Return(entities.TelegramDelivery{UserID: queuedRecipient, SealedBotToken: "sealed", ChatID: "987654"}, nil).
+		Return(telegramdelivery.TelegramDelivery{UserID: queuedRecipient, SealedBotToken: "sealed", ChatID: "987654"}, nil).
 		AnyTimes()
 }
 
-func (underTest pendingMessageDispatchUnderTest) telegramAnswers(deliveryResult vo.DeliveryResultVo) {
+func (underTest pendingMessageDispatchUnderTest) telegramAnswers(deliveryResult telegramdelivery.DeliveryResultVo) {
 	underTest.messageDeliveryProxy.EXPECT().Deliver(gomock.Any(), gomock.Any(), queuedRoundText).
 		Return(deliveryResult, nil)
 }
@@ -133,8 +134,8 @@ func TestPendingMessageDispatchSendsAQueuedMessageAndMarksItSent(t *testing.T) {
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
 	underTest.messageDeliveryProxy.EXPECT().
-		Deliver(gomock.Any(), vo.MessageDeliveryCredentialVo{BotToken: "the-token", ChatID: "987654"}, queuedRoundText).
-		Return(vo.DeliveryResultVo{}, nil)
+		Deliver(gomock.Any(), telegramdelivery.MessageDeliveryCredentialVo{BotToken: "the-token", ChatID: "987654"}, queuedRoundText).
+		Return(telegramdelivery.DeliveryResultVo{}, nil)
 	underTest.pendingMessageRepository.EXPECT().MarkSent(gomock.Any(), queuedMessageID, dispatchReplica, dispatchNow).
 		Return(nil)
 
@@ -160,13 +161,13 @@ func TestPendingMessageDispatchLeavesAMessageAnotherReplicaTook(t *testing.T) {
 func TestPendingMessageDispatchPutsATemporaryFailureBackToWait(t *testing.T) {
 	testCases := []struct {
 		name                  string
-		deliveryResult        vo.DeliveryResultVo
+		deliveryResult        telegramdelivery.DeliveryResultVo
 		expectedNextAttemptAt time.Time
 	}{
-		{name: "Telegram could not be reached", deliveryResult: vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureUnreachable},
+		{name: "Telegram could not be reached", deliveryResult: telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureUnreachable},
 			expectedNextAttemptAt: time.Date(2026, 10, 2, 8, 0, 2, 0, time.UTC)},
 		{name: "Telegram asked to wait seven seconds",
-			deliveryResult:        vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureUnreachable, RetryAfter: 7 * time.Second},
+			deliveryResult:        telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureUnreachable, RetryAfter: 7 * time.Second},
 			expectedNextAttemptAt: time.Date(2026, 10, 2, 8, 0, 7, 0, time.UTC)},
 	}
 
@@ -193,7 +194,7 @@ func TestPendingMessageDispatchRetriesWhenThisSideFails(t *testing.T) {
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
 	underTest.messageDeliveryProxy.EXPECT().Deliver(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(vo.DeliveryResultVo{}, errors.New("the request could not be built"))
+		Return(telegramdelivery.DeliveryResultVo{}, errors.New("the request could not be built"))
 	underTest.pendingMessageRepository.EXPECT().
 		Reschedule(gomock.Any(), queuedMessageID, dispatchReplica, 1, time.Date(2026, 10, 2, 8, 0, 2, 0, time.UTC)).
 		Return(nil)
@@ -206,15 +207,15 @@ func TestPendingMessageDispatchRetriesWhenThisSideFails(t *testing.T) {
 func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *testing.T) {
 	testCases := []struct {
 		name               string
-		deliveryResult     vo.DeliveryResultVo
+		deliveryResult     telegramdelivery.DeliveryResultVo
 		deliverySetting    bool
 		expectedHaltReason vo.StrategyBotHaltReasonVo
 	}{
 		{name: "the token is rejected", deliverySetting: true,
-			deliveryResult:     vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureCredentialRejected},
+			deliveryResult:     telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected},
 			expectedHaltReason: vo.StrategyBotHaltCredentialRejected},
 		{name: "the chat is unknown", deliverySetting: true,
-			deliveryResult:     vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureDestinationNotFound},
+			deliveryResult:     telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureDestinationNotFound},
 			expectedHaltReason: vo.StrategyBotHaltDestinationNotFound},
 		{name: "the owner removed the delivery setting", deliverySetting: false,
 			expectedHaltReason: vo.StrategyBotHaltDeliveryNotConfigured},
@@ -230,7 +231,7 @@ func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *test
 				underTest.telegramAnswers(testCase.deliveryResult)
 			} else {
 				underTest.telegramDeliveryRepository.EXPECT().FindOneByUser(gomock.Any(), queuedRecipient).
-					Return(entities.TelegramDelivery{}, domains.ErrTelegramDeliveryNotConfigured)
+					Return(telegramdelivery.TelegramDelivery{}, telegramdelivery.ErrTelegramDeliveryNotConfigured)
 			}
 			underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
 				DoAndReturn(func(executionContext context.Context, _ uint) (entities.StrategyBot, error) {
@@ -264,7 +265,7 @@ func TestPendingMessageDispatchOnlyAbandonsWhenTheBotIsAlreadyStopped(t *testing
 	underTest.queueHolds(aDueRoundMessage())
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
-	underTest.telegramAnswers(vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureCredentialRejected})
+	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected})
 	underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
 		Return(aBotThatIs(vo.StrategyBotStopped), nil)
 	// No UpdateRunState expectation: a stopped bot is left as it is.
@@ -282,7 +283,7 @@ func TestPendingMessageDispatchLeavesTheMessageWhenTheBotCannotBeHalted(t *testi
 	underTest.queueHolds(aDueRoundMessage())
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
-	underTest.telegramAnswers(vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureCredentialRejected})
+	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected})
 	underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
 		Return(entities.StrategyBot{}, errors.New("the database went away"))
 	// No Abandon expectation: the message stays taken and is tried again once the claim runs out.
@@ -342,7 +343,7 @@ func TestPendingMessageDispatchSendsEachPersonsMessagesInOrder(t *testing.T) {
 	underTest.queueHolds(aDueRoundMessage(), laterForSamePerson)
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
-	underTest.telegramAnswers(vo.DeliveryResultVo{})
+	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{})
 	underTest.pendingMessageRepository.EXPECT().MarkSent(gomock.Any(), queuedMessageID, gomock.Any(), gomock.Any()).
 		Return(nil)
 	// No expectation for the later message: it waits for a later look at the queue.
@@ -368,7 +369,7 @@ func TestPendingMessageDispatchCountsAMessageItSentButCouldNotMark(t *testing.T)
 	underTest.queueHolds(aDueRoundMessage())
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
-	underTest.telegramAnswers(vo.DeliveryResultVo{})
+	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{})
 	underTest.pendingMessageRepository.EXPECT().MarkSent(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(errors.New("the database went away"))
 
@@ -457,7 +458,7 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 				underTest.queueHolds(aDueRoundMessage())
 				underTest.claimSucceeds()
 				underTest.recipientHasADeliverySetting()
-				underTest.telegramAnswers(vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureCredentialRejected})
+				underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected})
 				underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
 					Return(aBotThatIs(vo.StrategyBotStopped), nil)
 				underTest.pendingMessageRepository.EXPECT().
@@ -471,7 +472,7 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 				underTest.queueHolds(aDueRoundMessage())
 				underTest.claimSucceeds()
 				underTest.recipientHasADeliverySetting()
-				underTest.telegramAnswers(vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureUnreachable})
+				underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureUnreachable})
 				underTest.pendingMessageRepository.EXPECT().
 					Reschedule(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(errDispatchStorage)
@@ -497,7 +498,7 @@ func TestPendingMessageDispatchGivesUpARefusedMessageForABotThatIsGone(t *testin
 	underTest.queueHolds(aDueRoundMessage())
 	underTest.claimSucceeds()
 	underTest.recipientHasADeliverySetting()
-	underTest.telegramAnswers(vo.DeliveryResultVo{FailureReason: vo.DeliveryFailureDestinationNotFound})
+	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureDestinationNotFound})
 	underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
 		Return(entities.StrategyBot{}, domains.StrategyBotNotFound(queuedBotID))
 	underTest.pendingMessageRepository.EXPECT().

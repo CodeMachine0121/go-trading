@@ -1,47 +1,45 @@
-package vo_test
+package telegramdelivery
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 func TestDeliveryFailureReasonVoToDto(t *testing.T) {
 	testCases := []struct {
 		name              string
-		reason            vo.DeliveryFailureReasonVo
+		reason            DeliveryFailureReasonVo
 		expectedDelivered bool
 		expectedReason    string
 	}{
 		{
 			name:              "no reason at all means it arrived",
-			reason:            vo.DeliveryFailureNone,
+			reason:            DeliveryFailureNone,
 			expectedDelivered: true,
 			expectedReason:    "",
 		},
 		{
 			name:              "a rejected token did not arrive",
-			reason:            vo.DeliveryFailureCredentialRejected,
+			reason:            DeliveryFailureCredentialRejected,
 			expectedDelivered: false,
 			expectedReason:    "credentialRejected",
 		},
 		{
 			name:              "an unknown chat did not arrive",
-			reason:            vo.DeliveryFailureDestinationNotFound,
+			reason:            DeliveryFailureDestinationNotFound,
 			expectedDelivered: false,
 			expectedReason:    "destinationNotFound",
 		},
 		{
 			name:              "an unreachable service did not arrive",
-			reason:            vo.DeliveryFailureUnreachable,
+			reason:            DeliveryFailureUnreachable,
 			expectedDelivered: false,
 			expectedReason:    "unreachable",
 		},
 		{
 			name:              "running out of time did not arrive",
-			reason:            vo.DeliveryFailureTimedOut,
+			reason:            DeliveryFailureTimedOut,
 			expectedDelivered: false,
 			expectedReason:    "timedOut",
 		},
@@ -58,11 +56,11 @@ func TestDeliveryFailureReasonVoToDto(t *testing.T) {
 }
 
 func TestDeliveryFailureReasonVoKeepsTheFourApart(t *testing.T) {
-	reasons := []vo.DeliveryFailureReasonVo{
-		vo.DeliveryFailureCredentialRejected,
-		vo.DeliveryFailureDestinationNotFound,
-		vo.DeliveryFailureUnreachable,
-		vo.DeliveryFailureTimedOut,
+	reasons := []DeliveryFailureReasonVo{
+		DeliveryFailureCredentialRejected,
+		DeliveryFailureDestinationNotFound,
+		DeliveryFailureUnreachable,
+		DeliveryFailureTimedOut,
 	}
 
 	seen := map[string]bool{}

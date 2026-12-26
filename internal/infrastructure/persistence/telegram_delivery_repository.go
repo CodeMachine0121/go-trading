@@ -8,8 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
 type TelegramDeliveryRepository struct {
@@ -22,18 +21,18 @@ func NewTelegramDeliveryRepository(database *gorm.DB) *TelegramDeliveryRepositor
 
 func (telegramDeliveryRepository *TelegramDeliveryRepository) FindOneByUser(
 	executionContext context.Context, userID uint,
-) (entities.TelegramDelivery, error) {
-	delivery := entities.TelegramDelivery{}
+) (telegramdelivery.TelegramDelivery, error) {
+	delivery := telegramdelivery.TelegramDelivery{}
 
 	// A string condition is used because GORM drops zero-valued struct fields, which would match any row.
 	result := telegramDeliveryRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "user_id", Value: userID}).
 		First(&delivery)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.TelegramDelivery{}, domains.ErrTelegramDeliveryNotConfigured
+		return telegramdelivery.TelegramDelivery{}, telegramdelivery.ErrTelegramDeliveryNotConfigured
 	}
 	if result.Error != nil {
-		return entities.TelegramDelivery{}, fmt.Errorf("find telegram delivery: %w", result.Error)
+		return telegramdelivery.TelegramDelivery{}, fmt.Errorf("find telegram delivery: %w", result.Error)
 	}
 
 	return delivery, nil
@@ -41,8 +40,8 @@ func (telegramDeliveryRepository *TelegramDeliveryRepository) FindOneByUser(
 
 // Upsert relies on the unique user index (named in the conflict clause) so concurrent writes cannot create two rows and other constraint violations still surface.
 func (telegramDeliveryRepository *TelegramDeliveryRepository) Upsert(
-	executionContext context.Context, delivery entities.TelegramDelivery,
-) (entities.TelegramDelivery, error) {
+	executionContext context.Context, delivery telegramdelivery.TelegramDelivery,
+) (telegramdelivery.TelegramDelivery, error) {
 	result := telegramDeliveryRepository.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "user_id"}},
@@ -51,7 +50,7 @@ func (telegramDeliveryRepository *TelegramDeliveryRepository) Upsert(
 		}).
 		Create(&delivery)
 	if result.Error != nil {
-		return entities.TelegramDelivery{}, fmt.Errorf("save telegram delivery: %w", result.Error)
+		return telegramdelivery.TelegramDelivery{}, fmt.Errorf("save telegram delivery: %w", result.Error)
 	}
 
 	return delivery, nil
@@ -63,7 +62,7 @@ func (telegramDeliveryRepository *TelegramDeliveryRepository) DeleteByUser(
 ) error {
 	result := telegramDeliveryRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "user_id", Value: userID}).
-		Delete(&entities.TelegramDelivery{})
+		Delete(&telegramdelivery.TelegramDelivery{})
 	if result.Error != nil {
 		return fmt.Errorf("delete telegram delivery: %w", result.Error)
 	}

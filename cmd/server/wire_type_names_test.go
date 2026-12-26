@@ -21,6 +21,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -82,8 +83,8 @@ var bodyReadingRoutes = []struct {
 	{"PUT /users/me/chart-drawings/:market/:symbol", models.ChartDrawingBoardRequest{}},
 	{"POST /users/me/chart-drawings/:market/:symbol/assistant-drawings", models.AssistantChartDrawingBatchRequest{}},
 	{"POST /users/me/password", user.PasswordChangeRequest{}},
-	{"PUT /users/me/telegram-delivery", models.TelegramDeliveryRequest{}},
-	{"POST /users/me/telegram-delivery/test-message", models.TestMessageRequest{}},
+	{"PUT /users/me/telegram-delivery", telegramdelivery.TelegramDeliveryRequest{}},
+	{"POST /users/me/telegram-delivery/test-message", telegramdelivery.TestMessageRequest{}},
 	{"PUT /users/me/trade-journal-settings", models.TradeJournalSettingRequest{}},
 	{"POST /users/me/trade-tags", models.TradeTagRequest{}},
 	{"PUT /users/me/trade-tags/:id", models.TradeTagRenameRequest{}},

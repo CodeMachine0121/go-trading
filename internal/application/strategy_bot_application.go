@@ -6,13 +6,14 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
 // StrategyBotApplication joins the bot, trading strategy, delivery, trading key and pending message services for the bot's own use cases.
 type StrategyBotApplication struct {
 	strategyBotService       *service.StrategyBotService
 	tradingStrategyService   *service.TradingStrategyService
-	telegramDeliveryService  *service.TelegramDeliveryService
+	telegramDeliveryService  *telegramdelivery.TelegramDeliveryService
 	binanceTradingKeyService *service.BinanceTradingKeyService
 	pendingMessageService    *service.PendingMessageService
 }
@@ -20,7 +21,7 @@ type StrategyBotApplication struct {
 func NewStrategyBotApplication(
 	strategyBotService *service.StrategyBotService,
 	tradingStrategyService *service.TradingStrategyService,
-	telegramDeliveryService *service.TelegramDeliveryService,
+	telegramDeliveryService *telegramdelivery.TelegramDeliveryService,
 	binanceTradingKeyService *service.BinanceTradingKeyService,
 	pendingMessageService *service.PendingMessageService,
 ) *StrategyBotApplication {

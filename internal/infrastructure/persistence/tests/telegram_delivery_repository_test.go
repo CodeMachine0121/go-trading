@@ -7,9 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -22,8 +21,8 @@ func aDeliveryOwner(t *testing.T, database *gorm.DB, email string) user.User {
 	return owner
 }
 
-func deliveryOf(userID uint, sealedBotToken string, tail string, chatID string) entities.TelegramDelivery {
-	return entities.TelegramDelivery{
+func deliveryOf(userID uint, sealedBotToken string, tail string, chatID string) telegramdelivery.TelegramDelivery {
+	return telegramdelivery.TelegramDelivery{
 		UserID:         userID,
 		SealedBotToken: sealedBotToken,
 		BotTokenTail:   tail,
@@ -64,7 +63,7 @@ func TestTelegramDeliveryRepositoryUpsertReplacesRatherThanAdds(t *testing.T) {
 	assert.Equal(t, "111222", storedDelivery.ChatID)
 
 	var settingCount int64
-	require.NoError(t, database.Model(&entities.TelegramDelivery{}).
+	require.NoError(t, database.Model(&telegramdelivery.TelegramDelivery{}).
 		Where("user_id = ?", owner.ID).Count(&settingCount).Error)
 	assert.Equal(t, int64(1), settingCount, "同一個人只能有一份設定")
 }
@@ -76,7 +75,7 @@ func TestTelegramDeliveryRepositoryFindOneByUserSaysNothingIsThere(t *testing.T)
 	_, findError := persistence.NewTelegramDeliveryRepository(database).FindOneByUser(
 		t.Context(), owner.ID)
 
-	require.ErrorIs(t, findError, domains.ErrTelegramDeliveryNotConfigured)
+	require.ErrorIs(t, findError, telegramdelivery.ErrTelegramDeliveryNotConfigured)
 }
 
 func TestTelegramDeliveryRepositoryFindOneByUserRefusesToGuessWhenGivenNobody(t *testing.T) {
@@ -89,7 +88,7 @@ func TestTelegramDeliveryRepositoryFindOneByUserRefusesToGuessWhenGivenNobody(t 
 
 	_, findError := telegramDeliveryRepository.FindOneByUser(t.Context(), 0)
 
-	require.ErrorIs(t, findError, domains.ErrTelegramDeliveryNotConfigured)
+	require.ErrorIs(t, findError, telegramdelivery.ErrTelegramDeliveryNotConfigured)
 }
 
 func TestTelegramDeliveryRepositoryKeepsEachPersonsSettingApart(t *testing.T) {
@@ -121,7 +120,7 @@ func TestTelegramDeliveryRepositoryDeleteByUser(t *testing.T) {
 	require.NoError(t, telegramDeliveryRepository.DeleteByUser(t.Context(), owner.ID))
 
 	_, findError := telegramDeliveryRepository.FindOneByUser(t.Context(), owner.ID)
-	assert.ErrorIs(t, findError, domains.ErrTelegramDeliveryNotConfigured)
+	assert.ErrorIs(t, findError, telegramdelivery.ErrTelegramDeliveryNotConfigured)
 }
 
 func TestTelegramDeliveryRepositoryDeleteByUserSucceedsWithNothingToDelete(t *testing.T) {
@@ -165,7 +164,7 @@ func TestTelegramDeliveryRepositoryLosesTheSettingWithTheUser(t *testing.T) {
 	require.NoError(t, database.Delete(&user.User{}, owner.ID).Error)
 
 	_, findError := telegramDeliveryRepository.FindOneByUser(t.Context(), owner.ID)
-	assert.ErrorIs(t, findError, domains.ErrTelegramDeliveryNotConfigured)
+	assert.ErrorIs(t, findError, telegramdelivery.ErrTelegramDeliveryNotConfigured)
 }
 
 func TestTelegramDeliveryRepositorySaysStorageBrokeRatherThanAnsweringWithNothing(t *testing.T) {
@@ -177,7 +176,7 @@ func TestTelegramDeliveryRepositorySaysStorageBrokeRatherThanAnsweringWithNothin
 	deleteError := telegramDeliveryRepository.DeleteByUser(t.Context(), 1)
 
 	require.Error(t, findError)
-	assert.NotErrorIs(t, findError, domains.ErrTelegramDeliveryNotConfigured)
+	assert.NotErrorIs(t, findError, telegramdelivery.ErrTelegramDeliveryNotConfigured)
 	require.Error(t, upsertError)
 	require.Error(t, deleteError)
 }

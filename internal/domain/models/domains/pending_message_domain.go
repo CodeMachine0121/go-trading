@@ -6,6 +6,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
 const (
@@ -145,9 +146,9 @@ func (pendingMessageDomain PendingMessageDomain) ForgetsSignalWhenAbandoned() bo
 // AfterAttempt halts only on failures the owner must fix: a token or chat Telegram refused, or a delivery setting the owner removed.
 // A failure on this side (unreadable setting, unbuildable request) and every other refusal wait twice as long as last time, or as long as the destination asked if that is longer.
 func (pendingMessageDomain PendingMessageDomain) AfterAttempt(
-	deliveryResult vo.DeliveryResultVo, deliverError error, now time.Time,
+	deliveryResult telegramdelivery.DeliveryResultVo, deliverError error, now time.Time,
 ) vo.PendingMessageAttemptOutcomeVo {
-	if errors.Is(deliverError, ErrTelegramDeliveryNotConfigured) {
+	if errors.Is(deliverError, telegramdelivery.ErrTelegramDeliveryNotConfigured) {
 		return vo.PendingMessageAttemptOutcomeVo{
 			Kind: vo.PendingMessageAttemptRefused, AbandonReason: vo.PendingMessageAbandonedDeliveryNotConfigured,
 		}
@@ -155,20 +156,20 @@ func (pendingMessageDomain PendingMessageDomain) AfterAttempt(
 
 	failureReason := deliveryResult.FailureReason
 	if deliverError != nil {
-		failureReason = vo.DeliveryFailureUnreachable
+		failureReason = telegramdelivery.DeliveryFailureUnreachable
 	}
 
-	if failureReason == vo.DeliveryFailureNone {
+	if failureReason == telegramdelivery.DeliveryFailureNone {
 		return vo.PendingMessageAttemptOutcomeVo{Kind: vo.PendingMessageAttemptSent}
 	}
 
 	// A refused token or chat is the only refusal that halts; everything else may fix itself.
 	switch failureReason {
-	case vo.DeliveryFailureCredentialRejected:
+	case telegramdelivery.DeliveryFailureCredentialRejected:
 		return vo.PendingMessageAttemptOutcomeVo{
 			Kind: vo.PendingMessageAttemptRefused, AbandonReason: vo.PendingMessageAbandonedCredentialRejected,
 		}
-	case vo.DeliveryFailureDestinationNotFound:
+	case telegramdelivery.DeliveryFailureDestinationNotFound:
 		return vo.PendingMessageAttemptOutcomeVo{
 			Kind: vo.PendingMessageAttemptRefused, AbandonReason: vo.PendingMessageAbandonedDestinationNotFound,
 		}

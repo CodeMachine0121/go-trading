@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -35,7 +36,7 @@ var persistedEntities = []schema.Tabler{
 	&connectorauthorization.ConnectorAuthorizationRequest{},
 	&connectorauthorization.ConnectorAuthorizationCode{},
 	&entities.PublishedStrategyScript{},
-	&entities.TelegramDelivery{},
+	&telegramdelivery.TelegramDelivery{},
 	&entities.BinanceTradingKey{},
 	&entities.TradingStrategy{},
 	&entities.StrategyBot{},

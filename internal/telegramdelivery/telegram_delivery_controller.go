@@ -1,4 +1,4 @@
-package controller
+package telegramdelivery
 
 import (
 	"errors"
@@ -6,20 +6,17 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domainerror"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
 type TelegramDeliveryController struct {
-	telegramDeliveryApplication *application.TelegramDeliveryApplication
+	telegramDeliveryApplication *TelegramDeliveryApplication
 }
 
 func NewTelegramDeliveryController(
-	telegramDeliveryApplication *application.TelegramDeliveryApplication,
+	telegramDeliveryApplication *TelegramDeliveryApplication,
 ) *TelegramDeliveryController {
 	return &TelegramDeliveryController{telegramDeliveryApplication: telegramDeliveryApplication}
 }
@@ -44,7 +41,7 @@ func (telegramDeliveryController *TelegramDeliveryController) GetDeliverySetting
 func (telegramDeliveryController *TelegramDeliveryController) SaveDeliverySetting(
 	ginContext *gin.Context,
 ) {
-	var telegramDeliveryRequest models.TelegramDeliveryRequest
+	var telegramDeliveryRequest TelegramDeliveryRequest
 
 	if bindError := ginContext.ShouldBindJSON(&telegramDeliveryRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
@@ -84,7 +81,7 @@ func (telegramDeliveryController *TelegramDeliveryController) RemoveDeliverySett
 func (telegramDeliveryController *TelegramDeliveryController) SendTestMessage(
 	ginContext *gin.Context,
 ) {
-	var testMessageRequest models.TestMessageRequest
+	var testMessageRequest TestMessageRequest
 
 	if bindError := ginContext.ShouldBindJSON(&testMessageRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
@@ -109,12 +106,12 @@ func (telegramDeliveryController *TelegramDeliveryController) SendTestMessage(
 func (telegramDeliveryController *TelegramDeliveryController) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
-	if errors.Is(err, domains.ErrTelegramDeliveryValidation) {
+	if errors.Is(err, ErrTelegramDeliveryValidation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
 	// 409 rather than 400: a setup step is missing, nothing the caller sent is wrong.
-	if errors.Is(err, domains.ErrTelegramDeliveryNotConfigured) {
+	if errors.Is(err, ErrTelegramDeliveryNotConfigured) {
 		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 		return
 	}

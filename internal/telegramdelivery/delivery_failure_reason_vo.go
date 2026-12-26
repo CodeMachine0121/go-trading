@@ -1,6 +1,4 @@
-package vo
-
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+package telegramdelivery
 
 // DeliveryFailureReasonVo is why a message did not arrive; the four reasons stay distinct because each calls for a different fix.
 type DeliveryFailureReasonVo string
@@ -19,8 +17,8 @@ const (
 )
 
 // ToDto derives success from the reason so the two can never disagree.
-func (deliveryFailureReasonVo DeliveryFailureReasonVo) ToDto() dto.TestMessageResultDto {
-	return dto.TestMessageResultDto{
+func (deliveryFailureReasonVo DeliveryFailureReasonVo) ToDto() TestMessageResultDto {
+	return TestMessageResultDto{
 		Delivered:     deliveryFailureReasonVo == DeliveryFailureNone,
 		FailureReason: string(deliveryFailureReasonVo),
 	}

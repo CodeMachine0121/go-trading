@@ -1,4 +1,4 @@
-package domains
+package telegramdelivery
 
 import "errors"
 
