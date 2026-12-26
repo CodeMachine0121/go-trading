@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -32,7 +33,7 @@ type ContractAutoOrderService struct {
 	binanceTradingKeyRepository     binancetradingkey.IBinanceTradingKeyRepository
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
 	pendingMessageRepository        pendingmessage.IPendingMessageRepository
-	transactionRepository           domaininterface.ITransactionRepository
+	transactionRepository           autoorder.ITransactionRepository
 	secretSealProxy                 binancetradingkey.ISecretSealProxy
 	contractOrderProxy              domaininterface.IContractOrderProxy
 	tradingKeyVerificationProxy     binancetradingkey.ITradingKeyVerificationProxy
@@ -51,7 +52,7 @@ func NewContractAutoOrderService(
 	binanceTradingKeyRepository binancetradingkey.IBinanceTradingKeyRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	pendingMessageRepository pendingmessage.IPendingMessageRepository,
-	transactionRepository domaininterface.ITransactionRepository,
+	transactionRepository autoorder.ITransactionRepository,
 	secretSealProxy binancetradingkey.ISecretSealProxy,
 	contractOrderProxy domaininterface.IContractOrderProxy,
 	tradingKeyVerificationProxy binancetradingkey.ITradingKeyVerificationProxy,
