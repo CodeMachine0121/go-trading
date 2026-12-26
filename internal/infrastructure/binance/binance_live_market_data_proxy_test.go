@@ -1,11 +1,14 @@
 package binance
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -497,6 +500,23 @@ func TestAnUnreadableMessageEndsTheFeed(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The log names the message by the type name it has always had, wherever the type lives.
+func TestAMessageOfAnotherShapeIsLoggedWithTheSameTypeName(t *testing.T) {
+	logged := &bytes.Buffer{}
+	log.SetOutput(logged)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	venue := newScriptedVenue(t, acknowledgeEverything)
+	liveKCandles, _ := follow(t, NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
+
+	venue.push(t, 0, `[]`)
+	requireEnded(t, liveKCandles)
+
+	// Taking the buffer away from the log first makes sure that nothing writes to it while it is read.
+	log.SetOutput(os.Stderr)
+	assert.Contains(t, logged.String(), "live market data: unreadable message from "+venue.url()+
+		": json: cannot unmarshal array into Go value of type marketdata.binanceLiveStreamMessage\n")
 }
 
 func TestAClosedCandleIsNeverDroppedBehindRunningOnes(t *testing.T) {
