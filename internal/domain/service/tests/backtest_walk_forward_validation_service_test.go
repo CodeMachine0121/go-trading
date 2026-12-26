@@ -19,6 +19,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
 
 // walkForwardFirstDay starts a four-day stretch that, cut into two-day tuning and one-day validation stretches, makes two windows before the fixture's now.
@@ -87,7 +89,7 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 		}).AnyTimes()
 
 	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy,
-		unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0)
+		tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 	fixture.walkForwardService = service.NewBacktestWalkForwardValidationService(
 		service.NewBacktestParameterSweepService(backtestService, newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}), 100),
 		clockProxy, 100)

@@ -20,6 +20,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
 
 // sweptScriptReplay stands in for the script proxy, seeing the threshold the cell sets.
@@ -63,7 +65,7 @@ func newParameterSweepServiceUnderTest(
 			return replay(executionContext, threshold, kCandles, progress)
 		}).AnyTimes()
 
-	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0)
+	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 
 	return parameterSweepServiceUnderTest{
 		sweepService: service.NewBacktestParameterSweepService(

@@ -18,6 +18,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
 
 const replayedTradingStrategyID = uint(11)
@@ -57,7 +59,7 @@ func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUn
 			service.NewBacktestSignalSourceService(service.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository)),
 			service.NewBacktestService(
-				kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute),
+				kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute),
 		kCandleRepository:         kCandleRepository,
 		indicatorScriptProxy:      indicatorScriptProxy,
 		tradingStrategyRepository: tradingStrategyRepository,
@@ -351,7 +353,7 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 		service.NewBacktestSignalSourceService(service.NewStrategyScriptService(
 			strategyScriptRepository, publishedStrategyScriptRepository)),
 		service.NewBacktestService(
-			kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute)
+			kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute)
 
 	_, err := backtestApplication.RunTradingStrategyBacktest(
 		t.Context(), backtestViewerID, replayedTradingStrategyID,

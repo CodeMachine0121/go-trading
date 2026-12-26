@@ -22,6 +22,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
 
 var goldenReportStart = time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -66,7 +68,7 @@ func goldenReportService(t *testing.T) *service.BacktestService {
 	clockProxy.EXPECT().Now().Return(goldenReportStart.AddDate(0, 1, 0)).AnyTimes()
 
 	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy,
-		unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0)
+		tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 }
 
 var longRatio = regexp.MustCompile(`: -?\d+\.\d{10,}(e[-+]\d+)?`)

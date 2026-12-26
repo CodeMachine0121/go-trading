@@ -18,6 +18,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -738,7 +740,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 				tradingStrategyRepository, tradingsymbol.NewMockTradingSymbolRepository(controller), kCandleRepository, clockProxy),
 			service.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewBacktestSignalSourceService(service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
-			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0),
+			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0),
 			onDemandAllowance)
 
 		return comparisonApplication, spotTradeRecordRepository, tradingStrategyRepository, strategyScriptRepository,

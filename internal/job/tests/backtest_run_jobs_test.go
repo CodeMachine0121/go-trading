@@ -21,6 +21,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
 
 type backtestRunJobsUnderTest struct {
@@ -81,7 +83,7 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 	return backtestRunJobsUnderTest{
 		backtestRunApplication: application.NewBacktestRunApplication(service.NewBacktestRunService(
 			runRepository, mocks.NewMockIBacktestRunResultRepository(controller), transactionRepository, clockProxy,
-			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0), nil, nil,
+			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), nil, nil,
 			nil, nil, domains.NewBacktestRunAdmissionDomain(3), "replica-a", time.Minute, 0, 100, time.Minute), 2, 30*24*time.Hour),
 		runRepository: runRepository,
 		replaying:     replaying,

@@ -19,6 +19,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
 
 // backtestNow sits well after every replayed stretch, so no replay is refused for reaching into an
@@ -59,7 +61,7 @@ func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 		Return(entities.PublishedStrategyScript{}, domains.ErrStrategyScriptNotPublished).AnyTimes()
 
 	backtestService := service.NewBacktestService(
-		kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0)
+		kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
 	runQueue := newBacktestRunQueue(controller)
 
 	return backtestUnderTest{
@@ -487,7 +489,7 @@ func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) back
 	}
 
 	backtestService := service.NewBacktestService(
-		kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0)
+		kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
 	runQueue := newBacktestRunQueue(controller)
 
 	return backtestUnderTest{

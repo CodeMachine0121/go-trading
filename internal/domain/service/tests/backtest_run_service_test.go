@@ -20,6 +20,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
 
 const claimedBacktestRunID = uint(23)
@@ -122,7 +124,7 @@ func newBacktestRunServiceReading(
 			fixture.writes = append(fixture.writes, write)
 			return fixture.stillRunning(write), nil
 		}).AnyTimes()
-	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0)
+	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 	contractBacktestService := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {})
 	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
 	fixture.backtestRunService = service.NewBacktestRunService(

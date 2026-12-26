@@ -20,6 +20,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
 
 const replayTimeAllowanceUnderTest = 20 * time.Millisecond
@@ -59,7 +61,7 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(contractBacktestServiceStart.Add(24 * time.Hour)).AnyTimes()
 	backtestService := service.NewBacktestService(
-		kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0)
+		kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 
 	t.Run("replaying a script", func(t *testing.T) {
 		_, err := backtestService.RunBacktest(context.Background(), dto.BacktestRequestDto{
@@ -206,7 +208,7 @@ func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	clockProxy := mocks.NewMockIClockProxy(controller)
 	clockProxy.EXPECT().Now().Return(contractBacktestServiceStart.Add(24 * time.Hour)).AnyTimes()
 	backtestService := service.NewBacktestService(
-		kCandleRepository, mocks.NewMockIIndicatorScriptProxy(controller), clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0)
+		kCandleRepository, mocks.NewMockIIndicatorScriptProxy(controller), clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 
 	_, err := backtestService.RunBacktest(context.Background(), dto.BacktestRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
@@ -260,7 +262,7 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 		clockProxy.EXPECT().Now().Return(contractBacktestServiceStart.Add(24 * time.Hour)).AnyTimes()
 
 		_, err := service.NewBacktestService(
-			kCandleRepository, indicatorScriptProxy, clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), 1000, 0,
+			kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0,
 		).RunBacktest(executionContext, dto.BacktestRequestDto{
 			Symbol: "BTCUSDT", AggregationInterval: "1h",
 			StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),

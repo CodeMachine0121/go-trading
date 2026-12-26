@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
 
 // backtestRouterNow pins the request time so "up to when" doesn't depend on when the suite runs.
@@ -69,14 +70,14 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 
 	backtestService := service.NewBacktestService(
 		mocks.NewMockIKCandleRepository(mockController), mocks.NewMockIIndicatorScriptProxy(mockController),
-		clockProxy, unregisteredTradingSymbols(t), fallbackMarketCatalog(), queryMaxResults, 0)
+		clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
 	runs := newRouterBacktestRuns(t, mockController, clockProxy, backtestService, nil)
 	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, nil, 100)
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
 		service.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 		backtestService, nil, runs.backtestRunService, parameterSweepService,
 		service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100),
-		service.NewBacktestPortfolioService(backtestService, unregisteredTradingSymbols(t), fallbackMarketCatalog())))
+		service.NewBacktestPortfolioService(backtestService, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog())))
 
 	engine := gin.New()
 	engine.POST("/backtests", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestController.SubmitBacktest)

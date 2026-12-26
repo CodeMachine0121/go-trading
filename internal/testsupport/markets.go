@@ -41,6 +41,11 @@ func MarketCatalog() market.MarketCatalogDomain {
 	})
 }
 
+// CryptoOnlyMarketCatalog holds the round-the-clock market alone, which is also what a symbol nobody registered reads as.
+func CryptoOnlyMarketCatalog() market.MarketCatalogDomain {
+	return market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}})
+}
+
 // TaiwanStockMarket has daily sessions, weekends off and a fixed roster.
 func TaiwanStockMarket() market.MarketDomain {
 	return MarketCatalog().MarketOf(string(market.MarketTaiwanStock))
