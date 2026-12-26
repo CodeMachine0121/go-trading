@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 const (
@@ -22,7 +23,7 @@ const (
 // registeredFeatures are the features the start, the background jobs and the shutdown go on using. They must be the
 // instances the routes use, such as the ingestion that remembers which markets are closed today.
 type registeredFeatures struct {
-	symbols            tradingSymbolFeature
+	symbols            tradingsymbol.Feature
 	candles            kCandleFeature
 	contractMarketData contractMarketDataFeature
 	contractCandles    contractKCandleFeature
