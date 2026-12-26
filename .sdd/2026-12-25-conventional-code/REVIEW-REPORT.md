@@ -891,3 +891,91 @@ handler renames give another one. `declarationdiff` with `-rename` is the proof 
 5. `ContractAutoOrderService` uses `binancetradingkey.ISecretSealProxy` until `autoorder` moves and gets its own.
 6. **Not in `FEATURE-MAP.csv`:** `connector_tokens_domain.go` went to `connectorauthorization/token_domain.go`.
 7. `internal/telegramdelivery/**` is now a Sensitive path. It was not listed before, though it handles a sealed token.
+
+---
+
+## Wave 4 — independent review
+
+- **Verdict:** **PASS**
+- **Range reviewed:** `c0fc508a..5b7b0e30` (24 commits: 3 wave-3 nit fixes `dc3f99ad..b33e87a0`, 20 wave-4 move/refactor commits `797497af..b718b8f3`, 1 docs commit `5b7b0e30`; 187 files changed outside ignored mocks and `.sdd/`, +3,790 / -3,792; working tree clean)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51898207365`, head `5b7b0e30`):**
+  - `CI/lint`: PASS (1m36s; `golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; `mocks match the interfaces they are generated from` clean; script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS (3m34s)
+  - `CI/storage`: PASS (4m6s; `storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped)
+  - `CI/vulnerabilities`: PASS (29s; `govulncheck` clean)
+  - `CI/publish`, `CI/prune`, `CI/deploy`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit (manual oracle-first audit of code and tests; `jev_audit.py` and external SARIF/skill scripts were not run per review instructions) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md`. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse` (`-count-baseline` = 141), `go run ./tools/declarationdiff` across all 23 code commits in `dc3f99ad..b718b8f3`, qualifier-stripped hunk purity on all 3 move commits, automated assertion/expectation-line diff inspection across all modified `*_test.go` files, automated secret/log-leak scan across all added production lines, `go test -list . ./cmd/... ./internal/...` and `git grep '^func Test'` before/after counts, `go list` import graphs, and `-race` tests on `internal/utilities/bearerheader`, `internal/user`, `internal/requestadmission`, `internal/connectorauthorization`, `internal/telegramdelivery`, `internal/binancetradingkey`, `internal/domain/models/{domains,entities}/tests`, `internal/controller/tests`, `internal/application/tests`, `internal/domain/service/tests`, and `cmd/server` (import levels, mounted routes, route guards, route handlers, wire type names, shared objects, trusted proxies, request admission, background jobs). Storage tests, acceptance tests, mock regeneration parity, and loopback-socket tests relied on PR #138 CI (`51898207365`) and static inspection.
+
+### Lead decisions recorded
+
+1. **Rename proof for binary-embedded names:** For renames whose names are stored in the binary (interfaces, handlers), `declarationdiff` with `-rename` replaces the same-binary SHA-256 proof (`a26ca6e4`, `abe97cd0`, `d917a15a`, `5eb878ef`).
+2. **`internal/telegramdelivery/**` added to `.sdd/REVIEW.md` Sensitive paths:** Accepted. It handles sealed Telegram bot tokens alongside `connectorauthorization` and `binancetradingkey`.
+
+### Contract audit (`DESIGN.md` Wave 4, §4.1, §4.2, §3.5 + Wave 3 nit fixes)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W4-N1 | `dc3f99ad`, `d7cb7088` | Single bearer header parser replaces duplicated `user` and `requestadmission` readers with identical parsing across all edge cases; middleware pins are written before the switch and untouched by it. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `TestTheDoorTakesTheTokenOutOfTheHeader` (`internal/user/authentication_delivery_test.go:159-219`) and `TestTheLimitTakesTheTokenOutOfTheHeader` (`internal/requestadmission/delivery_test.go:238-304`) pin 26 headers in `dc3f99ad` (unchanged in `d7cb7088`), mirrored in `TestAccessToken` (`internal/utilities/bearerheader/bearer_header_test.go:9-48`). **Code:** `internal/utilities/bearerheader/bearer_header.go:7-14` matches both deleted `AccessToken()` methods line-for-line; wired at `internal/user/authentication_delivery.go:82` and `internal/requestadmission/delivery.go:131`. |
+| W4-N2 | `b33e87a0` | Signed-in router test helper (`DoorOpenFor`, `SignedInViewerID`, `SignedInProof`, `ActivationPolicy`) is consolidated in `internal/testsupport` with identical middleware setup; no production package imports `testsupport`. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/testsupport/signed_in.go:1-60` matches the deleted `controller/tests/{signed_in_router_support_test,account_activation_policy_support_test}.go`; `internal/user/delivery_test.go:59` uses local `newGuard` (`internal/user/authentication_delivery_test.go:27-57`) + `doorActivationPolicy`. **Code:** `go list` confirms zero production packages import `internal/testsupport`, enforced by `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` (`cmd/server/import_levels_test.go:50-58`). |
+| W4-1 | `797497af..996ff000` | `connectorauthorization` moves cleanly in `d → a → b → c` order (`IClockProxy` → `now`, pure move, gather, controller → handler, small consumer-side interfaces for `user`, `Register(router, Deps)` with explicit fields), keeping all OAuth security flows, `IntrospectionPath` rate-limit coupling, protocol error JSON, and shared `UserIdentityMemory` unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/connectorauthorization/{domain_test,usecase_test,delivery_test}.go` (OAuth registration, loopback + trusted `/*` prefix validation, S256 PKCE, code replay chain teardown, resource/audience binding, renewal, introspection, shared identity recall at `usecase_test.go:1063+`); `cmd/server/shared_objects_test.go:39,185`; `cmd/server/wire_type_names_test.go:56-58`; `route_handlers.golden.txt` (8 owner-name lines in `a26ca6e4`). **Code:** `internal/connectorauthorization/{delivery,usecase,domain,client_domain,code_domain,token_domain,repository}.go`; `cmd/server/connector_authorization_registration.go:19-45`; `cmd/server/request_admission_registration.go:34` (`IntrospectionPath`). `declarationdiff`: `f911cdb5` 0 differ, `a1d55712` 0 differ. |
+| W4-2 | `3c9e840b..c454eba9` | `telegramdelivery` moves cleanly (pure move, gather, controller → handler, `IBotTokenSealProxy` → `ISecretSealProxy`, `Register(router, Deps)` with explicit fields), keeping bot token sealing/unsealing, tail masking, fail-closed 503, and zero token leaks unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/telegramdelivery/{domain_test,test_message_domain_test,vo_test,usecase_test,delivery_test}.go` (sealing before write, fail-closed `ErrSecretSealUnavailable` → 503, read never unseals, tail hidden for `<=4` chars); `internal/infrastructure/messaging/tests/telegram_message_delivery_proxy_test.go:212-231` (token never in error/result); `route_handlers.golden.txt` (4 owner-name lines in `abe97cd0`). **Code:** `internal/telegramdelivery/{delivery,usecase,domain,entity,dto,vo,repository}.go`; `cmd/server/telegram_delivery_registration.go:20-29`. `declarationdiff`: `f9cb5164` 1 differ (`agreedExceptions`), `59f1d022` 0 differ, `d917a15a` 0 differ. |
+| W4-3 | `bbd8c375..b718b8f3` | `binancetradingkey` moves cleanly (bot-covering test kept beside bot rule in `07a67f5d`, pure move, gather, controller → handler, `Register(router, Deps)` with explicit fields), keeping key sealing, fail-closed 503, browser-only (`RequiresWebSignIn`) vs status (`RequiresSignIn`) guards, and zero key leaks unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/binancetradingkey/{domain_test,entity_test,usecase_test,delivery_test}.go`; `internal/domain/models/domains/tests/strategy_bot_auto_order_domain_test.go:75-102` (`TestTradableMarketsDomainRequireCovering` verbatim from `07a67f5d`, 0 differ); `internal/domain/models/domains/tests/refusal_texts_test.go:52`; `route_handlers.golden.txt` (4 owner-name lines in `5eb878ef`). **Code:** `internal/binancetradingkey/{delivery,usecase,domain,entity,dto,vo,repository}.go`; `cmd/server/binance_trading_key_registration.go:20-30`. `declarationdiff`: `f58f98fb` 0 differ, `2ab77fc2` 0 differ. |
+| W4-4 | `c0fc508a..5b7b0e30` | No behaviour change across goldens, pins, schema, mocks, test count, `singleuse` baseline, Sensitive paths, and commit hygiene. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | `route_guards.golden.txt`, `wire_type_names.golden.txt`, `schema.golden.txt`, `postman/`, `go.mod`/`go.sum`, `.github/`, `test/`, `README.md` untouched; `route_handlers.golden.txt` has exactly 16 owner-name changes; 0 expected values edited; tests grew 3,184 → 3,187 (3,186 `Test*` + 1 `Benchmark*`, 0 removed); `singleuse` baseline stayed 141 (`botTokenTail` moved to `internal/telegramdelivery`); mocks in sync in CI `51898207365`; `.sdd/REVIEW.md` and architecture rules updated; all 24 commits authored/committed by `CodeMachine0121 <CodeMachine0121@gmail.com>` with 0 `Co-Authored-By`. |
+
+**Orphans:** None. Every added file/symbol traces directly to Wave 4 or Wave 3 nit fixes (`bearerheader`, `testsupport/signed_in.go`, `connectorauthorization`, `telegramdelivery`, `binancetradingkey`).
+
+### Independent verification of key invariants
+
+1. **Security — single bearer parser (`dc3f99ad`, `d7cb7088`):**
+   - Verified byte-for-byte logic parity between the two deleted parsers (`internal/user/authentication_domain.go`, `internal/requestadmission/domain.go` at `c0fc508a`) and `internal/utilities/bearerheader/bearer_header.go:7-14`: `strings.Cut(authorizationHeader, " ")` + `strings.EqualFold(scheme, "bearer")` + `strings.TrimSpace(token)`.
+   - Checked edge cases directly: case folding on `"bearer"` (none of `b`/`e`/`a`/`r` has non-ASCII Unicode fold equivalents, so `EqualFold` accepts strictly ASCII `[Bb][Ee][Aa][Rr][Ee][Rr]`), leading/trailing ASCII & Unicode whitespace, internal whitespace preserved, zero-width `\u200b`, non-ASCII / invalid UTF-8 tokens, double `"Bearer Bearer ..."`, scheme-only/blank/tab/NBSP/colon separators, and non-Bearer schemes.
+   - `git grep` confirmed zero other `Authorization` header parsers remain in `cmd/` or `internal/`; `requestadmission/delivery.go:106-114` preserves the form-encoded `token` fallback for `/oauth/introspection` unchanged.
+   - `internal/utilities/bearerheader` imports only `strings` (stateless, zero domain data).
+2. **Security — OAuth connector flows (`internal/connectorauthorization/**`):**
+   - Verified authorization code digest storage, atomic `Approve`/`Redeem`, single-use replay detection and full session-chain revocation (`revokedReplay` on both pre-check and concurrent race-loss `ErrConnectorAuthorizationCodeAlreadyRedeemed`), exact expiry (`!now.Before`), S256-only PKCE (`^[A-Za-z0-9_-]{43}$` challenge, RFC 7636 verifier regex, `subtle.ConstantTimeCompare`), loopback-only HTTP vs exact/clean-`/*` HTTPS redirect URI validation (rejecting queries, fragments, userinfo, `.`/`..`/`%2f`/`%5c`/`%2e`, re-validated on decision, never redirecting to untrusted URIs), mandatory `resource` bound to `Audience` and `ConnectorClientIdentifier`, `RenewConnectorSession` empty-input guard + `RotateSession` delegation, `IntrospectAccessToken` silent `{active:false}` + shared `UserIdentityMemory` recall, `Cache-Control: no-store` on `/oauth/token`, and `{"error","error_description"}` protocol errors.
+   - `shared_objects_test.go:96-97` unwraps `reflect.Interface`, confirming `ConnectorAuthorizationService.userIdentityRecaller` still points to the single shared `*user.UserIdentityMemory` with `user`.
+3. **Security — sealed Telegram bot tokens & Binance trading keys:**
+   - `telegramdelivery`: `SaveDeliverySetting` seals before `Upsert`, refuses fail-closed on `domainerror.ErrSecretSealUnavailable` (HTTP 503), `GetDeliverySetting` never unseals and returns `TelegramDeliveryDto` (no token field, 4-char tail suppressed when `len <= 4`), `deliver` (`usecase.go:97-118`) is the sole unseal path, and `TelegramMessageDeliveryProxy` omits URL/token from errors and results.
+   - `binancetradingkey`: `SaveTradingKey` seals API key and secret key before calling Binance, maps `domainerror.ErrSecretSealUnavailable` to `ErrBinanceTradingKeySealUnavailable` (HTTP 503), `GetTradingKey` (`RequiresWebSignIn`) returns only 4-char `ApiKeyTail` (`""` when `len <= 4`), `GetTradingKeyStatus` (`RequiresSignIn`) omits even the tail, `BinanceTradingKeyService` never unseals, `ContractAutoOrderService` consumes `binancetradingkey.ISecretSealProxy` (`AesSecretSealProxy`), and `BinanceTradingKeyVerificationProxy` never leaks key material.
+   - Automated scan of all added production lines in `c0fc508a..5b7b0e30`: 0 hardcoded secrets; the only `log.Printf` touching a sensitive keyword is the pre-existing `connectorauthorization/delivery.go:121` registration-refusal log (which logs `client_name`, `redirect_uris`, `token_endpoint_auth_method`, `grant_types`, `response_types` — no secrets or tokens).
+   - `cmd/server/testdata/route_guards.golden.txt` is byte-identical (0 diff); `.sdd/REVIEW.md` Sensitive paths deletes the old rows and covers `internal/connectorauthorization/**`, `internal/telegramdelivery/**`, and `internal/binancetradingkey/**`.
+4. **`route_handlers.golden.txt`:** Modified only in `a26ca6e4` (8 lines), `abe97cd0` (4 lines), and `5eb878ef` (4 lines) — exactly 16 owner-name replacements (`*Controller` → `*Handler`), each listed verbatim in its commit message, with zero path, method, order, or guard changes.
+5. **Pure moves (`declarationdiff` re-run confirmed every implementer count verbatim):**
+   - Moves: `f911cdb5` (0 differ, of 10,549), `f9cb5164` (1 differ: `agreedExceptions`), `f58f98fb` (0 differ, of 10,552).
+   - Gathers: `a1d55712` (0 differ), `59f1d022` (0 differ), `2ab77fc2` (0 differ).
+   - Handler/interface renames (with `-rename`): `a26ca6e4` (12 differ, receiver name), `abe97cd0` (7 differ, receiver name), `d917a15a` (0 differ), `5eb878ef` (7 differ, receiver name).
+   - Other commits: `dc3f99ad` (2), `d7cb7088` (10), `b33e87a0` (148), `797497af` (13), `68f1b113` (11), `cb802dc4` (1), `0e1e858b` (15), `996ff000` (6), `3c9e840b` (2), `c454eba9` (3), `bbd8c375` (1), `07a67f5d` (0), `b718b8f3` (4: `Deps`, `Register`, caller, comment update on `ISecretSealProxy`).
+   - Qualifier-stripped hunk comparison on the 3 move commits found 0 logic changes; zero files for these 3 features remain in `internal/{controller,application,domain}`.
+6. **Checks on `0e1e858b` and `07a67f5d`:**
+   - `0e1e858b`: `user.NewUserIdentityMemory(now, 0, 0)` sets `ttl == 0`, which hits the exact same `if memory == nil || memory.ttl <= 0 { return fetch(executionContext) }` early return in `internal/user/identity_memory.go:67-69` as the previous `nil` pointer — remembering nothing, without touching `now` or spawning goroutines, while avoiding a nil-interface dereference on `IUserIdentityRecaller`. Real TTL caching stays covered by `TestIntrospectionAndTheRequestAfterItReadTheUserOnce`. No check weakened.
+   - `07a67f5d`: `TestTradableMarketsDomainRequireCovering` moved byte-for-byte (`0 differ`) to `internal/domain/models/domains/tests/strategy_bot_auto_order_domain_test.go:75-102` because it drives `domains.NewStrategyBotAutoOrderDomain` (level 8 vs level 2); all 5 table cases ran and passed locally. No check weakened.
+7. **Explicit `Deps` and consumer-side interfaces:**
+   - `connectorauthorization.Deps` (17 explicit fields), `telegramdelivery.Deps` (4 explicit fields), and `binancetradingkey.Deps` (5 explicit fields) list every dependency explicitly; `cmd/server/*_registration.go` maps them field-by-field following the Wave 3 pattern.
+   - `telegramdelivery/repository.go` and `binancetradingkey/repository.go` use exclusively their own package + stdlib types. `connectorauthorization/repository.go` defines 7 small consumer-side interfaces for lower-level `user` (level 1 → level 0, no upward interfaces); 5 use only `user` DTOs/VOs/stdlib, and `IUserReader`/`IUserIdentityRecaller` (plus pre-existing `IConnectorAuthorizationCodeRepository.Redeem`) retain the pre-existing D7 `user.User`/`user.Session` entity references with no new cross-feature entity import pair.
+8. **Expected values, test counts, and mocks:**
+   - Automated normalization diff of every `assert`/`require`/`expected`/`Status`/`EXPECT()` line across all modified `*_test.go` files confirmed 0 edited expected values (only clock mock removal from `IClockProxy` → `now`, moved test files, and `testsupport` extraction).
+   - `go test -list . ./cmd/... ./internal/...`: 3,187 entries (3,186 `Test*` + 1 `Benchmark*`; `git grep '^func Test'` grew 3,185 → 3,188 with 0 removed and 3 added: `TestAccessToken`, `TestTheDoorTakesTheTokenOutOfTheHeader`, `TestTheLimitTakesTheTokenOutOfTheHeader`).
+   - Mocks regenerated cleanly across all packages (verified by CI `51898207365` `mocks match the interfaces they are generated from`).
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security regressions found.
+
+- **Sensitive paths touched:** `internal/user/**`, `internal/requestadmission/**`, `internal/connectorauthorization/**`, `internal/telegramdelivery/**`, `internal/binancetradingkey/**`, `internal/infrastructure/exchange/**` (mechanical qualifier updates), `internal/infrastructure/persistence/schema_migrator.go` (mechanical qualifier updates), `.sdd/REVIEW.md`. All security boundaries verified intact above.
+- **Secrets / security:** None.
+
+#### Nit
+
+None.
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 4 **PASS** (0 Important, 0 Nit, CI green on `5b7b0e30`). Ready to proceed to Wave 5 (`tradingsymbol`).
