@@ -117,13 +117,13 @@ func TestSymbolScreeningPortabilityFindsTheBestSegmentWhereverItIs(t *testing.T)
 }
 
 func TestSymbolScreeningTimelineKeepsOnlyHoldingsInsideThePeriod(t *testing.T) {
-	periodStart := screeningPeriodEnd.Add(-100 * 24 * time.Hour)
+	periodStart := lastFinishedDayEnd.Add(-100 * 24 * time.Hour)
 	// Held from before the period to day 90, and from day 5 to after the period; one trade lies wholly before it.
 	candidate := domains.NewSymbolScreeningHoldingTimelineDomain(append(holdingsFrom([2]int{120, 90}, [2]int{300, 200}),
 		position.ContractClosedTradeDto{
-			EntryTime: screeningPeriodEnd.Add(-5 * 24 * time.Hour), ExitTime: screeningPeriodEnd.Add(24 * time.Hour),
-		}), periodStart, screeningPeriodEnd)
-	baseline := domains.NewSymbolScreeningHoldingTimelineDomain(holdingsFrom([2]int{100, 95}), periodStart, screeningPeriodEnd)
+			EntryTime: lastFinishedDayEnd.Add(-5 * 24 * time.Hour), ExitTime: lastFinishedDayEnd.Add(24 * time.Hour),
+		}), periodStart, lastFinishedDayEnd)
+	baseline := domains.NewSymbolScreeningHoldingTimelineDomain(holdingsFrom([2]int{100, 95}), periodStart, lastFinishedDayEnd)
 
 	contribution := candidate.ContributionAgainst(baseline)
 
@@ -257,10 +257,10 @@ func TestSymbolScreeningProfileAcceptsExactlyTheEdgesOfEachRange(t *testing.T) {
 }
 
 func TestAPositionStillHeldAtASegmentEndCountsAsHeldUntilThatEnd(t *testing.T) {
-	period := domains.NewSymbolScreeningPeriodDomain(aScreeningSnapshot(100, 2), screeningPeriodEnd.Add(time.Hour), 0)
+	period := domains.NewSymbolScreeningPeriodDomain(aScreeningSnapshot(100, 2), lastFinishedDayEnd.Add(time.Hour), 0)
 	firstSegmentEnd := period.Segments()[0].EndTime
 	openedInFirst := firstSegmentEnd.Add(-48 * time.Hour)
-	openedInSecond := screeningPeriodEnd.Add(-24 * time.Hour)
+	openedInSecond := lastFinishedDayEnd.Add(-24 * time.Hour)
 
 	trades := period.ClosedTradesOf([]backtest.ContractBacktestResultDto{
 		{ClosedTrades: holdingsFrom([2]int{90, 80}), OpenPositionEntryTime: &openedInFirst},
@@ -269,13 +269,13 @@ func TestAPositionStillHeldAtASegmentEndCountsAsHeldUntilThatEnd(t *testing.T) {
 
 	require.Len(t, trades, 3)
 	assert.Equal(t, position.ContractClosedTradeDto{EntryTime: openedInFirst, ExitTime: firstSegmentEnd}, trades[1])
-	assert.Equal(t, position.ContractClosedTradeDto{EntryTime: openedInSecond, ExitTime: screeningPeriodEnd}, trades[2])
+	assert.Equal(t, position.ContractClosedTradeDto{EntryTime: openedInSecond, ExitTime: lastFinishedDayEnd}, trades[2])
 	assert.Len(t, period.ClosedTradesOf([]backtest.ContractBacktestResultDto{{ClosedTrades: holdingsFrom([2]int{10, 8})}}), 1)
 }
 
 func TestSymbolScreeningContributionCountsAPositionHeldAtTheEndOfASegment(t *testing.T) {
-	period := domains.NewSymbolScreeningPeriodDomain(aScreeningSnapshot(100, 1), screeningPeriodEnd.Add(time.Hour), 0)
-	openedAt := screeningPeriodEnd.Add(-40 * 24 * time.Hour)
+	period := domains.NewSymbolScreeningPeriodDomain(aScreeningSnapshot(100, 1), lastFinishedDayEnd.Add(time.Hour), 0)
+	openedAt := lastFinishedDayEnd.Add(-40 * 24 * time.Hour)
 	baseline := domains.NewSymbolScreeningBaselineDomain(period).
 		Including([]backtest.ContractBacktestResultDto{{ClosedTrades: holdingsFrom([2]int{100, 60})}})
 
@@ -291,7 +291,7 @@ func TestSymbolScreeningContributionCountsAPositionHeldAtTheEndOfASegment(t *tes
 }
 
 func TestSymbolScreeningBaselineThatCannotBeReplayedComparesNothing(t *testing.T) {
-	period := domains.NewSymbolScreeningPeriodDomain(aScreeningSnapshot(100, 1), screeningPeriodEnd.Add(time.Hour), 0)
+	period := domains.NewSymbolScreeningPeriodDomain(aScreeningSnapshot(100, 1), lastFinishedDayEnd.Add(time.Hour), 0)
 	candidates := []entities.SymbolScreeningCandidate{
 		{Symbol: "LINKUSDT", Status: "passed"}, {Symbol: "FOOUSDT", Status: "rejected"},
 	}

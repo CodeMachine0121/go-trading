@@ -19,7 +19,7 @@ import (
 
 var screeningNow = time.Date(2026, 10, 19, 10, 0, 0, 0, time.UTC)
 
-var screeningPeriodEnd = time.Date(2026, 10, 19, 0, 0, 0, 0, time.UTC)
+var lastFinishedDayEnd = time.Date(2026, 10, 19, 0, 0, 0, 0, time.UTC)
 
 func aScreeningSnapshot(historyDays int, segmentCount int) dto.SymbolScreeningSnapshotDto {
 	return dto.SymbolScreeningSnapshotDto{
@@ -34,7 +34,7 @@ func aScreeningPeriod(historyDays int, segmentCount int) domains.SymbolScreening
 
 func dailyCandlesSince(firstOpen time.Time, quoteVolume decimal.Decimal) []contractkcandle.KCandleContract {
 	kCandles := []contractkcandle.KCandleContract{}
-	for openTime := firstOpen; openTime.Before(screeningPeriodEnd); openTime = openTime.Add(24 * time.Hour) {
+	for openTime := firstOpen; openTime.Before(lastFinishedDayEnd); openTime = openTime.Add(24 * time.Hour) {
 		kCandles = append(kCandles, contractkcandle.KCandleContract{OpenTime: openTime, QuoteVolume: quoteVolume})
 	}
 
@@ -44,7 +44,7 @@ func dailyCandlesSince(firstOpen time.Time, quoteVolume decimal.Decimal) []contr
 var tradingListing = tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true}
 
 func TestSymbolScreeningBasicConditionInOrder(t *testing.T) {
-	fourYearsAgo := screeningPeriodEnd.AddDate(-4, 0, 0)
+	fourYearsAgo := lastFinishedDayEnd.AddDate(-4, 0, 0)
 	plentiful := decimal.NewFromInt(300_000_000)
 	testCases := []struct {
 		name            string
@@ -61,10 +61,10 @@ func TestSymbolScreeningBasicConditionInOrder(t *testing.T) {
 		{name: "no longer trading", symbol: "LINKUSDT", listing: tradingsymbol.ContractSymbolListingVo{IsKnownToVenue: true},
 			expectedMessage: "目前沒有在交易"},
 		{name: "one day short of history", symbol: "LINKUSDT", listing: tradingListing,
-			kCandles:        dailyCandlesSince(screeningPeriodEnd.Add(-729*24*time.Hour), plentiful),
+			kCandles:        dailyCandlesSince(lastFinishedDayEnd.Add(-729*24*time.Hour), plentiful),
 			expectedMessage: "歷史只有 729 天，需要 730 天"},
 		{name: "history exactly long enough", symbol: "LINKUSDT", listing: tradingListing,
-			kCandles:       dailyCandlesSince(screeningPeriodEnd.Add(-730*24*time.Hour), plentiful),
+			kCandles:       dailyCandlesSince(lastFinishedDayEnd.Add(-730*24*time.Hour), plentiful),
 			expectedPassed: true},
 		{name: "turnover just short", symbol: "LINKUSDT", listing: tradingListing,
 			kCandles:        dailyCandlesSince(fourYearsAgo, decimal.NewFromInt(19_990_000)),
@@ -158,12 +158,12 @@ func TestSymbolScreeningPeriodEndsAtTheLastFinishedDayAndCutsEqualSegments(t *te
 	segments := period.Segments()
 
 	assert.Equal(t, time.Date(2024, 10, 19, 0, 0, 0, 0, time.UTC), period.StartTime())
-	assert.Equal(t, screeningPeriodEnd, period.EndTime())
+	assert.Equal(t, lastFinishedDayEnd, period.EndTime())
 	require.Len(t, segments, 3)
 	assert.Equal(t, period.StartTime(), segments[0].StartTime)
 	assert.Equal(t, segments[0].EndTime, segments[1].StartTime)
 	assert.Equal(t, segments[1].EndTime, segments[2].StartTime)
-	assert.Equal(t, screeningPeriodEnd, segments[2].EndTime)
+	assert.Equal(t, lastFinishedDayEnd, segments[2].EndTime)
 	for _, request := range period.ReplayRequests("LINKUSDT") {
 		assert.True(t, domains.SymbolScreeningInitialCapital.Equal(request.InitialCapital))
 		assert.Equal(t, "nextOpen", request.FillTiming)
@@ -175,8 +175,8 @@ func holdingsFrom(spans ...[2]int) []position.ContractClosedTradeDto {
 	trades := []position.ContractClosedTradeDto{}
 	for _, span := range spans {
 		trades = append(trades, position.ContractClosedTradeDto{
-			EntryTime: screeningPeriodEnd.Add(-time.Duration(span[0]) * 24 * time.Hour),
-			ExitTime:  screeningPeriodEnd.Add(-time.Duration(span[1]) * 24 * time.Hour),
+			EntryTime: lastFinishedDayEnd.Add(-time.Duration(span[0]) * 24 * time.Hour),
+			ExitTime:  lastFinishedDayEnd.Add(-time.Duration(span[1]) * 24 * time.Hour),
 		})
 	}
 
@@ -184,13 +184,13 @@ func holdingsFrom(spans ...[2]int) []position.ContractClosedTradeDto {
 }
 
 func TestSymbolScreeningContributionMeasuresTheShortenedGap(t *testing.T) {
-	periodStart := screeningPeriodEnd.Add(-200 * 24 * time.Hour)
+	periodStart := lastFinishedDayEnd.Add(-200 * 24 * time.Hour)
 	// The baseline holds from day 200 to day 105 and from day 10 on, so it sits out 95 days.
 	baseline := domains.NewSymbolScreeningHoldingTimelineDomain(
-		holdingsFrom([2]int{200, 105}, [2]int{10, 0}), periodStart, screeningPeriodEnd)
+		holdingsFrom([2]int{200, 105}, [2]int{10, 0}), periodStart, lastFinishedDayEnd)
 	// The candidate holds from day 105 to day 70, leaving the longest flat stretch at 60 days.
 	candidate := domains.NewSymbolScreeningHoldingTimelineDomain(
-		holdingsFrom([2]int{105, 70}), periodStart, screeningPeriodEnd)
+		holdingsFrom([2]int{105, 70}), periodStart, lastFinishedDayEnd)
 
 	contribution := candidate.ContributionAgainst(baseline)
 
