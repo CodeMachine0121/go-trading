@@ -12,11 +12,5 @@ type ConnectorClientRegistrationRequest struct {
 }
 
 func (connectorClientRegistrationRequest ConnectorClientRegistrationRequest) ToRegistrationDto() dto.ConnectorClientRegistrationDto {
-	return dto.ConnectorClientRegistrationDto{
-		RedirectUris:            connectorClientRegistrationRequest.RedirectUris,
-		ClientName:              connectorClientRegistrationRequest.ClientName,
-		GrantTypes:              connectorClientRegistrationRequest.GrantTypes,
-		ResponseTypes:           connectorClientRegistrationRequest.ResponseTypes,
-		TokenEndpointAuthMethod: connectorClientRegistrationRequest.TokenEndpointAuthMethod,
-	}
+	return dto.ConnectorClientRegistrationDto(connectorClientRegistrationRequest)
 }
