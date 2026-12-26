@@ -118,10 +118,10 @@ GET /trading-strategies/:id/spot-trade-comparison | SpotTradeRecordController.Co
 GET /trading-symbols | TradingSymbolController.ListTradingSymbols
 POST /users | UserHandler.RegisterUser
 GET /users/me | UserHandler.GetCurrentUser
-DELETE /users/me/binance-trading-key | BinanceTradingKeyController.RemoveTradingKey
-GET /users/me/binance-trading-key | BinanceTradingKeyController.GetTradingKey
-PUT /users/me/binance-trading-key | BinanceTradingKeyController.SaveTradingKey
-GET /users/me/binance-trading-key/status | BinanceTradingKeyController.GetTradingKeyStatus
+DELETE /users/me/binance-trading-key | BinanceTradingKeyHandler.RemoveTradingKey
+GET /users/me/binance-trading-key | BinanceTradingKeyHandler.GetTradingKey
+PUT /users/me/binance-trading-key | BinanceTradingKeyHandler.SaveTradingKey
+GET /users/me/binance-trading-key/status | BinanceTradingKeyHandler.GetTradingKeyStatus
 GET /users/me/chart-drawings/:market/:symbol | ChartDrawingController.GetBoard
 PUT /users/me/chart-drawings/:market/:symbol | ChartDrawingController.ReplaceBoard
 DELETE /users/me/chart-drawings/:market/:symbol/assistant-drawings | ChartDrawingController.RemoveAssistantDrawings

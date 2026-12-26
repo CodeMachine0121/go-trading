@@ -24,19 +24,19 @@ func (deps binanceTradingKeyDeps) register(engine gin.IRouter) binanceTradingKey
 		deps.outside.tradingKeyVerification,
 	)
 
-	binanceTradingKeyController := binancetradingkey.NewBinanceTradingKeyController(
+	binanceTradingKeyHandler := binancetradingkey.NewBinanceTradingKeyHandler(
 		binancetradingkey.NewBinanceTradingKeyApplication(binanceTradingKeyService),
 	)
 
 	// Only the user in the browser may see the key tail or change anything: a trading key must never pass through an AI conversation.
 	engine.GET("/users/me/binance-trading-key",
-		deps.requiresWebSignIn, binanceTradingKeyController.GetTradingKey)
+		deps.requiresWebSignIn, binanceTradingKeyHandler.GetTradingKey)
 	engine.GET("/users/me/binance-trading-key/status",
-		deps.requiresSignIn, binanceTradingKeyController.GetTradingKeyStatus)
+		deps.requiresSignIn, binanceTradingKeyHandler.GetTradingKeyStatus)
 	engine.PUT("/users/me/binance-trading-key",
-		deps.requiresWebSignIn, binanceTradingKeyController.SaveTradingKey)
+		deps.requiresWebSignIn, binanceTradingKeyHandler.SaveTradingKey)
 	engine.DELETE("/users/me/binance-trading-key",
-		deps.requiresWebSignIn, binanceTradingKeyController.RemoveTradingKey)
+		deps.requiresWebSignIn, binanceTradingKeyHandler.RemoveTradingKey)
 
 	return binanceTradingKeyFeature{
 		service: binanceTradingKeyService,

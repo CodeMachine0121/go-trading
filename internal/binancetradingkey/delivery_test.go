@@ -32,7 +32,7 @@ func newBinanceTradingKeyRouterUnderTest(t *testing.T) binanceTradingKeyRouterUn
 	secretSealProxy := NewMockSecretSealProxy(mockController)
 	tradingKeyVerificationProxy := NewMockTradingKeyVerificationProxy(mockController)
 
-	binanceTradingKeyController := NewBinanceTradingKeyController(
+	binanceTradingKeyHandler := NewBinanceTradingKeyHandler(
 		NewBinanceTradingKeyApplication(
 			NewBinanceTradingKeyService(
 				binanceTradingKeyRepository, secretSealProxy, tradingKeyVerificationProxy)))
@@ -40,10 +40,10 @@ func newBinanceTradingKeyRouterUnderTest(t *testing.T) binanceTradingKeyRouterUn
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 
 	engine := gin.New()
-	engine.GET("/users/me/binance-trading-key", requiresSignIn, binanceTradingKeyController.GetTradingKey)
-	engine.GET("/users/me/binance-trading-key/status", requiresSignIn, binanceTradingKeyController.GetTradingKeyStatus)
-	engine.PUT("/users/me/binance-trading-key", requiresSignIn, binanceTradingKeyController.SaveTradingKey)
-	engine.DELETE("/users/me/binance-trading-key", requiresSignIn, binanceTradingKeyController.RemoveTradingKey)
+	engine.GET("/users/me/binance-trading-key", requiresSignIn, binanceTradingKeyHandler.GetTradingKey)
+	engine.GET("/users/me/binance-trading-key/status", requiresSignIn, binanceTradingKeyHandler.GetTradingKeyStatus)
+	engine.PUT("/users/me/binance-trading-key", requiresSignIn, binanceTradingKeyHandler.SaveTradingKey)
+	engine.DELETE("/users/me/binance-trading-key", requiresSignIn, binanceTradingKeyHandler.RemoveTradingKey)
 
 	return binanceTradingKeyRouterUnderTest{
 		engine:                      engine,
