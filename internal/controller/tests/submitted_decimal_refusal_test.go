@@ -32,7 +32,7 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 	spotTradeHandler := tradejournal.NewSpotTradeRecordHandler(nil, nil)
 	contractTradeHandler := tradejournal.NewContractTradeRecordHandler(nil, nil)
 	journalSettingHandler := tradejournal.NewTradeJournalSettingHandler(nil)
-	screeningController := symbolscreening.NewSymbolScreeningController(nil)
+	screeningHandler := symbolscreening.NewSymbolScreeningHandler(nil)
 	chartDrawingHandler := chartdrawing.NewChartDrawingHandler(nil)
 
 	kCandleBodies := []string{
@@ -120,9 +120,9 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 		{http.MethodPut, "/users/me/trade-journal-settings", "/users/me/trade-journal-settings",
 			journalSettingHandler.SaveFeeRates, []string{`{"makerFeeRate":%s}`, `{"takerFeeRate":%s}`}},
 		{http.MethodPost, "/symbol-screening-profiles", "/symbol-screening-profiles",
-			screeningController.CreateProfile, screeningProfileBodies},
+			screeningHandler.CreateProfile, screeningProfileBodies},
 		{http.MethodPut, "/symbol-screening-profiles/:id", "/symbol-screening-profiles/1",
-			screeningController.UpdateProfile, screeningProfileBodies},
+			screeningHandler.UpdateProfile, screeningProfileBodies},
 		{http.MethodPut, "/users/me/chart-drawings/:market/:symbol", "/users/me/chart-drawings/spot/BTCUSDT",
 			chartDrawingHandler.ReplaceBoard, []string{`{"revision":0,"drawings":[{"anchors":[{"price":%s}]}]}`}},
 		{http.MethodPost, "/users/me/chart-drawings/:market/:symbol/assistant-drawings",

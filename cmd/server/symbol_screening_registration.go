@@ -51,16 +51,16 @@ func (deps symbolScreeningDeps) register(engine gin.IRouter) symbolScreeningFeat
 		deps.settings.SymbolScreening.RunRetention,
 		deps.settings.SymbolScreening.MarketDataRetention,
 	)
-	symbolScreeningController := symbolscreening.NewSymbolScreeningController(symbolScreeningApplication)
-	engine.GET("/symbol-screening-profiles", deps.requiresAdministrator, symbolScreeningController.ListProfiles)
-	engine.POST("/symbol-screening-profiles", deps.requiresAdministrator, symbolScreeningController.CreateProfile)
-	engine.GET("/symbol-screening-profiles/:id", deps.requiresAdministrator, symbolScreeningController.GetProfile)
-	engine.PUT("/symbol-screening-profiles/:id", deps.requiresAdministrator, symbolScreeningController.UpdateProfile)
-	engine.DELETE("/symbol-screening-profiles/:id", deps.requiresAdministrator, symbolScreeningController.DeleteProfile)
-	engine.POST("/symbol-screening-runs", deps.requiresAdministrator, symbolScreeningController.SubmitRun)
-	engine.GET("/symbol-screening-runs", deps.requiresAdministrator, symbolScreeningController.ListRuns)
-	engine.GET("/symbol-screening-runs/:id", deps.requiresAdministrator, symbolScreeningController.GetRun)
-	engine.POST("/symbol-screening-runs/:id/cancel", deps.requiresAdministrator, symbolScreeningController.CancelRun)
+	symbolScreeningHandler := symbolscreening.NewSymbolScreeningHandler(symbolScreeningApplication)
+	engine.GET("/symbol-screening-profiles", deps.requiresAdministrator, symbolScreeningHandler.ListProfiles)
+	engine.POST("/symbol-screening-profiles", deps.requiresAdministrator, symbolScreeningHandler.CreateProfile)
+	engine.GET("/symbol-screening-profiles/:id", deps.requiresAdministrator, symbolScreeningHandler.GetProfile)
+	engine.PUT("/symbol-screening-profiles/:id", deps.requiresAdministrator, symbolScreeningHandler.UpdateProfile)
+	engine.DELETE("/symbol-screening-profiles/:id", deps.requiresAdministrator, symbolScreeningHandler.DeleteProfile)
+	engine.POST("/symbol-screening-runs", deps.requiresAdministrator, symbolScreeningHandler.SubmitRun)
+	engine.GET("/symbol-screening-runs", deps.requiresAdministrator, symbolScreeningHandler.ListRuns)
+	engine.GET("/symbol-screening-runs/:id", deps.requiresAdministrator, symbolScreeningHandler.GetRun)
+	engine.POST("/symbol-screening-runs/:id/cancel", deps.requiresAdministrator, symbolScreeningHandler.CancelRun)
 
 	return symbolScreeningFeature{
 		application: symbolScreeningApplication,

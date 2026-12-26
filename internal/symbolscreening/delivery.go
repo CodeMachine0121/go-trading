@@ -13,61 +13,61 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-// SymbolScreeningController serves the administrator-only screening area: profiles and runs.
-type SymbolScreeningController struct {
+// SymbolScreeningHandler serves the administrator-only screening area: profiles and runs.
+type SymbolScreeningHandler struct {
 	screeningApplication *SymbolScreeningApplication
 }
 
-func NewSymbolScreeningController(screeningApplication *SymbolScreeningApplication) *SymbolScreeningController {
-	return &SymbolScreeningController{screeningApplication: screeningApplication}
+func NewSymbolScreeningHandler(screeningApplication *SymbolScreeningApplication) *SymbolScreeningHandler {
+	return &SymbolScreeningHandler{screeningApplication: screeningApplication}
 }
 
-func (screeningController *SymbolScreeningController) ListProfiles(ginContext *gin.Context) {
-	profileDtos, err := screeningController.screeningApplication.ListProfiles(
+func (screeningHandler *SymbolScreeningHandler) ListProfiles(ginContext *gin.Context) {
+	profileDtos, err := screeningHandler.screeningApplication.ListProfiles(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
-		screeningController.respondWithError(ginContext, err)
+		screeningHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, profileDtos)
 }
 
-func (screeningController *SymbolScreeningController) GetProfile(ginContext *gin.Context) {
-	id, idIsReadable := screeningController.readID(ginContext)
+func (screeningHandler *SymbolScreeningHandler) GetProfile(ginContext *gin.Context) {
+	id, idIsReadable := screeningHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	profileDto, err := screeningController.screeningApplication.GetProfile(
+	profileDto, err := screeningHandler.screeningApplication.GetProfile(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		screeningController.respondWithError(ginContext, err)
+		screeningHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, profileDto)
 }
 
-func (screeningController *SymbolScreeningController) CreateProfile(ginContext *gin.Context) {
+func (screeningHandler *SymbolScreeningHandler) CreateProfile(ginContext *gin.Context) {
 	var profileRequest SymbolScreeningProfileRequest
 	if bindError := ginContext.ShouldBindJSON(&profileRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "篩選設定的格式不正確"})
 		return
 	}
 
-	profileDto, err := screeningController.screeningApplication.CreateProfile(
+	profileDto, err := screeningHandler.screeningApplication.CreateProfile(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), profileRequest.ToWriteDto())
 	if err != nil {
-		screeningController.respondWithError(ginContext, err)
+		screeningHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusCreated, profileDto)
 }
 
-func (screeningController *SymbolScreeningController) UpdateProfile(ginContext *gin.Context) {
-	id, idIsReadable := screeningController.readID(ginContext)
+func (screeningHandler *SymbolScreeningHandler) UpdateProfile(ginContext *gin.Context) {
+	id, idIsReadable := screeningHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
@@ -77,25 +77,25 @@ func (screeningController *SymbolScreeningController) UpdateProfile(ginContext *
 		return
 	}
 
-	profileDto, err := screeningController.screeningApplication.UpdateProfile(
+	profileDto, err := screeningHandler.screeningApplication.UpdateProfile(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, profileRequest.ToWriteDto())
 	if err != nil {
-		screeningController.respondWithError(ginContext, err)
+		screeningHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, profileDto)
 }
 
-func (screeningController *SymbolScreeningController) DeleteProfile(ginContext *gin.Context) {
-	id, idIsReadable := screeningController.readID(ginContext)
+func (screeningHandler *SymbolScreeningHandler) DeleteProfile(ginContext *gin.Context) {
+	id, idIsReadable := screeningHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	if err := screeningController.screeningApplication.DeleteProfile(
+	if err := screeningHandler.screeningApplication.DeleteProfile(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id); err != nil {
-		screeningController.respondWithError(ginContext, err)
+		screeningHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -103,71 +103,71 @@ func (screeningController *SymbolScreeningController) DeleteProfile(ginContext *
 }
 
 // SubmitRun answers 202 with the queued run; screening happens in the background.
-func (screeningController *SymbolScreeningController) SubmitRun(ginContext *gin.Context) {
+func (screeningHandler *SymbolScreeningHandler) SubmitRun(ginContext *gin.Context) {
 	var runRequest SymbolScreeningRunRequest
 	if bindError := ginContext.ShouldBindJSON(&runRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "篩選要求的格式不正確"})
 		return
 	}
 
-	runDto, err := screeningController.screeningApplication.SubmitRun(
+	runDto, err := screeningHandler.screeningApplication.SubmitRun(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), runRequest.ToSubmissionDto())
 	if err != nil {
-		screeningController.respondWithError(ginContext, err)
+		screeningHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusAccepted, runDto)
 }
 
-func (screeningController *SymbolScreeningController) ListRuns(ginContext *gin.Context) {
+func (screeningHandler *SymbolScreeningHandler) ListRuns(ginContext *gin.Context) {
 	limit, _ := strconv.Atoi(ginContext.Query("limit"))
 
-	pageDto, err := screeningController.screeningApplication.ListRuns(
+	pageDto, err := screeningHandler.screeningApplication.ListRuns(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext),
 		SymbolScreeningRunListQueryDto{Status: ginContext.Query("status"), Limit: limit})
 	if err != nil {
-		screeningController.respondWithError(ginContext, err)
+		screeningHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, pageDto)
 }
 
-func (screeningController *SymbolScreeningController) GetRun(ginContext *gin.Context) {
-	id, idIsReadable := screeningController.readID(ginContext)
+func (screeningHandler *SymbolScreeningHandler) GetRun(ginContext *gin.Context) {
+	id, idIsReadable := screeningHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 	waitSeconds, _ := strconv.Atoi(ginContext.Query("waitSeconds"))
 
-	detailDto, err := screeningController.screeningApplication.GetRun(
+	detailDto, err := screeningHandler.screeningApplication.GetRun(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id, time.Duration(waitSeconds)*time.Second)
 	if err != nil {
-		screeningController.respondWithError(ginContext, err)
+		screeningHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, detailDto)
 }
 
-func (screeningController *SymbolScreeningController) CancelRun(ginContext *gin.Context) {
-	id, idIsReadable := screeningController.readID(ginContext)
+func (screeningHandler *SymbolScreeningHandler) CancelRun(ginContext *gin.Context) {
+	id, idIsReadable := screeningHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	runDto, err := screeningController.screeningApplication.CancelRun(
+	runDto, err := screeningHandler.screeningApplication.CancelRun(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		screeningController.respondWithError(ginContext, err)
+		screeningHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, runDto)
 }
 
-func (screeningController *SymbolScreeningController) readID(ginContext *gin.Context) (uint, bool) {
+func (screeningHandler *SymbolScreeningHandler) readID(ginContext *gin.Context) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
 	if parseError != nil || id == 0 || id > math.MaxInt64 {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "識別碼必須是正整數"})
@@ -178,7 +178,7 @@ func (screeningController *SymbolScreeningController) readID(ginContext *gin.Con
 }
 
 // respondWithError answers a missing and a foreign profile or run the same way, so identifiers cannot be probed.
-func (screeningController *SymbolScreeningController) respondWithError(ginContext *gin.Context, err error) {
+func (screeningHandler *SymbolScreeningHandler) respondWithError(ginContext *gin.Context, err error) {
 	switch {
 	case errors.Is(err, ErrSymbolScreeningProfileNotFound), errors.Is(err, ErrSymbolScreeningRunNotFound):
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})

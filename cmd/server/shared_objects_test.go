@@ -69,7 +69,7 @@ var handlerOwners = []reflect.Type{
 	reflect.TypeFor[*strategybot.StrategyBotHandler](),
 	reflect.TypeFor[*strategyscript.StrategyScriptHandler](),
 	reflect.TypeFor[*strategyscript.StrategyScriptMarketplaceHandler](),
-	reflect.TypeFor[*symbolscreening.SymbolScreeningController](),
+	reflect.TypeFor[*symbolscreening.SymbolScreeningHandler](),
 	reflect.TypeFor[*telegramdelivery.TelegramDeliveryHandler](),
 	reflect.TypeFor[*tradejournal.TradeJournalSettingHandler](),
 	reflect.TypeFor[*backtest.TradingStrategyBacktestHandler](),

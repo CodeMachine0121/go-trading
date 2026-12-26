@@ -55,7 +55,7 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 		contractkcandle.NewMockContractMarketDataProxy(mockController), tradingsymbol.NewMockContractSymbolLookupProxy(mockController),
 		contractmarketdata.NewMockContractFundingRateProxy(mockController), contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController),
 		now)
-	screeningController := NewSymbolScreeningController(NewSymbolScreeningApplication(
+	screeningHandler := NewSymbolScreeningHandler(NewSymbolScreeningApplication(
 		NewSymbolScreeningProfileService(underTest.profileRepository, underTest.runRepository,
 			strategyscript.NewStrategyScriptService(underTest.strategyScriptRepo,
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
@@ -65,15 +65,15 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 
 	door := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
-	engine.GET("/symbol-screening-profiles", door, screeningController.ListProfiles)
-	engine.POST("/symbol-screening-profiles", door, screeningController.CreateProfile)
-	engine.GET("/symbol-screening-profiles/:id", door, screeningController.GetProfile)
-	engine.PUT("/symbol-screening-profiles/:id", door, screeningController.UpdateProfile)
-	engine.DELETE("/symbol-screening-profiles/:id", door, screeningController.DeleteProfile)
-	engine.POST("/symbol-screening-runs", door, screeningController.SubmitRun)
-	engine.GET("/symbol-screening-runs", door, screeningController.ListRuns)
-	engine.GET("/symbol-screening-runs/:id", door, screeningController.GetRun)
-	engine.POST("/symbol-screening-runs/:id/cancel", door, screeningController.CancelRun)
+	engine.GET("/symbol-screening-profiles", door, screeningHandler.ListProfiles)
+	engine.POST("/symbol-screening-profiles", door, screeningHandler.CreateProfile)
+	engine.GET("/symbol-screening-profiles/:id", door, screeningHandler.GetProfile)
+	engine.PUT("/symbol-screening-profiles/:id", door, screeningHandler.UpdateProfile)
+	engine.DELETE("/symbol-screening-profiles/:id", door, screeningHandler.DeleteProfile)
+	engine.POST("/symbol-screening-runs", door, screeningHandler.SubmitRun)
+	engine.GET("/symbol-screening-runs", door, screeningHandler.ListRuns)
+	engine.GET("/symbol-screening-runs/:id", door, screeningHandler.GetRun)
+	engine.POST("/symbol-screening-runs/:id/cancel", door, screeningHandler.CancelRun)
 	underTest.engine = engine
 
 	return underTest
