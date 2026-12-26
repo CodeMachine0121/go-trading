@@ -39,8 +39,7 @@ type screeningRouterUnderTest struct {
 func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 10, 19, 10, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 10, 19, 10, 0, 0, 0, time.UTC) }
 	transactionRepository := mocks.NewMockITransactionRepository(mockController)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
@@ -61,13 +60,13 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 		mocks.NewMockISymbolScreeningFundingRateSettlementRepository(mockController),
 		contractkcandle.NewMockContractMarketDataProxy(mockController), tradingsymbol.NewMockContractSymbolLookupProxy(mockController),
 		contractmarketdata.NewMockContractFundingRateProxy(mockController), contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController),
-		clockProxy)
+		now)
 	screeningController := controller.NewSymbolScreeningController(application.NewSymbolScreeningApplication(
 		service.NewSymbolScreeningProfileService(underTest.profileRepository, underTest.runRepository,
 			strategyscript.NewStrategyScriptService(underTest.strategyScriptRepo,
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
 		service.NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
-			clockProxy, marketDataService, nil, "replica-a", 20, 2*time.Hour, 0),
+			now, testsupport.NeverSleeps(t), marketDataService, nil, "replica-a", 20, 2*time.Hour, 0),
 		marketDataService, 90*24*time.Hour, 30*24*time.Hour))
 
 	door := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)

@@ -86,7 +86,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 				nil, nil, backtest.NewBacktestRunAdmissionDomain(3), "replica-a", 30*time.Minute, 0, 100, time.Minute),
 			service.NewSymbolScreeningRunService(screeningRunRepository,
 				screeningCandidateRepository, screeningTransactionRepository,
-				clockProxy, nil, nil, "replica-a", 20, 2*time.Hour, 200)),
+				clockProxy.Now, clockProxy.Sleep, nil, nil, "replica-a", 20, 2*time.Hour, 200)),
 		beats:  beats,
 		sweeps: sweeps,
 	}

@@ -31,13 +31,14 @@ func (deps symbolScreeningDeps) register(engine gin.IRouter) symbolScreeningFeat
 		deps.outside.contractSymbolLookup,
 		deps.outside.contractFundingRate,
 		deps.outside.contractMaintenanceMarginTier,
-		deps.clock,
+		deps.clock.Now,
 	)
 	symbolScreeningRunService := service.NewSymbolScreeningRunService(
 		deps.stored.symbolScreeningRun,
 		deps.stored.symbolScreeningCandidate,
 		deps.stored.transaction,
-		deps.clock,
+		deps.clock.Now,
+		deps.clock.Sleep,
 		symbolScreeningMarketDataService,
 		deps.backtests.ContractService,
 		deps.settings.Replica.Name,

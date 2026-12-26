@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -34,8 +35,7 @@ type screeningJobsUnderTest struct {
 func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 	t.Helper()
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+	now := func() time.Time { return currentTime }
 	transactionRepository := mocks.NewMockITransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
@@ -73,13 +73,13 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 
 	marketDataService := service.NewSymbolScreeningMarketDataService(
 		underTest.kCandleRepository, underTest.settlementRepository, contractkcandle.NewMockContractMarketDataProxy(controller),
-		symbolLookupProxy, contractmarketdata.NewMockContractFundingRateProxy(controller), marginTierProxy, clockProxy)
+		symbolLookupProxy, contractmarketdata.NewMockContractFundingRateProxy(controller), marginTierProxy, now)
 	underTest.application = application.NewSymbolScreeningApplication(
 		service.NewSymbolScreeningProfileService(mocks.NewMockISymbolScreeningProfileRepository(controller),
 			underTest.runRepository, strategyscript.NewStrategyScriptService(strategyscript.NewMockStrategyScriptRepository(controller),
 				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
 		service.NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
-			clockProxy, marketDataService, nil, "replica-under-test", 20, 0, 0),
+			now, testsupport.NeverSleeps(t), marketDataService, nil, "replica-under-test", 20, 0, 0),
 		marketDataService, 90*24*time.Hour, 30*24*time.Hour)
 
 	return underTest

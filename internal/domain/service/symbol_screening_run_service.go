@@ -24,7 +24,8 @@ type SymbolScreeningRunService struct {
 	runRepository           domaininterface.ISymbolScreeningRunRepository
 	candidateRepository     domaininterface.ISymbolScreeningCandidateRepository
 	transactionRepository   domaininterface.ITransactionRepository
-	clockProxy              domaininterface.IClockProxy
+	now                     func() time.Time
+	sleep                   func(time.Duration)
 	marketDataService       *SymbolScreeningMarketDataService
 	contractBacktestService *backtest.ContractBacktestService
 	replicaName             string
@@ -42,7 +43,8 @@ func NewSymbolScreeningRunService(
 	runRepository domaininterface.ISymbolScreeningRunRepository,
 	candidateRepository domaininterface.ISymbolScreeningCandidateRepository,
 	transactionRepository domaininterface.ITransactionRepository,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
+	sleep func(time.Duration),
 	marketDataService *SymbolScreeningMarketDataService,
 	contractBacktestService *backtest.ContractBacktestService,
 	replicaName string,
@@ -56,7 +58,8 @@ func NewSymbolScreeningRunService(
 		runRepository:           runRepository,
 		candidateRepository:     candidateRepository,
 		transactionRepository:   transactionRepository,
-		clockProxy:              clockProxy,
+		now:                     now,
+		sleep:                   sleep,
 		marketDataService:       marketDataService,
 		contractBacktestService: contractBacktestService,
 		replicaName:             replicaName,
@@ -80,7 +83,7 @@ func (runService *SymbolScreeningRunService) Submit(
 		return dto.SymbolScreeningRunDto{}, listError
 	}
 	submitted := domains.NewSubmittedSymbolScreeningRunDomain(
-		ownerID, profileID, snapshot, symbols.Symbols(), runService.clockProxy.Now())
+		ownerID, profileID, snapshot, symbols.Symbols(), runService.now())
 
 	saved := entities.SymbolScreeningRun{}
 	transactionError := runService.transactionRepository.Atomically(executionContext,
@@ -130,7 +133,7 @@ func (runService *SymbolScreeningRunService) List(
 func (runService *SymbolScreeningRunService) Get(
 	executionContext context.Context, ownerID uint, id uint, wait time.Duration,
 ) (dto.SymbolScreeningRunDetailDto, error) {
-	deadline := runService.clockProxy.Now().Add(min(max(wait, 0), symbolScreeningRunWaitMaximum))
+	deadline := runService.now().Add(min(max(wait, 0), symbolScreeningRunWaitMaximum))
 
 	for {
 		run, found, findError := runService.runRepository.FindOneOwned(executionContext, ownerID, id)
@@ -142,9 +145,9 @@ func (runService *SymbolScreeningRunService) Get(
 		}
 
 		runDomain := domains.NewSymbolScreeningRunDomain(run)
-		if runDomain.IsActive() && runService.clockProxy.Now().Before(deadline) &&
+		if runDomain.IsActive() && runService.now().Before(deadline) &&
 			executionContext.Err() == nil && runService.waitingEnded.Err() == nil {
-			runService.clockProxy.Sleep(symbolScreeningRunWaitPoll)
+			runService.sleep(symbolScreeningRunWaitPoll)
 			continue
 		}
 
@@ -169,7 +172,7 @@ func (runService *SymbolScreeningRunService) Cancel(
 		return dto.SymbolScreeningRunDto{}, domains.ErrSymbolScreeningRunNotFound
 	}
 
-	cancelled, cancelError := domains.NewSymbolScreeningRunDomain(run).Cancelled(runService.clockProxy.Now())
+	cancelled, cancelError := domains.NewSymbolScreeningRunDomain(run).Cancelled(runService.now())
 	if cancelError != nil {
 		return dto.SymbolScreeningRunDto{}, cancelError
 	}
@@ -211,7 +214,7 @@ func (runService *SymbolScreeningRunService) ClaimAndRun(executionContext contex
 				return lockError
 			}
 
-			claimed = domains.NewSymbolScreeningRunDomain(queued).Claimed(runService.replicaName, runService.clockProxy.Now())
+			claimed = domains.NewSymbolScreeningRunDomain(queued).Claimed(runService.replicaName, runService.now())
 			wasClaimed = true
 
 			return runService.runRepository.SaveClaim(transactionContext, claimed.ToEntity())
@@ -248,7 +251,7 @@ func (runService *SymbolScreeningRunService) FailInterruptedRuns(
 	transactionError := runService.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
 			abandonedIDs, failError := runService.runRepository.FailRunningOutside(
-				transactionContext, liveReplicaNames, domains.SymbolScreeningInterruptedReason, runService.clockProxy.Now())
+				transactionContext, liveReplicaNames, domains.SymbolScreeningInterruptedReason, runService.now())
 			if failError != nil {
 				return failError
 			}
@@ -267,7 +270,7 @@ func (runService *SymbolScreeningRunService) FailInterruptedRuns(
 func (runService *SymbolScreeningRunService) DeleteExpiredRuns(
 	executionContext context.Context, retention time.Duration,
 ) (int, error) {
-	return runService.runRepository.DeleteFinishedBefore(executionContext, runService.clockProxy.Now().Add(-retention))
+	return runService.runRepository.DeleteFinishedBefore(executionContext, runService.now().Add(-retention))
 }
 
 func (runService *SymbolScreeningRunService) runnerFinished() {

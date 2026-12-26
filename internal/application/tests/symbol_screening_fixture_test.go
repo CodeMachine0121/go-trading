@@ -64,9 +64,8 @@ type symbolScreeningUnderTest struct {
 
 func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symbolScreeningUnderTest {
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(screeningMoment).AnyTimes()
-	clockProxy.EXPECT().Sleep(gomock.Any()).AnyTimes()
+	now := func() time.Time { return screeningMoment }
+	sleep := func(time.Duration) {}
 	transactionRepository := mocks.NewMockITransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
@@ -97,12 +96,12 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		contractkcandle.NewMockKCandleContractRepository(controller), contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
 		contractmarketdata.NewMockContractPositionStatisticRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller), underTest.contractScriptProxy,
-		contractorderflowtest.NoOrderFlow(t), clockProxy.Now, 50000, 0)
+		contractorderflowtest.NoOrderFlow(t), now, 50000, 0)
 	marketDataService := service.NewSymbolScreeningMarketDataService(
 		underTest.kCandleRepository, underTest.settlementRepository, underTest.marketDataProxy,
-		underTest.symbolLookupProxy, underTest.fundingRateProxy, underTest.marginTierProxy, clockProxy)
+		underTest.symbolLookupProxy, underTest.fundingRateProxy, underTest.marginTierProxy, now)
 	runService := service.NewSymbolScreeningRunService(
-		underTest.runRepository, underTest.candidateRepository, transactionRepository, clockProxy,
+		underTest.runRepository, underTest.candidateRepository, transactionRepository, now, sleep,
 		marketDataService, contractBacktestService, screeningReplica, 20, timeAllowance, 0)
 	underTest.application = application.NewSymbolScreeningApplication(
 		service.NewSymbolScreeningProfileService(underTest.profileRepository, underTest.runRepository,

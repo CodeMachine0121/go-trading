@@ -79,7 +79,7 @@ func (runner *symbolScreeningRunner) run() {
 		return errSymbolScreeningRunEndedElsewhere
 	}
 	snapshot := runner.screeningRun.Snapshot()
-	period := domains.NewSymbolScreeningPeriodDomain(snapshot, service.clockProxy.Now(), service.defaultWarmupBarCount)
+	period := domains.NewSymbolScreeningPeriodDomain(snapshot, service.now(), service.defaultWarmupBarCount)
 	marginTiersBySymbol, tiersError := service.marketDataService.MarginTiersBySymbol(screeningContext)
 	if tiersError != nil {
 		log.Printf("symbol screening run %d replays without margin ladders: %v", runner.runID, tiersError)
@@ -259,7 +259,7 @@ func (runner *symbolScreeningRunner) end(
 	}
 
 	service := runner.runService
-	now := service.clockProxy.Now()
+	now := service.now()
 	if screeningError == nil {
 		runner.screeningRun = runner.screeningRun.Succeeded(contributionFailureReason, now)
 	} else {

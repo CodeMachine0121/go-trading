@@ -29,7 +29,7 @@ type SymbolScreeningMarketDataService struct {
 	contractSymbolLookupProxy  tradingsymbol.IContractSymbolLookupProxy
 	contractFundingRateProxy   contractmarketdata.IContractFundingRateProxy
 	maintenanceMarginTierProxy contractmarketdata.IContractMaintenanceMarginTierProxy
-	clockProxy                 domaininterface.IClockProxy
+	now                        func() time.Time
 }
 
 func NewSymbolScreeningMarketDataService(
@@ -39,7 +39,7 @@ func NewSymbolScreeningMarketDataService(
 	contractSymbolLookupProxy tradingsymbol.IContractSymbolLookupProxy,
 	contractFundingRateProxy contractmarketdata.IContractFundingRateProxy,
 	maintenanceMarginTierProxy contractmarketdata.IContractMaintenanceMarginTierProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 ) *SymbolScreeningMarketDataService {
 	return &SymbolScreeningMarketDataService{
 		kCandleRepository:          kCandleRepository,
@@ -48,7 +48,7 @@ func NewSymbolScreeningMarketDataService(
 		contractSymbolLookupProxy:  contractSymbolLookupProxy,
 		contractFundingRateProxy:   contractFundingRateProxy,
 		maintenanceMarginTierProxy: maintenanceMarginTierProxy,
-		clockProxy:                 clockProxy,
+		now:                        now,
 	}
 }
 
@@ -90,7 +90,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 		return listing, nil, backtest.ContractReplayInputDomain{}, errors.New("幣安沒有提供這個合約的交易規格")
 	}
 
-	now := marketDataService.clockProxy.Now()
+	now := marketDataService.now()
 	window := period.FetchWindow(symbol)
 	stored, findError := marketDataService.kCandleRepository.FindInRange(
 		executionContext, symbol, window.Interval, window.StartTime, period.EndTime())
@@ -192,7 +192,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 func (marketDataService *SymbolScreeningMarketDataService) DeleteExpired(
 	executionContext context.Context, retention time.Duration,
 ) (int, error) {
-	cutoff := marketDataService.clockProxy.Now().Add(-retention)
+	cutoff := marketDataService.now().Add(-retention)
 	deletedKCandles, deleteKCandlesError := marketDataService.kCandleRepository.DeleteFetchedBefore(executionContext, cutoff)
 	if deleteKCandlesError != nil {
 		return 0, deleteKCandlesError

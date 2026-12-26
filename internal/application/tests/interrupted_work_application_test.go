@@ -72,7 +72,7 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 				backtest.NewMockTransactionRepository(controller), clockProxy.Now, clockProxy.Sleep, nil, nil, nil,
 				nil, nil, backtest.NewBacktestRunAdmissionDomain(3), thisSweepingReplica, 30*time.Minute, 0, 100, time.Minute),
 			service.NewSymbolScreeningRunService(screeningRunRepository, screeningCandidateRepository,
-				screeningTransactionRepository, clockProxy, nil, nil, thisSweepingReplica, 20,
+				screeningTransactionRepository, clockProxy.Now, clockProxy.Sleep, nil, nil, thisSweepingReplica, 20,
 				2*time.Hour, 200)),
 		replicaHeartbeatRepository:    replicaHeartbeatRepository,
 		conversationRepository:        conversationRepository,
