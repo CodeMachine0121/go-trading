@@ -4,14 +4,84 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
+// IntrospectionPath is known to the request limits too, which leave this route to a ledger of its own.
+const IntrospectionPath = "/oauth/introspection"
+
 // The underlying failure is logged, never answered, so storage and driver details stay on the server.
 const connectorAuthorizationServerFailureDescription = "伺服器發生錯誤，請稍後再試"
+
+// Deps is what the connector authorization feature needs of the rest of the program.
+type Deps struct {
+	Clients               IConnectorClientRepository
+	AuthorizationRequests IConnectorAuthorizationRequestRepository
+	AuthorizationCodes    IConnectorAuthorizationCodeRepository
+	SessionChains         ISessionChainRevoker
+	Users                 IUserReader
+	UserIdentities        IUserIdentityRecaller
+	Sessions              ISessionRotator
+	AccessTokens          IAccessTokenProxy
+	RefreshTokens         IRefreshTokenProxy
+	OpaqueIdentifiers     IOpaqueIdentifierProxy
+	Now                   func() time.Time
+
+	SessionLifetimes    user.SessionLifetimesVo
+	AuthorizationPolicy ConnectorAuthorizationPolicyVo
+
+	RequiresWebSignIn gin.HandlerFunc
+	// CredentialRequest, ConnectorTokenRequest and IntrospectionRequest limit the routes anybody may call.
+	CredentialRequest     gin.HandlerFunc
+	ConnectorTokenRequest gin.HandlerFunc
+	IntrospectionRequest  gin.HandlerFunc
+}
+
+// Register builds the feature once and registers its routes.
+func Register(router gin.IRouter, deps Deps) {
+	connectorAuthorizationHandler := NewConnectorAuthorizationHandler(
+		NewConnectorAuthorizationApplication(
+			NewConnectorAuthorizationService(
+				deps.Clients,
+				deps.AuthorizationRequests,
+				deps.AuthorizationCodes,
+				deps.SessionChains,
+				deps.Users,
+				deps.AccessTokens,
+				deps.RefreshTokens,
+				deps.OpaqueIdentifiers,
+				deps.Now,
+				deps.SessionLifetimes,
+				deps.AuthorizationPolicy,
+				deps.UserIdentities,
+				deps.Sessions,
+			),
+		),
+	)
+
+	router.GET("/.well-known/oauth-authorization-server",
+		connectorAuthorizationHandler.DescribeAuthorizationServer)
+	router.POST("/oauth/register", deps.CredentialRequest,
+		connectorAuthorizationHandler.RegisterConnectorClient)
+	// Every accepted start writes a pending request, so it spends the stricter allowance.
+	router.GET("/oauth/authorize", deps.CredentialRequest,
+		connectorAuthorizationHandler.StartConnectorAuthorization)
+	router.GET("/oauth/authorization-requests/:requestId",
+		connectorAuthorizationHandler.GetConnectorAuthorizationRequest)
+	router.POST("/oauth/authorization-requests/:requestId/approval", deps.RequiresWebSignIn,
+		connectorAuthorizationHandler.ApproveConnectorAuthorization)
+	router.POST("/oauth/authorization-requests/:requestId/denial",
+		connectorAuthorizationHandler.DenyConnectorAuthorization)
+	router.POST("/oauth/token", deps.ConnectorTokenRequest,
+		connectorAuthorizationHandler.IssueConnectorTokens)
+	// Dedicated ledger keyed by verified token subject so the connector server introspecting for many users from one IP never collides.
+	router.POST(IntrospectionPath, deps.IntrospectionRequest,
+		connectorAuthorizationHandler.IntrospectAccessToken)
+}
 
 // ConnectorAuthorizationHandler speaks OAuth (snake_case, {"error","error_description"}) to connectors, and the project's usual JSON to the web front end.
 type ConnectorAuthorizationHandler struct {

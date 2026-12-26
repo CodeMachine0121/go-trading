@@ -4,11 +4,10 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
+	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/requestadmission"
 )
-
-const connectorIntrospectionRoutePath = "/oauth/introspection"
 
 // requestAdmissionDeps is what the request admission feature needs of the rest of the program.
 type requestAdmissionDeps struct {
@@ -34,7 +33,7 @@ func (deps requestAdmissionDeps) register(engine *gin.Engine) (requestGuards, er
 		Now:                  deps.clock.Now,
 		TrustedProxyRanges:   requestLimit.TrustedProxyCidrs,
 		ClientAddressHeaders: requestLimit.ClientIpHeaders,
-		IntrospectionPath:    connectorIntrospectionRoutePath,
+		IntrospectionPath:    connectorauthorization.IntrospectionPath,
 		BodyLimitBytes:       requestLimit.BodyLimitBytes,
 		RequestBudget: requestadmission.RequestBudgetVo{
 			RequestsPerMinute: requestLimit.RequestsPerMinute,

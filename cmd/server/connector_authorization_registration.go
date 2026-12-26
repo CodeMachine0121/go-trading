@@ -17,48 +17,29 @@ type connectorAuthorizationDeps struct {
 }
 
 func (deps connectorAuthorizationDeps) register(engine gin.IRouter) {
-	connectorAuthorizationHandler := connectorauthorization.NewConnectorAuthorizationHandler(
-		connectorauthorization.NewConnectorAuthorizationApplication(
-			connectorauthorization.NewConnectorAuthorizationService(
-				deps.stored.connectorClient,
-				deps.stored.connectorAuthorizationRequest,
-				deps.stored.connectorAuthorizationCode,
-				deps.stored.session,
-				deps.stored.user,
-				deps.outside.accessToken,
-				deps.outside.refreshToken,
-				deps.outside.opaqueIdentifier,
-				deps.clock.Now,
-				deps.users.sessionLifetimes,
-				connectorauthorization.ConnectorAuthorizationPolicyVo{
-					PublicBaseUrl:       deps.settings.ConnectorAuthorization.PublicBaseUrl,
-					FrontendBaseUrl:     deps.settings.ConnectorAuthorization.FrontendBaseUrl,
-					RequestLifetime:     10 * time.Minute,
-					CodeLifetime:        5 * time.Minute,
-					TrustedRedirectUris: deps.settings.ConnectorAuthorization.TrustedRedirectUris,
-				},
-				deps.users.identityMemory,
-				deps.users.service,
-			),
-		),
-	)
-
-	engine.GET("/.well-known/oauth-authorization-server",
-		connectorAuthorizationHandler.DescribeAuthorizationServer)
-	engine.POST("/oauth/register", deps.credentialRequest,
-		connectorAuthorizationHandler.RegisterConnectorClient)
-	// Every accepted start writes a pending request, so it spends the stricter allowance.
-	engine.GET("/oauth/authorize", deps.credentialRequest,
-		connectorAuthorizationHandler.StartConnectorAuthorization)
-	engine.GET("/oauth/authorization-requests/:requestId",
-		connectorAuthorizationHandler.GetConnectorAuthorizationRequest)
-	engine.POST("/oauth/authorization-requests/:requestId/approval", deps.requiresWebSignIn,
-		connectorAuthorizationHandler.ApproveConnectorAuthorization)
-	engine.POST("/oauth/authorization-requests/:requestId/denial",
-		connectorAuthorizationHandler.DenyConnectorAuthorization)
-	engine.POST("/oauth/token", deps.connectorTokenRequest,
-		connectorAuthorizationHandler.IssueConnectorTokens)
-	// Dedicated ledger keyed by verified token subject so the connector server introspecting for many users from one IP never collides.
-	engine.POST(connectorIntrospectionRoutePath, deps.introspectionRequest,
-		connectorAuthorizationHandler.IntrospectAccessToken)
+	connectorauthorization.Register(engine, connectorauthorization.Deps{
+		Clients:               deps.stored.connectorClient,
+		AuthorizationRequests: deps.stored.connectorAuthorizationRequest,
+		AuthorizationCodes:    deps.stored.connectorAuthorizationCode,
+		SessionChains:         deps.stored.session,
+		Users:                 deps.stored.user,
+		UserIdentities:        deps.users.identityMemory,
+		Sessions:              deps.users.service,
+		AccessTokens:          deps.outside.accessToken,
+		RefreshTokens:         deps.outside.refreshToken,
+		OpaqueIdentifiers:     deps.outside.opaqueIdentifier,
+		Now:                   deps.clock.Now,
+		SessionLifetimes:      deps.users.sessionLifetimes,
+		AuthorizationPolicy: connectorauthorization.ConnectorAuthorizationPolicyVo{
+			PublicBaseUrl:       deps.settings.ConnectorAuthorization.PublicBaseUrl,
+			FrontendBaseUrl:     deps.settings.ConnectorAuthorization.FrontendBaseUrl,
+			RequestLifetime:     10 * time.Minute,
+			CodeLifetime:        5 * time.Minute,
+			TrustedRedirectUris: deps.settings.ConnectorAuthorization.TrustedRedirectUris,
+		},
+		RequiresWebSignIn:     deps.requiresWebSignIn,
+		CredentialRequest:     deps.credentialRequest,
+		ConnectorTokenRequest: deps.connectorTokenRequest,
+		IntrospectionRequest:  deps.introspectionRequest,
+	})
 }
