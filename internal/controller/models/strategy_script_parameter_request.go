@@ -10,11 +10,7 @@ type StrategyScriptParameterRequest struct {
 
 // ToWriteDto passes the declaration on untouched; validation is the domain's.
 func (strategyScriptParameterRequest StrategyScriptParameterRequest) ToWriteDto() dto.StrategyScriptParameterWriteDto {
-	return dto.StrategyScriptParameterWriteDto{
-		Name:         strategyScriptParameterRequest.Name,
-		Kind:         strategyScriptParameterRequest.Kind,
-		DefaultValue: strategyScriptParameterRequest.DefaultValue,
-	}
+	return dto.StrategyScriptParameterWriteDto(strategyScriptParameterRequest)
 }
 
 // StrategyScriptParameterValueRequest carries no kind, since the strategy script's declaration decides it.
@@ -24,8 +20,5 @@ type StrategyScriptParameterValueRequest struct {
 }
 
 func (strategyScriptParameterValueRequest StrategyScriptParameterValueRequest) ToValueDto() dto.StrategyScriptParameterValueDto {
-	return dto.StrategyScriptParameterValueDto{
-		Name:  strategyScriptParameterValueRequest.Name,
-		Value: strategyScriptParameterValueRequest.Value,
-	}
+	return dto.StrategyScriptParameterValueDto(strategyScriptParameterValueRequest)
 }
