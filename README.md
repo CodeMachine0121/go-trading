@@ -1311,7 +1311,7 @@ K 線重新抓回來，不需要別的動作。**回補上限之外的歷史資�
 
 交易標的、策略腳本、使用者都存在別的資料表，不受影響。
 
-預設清單寫在 `internal/domain/service/trading_symbol_service.go` 的 `defaultTradingSymbols`，
+預設清單寫在 `internal/tradingsymbol/usecase.go` 的 `defaultTradingSymbols`，
 目前不可用環境變數設定。
 
 ## 資料庫測試
