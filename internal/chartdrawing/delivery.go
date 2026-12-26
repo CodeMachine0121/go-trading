@@ -10,10 +10,47 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
+
+// Deps is what the chart drawing feature needs of the rest of the program.
+type Deps struct {
+	Boards IChartDrawingBoardRepository
+	// KCandles and ContractKCandles hold the candles an assistant's drawing is pinned to.
+	KCandles         *kcandle.KCandleService
+	ContractKCandles *contractkcandle.KCandleContractService
+	Limits           ChartDrawingLimitsVo
+
+	RequiresSignIn gin.HandlerFunc
+	// RequiresWebSignIn lets only the person in the browser through, not a connector.
+	RequiresWebSignIn gin.HandlerFunc
+}
+
+// Feature is what the chart drawing feature offers to the others: the assistant draws through it.
+type Feature struct {
+	Application *ChartDrawingApplication
+}
+
+// Register builds the feature once and registers its routes.
+func Register(router gin.IRouter, deps Deps) Feature {
+	feature := Feature{Application: NewChartDrawingApplication(
+		NewChartDrawingService(deps.Boards, deps.KCandles, deps.ContractKCandles, deps.Limits))}
+
+	chartDrawingHandler := NewChartDrawingHandler(feature.Application)
+	router.GET("/users/me/chart-drawings/:market/:symbol", deps.RequiresSignIn, chartDrawingHandler.GetBoard)
+	// Saving the whole board can erase hand drawings, so only the person in the browser may; connectors reach only the assistant's own drawings.
+	router.PUT("/users/me/chart-drawings/:market/:symbol", deps.RequiresWebSignIn, chartDrawingHandler.ReplaceBoard)
+	router.POST("/users/me/chart-drawings/:market/:symbol/assistant-drawings", deps.RequiresSignIn,
+		chartDrawingHandler.AddAssistantDrawings)
+	router.DELETE("/users/me/chart-drawings/:market/:symbol/assistant-drawings", deps.RequiresSignIn,
+		chartDrawingHandler.RemoveAssistantDrawings)
+
+	return feature
+}
 
 type ChartDrawingAnchorRequest struct {
 	OpenTime time.Time                           `json:"openTime"`

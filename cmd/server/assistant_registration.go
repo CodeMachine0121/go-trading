@@ -19,7 +19,7 @@ type assistantDeps struct {
 	signInGuards
 	symbols    tradingsymbol.Feature
 	candles    kcandle.Feature
-	drawings   chartDrawingFeature
+	drawings   chartdrawing.Feature
 	scripts    strategyScriptFeature
 	indicators indicatorFeature
 	strategies tradingStrategyFeature
@@ -56,7 +56,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 			deps.strategies.application,
 			deps.backtests.tradingStrategyBacktest,
 			assistantRevisionApplication,
-			deps.drawings.application,
+			deps.drawings.Application,
 			deps.settings.Assistant.CandleLimit,
 			deps.settings.ChartDrawingLimits,
 		),

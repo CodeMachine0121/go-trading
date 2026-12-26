@@ -16,28 +16,13 @@ type chartDrawingDeps struct {
 	contractCandles contractkcandle.Feature
 }
 
-// chartDrawingFeature is what the chart drawing feature offers to the others.
-type chartDrawingFeature struct {
-	application *chartdrawing.ChartDrawingApplication
-}
-
-func (deps chartDrawingDeps) register(engine gin.IRouter) chartDrawingFeature {
-	chartDrawingApplication := chartdrawing.NewChartDrawingApplication(chartdrawing.NewChartDrawingService(
-		deps.stored.chartDrawingBoard,
-		deps.candles.Service,
-		deps.contractCandles.Service,
-		deps.settings.ChartDrawingLimits,
-	))
-	chartDrawingHandler := chartdrawing.NewChartDrawingHandler(chartDrawingApplication)
-	engine.GET("/users/me/chart-drawings/:market/:symbol", deps.requiresSignIn, chartDrawingHandler.GetBoard)
-	// Saving the whole board can erase hand drawings, so only the person in the browser may; connectors reach only the assistant's own drawings.
-	engine.PUT("/users/me/chart-drawings/:market/:symbol", deps.requiresWebSignIn, chartDrawingHandler.ReplaceBoard)
-	engine.POST("/users/me/chart-drawings/:market/:symbol/assistant-drawings", deps.requiresSignIn,
-		chartDrawingHandler.AddAssistantDrawings)
-	engine.DELETE("/users/me/chart-drawings/:market/:symbol/assistant-drawings", deps.requiresSignIn,
-		chartDrawingHandler.RemoveAssistantDrawings)
-
-	return chartDrawingFeature{
-		application: chartDrawingApplication,
-	}
+func (deps chartDrawingDeps) register(engine gin.IRouter) chartdrawing.Feature {
+	return chartdrawing.Register(engine, chartdrawing.Deps{
+		Boards:            deps.stored.chartDrawingBoard,
+		KCandles:          deps.candles.Service,
+		ContractKCandles:  deps.contractCandles.Service,
+		Limits:            deps.settings.ChartDrawingLimits,
+		RequiresSignIn:    deps.requiresSignIn,
+		RequiresWebSignIn: deps.requiresWebSignIn,
+	})
 }
