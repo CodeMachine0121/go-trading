@@ -1958,3 +1958,97 @@ Wave 12 (`backtest`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `
   taken out: what is left is the clock, two names of constants and `externalTestImports`.
 - Tests by name: none gone, none new. In `cmd` and `internal`: 3,198 before and after.
 - `singleuse` baseline: 141, as before; ten entries follow their package.
+
+
+---
+
+## Wave 13 — review
+
+- **Verdict:** **PASS** (0 Important, 0 Nit, 0 Pre-existing)
+- **Range reviewed:** `2c985162..da93a4f5` (12 commits total; working tree clean before report)
+  - **Wave 13 (`strategybot`):** `46c852e3..ffdb7491` (11 commits, 141 files changed outside ignored mocks and `.sdd/`, +7,314 / -7,774)
+  - **Docs:** `da93a4f5` (1 commit: `.sdd/2026-12-25-conventional-code/REVIEW-REPORT.md`, +72)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51935544209`, head `da93a4f5`):**
+  - `CI/lint`: PASS (`golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; `mocks match the interfaces they are generated from` PASS; `the script memory cap was proved rather than skipped` PASS with both proofs passing and 0 skips)
+  - `CI/unit`: PASS
+  - `CI/storage`: PASS (`storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped — including `TestStrategyBotJourney`)
+  - `CI/vulnerabilities`: PASS
+  - `CI/publish`, `CI/deploy`, `CI/prune`: skipped (main-only)
+- **Ceiling:** Manual line-by-line audit of every changed production line and full line-by-line read of the bot production logic (`internal/strategybot/{usecase,round_usecase,delivery,auto_order_domain,domain,round_domain,repository,entity}.go`, `cmd/server/{upward_services,strategy_bot_registration,dependencies,repositories}.go`, and `internal/domain/service/trade_journal_link_service.go`; no external skill scripts run) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md` and `DESIGN.md` Wave 13. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `golangci-lint run` (0 issues), `go run ./tools/singleuse` (`-count-baseline` = 141), `tools/declarationdiff` across all 11 code commits (with mock `-rename`s on `7fceae2b` and handler `-rename`s on `c1854a90`), full-file import- and qualifier-stripped production line equality across all 44 moved production files and 21 modified external production files in `8b539be8..ed6a2821`, full production line multiset equality across the gather commit `cf3166be`, automated assertion/expectation-line normalization diff across all modified `*_test.go` files, automated policy/secret/SQL/float-money/`time.Now`/`time.Sleep` scan across all added production lines, `go test -list . ./cmd/... ./internal/...` (3,198) and `git grep '^func (Test|Benchmark)'` exact name parity (3,200 before/after), `go list` import graph for `internal/strategybot`, exhaustive check for stray bot files in `internal/{application,controller,domain}`, and `-race` tests on `internal/strategybot`, `internal/autoorder`, `internal/pendingmessage`, `internal/tradingstrategy`, `internal/strategyscript`, `internal/job/tests`, `internal/application/...`, `internal/controller/...`, `internal/domain/...`, and `cmd/server` guard tests (`TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower`, `TestEveryRoute*`, `TestAMalformedBodyIsAnsweredWithTheSameTypeNames`, `TestInvalidTrustedProxiesStopStartup`, shared-objects and background-jobs tests). Storage tests, acceptance tests, script memory-cap proofs, and full mock regeneration parity relied on PR #138 CI (`51935544209`) and static inspection.
+
+### Lead decisions respected
+
+1. **Sensitive paths (`internal/strategybot/**`):** The lead has already decided that the `strategybot` Sensitive path in `.sdd/REVIEW.md` will be broadened to `internal/strategybot/**` in Wave 14 (covering `usecase.go` and `delivery.go` alongside `auto_order_domain.go`). Missing `usecase.go`/`delivery.go` coverage is therefore not raised as a finding here; this review verified that the existing `auto_order_domain.go` path was updated accurately and no other sensitive path was left uncovered.
+2. **Rename proof for binary-embedded names:** `tools/declarationdiff` with `-rename` verifies mock renames in `7fceae2b` (0 production decl diffs) and handler renames in `c1854a90` (0 differ).
+3. **Owner-name column in `route_handlers.golden.txt`:** Only the owner-name column changes on `c1854a90` (11 lines); `route_guards.golden.txt` remains byte-identical.
+
+### Contract audit — Wave 13 (`strategybot`, `46c852e3..ffdb7491`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W13-1 | `46c852e3` | Step d replaces `IClockProxy` with `now func() time.Time` across `StrategyBotService` and `StrategyBotRunApplication`; all six `clockProxy.Now()` call sites remain at the exact same places and evaluation moments; registration passes the same `SystemClockProxy.Now` function. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** All 12 modified test files replace `clockProxy` mocks with functions preserving identical timestamps; assertion multiset diff = 0. **Code:** All 6 call sites read line-by-line: `StartStrategyBot` (`usecase.go:322`), `ClaimDueStrategyBots` (`usecase.go:403`), `ClaimStrategyBot` (`usecase.go:430`), `RequireCurrentMarket` (`usecase.go:503`), `RecordRound` (`usecase.go:588`, inside `Atomically` after `FindOneLocked` + `NextRunAt == dueAt`), and `readSignals` (`round_usecase.go:379`); `cmd/server/upward_services.go:35` and `cmd/server/strategy_bot_registration.go:51` → `internal/strategybot/delivery.go:93` both inject `clock.Now` from the single `systemClock := clock.NewSystemClockProxy()` (`cmd/server/dependencies.go:51,81`); zero `time.Now()` calls added. |
+| W13-2 | `672f532c`, `49988803`, `901ac163` | `strategybot` declares `ITransactionRepository`, `IContractTradingSymbolReader`, and upward `IJournalLinkOfferer` with copied signatures; the same concrete repositories and `*service.TradeJournalLinkService` stay injected; no call moves inside or outside any transaction or guard. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `901ac163` replaces an unused concrete `TradeJournalLinkService` in `strategy_bot_controller_test.go` with `MockJournalLinkOfferer` (strictly tighter — fails on any unexpected call); all other tests update mocks without editing expectations. **Code:** `internal/strategybot/repository.go:93-109` copies `OfferJournalLink`, `FindBySymbol`, and `Atomically` verbatim; wired to `base.stored.transaction` (`*persistence.TransactionRepository`), `base.stored.contractTradingSymbol` (`*persistence.ContractTradingSymbolRepository`), and `deps.above.tradeJournalLink` (`*service.TradeJournalLinkService`, `upward_services.go:29,34,44-49`, `strategy_bot_registration.go:33`); calls stay at `usecase.go:536` (`PlanRoundPosition`), `usecase.go:777` (`settle`), and `round_usecase.go:482` (`composeRoundMessage`). |
+| W13-3 | `46c852e3..ffdb7491` | Bot state machine, `EnableAutoOrder`/`DisableAutoOrder` rules, auto-order queueing in `RecordRound`, claims, transactions, side-effect order, route guards (`RequiresWebSignIn` on auto-order toggles), and refusal/error texts remain unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/strategybot`, `internal/autoorder`, `internal/pendingmessage`, and `cmd/server` guard tests pass locally under `-race`; CI `51935544209` passed 485 storage + 21 acceptance tests (`TestStrategyBotJourney`). **Code:** Full line-by-line read of `usecase.go`, `round_usecase.go`, `delivery.go`, `auto_order_domain.go`, `domain.go`, `round_domain.go`, and `entity.go` confirmed every lock (`FindOneLocked`), `dueAt` token check, locked-row `AutoOrderEnabled && RunState == Running` check before `contractAutoOrderRepository.Enqueue`, `EnableAutoOrder`/`DisableAutoOrder` checks, `RequiresWebSignIn` guards (`delivery.go:121-122`), `wiretypename.Keep`, and refusal/error texts are untouched. |
+| W13-4 | `c65231ff`, `7fceae2b`, `ed6a2821`, `cf3166be`, `c1854a90`, `ffdb7491` | Layer moves (`c65231ff`, `7fceae2b`, `ed6a2821`), role-file gather (`cf3166be`), handler rename (`c1854a90`), and `Register(router, Deps) Feature` (`ffdb7491`) produce 0 unintended production declaration changes and identical production lines once imports/qualifiers are stripped. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Code:** `tools/declarationdiff` = 2 (`agreedExceptions`, `externalTestImports`) on `c65231ff`, 2 (`agreedExceptions`, `externalTestImports`) on `7fceae2b` (with mock `-rename`s), **0 differ** on `ed6a2821`, 1 (`externalTestImports`) on `cf3166be`, **0 differ** on `c1854a90` (with handler `-rename`s), and 8 wiring decls on `ffdb7491` (verified argument-by-argument against `2c985162:cmd/server/strategy_bot_registration.go`). Import- and qualifier-stripped comparison across `8b539be8..ed6a2821`: **0 non-identical** across 44 moved + 21 external prod files; gather `cf3166be` prod line bag diff = **0 before, 0 after**. |
+| W13-5 | `8b539be8..da93a4f5` | `route_guards.golden.txt` byte-identical; `route_handlers.golden.txt` changes only 11 owner-name lines in `c1854a90`; 0 expected values edited; 3,198 tests with identical names; mocks in sync; `singleuse` = 141; external `strategybot_test` + `externalTestImports` entry justified; `.sdd/REVIEW.md` updated cleanly; `da93a4f5` report only. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `route_guards.golden.txt` 0 diff; `route_handlers.golden.txt` exact 11 owner-name lines in `c1854a90`; assertion/expectation multiset diff across all `*_test.go` = **0 minus, 0 plus**; `go test -list` = **3,198** (`git grep '^func (Test|Benchmark)'` = **3,200** before/after, 0 removed, 0 added); `singleuse` = **141** (10 moved, 0 added); CI `51935544209` mocks in sync. **Code:** `round_usecase_test.go:299` is the sole old-layer import (`domain/service` for `service.NewTradeJournalLinkService`, removed in Wave 14); `.sdd/REVIEW.md:67` accurately updates to `internal/strategybot/auto_order_domain.go`; `da93a4f5` modifies `REVIEW-REPORT.md` only. |
+
+**Orphans:** None. Every file in `internal/strategybot/` matches `FEATURE-MAP.csv` plus Wave 1a M3's `strategy_bot_market_data_kind_domain.go` (gathered into `domain.go`). Zero `strategybot` production or test files remain in `internal/{application,controller,domain}` (only Wave 14 `trade_journal_link_*` / `journal_link_round_dto`, Wave 16 persistence repositories, and Wave 17 scan job remain).
+
+### Independent verification of key invariants
+
+1. **Clock replacement (`46c852e3`) — all 6 call sites verified:**
+   - `StrategyBotService.StartStrategyBot` (`internal/strategybot/usecase.go:322`): `runStateDomain.Start(strategyBotService.now())` — same position after `findOwnedBot`, `IsRunning()`, `CountRunningByOwner`, and `RequireStartable`.
+   - `StrategyBotService.ClaimDueStrategyBots` (`internal/strategybot/usecase.go:403`): `now := strategyBotService.now()` — same position before `ClaimDue`.
+   - `StrategyBotService.ClaimStrategyBot` (`internal/strategybot/usecase.go:430`): `now := strategyBotService.now()` — same position before `ClaimOne`.
+   - `StrategyBotService.RequireCurrentMarket` (`internal/strategybot/usecase.go:503`): `RequireCurrentMarket(newestCandleOpenTime, hasNewestCandle, strategyBotService.now())`.
+   - `StrategyBotService.RecordRound` (`internal/strategybot/usecase.go:588`): `ranAt := strategyBotService.now()` — same position inside `transactionRepository.Atomically`, after `FindOneLocked` and the `NextRunAt.UTC().Equal(dueAt.UTC())` token check.
+   - `StrategyBotRunApplication.readSignals` (`internal/strategybot/round_usecase.go:379`): `endTime := strategyBotRunApplication.now()` — same position before `startTime := endTime.Add(-strategyBotObservationWindowLength)`.
+   - Wiring passes `base.clock.Now` (`cmd/server/upward_services.go:35`) and `deps.clock.Now` (`cmd/server/strategy_bot_registration.go:51` → `internal/strategybot/delivery.go:88,91,93`), backed by the single `systemClock := clock.NewSystemClockProxy()` (`cmd/server/dependencies.go:51,81`).
+2. **Consumer interfaces (`672f532c`, `49988803`, `901ac163`):**
+   - `strategybot.ITransactionRepository` (`repository.go:105-109`), `strategybot.IContractTradingSymbolReader` (`repository.go:99-103`), and `strategybot.IJournalLinkOfferer` (`repository.go:93-97`) copy the original signatures verbatim.
+   - The exact same concrete implementations remain wired: `*persistence.TransactionRepository` (`upward_services.go:34`), `*persistence.ContractTradingSymbolRepository` (`upward_services.go:29`), and `*service.TradeJournalLinkService` (`upward_services.go:44-49`, `strategy_bot_registration.go:33`, `delivery.go:92`).
+   - No call moved: `contractTradingSymbolReader.FindBySymbol` remains in `PlanRoundPosition` (`usecase.go:536`) and `settle` (`usecase.go:777`); `journalLinkOfferer.OfferJournalLink` remains the final call of `composeRoundMessage` (`round_usecase.go:482`).
+3. **Real-money bot logic & HTTP delivery read (`usecase.go`, `round_usecase.go`, `delivery.go`, `auto_order_domain.go`, `domain.go`, `round_domain.go`, `entity.go`):**
+   - `EnableAutoOrder` (`usecase.go:356-380,971-982`, `auto_order_domain.go:25-39`): checks ownership (`findOwnedBot`), key configured and covering market (`RequireEnableable`), idempotent `IsEnabled()`, and atomic `EnableAutoOrder(ctx, id, ownerID, ConfiguredAt)` guarded against concurrent key changes.
+   - `DisableAutoOrder` (`usecase.go:383-398,984-988`): emergency brake checking ownership only.
+   - `RecordRound` (`usecase.go:569-679`): `Atomically` → `FindOneLocked` → `dueAt` token check → `UpdateRunState` → per-symbol `Append` → `pendingMessageRepository.Enqueue` (if `HasMessage`) → `contractAutoOrderRepository.Enqueue` (strictly on the **locked** row's `AutoOrderEnabled && RunState == Running` when `HasAutoOrderIntent`) → watched-symbol halt notice → bot halt notice → `ReleaseRoundClaim`.
+   - `UpdateStrategyBot` (`usecase.go:118-221`), `DeleteStrategyBot` (`usecase.go:224-241`), and `HaltForRefusedMessage` (`usecase.go:829-855`) preserve all locks, auto-order-on/unsettled/position/outstanding-entry guards, and refusal/error texts verbatim.
+   - `Register(router, Deps) Feature` (`delivery.go:80-125`) matches `2c985162:cmd/server/strategy_bot_registration.go` argument-by-argument, keeping all 11 routes in order with `RequiresSignIn` on 9 routes and `RequiresWebSignIn` on `POST`/`DELETE /strategy-bots/:id/auto-order`, and sharing the single `*StrategyBotRunApplication` (`Feature.Rounds`) between `POST /strategy-bots/:id/runs` and `StrategyBotScanJob` (`cmd/server/background_jobs.go:39`).
+4. **Move/gather/rename purity (`c65231ff..ffdb7491`):**
+   - `tools/declarationdiff` confirmed **0 production declaration diffs** on all three move commits (`c65231ff`: `agreedExceptions` + `externalTestImports`; `7fceae2b` with mock `-rename`s: `agreedExceptions` + `externalTestImports`; `ed6a2821`: 0 differ), the gather commit (`cf3166be`: `externalTestImports` file rename only), and the handler rename (`c1854a90` with handler `-rename`s: 0 differ).
+   - Import- and qualifier-stripped comparison across `8b539be8..ed6a2821` confirmed **0 non-identical files** across all 44 moved production files and all 21 modified external production files (including `schema_migrator.go`, `binance_trading_key_repository.go`, `strategy_bot_repository.go`, and `strategy_bot_run_record_repository.go`).
+   - Production line multiset comparison across `cf3166be` confirmed **0 lines lost, 0 lines added** across all production files in `internal/strategybot/`.
+5. **Goldens, expectations, test counts, external tests, mocks, `singleuse`, and commit hygiene:**
+   - `cmd/server/testdata/route_guards.golden.txt` and `cmd/server/route_guards_test.go` are **byte-identical** to `2c985162` (0 diff).
+   - `cmd/server/testdata/route_handlers.golden.txt` changes **exactly 11 lines** in `c1854a90`, strictly in the owner-name column (`StrategyBotController.*` → `StrategyBotHandler.*`).
+   - `wire_type_names.golden.txt`, `schema.golden.txt`, `testdata/`, `postman/`, `go.mod`, `go.sum`, `.github/`, `test/`, and `README.md` are untouched.
+   - Normalized assertion/expectation multiset diff across all modified `*_test.go` files in `2c985162..ffdb7491` confirmed **0 edited expected values** (0 minus, 0 plus).
+   - Test counts: `go test -list . ./cmd/... ./internal/...` = **3,198**; `git grep '^func (Test|Benchmark)'` = **3,200 before and 3,200 after** with **0 removed, 0 added**.
+   - External tests: 9 use-case test files + `helpers_test.go` live in `package strategybot_test`; only `round_usecase_test.go` imports `domain/service` (line 299, `service.NewTradeJournalLinkService`, which imports `strategybot`), justifying the single new `externalTestImports` entry until Wave 14 moves `tradejournal`, while shrinking `externalTestImports` for `autoorder`, `pendingmessage`, `strategyscript`, and `tradingstrategy`. `go list` and `TestNoFeatureImportsAnOldLayerOrOneThatIsNotLower` confirm `internal/strategybot` (level 8) imports only levels 0–7 and `utilities/*`.
+   - Mocks in sync (consolidated `//go:generate` in `internal/strategybot/repository.go` → `repository_mock.go`, verified by CI `51935544209`); `singleuse` baseline = **141** (10 entries moved to `internal/strategybot`, 0 added).
+   - All 12 commits in `2c985162..da93a4f5` have author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>`, 0 `Co-Authored-By`, and English Conventional Commits; `da93a4f5` touches `REVIEW-REPORT.md` only.
+6. **Sensitive paths (`.sdd/REVIEW.md:67`):**
+   - Verified `.sdd/REVIEW.md:67` accurately updates the two moved auto-order domain files to `internal/strategybot/auto_order_domain.go` and every path in the table exists on disk. With the lead's decision to expand to `internal/strategybot/**` in Wave 14, no other sensitive file moved or modified by Wave 13 is left uncovered (touched persistence files `schema_migrator.go`, `binance_trading_key_repository.go`, `strategy_bot_repository.go`, `strategy_bot_run_record_repository.go` had qualifier-only edits and stay for Wave 16).
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Important
+
+None. No `.sdd/REVIEW.md` fail conditions, bugs, or security regressions found.
+
+- **Sensitive paths touched:** `internal/strategybot/auto_order_domain.go` (pure move/gather, 0 logic diffs), `internal/infrastructure/persistence/schema_migrator.go` (mechanical `entities.` → `strategybot.` qualifier update only, 0 diff when stripped), `internal/autoorder/*_test.go` (import/qualifier updates only), `.sdd/REVIEW.md`.
+- **Secrets / policy:** None (0 hits for hardcoded secrets, `float32`/`float64` money, raw SQL, `any`/`interface{}` data polymorphism, `time.Now()`, or `time.Sleep()` across all added production lines; web-only `RequiresWebSignIn` guards on `POST`/`DELETE /strategy-bots/:id/auto-order`, non-probing `findOwnedBot` 404 semantics, and all 141 route guards remain unchanged).
+
+#### Nit
+
+None.
+
+#### Pre-existing
+
+None noted in this diff.
+
+### Next
+
+Wave 13 (`strategybot`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `51935544209`). Ready to proceed to Wave 14 (`tradejournal`, including broadening `.sdd/REVIEW.md` to `internal/strategybot/**` per lead decision).
