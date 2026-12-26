@@ -35,13 +35,12 @@ func newMarketplaceUnderTest(t *testing.T) marketplaceUnderTest {
 	controller := gomock.NewController(t)
 	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(controller)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(marketplaceNow).AnyTimes()
+	now := func() time.Time { return marketplaceNow }
 
 	return marketplaceUnderTest{
 		marketplaceApplication: application.NewStrategyScriptMarketplaceApplication(
 			service.NewStrategyScriptMarketplaceService(
-				strategyScriptRepository, publishedStrategyScriptRepository, clockProxy)),
+				strategyScriptRepository, publishedStrategyScriptRepository, now)),
 		strategyScriptRepository:          strategyScriptRepository,
 		publishedStrategyScriptRepository: publishedStrategyScriptRepository,
 	}

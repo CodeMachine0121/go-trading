@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -11,18 +12,18 @@ import (
 type StrategyScriptMarketplaceService struct {
 	strategyScriptRepository          domaininterface.IStrategyScriptRepository
 	publishedStrategyScriptRepository domaininterface.IPublishedStrategyScriptRepository
-	clockProxy                        domaininterface.IClockProxy
+	now                               func() time.Time
 }
 
 func NewStrategyScriptMarketplaceService(
 	strategyScriptRepository domaininterface.IStrategyScriptRepository,
 	publishedStrategyScriptRepository domaininterface.IPublishedStrategyScriptRepository,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 ) *StrategyScriptMarketplaceService {
 	return &StrategyScriptMarketplaceService{
 		strategyScriptRepository:          strategyScriptRepository,
 		publishedStrategyScriptRepository: publishedStrategyScriptRepository,
-		clockProxy:                        clockProxy,
+		now:                               now,
 	}
 }
 
@@ -42,7 +43,7 @@ func (strategyScriptMarketplaceService *StrategyScriptMarketplaceService) Publis
 	}
 
 	return strategyScriptMarketplaceService.publishedStrategyScriptRepository.Publish(
-		executionContext, strategyScriptID, strategyScriptMarketplaceService.clockProxy.Now())
+		executionContext, strategyScriptID, strategyScriptMarketplaceService.now())
 }
 
 // WithdrawStrategyScript takes the owner's script off the marketplace; copies already adopted are untouched.
@@ -96,7 +97,7 @@ func (strategyScriptMarketplaceService *StrategyScriptMarketplaceService) AdoptS
 	_, saveError := strategyScriptMarketplaceService.strategyScriptRepository.Save(
 		executionContext,
 		domains.NewStrategyScriptMarketplaceCopyDomain(
-			original, userID, strategyScriptMarketplaceService.clockProxy.Now()).ToEntity())
+			original, userID, strategyScriptMarketplaceService.now()).ToEntity())
 
 	return saveError
 }

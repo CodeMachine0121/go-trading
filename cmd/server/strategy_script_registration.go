@@ -39,7 +39,7 @@ func (deps strategyScriptDeps) register(engine gin.IRouter) strategyScriptFeatur
 			service.NewStrategyScriptMarketplaceService(
 				deps.stored.strategyScript,
 				deps.stored.publishedStrategyScript,
-				deps.clock,
+				deps.clock.Now,
 			),
 		),
 	)

@@ -37,13 +37,12 @@ func newMarketplaceRouterUnderTest(t *testing.T) marketplaceRouterUnderTest {
 	mockController := gomock.NewController(t)
 	strategyScriptRepository := mocks.NewMockIStrategyScriptRepository(mockController)
 	publishedStrategyScriptRepository := mocks.NewMockIPublishedStrategyScriptRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(marketplaceRouterNow).AnyTimes()
+	now := func() time.Time { return marketplaceRouterNow }
 
 	marketplaceController := controller.NewStrategyScriptMarketplaceController(
 		application.NewStrategyScriptMarketplaceApplication(
 			service.NewStrategyScriptMarketplaceService(
-				strategyScriptRepository, publishedStrategyScriptRepository, clockProxy)))
+				strategyScriptRepository, publishedStrategyScriptRepository, now)))
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
