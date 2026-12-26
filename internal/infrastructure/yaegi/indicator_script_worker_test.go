@@ -1,4 +1,4 @@
-package script_test
+package yaegi
 
 import (
 	"bytes"
@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -119,7 +118,7 @@ func TestWorkerAnswersEvenARequestItCannotServe(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			var output bytes.Buffer
 
-			exitCode := script.NewIndicatorScriptWorker().Serve(testCase.input, &output)
+			exitCode := NewIndicatorScriptWorker().Serve(testCase.input, &output)
 
 			var response workerResponse
 			require.NoError(t, gob.NewDecoder(&output).Decode(&response))
@@ -134,7 +133,7 @@ func TestWorkerEndsWithAFailingCodeWhenItCannotEvenAnswer(t *testing.T) {
 	answerReader, answerWriter := io.Pipe()
 	require.NoError(t, answerReader.Close())
 
-	exitCode := script.NewIndicatorScriptWorker().Serve(bytes.NewBufferString("not a request"), answerWriter)
+	exitCode := NewIndicatorScriptWorker().Serve(bytes.NewBufferString("not a request"), answerWriter)
 
 	assert.Equal(t, 1, exitCode)
 }
@@ -144,7 +143,7 @@ func serveInProcess(t *testing.T, request workerRequest) workerResponse {
 	t.Helper()
 	var output bytes.Buffer
 
-	exitCode := script.NewIndicatorScriptWorker().Serve(sealedInput(t,
+	exitCode := NewIndicatorScriptWorker().Serve(sealedInput(t,
 		workerRequestHeader{MarketKind: "kCandle", ExecutionTimeout: 2 * time.Second}, request), &output)
 
 	require.Equal(t, 0, exitCode)
@@ -166,7 +165,7 @@ func TestWorkerServesTheRequestItWasStartedFor(t *testing.T) {
 
 	t.Run("a replay sends one message per element, in order, then a closing one", func(t *testing.T) {
 		var output bytes.Buffer
-		exitCode := script.NewIndicatorScriptWorker().Serve(sealedInput(t,
+		exitCode := NewIndicatorScriptWorker().Serve(sealedInput(t,
 			workerRequestHeader{MarketKind: "kCandle", ExecutionTimeout: 2 * time.Second}, workerRequest{
 				Script: lastClosePriceScript, ResultType: "float", ForEachElement: true,
 				Input: candlesWithClosePrices(100, 110, 120),
@@ -263,7 +262,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 func TestWorkerServesAContractRequest(t *testing.T) {
 	var output bytes.Buffer
 
-	exitCode := script.NewIndicatorScriptWorker().Serve(sealedContractInput(t, workerContractRequest{
+	exitCode := NewIndicatorScriptWorker().Serve(sealedContractInput(t, workerContractRequest{
 		Script: `
 package main
 
@@ -299,7 +298,7 @@ func TestWorkerCapsItsMemoryBeforeServing(t *testing.T) {
 	// A cap far above this process's usage, so setting it in-process changes nothing.
 	var output bytes.Buffer
 
-	exitCode := script.NewIndicatorScriptWorker().Serve(sealedInput(t,
+	exitCode := NewIndicatorScriptWorker().Serve(sealedInput(t,
 		workerRequestHeader{MarketKind: "kCandle", ExecutionTimeout: 2 * time.Second, MemoryLimitBytes: 1 << 50},
 		workerRequest{Script: lastClosePriceScript, ResultType: "float", Input: candlesWithClosePrices(120)},
 	), &output)

@@ -50,7 +50,7 @@
 make test                                             # 單元測試（含 -race）；沒設 TEST_POSTGRES_DSN 時資料庫測試會 skip
 TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbname=go_trading_test sslmode=disable" \
   make test-storage                                   # 連同資料庫測試
-go test ./internal/infrastructure/script/tests/ -count=1  # 算式隔間：記憶體上限只在 Linux、不帶 -race 時驗得到
+go test ./internal/infrastructure/yaegi/ -count=1  # 算式隔間：記憶體上限只在 Linux、不帶 -race 時驗得到
 go test -tags acceptance ./test/acceptance/           # AC 整合測試；沒設 TEST_POSTGRES_DSN 時會 skip
 ```
 

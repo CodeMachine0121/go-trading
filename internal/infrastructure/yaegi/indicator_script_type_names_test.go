@@ -1,4 +1,4 @@
-package script_test
+package yaegi
 
 import (
 	"bytes"
@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 )
 
 // The interpreter names our own types by package when a script misuses one, and its author reads that sentence. The
@@ -76,7 +75,7 @@ func failureOfContractScript(t *testing.T, statement string) string {
 	bars := contractBarsWithClosePrices(100)
 	bars[0].Footprint.Levels = []contractkcandle.OrderFlowPriceLevelVo{{}}
 	var output bytes.Buffer
-	exitCode := script.NewIndicatorScriptWorker().Serve(sealedContractInput(t, workerContractRequest{
+	exitCode := NewIndicatorScriptWorker().Serve(sealedContractInput(t, workerContractRequest{
 		ResultType: "float", Input: bars, Script: fmt.Sprintf(`package main
 
 import (

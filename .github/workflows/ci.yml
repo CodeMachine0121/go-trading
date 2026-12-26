@@ -123,7 +123,7 @@ jobs:
       - name: the script memory cap was proved rather than skipped
         run: |
           set -euo pipefail
-          go test ./internal/infrastructure/script/... -count=1 -v | tee script.log
+          go test ./internal/infrastructure/yaegi/... -count=1 -v | tee script.log
           if grep -q '^    --- SKIP\|^--- SKIP' script.log; then
             echo "::error::script memory-cap tests skipped — the cap went unproved"
             grep -B1 -A2 'SKIP' script.log

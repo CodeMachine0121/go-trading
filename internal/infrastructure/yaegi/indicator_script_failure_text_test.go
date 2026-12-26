@@ -1,4 +1,4 @@
-package script_test
+package yaegi
 
 import (
 	"bytes"
@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
@@ -96,7 +95,7 @@ func Calculate(data []indicator.KCandle) map[string]float64 {
 		t.Run(testCase.name, func(t *testing.T) {
 			var output bytes.Buffer
 
-			exitCode := script.NewIndicatorScriptWorker().Serve(testCase.input(t), &output)
+			exitCode := NewIndicatorScriptWorker().Serve(testCase.input(t), &output)
 
 			require.Equal(t, 0, exitCode)
 			var response workerResponse
@@ -113,7 +112,7 @@ func TestCompartmentThatCannotStartNamesTheCause(t *testing.T) {
 	missingWorker := filepath.Join(t.TempDir(), "missing-worker")
 	isolation.WorkerCommand = []string{missingWorker}
 
-	_, err := script.NewYaegiIndicatorScriptProxy(isolation).Execute(
+	_, err := NewYaegiIndicatorScriptProxy(isolation).Execute(
 		t.Context(), lastClosePriceScript, resultTypeOf(t, "float"),
 		candlesWithClosePrices(100), noStrategyScriptParameters(t))
 
@@ -139,7 +138,7 @@ func TestCompartmentThatCannotSetItsLimitsNamesTheCause(t *testing.T) {
 			isolation := isolationWith(2 * time.Second)
 			isolation.WorkerCommand = []string{"/bin/sh", "-c", testCase.lowerLimit + ` && exec "$0"`, os.Args[0]}
 
-			_, err := script.NewYaegiIndicatorScriptProxy(isolation).Execute(
+			_, err := NewYaegiIndicatorScriptProxy(isolation).Execute(
 				t.Context(), lastClosePriceScript, resultTypeOf(t, "float"),
 				candlesWithClosePrices(100), noStrategyScriptParameters(t))
 

@@ -157,7 +157,7 @@ TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbn
 TEST_POSTGRES_DSN="…the same…" \
   go test -tags acceptance ./test/acceptance/ -count=1     # the built server from outside, on a database of its own
 go run ./tools/declarationdiff origin/main HEAD            # what a move changed inside the declarations it moved
-go test ./internal/infrastructure/script/tests/ -count=1   # script memory cap: proved only on Linux, without -race
+go test ./internal/infrastructure/yaegi/ -count=1   # script memory cap: proved only on Linux, without -race
 ```
 
 A green `make test` alone covers neither storage nor the acceptance tests. The README section 「資料庫測試」

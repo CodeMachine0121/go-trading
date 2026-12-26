@@ -46,7 +46,7 @@ var (
 		"autoorder/edges_usecase_test.go":           {"strategybot"},
 		"autoorder/limit_entry_usecase_test.go":     {"strategybot"},
 		"autoorder/usecase_test.go":                 {"strategybot"},
-		"indicator/script_failure_delivery_test.go": {"infrastructure/script"},
+		"indicator/script_failure_delivery_test.go": {"infrastructure/yaegi"},
 		"pendingmessage/usecase_test.go":            {"domain/interface/mocks", "strategybot"},
 		"replica/interrupted_work_usecase_test.go": {
 			"assistant", "backtest", "contractkcandle", "kcandle", "market", "symbolscreening", "tradingsymbol",

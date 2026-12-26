@@ -1,4 +1,4 @@
-package script
+package yaegi
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"

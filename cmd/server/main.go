@@ -12,15 +12,15 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/yaegi"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
 
 func main() {
 	// Checked first: a script compartment serves one request and reads no settings or database.
-	if len(os.Args) > 1 && os.Args[1] == script.IndicatorScriptWorkerCommand {
-		os.Exit(script.NewIndicatorScriptWorker().Serve(os.Stdin, os.Stdout))
+	if len(os.Args) > 1 && os.Args[1] == yaegi.IndicatorScriptWorkerCommand {
+		os.Exit(yaegi.NewIndicatorScriptWorker().Serve(os.Stdin, os.Stdout))
 	}
 
 	if loadError := godotenv.Load(); loadError != nil {

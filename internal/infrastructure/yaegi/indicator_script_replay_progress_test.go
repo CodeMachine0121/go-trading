@@ -1,4 +1,4 @@
-package script_test
+package yaegi
 
 import (
 	"sync"
@@ -10,7 +10,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
@@ -48,13 +47,13 @@ func TestReplayAnsweredForFewerBarsThanItWasGivenFails(t *testing.T) {
 		replay func() (int, error)
 	}{
 		{name: "a spot replay", replay: func() (int, error) {
-			perCandleIndicatorValues, err := script.NewYaegiIndicatorScriptProxy(isolation).ExecuteForEachCandle(
+			perCandleIndicatorValues, err := NewYaegiIndicatorScriptProxy(isolation).ExecuteForEachCandle(
 				t.Context(), candleCountScript, resultTypeOf(t, "float"),
 				candlesWithClosePrices(100, 110, 120), noStrategyScriptParameters(t), nil)
 			return len(perCandleIndicatorValues), err
 		}},
 		{name: "a contract replay", replay: func() (int, error) {
-			perCandleIndicatorValues, err := script.NewYaegiContractIndicatorScriptProxy(isolation).ExecuteForEachCandle(
+			perCandleIndicatorValues, err := NewYaegiContractIndicatorScriptProxy(isolation).ExecuteForEachCandle(
 				t.Context(), averageCloseOfContractBarsScript, resultTypeOf(t, "float"),
 				contractBarsWithClosePrices(100, 110, 120), noStrategyScriptParameters(t), nil)
 			return len(perCandleIndicatorValues), err

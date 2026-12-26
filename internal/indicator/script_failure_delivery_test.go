@@ -14,7 +14,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/yaegi"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -42,10 +42,10 @@ func TestCalculateIndicatorAnswersAScriptThatCouldNotRunAsUnprocessable(t *testi
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController)),
 			indicator.NewIndicatorCalculationService(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolReader,
-				script.NewYaegiIndicatorScriptProxy(script.IndicatorScriptIsolation{
+				yaegi.NewYaegiIndicatorScriptProxy(yaegi.IndicatorScriptIsolation{
 					WorkerCommand:    []string{missingWorker},
 					ExecutionTimeout: time.Second,
-					CompartmentSlots: script.NewIndicatorScriptCompartmentSlots(1, 0),
+					CompartmentSlots: yaegi.NewIndicatorScriptCompartmentSlots(1, 0),
 				}),
 				func() time.Time { return askedAt }, testsupport.CryptoOnlyMarketCatalog(), 1000, nil),
 			nil))

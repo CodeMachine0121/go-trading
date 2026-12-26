@@ -1,4 +1,4 @@
-package script_test
+package yaegi
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
@@ -242,7 +241,7 @@ func TestCompartmentReportsAnyCompartmentThatGoesDownAsTheScriptFailing(t *testi
 			// Set explicitly because the harness leaves the cap off under the race detector.
 			isolation.MemoryLimitBytes = testMemoryLimitBytes
 
-			indicatorValues, err := script.NewYaegiIndicatorScriptProxy(isolation).Execute(
+			indicatorValues, err := NewYaegiIndicatorScriptProxy(isolation).Execute(
 				t.Context(), lastClosePriceScript, resultTypeOf(t, "float"),
 				candlesWithClosePrices(100), noStrategyScriptParameters(t))
 
@@ -259,7 +258,7 @@ func TestCompartmentStopsWaitingForACompartmentThatNeverAnswers(t *testing.T) {
 	isolation.WorkerCommand = []string{"/bin/sh", "-c", "sleep 60"}
 
 	startedAt := time.Now()
-	_, err := script.NewYaegiIndicatorScriptProxy(isolation).Execute(
+	_, err := NewYaegiIndicatorScriptProxy(isolation).Execute(
 		t.Context(), lastClosePriceScript, resultTypeOf(t, "float"),
 		candlesWithClosePrices(100), noStrategyScriptParameters(t))
 	elapsed := time.Since(startedAt)

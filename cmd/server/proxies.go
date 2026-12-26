@@ -9,9 +9,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/claude"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/telegram"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/yaegi"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -56,19 +56,19 @@ type proxies struct {
 
 // indicatorScriptProxies runs the scripts of one workload, over spot and over contract candles.
 type indicatorScriptProxies struct {
-	spot     *script.YaegiIndicatorScriptProxy
-	contract *script.YaegiContractIndicatorScriptProxy
+	spot     *yaegi.YaegiIndicatorScriptProxy
+	contract *yaegi.YaegiContractIndicatorScriptProxy
 }
 
 // newIndicatorScriptProxies takes the isolation by value: only the copy gets the workload.
 func newIndicatorScriptProxies(
-	isolation script.IndicatorScriptIsolation, workload script.IndicatorScriptWorkload,
+	isolation yaegi.IndicatorScriptIsolation, workload yaegi.IndicatorScriptWorkload,
 ) indicatorScriptProxies {
 	isolation.Workload = workload
 
 	return indicatorScriptProxies{
-		spot:     script.NewYaegiIndicatorScriptProxy(isolation),
-		contract: script.NewYaegiContractIndicatorScriptProxy(isolation),
+		spot:     yaegi.NewYaegiIndicatorScriptProxy(isolation),
+		contract: yaegi.NewYaegiContractIndicatorScriptProxy(isolation),
 	}
 }
 
@@ -83,11 +83,11 @@ func newProxies(
 	if executableError != nil {
 		return proxies{}, fmt.Errorf("failed to locate the server binary for script compartments: %w", executableError)
 	}
-	scriptIsolation := script.IndicatorScriptIsolation{
-		WorkerCommand:    []string{serverExecutable, script.IndicatorScriptWorkerCommand},
+	scriptIsolation := yaegi.IndicatorScriptIsolation{
+		WorkerCommand:    []string{serverExecutable, yaegi.IndicatorScriptWorkerCommand},
 		ExecutionTimeout: applicationConfig.IndicatorScriptTimeout,
 		MemoryLimitBytes: applicationConfig.IndicatorScriptMemoryLimitBytes,
-		CompartmentSlots: script.NewIndicatorScriptCompartmentSlots(
+		CompartmentSlots: yaegi.NewIndicatorScriptCompartmentSlots(
 			applicationConfig.IndicatorScriptMaxConcurrentCompartments,
 			applicationConfig.IndicatorScriptInteractiveReservedCompartments,
 		),
@@ -186,10 +186,10 @@ func newProxies(
 			currentTime,
 		),
 
-		interactiveScripts: newIndicatorScriptProxies(scriptIsolation, script.InteractiveIndicatorScriptWorkload),
+		interactiveScripts: newIndicatorScriptProxies(scriptIsolation, yaegi.InteractiveIndicatorScriptWorkload),
 		backgroundBatchScripts: newIndicatorScriptProxies(
-			scriptIsolation, script.BackgroundBatchIndicatorScriptWorkload),
-		strategyBotScripts: newIndicatorScriptProxies(scriptIsolation, script.StrategyBotIndicatorScriptWorkload),
+			scriptIsolation, yaegi.BackgroundBatchIndicatorScriptWorkload),
+		strategyBotScripts: newIndicatorScriptProxies(scriptIsolation, yaegi.StrategyBotIndicatorScriptWorkload),
 
 		telegramMessage: telegram.NewTelegramMessageDeliveryProxy(
 			applicationConfig.Telegram.ApiBaseUrl,

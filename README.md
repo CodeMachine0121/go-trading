@@ -758,7 +758,7 @@ internal/
 └── infrastructure/
     ├── marketdata/      行情來源的呼叫與電報格式正規化
     ├── persistence/     GORM 連線、schema migrator 與 repository 實作
-    └── script/          指標算式的執行環境（內嵌直譯器與白名單）
+    └── yaegi/           指標算式的執行環境（內嵌直譯器與白名單）
 ```
 
 依賴方向一律指向功能資料夾；裡面的用例與規則不認識 GORM 或任何 SDK。資料夾裡每個檔案的角色見
@@ -899,7 +899,7 @@ func Calculate(data []indicator.ContractKCandle) map[string]float64 {
 只有**純運算**：四則運算、比較、迴圈，加上 `math` 與 `sort` 兩個套件。
 `os`、`net/http`、`time`、亂數一律 import 不到——這是白名單擋的，也是為了讓同一批 K 線
 跑兩次結果必定相同。想放寬只要改
-`internal/infrastructure/script/indicator_script_runner.go` 裡的白名單一處（現貨與合約算式共用）。
+`internal/infrastructure/yaegi/indicator_script_runner.go` 裡的白名單一處（現貨與合約算式共用）。
 
 **回應狀態**
 

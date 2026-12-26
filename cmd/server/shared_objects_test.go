@@ -23,8 +23,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/script"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/yaegi"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
@@ -184,7 +184,7 @@ func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 		{name: "contract symbol lookup", expectedCount: 1,
 			object: reflect.TypeFor[*marketdata.BinanceContractSymbolLookupProxy]()},
 		{name: "script compartments", expectedCount: 1,
-			object: reflect.TypeFor[*script.IndicatorScriptCompartmentSlots]()},
+			object: reflect.TypeFor[*yaegi.IndicatorScriptCompartmentSlots]()},
 		{name: "spot ingestion", object: reflect.TypeFor[*kcandle.KCandleIngestionApplication](), expectedCount: 1},
 		{name: "spot ingestion service", object: reflect.TypeFor[*kcandle.KCandleIngestionService](), expectedCount: 1},
 		{name: "contract ingestion", expectedCount: 1,

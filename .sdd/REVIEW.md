@@ -69,7 +69,7 @@ arrives there.
 | `cmd/server/auto_order_registration.go` | `cmd/server/dependencies.go` | the composition root |
 | `internal/infrastructure/exchange/**` | `internal/infrastructure/binance/binance_contract_order_*.go`, `internal/infrastructure/binance/binance_trading_key_*.go` | infrastructure |
 | `internal/infrastructure/claude/**` | the same path | has moved |
-| `internal/infrastructure/script/**` | `internal/infrastructure/yaegi/**` | infrastructure |
+| `internal/infrastructure/yaegi/**` | the same path | has moved |
 | `internal/infrastructure/persistence/schema_migrator.go`<br>`internal/infrastructure/persistence/database.go` | `internal/infrastructure/postgres/schema_migrator.go`, `internal/infrastructure/postgres/database.go` | infrastructure |
 | `internal/config/**` | the same path | does not move |
 | `cmd/migrate/**` | the same path | does not move |

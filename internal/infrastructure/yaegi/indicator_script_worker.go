@@ -1,4 +1,4 @@
-package script
+package yaegi
 
 import (
 	"encoding/gob"

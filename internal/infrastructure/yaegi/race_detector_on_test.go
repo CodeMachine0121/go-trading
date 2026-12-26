@@ -1,5 +1,5 @@
 //go:build race
 
-package script_test
+package yaegi
 
 const raceDetectorOn = true
