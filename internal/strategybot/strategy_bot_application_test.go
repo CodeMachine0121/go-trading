@@ -1,4 +1,4 @@
-package application_test
+package strategybot_test
 
 import (
 	"context"
@@ -11,12 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
@@ -33,9 +30,9 @@ const (
 )
 
 type strategyBotApplicationUnderTest struct {
-	strategyBotApplication         *application.StrategyBotApplication
-	strategyBotRepository          *mocks.MockIStrategyBotRepository
-	strategyBotRunRecordRepository *mocks.MockIStrategyBotRunRecordRepository
+	strategyBotApplication         *strategybot.StrategyBotApplication
+	strategyBotRepository          *strategybot.MockStrategyBotRepository
+	strategyBotRunRecordRepository *strategybot.MockStrategyBotRunRecordRepository
 	messageDeliveryProxy           *telegramdelivery.MockMessageDeliveryProxy
 	// announcements are the texts of what the bot queued to say about itself.
 	announcements *[]string
@@ -61,9 +58,9 @@ type strategyBotApplicationUnderTest struct {
 func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnderTest {
 	controller := gomock.NewController(t)
 
-	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
 	// 歷史寫入與這些測試無關，一律放行。
-	strategyBotRunRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(controller)
+	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(controller)
 	strategyBotRunRecordRepository.EXPECT().Append(gomock.Any(), gomock.Any()).Return(1, nil).AnyTimes()
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	telegramDeliveryRepository := telegramdelivery.NewMockTelegramDeliveryRepository(controller)
@@ -127,8 +124,8 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 		telegramDeliveryRepository, secretSealProxy, messageDeliveryProxy)
 
 	return strategyBotApplicationUnderTest{
-		strategyBotApplication: application.NewStrategyBotApplication(
-			service.NewStrategyBotService(
+		strategyBotApplication: strategybot.NewStrategyBotApplication(
+			strategybot.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,
 				contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
 				contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, now),

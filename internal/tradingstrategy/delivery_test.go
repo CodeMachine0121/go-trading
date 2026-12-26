@@ -16,8 +16,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -29,7 +27,7 @@ import (
 type tradingStrategyRouterUnderTest struct {
 	engine                    *gin.Engine
 	tradingStrategyRepository *tradingstrategy.MockTradingStrategyRepository
-	strategyBotRepository     *mocks.MockIStrategyBotRepository
+	strategyBotRepository     *strategybot.MockStrategyBotRepository
 	strategyScriptRepository  *strategyscript.MockStrategyScriptRepository
 }
 
@@ -38,9 +36,9 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 	mockController := gomock.NewController(t)
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
-	strategyBotRepository := mocks.NewMockIStrategyBotRepository(mockController)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(mockController)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
-	strategyBotRunRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(mockController)
+	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(mockController)
 
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(mockController)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -53,7 +51,7 @@ func newTradingStrategyRouterUnderTest(t *testing.T) tradingStrategyRouterUnderT
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			strategyscript.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository),
-			service.NewStrategyBotService(
+			strategybot.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),

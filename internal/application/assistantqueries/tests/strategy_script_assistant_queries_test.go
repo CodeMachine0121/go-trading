@@ -43,7 +43,7 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
-	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
 	botsUsingScript := &[]strategybot.StrategyBot{}
 	strategyBotRepository.EXPECT().FindAllByStrategyScript(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
@@ -51,9 +51,9 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 		}).AnyTimes()
 	strategyScriptApplication := strategyscript.NewStrategyScriptApplication(
 		strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
-		service.NewStrategyBotService(
+		strategybot.NewStrategyBotService(
 			strategyBotRepository,
-			mocks.NewMockIStrategyBotRunRecordRepository(controller),
+			strategybot.NewMockStrategyBotRunRecordRepository(controller),
 			tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 			contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, autoordertest.NotInvolved(t), nil,

@@ -9,7 +9,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
@@ -22,8 +21,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
 const assistantTradingStrategyID = uint(11)
@@ -34,7 +31,7 @@ type tradingStrategyAssistantQueriesUnderTest struct {
 	getAssistantQuery         *assistantqueries.TradingStrategyGetAssistantQuery
 	listAssistantQuery        *assistantqueries.TradingStrategyListAssistantQuery
 	tradingStrategyRepository *tradingstrategy.MockTradingStrategyRepository
-	strategyBotRepository     *mocks.MockIStrategyBotRepository
+	strategyBotRepository     *strategybot.MockStrategyBotRepository
 	revision                  assistantRevisionUnderTest
 }
 
@@ -43,8 +40,8 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 	controller := gomock.NewController(t)
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
-	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
-	strategyBotRunRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(controller)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
+	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(controller)
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -64,7 +61,7 @@ func newTradingStrategyAssistantQueriesUnderTest(t *testing.T) tradingStrategyAs
 	tradingStrategyApplication := tradingstrategy.NewTradingStrategyApplication(
 		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 		strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
-		service.NewStrategyBotService(
+		strategybot.NewStrategyBotService(
 			strategyBotRepository, strategyBotRunRecordRepository,
 			tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
@@ -351,9 +348,9 @@ func TestTradingStrategyCreateAssistantQueryHandsBackTheRefusalWhenASourceNamesA
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			strategyscript.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository),
-			service.NewStrategyBotService(
-				mocks.NewMockIStrategyBotRepository(controller),
-				mocks.NewMockIStrategyBotRunRecordRepository(controller),
+			strategybot.NewStrategyBotService(
+				strategybot.NewMockStrategyBotRepository(controller),
+				strategybot.NewMockStrategyBotRunRecordRepository(controller),
 				tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, autoordertest.NotInvolved(t), nil,

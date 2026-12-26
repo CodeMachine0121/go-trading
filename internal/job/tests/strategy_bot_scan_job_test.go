@@ -10,10 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/job"
@@ -57,9 +55,9 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 
 	now := func() time.Time { return scanNow }
 
-	strategyBotRepository := mocks.NewMockIStrategyBotRepository(mockController)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(mockController)
 	// 歷史每一輪都會寫，但寫入成敗不是這些測試關心的事。
-	strategyBotRunRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(mockController)
+	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(mockController)
 	strategyBotRunRecordRepository.EXPECT().Append(gomock.Any(), gomock.Any()).Return(1, nil).AnyTimes()
 	strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), scanNow, gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
@@ -79,8 +77,8 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 
 	return job.NewStrategyBotScanJob(
-		application.NewStrategyBotRunApplication(
-			service.NewStrategyBotService(
+		strategybot.NewStrategyBotRunApplication(
+			strategybot.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),

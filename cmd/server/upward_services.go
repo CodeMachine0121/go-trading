@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -14,7 +15,7 @@ type upwardServices struct {
 	strategyScript *strategyscript.StrategyScriptService
 	// strategyBot serves two applications: managing bots is permission-checked per person, while runs are
 	// driven by the scheduler with no person to ask.
-	strategyBot            *service.StrategyBotService
+	strategyBot            *strategybot.StrategyBotService
 	tradingStrategy        *tradingstrategy.TradingStrategyService
 	symbolScreeningProfile *service.SymbolScreeningProfileService
 	tradeJournalLink       *service.TradeJournalLinkService
@@ -23,7 +24,7 @@ type upwardServices struct {
 func newUpwardServices(base foundation) upwardServices {
 	strategyScriptService := strategyscript.NewStrategyScriptService(base.stored.strategyScript, base.stored.publishedStrategyScript)
 
-	strategyBotService := service.NewStrategyBotService(
+	strategyBotService := strategybot.NewStrategyBotService(
 		base.stored.strategyBot,
 		base.stored.strategyBotRunRecord,
 		base.stored.contractTradingSymbol,

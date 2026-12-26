@@ -1,4 +1,4 @@
-package service_test
+package strategybot_test
 
 import (
 	"context"
@@ -8,8 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
@@ -32,11 +30,11 @@ func TestHaltForRefusedMessageLeavesTheBotRunningForAReasonThatHaltsNothing(t *t
 				DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 					return work(executionContext)
 				})
-			strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
+			strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
 			strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), uint(3)).
 				Return(strategybot.StrategyBot{ID: 3, RunState: string(strategybot.StrategyBotRunning)}, nil)
 			strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Times(0)
-			strategyBotService := service.NewStrategyBotService(
+			strategyBotService := strategybot.NewStrategyBotService(
 				strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, nil)
 
 			haltError := strategyBotService.HaltForRefusedMessage(

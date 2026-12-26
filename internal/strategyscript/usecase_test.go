@@ -48,7 +48,7 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 	controller := gomock.NewController(t)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
-	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	screeningProfileRepository := mocks.NewMockISymbolScreeningProfileRepository(controller)
 	botsUsingScript := &[]strategybot.StrategyBot{}
@@ -62,9 +62,9 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 	return strategyScriptApplicationUnderTest{
 		strategyScriptApplication: strategyscript.NewStrategyScriptApplication(
 			strategyScriptService,
-			service.NewStrategyBotService(
+			strategybot.NewStrategyBotService(
 				strategyBotRepository,
-				mocks.NewMockIStrategyBotRunRecordRepository(controller),
+				strategybot.NewMockStrategyBotRunRecordRepository(controller),
 				tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, autoordertest.NotInvolved(t), nil,

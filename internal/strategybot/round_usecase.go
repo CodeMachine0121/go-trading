@@ -1,4 +1,4 @@
-package application
+package strategybot
 
 import (
 	"context"
@@ -9,13 +9,10 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
-	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -31,14 +28,14 @@ const strategyBotRecordTimeout = 15 * time.Second
 // StrategyBotRunApplication is the only thing that runs due rounds; spot and contract bots
 // share one path and differ only in how the market is read.
 type StrategyBotRunApplication struct {
-	strategyBotService                  *service.StrategyBotService
+	strategyBotService                  *StrategyBotService
 	tradingStrategyService              *tradingstrategy.TradingStrategyService
 	strategyScriptService               *strategyscript.StrategyScriptService
 	indicatorCalculationService         *indicator.IndicatorCalculationService
 	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService
 	kCandleService                      *kcandle.KCandleService
 	kCandleContractService              *contractkcandle.KCandleContractService
-	journalLinkOfferer                  domaininterface.IJournalLinkOfferer
+	journalLinkOfferer                  IJournalLinkOfferer
 	now                                 func() time.Time
 	// replicaName is who this replica's round claims say is running the bot.
 	replicaName         string
@@ -49,14 +46,14 @@ type StrategyBotRunApplication struct {
 }
 
 func NewStrategyBotRunApplication(
-	strategyBotService *service.StrategyBotService,
+	strategyBotService *StrategyBotService,
 	tradingStrategyService *tradingstrategy.TradingStrategyService,
 	strategyScriptService *strategyscript.StrategyScriptService,
 	indicatorCalculationService *indicator.IndicatorCalculationService,
 	contractIndicatorCalculationService *indicator.ContractIndicatorCalculationService,
 	kCandleService *kcandle.KCandleService,
 	kCandleContractService *contractkcandle.KCandleContractService,
-	journalLinkOfferer domaininterface.IJournalLinkOfferer,
+	journalLinkOfferer IJournalLinkOfferer,
 	now func() time.Time,
 	replicaName string,
 	maxConcurrentRounds int,
@@ -133,19 +130,19 @@ func (strategyBotRunApplication *StrategyBotRunApplication) RunDueRounds(
 // including when the bot is stopped, so it can be used to test what the bot would do.
 func (strategyBotRunApplication *StrategyBotRunApplication) RunRoundNow(
 	executionContext context.Context, viewerID uint, id uint,
-) (strategybot.StrategyBotDto, error) {
+) (StrategyBotDto, error) {
 	// Read as this person so somebody else's bot answers "not found".
 	botDto, findError := strategyBotRunApplication.strategyBotService.GetStrategyBot(
 		executionContext, viewerID, id)
 	if findError != nil {
-		return strategybot.StrategyBotDto{}, findError
+		return StrategyBotDto{}, findError
 	}
 
 	// Shares the scan's claim so a hand-pressed and a scheduled round are never in flight together, on any replica.
 	if claimError := strategyBotRunApplication.strategyBotService.ClaimStrategyBot(
 		executionContext, id, strategyBotRunApplication.replicaName,
 		strategyBotRunApplication.roundClaimDuration()); claimError != nil {
-		return strategybot.StrategyBotDto{}, claimError
+		return StrategyBotDto{}, claimError
 	}
 
 	roundContext, endRound := context.WithTimeout(
@@ -161,7 +158,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) RunRoundNow(
 // runOneRound works out the round's outcome and then always books it in, because a round
 // that records nothing leaves its bot due forever.
 func (strategyBotRunApplication *StrategyBotRunApplication) runOneRound(
-	scanContext context.Context, roundContext context.Context, botDto strategybot.StrategyBotDto,
+	scanContext context.Context, roundContext context.Context, botDto StrategyBotDto,
 ) {
 	outcomeDto := strategyBotRunApplication.playRound(roundContext, botDto)
 
@@ -194,7 +191,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) roundClaimDuration()
 // roundDeadlineFor is the shorter of the bot's trigger interval and the configured ceiling,
 // so a round never spans more than one of its own intervals.
 func (strategyBotRunApplication *StrategyBotRunApplication) roundDeadlineFor(
-	botDto strategybot.StrategyBotDto,
+	botDto StrategyBotDto,
 ) time.Duration {
 	triggerInterval := time.Duration(botDto.TriggerIntervalMinutes) * time.Minute
 	if triggerInterval > 0 && triggerInterval < strategyBotRunApplication.roundTimeout {
@@ -207,10 +204,10 @@ func (strategyBotRunApplication *StrategyBotRunApplication) roundDeadlineFor(
 // playRound works out what this round comes to on every watched symbol not halted on its own, without writing anything;
 // failures are outcomes too, already classified by the failure model.
 func (strategyBotRunApplication *StrategyBotRunApplication) playRound(
-	executionContext context.Context, botDto strategybot.StrategyBotDto,
-) strategybot.StrategyBotRoundOutcomeDto {
+	executionContext context.Context, botDto StrategyBotDto,
+) StrategyBotRoundOutcomeDto {
 	watchedSymbolsToPlay := strategyBotRunApplication.strategyBotService.WatchedSymbolsToPlay(botDto)
-	watchedSymbolOutcomes := make([]strategybot.StrategyBotWatchedSymbolRoundOutcomeDto, len(watchedSymbolsToPlay))
+	watchedSymbolOutcomes := make([]StrategyBotWatchedSymbolRoundOutcomeDto, len(watchedSymbolsToPlay))
 
 	// The rules and their scripts are read once per round, as the bot's owner, so every symbol follows the same version and edits apply on the next round.
 	// A trading strategy gone is nearly unreachable since deleting a followed one is refused, but like a script gone it halts rather than skips, so the bot does not silently report itself as running.
@@ -232,7 +229,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) playRound(
 				watchedSymbolDto.Symbol, roundError)
 		}
 
-		return strategybot.StrategyBotRoundOutcomeDto{WatchedSymbolOutcomes: watchedSymbolOutcomes}
+		return StrategyBotRoundOutcomeDto{WatchedSymbolOutcomes: watchedSymbolOutcomes}
 	}
 
 	// Symbols run side by side within the round's one deadline; each lands in its own slot, so the bot's order is kept.
@@ -245,20 +242,20 @@ func (strategyBotRunApplication *StrategyBotRunApplication) playRound(
 	}
 	waitGroup.Wait()
 
-	return strategybot.StrategyBotRoundOutcomeDto{WatchedSymbolOutcomes: watchedSymbolOutcomes}
+	return StrategyBotRoundOutcomeDto{WatchedSymbolOutcomes: watchedSymbolOutcomes}
 }
 
 // playWatchedSymbolRound works out what this round comes to on one watched symbol.
 func (strategyBotRunApplication *StrategyBotRunApplication) playWatchedSymbolRound(
-	executionContext context.Context, botDto strategybot.StrategyBotDto,
-	watchedSymbolDto strategybot.StrategyBotWatchedSymbolDto, tradingStrategyDto tradingstrategy.TradingStrategyDto,
+	executionContext context.Context, botDto StrategyBotDto,
+	watchedSymbolDto StrategyBotWatchedSymbolDto, tradingStrategyDto tradingstrategy.TradingStrategyDto,
 	runnableStrategyScripts []strategyscript.RunnableStrategyScriptDto,
-) strategybot.StrategyBotWatchedSymbolRoundOutcomeDto {
+) StrategyBotWatchedSymbolRoundOutcomeDto {
 	symbol := watchedSymbolDto.Symbol
 
 	// A contract bot reads its newest candle up front: it is both the staleness check (contracts
 	// trade round the clock) and the last-price reference; spot markets close, so spot reads it later.
-	reference := strategybot.StrategyBotRoundDto{}
+	reference := StrategyBotRoundDto{}
 	if botDto.MarketDataKind == string(market.MarketDataKindContractKCandle) {
 		latestContractCandle, hasLatestContractCandle, contractCandleError := strategyBotRunApplication.
 			kCandleContractService.GetLatestKCandleContract(executionContext, symbol)
@@ -303,7 +300,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) playWatchedSymbolRou
 		outcomeDto.Opinion = decision.Opinion
 
 		if decision.SpeaksReturnToHold {
-			outcomeDto.Round = strategybot.StrategyBotRoundDto{
+			outcomeDto.Round = StrategyBotRoundDto{
 				BotName: botDto.Name, Symbol: symbol, MarketDataKind: botDto.MarketDataKind,
 				ContractTradingMode: botDto.ContractTradingMode, Verdict: decision.Verdict,
 				SourceSignals: sourceSignals, ReturnsToHold: true,
@@ -337,14 +334,14 @@ func (strategyBotRunApplication *StrategyBotRunApplication) playWatchedSymbolRou
 const roundSkipped = "skipped"
 
 // skippedRound and concludedRound keep the pairing of kind and fields in one place.
-func skippedRound(symbol string) strategybot.StrategyBotWatchedSymbolRoundOutcomeDto {
-	return strategybot.StrategyBotWatchedSymbolRoundOutcomeDto{Symbol: symbol, Kind: roundSkipped}
+func skippedRound(symbol string) StrategyBotWatchedSymbolRoundOutcomeDto {
+	return StrategyBotWatchedSymbolRoundOutcomeDto{Symbol: symbol, Kind: roundSkipped}
 }
 
 func concludedRound(
 	symbol string, verdict string, saidSignal string, conflicting bool,
-) strategybot.StrategyBotWatchedSymbolRoundOutcomeDto {
-	return strategybot.StrategyBotWatchedSymbolRoundOutcomeDto{
+) StrategyBotWatchedSymbolRoundOutcomeDto {
+	return StrategyBotWatchedSymbolRoundOutcomeDto{
 		Symbol:      symbol,
 		Kind:        "concluded",
 		Verdict:     verdict,
@@ -355,8 +352,8 @@ func concludedRound(
 
 // suggestingRound is a concluded round that says its verdict: it carries the message to queue, the position plan it suggests and, with a journal link, the reference price the link prefills.
 func suggestingRound(
-	symbol string, verdict string, conflicting bool, suggestedRound strategybot.StrategyBotRoundDto,
-) strategybot.StrategyBotWatchedSymbolRoundOutcomeDto {
+	symbol string, verdict string, conflicting bool, suggestedRound StrategyBotRoundDto,
+) StrategyBotWatchedSymbolRoundOutcomeDto {
 	outcomeDto := concludedRound(symbol, verdict, verdict, conflicting)
 	outcomeDto.Round = suggestedRound
 	outcomeDto.HasMessage = true
@@ -374,14 +371,14 @@ func suggestingRound(
 // readSignals asks every source concurrently about one symbol, running the scripts the round resolved for them and returns the first failure, since a
 // condition read against partial signals would quietly come out false.
 func (strategyBotRunApplication *StrategyBotRunApplication) readSignals(
-	executionContext context.Context, botDto strategybot.StrategyBotDto, symbol string,
+	executionContext context.Context, botDto StrategyBotDto, symbol string,
 	tradingStrategyDto tradingstrategy.TradingStrategyDto, runnableStrategyScripts []strategyscript.RunnableStrategyScriptDto,
-) (map[string]position.SignalVo, []strategybot.StrategyBotSourceSignalDto, error) {
+) (map[string]position.SignalVo, []StrategyBotSourceSignalDto, error) {
 	endTime := strategyBotRunApplication.now()
 	startTime := endTime.Add(-strategyBotObservationWindowLength)
 
 	signalsByLabel := map[string]position.SignalVo{}
-	sourceSignals := make([]strategybot.StrategyBotSourceSignalDto, len(tradingStrategyDto.SignalSources))
+	sourceSignals := make([]StrategyBotSourceSignalDto, len(tradingStrategyDto.SignalSources))
 	sourceErrors := make([]error, len(tradingStrategyDto.SignalSources))
 
 	waitGroup := sync.WaitGroup{}
@@ -424,7 +421,7 @@ func (strategyBotRunApplication *StrategyBotRunApplication) readSignals(
 				return
 			}
 
-			sourceSignals[resultIndex] = strategybot.StrategyBotSourceSignalDto{
+			sourceSignals[resultIndex] = StrategyBotSourceSignalDto{
 				Label:               signalSource.Label,
 				AggregationInterval: signalSource.AggregationInterval,
 				Signal:              result.Signal,
@@ -450,12 +447,12 @@ func (strategyBotRunApplication *StrategyBotRunApplication) readSignals(
 // composeRoundMessage works out everything the round's message says; an unreadable reference
 // price still yields a message, since the conclusion matters more than the price.
 func (strategyBotRunApplication *StrategyBotRunApplication) composeRoundMessage(
-	executionContext context.Context, botDto strategybot.StrategyBotDto, watchedSymbolDto strategybot.StrategyBotWatchedSymbolDto,
-	tradingStrategyDto tradingstrategy.TradingStrategyDto, reference strategybot.StrategyBotRoundDto,
-	decision strategybot.StrategyBotRoundDecisionDto, sourceSignals []strategybot.StrategyBotSourceSignalDto,
-) strategybot.StrategyBotRoundDto {
+	executionContext context.Context, botDto StrategyBotDto, watchedSymbolDto StrategyBotWatchedSymbolDto,
+	tradingStrategyDto tradingstrategy.TradingStrategyDto, reference StrategyBotRoundDto,
+	decision StrategyBotRoundDecisionDto, sourceSignals []StrategyBotSourceSignalDto,
+) StrategyBotRoundDto {
 	symbol := watchedSymbolDto.Symbol
-	round := strategybot.StrategyBotRoundDto{
+	round := StrategyBotRoundDto{
 		BotName:             botDto.Name,
 		Symbol:              symbol,
 		MarketDataKind:      botDto.MarketDataKind,

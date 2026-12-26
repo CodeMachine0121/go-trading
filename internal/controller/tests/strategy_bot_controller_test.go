@@ -17,13 +17,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -41,7 +38,7 @@ import (
 
 type strategyBotRouterUnderTest struct {
 	engine                      *gin.Engine
-	strategyBotRepository       *mocks.MockIStrategyBotRepository
+	strategyBotRepository       *strategybot.MockStrategyBotRepository
 	strategyScriptRepository    *strategyscript.MockStrategyScriptRepository
 	tradingStrategyRepository   *tradingstrategy.MockTradingStrategyRepository
 	telegramDeliveryRepository  *telegramdelivery.MockTelegramDeliveryRepository
@@ -61,8 +58,8 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 
-	strategyBotRepository := mocks.NewMockIStrategyBotRepository(mockController)
-	strategyBotRunRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(mockController)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(mockController)
+	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(mockController)
 	strategyBotRunRecordRepository.EXPECT().Append(gomock.Any(), gomock.Any()).Return(1, nil).AnyTimes()
 	listedRunSymbols := []string{}
 	strategyBotRunRecordRepository.EXPECT().
@@ -118,7 +115,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		DoAndReturn(func(executionContext context.Context, id uint) (strategybot.StrategyBot, error) {
 			return strategyBotRepository.FindOne(executionContext, id)
 		}).AnyTimes()
-	strategyBotService := service.NewStrategyBotService(
+	strategyBotService := strategybot.NewStrategyBotService(
 		strategyBotRepository, strategyBotRunRecordRepository,
 		contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
 		contractFundingRateSettlementRepository, nil, contractAutoOrderRepository, transactionRepository, now)
@@ -134,14 +131,14 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		binancetradingkey.NewMockTradingKeyVerificationProxy(mockController))
 
 	strategyBotController := controller.NewStrategyBotController(
-		application.NewStrategyBotApplication(
+		strategybot.NewStrategyBotApplication(
 			strategyBotService, tradingStrategyService, telegramDeliveryService,
 			binanceTradingKeyService,
 			pendingmessage.NewPendingMessageService(
 				pendingMessageRepository, strategyBotService, strategyBotService, telegramDeliveryService, now,
 				"replica-under-test", 2*time.Minute, 8)),
 		// 「立即運算」那一條走時鐘那一側，而它走的必須是同一條路。
-		application.NewStrategyBotRunApplication(
+		strategybot.NewStrategyBotRunApplication(
 			strategyBotService,
 			tradingStrategyService,
 			strategyScriptService,
@@ -160,7 +157,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 			contractkcandle.NewKCandleContractService(
 				contractkcandle.NewMockKCandleContractRepository(mockController), contractkcandle.NewMockKCandleContractSummaryDayRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now, marketCatalog, 1000, nil),
-			mocks.NewMockIJournalLinkOfferer(mockController),
+			strategybot.NewMockJournalLinkOfferer(mockController),
 			now,
 			"replica-under-test",
 			4,

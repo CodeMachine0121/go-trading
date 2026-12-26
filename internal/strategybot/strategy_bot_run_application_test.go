@@ -1,4 +1,4 @@
-package application_test
+package strategybot_test
 
 import (
 	"context"
@@ -14,12 +14,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -97,8 +95,8 @@ func (queue *roundMessageQueue) add(pendingMessage pendingmessage.PendingMessage
 }
 
 type strategyBotRunUnderTest struct {
-	strategyBotRunApplication               *application.StrategyBotRunApplication
-	strategyBotRepository                   *mocks.MockIStrategyBotRepository
+	strategyBotRunApplication               *strategybot.StrategyBotRunApplication
+	strategyBotRepository                   *strategybot.MockStrategyBotRepository
 	kCandleRepository                       *kcandle.MockKCandleRepository
 	kCandleSummaryDayRepository             *kcandle.MockKCandleSummaryDayRepository
 	indicatorScriptProxy                    *indicator.MockIndicatorScriptProxy
@@ -139,9 +137,9 @@ type strategyBotRunUnderTest struct {
 func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	controller := gomock.NewController(t)
 
-	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
 	// 歷史寫入與這些測試無關，一律放行。
-	strategyBotRunRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(controller)
+	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(controller)
 	appendedRunRecords := []strategybot.StrategyBotRunRecordWriteDto{}
 	appendFailure := error(nil)
 	enqueueFailure := error(nil)
@@ -277,8 +275,8 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "round-link-1"}, nil).AnyTimes()
 
 	return strategyBotRunUnderTest{
-		strategyBotRunApplication: application.NewStrategyBotRunApplication(
-			service.NewStrategyBotService(
+		strategyBotRunApplication: strategybot.NewStrategyBotRunApplication(
+			strategybot.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,
 				contractTradingSymbolRepository, contractMaintenanceMarginTierRepository,
 				contractFundingRateSettlementRepository, pendingMessageRepository, contractAutoOrderRepository, transactionRepository, now),

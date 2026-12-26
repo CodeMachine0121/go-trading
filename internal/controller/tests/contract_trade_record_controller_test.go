@@ -43,9 +43,9 @@ type contractTradeRouterUnderTest struct {
 	contractTradeRecordRepository  *mocks.MockIContractTradeRecordRepository
 	tradeTagRepository             *mocks.MockITradeTagRepository
 	tradingStrategyRepository      *tradingstrategy.MockTradingStrategyRepository
-	strategyBotRunRecordRepository *mocks.MockIStrategyBotRunRecordRepository
+	strategyBotRunRecordRepository *strategybot.MockStrategyBotRunRecordRepository
 	tradeJournalSettingRepository  *mocks.MockITradeJournalSettingRepository
-	strategyBotRepository          *mocks.MockIStrategyBotRepository
+	strategyBotRepository          *strategybot.MockStrategyBotRepository
 }
 
 func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest {
@@ -57,9 +57,9 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 		contractTradeRecordRepository:  mocks.NewMockIContractTradeRecordRepository(mockController),
 		tradeTagRepository:             mocks.NewMockITradeTagRepository(mockController),
 		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(mockController),
-		strategyBotRunRecordRepository: mocks.NewMockIStrategyBotRunRecordRepository(mockController),
+		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(mockController),
 		tradeJournalSettingRepository:  mocks.NewMockITradeJournalSettingRepository(mockController),
-		strategyBotRepository:          mocks.NewMockIStrategyBotRepository(mockController),
+		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(mockController),
 	}
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).

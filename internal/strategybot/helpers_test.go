@@ -1,4 +1,4 @@
-package application_test
+package strategybot_test
 
 import (
 	"time"

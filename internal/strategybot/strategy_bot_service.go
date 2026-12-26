@@ -1,4 +1,4 @@
-package service
+package strategybot
 
 import (
 	"context"
@@ -12,38 +12,36 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
-	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
 // It deliberately cannot reach scripts, K candles or Telegram (the application layer joins those); the contract readers are needed only to validate contract bots and plan contract positions.
 type StrategyBotService struct {
-	strategyBotRepository                   domaininterface.IStrategyBotRepository
-	strategyBotRunRecordRepository          domaininterface.IStrategyBotRunRecordRepository
-	contractTradingSymbolReader             strategybot.IContractTradingSymbolReader
+	strategyBotRepository                   IStrategyBotRepository
+	strategyBotRunRecordRepository          IStrategyBotRunRecordRepository
+	contractTradingSymbolReader             IContractTradingSymbolReader
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	pendingMessageRepository                pendingmessage.IPendingMessageRepository
 	// contractAutoOrderRepository queues a round's auto order in the round's own transaction and reads results back beside the round.
 	contractAutoOrderRepository autoorder.IContractAutoOrderRepository
-	transactionRepository       strategybot.ITransactionRepository
+	transactionRepository       ITransactionRepository
 	now                         func() time.Time
 }
 
 func NewStrategyBotService(
-	strategyBotRepository domaininterface.IStrategyBotRepository,
-	strategyBotRunRecordRepository domaininterface.IStrategyBotRunRecordRepository,
-	contractTradingSymbolReader strategybot.IContractTradingSymbolReader,
+	strategyBotRepository IStrategyBotRepository,
+	strategyBotRunRecordRepository IStrategyBotRunRecordRepository,
+	contractTradingSymbolReader IContractTradingSymbolReader,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	pendingMessageRepository pendingmessage.IPendingMessageRepository,
 	contractAutoOrderRepository autoorder.IContractAutoOrderRepository,
-	transactionRepository strategybot.ITransactionRepository,
+	transactionRepository ITransactionRepository,
 	now func() time.Time,
 ) *StrategyBotService {
 	return &StrategyBotService{
@@ -61,22 +59,22 @@ func NewStrategyBotService(
 
 // CreateStrategyBot saves a new, stopped bot; the followed trading strategy's ownership is checked by the caller, and here only its market kind must match.
 func (strategyBotService *StrategyBotService) CreateStrategyBot(
-	executionContext context.Context, writeDto strategybot.StrategyBotWriteDto,
+	executionContext context.Context, writeDto StrategyBotWriteDto,
 	followedTradingStrategy tradingstrategy.TradingStrategyDto,
-) (strategybot.StrategyBotDto, error) {
+) (StrategyBotDto, error) {
 	// Clearing the ID stops a create from overwriting an existing (possibly foreign) bot.
 	writeDto.ID = 0
 
 	strategyBotDomain, validationError := strategyBotService.settle(
 		executionContext, writeDto, followedTradingStrategy)
 	if validationError != nil {
-		return strategybot.StrategyBotDto{}, validationError
+		return StrategyBotDto{}, validationError
 	}
 
 	savedBot, saveError := strategyBotService.strategyBotRepository.Save(
 		executionContext, strategyBotDomain.ToEntity())
 	if saveError != nil {
-		return strategybot.StrategyBotDto{}, saveError
+		return StrategyBotDto{}, saveError
 	}
 
 	return savedBot.ToDto(), nil
@@ -85,12 +83,12 @@ func (strategyBotService *StrategyBotService) CreateStrategyBot(
 // ListStrategyBots returns the owner's bots, optionally narrowed to one market kind; an unknown kind is refused so it cannot read as "you have none".
 func (strategyBotService *StrategyBotService) ListStrategyBots(
 	executionContext context.Context, ownerID uint, marketDataKind string,
-) ([]strategybot.StrategyBotDto, error) {
+) ([]StrategyBotDto, error) {
 	narrowsToKind := strings.TrimSpace(marketDataKind) != ""
 
 	wantedKind, kindError := market.NewMarketDataKindDomain(marketDataKind)
 	if kindError != nil {
-		return nil, fmt.Errorf("%w: %w", strategybot.ErrStrategyBotValidation, kindError)
+		return nil, fmt.Errorf("%w: %w", ErrStrategyBotValidation, kindError)
 	}
 
 	bots, findError := strategyBotService.strategyBotRepository.FindAllByOwner(
@@ -99,7 +97,7 @@ func (strategyBotService *StrategyBotService) ListStrategyBots(
 		return nil, findError
 	}
 
-	botDtos := make([]strategybot.StrategyBotDto, 0, len(bots))
+	botDtos := make([]StrategyBotDto, 0, len(bots))
 	for _, bot := range bots {
 		botDto := bot.ToDto()
 		if narrowsToKind && botDto.MarketDataKind != string(wantedKind.Value()) {
@@ -114,10 +112,10 @@ func (strategyBotService *StrategyBotService) ListStrategyBots(
 
 func (strategyBotService *StrategyBotService) GetStrategyBot(
 	executionContext context.Context, viewerID uint, id uint,
-) (strategybot.StrategyBotDto, error) {
+) (StrategyBotDto, error) {
 	bot, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
-		return strategybot.StrategyBotDto{}, findError
+		return StrategyBotDto{}, findError
 	}
 
 	return bot.ToDto(), nil
@@ -125,17 +123,17 @@ func (strategyBotService *StrategyBotService) GetStrategyBot(
 
 // UpdateStrategyBot rewrites a stopped bot under the same rules as creation, keeping the market kind it was created with.
 func (strategyBotService *StrategyBotService) UpdateStrategyBot(
-	executionContext context.Context, viewerID uint, writeDto strategybot.StrategyBotWriteDto,
+	executionContext context.Context, viewerID uint, writeDto StrategyBotWriteDto,
 	followedTradingStrategy tradingstrategy.TradingStrategyDto,
-) (strategybot.StrategyBotDto, error) {
+) (StrategyBotDto, error) {
 	storedBot, findError := strategyBotService.findOwnedBot(
 		executionContext, viewerID, writeDto.ID)
 	if findError != nil {
-		return strategybot.StrategyBotDto{}, findError
+		return StrategyBotDto{}, findError
 	}
 
-	if editableError := strategybot.NewStrategyBotRunStateDomain(storedBot).RequireEditable(); editableError != nil {
-		return strategybot.StrategyBotDto{}, editableError
+	if editableError := NewStrategyBotRunStateDomain(storedBot).RequireEditable(); editableError != nil {
+		return StrategyBotDto{}, editableError
 	}
 
 	// The owner always comes from storage, so a bot cannot change hands.
@@ -144,13 +142,13 @@ func (strategyBotService *StrategyBotService) UpdateStrategyBot(
 	// Read through the kind domain so bots stored before the choice existed keep their original kind.
 	storedKind, storedKindError := market.NewMarketDataKindDomain(storedBot.MarketDataKind)
 	if storedKindError != nil {
-		return strategybot.StrategyBotDto{}, fmt.Errorf("%w: %w", strategybot.ErrStrategyBotValidation, storedKindError)
+		return StrategyBotDto{}, fmt.Errorf("%w: %w", ErrStrategyBotValidation, storedKindError)
 	}
 
-	retainedKind, retainError := strategybot.NewStrategyBotMarketDataKindDomain(storedKind).
+	retainedKind, retainError := NewStrategyBotMarketDataKindDomain(storedKind).
 		Retaining(writeDto.MarketDataKind)
 	if retainError != nil {
-		return strategybot.StrategyBotDto{}, retainError
+		return StrategyBotDto{}, retainError
 	}
 	writeDto.MarketDataKind = string(retainedKind.Value())
 
@@ -169,10 +167,10 @@ func (strategyBotService *StrategyBotService) UpdateStrategyBot(
 	strategyBotDomain, validationError := strategyBotService.settle(
 		executionContext, writeDto, followedTradingStrategy)
 	if validationError != nil {
-		return strategybot.StrategyBotDto{}, validationError
+		return StrategyBotDto{}, validationError
 	}
 
-	savedBot := strategybot.StrategyBot{}
+	savedBot := StrategyBot{}
 	// Locked, so the symbols checked for removal are the ones the save replaces.
 	transactionError := strategyBotService.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
@@ -181,7 +179,7 @@ func (strategyBotService *StrategyBotService) UpdateStrategyBot(
 				return lockError
 			}
 			// Asked again under the lock, since a start pressed meanwhile would have the symbols change under a running round.
-			if editableError := strategybot.NewStrategyBotRunStateDomain(lockedBot).RequireEditable(); editableError != nil {
+			if editableError := NewStrategyBotRunStateDomain(lockedBot).RequireEditable(); editableError != nil {
 				return editableError
 			}
 
@@ -189,7 +187,7 @@ func (strategyBotService *StrategyBotService) UpdateStrategyBot(
 			if strategyBotDomain.ChangesTradingDirectionOf(lockedBot) {
 				if lockedBot.AutoOrderEnabled {
 					return fmt.Errorf("%w: 自動下單開著時不能改交易方向——請先到網頁上這台機器人的詳細頁關掉自動下單",
-						strategybot.ErrStrategyBotTradingDirectionAutoOrderOn)
+						ErrStrategyBotTradingDirectionAutoOrderOn)
 				}
 
 				for _, watchedSymbol := range lockedBot.WatchedSymbols {
@@ -198,7 +196,7 @@ func (strategyBotService *StrategyBotService) UpdateStrategyBot(
 					if unsettledError != nil {
 						return unsettledError
 					}
-					if flatError := strategybot.NewStrategyBotWatchedSymbolDomain(watchedSymbol).
+					if flatError := NewStrategyBotWatchedSymbolDomain(watchedSymbol).
 						RequireFlatForDirectionChange(hasUnsettledAutoOrder); flatError != nil {
 						return flatError
 					}
@@ -223,7 +221,7 @@ func (strategyBotService *StrategyBotService) UpdateStrategyBot(
 			return saveError
 		})
 	if transactionError != nil {
-		return strategybot.StrategyBotDto{}, transactionError
+		return StrategyBotDto{}, transactionError
 	}
 
 	return savedBot.ToDto(), nil
@@ -243,7 +241,7 @@ func (strategyBotService *StrategyBotService) DeleteStrategyBot(
 		return entryError
 	}
 	if hasOutstandingEntry {
-		return strategybot.StrategyBotAutoOrderEntryOutstanding()
+		return StrategyBotAutoOrderEntryOutstanding()
 	}
 
 	return strategyBotService.strategyBotRepository.Delete(executionContext, id)
@@ -262,7 +260,7 @@ func (strategyBotService *StrategyBotService) ReadReferencesTo(
 
 	runningBotNames := make([]string, 0, len(bots))
 	for _, bot := range bots {
-		if strategybot.StrategyBotRunStateVo(bot.RunState) == strategybot.StrategyBotRunning {
+		if StrategyBotRunStateVo(bot.RunState) == StrategyBotRunning {
 			runningBotNames = append(runningBotNames, bot.Name)
 		}
 	}
@@ -285,7 +283,7 @@ func (strategyBotService *StrategyBotService) ReadReferencesToStrategyScript(
 
 	runningBotNames := make([]string, 0, len(bots))
 	for _, bot := range bots {
-		if bot.OwnerID == ownerID && strategybot.StrategyBotRunStateVo(bot.RunState) == strategybot.StrategyBotRunning {
+		if bot.OwnerID == ownerID && StrategyBotRunStateVo(bot.RunState) == StrategyBotRunning {
 			runningBotNames = append(runningBotNames, bot.Name)
 		}
 	}
@@ -300,13 +298,13 @@ func (strategyBotService *StrategyBotService) ReadReferencesToStrategyScript(
 // The caller answers whether a delivery setting exists; starting a running bot is a no-op that keeps its sent-signal memory.
 func (strategyBotService *StrategyBotService) StartStrategyBot(
 	executionContext context.Context, viewerID uint, id uint, hasDeliverySetting bool,
-) (strategybot.StrategyBotDto, bool, error) {
+) (StrategyBotDto, bool, error) {
 	storedBot, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
-		return strategybot.StrategyBotDto{}, false, findError
+		return StrategyBotDto{}, false, findError
 	}
 
-	runStateDomain := strategybot.NewStrategyBotRunStateDomain(storedBot)
+	runStateDomain := NewStrategyBotRunStateDomain(storedBot)
 	if runStateDomain.IsRunning() {
 		return storedBot.ToDto(), false, nil
 	}
@@ -314,18 +312,18 @@ func (strategyBotService *StrategyBotService) StartStrategyBot(
 	runningBotCount, countError := strategyBotService.strategyBotRepository.CountRunningByOwner(
 		executionContext, storedBot.OwnerID)
 	if countError != nil {
-		return strategybot.StrategyBotDto{}, false, countError
+		return StrategyBotDto{}, false, countError
 	}
 
 	if startableError := runStateDomain.RequireStartable(
 		hasDeliverySetting, runningBotCount); startableError != nil {
-		return strategybot.StrategyBotDto{}, false, startableError
+		return StrategyBotDto{}, false, startableError
 	}
 
 	startedBot := runStateDomain.Start(strategyBotService.now())
 	if updateError := strategyBotService.strategyBotRepository.UpdateRunState(
 		executionContext, startedBot); updateError != nil {
-		return strategybot.StrategyBotDto{}, false, updateError
+		return StrategyBotDto{}, false, updateError
 	}
 
 	return startedBot.ToDto(), true, nil
@@ -334,19 +332,19 @@ func (strategyBotService *StrategyBotService) StartStrategyBot(
 // StopStrategyBot stops the bot, reporting whether this call changed its state; stopping a stopped bot is not a failure.
 func (strategyBotService *StrategyBotService) StopStrategyBot(
 	executionContext context.Context, viewerID uint, id uint,
-) (strategybot.StrategyBotDto, bool, error) {
+) (StrategyBotDto, bool, error) {
 	storedBot, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
-		return strategybot.StrategyBotDto{}, false, findError
+		return StrategyBotDto{}, false, findError
 	}
 
-	runStateDomain := strategybot.NewStrategyBotRunStateDomain(storedBot)
+	runStateDomain := NewStrategyBotRunStateDomain(storedBot)
 	wasRunning := runStateDomain.IsRunning()
 
 	stoppedBot := runStateDomain.Stop()
 	if updateError := strategyBotService.strategyBotRepository.UpdateRunState(
 		executionContext, stoppedBot); updateError != nil {
-		return strategybot.StrategyBotDto{}, false, updateError
+		return StrategyBotDto{}, false, updateError
 	}
 
 	return stoppedBot.ToDto(), wasRunning, nil
@@ -356,15 +354,15 @@ func (strategyBotService *StrategyBotService) StopStrategyBot(
 func (strategyBotService *StrategyBotService) EnableAutoOrder(
 	executionContext context.Context, viewerID uint, id uint,
 	binanceTradingKeyStatus binancetradingkey.BinanceTradingKeyStatusDto,
-) (strategybot.StrategyBotDto, error) {
+) (StrategyBotDto, error) {
 	storedBot, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
-		return strategybot.StrategyBotDto{}, findError
+		return StrategyBotDto{}, findError
 	}
 
-	autoOrder := strategybot.NewStrategyBotAutoOrderDomain(storedBot)
+	autoOrder := NewStrategyBotAutoOrderDomain(storedBot)
 	if enableableError := autoOrder.RequireEnableable(binanceTradingKeyStatus); enableableError != nil {
-		return strategybot.StrategyBotDto{}, enableableError
+		return StrategyBotDto{}, enableableError
 	}
 	if autoOrder.IsEnabled() {
 		return storedBot.ToDto(), nil
@@ -372,7 +370,7 @@ func (strategyBotService *StrategyBotService) EnableAutoOrder(
 
 	if enableError := strategyBotService.strategyBotRepository.EnableAutoOrder(
 		executionContext, id, storedBot.OwnerID, binanceTradingKeyStatus.ConfiguredAt); enableError != nil {
-		return strategybot.StrategyBotDto{}, enableError
+		return StrategyBotDto{}, enableError
 	}
 
 	storedBot.AutoOrderEnabled = true
@@ -383,15 +381,15 @@ func (strategyBotService *StrategyBotService) EnableAutoOrder(
 // DisableAutoOrder is the emergency brake, so nothing but ownership is ever checked.
 func (strategyBotService *StrategyBotService) DisableAutoOrder(
 	executionContext context.Context, viewerID uint, id uint,
-) (strategybot.StrategyBotDto, error) {
+) (StrategyBotDto, error) {
 	storedBot, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id)
 	if findError != nil {
-		return strategybot.StrategyBotDto{}, findError
+		return StrategyBotDto{}, findError
 	}
 
 	if disableError := strategyBotService.strategyBotRepository.DisableAutoOrder(
 		executionContext, id); disableError != nil {
-		return strategybot.StrategyBotDto{}, disableError
+		return StrategyBotDto{}, disableError
 	}
 
 	storedBot.AutoOrderEnabled = false
@@ -402,7 +400,7 @@ func (strategyBotService *StrategyBotService) DisableAutoOrder(
 // ClaimDueStrategyBots claims for this replica up to limit running bots whose next round has come, oldest first, with no viewer since the clock asked; another replica's live claim keeps a bot out.
 func (strategyBotService *StrategyBotService) ClaimDueStrategyBots(
 	executionContext context.Context, limit int, claimant string, claimDuration time.Duration,
-) ([]strategybot.StrategyBotDto, error) {
+) ([]StrategyBotDto, error) {
 	now := strategyBotService.now()
 
 	bots, claimError := strategyBotService.strategyBotRepository.ClaimDue(
@@ -411,7 +409,7 @@ func (strategyBotService *StrategyBotService) ClaimDueStrategyBots(
 		return nil, claimError
 	}
 
-	botDtos := make([]strategybot.StrategyBotDto, 0, len(bots))
+	botDtos := make([]StrategyBotDto, 0, len(bots))
 	for _, bot := range bots {
 		botDtos = append(botDtos, bot.ToDto())
 	}
@@ -438,7 +436,7 @@ func (strategyBotService *StrategyBotService) ClaimStrategyBot(
 		return claimError
 	}
 	if !claimed {
-		return strategybot.StrategyBotAlreadyRunningARound()
+		return StrategyBotAlreadyRunningARound()
 	}
 
 	return nil
@@ -446,12 +444,12 @@ func (strategyBotService *StrategyBotService) ClaimStrategyBot(
 
 // WatchedSymbolsToPlay are the bot's watched symbols a round runs: while running, all but those halted on their own; a round pressed by hand on a stopped bot tries every symbol, so the owner can see whether a fix worked.
 func (strategyBotService *StrategyBotService) WatchedSymbolsToPlay(
-	botDto strategybot.StrategyBotDto,
-) []strategybot.StrategyBotWatchedSymbolDto {
-	isRunning := strategybot.StrategyBotRunStateVo(botDto.RunState) == strategybot.StrategyBotRunning
-	watchedSymbolsToPlay := make([]strategybot.StrategyBotWatchedSymbolDto, 0, len(botDto.WatchedSymbols))
+	botDto StrategyBotDto,
+) []StrategyBotWatchedSymbolDto {
+	isRunning := StrategyBotRunStateVo(botDto.RunState) == StrategyBotRunning
+	watchedSymbolsToPlay := make([]StrategyBotWatchedSymbolDto, 0, len(botDto.WatchedSymbols))
 	for _, watchedSymbolDto := range botDto.WatchedSymbols {
-		if !isRunning || strategybot.StrategyBotHaltReasonVo(watchedSymbolDto.HaltReason) == strategybot.StrategyBotHaltNone {
+		if !isRunning || StrategyBotHaltReasonVo(watchedSymbolDto.HaltReason) == StrategyBotHaltNone {
 			watchedSymbolsToPlay = append(watchedSymbolsToPlay, watchedSymbolDto)
 		}
 	}
@@ -461,9 +459,9 @@ func (strategyBotService *StrategyBotService) WatchedSymbolsToPlay(
 
 // DecideRound evaluates the buy and sell conditions against one watched symbol's signals this round, with no I/O, so it can be replayed over history.
 func (strategyBotService *StrategyBotService) DecideRound(
-	watchedSymbolDto strategybot.StrategyBotWatchedSymbolDto, tradingStrategyDto tradingstrategy.TradingStrategyDto,
-	signalsByLabel map[string]position.SignalVo, notifications strategybot.StrategyBotNotificationsDto,
-) (strategybot.StrategyBotRoundDecisionDto, error) {
+	watchedSymbolDto StrategyBotWatchedSymbolDto, tradingStrategyDto tradingstrategy.TradingStrategyDto,
+	signalsByLabel map[string]position.SignalVo, notifications StrategyBotNotificationsDto,
+) (StrategyBotRoundDecisionDto, error) {
 	declaredLabels := make([]string, 0, len(tradingStrategyDto.SignalSources))
 	for _, signalSource := range tradingStrategyDto.SignalSources {
 		declaredLabels = append(declaredLabels, signalSource.Label)
@@ -472,23 +470,23 @@ func (strategyBotService *StrategyBotService) DecideRound(
 	buyCondition, buyError := tradingstrategy.NewTradingStrategyConditionDomain(
 		tradingStrategyDto.BuyCondition, declaredLabels)
 	if buyError != nil {
-		return strategybot.StrategyBotRoundDecisionDto{}, buyError
+		return StrategyBotRoundDecisionDto{}, buyError
 	}
 
 	sellCondition, sellError := tradingstrategy.NewTradingStrategyConditionDomain(
 		tradingStrategyDto.SellCondition, declaredLabels)
 	if sellError != nil {
-		return strategybot.StrategyBotRoundDecisionDto{}, sellError
+		return StrategyBotRoundDecisionDto{}, sellError
 	}
 
 	verdictDomain := tradingstrategy.NewStrategyBotVerdictDomain(
 		buyCondition.Holds(signalsByLabel),
 		sellCondition.Holds(signalsByLabel),
 		watchedSymbolDto.LastSentSignal)
-	notificationDomain := strategybot.NewStrategyBotNotificationDomain(notifications)
+	notificationDomain := NewStrategyBotNotificationDomain(notifications)
 	signal, hasSignal := verdictDomain.Signal()
 
-	return strategybot.StrategyBotRoundDecisionDto{
+	return StrategyBotRoundDecisionDto{
 		Verdict:            string(verdictDomain.Verdict()),
 		ShouldSend:         verdictDomain.ShouldSend(),
 		Conflicting:        verdictDomain.IsConflicting(),
@@ -500,32 +498,32 @@ func (strategyBotService *StrategyBotService) DecideRound(
 
 // RequireCurrentMarket refuses a round whose market data has stopped arriving (checked only for contract bots); the failure model reads the refusal as a skipped round.
 func (strategyBotService *StrategyBotService) RequireCurrentMarket(
-	botDto strategybot.StrategyBotDto, newestCandleOpenTime time.Time, hasNewestCandle bool,
+	botDto StrategyBotDto, newestCandleOpenTime time.Time, hasNewestCandle bool,
 ) error {
-	return strategybot.NewStrategyBotMarketDomain(botDto.MarketDataKind, "").RequireCurrentMarket(
+	return NewStrategyBotMarketDomain(botDto.MarketDataKind, "").RequireCurrentMarket(
 		newestCandleOpenTime, hasNewestCandle, strategyBotService.now())
 }
 
 // ReadRoundFailure decides whether a round failure on a watched symbol halts the bot, halts that symbol or waits for the next round, kept in one place so there is one list of hopeless failures.
 func (strategyBotService *StrategyBotService) ReadRoundFailure(
 	symbol string, roundError error,
-) strategybot.StrategyBotWatchedSymbolRoundOutcomeDto {
-	return strategybot.NewStrategyBotRoundFailureDomain(roundError).ToOutcomeDto(symbol)
+) StrategyBotWatchedSymbolRoundOutcomeDto {
+	return NewStrategyBotRoundFailureDomain(roundError).ToOutcomeDto(symbol)
 }
 
 // PlanRoundPosition computes the suggested position once so the message and the history show the same figures.
 // Unreadable settings leave the round unchanged; contract venue reads happen only when there is something to suggest, and a failed read is treated as unknown.
 func (strategyBotService *StrategyBotService) PlanRoundPosition(
-	executionContext context.Context, round strategybot.StrategyBotRoundDto,
-) strategybot.StrategyBotRoundDto {
-	wholePositionPlan, positionPlanError := strategybot.NewPositionPlanDomain(round.PositionPlanSettings)
+	executionContext context.Context, round StrategyBotRoundDto,
+) StrategyBotRoundDto {
+	wholePositionPlan, positionPlanError := NewPositionPlanDomain(round.PositionPlanSettings)
 	if positionPlanError != nil {
 		return round
 	}
 	positionPlan := wholePositionPlan.AllocatedTo(round.AllocationPercentage)
 
 	// The target holding depends on the account and, for contracts, the trading mode.
-	market := strategybot.NewStrategyBotMarketDomain(round.MarketDataKind, round.ContractTradingMode)
+	market := NewStrategyBotMarketDomain(round.MarketDataKind, round.ContractTradingMode)
 	target := market.TargetFor(position.NewSignalDomain(position.SignalVo(round.Verdict)))
 
 	if !market.IsContract() || !positionPlan.NeedsVenue(target, round.HasReference) {
@@ -547,7 +545,7 @@ func (strategyBotService *StrategyBotService) PlanRoundPosition(
 
 	round.PositionPlan, round.HasPositionPlan = positionPlan.PlanOnContractVenue(
 		target, round.ReferencePrice, round.ReferenceTime,
-		strategybot.NewContractStrategyBotVenueDomain(
+		NewContractStrategyBotVenueDomain(
 			contractTradingSymbol, isRegistered && findSymbolError == nil,
 			maintenanceMarginTiers,
 			latestSettlement, hasSettlement && findSettlementError == nil))
@@ -557,9 +555,9 @@ func (strategyBotService *StrategyBotService) PlanRoundPosition(
 
 // PlanAutoOrderIntent works out what a contract round would do with real money from the round already planned, so the order matches the message; false for spot rounds.
 func (strategyBotService *StrategyBotService) PlanAutoOrderIntent(
-	round strategybot.StrategyBotRoundDto,
+	round StrategyBotRoundDto,
 ) (autoorder.ContractAutoOrderIntentDto, bool) {
-	return strategybot.NewContractAutoOrderIntentDomain(round).ToDto()
+	return NewContractAutoOrderIntentDomain(round).ToDto()
 }
 
 // RecordRound applies a whole round's outcome through one method, so no exit can forget to reschedule the bot and leave it due forever.
@@ -567,10 +565,10 @@ func (strategyBotService *StrategyBotService) PlanAutoOrderIntent(
 // It reports whether the outcome was applied; a bot that moved on meanwhile is left untouched.
 func (strategyBotService *StrategyBotService) RecordRound(
 	executionContext context.Context, id uint, dueAt time.Time, claimant string,
-	outcomeDto strategybot.StrategyBotRoundOutcomeDto,
-) (strategybot.StrategyBotDto, bool, error) {
-	roundOutcome := strategybot.NewStrategyBotRoundOutcomeDomain(outcomeDto)
-	endedBotDto := strategybot.StrategyBotDto{}
+	outcomeDto StrategyBotRoundOutcomeDto,
+) (StrategyBotDto, bool, error) {
+	roundOutcome := NewStrategyBotRoundOutcomeDomain(outcomeDto)
+	endedBotDto := StrategyBotDto{}
 	applied := false
 
 	transactionError := strategyBotService.transactionRepository.Atomically(executionContext,
@@ -589,7 +587,7 @@ func (strategyBotService *StrategyBotService) RecordRound(
 			}
 
 			ranAt := strategyBotService.now()
-			endedBot, botHaltReason := roundOutcome.ApplyTo(strategybot.NewStrategyBotRunStateDomain(storedBot), dueAt, ranAt)
+			endedBot, botHaltReason := roundOutcome.ApplyTo(NewStrategyBotRunStateDomain(storedBot), dueAt, ranAt)
 
 			if updateError := strategyBotService.strategyBotRepository.UpdateRunState(
 				transactionContext, endedBot); updateError != nil {
@@ -602,9 +600,9 @@ func (strategyBotService *StrategyBotService) RecordRound(
 					continue
 				}
 
-				watchedSymbolOutcome := strategybot.NewStrategyBotWatchedSymbolRoundOutcomeDomain(watchedSymbolOutcomeDto)
+				watchedSymbolOutcome := NewStrategyBotWatchedSymbolRoundOutcomeDomain(watchedSymbolOutcomeDto)
 				runNumber, appendError := strategyBotService.strategyBotRunRecordRepository.Append(
-					transactionContext, strategybot.StrategyBotRunRecordWriteDto{
+					transactionContext, StrategyBotRunRecordWriteDto{
 						StrategyBotID: id,
 						Symbol:        watchedSymbolOutcomeDto.Symbol,
 						RanAt:         ranAt,
@@ -627,7 +625,7 @@ func (strategyBotService *StrategyBotService) RecordRound(
 						pendingmessage.NewRoundPendingMessageDomain(
 							id, storedBot.OwnerID, watchedSymbolOutcomeDto.Symbol, dueAt,
 							watchedSymbolOutcome.MessageSignal(),
-							strategybot.NewStrategyBotMessageDomain(round).Text(),
+							NewStrategyBotMessageDomain(round).Text(),
 							time.Duration(storedBot.TriggerIntervalMinutes)*time.Minute, ranAt,
 						).ToEntity()); enqueueError != nil {
 						return enqueueError
@@ -637,7 +635,7 @@ func (strategyBotService *StrategyBotService) RecordRound(
 				// Judged on the locked row, not the round's snapshot: a bot stopped, or switched off, while the round ran sends nothing.
 				// Only a round that decided a new contract signal carries an intent, whether or not its message is wanted.
 				if watchedSymbolOutcomeDto.HasAutoOrderIntent &&
-					storedBot.AutoOrderEnabled && storedBot.RunState == string(strategybot.StrategyBotRunning) {
+					storedBot.AutoOrderEnabled && storedBot.RunState == string(StrategyBotRunning) {
 					if enqueueError := strategyBotService.contractAutoOrderRepository.Enqueue(transactionContext,
 						autoorder.NewQueuedContractAutoOrderDomain(
 							storedBot.ToAutoOrderBotVo(watchedSymbolOutcomeDto.Symbol), dueAt, runNumber,
@@ -648,12 +646,12 @@ func (strategyBotService *StrategyBotService) RecordRound(
 				}
 
 				// A symbol's own halt is told only while the other symbols carry on: a halted bot says it once for all, and a stopped bot has nothing carrying on.
-				if watchedSymbolOutcome.HaltsTheWatchedSymbol() && botHaltReason == strategybot.StrategyBotHaltNone &&
-					storedBot.RunState == string(strategybot.StrategyBotRunning) {
+				if watchedSymbolOutcome.HaltsTheWatchedSymbol() && botHaltReason == StrategyBotHaltNone &&
+					storedBot.RunState == string(StrategyBotRunning) {
 					if enqueueError := strategyBotService.pendingMessageRepository.Enqueue(transactionContext,
 						pendingmessage.NewLifecyclePendingMessageDomain(
 							id, storedBot.OwnerID,
-							strategybot.NewStrategyBotLifecycleMessageDomain(
+							NewStrategyBotLifecycleMessageDomain(
 								storedBot.Name, storedBot.MarketDataKind, []string{watchedSymbolOutcomeDto.Symbol},
 								watchedSymbolOutcome.HaltReason()).WatchedSymbolHaltedText(),
 							ranAt,
@@ -664,11 +662,11 @@ func (strategyBotService *StrategyBotService) RecordRound(
 			}
 
 			// Said only when this round is what stopped the bot.
-			if botHaltReason != strategybot.StrategyBotHaltNone {
+			if botHaltReason != StrategyBotHaltNone {
 				if enqueueError := strategyBotService.pendingMessageRepository.Enqueue(transactionContext,
 					pendingmessage.NewLifecyclePendingMessageDomain(
 						id, storedBot.OwnerID,
-						strategybot.NewStrategyBotLifecycleMessageDomain(
+						NewStrategyBotLifecycleMessageDomain(
 							endedBot.Name, endedBot.MarketDataKind, endedBot.Symbols(), botHaltReason).StoppedText(),
 						ranAt,
 					).ToEntity()); enqueueError != nil {
@@ -682,7 +680,7 @@ func (strategyBotService *StrategyBotService) RecordRound(
 			return strategyBotService.strategyBotRepository.ReleaseRoundClaim(transactionContext, id, claimant)
 		})
 	if transactionError != nil {
-		return strategybot.StrategyBotDto{}, false, transactionError
+		return StrategyBotDto{}, false, transactionError
 	}
 
 	return endedBotDto, applied, nil
@@ -690,24 +688,24 @@ func (strategyBotService *StrategyBotService) RecordRound(
 
 // WriteStartedMessage and WriteStoppedMessage write the bot's lifecycle messages, a domain decision the sending layer cannot make itself.
 func (strategyBotService *StrategyBotService) WriteStartedMessage(
-	botDto strategybot.StrategyBotDto,
+	botDto StrategyBotDto,
 ) string {
-	return strategybot.NewStrategyBotLifecycleMessageDomain(
-		botDto.Name, botDto.MarketDataKind, botDto.Symbols(), strategybot.StrategyBotHaltNone).StartedText()
+	return NewStrategyBotLifecycleMessageDomain(
+		botDto.Name, botDto.MarketDataKind, botDto.Symbols(), StrategyBotHaltNone).StartedText()
 }
 
 func (strategyBotService *StrategyBotService) WriteStoppedMessage(
-	botDto strategybot.StrategyBotDto,
+	botDto StrategyBotDto,
 ) string {
-	return strategybot.NewStrategyBotLifecycleMessageDomain(
+	return NewStrategyBotLifecycleMessageDomain(
 		botDto.Name, botDto.MarketDataKind, botDto.Symbols(),
-		strategybot.StrategyBotHaltReasonVo(botDto.HaltReason)).StoppedText()
+		StrategyBotHaltReasonVo(botDto.HaltReason)).StoppedText()
 }
 
 // ListRunRecords returns the bot's remembered rounds, newest first, to its owner only; a symbol narrows them to that symbol's, read the way symbols are stored.
 func (strategyBotService *StrategyBotService) ListRunRecords(
 	executionContext context.Context, viewerID uint, id uint, symbol string,
-) ([]strategybot.StrategyBotRunRecordDto, error) {
+) ([]StrategyBotRunRecordDto, error) {
 	if _, findError := strategyBotService.findOwnedBot(executionContext, viewerID, id); findError != nil {
 		return nil, findError
 	}
@@ -716,7 +714,7 @@ func (strategyBotService *StrategyBotService) ListRunRecords(
 	if strings.TrimSpace(symbol) != "" {
 		tradingSymbol, symbolError := market.NewTradingSymbolDomain(strings.TrimSpace(symbol))
 		if symbolError != nil {
-			return nil, fmt.Errorf("%w: %w", strategybot.ErrStrategyBotValidation, symbolError)
+			return nil, fmt.Errorf("%w: %w", ErrStrategyBotValidation, symbolError)
 		}
 		narrowedSymbol = tradingSymbol.Value()
 	}
@@ -743,7 +741,7 @@ func (strategyBotService *StrategyBotService) ListRunRecords(
 		autoOrderResults[contractAutoOrder.RunNumber] = autoorder.NewContractAutoOrderDomain(contractAutoOrder).ToResultDto()
 	}
 
-	runRecordDtos := make([]strategybot.StrategyBotRunRecordDto, 0, len(runRecords))
+	runRecordDtos := make([]StrategyBotRunRecordDto, 0, len(runRecords))
 	for _, runRecord := range runRecords {
 		runRecordDto := runRecord.ToDto()
 		if autoOrderResult, hasAutoOrder := autoOrderResults[runRecord.RunNumber]; hasAutoOrder {
@@ -757,17 +755,17 @@ func (strategyBotService *StrategyBotService) ListRunRecords(
 
 // settle applies every save rule for both create and update, so a bot cannot be rewritten into something that could never have been created.
 func (strategyBotService *StrategyBotService) settle(
-	executionContext context.Context, writeDto strategybot.StrategyBotWriteDto,
+	executionContext context.Context, writeDto StrategyBotWriteDto,
 	followedTradingStrategy tradingstrategy.TradingStrategyDto,
-) (strategybot.StrategyBotDomain, error) {
-	strategyBotDomain, validationError := strategybot.NewStrategyBotDomain(writeDto)
+) (StrategyBotDomain, error) {
+	strategyBotDomain, validationError := NewStrategyBotDomain(writeDto)
 	if validationError != nil {
-		return strategybot.StrategyBotDomain{}, validationError
+		return StrategyBotDomain{}, validationError
 	}
 
 	if followError := strategyBotDomain.RequireFollowing(
 		followedTradingStrategy.MarketDataKind); followError != nil {
-		return strategybot.StrategyBotDomain{}, followError
+		return StrategyBotDomain{}, followError
 	}
 
 	if !strategyBotDomain.WatchesContracts() {
@@ -779,19 +777,19 @@ func (strategyBotService *StrategyBotService) settle(
 		contractTradingSymbol, isRegistered, findSymbolError := strategyBotService.
 			contractTradingSymbolReader.FindBySymbol(executionContext, symbol)
 		if findSymbolError != nil {
-			return strategybot.StrategyBotDomain{}, findSymbolError
+			return StrategyBotDomain{}, findSymbolError
 		}
 
 		maintenanceMarginTiers, findTiersError := strategyBotService.
 			contractMaintenanceMarginTierRepository.FindBySymbol(executionContext, symbol)
 		if findTiersError != nil {
-			return strategybot.StrategyBotDomain{}, findTiersError
+			return StrategyBotDomain{}, findTiersError
 		}
 
-		if admitError := strategybot.NewContractStrategyBotMarketDomain(
+		if admitError := NewContractStrategyBotMarketDomain(
 			symbol, contractTradingSymbol, isRegistered, maintenanceMarginTiers,
 		).Admit(strategyBotDomain.Leverage()); admitError != nil {
-			return strategybot.StrategyBotDomain{}, admitError
+			return StrategyBotDomain{}, admitError
 		}
 	}
 
@@ -801,14 +799,14 @@ func (strategyBotService *StrategyBotService) settle(
 // findOwnedBot answers a stranger exactly as for a missing bot, so identifiers cannot be probed for existence.
 func (strategyBotService *StrategyBotService) findOwnedBot(
 	executionContext context.Context, viewerID uint, id uint,
-) (strategybot.StrategyBot, error) {
+) (StrategyBot, error) {
 	bot, findError := strategyBotService.strategyBotRepository.FindOne(executionContext, id)
 	if findError != nil {
-		return strategybot.StrategyBot{}, findError
+		return StrategyBot{}, findError
 	}
 
 	if bot.OwnerID != viewerID {
-		return strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(id)
+		return StrategyBot{}, StrategyBotNotFound(id)
 	}
 
 	return bot, nil
@@ -833,14 +831,14 @@ func (strategyBotService *StrategyBotService) HaltForRefusedMessage(
 	return strategyBotService.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
 			bot, findError := strategyBotService.strategyBotRepository.FindOneLocked(transactionContext, strategyBotID)
-			if errors.Is(findError, strategybot.ErrStrategyBotNotFound) {
+			if errors.Is(findError, ErrStrategyBotNotFound) {
 				return nil
 			}
 			if findError != nil {
 				return findError
 			}
 
-			runState := strategybot.NewStrategyBotRunStateDomain(bot)
+			runState := NewStrategyBotRunStateDomain(bot)
 			if !runState.IsRunning() {
 				return nil
 			}

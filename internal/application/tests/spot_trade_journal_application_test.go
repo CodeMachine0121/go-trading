@@ -44,8 +44,8 @@ type spotTradeJournalApplicationUnderTest struct {
 	tradingStrategyRepository      *tradingstrategy.MockTradingStrategyRepository
 	tradingSymbolRepository        *tradingsymbol.MockTradingSymbolRepository
 	kCandleRepository              *kcandle.MockKCandleRepository
-	strategyBotRepository          *mocks.MockIStrategyBotRepository
-	strategyBotRunRecordRepository *mocks.MockIStrategyBotRunRecordRepository
+	strategyBotRepository          *strategybot.MockStrategyBotRepository
+	strategyBotRunRecordRepository *strategybot.MockStrategyBotRunRecordRepository
 }
 
 func newSpotTradeJournalApplicationUnderTest(t *testing.T) spotTradeJournalApplicationUnderTest {
@@ -56,8 +56,8 @@ func newSpotTradeJournalApplicationUnderTest(t *testing.T) spotTradeJournalAppli
 		tradingStrategyRepository:      tradingstrategy.NewMockTradingStrategyRepository(mockController),
 		tradingSymbolRepository:        tradingsymbol.NewMockTradingSymbolRepository(mockController),
 		kCandleRepository:              kcandle.NewMockKCandleRepository(mockController),
-		strategyBotRepository:          mocks.NewMockIStrategyBotRepository(mockController),
-		strategyBotRunRecordRepository: mocks.NewMockIStrategyBotRunRecordRepository(mockController),
+		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(mockController),
+		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(mockController),
 	}
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(journalMoment).AnyTimes()

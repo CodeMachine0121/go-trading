@@ -43,28 +43,21 @@ var (
 	// exactly those folders. Such a test would close a circle inside its package. An entry nobody needs any more fails,
 	// so the list ends empty.
 	externalTestImports = map[string][]string{
-		"autoorder/edges_usecase_test.go":       {"strategybot"},
-		"autoorder/limit_entry_usecase_test.go": {"strategybot"},
-		"autoorder/usecase_test.go": {
-			"domain/interface/mocks", "domain/service", "strategybot",
-		},
-		"indicator/script_failure_delivery_test.go": {"infrastructure/script"},
-		"pendingmessage/usecase_test.go": {
-			"domain/interface/mocks", "domain/service", "strategybot",
-		},
-		"strategyscript/authorship_domain_test.go": {"domain/models/domains", "indicator"},
+		"autoorder/edges_usecase_test.go":                  {"strategybot"},
+		"autoorder/limit_entry_usecase_test.go":            {"strategybot"},
+		"autoorder/usecase_test.go":                        {"strategybot"},
+		"indicator/script_failure_delivery_test.go":        {"infrastructure/script"},
+		"pendingmessage/usecase_test.go":                   {"domain/interface/mocks", "strategybot"},
+		"strategybot/strategy_bot_run_application_test.go": {"domain/service"},
+		"strategyscript/authorship_domain_test.go":         {"domain/models/domains", "indicator"},
 		"strategyscript/usecase_test.go": {
 			"domain/interface/mocks", "domain/service", "strategybot", "tradingstrategy",
 		},
 		"strategyscript/delivery_test.go": {
 			"domain/interface/mocks", "domain/service", "strategybot", "tradingstrategy",
 		},
-		"tradingstrategy/usecase_test.go": {
-			"domain/interface/mocks", "domain/service", "strategybot",
-		},
-		"tradingstrategy/delivery_test.go": {
-			"domain/interface/mocks", "domain/service", "strategybot",
-		},
+		"tradingstrategy/usecase_test.go":  {"strategybot"},
+		"tradingstrategy/delivery_test.go": {"strategybot"},
 	}
 )
 

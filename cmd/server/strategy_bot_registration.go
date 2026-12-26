@@ -3,11 +3,11 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -29,11 +29,11 @@ type strategyBotDeps struct {
 
 // strategyBotFeature is what the strategy bot feature offers to the others.
 type strategyBotFeature struct {
-	run *application.StrategyBotRunApplication
+	run *strategybot.StrategyBotRunApplication
 }
 
 func (deps strategyBotDeps) register(engine gin.IRouter) strategyBotFeature {
-	strategyBotRunApplication := application.NewStrategyBotRunApplication(
+	strategyBotRunApplication := strategybot.NewStrategyBotRunApplication(
 		deps.above.strategyBot,
 		deps.strategies.Service,
 		deps.scripts.Service,
@@ -70,7 +70,7 @@ func (deps strategyBotDeps) register(engine gin.IRouter) strategyBotFeature {
 	)
 
 	strategyBotController := controller.NewStrategyBotController(
-		application.NewStrategyBotApplication(
+		strategybot.NewStrategyBotApplication(
 			deps.above.strategyBot,
 			deps.strategies.Service,
 			deps.telegram.service,

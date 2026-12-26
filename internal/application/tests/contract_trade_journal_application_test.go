@@ -40,8 +40,8 @@ type contractTradeJournalApplicationUnderTest struct {
 	contractMaintenanceMarginTierRepository *contractmarketdata.MockContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository *contractmarketdata.MockContractFundingRateSettlementRepository
 	kCandleContractRepository               *contractkcandle.MockKCandleContractRepository
-	strategyBotRepository                   *mocks.MockIStrategyBotRepository
-	strategyBotRunRecordRepository          *mocks.MockIStrategyBotRunRecordRepository
+	strategyBotRepository                   *strategybot.MockStrategyBotRepository
+	strategyBotRunRecordRepository          *strategybot.MockStrategyBotRunRecordRepository
 }
 
 func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJournalApplicationUnderTest {
@@ -55,8 +55,8 @@ func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJour
 		contractMaintenanceMarginTierRepository: contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
 		contractFundingRateSettlementRepository: contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController),
 		kCandleContractRepository:               contractkcandle.NewMockKCandleContractRepository(mockController),
-		strategyBotRepository:                   mocks.NewMockIStrategyBotRepository(mockController),
-		strategyBotRunRecordRepository:          mocks.NewMockIStrategyBotRunRecordRepository(mockController),
+		strategyBotRepository:                   strategybot.NewMockStrategyBotRepository(mockController),
+		strategyBotRunRecordRepository:          strategybot.NewMockStrategyBotRunRecordRepository(mockController),
 	}
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(journalMoment).AnyTimes()

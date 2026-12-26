@@ -11,7 +11,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
@@ -36,7 +35,7 @@ const (
 type pendingMessageDispatchUnderTest struct {
 	dispatchApplication        *pendingmessage.PendingMessageDispatchApplication
 	pendingMessageRepository   *pendingmessage.MockPendingMessageRepository
-	strategyBotRepository      *mocks.MockIStrategyBotRepository
+	strategyBotRepository      *strategybot.MockStrategyBotRepository
 	telegramDeliveryRepository *telegramdelivery.MockTelegramDeliveryRepository
 	messageDeliveryProxy       *telegramdelivery.MockMessageDeliveryProxy
 	// trimmedBefore lists the cutoff of every trim of settled messages.
@@ -46,7 +45,7 @@ type pendingMessageDispatchUnderTest struct {
 func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnderTest {
 	controller := gomock.NewController(t)
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
-	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
 	transactionRepository := mocks.NewMockITransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
@@ -65,7 +64,7 @@ func newPendingMessageDispatchUnderTest(t *testing.T) pendingMessageDispatchUnde
 			return nil
 		}).AnyTimes()
 
-	strategyBotService := service.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, now)
+	strategyBotService := strategybot.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, now)
 
 	return pendingMessageDispatchUnderTest{
 		dispatchApplication: pendingmessage.NewPendingMessageDispatchApplication(pendingmessage.NewPendingMessageService(

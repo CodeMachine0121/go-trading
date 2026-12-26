@@ -50,9 +50,9 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 	strategyScriptHandler := strategyscript.NewStrategyScriptHandler(
 		strategyscript.NewStrategyScriptApplication(
 			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
-			service.NewStrategyBotService(
+			strategybot.NewStrategyBotService(
 				botsAnswering(mockController, botsUsingScript),
-				mocks.NewMockIStrategyBotRunRecordRepository(mockController),
+				strategybot.NewMockStrategyBotRunRecordRepository(mockController),
 				tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController),
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), nil, autoordertest.NotInvolved(t), nil,
@@ -542,8 +542,8 @@ func TestStrategyScriptRouterCarriesTheKindOfMarketTheScriptEats(t *testing.T) {
 // botsAnswering answers every bot lookup with whatever botsUsingScript holds at the time of the call.
 func botsAnswering(
 	mockController *gomock.Controller, botsUsingScript *[]strategybot.StrategyBot,
-) *mocks.MockIStrategyBotRepository {
-	strategyBotRepository := mocks.NewMockIStrategyBotRepository(mockController)
+) *strategybot.MockStrategyBotRepository {
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(mockController)
 	strategyBotRepository.EXPECT().FindAllByStrategyScript(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
 			return *botsUsingScript, nil

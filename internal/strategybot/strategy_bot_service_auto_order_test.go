@@ -1,4 +1,4 @@
-package service_test
+package strategybot_test
 
 import (
 	"context"
@@ -11,8 +11,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -30,10 +28,10 @@ func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *tes
 		TriggerIntervalMinutes: 5, NextRunAt: dueAt,
 	}
 
-	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
 	strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), uint(3)).Return(runningBot, nil)
 	strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
-	strategyBotRunRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(controller)
+	strategyBotRunRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(controller)
 	strategyBotRunRecordRepository.EXPECT().Append(gomock.Any(), gomock.Any()).Return(52, nil)
 	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
 	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(nil)
@@ -47,7 +45,7 @@ func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *tes
 		})
 	now := func() time.Time { return dueAt.Add(time.Second) }
 
-	strategyBotService := service.NewStrategyBotService(
+	strategyBotService := strategybot.NewStrategyBotService(
 		strategyBotRepository, strategyBotRunRecordRepository, nil, nil, nil,
 		pendingMessageRepository, contractAutoOrderRepository, transactionRepository, now)
 

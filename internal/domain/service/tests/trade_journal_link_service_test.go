@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -94,10 +93,10 @@ func TestTradeJournalLinkServiceFindOwnedRound(t *testing.T) {
 
 	newLinkService := func(t *testing.T, found bool, bot strategybot.StrategyBot, botError error) *service.TradeJournalLinkService {
 		mockController := gomock.NewController(t)
-		runRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(mockController)
+		runRecordRepository := strategybot.NewMockStrategyBotRunRecordRepository(mockController)
 		runRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
 			Return(rememberedRound, found, nil).AnyTimes()
-		botRepository := mocks.NewMockIStrategyBotRepository(mockController)
+		botRepository := strategybot.NewMockStrategyBotRepository(mockController)
 		botRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(bot, botError).AnyTimes()
 
 		return service.NewTradeJournalLinkService(

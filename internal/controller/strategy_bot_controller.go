@@ -8,7 +8,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -18,14 +17,14 @@ import (
 )
 
 type StrategyBotController struct {
-	strategyBotApplication *application.StrategyBotApplication
+	strategyBotApplication *strategybot.StrategyBotApplication
 	// Used only by the run-now route, which deliberately shares the scheduled scan's path so a manual round behaves exactly like an automatic one.
-	strategyBotRunApplication *application.StrategyBotRunApplication
+	strategyBotRunApplication *strategybot.StrategyBotRunApplication
 }
 
 func NewStrategyBotController(
-	strategyBotApplication *application.StrategyBotApplication,
-	strategyBotRunApplication *application.StrategyBotRunApplication,
+	strategyBotApplication *strategybot.StrategyBotApplication,
+	strategyBotRunApplication *strategybot.StrategyBotRunApplication,
 ) *StrategyBotController {
 	return &StrategyBotController{
 		strategyBotApplication:    strategyBotApplication,

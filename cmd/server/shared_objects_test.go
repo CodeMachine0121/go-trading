@@ -31,6 +31,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/requestadmission"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -198,7 +199,7 @@ func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 		{name: "backtest run service", object: reflect.TypeFor[*backtest.BacktestRunService](), expectedCount: 1},
 		{name: "symbol screening", object: reflect.TypeFor[*application.SymbolScreeningApplication](), expectedCount: 1},
 		{name: "symbol screening run service", object: reflect.TypeFor[*service.SymbolScreeningRunService](), expectedCount: 1},
-		{name: "bot round", object: reflect.TypeFor[*application.StrategyBotRunApplication](), expectedCount: 1},
+		{name: "bot round", object: reflect.TypeFor[*strategybot.StrategyBotRunApplication](), expectedCount: 1},
 		{name: "pending message", object: reflect.TypeFor[*pendingmessage.PendingMessageService](), expectedCount: 1},
 		{name: "assistant answer", object: reflect.TypeFor[*service.AssistantConversationService](), expectedCount: 1},
 		{name: "user identity memory", object: reflect.TypeFor[*user.UserIdentityMemory](), expectedCount: 1, isOnlyForRoutes: true},

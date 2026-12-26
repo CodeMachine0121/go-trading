@@ -13,6 +13,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 // mountedProgram is what the composition root hands to the rest of the program besides the routes. The use cases stand
@@ -22,7 +23,7 @@ type mountedProgram struct {
 	liveFollows     livefollow.Feature
 	backtestRuns    *backtest.BacktestRunApplication
 	screenings      *application.SymbolScreeningApplication
-	botRounds       *application.StrategyBotRunApplication
+	botRounds       *strategybot.StrategyBotRunApplication
 	pendingMessages *pendingmessage.PendingMessageDispatchApplication
 	autoOrders      *autoorder.ContractAutoOrderExecutionApplication
 	interrupted     *application.InterruptedWorkApplication

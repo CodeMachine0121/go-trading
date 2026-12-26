@@ -13,8 +13,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -46,7 +44,7 @@ type autoOrderExecutionUnderTest struct {
 	executionApplication  *autoorder.ContractAutoOrderExecutionApplication
 	contractOrderProxy    *autoorder.MockContractOrderProxy
 	verificationProxy     *binancetradingkey.MockTradingKeyVerificationProxy
-	strategyBotRepository *mocks.MockIStrategyBotRepository
+	strategyBotRepository *strategybot.MockStrategyBotRepository
 	// now is what the clock answers; a test moves it.
 	now *time.Time
 	// claimed is what the claim answers; claims counts how often it was asked.
@@ -131,7 +129,7 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	}
 	positions := []autoorder.AutoOrderPositionVo{}
 	switchedOff := [][]string{}
-	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
+	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
 	strategyBotRepository.EXPECT().FindOne(gomock.Any(), autoOrderBotID).
 		DoAndReturn(func(context.Context, uint) (strategybot.StrategyBot, error) { return bot, failures.findBot }).AnyTimes()
 	strategyBotRepository.EXPECT().UpdateAutoOrderPosition(gomock.Any(), autoOrderBotID, "BTCUSDT", gomock.Any()).
@@ -210,7 +208,7 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 	return autoOrderExecutionUnderTest{
 		executionApplication: autoorder.NewContractAutoOrderExecutionApplication(autoorder.NewContractAutoOrderService(
 			contractAutoOrderRepository,
-			service.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, nil, nil),
+			strategybot.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, nil, nil),
 			strategyBotRepository, strategyBotRepository, binanceTradingKeyRepository,
 			contractTradingSymbolRepository, pendingMessageRepository, transactionRepository, secretSealProxy,
 			contractOrderProxy, verificationProxy, func() time.Time { return now }, autoOrderReplica, 2*time.Minute, 4)),
