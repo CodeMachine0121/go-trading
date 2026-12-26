@@ -1,4 +1,4 @@
-package main
+package assistant
 
 import (
 	"encoding/json"
@@ -15,8 +15,8 @@ import (
 // strategies and touching bots are deliberately absent rather than guarded, since a lost algorithm is unrecoverable;
 // removing chart drawings is offered because it reaches only what an assistant drew.
 func TestTheAssistantIsOfferedNothingItMustNotDo(t *testing.T) {
-	assistantQueries := assistantQueriesFor(nil, nil, nil, nil, nil, nil, nil, nil, 200,
-		chartdrawing.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20})
+	assistantQueries := Deps{CandleLimit: 200, ChartDrawingLimits: chartdrawing.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}}.
+		queriesOffered(nil)
 
 	offeredNames := make([]string, 0, len(assistantQueries))
 	for _, assistantQuery := range assistantQueries {
@@ -45,8 +45,8 @@ func TestTheAssistantIsOfferedNothingItMustNotDo(t *testing.T) {
 }
 
 func TestEveryOfferedCapabilityIsUsable(t *testing.T) {
-	assistantQueries := assistantQueriesFor(nil, nil, nil, nil, nil, nil, nil, nil, 200,
-		chartdrawing.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20})
+	assistantQueries := Deps{CandleLimit: 200, ChartDrawingLimits: chartdrawing.ChartDrawingLimitsVo{BoardCapacity: 200, BoardAnchorCapacity: 4000, AssistantBatchCapacity: 20}}.
+		queriesOffered(nil)
 
 	for _, assistantQuery := range assistantQueries {
 		t.Run(assistantQuery.Name(), func(t *testing.T) {

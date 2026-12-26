@@ -26,98 +26,27 @@ type assistantDeps struct {
 	backtests  backtest.Feature
 }
 
-// assistantFeature is what the assistant feature offers to the others.
-type assistantFeature struct {
-	conversationService *assistant.AssistantConversationService
-}
-
-func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
-	// Rewrites of what a person already has wait for their confirmation; each applier carries out one kind.
-	assistantRevisionApplication := assistant.NewAssistantRevisionApplication(
-		assistant.NewAssistantRevisionService(
-			deps.stored.assistantPendingRevision,
-			deps.stored.assistantCreatedSubject,
-			[]assistant.IAssistantRevisionApplier{
-				assistant.NewStrategyScriptRevisionApplier(deps.scripts.Application),
-				assistant.NewTradingStrategyRevisionApplier(deps.strategies.Application),
-			},
-			deps.clock.Now,
-		),
-	)
-
-	assistantConversationService := assistant.NewAssistantConversationService(
-		deps.stored.conversation,
-		deps.outside.assistant,
-		assistantQueriesFor(
-			deps.symbols.Application,
-			deps.candles.Application,
-			deps.indicators.Application,
-			deps.scripts.Application,
-			deps.strategies.Application,
-			deps.backtests.TradingStrategyBacktest,
-			assistantRevisionApplication,
-			deps.drawings.Application,
-			deps.settings.Assistant.CandleLimit,
-			deps.settings.ChartDrawingLimits,
-		),
-		deps.clock.Now,
-		deps.settings.Assistant.RecentMessageLimit,
-		deps.settings.Assistant.QueryLimit,
-		deps.settings.Assistant.DailyUsageAllowance,
-		deps.settings.Assistant.AnswerLengthLimit, deps.settings.Replica.Name,
-	)
-	assistantConversationApplication := assistant.NewAssistantConversationApplication(assistantConversationService)
-
-	assistantConversationHandler := assistant.NewAssistantConversationHandler(
-		assistantConversationApplication)
-
-	// Behind sign-in because the assistant acts as the caller, so every script it saves has an owner.
-	engine.POST("/chat", deps.requiresSignIn, assistantConversationHandler.Ask)
-	engine.GET("/chat/conversations", deps.requiresSignIn, assistantConversationHandler.ListConversations)
-	engine.GET("/chat/conversations/:id", deps.requiresSignIn, assistantConversationHandler.GetConversation)
-
-	assistantPendingRevisionHandler := assistant.NewAssistantPendingRevisionHandler(
-		assistantRevisionApplication)
-	engine.POST("/chat/pending-revisions/:id/confirm", deps.requiresSignIn,
-		assistantPendingRevisionHandler.ConfirmPendingRevision)
-	engine.POST("/chat/pending-revisions/:id/reject", deps.requiresSignIn,
-		assistantPendingRevisionHandler.RejectPendingRevision)
-
-	return assistantFeature{
-		conversationService: assistantConversationService,
-	}
-}
-
-// assistantQueriesFor is the complete list of what the assistant may do; deleting scripts and strategies and bot
-// control are absent by design (removing chart drawings reaches only the assistant's own), and each query calls the same use case a person does.
-func assistantQueriesFor(
-	tradingSymbolApplication *tradingsymbol.TradingSymbolApplication,
-	kCandleApplication *kcandle.KCandleApplication,
-	indicatorCalculationApplication *indicator.IndicatorCalculationApplication,
-	strategyScriptApplication *strategyscript.StrategyScriptApplication,
-	tradingStrategyApplication *tradingstrategy.TradingStrategyApplication,
-	tradingStrategyBacktestApplication *backtest.TradingStrategyBacktestApplication,
-	assistantRevisionApplication *assistant.AssistantRevisionApplication,
-	chartDrawingApplication *chartdrawing.ChartDrawingApplication,
-	candleLimit int,
-	chartDrawingLimits chartdrawing.ChartDrawingLimitsVo,
-) []assistant.IAssistantQuery {
-	return []assistant.IAssistantQuery{
-		assistant.NewTradingSymbolListAssistantQuery(tradingSymbolApplication),
-		assistant.NewKCandleSeriesAssistantQuery(kCandleApplication, candleLimit),
-		assistant.NewKCandleRangeAssistantQuery(kCandleApplication, candleLimit),
-		assistant.NewIndicatorCalculationAssistantQuery(indicatorCalculationApplication),
-		assistant.NewStrategyScriptListAssistantQuery(strategyScriptApplication),
-		assistant.NewStrategyScriptGetAssistantQuery(strategyScriptApplication),
-		assistant.NewStrategyScriptCreateAssistantQuery(strategyScriptApplication, assistantRevisionApplication),
-		assistant.NewStrategyScriptUpdateAssistantQuery(assistantRevisionApplication),
-		assistant.NewTradingStrategyListAssistantQuery(tradingStrategyApplication),
-		assistant.NewTradingStrategyGetAssistantQuery(tradingStrategyApplication),
-		assistant.NewTradingStrategyCreateAssistantQuery(tradingStrategyApplication, assistantRevisionApplication),
-		assistant.NewTradingStrategyUpdateAssistantQuery(assistantRevisionApplication),
-		assistant.NewTradingStrategyBacktestAssistantQuery(tradingStrategyBacktestApplication),
-		assistant.NewChartDrawingCreateAssistantQuery(chartDrawingApplication, chartDrawingLimits),
-		assistant.NewChartDrawingListAssistantQuery(chartDrawingApplication),
-		assistant.NewChartDrawingRemoveAssistantQuery(chartDrawingApplication),
-	}
+func (deps assistantDeps) register(engine gin.IRouter) assistant.Feature {
+	return assistant.Register(engine, assistant.Deps{
+		Conversations:            deps.stored.conversation,
+		PendingRevisions:         deps.stored.assistantPendingRevision,
+		CreatedSubjects:          deps.stored.assistantCreatedSubject,
+		Assistant:                deps.outside.assistant,
+		TradingSymbols:           deps.symbols.Application,
+		KCandles:                 deps.candles.Application,
+		Indicators:               deps.indicators.Application,
+		StrategyScripts:          deps.scripts.Application,
+		TradingStrategies:        deps.strategies.Application,
+		TradingStrategyBacktests: deps.backtests.TradingStrategyBacktest,
+		ChartDrawings:            deps.drawings.Application,
+		Now:                      deps.clock.Now,
+		CandleLimit:              deps.settings.Assistant.CandleLimit,
+		ChartDrawingLimits:       deps.settings.ChartDrawingLimits,
+		RecentMessageLimit:       deps.settings.Assistant.RecentMessageLimit,
+		QueryLimit:               deps.settings.Assistant.QueryLimit,
+		DailyUsageAllowance:      deps.settings.Assistant.DailyUsageAllowance,
+		AnswerLengthLimit:        deps.settings.Assistant.AnswerLengthLimit,
+		ReplicaName:              deps.settings.Replica.Name,
+		RequiresSignIn:           deps.requiresSignIn,
+	})
 }

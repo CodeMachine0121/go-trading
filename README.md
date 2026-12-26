@@ -640,8 +640,8 @@ curl localhost:8080/chat/conversations
 
 ### 助手能做什麼，是一份注入的清單
 
-助手可發動的每一項能力都是一個 `IAssistantQuery` 實作，清單在 `cmd/server/assistant_registration.go`
-的 `assistantQueriesFor` 組出來。目前十六項：列出交易標的、查 K 線、查彙總 K 線序列、
+助手可發動的每一項能力都是一個 `IAssistantQuery` 實作，清單在 `internal/assistant/delivery.go`
+的 `queriesOffered` 組出來。目前十六項：列出交易標的、查 K 線、查彙總 K 線序列、
 算指標、讀策略腳本、列策略腳本、建策略腳本、改策略腳本，
 **建交易策略、改交易策略、讀交易策略、列交易策略、回測交易策略**，以及
 **在 K 線圖上畫線、列出圖上的繪圖、移除自己畫的繪圖**（`create_chart_drawings`、`list_chart_drawings`、`remove_chart_drawings`，見「看盤繪圖」）。
@@ -658,7 +658,7 @@ curl localhost:8080/chat/conversations
 **沒有刪除策略腳本、沒有刪除交易策略、沒有任何機器人操作，也沒有任何 K 線寫入。**
 （移除繪圖是有的，但它只碰得到**助手自己畫的**——使用者手畫的永遠移除不了。）
 這不是一段防禦碼，是**清單裡沒有那一項**——不存在的能力沒有辦法被誤呼叫，
-也沒有哪次重構能不小心把它放回來。`cmd/server/assistant_queries_test.go` 守著這條界線。
+也沒有哪次重構能不小心把它放回來。`internal/assistant/delivery_test.go` 守著這條界線。
 
 每一項能力都呼叫**跟人一樣的那個用例**，所以沒有一條規則為助手放寬，也沒有一條規則寫兩次。
 規則拒絕時，助手拿到的是**拒絕的原因**，它可以改一改再試或直接說辦不到——
