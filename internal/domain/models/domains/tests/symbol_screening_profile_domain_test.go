@@ -119,3 +119,25 @@ func TestSymbolScreeningProfileSnapshotCarriesTheScriptAsItIsNow(t *testing.T) {
 	assert.Equal(t, 730, snapshot.HistoryDays)
 	assert.Equal(t, "趨勢 V3", snapshot.ProfileName)
 }
+
+func TestSymbolScreeningProfileRefusesAChartScript(t *testing.T) {
+	profile, profileError := domains.NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
+	require.NoError(t, profileError)
+	script := aContractSignalScript()
+	script.Usage = "chart"
+
+	acceptError := profile.AcceptScript(script)
+
+	require.ErrorIs(t, acceptError, domains.ErrSymbolScreeningValidation)
+	assert.Contains(t, acceptError.Error(), "這支策略腳本是圖表用，不能用於篩選")
+}
+
+// A stored usage no one can read is refused too, rather than read as either usage.
+func TestAnUnreadableStoredUsageIsRefusedForScreening(t *testing.T) {
+	profile, profileError := domains.NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
+	require.NoError(t, profileError)
+	script := aContractSignalScript()
+	script.Usage = "sideways"
+
+	require.ErrorIs(t, profile.AcceptScript(script), domains.ErrSymbolScreeningValidation)
+}

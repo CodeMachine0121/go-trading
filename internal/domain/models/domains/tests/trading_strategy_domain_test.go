@@ -349,3 +349,54 @@ func TestNewTradingStrategyDomainRefusesEveryMode(t *testing.T) {
 		assert.Contains(t, buildError.Error(), "交易策略不再記交易模式")
 	}
 }
+
+func TestNewTradingStrategyDomainRefusesAChartScriptAsASignalSource(t *testing.T) {
+	testCases := []struct {
+		name         string
+		usage        string
+		expectRefuse bool
+	}{
+		{name: "a calculation signal script is a source", usage: "calculation", expectRefuse: false},
+		{name: "a chart script is not", usage: "chart", expectRefuse: true},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			writeDto := aTradingStrategyWriteDto()
+			writeDto.SignalSources[0].DeclaredUsage = testCase.usage
+
+			_, buildError := domains.NewTradingStrategyDomain(writeDto)
+
+			if !testCase.expectRefuse {
+				assert.NoError(t, buildError)
+				return
+			}
+			require.ErrorIs(t, buildError, domains.ErrTradingStrategyValidation)
+			assert.Contains(t, buildError.Error(), "這支策略腳本是圖表用，不能當信號來源")
+		})
+	}
+}
+
+// The kind rule is checked first, so a calculation script that does not speak in signals keeps its old refusal.
+func TestNewTradingStrategyDomainRefusesACalculationScriptWithoutSignalsAsBefore(t *testing.T) {
+	writeDto := aTradingStrategyWriteDto()
+	writeDto.SignalSources[0].DeclaredUsage = "calculation"
+	writeDto.SignalSources[0].DeclaredResultType = string(vo.IndicatorResultTypeFloatList)
+
+	_, buildError := domains.NewTradingStrategyDomain(writeDto)
+
+	require.ErrorIs(t, buildError, domains.ErrTradingStrategyValidation)
+	assert.Contains(t, buildError.Error(), "不吐訊號")
+	assert.NotContains(t, buildError.Error(), "圖表用")
+}
+
+// A stored usage no one can read is refused too, rather than read as either usage.
+func TestAnUnreadableStoredUsageIsRefusedAsASignalSource(t *testing.T) {
+	writeDto := aTradingStrategyWriteDto()
+	writeDto.SignalSources[0].DeclaredUsage = "sideways"
+
+	_, buildError := domains.NewTradingStrategyDomain(writeDto)
+
+	require.ErrorIs(t, buildError, domains.ErrTradingStrategyValidation)
+	assert.Contains(t, buildError.Error(), "用途不對")
+}

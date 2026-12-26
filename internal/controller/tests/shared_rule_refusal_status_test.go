@@ -65,17 +65,6 @@ func TestSharedRuleRefusalsAnswerWithTheAskingFeaturesStatus(t *testing.T) {
 				`"leverage": "5"`, `"leverage": "0.5"`),
 			expectedBody: `{"message":"strategy bot validation failed: 槓桿倍數不得小於 1 倍"}`,
 		},
-		{
-			name: "a script parameter of an unknown kind",
-			post: func(t *testing.T) (int, string) {
-				response := newStrategyScriptRouterUnderTest(t).send(http.MethodPost, "/strategy-scripts",
-					`{"name": "均線", "script": "package main", "resultType": "float",`+
-						` "parameters": [{"name": "period", "kind": "text", "defaultValue": 1}]}`)
-
-				return response.Code, response.Body.String()
-			},
-			expectedBody: `{"message":"strategy script validation failed: strategy script parameter validation failed: 參數種類 \"text\" 不在可宣告的種類之內：lookbackCount、number、boolean、orderFlowPriceStep"}`,
-		},
 	}
 
 	for _, testCase := range testCases {

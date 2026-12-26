@@ -29,35 +29,6 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 		expectedBody   string
 	}{
 		{
-			name: "rewriting a spot script as a contract one",
-			answer: func(t *testing.T) *httptest.ResponseRecorder {
-				fixture := newStrategyScriptRouterUnderTest(t)
-				fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-					Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).AnyTimes()
-
-				return fixture.send(http.MethodPut, "/strategy-scripts/7",
-					strings.Replace(aStrategyScriptBody, "{", `{"marketDataKind": "contractKCandle",`, 1))
-			},
-			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"message": "strategy script validation failed: 行情種類建立後不得更換——這支策略腳本吃的是 K 線；要吃合約行情請另建一支"}`,
-		},
-		{
-			name: "rewriting a spot trading strategy as a contract one",
-			answer: func(t *testing.T) *httptest.ResponseRecorder {
-				fixture := newTradingStrategyRouterUnderTest(t)
-				fixture.expectResolvableStrategyScript()
-				fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
-					Return(aStoredTradingStrategyRow(), nil).AnyTimes()
-				fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), uint(11)).
-					Return([]entities.StrategyBot{}, nil).AnyTimes()
-
-				return fixture.send(http.MethodPut, "/trading-strategies/11",
-					strings.Replace(aTradingStrategyBody, "{", `{"marketDataKind": "contractKCandle",`, 1))
-			},
-			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"message": "trading strategy validation failed: 行情種類建立後不得更換——這份交易策略吃的是 K 線；要吃合約行情請另建一份"}`,
-		},
-		{
 			name: "rewriting a spot bot as a contract one",
 			answer: func(t *testing.T) *httptest.ResponseRecorder {
 				fixture := newStrategyBotRouterUnderTest(t)

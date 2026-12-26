@@ -80,58 +80,6 @@ func TestStrategyScriptUsageDomainLetsOnlyCalculationScriptsCompute(t *testing.T
 	}
 }
 
-func TestNewTradingStrategyDomainRefusesAChartScriptAsASignalSource(t *testing.T) {
-	testCases := []struct {
-		name         string
-		usage        string
-		expectRefuse bool
-	}{
-		{name: "a calculation signal script is a source", usage: "calculation", expectRefuse: false},
-		{name: "a chart script is not", usage: "chart", expectRefuse: true},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			writeDto := aTradingStrategyWriteDto()
-			writeDto.SignalSources[0].DeclaredUsage = testCase.usage
-
-			_, buildError := domains.NewTradingStrategyDomain(writeDto)
-
-			if !testCase.expectRefuse {
-				assert.NoError(t, buildError)
-				return
-			}
-			require.ErrorIs(t, buildError, domains.ErrTradingStrategyValidation)
-			assert.Contains(t, buildError.Error(), "這支策略腳本是圖表用，不能當信號來源")
-		})
-	}
-}
-
-// The kind rule is checked first, so a calculation script that does not speak in signals keeps its old refusal.
-func TestNewTradingStrategyDomainRefusesACalculationScriptWithoutSignalsAsBefore(t *testing.T) {
-	writeDto := aTradingStrategyWriteDto()
-	writeDto.SignalSources[0].DeclaredUsage = "calculation"
-	writeDto.SignalSources[0].DeclaredResultType = string(vo.IndicatorResultTypeFloatList)
-
-	_, buildError := domains.NewTradingStrategyDomain(writeDto)
-
-	require.ErrorIs(t, buildError, domains.ErrTradingStrategyValidation)
-	assert.Contains(t, buildError.Error(), "不吐訊號")
-	assert.NotContains(t, buildError.Error(), "圖表用")
-}
-
-func TestSymbolScreeningProfileRefusesAChartScript(t *testing.T) {
-	profile, profileError := domains.NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
-	require.NoError(t, profileError)
-	script := aContractSignalScript()
-	script.Usage = "chart"
-
-	acceptError := profile.AcceptScript(script)
-
-	require.ErrorIs(t, acceptError, domains.ErrSymbolScreeningValidation)
-	assert.Contains(t, acceptError.Error(), "這支策略腳本是圖表用，不能用於篩選")
-}
-
 func TestStrategyScriptMarketplaceCopyTakesTheUsageItHasWhenAdopted(t *testing.T) {
 	testCases := []struct {
 		name  string
@@ -158,26 +106,4 @@ func TestPublishedStrategyScriptShowsTheScriptsCurrentUsage(t *testing.T) {
 	}
 
 	assert.Equal(t, "chart", published.ToDto().Usage)
-}
-
-// A stored usage no one can read is refused too, rather than read as either usage.
-func TestAnUnreadableStoredUsageIsRefusedWhereverItIsUsed(t *testing.T) {
-	t.Run("as a signal source", func(t *testing.T) {
-		writeDto := aTradingStrategyWriteDto()
-		writeDto.SignalSources[0].DeclaredUsage = "sideways"
-
-		_, buildError := domains.NewTradingStrategyDomain(writeDto)
-
-		require.ErrorIs(t, buildError, domains.ErrTradingStrategyValidation)
-		assert.Contains(t, buildError.Error(), "用途不對")
-	})
-
-	t.Run("for screening", func(t *testing.T) {
-		profile, profileError := domains.NewSymbolScreeningProfileDomain(7, aScreeningProfileWrite())
-		require.NoError(t, profileError)
-		script := aContractSignalScript()
-		script.Usage = "sideways"
-
-		require.ErrorIs(t, profile.AcceptScript(script), domains.ErrSymbolScreeningValidation)
-	})
 }

@@ -1078,3 +1078,36 @@ func TestAStretchShorterThanOneSlotStillHoldsTradingOnAMarketThatNeverCloses(t *
 	// 下限一格：不滿一格仍為一個位置取值。
 	assert.Equal(t, 1, calculationDomain.CandleCount())
 }
+
+func TestASpotCalculationRefusesAnOrderFlowDeclaration(t *testing.T) {
+	requestDto := dto.IndicatorCalculationRequestDto{
+		Symbol:              "BTCUSDT",
+		StartTime:           momentAt("2026-09-03T06:00:00Z"),
+		EndTime:             momentAt("2026-09-03T08:00:00Z"),
+		AggregationInterval: "1h",
+		Parameters:          []dto.StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("寬", 10)},
+	}
+	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
+		requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
+	require.NoError(t, validationError)
+
+	spotError := calculationDomain.RequireSpotParameters()
+
+	require.ErrorIs(t, spotError, domains.ErrIndicatorCalculationValidation)
+	assert.Contains(t, spotError.Error(), orderFlowOnlyForContracts)
+}
+
+func TestASpotCalculationWithoutOrderFlowPasses(t *testing.T) {
+	requestDto := dto.IndicatorCalculationRequestDto{
+		Symbol:              "BTCUSDT",
+		StartTime:           momentAt("2026-09-03T06:00:00Z"),
+		EndTime:             momentAt("2026-09-03T08:00:00Z"),
+		AggregationInterval: "1h",
+		Parameters:          []dto.StrategyScriptParameterWriteDto{numberParameter("倍數", 3)},
+	}
+	calculationDomain, validationError := domains.NewIndicatorCalculationDomain(
+		requestDto, testsupport.CryptoMarket(), maxCandleCount, calculationNow)
+	require.NoError(t, validationError)
+
+	assert.NoError(t, calculationDomain.RequireSpotParameters())
+}

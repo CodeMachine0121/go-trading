@@ -27,6 +27,8 @@ import (
 // are not about visibility.
 const strategyScriptOwnerID = uint(1)
 
+var errBotLookupUnreachable = errors.New("bot storage unreachable")
+
 type strategyScriptApplicationUnderTest struct {
 	strategyScriptApplication *application.StrategyScriptApplication
 	// strategyScriptService is the one behind the application, for the resolving that other applications ask it for.
@@ -659,4 +661,62 @@ func TestStrategyScriptApplicationKeepsAMarketplaceCopyAsItWasAdopted(t *testing
 
 		require.NoError(t, fixture.strategyScriptApplication.DeleteStrategyScript(t.Context(), strategyScriptOwnerID, 8))
 	})
+}
+
+func TestStrategyScriptApplicationReportsBotsThatCannotBeRead(t *testing.T) {
+	testCases := []struct {
+		name string
+		act  func(fixture strategyScriptApplicationUnderTest) error
+	}{
+		{
+			name: "while rewriting",
+			act: func(fixture strategyScriptApplicationUnderTest) error {
+				writeDto := aStrategyScriptWrite()
+				writeDto.ID = 7
+				_, updateError := fixture.strategyScriptApplication.UpdateStrategyScript(t.Context(), writeDto)
+
+				return updateError
+			},
+		},
+		{
+			name: "while inspecting a rewrite",
+			act: func(fixture strategyScriptApplicationUnderTest) error {
+				writeDto := aStrategyScriptWrite()
+				writeDto.ID = 7
+				_, inspectError := fixture.strategyScriptApplication.InspectStrategyScriptRewrite(t.Context(), writeDto)
+
+				return inspectError
+			},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newStrategyScriptApplicationUnderTest(t)
+			fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
+				Return(aStoredStrategyScript(7, "二十根均線"), nil).AnyTimes()
+			*fixture.botLookupError = errBotLookupUnreachable
+
+			assert.ErrorIs(t, testCase.act(fixture), errBotLookupUnreachable)
+		})
+	}
+}
+
+func TestStrategyScriptApplicationInspectRewriteCountsEveryBotUsingTheScript(t *testing.T) {
+	// Update is unstubbed: an inspection never writes, and a running bot is counted rather than refused.
+	fixture := newStrategyScriptApplicationUnderTest(t)
+	fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), []entities.StrategyBot{
+		aBotUsingTheScript(strategyScriptOwnerID, "早盤突破", vo.StrategyBotRunning),
+		aBotUsingTheScript(strategyScriptOwnerID+1, "別人的機器人", vo.StrategyBotStopped),
+	})
+	writeDto := aStrategyScriptWrite()
+	writeDto.ID = 7
+
+	target, inspectError := fixture.strategyScriptApplication.InspectStrategyScriptRewrite(t.Context(), writeDto)
+
+	require.NoError(t, inspectError)
+	assert.Equal(t, uint(7), target.ID)
+	assert.Equal(t, "二十根均線", target.Name)
+	assert.Equal(t, time.Date(2026, 9, 3, 8, 0, 0, 0, time.UTC), target.UpdatedAt)
+	assert.Equal(t, 2, target.BotReferenceCount)
 }

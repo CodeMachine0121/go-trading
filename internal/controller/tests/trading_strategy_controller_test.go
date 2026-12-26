@@ -409,3 +409,22 @@ func TestTradingStrategyRouterRefusesATradingMode(t *testing.T) {
 		})
 	}
 }
+
+// The refusal comes from a rule that several features share. What a caller of the API receives keeps the status and the
+// whole body of the feature that was asked.
+func TestTradingStrategyRouterRefusesAnotherKindOfMarketWordForWord(t *testing.T) {
+	fixture := newTradingStrategyRouterUnderTest(t)
+	fixture.expectResolvableStrategyScript()
+	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
+		Return(aStoredTradingStrategyRow(), nil).AnyTimes()
+	fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), uint(11)).
+		Return([]entities.StrategyBot{}, nil).AnyTimes()
+
+	response := fixture.send(http.MethodPut, "/trading-strategies/11",
+		strings.Replace(aTradingStrategyBody, "{", `{"marketDataKind": "contractKCandle",`, 1))
+
+	assert.Equal(t, http.StatusBadRequest, response.Code)
+	assert.JSONEq(t,
+		`{"message": "trading strategy validation failed: 行情種類建立後不得更換——這份交易策略吃的是 K 線；要吃合約行情請另建一份"}`,
+		response.Body.String())
+}

@@ -11,8 +11,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
-	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
 // strategyScriptStrangerID is somebody who owns none of the strategy scripts in this file.
@@ -225,22 +223,6 @@ func TestResolvingAStrategyScriptToRunItWritesNothingBack(t *testing.T) {
 	require.Len(t, runnableStrategyScriptDto.Parameters, 1)
 	assert.InDelta(t, 20.0, runnableStrategyScriptDto.Parameters[0].DefaultValue, 0,
 		"解析交出來的是策略腳本記著的預設值，這一次帶什麼是執行那一端的事")
-}
-
-func TestRunningAnAlgorithmNobodySavedNeverTouchesTheStrategyScriptStore(t *testing.T) {
-	// An unsaved algorithm goes through no gate; nothing is stubbed on either store to prove it.
-	fixture := newIndicatorUnderTest(t)
-	fixture.kCandleRepository.EXPECT().
-		FindLatestBefore(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
-		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100")}, nil)
-	fixture.indicatorScriptProxy.EXPECT().
-		Execute(gomock.Any(), "剛剛寫的那一段", gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(map[string]vo.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
-
-	_, err := fixture.indicatorCalculationApplication.CalculateIndicator(
-		t.Context(), indicatorViewerID, carrying(t, "剛剛寫的那一段"), indicatorRequest(1))
-
-	require.NoError(t, err)
 }
 
 func TestStrategyScriptApplicationDoesNotAskTheMarketplaceAboutTheCallersOwnStrategyScript(t *testing.T) {

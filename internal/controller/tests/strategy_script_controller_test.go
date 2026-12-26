@@ -554,3 +554,32 @@ func botsAnswering(
 
 	return strategyBotRepository
 }
+
+// Both refusals come from a rule that several features share. What a caller of the API receives keeps the status and the
+// whole body of the feature that was asked.
+func TestStrategyScriptRouterRefusesWordForWord(t *testing.T) {
+	t.Run("rewriting a spot script as a contract one", func(t *testing.T) {
+		fixture := newStrategyScriptRouterUnderTest(t)
+		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
+			Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).AnyTimes()
+
+		response := fixture.send(http.MethodPut, "/strategy-scripts/7",
+			strings.Replace(aStrategyScriptBody, "{", `{"marketDataKind": "contractKCandle",`, 1))
+
+		assert.Equal(t, http.StatusBadRequest, response.Code)
+		assert.JSONEq(t,
+			`{"message": "strategy script validation failed: 行情種類建立後不得更換——這支策略腳本吃的是 K 線；要吃合約行情請另建一支"}`,
+			response.Body.String())
+	})
+
+	t.Run("a script parameter of an unknown kind", func(t *testing.T) {
+		response := newStrategyScriptRouterUnderTest(t).send(http.MethodPost, "/strategy-scripts",
+			`{"name": "均線", "script": "package main", "resultType": "float",`+
+				` "parameters": [{"name": "period", "kind": "text", "defaultValue": 1}]}`)
+
+		assert.Equal(t, http.StatusBadRequest, response.Code)
+		assert.Equal(t,
+			`{"message":"strategy script validation failed: strategy script parameter validation failed: 參數種類 \"text\" 不在可宣告的種類之內：lookbackCount、number、boolean、orderFlowPriceStep"}`,
+			response.Body.String())
+	})
+}

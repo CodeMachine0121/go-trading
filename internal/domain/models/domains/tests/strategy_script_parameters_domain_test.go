@@ -311,3 +311,107 @@ func TestABooleanIsOneNumberReadAsYesOrNo(t *testing.T) {
 		assert.NoError(t, buildError)
 	})
 }
+
+func orderFlowPriceStepParameter(name string, defaultValue float64) dto.StrategyScriptParameterWriteDto {
+	return dto.StrategyScriptParameterWriteDto{Name: name, Kind: "orderFlowPriceStep", DefaultValue: defaultValue}
+}
+
+func contractStrategyScriptWriteDto(parameters ...dto.StrategyScriptParameterWriteDto) dto.StrategyScriptWriteDto {
+	writeDto := aStrategyScriptWriteDto()
+	writeDto.MarketDataKind = "contractKCandle"
+	writeDto.Parameters = parameters
+
+	return writeDto
+}
+
+func TestAContractStrategyScriptDeclaresAnOrderFlowPriceStep(t *testing.T) {
+	strategyScriptDomain, validationError := domains.NewStrategyScriptDomain(
+		contractStrategyScriptWriteDto(orderFlowPriceStepParameter("價位寬度", 10)))
+
+	require.NoError(t, validationError)
+	storedParameters := strategyScriptDomain.ToEntity().Parameters
+	require.Len(t, storedParameters, 1)
+	assert.Equal(t, "orderFlowPriceStep", storedParameters[0].Kind)
+	assert.Equal(t, 10.0, storedParameters[0].DefaultValue)
+}
+
+func TestAKCandleStrategyScriptCannotDeclareAnOrderFlowPriceStep(t *testing.T) {
+	writeDto := aStrategyScriptWriteDto()
+	writeDto.Parameters = []dto.StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("價位寬度", 10)}
+
+	_, validationError := domains.NewStrategyScriptDomain(writeDto)
+
+	require.ErrorIs(t, validationError, domains.ErrStrategyScriptValidation)
+	assert.Contains(t, validationError.Error(), orderFlowOnlyForContracts)
+}
+
+func TestOrderFlowPriceStepDeclarationRules(t *testing.T) {
+	testCases := []struct {
+		name             string
+		declared         []dto.StrategyScriptParameterWriteDto
+		expectedFragment string
+	}{
+		{
+			name: "至多一個",
+			declared: []dto.StrategyScriptParameterWriteDto{
+				orderFlowPriceStepParameter("寬", 10), orderFlowPriceStepParameter("窄", 1)},
+			expectedFragment: "訂單流價位寬度至多宣告一個",
+		},
+		{
+			name:             "預設值為零",
+			declared:         []dto.StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("寬", 0)},
+			expectedFragment: `參數 "寬" 是訂單流價位寬度，必須大於零`,
+		},
+		{
+			name:             "預設值為負",
+			declared:         []dto.StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("寬", -1)},
+			expectedFragment: `參數 "寬" 是訂單流價位寬度，必須大於零`,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, validationError := domains.NewStrategyScriptParametersDomain(testCase.declared)
+
+			require.ErrorIs(t, validationError, domains.ErrStrategyScriptParameterValidation)
+			assert.Contains(t, validationError.Error(), testCase.expectedFragment)
+		})
+	}
+}
+
+func TestOrderFlowPriceStepMayBeAFraction(t *testing.T) {
+	parameters := parametersOf(t, orderFlowPriceStepParameter("寬", 0.5))
+
+	priceStep, declaresOrderFlow := parameters.OrderFlowPriceStep()
+
+	require.True(t, declaresOrderFlow)
+	assert.Equal(t, 0.5, priceStep.Value())
+}
+
+func TestThisRunsOrderFlowPriceStepMustBePositive(t *testing.T) {
+	parameters := parametersOf(t, orderFlowPriceStepParameter("寬", 10))
+
+	_, applyError := parameters.Applying([]dto.StrategyScriptParameterValueDto{{Name: "寬", Value: -5}})
+
+	require.ErrorIs(t, applyError, domains.ErrStrategyScriptParameterValidation)
+	assert.Contains(t, applyError.Error(), `參數 "寬" 是訂單流價位寬度，必須大於零`)
+}
+
+func TestThisRunsOrderFlowPriceStepReplacesTheDefault(t *testing.T) {
+	parameters := parametersOf(t, orderFlowPriceStepParameter("寬", 10))
+
+	applied, applyError := parameters.Applying([]dto.StrategyScriptParameterValueDto{{Name: "寬", Value: 25}})
+	require.NoError(t, applyError)
+
+	priceStep, declaresOrderFlow := applied.OrderFlowPriceStep()
+	require.True(t, declaresOrderFlow)
+	assert.Equal(t, 25.0, priceStep.Value())
+}
+
+func TestParametersWithoutAnOrderFlowPriceStepAskForNoOrderFlow(t *testing.T) {
+	parameters := parametersOf(t, numberParameter("倍數", 3), lookbackCountParameter("期數", 20))
+
+	_, declaresOrderFlow := parameters.OrderFlowPriceStep()
+
+	assert.False(t, declaresOrderFlow)
+}

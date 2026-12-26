@@ -260,3 +260,19 @@ func TestIndicatorCalculationApplicationComputesEitherUsage(t *testing.T) {
 		assert.Equal(t, []float64{110}, resultDto.Values["ma"].Numbers)
 	}
 }
+
+func TestRunningAnAlgorithmNobodySavedNeverTouchesTheStrategyScriptStore(t *testing.T) {
+	// An unsaved algorithm goes through no gate; nothing is stubbed on either store to prove it.
+	fixture := newIndicatorUnderTest(t)
+	fixture.kCandleRepository.EXPECT().
+		FindLatestBefore(gomock.Any(), "BTCUSDT", gomock.Any(), gomock.Any()).
+		Return([]kcandle.KCandle{kCandleAt(at(9, 10), "100"), kCandleAt(at(9, 5), "100")}, nil)
+	fixture.indicatorScriptProxy.EXPECT().
+		Execute(gomock.Any(), "剛剛寫的那一段", gomock.Any(), gomock.Any(), gomock.Any()).
+		Return(map[string]vo.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
+
+	_, err := fixture.indicatorCalculationApplication.CalculateIndicator(
+		t.Context(), indicatorViewerID, carrying(t, "剛剛寫的那一段"), indicatorRequest(1))
+
+	require.NoError(t, err)
+}

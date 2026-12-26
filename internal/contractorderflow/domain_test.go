@@ -349,3 +349,46 @@ func TestARecordFoldingSeveralFillsCountsThemAll(t *testing.T) {
 
 	assert.Equal(t, int64(3), footprints[0].Levels[0].TradeCount)
 }
+
+func TestOrderFlowPriceLevels(t *testing.T) {
+	testCases := []struct {
+		name          string
+		priceStep     float64
+		price         string
+		expectedPrice float64
+	}{
+		{name: "往下取到寬度的整數倍", priceStep: 10, price: "84157", expectedPrice: 84150},
+		{name: "正好在邊界上屬於那一個價位", priceStep: 10, price: "84160", expectedPrice: 84160},
+		{name: "小數寬度的邊界不被浮點誤差推到下一格", priceStep: 0.1, price: "0.3", expectedPrice: 0.3},
+		{name: "邊界下一點點屬於下面那一格", priceStep: 0.1, price: "0.2999", expectedPrice: 0.2},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			priceStep, stepError := NewOrderFlowPriceStepDomain(testCase.priceStep)
+			require.NoError(t, stepError)
+
+			level := priceStep.LevelOf(decimal.RequireFromString(testCase.price))
+
+			assert.Equal(t, testCase.expectedPrice, priceStep.PriceOf(level))
+		})
+	}
+}
+
+func TestOrderFlowPriceStepsWithTheSameWidthShareAKey(t *testing.T) {
+	ten, _ := NewOrderFlowPriceStepDomain(10)
+	alsoTen, _ := NewOrderFlowPriceStepDomain(10.0)
+	twentyFive, _ := NewOrderFlowPriceStepDomain(25)
+
+	assert.Equal(t, ten.Key(), alsoTen.Key())
+	assert.NotEqual(t, ten.Key(), twentyFive.Key())
+}
+
+func TestOrderFlowPriceStepIsNoFinerThanEightDecimals(t *testing.T) {
+	_, finestError := NewOrderFlowPriceStepDomain(0.00000001)
+	_, tooFineError := NewOrderFlowPriceStepDomain(0.000000009)
+
+	assert.NoError(t, finestError)
+	require.Error(t, tooFineError)
+	assert.Contains(t, tooFineError.Error(), "是訂單流價位寬度，至少 0.00000001")
+}
