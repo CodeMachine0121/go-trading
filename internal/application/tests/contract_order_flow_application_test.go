@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractkcandletest"
 )
 
 // orderFlowToday is just past 09:15 on 2026-10-14, after the 09:14 minute's trades have settled on the live venue; the day before has ended, and its archive may or may not be out.
@@ -109,8 +110,8 @@ func (fixture orderFlowUnderTest) setNow(moment time.Time) {
 
 // storesContractCandles answers every read from the stored contract K candles at those moments.
 func (fixture orderFlowUnderTest) storesContractCandles(openTimes ...time.Time) {
-	holdingContractCandles(fixture.kCandleContractRepository, fixture.summaryDayRepository, "BTCUSDT",
-		storedContractCandlesAt(openTimes...))
+	contractkcandletest.HoldingCandles(fixture.kCandleContractRepository, fixture.summaryDayRepository, "BTCUSDT",
+		contractkcandletest.StoredAt(openTimes...))
 }
 
 func (fixture orderFlowUnderTest) lastFootprints() []contractkcandle.OrderFlowFootprintVo {

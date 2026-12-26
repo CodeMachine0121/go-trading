@@ -21,6 +21,8 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractkcandletest"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/kcandletest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -55,7 +57,7 @@ func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol
 		candle.Symbol = symbol
 		finishedHourCandle := kCandleAt(at(8, 10), "100")
 		finishedHourCandle.Symbol = symbol
-		holdingKCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, symbol,
+		kcandletest.HoldingCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, symbol,
 			[]kcandle.KCandle{finishedHourCandle, candle})
 		underTest.kCandleRepository.EXPECT().FindLatest(gomock.Any(), symbol, 1).
 			Return([]kcandle.KCandle{candle}, nil).AnyTimes()
@@ -296,12 +298,12 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 		}).AnyTimes()
 
 	for symbol, closePrice := range closePrices {
-		bars := storedContractCandlesAt(at(8, 10), at(9, 10))
+		bars := contractkcandletest.StoredAt(at(8, 10), at(9, 10))
 		for index := range bars {
 			bars[index].Symbol = symbol
 			bars[index].Close = decimal.RequireFromString(closePrice)
 		}
-		holdingContractCandles(underTest.kCandleContractRepository, underTest.kCandleContractSummaryDayRepository, symbol, bars)
+		contractkcandletest.HoldingCandles(underTest.kCandleContractRepository, underTest.kCandleContractSummaryDayRepository, symbol, bars)
 
 		latestOpenTime := at(9, 14)
 		for _, staleSymbol := range staleSymbols {
@@ -309,7 +311,7 @@ func (underTest strategyBotRunUnderTest) expectContractSourcesOn(
 				latestOpenTime = at(8, 50)
 			}
 		}
-		latestCandle := storedContractCandlesAt(latestOpenTime)[0]
+		latestCandle := contractkcandletest.StoredAt(latestOpenTime)[0]
 		latestCandle.Symbol = symbol
 		latestCandle.Close = decimal.RequireFromString(closePrice)
 		underTest.kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), symbol, 1).

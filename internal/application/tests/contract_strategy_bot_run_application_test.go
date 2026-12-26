@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractkcandletest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -58,8 +59,8 @@ func (underTest strategyBotRunUnderTest) expectContractSources(
 			}, nil
 		}).AnyTimes()
 
-	holdingContractCandles(underTest.kCandleContractRepository, underTest.kCandleContractSummaryDayRepository, "BTCUSDT",
-		storedContractCandlesAt(at(8, 10), at(9, 10)))
+	contractkcandletest.HoldingCandles(underTest.kCandleContractRepository, underTest.kCandleContractSummaryDayRepository, "BTCUSDT",
+		contractkcandletest.StoredAt(at(8, 10), at(9, 10)))
 
 	underTest.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -87,7 +88,7 @@ func (underTest strategyBotRunUnderTest) expectContractScriptsResolvable() {
 // expectTheContractsLatestCandle is the newest one-minute contract candle, closing at
 // this price.
 func (underTest strategyBotRunUnderTest) expectTheContractsLatestCandle(closePrice string) {
-	latestCandle := storedContractCandlesAt(at(9, 14))[0]
+	latestCandle := contractkcandletest.StoredAt(at(9, 14))[0]
 	latestCandle.Close = decimal.RequireFromString(closePrice)
 
 	underTest.kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
@@ -348,7 +349,7 @@ func TestStrategyBotRunApplicationSkipsAContractRoundWhoseCandlesStoppedArriving
 	underTest.expectContractScriptsResolvable()
 	// Three hours before the round, and nothing since.
 	underTest.kCandleContractRepository.EXPECT().FindLatest(gomock.Any(), "BTCUSDT", 1).
-		Return(storedContractCandlesAt(at(6, 0)), nil)
+		Return(contractkcandletest.StoredAt(at(6, 0)), nil)
 	underTest.expectNoRoundMessage()
 
 	dueBot := aDueContractBot(string(position.SignalSell))
@@ -385,8 +386,8 @@ func TestStrategyBotRunApplicationReadsTheContractMarketOncePerSource(t *testing
 				MarketDataKind: string(market.MarketDataKindContractKCandle),
 			}, nil
 		}).Times(2)
-	holdingContractCandles(underTest.kCandleContractRepository, underTest.kCandleContractSummaryDayRepository, "BTCUSDT",
-		storedContractCandlesAt(at(8, 10), at(9, 10)))
+	contractkcandletest.HoldingCandles(underTest.kCandleContractRepository, underTest.kCandleContractSummaryDayRepository, "BTCUSDT",
+		contractkcandletest.StoredAt(at(8, 10), at(9, 10)))
 	underTest.contractIndicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(map[string]vo.IndicatorValueVo{position.SignalIndicatorKey: {Signal: position.SignalBuy}}, nil).Times(2)
@@ -424,9 +425,9 @@ func (underTest strategyBotRunUnderTest) expectOrderFlowSources(
 		}).AnyTimes()
 	newestFirst := []contractkcandle.KCandleContract{}
 	for index := len(storedOpenTimes) - 1; index >= 0; index-- {
-		newestFirst = append(newestFirst, storedContractCandlesAt(storedOpenTimes[index])...)
+		newestFirst = append(newestFirst, contractkcandletest.StoredAt(storedOpenTimes[index])...)
 	}
-	holdingContractCandles(underTest.kCandleContractRepository, underTest.kCandleContractSummaryDayRepository, "BTCUSDT", newestFirst)
+	contractkcandletest.HoldingCandles(underTest.kCandleContractRepository, underTest.kCandleContractSummaryDayRepository, "BTCUSDT", newestFirst)
 }
 
 func (underTest strategyBotRunUnderTest) expectOneDueContractBotRound(t *testing.T, check func(entities.StrategyBot)) {

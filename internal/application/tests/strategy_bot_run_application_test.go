@@ -28,6 +28,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/kcandletest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -412,7 +413,7 @@ func (underTest strategyBotRunUnderTest) expectSources(
 			}, nil
 		}).AnyTimes()
 
-	holdingKCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, "BTCUSDT",
+	kcandletest.HoldingCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, "BTCUSDT",
 		[]kcandle.KCandle{kCandleAt(at(8, 10), "100"), kCandleAt(at(9, 10), "100")})
 
 	underTest.indicatorScriptProxy.EXPECT().
@@ -591,7 +592,7 @@ func TestStrategyBotRunApplicationHaltsWhenAScriptWillNotRun(t *testing.T) {
 				Script: scriptOfStrategyScript(id), ResultType: "signal",
 			}, nil
 		}).AnyTimes()
-	holdingKCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, "BTCUSDT",
+	kcandletest.HoldingCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, "BTCUSDT",
 		[]kcandle.KCandle{kCandleAt(at(8, 10), "100"), kCandleAt(at(9, 10), "100")})
 	underTest.indicatorScriptProxy.EXPECT().
 		Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -627,7 +628,7 @@ func TestStrategyBotRunApplicationKeepsRunningWhenTheCandlesAreNotThereYet(t *te
 			}, nil
 		}).AnyTimes()
 	// No candles yet is a failure that fixes itself, so the bot waits.
-	holdingKCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, "BTCUSDT", nil)
+	kcandletest.HoldingCandles(underTest.kCandleRepository, underTest.kCandleSummaryDayRepository, "BTCUSDT", nil)
 
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
 		Return([]entities.StrategyBot{aDueBot(string(position.SignalBuy))}, nil)

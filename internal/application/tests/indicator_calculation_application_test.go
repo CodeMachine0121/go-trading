@@ -1,9 +1,7 @@
 package application_test
 
 import (
-	"context"
 	"fmt"
-	"slices"
 	"testing"
 	"time"
 
@@ -20,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/kcandletest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -116,7 +115,7 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 	t.Run("reads at the coarseness asked for, up to the stretch that has finished", func(t *testing.T) {
 		// Two hourly buckets, stopping at 09:00 because that hour has not finished at 09:15.
 		fixture := newIndicatorUnderTest(t)
-		holdingKCandles(fixture.kCandleRepository, fixture.kCandleSummaryDayRepository, "BTCUSDT", []kcandle.KCandle{
+		kcandletest.HoldingCandles(fixture.kCandleRepository, fixture.kCandleSummaryDayRepository, "BTCUSDT", []kcandle.KCandle{
 			kCandleAt(at(9, 10), "100"), kCandleAt(at(8, 5), "100"), kCandleAt(at(8, 0), "100"),
 			kCandleAt(at(7, 0), "100"), kCandleAt(at(6, 0), "100"),
 		})
@@ -198,44 +197,6 @@ func TestIndicatorCalculationApplication(t *testing.T) {
 		assert.Contains(t, err.Error(), "算式無法解讀")
 		assert.Empty(t, resultDto.Values)
 	})
-}
-
-// holdingKCandles answers every read of the symbol's spot candles, by count or by range, from these stored minutes, with no day summarized yet.
-func holdingKCandles(
-	kCandleRepository *kcandle.MockKCandleRepository,
-	summaryDayRepository *kcandle.MockKCandleSummaryDayRepository,
-	symbol string,
-	kCandles []kcandle.KCandle,
-) {
-	kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), symbol, gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ string, cutoffTime time.Time, limit int) ([]kcandle.KCandle, error) {
-			newestFirst := []kcandle.KCandle{}
-			for _, kCandle := range kCandles {
-				if kCandle.OpenTime.Before(cutoffTime) {
-					newestFirst = append(newestFirst, kCandle)
-				}
-			}
-			slices.SortFunc(newestFirst, func(former, latter kcandle.KCandle) int {
-				return latter.OpenTime.Compare(former.OpenTime)
-			})
-			return newestFirst[:min(limit, len(newestFirst))], nil
-		}).AnyTimes()
-	kCandleRepository.EXPECT().FindInRange(gomock.Any(), querying(symbol), gomock.Any()).
-		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, limit int) ([]kcandle.KCandle, error) {
-			earliestFirst := []kcandle.KCandle{}
-			for _, kCandle := range kCandles {
-				if !kCandle.OpenTime.Before(query.StartTime()) && !kCandle.OpenTime.After(query.EndTime()) {
-					earliestFirst = append(earliestFirst, kCandle)
-				}
-			}
-			slices.SortFunc(earliestFirst, func(former, latter kcandle.KCandle) int {
-				return former.OpenTime.Compare(latter.OpenTime)
-			})
-			return earliestFirst[:min(limit, len(earliestFirst))], nil
-		}).AnyTimes()
-	summaryDayRepository.EXPECT().FindDaysInRange(gomock.Any(), symbol, gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, nil).AnyTimes()
-	summaryDayRepository.EXPECT().SaveSummarized(gomock.Any(), gomock.Any()).Return(true, nil).AnyTimes()
 }
 
 // indicatorChartScriptID names the viewer's script used for the chart.
