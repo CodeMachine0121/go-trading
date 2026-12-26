@@ -2,15 +2,13 @@ package job
 
 import (
 	"context"
-
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 )
 
 type BackgroundJobManager struct {
-	backgroundJobs []domaininterface.IBackgroundJob
+	backgroundJobs []IBackgroundJob
 }
 
-func NewBackgroundJobManager(backgroundJobs []domaininterface.IBackgroundJob) *BackgroundJobManager {
+func NewBackgroundJobManager(backgroundJobs []IBackgroundJob) *BackgroundJobManager {
 	return &BackgroundJobManager{backgroundJobs: backgroundJobs}
 }
 

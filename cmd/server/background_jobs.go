@@ -2,7 +2,6 @@ package main
 
 import (
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
@@ -12,12 +11,12 @@ func backgroundJobsFor(
 	applicationConfig config.ApplicationConfig,
 	jobLeadershipApplication *replica.JobLeadershipApplication,
 	features registeredFeatures,
-) []domaininterface.IBackgroundJob {
+) []job.IBackgroundJob {
 	// The one job the switch does not turn off: a replica serving requests is alive whether or not it does background work.
 	replicaHeartbeatJob := job.NewReplicaHeartbeatJob(
 		features.replicas.interruptedWork, applicationConfig.Replica.HeartbeatInterval)
 	if !applicationConfig.BackgroundJobsEnabled {
-		return []domaininterface.IBackgroundJob{replicaHeartbeatJob}
+		return []job.IBackgroundJob{replicaHeartbeatJob}
 	}
 
 	kCandleIngestionJob := job.NewKCandleIngestionJob(
@@ -69,7 +68,7 @@ func backgroundJobsFor(
 	symbolScreeningRetentionJob := job.NewSymbolScreeningRetentionJob(
 		features.screenings.Application, jobLeadershipApplication, job.SymbolScreeningRetentionInterval)
 
-	backgroundJobs := []domaininterface.IBackgroundJob{
+	backgroundJobs := []job.IBackgroundJob{
 		replicaHeartbeatJob, jobLeadershipLeaseJob, interruptedWorkSweepJob,
 		kCandleIngestionJob, contractKCandleIngestionJob, liveFollowRosterJob, strategyBotScanJob,
 		pendingMessageDispatchJob, contractAutoOrderExecutionJob, backtestRunWorkerJob, backtestRunRetentionJob,

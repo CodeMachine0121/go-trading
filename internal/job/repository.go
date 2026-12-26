@@ -1,8 +1,8 @@
-package _interface
+package job
 
 import "context"
 
-//go:generate go tool mockgen -source=i_background_job.go -destination=mocks/mock_i_background_job.go -package=mocks
+//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=job -self_package=github.com/CodeMachine0121/go-trading/internal/job -mock_names=IBackgroundJob=MockBackgroundJob
 
 // IBackgroundJob must not block in Start; Stop means finish in-hand work, while a done context abandons in-flight calls.
 type IBackgroundJob interface {

@@ -14,8 +14,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
@@ -30,7 +28,7 @@ func listeningOnAnyFreePort() *http.Server {
 
 func TestServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
 	mockController := gomock.NewController(t)
-	backgroundJob := mocks.NewMockIBackgroundJob(mockController)
+	backgroundJob := job.NewMockBackgroundJob(mockController)
 	backgroundJob.EXPECT().Start(gomock.Any()).Times(1)
 	backgroundJob.EXPECT().Stop().Times(1)
 
@@ -43,7 +41,7 @@ func TestServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
 		serveFinished <- serve(
 			shutdownSignalled,
 			listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{backgroundJob}),
+			job.NewBackgroundJobManager([]job.IBackgroundJob{backgroundJob}),
 			func() { liveFollowsStopped <- struct{}{} },
 			nil,
 		)
@@ -62,7 +60,7 @@ func TestServeStopsTheJobsAndReturnsWhenShutdownIsSignalled(t *testing.T) {
 
 func TestServeReportsAnAddressItCannotListenOn(t *testing.T) {
 	mockController := gomock.NewController(t)
-	backgroundJob := mocks.NewMockIBackgroundJob(mockController)
+	backgroundJob := job.NewMockBackgroundJob(mockController)
 	backgroundJob.EXPECT().Start(gomock.Any()).Times(1)
 	backgroundJob.EXPECT().Stop().Times(1)
 
@@ -74,7 +72,7 @@ func TestServeReportsAnAddressItCannotListenOn(t *testing.T) {
 		Addr:              takenListener.Addr().String(),
 		Handler:           http.NewServeMux(),
 		ReadHeaderTimeout: readHeaderTimeout,
-	}, job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{backgroundJob}), func() {}, nil)
+	}, job.NewBackgroundJobManager([]job.IBackgroundJob{backgroundJob}), func() {}, nil)
 
 	require.Error(t, serveError)
 	assert.Contains(t, serveError.Error(), takenListener.Addr().String())
@@ -87,7 +85,7 @@ func TestServeWithNoBackgroundJobsStillShutsDown(t *testing.T) {
 		serveFinished <- serve(
 			shutdownSignalled,
 			listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{}),
+			job.NewBackgroundJobManager([]job.IBackgroundJob{}),
 			func() {},
 			nil,
 		)
@@ -185,7 +183,7 @@ func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *
 			events <- "released"
 			return nil
 		})
-	backgroundJob := mocks.NewMockIBackgroundJob(mockController)
+	backgroundJob := job.NewMockBackgroundJob(mockController)
 	roundEnded := make(chan struct{})
 	backgroundJob.EXPECT().Start(gomock.Any()).Do(func(executionContext context.Context) {
 		events <- "started"
@@ -206,7 +204,7 @@ func TestServeTakesTheDutyBeforeTheJobsStartAndGivesItBackAfterTheyAreCutOff(t *
 	serveFinished := make(chan error, 1)
 	go func() {
 		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{backgroundJob}), func() {}, jobLeadership)
+			job.NewBackgroundJobManager([]job.IBackgroundJob{backgroundJob}), func() {}, jobLeadership)
 	}()
 	assert.Equal(t, "acquired", nextEvent(t, events))
 	assert.Equal(t, "started", nextEvent(t, events))
@@ -251,7 +249,7 @@ func TestServeStillStartsAndStopsWhenTheDutyCannotBeTakenOrGivenBack(t *testing.
 	serveFinished := make(chan error, 1)
 	go func() {
 		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{}), func() {}, jobLeadership)
+			job.NewBackgroundJobManager([]job.IBackgroundJob{}), func() {}, jobLeadership)
 	}()
 	signalShutdown()
 
@@ -277,7 +275,7 @@ func TestServeStillStartsWhenTheDutyCannotBeTaken(t *testing.T) {
 	serveFinished := make(chan error, 1)
 	go func() {
 		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{}), func() {}, jobLeadership)
+			job.NewBackgroundJobManager([]job.IBackgroundJob{}), func() {}, jobLeadership)
 	}()
 	signalShutdown()
 
@@ -296,7 +294,7 @@ func TestServeKeepsTheDutyWhenARoundWillNotEnd(t *testing.T) {
 	leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(true, nil)
 	// No Release expectation: a round still running keeps the duty until the lease runs out.
-	backgroundJob := mocks.NewMockIBackgroundJob(mockController)
+	backgroundJob := job.NewMockBackgroundJob(mockController)
 	backgroundJob.EXPECT().Start(gomock.Any())
 	backgroundJob.EXPECT().Stop()
 	backgroundJob.EXPECT().Finished().Return(make(chan struct{}))
@@ -307,7 +305,7 @@ func TestServeKeepsTheDutyWhenARoundWillNotEnd(t *testing.T) {
 	serveFinished := make(chan error, 1)
 	go func() {
 		serveFinished <- serve(shutdownSignalled, listeningOnAnyFreePort(),
-			job.NewBackgroundJobManager([]domaininterface.IBackgroundJob{backgroundJob}), func() {}, jobLeadership)
+			job.NewBackgroundJobManager([]job.IBackgroundJob{backgroundJob}), func() {}, jobLeadership)
 	}()
 	signalShutdown()
 
