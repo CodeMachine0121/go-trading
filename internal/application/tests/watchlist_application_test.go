@@ -40,16 +40,24 @@ func newWatchlistApplicationUnderTest(t *testing.T) watchlistApplicationUnderTes
 		watchlistApplication: application.NewWatchlistApplication(
 			service.NewTradingSymbolService(
 				tradingSymbolRepository, kCandleRepository,
-				symbolLookupProxy, tradingSymbolClockProxy(controller),
+				symbolLookupProxy, tradingSymbolNow,
 				tradingSymbolMarketCatalog()), service.NewKCandleIngestionService(
 				kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(controller), tradingSymbolRepository,
-				marketDataProxy, tradingSymbolClockProxy(controller),
+				marketDataProxy, watchlistClockProxy(controller),
 				tradingSymbolMarketCatalog(), 5, time.Hour, 2, "replica-under-test")),
 		tradingSymbolRepository: tradingSymbolRepository,
 		kCandleRepository:       kCandleRepository,
 		symbolLookupProxy:       symbolLookupProxy,
 		marketDataProxy:         marketDataProxy,
 	}
+}
+
+// watchlistClockProxy stamps registrations with a moment the test states.
+func watchlistClockProxy(controller *gomock.Controller) *mocks.MockIClockProxy {
+	clockProxy := mocks.NewMockIClockProxy(controller)
+	clockProxy.EXPECT().Now().Return(tradingSymbolNow()).AnyTimes()
+
+	return clockProxy
 }
 
 func TestWatchlistApplicationAddToWatchlist(t *testing.T) {

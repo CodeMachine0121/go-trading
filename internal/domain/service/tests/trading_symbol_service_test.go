@@ -42,12 +42,11 @@ func newTradingSymbolServiceUnderTestAt(
 	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(controller)
 	kCandleRepository := mocks.NewMockIKCandleRepository(controller)
 	symbolLookupProxy := mocks.NewMockISymbolLookupProxy(controller)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+	now := func() time.Time { return currentTime }
 
 	return tradingSymbolServiceUnderTest{
 		tradingSymbolService: service.NewTradingSymbolService(
-			tradingSymbolRepository, kCandleRepository, symbolLookupProxy, clockProxy, testMarketCatalog()),
+			tradingSymbolRepository, kCandleRepository, symbolLookupProxy, now, testMarketCatalog()),
 		tradingSymbolRepository: tradingSymbolRepository,
 		kCandleRepository:       kCandleRepository,
 		symbolLookupProxy:       symbolLookupProxy,

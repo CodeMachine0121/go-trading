@@ -92,7 +92,7 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 		application.NewKCandleContractApplication(
 			service.NewKCandleContractService(candleRepository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), symbolRepository, clockProxy,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), queryMaxResults, nil)))
-	symbolService := service.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, clockProxy)
+	symbolService := service.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, clockProxy.Now)
 	symbolController := controller.NewContractTradingSymbolController(
 		application.NewContractTradingSymbolApplication(symbolService))
 	watchlistController := controller.NewContractWatchlistController(

@@ -64,7 +64,7 @@ func main() {
 				persistence.NewTradingSymbolRepository(database),
 				persistence.NewKCandleRepository(database),
 				marketdata.NewMarketRoutedSymbolLookupProxy(nil),
-				clock.NewSystemClockProxy(),
+				clock.NewSystemClockProxy().Now,
 				market.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			),
 		)
@@ -104,7 +104,7 @@ func main() {
 				persistence.NewContractTradingSymbolRepository(database),
 				persistence.NewKCandleContractRepository(database),
 				nil,
-				clock.NewSystemClockProxy(),
+				clock.NewSystemClockProxy().Now,
 			),
 		)
 		backfilledContracts, contractBackfillError := contractTradingSymbolApplication.

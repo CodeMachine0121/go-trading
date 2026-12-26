@@ -33,7 +33,7 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	watchlistApplication := application.NewContractWatchlistApplication(
 		service.NewContractTradingSymbolService(symbolRepository,
 			mocks.NewMockIKCandleContractRepository(mockController),
-			mocks.NewMockIContractSymbolLookupProxy(mockController), clockProxy),
+			mocks.NewMockIContractSymbolLookupProxy(mockController), clockProxy.Now),
 		nil, fundingRateService, positionStatisticService, nil)
 	symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(entities.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}, true, nil)

@@ -109,7 +109,7 @@ func newContractApplicationsUnderTest(t *testing.T) contractApplicationsUnderTes
 		candleRepository, syncRunRepository, symbolRepository, marketDataProxy, clockProxy,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
-	symbolService := service.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, clockProxy)
+	symbolService := service.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, clockProxy.Now)
 
 	return contractApplicationsUnderTest{
 		candleApplication: application.NewKCandleContractApplication(

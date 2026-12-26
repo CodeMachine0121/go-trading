@@ -34,7 +34,7 @@ func newTradingSymbolListAssistantQueryUnderTest(t *testing.T) tradingSymbolList
 			application.NewTradingSymbolApplication(
 				service.NewTradingSymbolService(
 					tradingSymbolRepository, kCandleRepository,
-					mocks.NewMockISymbolLookupProxy(controller), tradingSymbolClockProxy(controller),
+					mocks.NewMockISymbolLookupProxy(controller), tradingSymbolNow,
 					tradingSymbolMarketCatalog()))),
 		tradingSymbolRepository: tradingSymbolRepository,
 		kCandleRepository:       kCandleRepository,
@@ -74,12 +74,9 @@ func TestTradingSymbolListAssistantQueryReportsAFailureToRead(t *testing.T) {
 	require.Error(t, runError)
 }
 
-// tradingSymbolClockProxy stamps registrations with a fixed moment instead of the wall clock.
-func tradingSymbolClockProxy(controller *gomock.Controller) *mocks.MockIClockProxy {
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)).AnyTimes()
-
-	return clockProxy
+// tradingSymbolNow is a fixed moment, so registration times are stated rather than read from the wall clock.
+func tradingSymbolNow() time.Time {
+	return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
 }
 
 func tradingSymbolMarketCatalog() market.MarketCatalogDomain {

@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -22,7 +23,7 @@ type TradingSymbolService struct {
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository
 	kCandleRepository       domaininterface.IKCandleRepository
 	symbolLookupProxy       domaininterface.ISymbolLookupProxy
-	clockProxy              domaininterface.IClockProxy
+	now                     func() time.Time
 	marketCatalogDomain     market.MarketCatalogDomain
 }
 
@@ -30,14 +31,14 @@ func NewTradingSymbolService(
 	tradingSymbolRepository domaininterface.ITradingSymbolRepository,
 	kCandleRepository domaininterface.IKCandleRepository,
 	symbolLookupProxy domaininterface.ISymbolLookupProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 ) *TradingSymbolService {
 	return &TradingSymbolService{
 		tradingSymbolRepository: tradingSymbolRepository,
 		kCandleRepository:       kCandleRepository,
 		symbolLookupProxy:       symbolLookupProxy,
-		clockProxy:              clockProxy,
+		now:                     now,
 		marketCatalogDomain:     marketCatalogDomain,
 	}
 }
@@ -68,7 +69,7 @@ func (tradingSymbolService *TradingSymbolService) ListTradingSymbols(
 		return cmp.Compare(left.Symbol, right.Symbol)
 	})
 
-	currentTime := tradingSymbolService.clockProxy.Now()
+	currentTime := tradingSymbolService.now()
 	// Same roster the follows are handed out from, so this list cannot drift from what the system does.
 	rosterDomain := domains.NewLiveFollowRosterDomain(
 		watchedSymbols, tradingSymbolService.marketCatalogDomain, currentTime)
@@ -147,7 +148,7 @@ func (tradingSymbolService *TradingSymbolService) RegisterDefaultTradingSymbols(
 	}
 
 	alreadyRegistered := tradingSymbolService.namesOf(registeredSymbols)
-	registeredAt := tradingSymbolService.clockProxy.Now().UTC()
+	registeredAt := tradingSymbolService.now().UTC()
 
 	newcomers := make([]entities.TradingSymbol, 0, len(defaultTradingSymbols))
 	newcomerNames := make([]string, 0, len(defaultTradingSymbols))
@@ -203,7 +204,7 @@ func (tradingSymbolService *TradingSymbolService) AddToWatchlist(
 	return tradingSymbolService.tradingSymbolRepository.Save(
 		executionContext,
 		watchlistEntryDomain.ToEntity(
-			listing, previouslyRegistered.RegisteredAt, tradingSymbolService.clockProxy.Now()))
+			listing, previouslyRegistered.RegisteredAt, tradingSymbolService.now()))
 }
 
 // RemoveFromWatchlist only stops fetching; the registration and all stored candles are kept, and removing an unwatched symbol is not a failure.

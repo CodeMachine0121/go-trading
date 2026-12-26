@@ -31,12 +31,11 @@ func newContractSymbolUnderTest(t *testing.T) contractSymbolUnderTest {
 	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
 	candleRepository := mocks.NewMockIKCandleContractRepository(mockController)
 	lookupProxy := mocks.NewMockIContractSymbolLookupProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(specificationConfirmedAt).AnyTimes()
+	now := func() time.Time { return specificationConfirmedAt }
 
 	return contractSymbolUnderTest{
 		service: service.NewContractTradingSymbolService(
-			symbolRepository, candleRepository, lookupProxy, clockProxy),
+			symbolRepository, candleRepository, lookupProxy, now),
 		symbolRepository: symbolRepository,
 		candleRepository: candleRepository,
 		lookupProxy:      lookupProxy,

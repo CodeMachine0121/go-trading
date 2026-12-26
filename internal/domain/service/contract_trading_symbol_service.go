@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -18,20 +19,20 @@ type ContractTradingSymbolService struct {
 	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository
 	kCandleContractRepository       domaininterface.IKCandleContractRepository
 	contractSymbolLookupProxy       domaininterface.IContractSymbolLookupProxy
-	clockProxy                      domaininterface.IClockProxy
+	now                             func() time.Time
 }
 
 func NewContractTradingSymbolService(
 	contractTradingSymbolRepository domaininterface.IContractTradingSymbolRepository,
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
 	contractSymbolLookupProxy domaininterface.IContractSymbolLookupProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 ) *ContractTradingSymbolService {
 	return &ContractTradingSymbolService{
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
 		kCandleContractRepository:       kCandleContractRepository,
 		contractSymbolLookupProxy:       contractSymbolLookupProxy,
-		clockProxy:                      clockProxy,
+		now:                             now,
 	}
 }
 
@@ -138,7 +139,7 @@ func (contractTradingSymbolService *ContractTradingSymbolService) AddToWatchlist
 	specificationDomain, specificationError := domains.NewContractTradingSpecificationDomain(
 		listing.Specification)
 	if specificationError == nil {
-		watchedSymbol = specificationDomain.ApplyTo(watchedSymbol, contractTradingSymbolService.clockProxy.Now())
+		watchedSymbol = specificationDomain.ApplyTo(watchedSymbol, contractTradingSymbolService.now())
 	}
 
 	return contractTradingSymbolService.contractTradingSymbolRepository.Save(executionContext, watchedSymbol)
@@ -170,7 +171,7 @@ func (contractTradingSymbolService *ContractTradingSymbolService) RefreshTrading
 		specificationsBySymbol[reportedSpecification.Symbol] = specificationDomain
 	}
 
-	confirmedAt := contractTradingSymbolService.clockProxy.Now()
+	confirmedAt := contractTradingSymbolService.now()
 	refreshedSymbols := make([]entities.ContractTradingSymbol, 0, len(registeredSymbols))
 	for _, registeredSymbol := range registeredSymbols {
 		specificationDomain, isListed := specificationsBySymbol[registeredSymbol.Symbol]

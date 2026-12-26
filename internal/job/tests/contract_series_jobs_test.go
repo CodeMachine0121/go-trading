@@ -122,8 +122,6 @@ func newSpecificationRefreshJobUnderTest(
 	mockController := gomock.NewController(t)
 	rounds := make(chan string, 256)
 	lookupProxy := mocks.NewMockIContractSymbolLookupProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
 	lookupProxy.EXPECT().FetchTradingSpecifications(gomock.Any()).
 		Return([]vo.ContractTradingSpecificationVo{}, catalogueError).AnyTimes()
 
@@ -131,7 +129,8 @@ func newSpecificationRefreshJobUnderTest(
 		application.NewContractTradingSymbolApplication(
 			service.NewContractTradingSymbolService(
 				watchlistSignalling(mockController, rounds, nil),
-				mocks.NewMockIKCandleContractRepository(mockController), lookupProxy, clockProxy)),
+				mocks.NewMockIKCandleContractRepository(mockController), lookupProxy,
+				func() time.Time { return currentTime })),
 		jobLeadershipApplication, testInterval)
 	t.Cleanup(refreshJob.Stop)
 

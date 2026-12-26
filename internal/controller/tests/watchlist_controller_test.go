@@ -42,10 +42,10 @@ func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 		application.NewWatchlistApplication(
 			service.NewTradingSymbolService(
 				tradingSymbolRepository, kCandleRepository,
-				symbolLookupProxy, tradingSymbolClockProxy(mockController),
+				symbolLookupProxy, tradingSymbolNow,
 				tradingSymbolMarketCatalog()), service.NewKCandleIngestionService(
 				kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository,
-				marketDataProxy, tradingSymbolClockProxy(mockController),
+				marketDataProxy, watchlistClockProxy(mockController),
 				tradingSymbolMarketCatalog(), 5, time.Hour, 2, "replica-under-test")))
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
@@ -60,6 +60,14 @@ func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
 		symbolLookupProxy:       symbolLookupProxy,
 		marketDataProxy:         marketDataProxy,
 	}
+}
+
+// watchlistClockProxy stamps registrations with a fixed moment.
+func watchlistClockProxy(controller *gomock.Controller) *mocks.MockIClockProxy {
+	clockProxy := mocks.NewMockIClockProxy(controller)
+	clockProxy.EXPECT().Now().Return(tradingSymbolNow()).AnyTimes()
+
+	return clockProxy
 }
 
 func TestChangingTheWatchlistRefusesAVisitor(t *testing.T) {

@@ -27,7 +27,7 @@ func (deps tradingSymbolDeps) register(engine gin.IRouter) tradingSymbolFeature 
 		deps.stored.tradingSymbol,
 		deps.stored.kCandle,
 		deps.outside.symbolLookup,
-		deps.clock,
+		deps.clock.Now,
 		deps.markets,
 	)
 	tradingSymbolApplication := application.NewTradingSymbolApplication(tradingSymbolService)
@@ -39,7 +39,7 @@ func (deps tradingSymbolDeps) register(engine gin.IRouter) tradingSymbolFeature 
 		deps.stored.contractTradingSymbol,
 		deps.stored.kCandleContract,
 		deps.outside.contractSymbolLookup,
-		deps.clock,
+		deps.clock.Now,
 	)
 	contractTradingSymbolApplication := application.NewContractTradingSymbolApplication(contractTradingSymbolService)
 

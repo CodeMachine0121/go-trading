@@ -34,7 +34,7 @@ func newTradingSymbolRouterUnderTest(t *testing.T) tradingSymbolRouterUnderTest 
 		application.NewTradingSymbolApplication(
 			service.NewTradingSymbolService(
 				tradingSymbolRepository, mocks.NewMockIKCandleRepository(mockController),
-				mocks.NewMockISymbolLookupProxy(mockController), tradingSymbolClockProxy(mockController),
+				mocks.NewMockISymbolLookupProxy(mockController), tradingSymbolNow,
 				tradingSymbolMarketCatalog())))
 
 	engine := gin.New()
@@ -101,12 +101,9 @@ func TestTheRequestsOwnContextReachesStorage(t *testing.T) {
 	fixture.engine.ServeHTTP(httptest.NewRecorder(), request)
 }
 
-// tradingSymbolClockProxy stamps registrations with a fixed moment.
-func tradingSymbolClockProxy(controller *gomock.Controller) *mocks.MockIClockProxy {
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)).AnyTimes()
-
-	return clockProxy
+// tradingSymbolNow is a fixed moment, so registration times are stated rather than read from the wall clock.
+func tradingSymbolNow() time.Time {
+	return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
 }
 
 func tradingSymbolMarketCatalog() market.MarketCatalogDomain {

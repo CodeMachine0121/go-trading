@@ -29,7 +29,7 @@ func newTradingSymbolApplicationUnderTest(t *testing.T) tradingSymbolApplication
 		tradingSymbolApplication: application.NewTradingSymbolApplication(
 			service.NewTradingSymbolService(
 				tradingSymbolRepository, mocks.NewMockIKCandleRepository(controller),
-				mocks.NewMockISymbolLookupProxy(controller), tradingSymbolClockProxy(controller),
+				mocks.NewMockISymbolLookupProxy(controller), tradingSymbolNow,
 				tradingSymbolMarketCatalog())),
 		tradingSymbolRepository: tradingSymbolRepository,
 	}
@@ -66,12 +66,9 @@ func TestTradingSymbolApplicationRegisterDefaults(t *testing.T) {
 	})
 }
 
-// tradingSymbolClockProxy stamps registrations with a moment the test states.
-func tradingSymbolClockProxy(controller *gomock.Controller) *mocks.MockIClockProxy {
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)).AnyTimes()
-
-	return clockProxy
+// tradingSymbolNow is a fixed moment, so registration times are stated rather than read from the wall clock.
+func tradingSymbolNow() time.Time {
+	return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)
 }
 
 func tradingSymbolMarketCatalog() market.MarketCatalogDomain {

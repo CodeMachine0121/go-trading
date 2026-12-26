@@ -20,8 +20,7 @@ func TestContractTradingSymbolApplicationRefreshesSpecificationsThroughToStorage
 	mockController := gomock.NewController(t)
 	symbolRepository := mocks.NewMockIContractTradingSymbolRepository(mockController)
 	lookupProxy := mocks.NewMockIContractSymbolLookupProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 23, 0, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 9, 23, 0, 0, 0, 0, time.UTC) }
 	symbolRepository.EXPECT().FindAll(gomock.Any()).
 		Return([]entities.ContractTradingSymbol{{Symbol: "BTCUSDT", IsWatched: true}}, nil)
 	lookupProxy.EXPECT().FetchTradingSpecifications(gomock.Any()).Return([]vo.ContractTradingSpecificationVo{{
@@ -32,7 +31,7 @@ func TestContractTradingSymbolApplicationRefreshesSpecificationsThroughToStorage
 	symbolRepository.EXPECT().SaveTradingSpecifications(gomock.Any(), gomock.Len(1)).Return(nil)
 	symbolApplication := application.NewContractTradingSymbolApplication(
 		service.NewContractTradingSymbolService(
-			symbolRepository, mocks.NewMockIKCandleContractRepository(mockController), lookupProxy, clockProxy))
+			symbolRepository, mocks.NewMockIKCandleContractRepository(mockController), lookupProxy, now))
 
 	refreshedCount, refreshError := symbolApplication.RefreshTradingSpecifications(t.Context())
 
