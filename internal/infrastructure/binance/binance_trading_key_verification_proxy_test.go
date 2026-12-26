@@ -1,4 +1,4 @@
-package exchange_test
+package binance
 
 import (
 	"crypto/hmac"
@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
 )
 
 var aTradingKeyCredential = binancetradingkey.TradingKeyCredentialVo{ApiKey: "the-api-key", SecretKey: "the-secret-key"}
@@ -25,7 +24,7 @@ func aClockAt(moment time.Time) func() time.Time {
 	return func() time.Time { return moment }
 }
 
-func binanceAnswering(t *testing.T, statusCode int, body string) *exchange.BinanceTradingKeyVerificationProxy {
+func binanceAnswering(t *testing.T, statusCode int, body string) *BinanceTradingKeyVerificationProxy {
 	server := httptest.NewServer(http.HandlerFunc(
 		func(writer http.ResponseWriter, request *http.Request) {
 			writer.WriteHeader(statusCode)
@@ -33,7 +32,7 @@ func binanceAnswering(t *testing.T, statusCode int, body string) *exchange.Binan
 		}))
 	t.Cleanup(server.Close)
 
-	return exchange.NewBinanceTradingKeyVerificationProxy(server.URL, server.Client(), aClockAt(verificationMoment))
+	return NewBinanceTradingKeyVerificationProxy(server.URL, server.Client(), aClockAt(verificationMoment))
 }
 
 func TestBinanceTradingKeyVerificationProxySendsASignedRequestForThePermissions(t *testing.T) {
@@ -48,7 +47,7 @@ func TestBinanceTradingKeyVerificationProxySendsASignedRequestForThePermissions(
 			_, _ = writer.Write([]byte(`{"enableSpotAndMarginTrading":true,"enableFutures":false}`))
 		}))
 	t.Cleanup(server.Close)
-	proxy := exchange.NewBinanceTradingKeyVerificationProxy(
+	proxy := NewBinanceTradingKeyVerificationProxy(
 		server.URL+"/", server.Client(), aClockAt(verificationMoment))
 
 	_, err := proxy.VerifyTradingKey(t.Context(), aTradingKeyCredential)
@@ -124,7 +123,7 @@ func TestBinanceTradingKeyVerificationProxyReportsUnreachableBinance(t *testing.
 	unreachableAddress := server.URL
 	server.Close()
 
-	verification, err := exchange.NewBinanceTradingKeyVerificationProxy(
+	verification, err := NewBinanceTradingKeyVerificationProxy(
 		unreachableAddress, http.DefaultClient, aClockAt(verificationMoment),
 	).VerifyTradingKey(t.Context(), aTradingKeyCredential)
 
@@ -133,7 +132,7 @@ func TestBinanceTradingKeyVerificationProxyReportsUnreachableBinance(t *testing.
 }
 
 func TestBinanceTradingKeyVerificationProxyReportsAnUnusableAddressAsUnreachable(t *testing.T) {
-	verification, err := exchange.NewBinanceTradingKeyVerificationProxy(
+	verification, err := NewBinanceTradingKeyVerificationProxy(
 		"http://bad host", http.DefaultClient, aClockAt(verificationMoment),
 	).VerifyTradingKey(t.Context(), aTradingKeyCredential)
 
@@ -165,7 +164,7 @@ func TestBinanceTradingKeyVerificationProxyReportsASlowBinanceAsTimedOut(t *test
 			t.Cleanup(server.Close)
 			t.Cleanup(func() { close(release) })
 
-			verification, err := exchange.NewBinanceTradingKeyVerificationProxy(
+			verification, err := NewBinanceTradingKeyVerificationProxy(
 				server.URL, &http.Client{Timeout: 100 * time.Millisecond}, aClockAt(verificationMoment),
 			).VerifyTradingKey(t.Context(), aTradingKeyCredential)
 

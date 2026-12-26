@@ -1,4 +1,4 @@
-package exchange_test
+package binance
 
 import (
 	"crypto/hmac"
@@ -16,7 +16,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
 )
 
 // receivedRequest is what the fake venue saw.
@@ -31,7 +30,7 @@ type receivedRequest struct {
 // contractVenueAnswering is a fake venue that answers every request the same way and remembers each one.
 func contractVenueAnswering(
 	t *testing.T, statusCode int, body string,
-) (*exchange.BinanceContractOrderProxy, *[]receivedRequest) {
+) (*BinanceContractOrderProxy, *[]receivedRequest) {
 	received := []receivedRequest{}
 	server := httptest.NewServer(http.HandlerFunc(
 		func(writer http.ResponseWriter, request *http.Request) {
@@ -44,7 +43,7 @@ func contractVenueAnswering(
 		}))
 	t.Cleanup(server.Close)
 
-	return exchange.NewBinanceContractOrderProxy(server.URL, server.Client(), aClockAt(verificationMoment)), &received
+	return NewBinanceContractOrderProxy(server.URL, server.Client(), aClockAt(verificationMoment)), &received
 }
 
 var aMarketBuy = autoorder.ContractMarketOrderVo{
@@ -142,7 +141,7 @@ func TestBinanceContractOrderProxyCallsAnUnansweredRequestUncertain(t *testing.T
 		time.Sleep(200 * time.Millisecond)
 	}))
 	t.Cleanup(server.Close)
-	proxy := exchange.NewBinanceContractOrderProxy(server.URL,
+	proxy := NewBinanceContractOrderProxy(server.URL,
 		&http.Client{Timeout: 20 * time.Millisecond}, aClockAt(verificationMoment))
 
 	_, call := proxy.PlaceMarketOrder(t.Context(), aTradingKeyCredential, aMarketBuy)
@@ -186,7 +185,7 @@ func TestBinanceContractOrderProxyTakesAContractAlreadyIsolatedAsDone(t *testing
 			_, _ = writer.Write([]byte(`{"leverage":3,"symbol":"BTCUSDT"}`))
 		}))
 	t.Cleanup(server.Close)
-	proxy := exchange.NewBinanceContractOrderProxy(server.URL, server.Client(), aClockAt(verificationMoment))
+	proxy := NewBinanceContractOrderProxy(server.URL, server.Client(), aClockAt(verificationMoment))
 
 	call := proxy.PrepareIsolatedLeverage(t.Context(), aTradingKeyCredential, "BTCUSDT", 3)
 
@@ -393,7 +392,7 @@ func TestBinanceContractOrderProxyReadsARefusalItCannotParse(t *testing.T) {
 }
 
 func TestBinanceContractOrderProxyRefusesARequestItCannotBuild(t *testing.T) {
-	proxy := exchange.NewBinanceContractOrderProxy("http://bad host", http.DefaultClient, aClockAt(verificationMoment))
+	proxy := NewBinanceContractOrderProxy("http://bad host", http.DefaultClient, aClockAt(verificationMoment))
 
 	_, call := proxy.PlaceMarketOrder(t.Context(), aTradingKeyCredential, aMarketBuy)
 
@@ -406,7 +405,7 @@ func TestBinanceContractOrderProxyCallsAnAnswerCutShortUncertain(t *testing.T) {
 		_, _ = writer.Write([]byte(`{"status"`))
 	}))
 	t.Cleanup(server.Close)
-	proxy := exchange.NewBinanceContractOrderProxy(server.URL, server.Client(), aClockAt(verificationMoment))
+	proxy := NewBinanceContractOrderProxy(server.URL, server.Client(), aClockAt(verificationMoment))
 
 	_, call := proxy.PlaceMarketOrder(t.Context(), aTradingKeyCredential, aMarketBuy)
 
@@ -509,16 +508,16 @@ func TestBinanceContractOrderProxyAnswersHowAnOrderCallWent(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			for _, callTheVenue := range []func(proxy *exchange.BinanceContractOrderProxy) autoorder.ContractOrderCallVo{
-				func(proxy *exchange.BinanceContractOrderProxy) autoorder.ContractOrderCallVo {
+			for _, callTheVenue := range []func(proxy *BinanceContractOrderProxy) autoorder.ContractOrderCallVo{
+				func(proxy *BinanceContractOrderProxy) autoorder.ContractOrderCallVo {
 					_, call := proxy.PlaceLimitOrder(t.Context(), aTradingKeyCredential, aLimitBuy)
 					return call
 				},
-				func(proxy *exchange.BinanceContractOrderProxy) autoorder.ContractOrderCallVo {
+				func(proxy *BinanceContractOrderProxy) autoorder.ContractOrderCallVo {
 					_, call := proxy.FindOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-41-open")
 					return call
 				},
-				func(proxy *exchange.BinanceContractOrderProxy) autoorder.ContractOrderCallVo {
+				func(proxy *BinanceContractOrderProxy) autoorder.ContractOrderCallVo {
 					_, call := proxy.CancelOrder(t.Context(), aTradingKeyCredential, "BTCUSDT", "gt-ao-41-open")
 					return call
 				},

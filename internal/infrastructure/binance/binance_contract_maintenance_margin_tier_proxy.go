@@ -19,9 +19,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-// signedRequestWindow is the venue's default recvWindow, stated explicitly.
-const signedRequestWindow = 5 * time.Second
-
 // binanceLeverageBracket keeps numbers as json.Number text so they never pass through float64.
 type binanceLeverageBracket struct {
 	Symbol   string `json:"symbol"`

@@ -1,4 +1,4 @@
-package exchange
+package binance
 
 // binanceApiRestrictionsResponse keeps only the two trading permissions this system records; withdrawal and other permissions are deliberately not read.
 type binanceApiRestrictionsResponse struct {

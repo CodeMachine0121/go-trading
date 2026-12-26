@@ -8,7 +8,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/binance"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/claude"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/fugle"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketrouting"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
@@ -51,8 +50,8 @@ type proxies struct {
 	strategyBotScripts indicatorScriptProxies
 
 	telegramMessage        *telegram.TelegramMessageDeliveryProxy
-	tradingKeyVerification *exchange.BinanceTradingKeyVerificationProxy
-	contractOrder          *exchange.BinanceContractOrderProxy
+	tradingKeyVerification *binance.BinanceTradingKeyVerificationProxy
+	contractOrder          *binance.BinanceContractOrderProxy
 	assistant              *claude.ClaudeAssistantProxy
 }
 
@@ -197,12 +196,12 @@ func newProxies(
 			applicationConfig.Telegram.ApiBaseUrl,
 			&http.Client{Timeout: applicationConfig.Telegram.RequestTimeout, Transport: outboundTransport},
 		),
-		tradingKeyVerification: exchange.NewBinanceTradingKeyVerificationProxy(
+		tradingKeyVerification: binance.NewBinanceTradingKeyVerificationProxy(
 			applicationConfig.BinanceTrading.ApiBaseUrl,
 			&http.Client{Timeout: applicationConfig.BinanceTrading.RequestTimeout, Transport: outboundTransport},
 			currentTime,
 		),
-		contractOrder: exchange.NewBinanceContractOrderProxy(
+		contractOrder: binance.NewBinanceContractOrderProxy(
 			applicationConfig.AutoOrder.ContractApiBaseUrl,
 			&http.Client{Timeout: applicationConfig.AutoOrder.RequestTimeout, Transport: outboundTransport},
 			currentTime,

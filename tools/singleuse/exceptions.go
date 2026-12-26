@@ -57,7 +57,7 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.messagesFor", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.replyOf", reason: baseline},
 	{function: "internal/infrastructure/claude.ClaudeAssistantProxy.toolsFor", reason: baseline},
-	{function: "internal/infrastructure/exchange.BinanceContractOrderProxy.failureOf", reason: baseline},
+	{function: "internal/infrastructure/binance.BinanceContractOrderProxy.failureOf", reason: baseline},
 	{function: "internal/infrastructure/binance.BinanceContractFundingRateProxy.fetchPage", reason: baseline},
 	{function: "internal/infrastructure/binance.BinanceContractMarketDataProxy.fetchPage", reason: baseline},
 	{function: "internal/infrastructure/binance.BinanceContractSymbolLookupProxy.storeCatalogue", reason: baseline},

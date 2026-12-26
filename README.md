@@ -756,7 +756,7 @@ internal/
 ├── job/                 背景工作：一工作一檔，統一由 BackgroundJobManager 啟動與停止
 │   └── tests/
 └── infrastructure/
-    ├── binance/         幣安行情的呼叫與電報格式正規化
+    ├── binance/         幣安行情、下單與金鑰驗證的呼叫與電報格式正規化
     ├── claude/          行情助手的呼叫
     ├── fugle/           台股行情的呼叫與電報格式正規化
     ├── marketrouting/   依市場把呼叫分給對的行情來源

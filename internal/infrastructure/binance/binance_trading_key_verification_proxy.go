@@ -1,4 +1,4 @@
-package exchange
+package binance
 
 import (
 	"context"
