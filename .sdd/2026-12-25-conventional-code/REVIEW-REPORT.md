@@ -1067,3 +1067,104 @@ Read with the same `-rename`s as wave 5.
 - Tests in `cmd` and `internal`: 3,187 before and after. None is gone; one is renamed.
 - `singleuse` baseline: 141, as before; six entries follow their package.
 - **A stale line, not touched:** the architecture file lists `tools/testshards/`, and no such folder exists.
+
+---
+
+## Waves 5–6 — independent review
+
+- **Verdict:**
+  - **Wave 5 (`tradingsymbol`):** **PASS** (0 Important, 0 Nit)
+  - **Wave 6 (`kcandle`):** **PASS** (0 Important, 0 Nit)
+- **Range reviewed:** `3990ad7c..9b0fa25a` (19 commits total; working tree clean before report)
+  - **Wave 5 (`tradingsymbol`):** `7f6a4a67..d3bafb3f` (9 commits, 224 files changed outside ignored mocks and `.sdd/`, +2,415 / -2,271)
+  - **Wave 6 (`kcandle`):** `bc7413c3..04aba324` (9 commits, 291 files changed outside ignored mocks and `.sdd/`, +5,959 / -6,090)
+  - **Docs:** `9b0fa25a` (1 commit: `.sdd/2026-12-25-conventional-code/REVIEW-REPORT.md`, +88)
+- **Reviewer:** Gemini (independent fresh session, different model from author)
+- **Date:** 2026-12-26
+- **PR #138 CI (run `51904393269`, head `9b0fa25a`):**
+  - `CI/lint`: PASS (1m12s; `golangci-lint` 0 issues; `singleuse` baseline 146 on `main` → 141 here; `mocks match the interfaces they are generated from` clean; script memory-cap proofs ran with 0 skips)
+  - `CI/unit`: PASS (3m29s)
+  - `CI/storage`: PASS (5m33s; `storage tests that ran: 485`, 0 skipped; `acceptance tests that ran: 21`, 0 skipped)
+  - `CI/vulnerabilities`: PASS (33s)
+  - `CI/publish`, `CI/deploy`, `CI/prune`: skipped (main-only)
+- **Ceiling:** Static `/contract` conformance audit (manual oracle-first audit of code and tests; `jev_audit.py` and external SARIF/skill scripts were not run per review instructions) + `/review` (Pass A: integration/bug + Pass B: security) against `.sdd/REVIEW.md`. Local runs verified `go build ./...`, `go vet ./...`, `go vet -tags "acceptance livecheck" ./...`, `go run ./tools/singleuse` (`-count-baseline` = 141), `go run ./tools/declarationdiff` across the move, gather, and handler commits of both waves, qualifier-stripped hunk purity on both move commits (`233f4d5c`, `fe7902c8`), automated assertion/expectation-line normalization diff across all modified `*_test.go` files in both ranges, automated policy/secret/log-leak scan across all added production lines, `go test -list . ./cmd/... ./internal/...` and `git grep '^func (Test|Benchmark)'` before/after counts, `go list` import graphs, and `-race` tests on `internal/tradingsymbol`, `internal/kcandle`, `internal/controller/tests`, `internal/application/tests`, `internal/domain/service/tests`, and `cmd/server` (all non-loopback tests including import levels, mounted routes, route guards, route handlers, wire type names, shared objects, trusted proxies, request admission, and background jobs). Storage tests, acceptance tests, mock regeneration parity, and loopback-socket tests (`cmd/server` slow-body stream test, `internal/infrastructure/marketdata/tests`) relied on PR #138 CI (`51904393269`) and static inspection.
+
+### Lead decisions recorded
+
+1. **Stale `tools/testshards/` line in `.claude/rules/architecture/go-package-by-feature.md`:** Removed in Wave 35; not a finding.
+2. **Rename proof for binary-embedded names (per Wave 4 decision & `DESIGN.md`):** `declarationdiff` with `-rename` replaces same-binary SHA-256 for handler and interface renames whose names are stored in the binary (`c2d482f7`, `c7974033`).
+
+### Contract audit — Wave 5 (`tradingsymbol`, `7f6a4a67..d3bafb3f`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W5-1 | `7f6a4a67` | Splitting trading-symbol listings from watchlist mutations keeps every path, HTTP method, sign-in guard, request binding (`wiretypename.Keep`), error mapping, catch-up side effect, and `cmd/migrate` default/held registration behaviour unchanged; `route_guards.golden.txt` is untouched and `route_handlers.golden.txt` changes only the 4 watchlist owner names. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/controller/tests/watchlist_controller_test.go`, `internal/application/tests/watchlist_application_test.go` (`TestWatchlistApplicationAddToWatchlist`, body equivalent to renamed `TestTradingSymbolApplicationAddToWatchlist`), `internal/controller/tests/contract_controllers_test.go`, `cmd/server/testdata/route_handlers.golden.txt` (exact 4 owner lines), `route_guards.golden.txt` (0 diff), `cmd/server/shared_objects_test.go:45,64`. **Code:** `internal/controller/watchlist_controller.go:1-71`, `internal/controller/contract_watchlist_controller.go:1-78`, `internal/application/watchlist_application.go:1-51`, `internal/application/contract_watchlist_application.go:1-104`, `cmd/server/watchlist_registration.go:22-41`, `cmd/migrate/main.go:60-108`. |
+| W5-2 | `932800bf`, `8a0b2e42` | `TradingSymbolService` and `ContractTradingSymbolService` read time via `now func() time.Time` instead of `IClockProxy`, and query stored candle symbols through upward consumer-side interfaces (`IKCandleSymbolLister`, `IContractKCandleSymbolLister`) that reference no candle types. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/tradingsymbol/usecase_test.go`, `internal/tradingsymbol/contract_usecase_test.go` (every `Now()` mock replaced with equivalent fixed `now` closure; `FindDistinctSymbols` expectations preserved verbatim). **Code:** `internal/tradingsymbol/repository.go:61-73` (`FindDistinctSymbols(context.Context) ([]string, error)` uses only stdlib types), `internal/tradingsymbol/usecase.go:20-38,67,102,143,195`, `internal/tradingsymbol/contract_usecase.go:18-33,73,142,174`. |
+| W5-3 | `252c61be`, `233f4d5c`, `23c2a1c3`, `c2d482f7` | Pure 1-to-1 move into `internal/tradingsymbol` with regenerated mocks (`repository_mock.go`), role-file gather with 0 declaration changes, and controller → handler rename changing only the 2 listing owner names in `route_handlers.golden.txt`; zero `tradingsymbol` files remain in old layers. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/tradingsymbol/{delivery,usecase,contract_usecase,contract_domain,live_roster_domain,live_roster_vo}_test.go`; `route_handlers.golden.txt` (exact 2 owner lines in `c2d482f7`). **Code:** `declarationdiff` `252c61be..233f4d5c` (with mock `-rename`s) = **0 differ** (of 10,572); `233f4d5c..23c2a1c3` = **0 differ**; `23c2a1c3..c2d482f7` (with handler `-rename`s) = **3 differ** (receiver/var names; **0 differ** when those are renamed too). `go list` confirms `internal/tradingsymbol` imports only `internal/market` + stdlib/`gin`/`decimal`/`gomock`. |
+| W5-4 | `1899ca4e`, `d3bafb3f` | `tradingsymbol.Register(router, Deps) Feature` wires explicit dependencies, mounts both listing routes with `deps.RequiresSignIn`, returns a 4-field `Feature` struct (respecting the ≤3 return values limit), and shared unregistered-symbol test helper consolidates cleanly in `internal/testsupport/tradingsymboltest` without creating a package cycle. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `cmd/server/import_levels_test.go` (passes, `externalTestImports` empty), `cmd/server/route_guards_test.go`, `cmd/server/shared_objects_test.go`, `internal/testsupport/tradingsymboltest/unregistered_trading_symbols.go:1-22`. **Code:** `internal/tradingsymbol/delivery.go:12-56`, `cmd/server/trading_symbol_registration.go:15-27`, `cmd/server/assistant_registration.go:52`, `cmd/server/background_jobs.go:96`. |
+
+### Contract audit — Wave 6 (`kcandle`, `bc7413c3..04aba324`)
+
+| Clause | Commit(s) | Spec Oracle | Audit (Test / Code → Status) | Concrete Evidence |
+|---|---|---|---|---|
+| W6-1 | `bc7413c3` | `KCandleService` takes `now func() time.Time` and `KCandleIngestionService` takes `now func() time.Time` plus `sleep func(time.Duration)` (wired from the same clock, keeping the 2-second retry pause); replacing the `gomock.InOrder` 2-read clock mock and unset `Sleep` expectations checks at least as much as before. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/kcandle/ingestion_usecase_test.go` (`TestTheNextRoundRefillsWhatAFailedRoundMissed`: 2-element `moments` slice fails immediately on a 3rd call via `require.NotEmpty(t, moments)`, asserts both were consumed via `assert.Empty(t, moments)`, and passes `testsupport.NeverSleeps(t)` which calls `t.Errorf` on any wait; `internal/testsupport/never_sleeps.go:1-11`). **Code:** `internal/kcandle/usecase.go:22-43`, `internal/kcandle/ingestion_usecase.go:25-60`, `internal/kcandle/history_sync_runner.go:22,102,130`, `cmd/server/k_candle_registration.go:21-22`. |
+| W6-2 | `3f5df35f`, `39961e31` | `kcandle` depends on `tradingsymbol` only through small capability interfaces (`ITradingSymbolReader`, `ITradingSymbolRegistrar`); `NewKCandleService` receives the single `tradingSymbol` repository for both roles; `KCandleHistorySyncRequest.ToSyncDto()` converts directly without changing fields. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/kcandle/{usecase,ingestion_usecase,delivery,history_sync_delivery}_test.go`. **Code:** `internal/kcandle/repository.go:82-93`, `internal/kcandle/usecase.go:22-61,100-105`, `internal/kcandle/ingestion_usecase.go:20,312,361`, `internal/kcandle/history_sync_delivery.go:21-23`, `cmd/server/k_candle_registration.go:19-20` (`TradingSymbols` and `TradingSymbolRegistrar` both wired to `deps.stored.tradingSymbol`). |
+| W6-3 | `6b5441ab`, `fe7902c8`, `60fb9e68`, `c7974033`, `04aba324` | Contract-candle and indicator tests separate cleanly without editing expectations; pure 1-to-1 move into `internal/kcandle` changes zero production declarations; role-file gather has 0 declaration diffs; handler rename updates only the 9 owner names in `route_handlers.golden.txt` and 1 `singleuse` entry; wire type names (`models.KCandleRequest`, `vo.KCandleVo`) stay unchanged. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `internal/kcandle/*_test.go`, `internal/domain/service/tests/{k_candle_contract_summarized_series,indicator_summary_flight}_test.go`, `internal/domain/models/domains/tests/k_candle_contract_summary_day_domain_test.go`, `cmd/server/testdata/route_handlers.golden.txt` (exact 9 owner lines in `c7974033`), `wire_type_names.golden.txt` (0 diff). **Code:** `declarationdiff` `39961e31..fe7902c8` (with mock `-rename`s) = **17 differ** (16 added helpers in `internal/kcandle/helpers_test.go` + `agreedExceptions` in `tools/singleuse/exceptions.go`; **0 production declarations**); `fe7902c8..60fb9e68` = **0 differ** (of 10,579); `60fb9e68..c7974033` = **18 differ** (handler receiver/var names + `agreedExceptions`). |
+| W6-4 | `b37757a6`, `3990ad7c..9b0fa25a` | `kcandle.Register(router, Deps) Feature` wires explicit dependencies, mounts all 9 routes with `deps.RequiresSignIn`, shares a single `KCandleIngestionService` and `KCandleSummaryFlight[KCandleSummaryDay]` across routes, jobs, watchlists, indicators, summaries, bots, and interrupted-work sweep; venue proxies (Binance, Fugle), persistence, live follow, summary retention, test count, and mocks stay intact. | `asserts-oracle` / `produces-oracle` → ✅ `conforms` | **Test:** `cmd/server/shared_objects_test.go:161-172` (pins single `KCandleSummaryFlight`, `KCandleIngestionApplication`, `KCandleIngestionService`), `cmd/server/import_levels_test.go` (passes), `go test -list` 3,187 → 3,187 (0 removed), CI `51904393269` (485 storage + 21 acceptance + mocks in sync). **Code:** `internal/kcandle/delivery.go:16-86`, `cmd/server/k_candle_registration.go:15-34`, `cmd/server/{watchlist,indicator,k_candle_summary,replica,strategy_bot,assistant}_registration.go`, `cmd/server/background_jobs.go`. |
+
+**Orphans:** None in either wave.
+
+### Independent verification of key invariants
+
+1. **Controller split (`7f6a4a67`) and route goldens:**
+   - All 6 trading-symbol / watchlist routes keep exact path, HTTP method, `RequiresSignIn` guard, request binding (`wiretypename.Keep`), status-code mapping, catch-up ordering, and log messages:
+     - `GET /trading-symbols` (`TradingSymbolController` → `TradingSymbolHandler` in `c2d482f7`)
+     - `GET /contract-trading-symbols` (`ContractTradingSymbolController` → `ContractTradingSymbolHandler` in `c2d482f7`)
+     - `POST /watchlist`, `DELETE /watchlist/:symbol` (`TradingSymbolController` → `WatchlistController` in `7f6a4a67`)
+     - `POST /contract-watchlist`, `DELETE /contract-watchlist/:symbol` (`ContractTradingSymbolController` → `ContractWatchlistController` in `7f6a4a67`)
+   - All 9 spot K-candle routes keep exact path, method, `RequiresSignIn` guard, status codes, and behaviour (`KCandleController` → `KCandleHandler` × 6, `KCandleBackfillController` → `KCandleBackfillHandler` × 1, `KCandleHistorySyncController` → `KCandleHistorySyncHandler` × 2 in `c7974033`).
+   - `cmd/server/testdata/route_guards.golden.txt`, `wire_type_names.golden.txt`, and `internal/infrastructure/persistence/testdata/schema.golden.txt` are **byte-identical** (0 diff across `3990ad7c..9b0fa25a`).
+   - `cmd/server/testdata/route_handlers.golden.txt` changes **exactly 15 lines** — 6 in Wave 5 (4 in `7f6a4a67` + 2 in `c2d482f7`) and 9 in Wave 6 (`c7974033`) — strictly the owner-name column.
+2. **Pure moves (`declarationdiff` and hunk purity):**
+   - Wave 5 move (`252c61be..233f4d5c` with mock `-rename`s): **0 differ, of 10,572 names**; gather (`233f4d5c..23c2a1c3`): **0 differ, of 10,572 names**; handler (`23c2a1c3..c2d482f7` with handler `-rename`s): **3 differ** (receiver/var names; **0 differ** with receiver renames).
+   - Wave 6 move (`39961e31..fe7902c8` with mock `-rename`s): **17 differ, of 10,579 names** — exactly 16 test helpers in `internal/kcandle/helpers_test.go` + `agreedExceptions` in `tools/singleuse/exceptions.go` (6 moved entries), **0 production declarations**; gather (`fe7902c8..60fb9e68`): **0 differ, of 10,579 names**; handler (`60fb9e68..c7974033` with handler `-rename`s): **18 differ** (receiver/var names + `agreedExceptions`).
+   - Qualifier-stripped hunk comparison on both move commits confirmed zero logic edits. Zero `tradingsymbol` or spot `kcandle` production files remain in `internal/{controller,application,domain}`.
+   - `go list` and `cmd/server/import_levels_test.go` confirm `internal/tradingsymbol` (level 1) imports only `internal/market` (level 0), `internal/kcandle` (level 2) imports only `internal/market` (level 0), `internal/tradingsymbol` (level 1), `internal/utilities/submitteddecimal`, and `internal/utilities/wiretypename`, with `externalTestImports` empty and zero production imports of `internal/testsupport`.
+3. **Mock clock conversion (`bc7413c3` and `932800bf`):**
+   - In `TestTheNextRoundRefillsWhatAFailedRoundMissed`, the prior `gomock.InOrder(Now()->9:07:20, Now()->9:08:20)` with no `Sleep` expectation required exactly 2 ordered `Now()` calls and 0 `Sleep()` calls. The replacement slice-consuming closure returns the same two moments in order, fails immediately on a 3rd call (`require.NotEmpty(t, moments)`), asserts both readings were taken (`assert.Empty(t, moments)`), and wires `testsupport.NeverSleeps(t)` (which fails the test via `t.Errorf` on any sleep call). Verified strictly at least as strong as before.
+   - All other Wave 5 and Wave 6 clock replacements were audited line-by-line; every former `AnyTimes()` fixed or moving clock became an equivalent `now` closure or `testsupport.MovingClock.Now`, and `betweenWriteAttempts = 2 * time.Second` in `internal/kcandle/history_sync_runner.go:22,130` stays wired to `deps.clock.Sleep`.
+4. **Wiring and upward interfaces:**
+   - `cmd/server/k_candle_registration.go:19-20` passes the single `deps.stored.tradingSymbol` instance to both `TradingSymbols` (`ITradingSymbolReader`) and `TradingSymbolRegistrar` (`ITradingSymbolRegistrar`), which `kcandle.Register` forwards to `NewKCandleService` (`internal/kcandle/delivery.go:55-56`), while `NewKCandleIngestionService` receives only `deps.TradingSymbols`. Clean capability split per `.claude/rules/naming.md` and correct singleton wiring.
+   - `IKCandleSymbolLister` and `IContractKCandleSymbolLister` (`internal/tradingsymbol/repository.go:61-73`) expose only `FindDistinctSymbols(context.Context) ([]string, error)` — zero `kcandle` or `contractkcandle` types.
+5. **Market data behaviour unchanged:**
+   - Diffs in Binance proxies, Fugle proxies, market-routed proxies, persistence repositories (`k_candle*`, `trading_symbol*`, `contract_trading_symbol*`, `schema_migrator.go`), `k_candle_follow*`, `k_candle_summary*`, `internal/infrastructure/script/*`, and `internal/job/*` are strictly mechanical package/qualifier updates.
+   - `KCandleSummaryFlight[KCandleSummaryDay]`, `KCandleIngestionService`, and `KCandleIngestionApplication` remain single shared instances across routes, jobs, watchlists, indicators, summaries, strategy bots, and interrupted-work sweep, pinned by `TestRoutesAndBackgroundJobsShareWhatMustExistOnce` (`cmd/server/shared_objects_test.go:161-172`).
+   - Script wire-type-name pin (`vo.KCandleVo`) and HTTP wire-type-name pin (`models.KCandleRequest`) remain unchanged and green in CI (`51904393269`).
+6. **Tests, expectations, mocks, `singleuse`, and commit hygiene:**
+   - Normalized multiset comparison of every `assert.*`, `require.*`, `expected*`, status code, and `EXPECT()` line across all modified `*_test.go` files in Wave 5 (`3990ad7c..d3bafb3f`) and Wave 6 (`d3bafb3f..04aba324`) confirmed **0** edited expected values (only helper/variable renames, interface/package qualifiers, clock mock → function conversions, and the 2 new assertions for the two-moment clock).
+   - `TestTradingSymbolApplicationAddToWatchlist` → `TestWatchlistApplicationAddToWatchlist` (`internal/application/tests/watchlist_application_test.go`) is the sole renamed test across both waves; diff confirmed identical subtests, setups, and assertions.
+   - Test counts: `go test -list . ./cmd/... ./internal/...` = **3,187** before and after (`git grep '^func (Test|Benchmark)'` = **3,189** before and after, including 2 `livecheck`-tagged tests); 0 removed.
+   - `singleuse` baseline: **141** before and after (6 entries moved to `internal/kcandle`, 1 updated from `KCandleController` to `KCandleHandler`).
+   - Mocks regenerated cleanly across all packages (verified by CI `51904393269`).
+   - All 19 commits in `3990ad7c..9b0fa25a` have author and committer `CodeMachine0121 <CodeMachine0121@gmail.com>`, 0 `Co-Authored-By`, and follow English Conventional Commits.
+
+### Review findings (Pass A: integration/bug + Pass B: security)
+
+#### Wave 5 (`tradingsymbol`)
+
+- **Important:** None.
+- **Nit:** None.
+- **Pre-existing:** None noted in this diff.
+
+#### Wave 6 (`kcandle`)
+
+- **Important:** None.
+- **Nit:** None.
+- **Pre-existing:** None noted in this diff.
+
+- **Sensitive paths touched:** Mechanical qualifier/constructor updates only in `cmd/migrate/main.go` (removed unused `nil` watchlist catch-up arguments after the split), `internal/domain/service/contract_auto_order_service.go`, `internal/infrastructure/persistence/schema_migrator.go`, and `internal/infrastructure/script/**`. No auth, authorization, secret-sealing, sandbox, or schema boundary changed.
+- **Secrets / security:** None (automated scan of all added production lines found 0 hardcoded secrets, 0 raw SQL additions, 0 `any`/`interface{}` data polymorphism, 0 floating-point money fields, 0 sensitive log leaks; `KCandleVo` `float64` fields are pre-existing non-monetary script indicator values moved verbatim).
+
+### Next
+
+Wave 5 (`tradingsymbol`) **PASS** and Wave 6 (`kcandle`) **PASS** (0 Important, 0 Nit; CI green on `9b0fa25a`). Ready to proceed to Wave 7 (`contractmarketdata`, `contractkcandle`, `kcandlesummary`).
