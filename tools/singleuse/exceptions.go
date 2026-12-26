@@ -142,7 +142,7 @@ var agreedExceptions = []exceptionVo{
 	{function: "internal/job.LiveFollowRosterJob.run", reason: baseline},
 	{function: "internal/job.StrategyBotScanJob.run", reason: baseline},
 	{function: "internal/job.repeatingRound.run", reason: baseline},
-	{function: "internal/kcandle.KCandleController.readDisplayableCandleCount", reason: baseline},
+	{function: "internal/kcandle.KCandleHandler.readDisplayableCandleCount", reason: baseline},
 	{function: "internal/kcandle.KCandleIngestionService.ingestSymbol", reason: baseline},
 	{function: "internal/kcandle.KCandleIngestionService.recordRunningHistorySync", reason: baseline},
 	{function: "internal/kcandle.coarsestBucketSpan", reason: baseline},

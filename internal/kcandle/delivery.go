@@ -42,16 +42,16 @@ func (kCandleRequest KCandleRequest) ToWriteDto(symbol string, openTime time.Tim
 	}
 }
 
-type KCandleController struct {
+type KCandleHandler struct {
 	kCandleApplication *KCandleApplication
 }
 
-func NewKCandleController(kCandleApplication *KCandleApplication) *KCandleController {
-	return &KCandleController{kCandleApplication: kCandleApplication}
+func NewKCandleHandler(kCandleApplication *KCandleApplication) *KCandleHandler {
+	return &KCandleHandler{kCandleApplication: kCandleApplication}
 }
 
 // CreateKCandle handles POST /k-candles.
-func (kCandleController *KCandleController) CreateKCandle(ginContext *gin.Context) {
+func (kCandleHandler *KCandleHandler) CreateKCandle(ginContext *gin.Context) {
 	var kCandleRequest KCandleRequest
 
 	if bindError := ginContext.ShouldBindJSON(&kCandleRequest); bindError != nil {
@@ -59,10 +59,10 @@ func (kCandleController *KCandleController) CreateKCandle(ginContext *gin.Contex
 		return
 	}
 
-	kCandleDto, err := kCandleController.kCandleApplication.SaveKCandle(ginContext.Request.Context(),
+	kCandleDto, err := kCandleHandler.kCandleApplication.SaveKCandle(ginContext.Request.Context(),
 		kCandleRequest.ToWriteDto(kCandleRequest.Symbol, kCandleRequest.OpenTime))
 	if err != nil {
-		kCandleController.respondWithError(ginContext, err)
+		kCandleHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -70,25 +70,25 @@ func (kCandleController *KCandleController) CreateKCandle(ginContext *gin.Contex
 }
 
 // GetKCandlesInRange handles GET /k-candles.
-func (kCandleController *KCandleController) GetKCandlesInRange(ginContext *gin.Context) {
-	startTime, startTimeIsReadable := kCandleController.readTime(
+func (kCandleHandler *KCandleHandler) GetKCandlesInRange(ginContext *gin.Context) {
+	startTime, startTimeIsReadable := kCandleHandler.readTime(
 		ginContext, "startTime", ginContext.Query("startTime"))
 	if !startTimeIsReadable {
 		return
 	}
 
-	endTime, endTimeIsReadable := kCandleController.readTime(ginContext, "endTime", ginContext.Query("endTime"))
+	endTime, endTimeIsReadable := kCandleHandler.readTime(ginContext, "endTime", ginContext.Query("endTime"))
 	if !endTimeIsReadable {
 		return
 	}
 
-	kCandleDtos, err := kCandleController.kCandleApplication.GetKCandlesInRange(ginContext.Request.Context(), KCandleQueryDto{
+	kCandleDtos, err := kCandleHandler.kCandleApplication.GetKCandlesInRange(ginContext.Request.Context(), KCandleQueryDto{
 		Symbol:    ginContext.Query("symbol"),
 		StartTime: startTime,
 		EndTime:   endTime,
 	})
 	if err != nil {
-		kCandleController.respondWithError(ginContext, err)
+		kCandleHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -96,24 +96,24 @@ func (kCandleController *KCandleController) GetKCandlesInRange(ginContext *gin.C
 }
 
 // GetKCandleSeries handles GET /k-candles/series.
-func (kCandleController *KCandleController) GetKCandleSeries(ginContext *gin.Context) {
-	startTime, startTimeIsReadable := kCandleController.readTime(
+func (kCandleHandler *KCandleHandler) GetKCandleSeries(ginContext *gin.Context) {
+	startTime, startTimeIsReadable := kCandleHandler.readTime(
 		ginContext, "startTime", ginContext.Query("startTime"))
 	if !startTimeIsReadable {
 		return
 	}
 
-	endTime, endTimeIsReadable := kCandleController.readTime(ginContext, "endTime", ginContext.Query("endTime"))
+	endTime, endTimeIsReadable := kCandleHandler.readTime(ginContext, "endTime", ginContext.Query("endTime"))
 	if !endTimeIsReadable {
 		return
 	}
 
-	displayableCandleCount, countIsReadable := kCandleController.readDisplayableCandleCount(ginContext)
+	displayableCandleCount, countIsReadable := kCandleHandler.readDisplayableCandleCount(ginContext)
 	if !countIsReadable {
 		return
 	}
 
-	kCandleSeriesDto, err := kCandleController.kCandleApplication.GetKCandleSeries(ginContext.Request.Context(), KCandleSeriesQueryDto{
+	kCandleSeriesDto, err := kCandleHandler.kCandleApplication.GetKCandleSeries(ginContext.Request.Context(), KCandleSeriesQueryDto{
 		Symbol:                 ginContext.Query("symbol"),
 		StartTime:              startTime,
 		EndTime:                endTime,
@@ -121,7 +121,7 @@ func (kCandleController *KCandleController) GetKCandleSeries(ginContext *gin.Con
 		DisplayableCandleCount: displayableCandleCount,
 	})
 	if err != nil {
-		kCandleController.respondWithError(ginContext, err)
+		kCandleHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -129,16 +129,16 @@ func (kCandleController *KCandleController) GetKCandleSeries(ginContext *gin.Con
 }
 
 // GetKCandle handles GET /k-candles/:symbol/:openTime.
-func (kCandleController *KCandleController) GetKCandle(ginContext *gin.Context) {
-	openTime, openTimeIsReadable := kCandleController.readTime(
+func (kCandleHandler *KCandleHandler) GetKCandle(ginContext *gin.Context) {
+	openTime, openTimeIsReadable := kCandleHandler.readTime(
 		ginContext, "openTime", ginContext.Param("openTime"))
 	if !openTimeIsReadable {
 		return
 	}
 
-	kCandleDto, err := kCandleController.kCandleApplication.GetKCandle(ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
+	kCandleDto, err := kCandleHandler.kCandleApplication.GetKCandle(ginContext.Request.Context(), ginContext.Param("symbol"), openTime)
 	if err != nil {
-		kCandleController.respondWithError(ginContext, err)
+		kCandleHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -146,10 +146,10 @@ func (kCandleController *KCandleController) GetKCandle(ginContext *gin.Context) 
 }
 
 // UpdateKCandle handles PUT /k-candles/:symbol/:openTime.
-func (kCandleController *KCandleController) UpdateKCandle(ginContext *gin.Context) {
+func (kCandleHandler *KCandleHandler) UpdateKCandle(ginContext *gin.Context) {
 	symbol := ginContext.Param("symbol")
 
-	openTime, openTimeIsReadable := kCandleController.readTime(
+	openTime, openTimeIsReadable := kCandleHandler.readTime(
 		ginContext, "openTime", ginContext.Param("openTime"))
 	if !openTimeIsReadable {
 		return
@@ -169,10 +169,10 @@ func (kCandleController *KCandleController) UpdateKCandle(ginContext *gin.Contex
 		return
 	}
 
-	kCandleDto, err := kCandleController.kCandleApplication.UpdateKCandle(ginContext.Request.Context(),
+	kCandleDto, err := kCandleHandler.kCandleApplication.UpdateKCandle(ginContext.Request.Context(),
 		kCandleRequest.ToWriteDto(symbol, openTime))
 	if err != nil {
-		kCandleController.respondWithError(ginContext, err)
+		kCandleHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -180,15 +180,15 @@ func (kCandleController *KCandleController) UpdateKCandle(ginContext *gin.Contex
 }
 
 // DeleteKCandle handles DELETE /k-candles/:symbol/:openTime.
-func (kCandleController *KCandleController) DeleteKCandle(ginContext *gin.Context) {
-	openTime, openTimeIsReadable := kCandleController.readTime(
+func (kCandleHandler *KCandleHandler) DeleteKCandle(ginContext *gin.Context) {
+	openTime, openTimeIsReadable := kCandleHandler.readTime(
 		ginContext, "openTime", ginContext.Param("openTime"))
 	if !openTimeIsReadable {
 		return
 	}
 
-	if err := kCandleController.kCandleApplication.DeleteKCandle(ginContext.Request.Context(), ginContext.Param("symbol"), openTime); err != nil {
-		kCandleController.respondWithError(ginContext, err)
+	if err := kCandleHandler.kCandleApplication.DeleteKCandle(ginContext.Request.Context(), ginContext.Param("symbol"), openTime); err != nil {
+		kCandleHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -196,7 +196,7 @@ func (kCandleController *KCandleController) DeleteKCandle(ginContext *gin.Contex
 }
 
 // readTime answers a bad request itself when the RFC3339 time is unreadable; false means the response was already sent.
-func (kCandleController *KCandleController) readTime(
+func (kCandleHandler *KCandleHandler) readTime(
 	ginContext *gin.Context, name string, value string,
 ) (time.Time, bool) {
 	parsedTime, parseError := time.Parse(time.RFC3339, value)
@@ -208,7 +208,7 @@ func (kCandleController *KCandleController) readTime(
 	return parsedTime, true
 }
 
-func (kCandleController *KCandleController) respondWithError(ginContext *gin.Context, err error) {
+func (kCandleHandler *KCandleHandler) respondWithError(ginContext *gin.Context, err error) {
 	if errors.Is(err, ErrKCandleValidation) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
@@ -222,7 +222,7 @@ func (kCandleController *KCandleController) respondWithError(ginContext *gin.Con
 }
 
 // readDisplayableCandleCount returns nil when absent and rejects a non-integer here; a zero or negative number is left for the query's own validation.
-func (kCandleController *KCandleController) readDisplayableCandleCount(
+func (kCandleHandler *KCandleHandler) readDisplayableCandleCount(
 	ginContext *gin.Context,
 ) (*int, bool) {
 	declaredCount := ginContext.Query("displayableCandleCount")

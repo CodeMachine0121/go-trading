@@ -19,7 +19,7 @@ import (
 // Comparing a number such as 1e100000000 takes many seconds and nothing can interrupt it, so it has to be refused while
 // the body is read. The controllers here have nothing behind them: a request that got any further would answer 500.
 func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing.T) {
-	kCandleController := kcandle.NewKCandleController(nil)
+	kCandleHandler := kcandle.NewKCandleHandler(nil)
 	contractKCandleController := controller.NewKCandleContractController(nil)
 	backtestController := controller.NewBacktestController(nil)
 	strategyBacktestController := controller.NewTradingStrategyBacktestController(nil)
@@ -70,9 +70,9 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 		handle gin.HandlerFunc
 		bodies []string
 	}{
-		{http.MethodPost, "/k-candles", "/k-candles", kCandleController.CreateKCandle, kCandleBodies},
+		{http.MethodPost, "/k-candles", "/k-candles", kCandleHandler.CreateKCandle, kCandleBodies},
 		{http.MethodPut, "/k-candles/:symbol/:openTime", "/k-candles/BTCUSDT/2026-09-10T00:00:00Z",
-			kCandleController.UpdateKCandle, kCandleBodies},
+			kCandleHandler.UpdateKCandle, kCandleBodies},
 		{http.MethodPost, "/contract-k-candles", "/contract-k-candles",
 			contractKCandleController.CreateKCandleContract, contractKCandleBodies},
 		{http.MethodPut, "/contract-k-candles/:symbol/:openTime", "/contract-k-candles/BTCUSDT/2026-09-10T00:00:00Z",

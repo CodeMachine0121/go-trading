@@ -38,14 +38,14 @@ func (deps kCandleDeps) register(engine gin.IRouter) kCandleFeature {
 
 	kCandleApplication := kcandle.NewKCandleApplication(kCandleService)
 
-	kCandleController := kcandle.NewKCandleController(kCandleApplication)
+	kCandleHandler := kcandle.NewKCandleHandler(kCandleApplication)
 
-	engine.POST("/k-candles", deps.requiresSignIn, kCandleController.CreateKCandle)
-	engine.GET("/k-candles", deps.requiresSignIn, kCandleController.GetKCandlesInRange)
-	engine.GET("/k-candles/series", deps.requiresSignIn, kCandleController.GetKCandleSeries)
-	engine.GET("/k-candles/:symbol/:openTime", deps.requiresSignIn, kCandleController.GetKCandle)
-	engine.PUT("/k-candles/:symbol/:openTime", deps.requiresSignIn, kCandleController.UpdateKCandle)
-	engine.DELETE("/k-candles/:symbol/:openTime", deps.requiresSignIn, kCandleController.DeleteKCandle)
+	engine.POST("/k-candles", deps.requiresSignIn, kCandleHandler.CreateKCandle)
+	engine.GET("/k-candles", deps.requiresSignIn, kCandleHandler.GetKCandlesInRange)
+	engine.GET("/k-candles/series", deps.requiresSignIn, kCandleHandler.GetKCandleSeries)
+	engine.GET("/k-candles/:symbol/:openTime", deps.requiresSignIn, kCandleHandler.GetKCandle)
+	engine.PUT("/k-candles/:symbol/:openTime", deps.requiresSignIn, kCandleHandler.UpdateKCandle)
+	engine.DELETE("/k-candles/:symbol/:openTime", deps.requiresSignIn, kCandleHandler.DeleteKCandle)
 
 	// 與背景工作共用同一份實例，否則「今天休市」會各記各的。
 	kCandleIngestionService := kcandle.NewKCandleIngestionService(
@@ -63,15 +63,15 @@ func (deps kCandleDeps) register(engine gin.IRouter) kCandleFeature {
 	kCandleIngestionApplication := kcandle.NewKCandleIngestionApplication(kCandleIngestionService)
 
 	engine.POST("/k-candles/backfill", deps.requiresSignIn,
-		kcandle.NewKCandleBackfillController(kCandleIngestionApplication).CatchUpSymbol)
+		kcandle.NewKCandleBackfillHandler(kCandleIngestionApplication).CatchUpSymbol)
 
 	// 歷史同步先回 202 與一筆輪次，因為長區間抓取要數千次請求，進度由下面的查詢路由取得。
-	kCandleHistorySyncController := kcandle.NewKCandleHistorySyncController(
+	kCandleHistorySyncHandler := kcandle.NewKCandleHistorySyncHandler(
 		kCandleIngestionApplication,
 		deps.settings.Ingestion.HistorySyncMaxLookbackDays,
 	)
-	engine.POST("/k-candles/history", deps.requiresSignIn, kCandleHistorySyncController.StartSymbolHistorySync)
-	engine.GET("/k-candles/history/:id", deps.requiresSignIn, kCandleHistorySyncController.GetSymbolHistorySync)
+	engine.POST("/k-candles/history", deps.requiresSignIn, kCandleHistorySyncHandler.StartSymbolHistorySync)
+	engine.GET("/k-candles/history/:id", deps.requiresSignIn, kCandleHistorySyncHandler.GetSymbolHistorySync)
 
 	return kCandleFeature{
 		application:      kCandleApplication,

@@ -33,7 +33,7 @@ func newBackfillRouterUnderTest(t *testing.T) backfillRouterUnderTest {
 	marketDataProxy := NewMockMarketDataProxy(mockController)
 	now := func() time.Time { return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC) }
 
-	backfillController := NewKCandleBackfillController(
+	backfillHandler := NewKCandleBackfillHandler(
 		NewKCandleIngestionApplication(
 			NewKCandleIngestionService(
 				kCandleRepository, NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
@@ -42,7 +42,7 @@ func newBackfillRouterUnderTest(t *testing.T) backfillRouterUnderTest {
 				}), 5, time.Hour, 2, "replica-under-test")))
 
 	engine := gin.New()
-	engine.POST("/k-candles/backfill", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backfillController.CatchUpSymbol)
+	engine.POST("/k-candles/backfill", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backfillHandler.CatchUpSymbol)
 
 	return backfillRouterUnderTest{
 		engine:                  engine,

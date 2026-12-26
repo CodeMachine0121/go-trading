@@ -39,7 +39,7 @@ func newHistorySyncRouterUnderTest(t *testing.T) historySyncRouterUnderTest {
 	now := func() time.Time { return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC) }
 	historySyncRunRepository := NewMockKCandleHistorySyncRunRepository(mockController)
 
-	historySyncController := NewKCandleHistorySyncController(
+	historySyncHandler := NewKCandleHistorySyncHandler(
 		NewKCandleIngestionApplication(NewKCandleIngestionService(
 			kCandleRepository, historySyncRunRepository, tradingSymbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
@@ -49,8 +49,8 @@ func newHistorySyncRouterUnderTest(t *testing.T) historySyncRouterUnderTest {
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
-	engine.POST("/k-candles/history", requiresSignIn, historySyncController.StartSymbolHistorySync)
-	engine.GET("/k-candles/history/:id", requiresSignIn, historySyncController.GetSymbolHistorySync)
+	engine.POST("/k-candles/history", requiresSignIn, historySyncHandler.StartSymbolHistorySync)
+	engine.GET("/k-candles/history/:id", requiresSignIn, historySyncHandler.GetSymbolHistorySync)
 
 	return historySyncRouterUnderTest{
 		engine:                   engine,

@@ -40,18 +40,18 @@ func newRouterUnderTest(t *testing.T) routerUnderTest {
 	tradingSymbolRepository.EXPECT().RegisterAll(gomock.Any(), gomock.Any()).
 		Return(nil).AnyTimes()
 
-	kCandleController := NewKCandleController(NewKCandleApplication(
+	kCandleHandler := NewKCandleHandler(NewKCandleApplication(
 		NewKCandleService(
 			kCandleRepository, NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, now, testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, nil)))
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
-	engine.POST("/k-candles", requiresSignIn, kCandleController.CreateKCandle)
-	engine.GET("/k-candles", kCandleController.GetKCandlesInRange)
-	engine.GET("/k-candles/series", kCandleController.GetKCandleSeries)
-	engine.GET("/k-candles/:symbol/:openTime", kCandleController.GetKCandle)
-	engine.PUT("/k-candles/:symbol/:openTime", requiresSignIn, kCandleController.UpdateKCandle)
-	engine.DELETE("/k-candles/:symbol/:openTime", requiresSignIn, kCandleController.DeleteKCandle)
+	engine.POST("/k-candles", requiresSignIn, kCandleHandler.CreateKCandle)
+	engine.GET("/k-candles", kCandleHandler.GetKCandlesInRange)
+	engine.GET("/k-candles/series", kCandleHandler.GetKCandleSeries)
+	engine.GET("/k-candles/:symbol/:openTime", kCandleHandler.GetKCandle)
+	engine.PUT("/k-candles/:symbol/:openTime", requiresSignIn, kCandleHandler.UpdateKCandle)
+	engine.DELETE("/k-candles/:symbol/:openTime", requiresSignIn, kCandleHandler.DeleteKCandle)
 
 	return routerUnderTest{engine: engine, kCandleRepository: kCandleRepository}
 }

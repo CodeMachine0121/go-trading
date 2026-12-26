@@ -14,19 +14,19 @@ type KCandleBackfillRequest struct {
 	Symbol string `json:"symbol"`
 }
 
-// KCandleBackfillController runs the start-up ingestion for a single symbol on demand.
-type KCandleBackfillController struct {
+// KCandleBackfillHandler runs the start-up ingestion for a single symbol on demand.
+type KCandleBackfillHandler struct {
 	kCandleIngestionApplication *KCandleIngestionApplication
 }
 
-func NewKCandleBackfillController(
+func NewKCandleBackfillHandler(
 	kCandleIngestionApplication *KCandleIngestionApplication,
-) *KCandleBackfillController {
-	return &KCandleBackfillController{kCandleIngestionApplication: kCandleIngestionApplication}
+) *KCandleBackfillHandler {
+	return &KCandleBackfillHandler{kCandleIngestionApplication: kCandleIngestionApplication}
 }
 
 // CatchUpSymbol handles POST /k-candles/backfill.
-func (kCandleBackfillController *KCandleBackfillController) CatchUpSymbol(ginContext *gin.Context) {
+func (kCandleBackfillHandler *KCandleBackfillHandler) CatchUpSymbol(ginContext *gin.Context) {
 	var backfillRequest KCandleBackfillRequest
 	if bindError := ginContext.ShouldBindJSON(&backfillRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "請指定交易標的"})
@@ -34,7 +34,7 @@ func (kCandleBackfillController *KCandleBackfillController) CatchUpSymbol(ginCon
 		return
 	}
 
-	report, catchUpError := kCandleBackfillController.kCandleIngestionApplication.CatchUpSymbol(
+	report, catchUpError := kCandleBackfillHandler.kCandleIngestionApplication.CatchUpSymbol(
 		ginContext.Request.Context(), backfillRequest.Symbol)
 	if catchUpError != nil {
 		// An unregistered symbol is the caller's to fix and must not read like an unavailable source.
