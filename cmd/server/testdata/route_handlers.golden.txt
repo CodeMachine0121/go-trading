@@ -3,11 +3,11 @@ GET /backtest-runs | BacktestRunHandler.ListRuns
 GET /backtest-runs/:id | BacktestRunHandler.GetRun
 POST /backtest-runs/:id/cancel | BacktestRunHandler.CancelRun
 POST /backtests | BacktestHandler.SubmitBacktest
-POST /chat | AssistantConversationController.Ask
-GET /chat/conversations | AssistantConversationController.ListConversations
-GET /chat/conversations/:id | AssistantConversationController.GetConversation
-POST /chat/pending-revisions/:id/confirm | AssistantPendingRevisionController.ConfirmPendingRevision
-POST /chat/pending-revisions/:id/reject | AssistantPendingRevisionController.RejectPendingRevision
+POST /chat | AssistantConversationHandler.Ask
+GET /chat/conversations | AssistantConversationHandler.ListConversations
+GET /chat/conversations/:id | AssistantConversationHandler.GetConversation
+POST /chat/pending-revisions/:id/confirm | AssistantPendingRevisionHandler.ConfirmPendingRevision
+POST /chat/pending-revisions/:id/reject | AssistantPendingRevisionHandler.RejectPendingRevision
 POST /contract-backtests | BacktestHandler.SubmitContractBacktest
 GET /contract-funding-rate-settlements | ContractFundingRateSettlementHandler.GetSettlementsInRange
 POST /contract-indicator-calculations | IndicatorCalculationHandler.CalculateContractIndicator

@@ -68,20 +68,20 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 	)
 	assistantConversationApplication := assistant.NewAssistantConversationApplication(assistantConversationService)
 
-	assistantConversationController := assistant.NewAssistantConversationController(
+	assistantConversationHandler := assistant.NewAssistantConversationHandler(
 		assistantConversationApplication)
 
 	// Behind sign-in because the assistant acts as the caller, so every script it saves has an owner.
-	engine.POST("/chat", deps.requiresSignIn, assistantConversationController.Ask)
-	engine.GET("/chat/conversations", deps.requiresSignIn, assistantConversationController.ListConversations)
-	engine.GET("/chat/conversations/:id", deps.requiresSignIn, assistantConversationController.GetConversation)
+	engine.POST("/chat", deps.requiresSignIn, assistantConversationHandler.Ask)
+	engine.GET("/chat/conversations", deps.requiresSignIn, assistantConversationHandler.ListConversations)
+	engine.GET("/chat/conversations/:id", deps.requiresSignIn, assistantConversationHandler.GetConversation)
 
-	assistantPendingRevisionController := assistant.NewAssistantPendingRevisionController(
+	assistantPendingRevisionHandler := assistant.NewAssistantPendingRevisionHandler(
 		assistantRevisionApplication)
 	engine.POST("/chat/pending-revisions/:id/confirm", deps.requiresSignIn,
-		assistantPendingRevisionController.ConfirmPendingRevision)
+		assistantPendingRevisionHandler.ConfirmPendingRevision)
 	engine.POST("/chat/pending-revisions/:id/reject", deps.requiresSignIn,
-		assistantPendingRevisionController.RejectPendingRevision)
+		assistantPendingRevisionHandler.RejectPendingRevision)
 
 	return assistantFeature{
 		conversationService: assistantConversationService,

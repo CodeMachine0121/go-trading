@@ -43,8 +43,8 @@ import (
 // handlerOwners are the types whose methods answer or guard a route. A handler only shows the name of its owner, so the
 // owner's type has to be known here; a type that is missing fails the test.
 var handlerOwners = []reflect.Type{
-	reflect.TypeFor[*assistant.AssistantConversationController](),
-	reflect.TypeFor[*assistant.AssistantPendingRevisionController](),
+	reflect.TypeFor[*assistant.AssistantConversationHandler](),
+	reflect.TypeFor[*assistant.AssistantPendingRevisionHandler](),
 	reflect.TypeFor[*backtest.BacktestHandler](),
 	reflect.TypeFor[*backtest.BacktestRunHandler](),
 	reflect.TypeFor[*binancetradingkey.BinanceTradingKeyHandler](),

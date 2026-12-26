@@ -12,20 +12,20 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
-type AssistantConversationController struct {
+type AssistantConversationHandler struct {
 	assistantConversationApplication *AssistantConversationApplication
 }
 
-func NewAssistantConversationController(
+func NewAssistantConversationHandler(
 	assistantConversationApplication *AssistantConversationApplication,
-) *AssistantConversationController {
-	return &AssistantConversationController{
+) *AssistantConversationHandler {
+	return &AssistantConversationHandler{
 		assistantConversationApplication: assistantConversationApplication,
 	}
 }
 
 // Ask handles POST /chat, answering 202 because the answer is only reserved, not yet written.
-func (assistantConversationController *AssistantConversationController) Ask(ginContext *gin.Context) {
+func (assistantConversationHandler *AssistantConversationHandler) Ask(ginContext *gin.Context) {
 	var assistantAskRequest AssistantAskRequest
 
 	if bindError := ginContext.ShouldBindJSON(&assistantAskRequest); bindError != nil {
@@ -33,10 +33,10 @@ func (assistantConversationController *AssistantConversationController) Ask(ginC
 		return
 	}
 
-	answerStartedDto, err := assistantConversationController.assistantConversationApplication.Ask(
+	answerStartedDto, err := assistantConversationHandler.assistantConversationApplication.Ask(
 		ginContext.Request.Context(), assistantAskRequest.ToAskDto(user.CurrentUserID(ginContext)))
 	if err != nil {
-		assistantConversationController.respondWithError(ginContext, err)
+		assistantConversationHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -44,11 +44,11 @@ func (assistantConversationController *AssistantConversationController) Ask(ginC
 }
 
 // ListConversations handles GET /chat/conversations.
-func (assistantConversationController *AssistantConversationController) ListConversations(ginContext *gin.Context) {
-	summaryDtos, err := assistantConversationController.assistantConversationApplication.ListConversations(
+func (assistantConversationHandler *AssistantConversationHandler) ListConversations(ginContext *gin.Context) {
+	summaryDtos, err := assistantConversationHandler.assistantConversationApplication.ListConversations(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext))
 	if err != nil {
-		assistantConversationController.respondWithError(ginContext, err)
+		assistantConversationHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -56,16 +56,16 @@ func (assistantConversationController *AssistantConversationController) ListConv
 }
 
 // GetConversation handles GET /chat/conversations/:id.
-func (assistantConversationController *AssistantConversationController) GetConversation(ginContext *gin.Context) {
-	id, idIsReadable := assistantConversationController.readID(ginContext)
+func (assistantConversationHandler *AssistantConversationHandler) GetConversation(ginContext *gin.Context) {
+	id, idIsReadable := assistantConversationHandler.readID(ginContext)
 	if !idIsReadable {
 		return
 	}
 
-	conversationDto, err := assistantConversationController.assistantConversationApplication.GetConversation(
+	conversationDto, err := assistantConversationHandler.assistantConversationApplication.GetConversation(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), id)
 	if err != nil {
-		assistantConversationController.respondWithError(ginContext, err)
+		assistantConversationHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -73,7 +73,7 @@ func (assistantConversationController *AssistantConversationController) GetConve
 }
 
 // readID answers a bad request itself when the path ID is unreadable or zero (zero means "no conversation yet"); false means the response was already sent.
-func (assistantConversationController *AssistantConversationController) readID(
+func (assistantConversationHandler *AssistantConversationHandler) readID(
 	ginContext *gin.Context,
 ) (uint, bool) {
 	id, parseError := strconv.ParseUint(ginContext.Param("id"), 10, strconv.IntSize)
@@ -86,7 +86,7 @@ func (assistantConversationController *AssistantConversationController) readID(
 }
 
 // respondWithError maps each domain error to a distinct status because the caller's remedy differs; assistant failures surface on the exchange itself, not here.
-func (assistantConversationController *AssistantConversationController) respondWithError(
+func (assistantConversationHandler *AssistantConversationHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	if errors.Is(err, ErrAssistantAskEmpty) {

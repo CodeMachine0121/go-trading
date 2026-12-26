@@ -14,34 +14,34 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-type AssistantPendingRevisionController struct {
+type AssistantPendingRevisionHandler struct {
 	assistantRevisionApplication *AssistantRevisionApplication
 }
 
-func NewAssistantPendingRevisionController(
+func NewAssistantPendingRevisionHandler(
 	assistantRevisionApplication *AssistantRevisionApplication,
-) *AssistantPendingRevisionController {
-	return &AssistantPendingRevisionController{assistantRevisionApplication: assistantRevisionApplication}
+) *AssistantPendingRevisionHandler {
+	return &AssistantPendingRevisionHandler{assistantRevisionApplication: assistantRevisionApplication}
 }
 
 // ConfirmPendingRevision handles POST /chat/pending-revisions/:id/confirm.
-func (assistantPendingRevisionController *AssistantPendingRevisionController) ConfirmPendingRevision(
+func (assistantPendingRevisionHandler *AssistantPendingRevisionHandler) ConfirmPendingRevision(
 	ginContext *gin.Context,
 ) {
-	assistantPendingRevisionController.resolve(ginContext,
-		assistantPendingRevisionController.assistantRevisionApplication.ConfirmPendingRevision)
+	assistantPendingRevisionHandler.resolve(ginContext,
+		assistantPendingRevisionHandler.assistantRevisionApplication.ConfirmPendingRevision)
 }
 
 // RejectPendingRevision handles POST /chat/pending-revisions/:id/reject.
-func (assistantPendingRevisionController *AssistantPendingRevisionController) RejectPendingRevision(
+func (assistantPendingRevisionHandler *AssistantPendingRevisionHandler) RejectPendingRevision(
 	ginContext *gin.Context,
 ) {
-	assistantPendingRevisionController.resolve(ginContext,
-		assistantPendingRevisionController.assistantRevisionApplication.RejectPendingRevision)
+	assistantPendingRevisionHandler.resolve(ginContext,
+		assistantPendingRevisionHandler.assistantRevisionApplication.RejectPendingRevision)
 }
 
 // resolve is shared by confirming and rejecting, which differ only in the use case they call.
-func (assistantPendingRevisionController *AssistantPendingRevisionController) resolve(
+func (assistantPendingRevisionHandler *AssistantPendingRevisionHandler) resolve(
 	ginContext *gin.Context,
 	resolution func(executionContext context.Context, viewerID uint, id uint) (AssistantPendingRevisionDto, error),
 ) {
@@ -54,7 +54,7 @@ func (assistantPendingRevisionController *AssistantPendingRevisionController) re
 	pendingRevisionDto, err := resolution(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext), uint(id))
 	if err != nil {
-		assistantPendingRevisionController.respondWithError(ginContext, err)
+		assistantPendingRevisionHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -62,7 +62,7 @@ func (assistantPendingRevisionController *AssistantPendingRevisionController) re
 }
 
 // respondWithError also maps the rewrite's own refusals, since confirming carries the rewrite out.
-func (assistantPendingRevisionController *AssistantPendingRevisionController) respondWithError(
+func (assistantPendingRevisionHandler *AssistantPendingRevisionHandler) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
 	if errors.Is(err, ErrAssistantPendingRevisionNotFound) ||

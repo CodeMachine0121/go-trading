@@ -44,7 +44,7 @@ func newChatRouterUnderTest(t *testing.T) chatRouterUnderTest {
 			return nil
 		}).AnyTimes()
 
-	assistantConversationController := NewAssistantConversationController(
+	assistantConversationHandler := NewAssistantConversationHandler(
 		NewAssistantConversationApplication(
 			NewAssistantConversationService(
 				conversationRepository,
@@ -58,9 +58,9 @@ func newChatRouterUnderTest(t *testing.T) chatRouterUnderTest {
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 
 	engine := gin.New()
-	engine.POST("/chat", requiresSignIn, assistantConversationController.Ask)
-	engine.GET("/chat/conversations", requiresSignIn, assistantConversationController.ListConversations)
-	engine.GET("/chat/conversations/:id", requiresSignIn, assistantConversationController.GetConversation)
+	engine.POST("/chat", requiresSignIn, assistantConversationHandler.Ask)
+	engine.GET("/chat/conversations", requiresSignIn, assistantConversationHandler.ListConversations)
+	engine.GET("/chat/conversations/:id", requiresSignIn, assistantConversationHandler.GetConversation)
 
 	return chatRouterUnderTest{
 		engine:                 engine,

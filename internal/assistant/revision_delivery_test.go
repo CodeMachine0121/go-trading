@@ -30,7 +30,7 @@ func newPendingRevisionRouterUnderTest(t *testing.T) pendingRevisionRouterUnderT
 	applier := NewMockAssistantRevisionApplier(mockController)
 	applier.EXPECT().SubjectKind().Return(AssistantRevisionSubjectStrategyScript).AnyTimes()
 
-	pendingRevisionController := NewAssistantPendingRevisionController(
+	pendingRevisionHandler := NewAssistantPendingRevisionHandler(
 		NewAssistantRevisionApplication(
 			NewAssistantRevisionService(
 				pendingRevisionRepository,
@@ -40,8 +40,8 @@ func newPendingRevisionRouterUnderTest(t *testing.T) pendingRevisionRouterUnderT
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
-	engine.POST("/chat/pending-revisions/:id/confirm", requiresSignIn, pendingRevisionController.ConfirmPendingRevision)
-	engine.POST("/chat/pending-revisions/:id/reject", requiresSignIn, pendingRevisionController.RejectPendingRevision)
+	engine.POST("/chat/pending-revisions/:id/confirm", requiresSignIn, pendingRevisionHandler.ConfirmPendingRevision)
+	engine.POST("/chat/pending-revisions/:id/reject", requiresSignIn, pendingRevisionHandler.RejectPendingRevision)
 
 	return pendingRevisionRouterUnderTest{
 		engine: engine, pendingRevisionRepository: pendingRevisionRepository, applier: applier,
