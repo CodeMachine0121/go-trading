@@ -750,20 +750,11 @@ cmd/
 
 internal/
 ├── config/              環境變數讀取與 PostgreSQL DSN 組裝
-├── controller/          Gin handler + Request struct
+├── <feature>/           一個業務功能一個資料夾：資料、規則、介面、用例、路由與測試都在裡面
+├── controller/          整個程式共用的 middleware 與跨功能的守門測試
+├── domain/              還沒搬走的共用介面（時鐘、交易、背景工作）與釘住已存資料的測試
 ├── job/                 背景工作：一工作一檔，統一由 BackgroundJobManager 啟動與停止
 │   └── tests/
-├── application/         用例編排，呼叫 Domain Service
-│   └── tests/
-├── domain/              核心，不依賴任何其他層
-│   ├── models/
-│   │   ├── entities/    乾淨的 Data Model（只有欄位與 ORM 標註）
-│   │   ├── domains/     Domain Model：業務行為所在地
-│   │   ├── dto/         domain 對 application 的回傳形狀
-│   │   └── vo/          不可變、無行為的值物件
-│   ├── service/         Domain Service：application 的唯一入口
-│   └── interface/       repository / proxy 介面，一介面一檔
-│       └── mocks/       mockgen 產生的 mock
 └── infrastructure/
     ├── clock/           系統時鐘（讓「不得指向未來」這條規則可被測試）
     ├── marketdata/      行情來源的呼叫與電報格式正規化
@@ -771,11 +762,12 @@ internal/
     └── script/          指標算式的執行環境（內嵌直譯器與白名單）
 ```
 
-依賴方向一律指向 `domain/`；`domain/` 不認識 HTTP、GORM 或任何 SDK。
+依賴方向一律指向功能資料夾；裡面的用例與規則不認識 GORM 或任何 SDK。資料夾裡每個檔案的角色見
+[架構檔](.claude/rules/architecture/go-package-by-feature.md)。
 
 ## 新增資料表（Code First）
 
-1. 在 `internal/domain/models/entities/` 定義 entity struct。
+1. 在該功能的 `internal/<feature>/entity.go` 定義 entity struct。
 2. 到 `internal/infrastructure/persistence/schema_migrator.go` 的 `migratedEntities` 補上它。
 3. 執行 `make migrate`，GORM 自動同步 schema。
 
@@ -783,12 +775,13 @@ internal/
 
 ## 新增可 mock 的介面
 
-介面放 `internal/domain/interface/`，一介面一檔，並在檔內加上 generate 指示詞：
+介面放在用到它的功能的 `internal/<feature>/repository.go`，並在檔案開頭的 generate 指示詞補上它的 mock 名稱
+（介面名去掉 `I`，前面加 `Mock`）：
 
 ```go
-package _interface
+package stock
 
-//go:generate go tool mockgen -source=i_stock_proxy.go -destination=mocks/mock_i_stock_proxy.go -package=mocks
+//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=stock -self_package=github.com/CodeMachine0121/go-trading/internal/stock -mock_names=IStockProxy=MockStockProxy
 
 type IStockProxy interface {
 	Fetch(symbol string) (StockQuote, error)
@@ -799,7 +792,7 @@ type IStockProxy interface {
 
 ```go
 controller := gomock.NewController(t)
-stockProxy := mocks.NewMockIStockProxy(controller)
+stockProxy := NewMockStockProxy(controller)
 stockProxy.EXPECT().Fetch("2330").Return(quote, nil)
 ```
 
