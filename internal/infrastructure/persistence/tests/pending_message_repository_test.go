@@ -12,9 +12,8 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
@@ -38,34 +37,34 @@ func newPendingMessageTestBed(t *testing.T) pendingMessageTestBed {
 	}
 }
 
-func (testBed pendingMessageTestBed) aRoundMessage(roundDueAt time.Time, text string) entities.PendingMessage {
-	return entities.PendingMessage{
+func (testBed pendingMessageTestBed) aRoundMessage(roundDueAt time.Time, text string) pendingmessage.PendingMessage {
+	return pendingmessage.PendingMessage{
 		StrategyBotID: testBed.botID, RoundDueAt: &roundDueAt, RecipientUserID: botRowOwnerID,
-		Kind: string(vo.PendingMessageRound), Signal: string(position.SignalBuy), Text: text,
-		Status: string(vo.PendingMessageReady), NextAttemptAt: queuedAt, ExpiresAt: queuedAt.Add(5 * time.Minute),
+		Kind: string(pendingmessage.PendingMessageRound), Signal: string(position.SignalBuy), Text: text,
+		Status: string(pendingmessage.PendingMessageReady), NextAttemptAt: queuedAt, ExpiresAt: queuedAt.Add(5 * time.Minute),
 		CreatedAt: queuedAt,
 	}
 }
 
-func (testBed pendingMessageTestBed) aLifecycleMessage(text string) entities.PendingMessage {
-	return entities.PendingMessage{
+func (testBed pendingMessageTestBed) aLifecycleMessage(text string) pendingmessage.PendingMessage {
+	return pendingmessage.PendingMessage{
 		StrategyBotID: testBed.botID, RecipientUserID: botRowOwnerID,
-		Kind: string(vo.PendingMessageLifecycle), Text: text,
-		Status: string(vo.PendingMessageReady), NextAttemptAt: queuedAt, ExpiresAt: queuedAt.Add(time.Hour),
+		Kind: string(pendingmessage.PendingMessageLifecycle), Text: text,
+		Status: string(pendingmessage.PendingMessageReady), NextAttemptAt: queuedAt, ExpiresAt: queuedAt.Add(time.Hour),
 		CreatedAt: queuedAt,
 	}
 }
 
-func (testBed pendingMessageTestBed) storedMessages(t *testing.T) []entities.PendingMessage {
+func (testBed pendingMessageTestBed) storedMessages(t *testing.T) []pendingmessage.PendingMessage {
 	t.Helper()
 
-	stored := []entities.PendingMessage{}
+	stored := []pendingmessage.PendingMessage{}
 	require.NoError(t, testBed.database.WithContext(t.Context()).Order("id ASC").Find(&stored).Error)
 
 	return stored
 }
 
-func textsOf(pendingMessages []entities.PendingMessage) []string {
+func textsOf(pendingMessages []pendingmessage.PendingMessage) []string {
 	texts := make([]string, 0, len(pendingMessages))
 	for _, pendingMessage := range pendingMessages {
 		texts = append(texts, pendingMessage.Text)
@@ -132,13 +131,13 @@ func TestPendingMessageRepositoryOnlyTheSenderSettlesAMessage(t *testing.T) {
 	testCases := []struct {
 		name           string
 		settledBy      string
-		expectedStatus vo.PendingMessageStatusVo
+		expectedStatus pendingmessage.PendingMessageStatusVo
 		expectUnsettle bool
 	}{
 		{name: "the sender marks it sent and it leaves the queue", settledBy: "replica-a",
-			expectedStatus: vo.PendingMessageSent, expectUnsettle: false},
+			expectedStatus: pendingmessage.PendingMessageSent, expectUnsettle: false},
 		{name: "anyone else's mark changes nothing", settledBy: "replica-b",
-			expectedStatus: vo.PendingMessageSending, expectUnsettle: true},
+			expectedStatus: pendingmessage.PendingMessageSending, expectUnsettle: true},
 	}
 
 	for _, testCase := range testCases {
@@ -168,14 +167,14 @@ func TestPendingMessageRepositoryRescheduleAndAbandon(t *testing.T) {
 
 	require.NoError(t, testBed.repository.Reschedule(
 		t.Context(), stored[0].ID, "replica-a", 3, queuedAt.Add(8*time.Second)))
-	require.NoError(t, testBed.repository.Abandon(t.Context(), stored[1].ID, "replica-a", vo.PendingMessageAbandonedExpired, queuedAt))
+	require.NoError(t, testBed.repository.Abandon(t.Context(), stored[1].ID, "replica-a", pendingmessage.PendingMessageAbandonedExpired, queuedAt))
 
 	settled := testBed.storedMessages(t)
-	assert.Equal(t, string(vo.PendingMessageReady), settled[0].Status)
+	assert.Equal(t, string(pendingmessage.PendingMessageReady), settled[0].Status)
 	assert.Equal(t, 3, settled[0].AttemptCount)
 	assert.True(t, queuedAt.Add(8*time.Second).Equal(settled[0].NextAttemptAt))
 	assert.Empty(t, settled[0].ClaimedBy)
-	assert.Equal(t, string(vo.PendingMessageAbandoned), settled[1].Status)
+	assert.Equal(t, string(pendingmessage.PendingMessageAbandoned), settled[1].Status)
 	assert.Equal(t, "expired", settled[1].AbandonReason)
 	unsettled, findError := testBed.repository.FindDispatchCandidates(t.Context(), queuedAt, 10)
 	require.NoError(t, findError)
@@ -221,7 +220,7 @@ func TestPendingMessageRepositoryDropsOnlyWhatSettledLongEnoughAgo(t *testing.T)
 	_, _ = testBed.repository.Claim(t.Context(), stored[0].ID, "replica-a", queuedAt, queuedAt.Add(2*time.Minute))
 	_, _ = testBed.repository.Claim(t.Context(), stored[1].ID, "replica-a", queuedAt, queuedAt.Add(2*time.Minute))
 	require.NoError(t, testBed.repository.MarkSent(t.Context(), stored[0].ID, "replica-a", queuedAt.Add(-8*24*time.Hour)))
-	require.NoError(t, testBed.repository.Abandon(t.Context(), stored[1].ID, "replica-a", vo.PendingMessageAbandonedExpired, queuedAt.Add(-6*24*time.Hour)))
+	require.NoError(t, testBed.repository.Abandon(t.Context(), stored[1].ID, "replica-a", pendingmessage.PendingMessageAbandonedExpired, queuedAt.Add(-6*24*time.Hour)))
 
 	require.NoError(t, testBed.repository.DeleteSettledBefore(t.Context(), queuedAt.Add(-7*24*time.Hour)))
 
@@ -289,14 +288,14 @@ func TestOutboxAndDutyStorageSaySoWhenStorageCannotAnswer(t *testing.T) {
 	leaseRepository := persistence.NewJobLeadershipLeaseRepository(database)
 	strategyBotRepository := persistence.NewStrategyBotRepository(database)
 
-	assert.Error(t, pendingMessageRepository.Enqueue(t.Context(), entities.PendingMessage{}))
+	assert.Error(t, pendingMessageRepository.Enqueue(t.Context(), pendingmessage.PendingMessage{}))
 	_, findError := pendingMessageRepository.FindDispatchCandidates(t.Context(), queuedAt, 10)
 	assert.Error(t, findError)
 	_, claimError := pendingMessageRepository.Claim(t.Context(), 1, "replica-a", queuedAt, queuedAt)
 	assert.Error(t, claimError)
 	assert.Error(t, pendingMessageRepository.MarkSent(t.Context(), 1, "replica-a", queuedAt))
 	assert.Error(t, pendingMessageRepository.Reschedule(t.Context(), 1, "replica-a", 1, queuedAt))
-	assert.Error(t, pendingMessageRepository.Abandon(t.Context(), 1, "replica-a", vo.PendingMessageAbandonedExpired, queuedAt))
+	assert.Error(t, pendingMessageRepository.Abandon(t.Context(), 1, "replica-a", pendingmessage.PendingMessageAbandonedExpired, queuedAt))
 	assert.Error(t, pendingMessageRepository.DeleteSettledBefore(t.Context(), queuedAt))
 	_, acquireError := leaseRepository.Acquire(t.Context(), "background-jobs", "replica-a", queuedAt, queuedAt)
 	assert.Error(t, acquireError)

@@ -1,4 +1,4 @@
-package service
+package pendingmessage
 
 import (
 	"context"
@@ -6,9 +6,6 @@ import (
 	"sync"
 	"time"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
@@ -20,9 +17,9 @@ const pendingMessageTrimInterval = time.Minute
 
 // PendingMessageService sends what bots have queued, from any replica, at least once each.
 type PendingMessageService struct {
-	pendingMessageRepository domaininterface.IPendingMessageRepository
-	strategyBotHalter        domaininterface.IStrategyBotHalter
-	sentSignalForgetter      domaininterface.ISentSignalForgetter
+	pendingMessageRepository IPendingMessageRepository
+	strategyBotHalter        IStrategyBotHalter
+	sentSignalForgetter      ISentSignalForgetter
 	telegramDeliveryService  *telegramdelivery.TelegramDeliveryService
 	now                      func() time.Time
 	replicaName              string
@@ -35,9 +32,9 @@ type PendingMessageService struct {
 }
 
 func NewPendingMessageService(
-	pendingMessageRepository domaininterface.IPendingMessageRepository,
-	strategyBotHalter domaininterface.IStrategyBotHalter,
-	sentSignalForgetter domaininterface.ISentSignalForgetter,
+	pendingMessageRepository IPendingMessageRepository,
+	strategyBotHalter IStrategyBotHalter,
+	sentSignalForgetter ISentSignalForgetter,
 	telegramDeliveryService *telegramdelivery.TelegramDeliveryService,
 	now func() time.Time,
 	replicaName string,
@@ -61,7 +58,7 @@ func (pendingMessageService *PendingMessageService) EnqueueLifecycleMessage(
 	executionContext context.Context, strategyBotID uint, recipientUserID uint, text string,
 ) error {
 	return pendingMessageService.pendingMessageRepository.Enqueue(executionContext,
-		domains.NewLifecyclePendingMessageDomain(
+		NewLifecyclePendingMessageDomain(
 			strategyBotID, recipientUserID, text, pendingMessageService.now()).ToEntity())
 }
 
@@ -76,7 +73,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 	// Trimmed here rather than by its own schedule, so there is no second job that could stop running.
 	if pendingMessageService.isTrimDue(lookedAt) {
 		if trimError := pendingMessageService.pendingMessageRepository.DeleteSettledBefore(
-			executionContext, lookedAt.Add(-domains.PendingMessageRetention)); trimError != nil {
+			executionContext, lookedAt.Add(-PendingMessageRetention)); trimError != nil {
 			return 0, trimError
 		}
 	}
@@ -87,7 +84,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 		return 0, findError
 	}
 
-	dueMessages := domains.NewPendingMessageQueueDomain(candidates).DueAt(lookedAt)
+	dueMessages := NewPendingMessageQueueDomain(candidates).DueAt(lookedAt)
 
 	deliveredCount := 0
 	deliveredMutex := sync.Mutex{}
@@ -135,7 +132,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 				}
 
 				if abandonError := pendingMessageService.pendingMessageRepository.Abandon(
-					executionContext, dueMessage.ID(), replicaName, vo.PendingMessageAbandonedExpired,
+					executionContext, dueMessage.ID(), replicaName, PendingMessageAbandonedExpired,
 					claimedAt); abandonError != nil {
 					log.Printf("pending message %d could not be given up: %v", dueMessage.ID(), abandonError)
 
@@ -153,7 +150,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 			outcome := dueMessage.AfterAttempt(deliveryResult, deliverError, settledAt)
 
 			switch outcome.Kind {
-			case vo.PendingMessageAttemptSent:
+			case PendingMessageAttemptSent:
 				if markError := pendingMessageService.pendingMessageRepository.MarkSent(
 					executionContext, dueMessage.ID(), replicaName, settledAt); markError != nil {
 					// Left sending, so it is sent again once the claim runs out: a repeat beats a silent loss.
@@ -163,7 +160,7 @@ func (pendingMessageService *PendingMessageService) DispatchPendingMessages(
 				deliveredMutex.Lock()
 				defer deliveredMutex.Unlock()
 				deliveredCount++
-			case vo.PendingMessageAttemptRefused:
+			case PendingMessageAttemptRefused:
 				haltError := pendingMessageService.strategyBotHalter.HaltForRefusedMessage(
 					executionContext, dueMessage.StrategyBotID(), outcome.AbandonReason, settledAt)
 				if haltError != nil {

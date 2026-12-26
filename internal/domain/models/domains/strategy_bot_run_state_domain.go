@@ -6,16 +6,17 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 )
 
 // strategyBotRunningLimit caps each person's running bots, since every running bot is a fixed recurring script-and-network cost.
 const strategyBotRunningLimit = 10
 
 // strategyBotHaltReasonsByRefusal covers every way a message can be refused for good; an expired message is not refused and halts nothing.
-var strategyBotHaltReasonsByRefusal = map[vo.PendingMessageAbandonReasonVo]vo.StrategyBotHaltReasonVo{
-	vo.PendingMessageAbandonedCredentialRejected:    vo.StrategyBotHaltCredentialRejected,
-	vo.PendingMessageAbandonedDestinationNotFound:   vo.StrategyBotHaltDestinationNotFound,
-	vo.PendingMessageAbandonedDeliveryNotConfigured: vo.StrategyBotHaltDeliveryNotConfigured,
+var strategyBotHaltReasonsByRefusal = map[pendingmessage.PendingMessageAbandonReasonVo]vo.StrategyBotHaltReasonVo{
+	pendingmessage.PendingMessageAbandonedCredentialRejected:    vo.StrategyBotHaltCredentialRejected,
+	pendingmessage.PendingMessageAbandonedDestinationNotFound:   vo.StrategyBotHaltDestinationNotFound,
+	pendingmessage.PendingMessageAbandonedDeliveryNotConfigured: vo.StrategyBotHaltDeliveryNotConfigured,
 }
 
 // StrategyBotRunStateDomain handles run-state transitions of an existing bot; each method returns the whole record so a transition can't be half-applied.
@@ -100,7 +101,7 @@ func (strategyBotRunStateDomain StrategyBotRunStateDomain) Halt(
 // HaltForRefusedMessage halts a bot whose message was refused for a reason only its owner can fix. Any other reason is an
 // error, because a bot stopped without a halt reason would not tell its owner why.
 func (strategyBotRunStateDomain StrategyBotRunStateDomain) HaltForRefusedMessage(
-	refusal vo.PendingMessageAbandonReasonVo, now time.Time,
+	refusal pendingmessage.PendingMessageAbandonReasonVo, now time.Time,
 ) (entities.StrategyBot, error) {
 	haltReason, isRefusal := strategyBotHaltReasonsByRefusal[refusal]
 	if !isRefusal {

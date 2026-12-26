@@ -27,6 +27,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/kcandletest"
@@ -58,7 +59,7 @@ const bookedRunNumber = 52
 // roundMessageQueue collects what rounds queue; when the test ends every expected message must have been queued, in order, and nothing else.
 type roundMessageQueue struct {
 	mutex                  sync.Mutex
-	queued                 []entities.PendingMessage
+	queued                 []pendingmessage.PendingMessage
 	checks                 []func(message string)
 	roundMessagesForbidden bool
 }
@@ -71,7 +72,7 @@ func newRoundMessageQueue(t *testing.T) *roundMessageQueue {
 
 		if queue.roundMessagesForbidden {
 			for _, queued := range queue.queued {
-				assert.NotEqual(t, string(vo.PendingMessageRound), queued.Kind,
+				assert.NotEqual(t, string(pendingmessage.PendingMessageRound), queued.Kind,
 					"這一輪不該對市場說話，卻寫了：%s", queued.Text)
 			}
 			if len(queue.checks) == 0 {
@@ -90,7 +91,7 @@ func newRoundMessageQueue(t *testing.T) *roundMessageQueue {
 	return queue
 }
 
-func (queue *roundMessageQueue) add(pendingMessage entities.PendingMessage) {
+func (queue *roundMessageQueue) add(pendingMessage pendingmessage.PendingMessage) {
 	queue.mutex.Lock()
 	defer queue.mutex.Unlock()
 
@@ -162,9 +163,9 @@ func newStrategyBotRunUnderTest(t *testing.T) strategyBotRunUnderTest {
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
 	queue := newRoundMessageQueue(t)
-	pendingMessageRepository := mocks.NewMockIPendingMessageRepository(controller)
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
 	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, pendingMessage entities.PendingMessage) error {
+		DoAndReturn(func(executionContext context.Context, pendingMessage pendingmessage.PendingMessage) error {
 			assert.True(t, isInsideTransaction(executionContext), "a round's message is queued outside its transaction")
 			if enqueueFailure != nil {
 				return enqueueFailure
@@ -348,11 +349,11 @@ func (underTest strategyBotRunUnderTest) expectQueuedMessage(check func(message 
 }
 
 // queuedMessages are every message rounds queued, in order.
-func (underTest strategyBotRunUnderTest) queuedMessages() []entities.PendingMessage {
+func (underTest strategyBotRunUnderTest) queuedMessages() []pendingmessage.PendingMessage {
 	underTest.queue.mutex.Lock()
 	defer underTest.queue.mutex.Unlock()
 
-	return append([]entities.PendingMessage{}, underTest.queue.queued...)
+	return append([]pendingmessage.PendingMessage{}, underTest.queue.queued...)
 }
 
 func aDueBot(lastSentSignal string) entities.StrategyBot {
@@ -1209,7 +1210,7 @@ func TestStrategyBotRunApplicationQueuesAChangedConclusionWithTheRound(t *testin
 			require.Len(t, queued, 1)
 			assert.Equal(t, strategyBotID, queued[0].StrategyBotID)
 			assert.Equal(t, strategyBotOwnerID, queued[0].RecipientUserID)
-			assert.Equal(t, string(vo.PendingMessageRound), queued[0].Kind)
+			assert.Equal(t, string(pendingmessage.PendingMessageRound), queued[0].Kind)
 			assert.Equal(t, string(position.SignalBuy), queued[0].Signal)
 			require.NotNil(t, queued[0].RoundDueAt)
 			assert.Equal(t, dueBot.NextRunAt, *queued[0].RoundDueAt)
@@ -1255,7 +1256,7 @@ func TestStrategyBotRunApplicationQueuesTheHaltNoticeWithTheRoundThatHaltedIt(t 
 	require.NoError(t, runError)
 	queued := underTest.queuedMessages()
 	require.Len(t, queued, 1)
-	assert.Equal(t, string(vo.PendingMessageLifecycle), queued[0].Kind)
+	assert.Equal(t, string(pendingmessage.PendingMessageLifecycle), queued[0].Kind)
 	assert.Nil(t, queued[0].RoundDueAt)
 }
 

@@ -1,18 +1,16 @@
-package application
+package pendingmessage
 
 import (
 	"context"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
 // PendingMessageDispatchApplication sends what bots have queued; every replica runs it, and the queue makes sure each message is taken by one at a time.
 type PendingMessageDispatchApplication struct {
-	pendingMessageService *service.PendingMessageService
+	pendingMessageService *PendingMessageService
 }
 
 func NewPendingMessageDispatchApplication(
-	pendingMessageService *service.PendingMessageService,
+	pendingMessageService *PendingMessageService,
 ) *PendingMessageDispatchApplication {
 	return &PendingMessageDispatchApplication{pendingMessageService: pendingMessageService}
 }

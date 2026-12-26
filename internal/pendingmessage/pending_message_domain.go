@@ -1,11 +1,9 @@
-package domains
+package pendingmessage
 
 import (
 	"errors"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
@@ -24,15 +22,15 @@ const (
 
 // PendingMessageDomain decides what happens to one queued message: when it may be sent, when it is too late, and what one attempt leaves it as.
 type PendingMessageDomain struct {
-	message entities.PendingMessage
+	message PendingMessage
 }
 
 // NewPendingMessageDomain reads an unrecognised status as ready, so a damaged row is retried rather than stranded.
-func NewPendingMessageDomain(message entities.PendingMessage) PendingMessageDomain {
-	switch vo.PendingMessageStatusVo(message.Status) {
-	case vo.PendingMessageReady, vo.PendingMessageSending, vo.PendingMessageSent, vo.PendingMessageAbandoned:
+func NewPendingMessageDomain(message PendingMessage) PendingMessageDomain {
+	switch PendingMessageStatusVo(message.Status) {
+	case PendingMessageReady, PendingMessageSending, PendingMessageSent, PendingMessageAbandoned:
 	default:
-		message.Status = string(vo.PendingMessageReady)
+		message.Status = string(PendingMessageReady)
 	}
 
 	return PendingMessageDomain{message: message}
@@ -46,10 +44,10 @@ func NewRoundPendingMessageDomain(
 	deadline := max(triggerInterval, pendingMessageShortestRoundDeadline)
 	roundDueAtUtc := roundDueAt.UTC()
 
-	return NewPendingMessageDomain(entities.PendingMessage{
+	return NewPendingMessageDomain(PendingMessage{
 		StrategyBotID: strategyBotID, RecipientUserID: recipientUserID, Symbol: symbol, RoundDueAt: &roundDueAtUtc,
-		Kind: string(vo.PendingMessageRound), Signal: string(signal), Text: text,
-		Status: string(vo.PendingMessageReady), NextAttemptAt: now.UTC(), ExpiresAt: now.UTC().Add(deadline),
+		Kind: string(PendingMessageRound), Signal: string(signal), Text: text,
+		Status: string(PendingMessageReady), NextAttemptAt: now.UTC(), ExpiresAt: now.UTC().Add(deadline),
 		CreatedAt: now.UTC(),
 	})
 }
@@ -58,10 +56,10 @@ func NewRoundPendingMessageDomain(
 func NewLifecyclePendingMessageDomain(
 	strategyBotID uint, recipientUserID uint, text string, now time.Time,
 ) PendingMessageDomain {
-	return NewPendingMessageDomain(entities.PendingMessage{
+	return NewPendingMessageDomain(PendingMessage{
 		StrategyBotID: strategyBotID, RecipientUserID: recipientUserID,
-		Kind: string(vo.PendingMessageLifecycle), Text: text,
-		Status: string(vo.PendingMessageReady), NextAttemptAt: now.UTC(),
+		Kind: string(PendingMessageLifecycle), Text: text,
+		Status: string(PendingMessageReady), NextAttemptAt: now.UTC(),
 		ExpiresAt: now.UTC().Add(pendingMessageLifecycleDeadline), CreatedAt: now.UTC(),
 	})
 }
@@ -70,15 +68,15 @@ func NewLifecyclePendingMessageDomain(
 func NewAutoOrderPendingMessageDomain(
 	strategyBotID uint, recipientUserID uint, text string, now time.Time,
 ) PendingMessageDomain {
-	return NewPendingMessageDomain(entities.PendingMessage{
+	return NewPendingMessageDomain(PendingMessage{
 		StrategyBotID: strategyBotID, RecipientUserID: recipientUserID,
-		Kind: string(vo.PendingMessageAutoOrder), Text: text,
-		Status: string(vo.PendingMessageReady), NextAttemptAt: now.UTC(),
+		Kind: string(PendingMessageAutoOrder), Text: text,
+		Status: string(PendingMessageReady), NextAttemptAt: now.UTC(),
 		ExpiresAt: now.UTC().Add(pendingMessageLifecycleDeadline), CreatedAt: now.UTC(),
 	})
 }
 
-func (pendingMessageDomain PendingMessageDomain) ToEntity() entities.PendingMessage {
+func (pendingMessageDomain PendingMessageDomain) ToEntity() PendingMessage {
 	return pendingMessageDomain.message
 }
 
@@ -119,10 +117,10 @@ func (pendingMessageDomain PendingMessageDomain) IsExpiredAt(now time.Time) bool
 
 // IsDispatchableAt is a ready message whose wait is over, or one whose sender's claim has run out, which is how a send cut short by a dying replica is retried.
 func (pendingMessageDomain PendingMessageDomain) IsDispatchableAt(now time.Time) bool {
-	switch vo.PendingMessageStatusVo(pendingMessageDomain.message.Status) {
-	case vo.PendingMessageReady:
+	switch PendingMessageStatusVo(pendingMessageDomain.message.Status) {
+	case PendingMessageReady:
 		return !pendingMessageDomain.message.NextAttemptAt.After(now)
-	case vo.PendingMessageSending:
+	case PendingMessageSending:
 		claimedUntil := pendingMessageDomain.message.ClaimedUntil
 
 		return claimedUntil == nil || !claimedUntil.After(now)
@@ -133,14 +131,14 @@ func (pendingMessageDomain PendingMessageDomain) IsDispatchableAt(now time.Time)
 
 // IsBeingSentAgain is a message another replica took and never settled, which is the one way a person can receive a message twice.
 func (pendingMessageDomain PendingMessageDomain) IsBeingSentAgain() bool {
-	return vo.PendingMessageStatusVo(pendingMessageDomain.message.Status) == vo.PendingMessageSending
+	return PendingMessageStatusVo(pendingMessageDomain.message.Status) == PendingMessageSending
 }
 
 // ForgetsSignalWhenAbandoned is true only for a round's buy or sell message: its bot must not go on believing the owner heard a signal that never arrived. A return to holding decided no signal, so it has none to forget.
 func (pendingMessageDomain PendingMessageDomain) ForgetsSignalWhenAbandoned() bool {
 	signal := position.SignalVo(pendingMessageDomain.message.Signal)
 
-	return vo.PendingMessageKindVo(pendingMessageDomain.message.Kind) == vo.PendingMessageRound &&
+	return PendingMessageKindVo(pendingMessageDomain.message.Kind) == PendingMessageRound &&
 		(signal == position.SignalBuy || signal == position.SignalSell) && pendingMessageDomain.message.RoundDueAt != nil
 }
 
@@ -148,10 +146,10 @@ func (pendingMessageDomain PendingMessageDomain) ForgetsSignalWhenAbandoned() bo
 // A failure on this side (unreadable setting, unbuildable request) and every other refusal wait twice as long as last time, or as long as the destination asked if that is longer.
 func (pendingMessageDomain PendingMessageDomain) AfterAttempt(
 	deliveryResult telegramdelivery.DeliveryResultVo, deliverError error, now time.Time,
-) vo.PendingMessageAttemptOutcomeVo {
+) PendingMessageAttemptOutcomeVo {
 	if errors.Is(deliverError, telegramdelivery.ErrTelegramDeliveryNotConfigured) {
-		return vo.PendingMessageAttemptOutcomeVo{
-			Kind: vo.PendingMessageAttemptRefused, AbandonReason: vo.PendingMessageAbandonedDeliveryNotConfigured,
+		return PendingMessageAttemptOutcomeVo{
+			Kind: PendingMessageAttemptRefused, AbandonReason: PendingMessageAbandonedDeliveryNotConfigured,
 		}
 	}
 
@@ -161,18 +159,18 @@ func (pendingMessageDomain PendingMessageDomain) AfterAttempt(
 	}
 
 	if failureReason == telegramdelivery.DeliveryFailureNone {
-		return vo.PendingMessageAttemptOutcomeVo{Kind: vo.PendingMessageAttemptSent}
+		return PendingMessageAttemptOutcomeVo{Kind: PendingMessageAttemptSent}
 	}
 
 	// A refused token or chat is the only refusal that halts; everything else may fix itself.
 	switch failureReason {
 	case telegramdelivery.DeliveryFailureCredentialRejected:
-		return vo.PendingMessageAttemptOutcomeVo{
-			Kind: vo.PendingMessageAttemptRefused, AbandonReason: vo.PendingMessageAbandonedCredentialRejected,
+		return PendingMessageAttemptOutcomeVo{
+			Kind: PendingMessageAttemptRefused, AbandonReason: PendingMessageAbandonedCredentialRejected,
 		}
 	case telegramdelivery.DeliveryFailureDestinationNotFound:
-		return vo.PendingMessageAttemptOutcomeVo{
-			Kind: vo.PendingMessageAttemptRefused, AbandonReason: vo.PendingMessageAbandonedDestinationNotFound,
+		return PendingMessageAttemptOutcomeVo{
+			Kind: PendingMessageAttemptRefused, AbandonReason: PendingMessageAbandonedDestinationNotFound,
 		}
 	}
 
@@ -192,8 +190,8 @@ func (pendingMessageDomain PendingMessageDomain) AfterAttempt(
 		nextAttemptAt = pendingMessageDomain.message.ExpiresAt
 	}
 
-	return vo.PendingMessageAttemptOutcomeVo{
-		Kind:          vo.PendingMessageAttemptRetry,
+	return PendingMessageAttemptOutcomeVo{
+		Kind:          PendingMessageAttemptRetry,
 		AttemptCount:  pendingMessageDomain.message.AttemptCount + 1,
 		NextAttemptAt: nextAttemptAt,
 	}

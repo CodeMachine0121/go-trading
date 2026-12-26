@@ -1,18 +1,16 @@
-package domains
+package pendingmessage
 
 import (
 	"time"
-
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 // PendingMessageQueueDomain keeps each person's messages in the order they were queued: only a person's oldest unsettled message may be sent.
 type PendingMessageQueueDomain struct {
-	messages []entities.PendingMessage
+	messages []PendingMessage
 }
 
 // NewPendingMessageQueueDomain expects the messages oldest first.
-func NewPendingMessageQueueDomain(messages []entities.PendingMessage) PendingMessageQueueDomain {
+func NewPendingMessageQueueDomain(messages []PendingMessage) PendingMessageQueueDomain {
 	return PendingMessageQueueDomain{messages: messages}
 }
 

@@ -44,7 +44,10 @@ var (
 	// so the list ends empty.
 	externalTestImports = map[string][]string{
 		"indicator/script_failure_delivery_test.go": {"infrastructure/script"},
-		"strategyscript/authorship_domain_test.go":  {"domain/models/domains", "indicator"},
+		"pendingmessage/usecase_test.go": {
+			"domain/interface/mocks", "domain/models/domains", "domain/models/entities", "domain/models/vo", "domain/service",
+		},
+		"strategyscript/authorship_domain_test.go": {"domain/models/domains", "indicator"},
 		"strategyscript/usecase_test.go": {
 			"domain/interface/mocks", "domain/models/entities", "domain/models/vo", "domain/service", "tradingstrategy",
 		},

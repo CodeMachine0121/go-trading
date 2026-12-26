@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
@@ -68,7 +69,7 @@ var retiredIndexes = []retiredIndex{
 	{entity: &entities.ContractTradeRecord{}, name: "idx_contract_trade_records_one_open_per_symbol_direction"},
 	{entity: &entities.SpotTradeRecord{}, name: "idx_spot_trade_records_one_open_per_symbol"},
 	// A round is now identified per watched symbol, and several symbols share one round.
-	{entity: &entities.PendingMessage{}, name: "idx_pending_messages_bot_round"},
+	{entity: &pendingmessage.PendingMessage{}, name: "idx_pending_messages_bot_round"},
 	{entity: &entities.ContractAutoOrder{}, name: "idx_contract_auto_orders_bot_round"},
 	// Superseded by the owner-scoped composite indexes on the same table.
 	{entity: &entities.ContractTradeRecord{}, name: "idx_ContractTradeRecords_owner_id"},
@@ -141,7 +142,7 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&entities.SpotTradeFill{},
 		&entities.SpotTradeNote{},
 		&entities.JobLeadershipLease{},
-		&entities.PendingMessage{},
+		&pendingmessage.PendingMessage{},
 		&entities.ContractAutoOrder{},
 		&entities.ReplicaHeartbeat{},
 		&livefollow.LiveKCandleSnapshot{},
@@ -932,7 +933,7 @@ func (schemaMigrator *SchemaMigrator) moveBotSymbolsOntoWatchedSymbols() error {
 				return fmt.Errorf("hand bot %d history to its watched symbol: %w", retiredRow.ID, updateError)
 			}
 
-			if updateError := transaction.Model(&entities.PendingMessage{}).
+			if updateError := transaction.Model(&pendingmessage.PendingMessage{}).
 				Where(clause.Eq{Column: "strategy_bot_id", Value: retiredRow.ID}).
 				Where(clause.Eq{Column: "symbol", Value: ""}).
 				Where(clause.Neq{Column: "round_due_at", Value: nil}).

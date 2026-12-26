@@ -1,4 +1,4 @@
-package vo
+package pendingmessage
 
 import "time"
 

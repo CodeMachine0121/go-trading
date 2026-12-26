@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -454,12 +455,12 @@ func TestARefusedMessageHaltsTheBotForTheReasonItsOwnerCanFix(t *testing.T) {
 	haltedAt := time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)
 	testCases := []struct {
 		name               string
-		refusal            vo.PendingMessageAbandonReasonVo
+		refusal            pendingmessage.PendingMessageAbandonReasonVo
 		expectedHaltReason vo.StrategyBotHaltReasonVo
 	}{
-		{"a rejected token", vo.PendingMessageAbandonedCredentialRejected, vo.StrategyBotHaltCredentialRejected},
-		{"an unknown chat", vo.PendingMessageAbandonedDestinationNotFound, vo.StrategyBotHaltDestinationNotFound},
-		{"a removed delivery setting", vo.PendingMessageAbandonedDeliveryNotConfigured, vo.StrategyBotHaltDeliveryNotConfigured},
+		{"a rejected token", pendingmessage.PendingMessageAbandonedCredentialRejected, vo.StrategyBotHaltCredentialRejected},
+		{"an unknown chat", pendingmessage.PendingMessageAbandonedDestinationNotFound, vo.StrategyBotHaltDestinationNotFound},
+		{"a removed delivery setting", pendingmessage.PendingMessageAbandonedDeliveryNotConfigured, vo.StrategyBotHaltDeliveryNotConfigured},
 	}
 
 	for _, testCase := range testCases {

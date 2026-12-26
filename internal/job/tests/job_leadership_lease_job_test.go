@@ -14,6 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 )
 
 func TestJobLeadershipLeaseJobRenewsOnStartAndNeverReleasesOnStop(t *testing.T) {
@@ -84,14 +85,14 @@ func TestJobLeadershipLeaseJobSaysWhenTheDutyIsLostOrCannotBeRenewed(t *testing.
 func TestPendingMessageDispatchJobSaysWhenTheQueueCannotBeRead(t *testing.T) {
 	recorded := captureRecords(t)
 	mockController := gomock.NewController(t)
-	pendingMessageRepository := mocks.NewMockIPendingMessageRepository(mockController)
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(mockController)
 	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).
 		Return(errors.New("storage unavailable")).AnyTimes()
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
-	dispatchJob := job.NewPendingMessageDispatchJob(application.NewPendingMessageDispatchApplication(
-		service.NewPendingMessageService(pendingMessageRepository, mocks.NewMockIStrategyBotHalter(mockController),
-			mocks.NewMockISentSignalForgetter(mockController), nil, clockProxy.Now, "replica-a", 2*time.Minute, 8)),
+	dispatchJob := job.NewPendingMessageDispatchJob(pendingmessage.NewPendingMessageDispatchApplication(
+		pendingmessage.NewPendingMessageService(pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(mockController),
+			pendingmessage.NewMockSentSignalForgetter(mockController), nil, clockProxy.Now, "replica-a", 2*time.Minute, 8)),
 		time.Hour)
 	t.Cleanup(dispatchJob.Stop)
 

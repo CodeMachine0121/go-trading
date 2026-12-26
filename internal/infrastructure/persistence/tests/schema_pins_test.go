@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -73,7 +74,7 @@ var persistedEntities = []schema.Tabler{
 	&entities.SpotTradeFill{},
 	&entities.SpotTradeNote{},
 	&entities.JobLeadershipLease{},
-	&entities.PendingMessage{},
+	&pendingmessage.PendingMessage{},
 	&entities.ContractAutoOrder{},
 	&entities.ReplicaHeartbeat{},
 	&livefollow.LiveKCandleSnapshot{},

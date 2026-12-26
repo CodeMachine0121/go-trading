@@ -1,4 +1,4 @@
-package vo
+package pendingmessage
 
 // PendingMessageStatusVo is where one message waiting to be sent stands; sent and abandoned are settled and never change again.
 type PendingMessageStatusVo string

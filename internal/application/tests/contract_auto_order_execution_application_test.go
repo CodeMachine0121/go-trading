@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -57,7 +58,7 @@ type autoOrderExecutionUnderTest struct {
 	// saved, positions, messages and switchedOff are every write, in order.
 	saved       *[]entities.ContractAutoOrder
 	positions   *[]vo.AutoOrderPositionVo
-	messages    *[]entities.PendingMessage
+	messages    *[]pendingmessage.PendingMessage
 	switchedOff *[][]string
 	// failures makes a storage read or write fail, or the claim be lost, at that point.
 	failures *autoOrderStorageFailures
@@ -187,10 +188,10 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 			return tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", TickSize: tickSize}, true, nil
 		}).AnyTimes()
 
-	messages := []entities.PendingMessage{}
-	pendingMessageRepository := mocks.NewMockIPendingMessageRepository(controller)
+	messages := []pendingmessage.PendingMessage{}
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
 	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(executionContext context.Context, message entities.PendingMessage) error {
+		DoAndReturn(func(executionContext context.Context, message pendingmessage.PendingMessage) error {
 			assert.True(t, isInsideTransaction(executionContext), "the result is queued outside the settling transaction")
 			if failures.enqueue != nil {
 				return failures.enqueue
@@ -287,7 +288,7 @@ func (underTest autoOrderExecutionUnderTest) lastPosition(t *testing.T) vo.AutoO
 	return (*underTest.positions)[len(*underTest.positions)-1]
 }
 
-func (underTest autoOrderExecutionUnderTest) onlyMessage(t *testing.T) entities.PendingMessage {
+func (underTest autoOrderExecutionUnderTest) onlyMessage(t *testing.T) pendingmessage.PendingMessage {
 	require.Len(t, *underTest.messages, 1)
 
 	return (*underTest.messages)[0]
@@ -448,7 +449,7 @@ func TestAnAutoOrderOpensALongAndGuardsItFromTheFill(t *testing.T) {
 	assert.Equal(t, takeProfitClientID, botPosition.TakeProfitClientID)
 
 	message := underTest.onlyMessage(t)
-	assert.Equal(t, string(vo.PendingMessageAutoOrder), message.Kind)
+	assert.Equal(t, string(pendingmessage.PendingMessageAutoOrder), message.Kind)
 	assert.Equal(t, autoOrderOwnerID, message.RecipientUserID)
 	assert.Nil(t, message.RoundDueAt)
 	assert.Contains(t, message.Text, "做多")

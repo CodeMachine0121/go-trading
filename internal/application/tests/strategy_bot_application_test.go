@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -41,7 +42,7 @@ type strategyBotApplicationUnderTest struct {
 	// announcements are the texts of what the bot queued to say about itself.
 	announcements *[]string
 	// queuedAnnouncements are those messages exactly as queued.
-	queuedAnnouncements         *[]entities.PendingMessage
+	queuedAnnouncements         *[]pendingmessage.PendingMessage
 	enqueueFailure              *error
 	tradingStrategyRepository   *tradingstrategy.MockTradingStrategyRepository
 	telegramDeliveryRepository  *telegramdelivery.MockTelegramDeliveryRepository
@@ -78,11 +79,11 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 	secretSealProxy := binancetradingkey.NewMockSecretSealProxy(controller)
 	secretSealProxy.EXPECT().Unseal(gomock.Any()).Return("the-token", nil).AnyTimes()
 	announcements := &[]string{}
-	queuedAnnouncements := &[]entities.PendingMessage{}
+	queuedAnnouncements := &[]pendingmessage.PendingMessage{}
 	enqueueFailure := error(nil)
-	pendingMessageRepository := mocks.NewMockIPendingMessageRepository(controller)
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(controller)
 	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, pendingMessage entities.PendingMessage) error {
+		DoAndReturn(func(_ context.Context, pendingMessage pendingmessage.PendingMessage) error {
 			if enqueueFailure != nil {
 				return enqueueFailure
 			}
@@ -141,7 +142,7 @@ func newStrategyBotApplicationUnderTest(t *testing.T) strategyBotApplicationUnde
 			binancetradingkey.NewBinanceTradingKeyService(
 				binanceTradingKeyRepository, secretSealProxy,
 				binancetradingkey.NewMockTradingKeyVerificationProxy(controller)),
-			service.NewPendingMessageService(
+			pendingmessage.NewPendingMessageService(
 				pendingMessageRepository, nil, nil, telegramDeliveryService, clockProxy.Now,
 				"replica-under-test", 2*time.Minute, 8),
 		),
@@ -679,7 +680,7 @@ func TestStrategyBotApplicationQueuesWhatABotSaysAboutItselfForAnHour(t *testing
 	queued := (*underTest.queuedAnnouncements)[0]
 	assert.Equal(t, strategyBotID, queued.StrategyBotID)
 	assert.Equal(t, strategyBotOwnerID, queued.RecipientUserID)
-	assert.Equal(t, string(vo.PendingMessageLifecycle), queued.Kind)
+	assert.Equal(t, string(pendingmessage.PendingMessageLifecycle), queued.Kind)
 	assert.Nil(t, queued.RoundDueAt)
 	assert.Equal(t, time.Date(2026, 9, 16, 14, 0, 0, 0, time.UTC), queued.ExpiresAt)
 }

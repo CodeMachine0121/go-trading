@@ -17,6 +17,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -30,7 +31,7 @@ type StrategyBotService struct {
 	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
-	pendingMessageRepository                domaininterface.IPendingMessageRepository
+	pendingMessageRepository                pendingmessage.IPendingMessageRepository
 	// contractAutoOrderRepository queues a round's auto order in the round's own transaction and reads results back beside the round.
 	contractAutoOrderRepository domaininterface.IContractAutoOrderRepository
 	transactionRepository       domaininterface.ITransactionRepository
@@ -43,7 +44,7 @@ func NewStrategyBotService(
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
-	pendingMessageRepository domaininterface.IPendingMessageRepository,
+	pendingMessageRepository pendingmessage.IPendingMessageRepository,
 	contractAutoOrderRepository domaininterface.IContractAutoOrderRepository,
 	transactionRepository domaininterface.ITransactionRepository,
 	clockProxy domaininterface.IClockProxy,
@@ -626,7 +627,7 @@ func (strategyBotService *StrategyBotService) RecordRound(
 					round.RunNumber = runNumber
 
 					if enqueueError := strategyBotService.pendingMessageRepository.Enqueue(transactionContext,
-						domains.NewRoundPendingMessageDomain(
+						pendingmessage.NewRoundPendingMessageDomain(
 							id, storedBot.OwnerID, watchedSymbolOutcomeDto.Symbol, dueAt,
 							watchedSymbolOutcome.MessageSignal(),
 							domains.NewStrategyBotMessageDomain(round).Text(),
@@ -653,7 +654,7 @@ func (strategyBotService *StrategyBotService) RecordRound(
 				if watchedSymbolOutcome.HaltsTheWatchedSymbol() && botHaltReason == vo.StrategyBotHaltNone &&
 					storedBot.RunState == string(vo.StrategyBotRunning) {
 					if enqueueError := strategyBotService.pendingMessageRepository.Enqueue(transactionContext,
-						domains.NewLifecyclePendingMessageDomain(
+						pendingmessage.NewLifecyclePendingMessageDomain(
 							id, storedBot.OwnerID,
 							domains.NewStrategyBotLifecycleMessageDomain(
 								storedBot.Name, storedBot.MarketDataKind, []string{watchedSymbolOutcomeDto.Symbol},
@@ -668,7 +669,7 @@ func (strategyBotService *StrategyBotService) RecordRound(
 			// Said only when this round is what stopped the bot.
 			if botHaltReason != vo.StrategyBotHaltNone {
 				if enqueueError := strategyBotService.pendingMessageRepository.Enqueue(transactionContext,
-					domains.NewLifecyclePendingMessageDomain(
+					pendingmessage.NewLifecyclePendingMessageDomain(
 						id, storedBot.OwnerID,
 						domains.NewStrategyBotLifecycleMessageDomain(
 							endedBot.Name, endedBot.MarketDataKind, endedBot.Symbols(), botHaltReason).StoppedText(),
@@ -830,7 +831,7 @@ func (strategyBotService *StrategyBotService) ReadAutoOrderBot(
 
 // HaltForRefusedMessage halts under the row lock a round being booked also takes, so neither overwrites the other; a bot already stopped or gone is left as it is.
 func (strategyBotService *StrategyBotService) HaltForRefusedMessage(
-	executionContext context.Context, strategyBotID uint, refusal vo.PendingMessageAbandonReasonVo, refusedAt time.Time,
+	executionContext context.Context, strategyBotID uint, refusal pendingmessage.PendingMessageAbandonReasonVo, refusedAt time.Time,
 ) error {
 	return strategyBotService.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {

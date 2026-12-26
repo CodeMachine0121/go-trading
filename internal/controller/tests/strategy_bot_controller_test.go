@@ -30,6 +30,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
@@ -88,7 +89,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 	secretSealProxy.EXPECT().Unseal(gomock.Any()).Return("the-token", nil).AnyTimes()
 	messageDeliveryProxy := telegramdelivery.NewMockMessageDeliveryProxy(mockController)
 	// 啟停會寫一則待送通知；這些測試只關心路由與狀態碼，故一律放行。
-	pendingMessageRepository := mocks.NewMockIPendingMessageRepository(mockController)
+	pendingMessageRepository := pendingmessage.NewMockPendingMessageRepository(mockController)
 	pendingMessageRepository.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
@@ -140,7 +141,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 		application.NewStrategyBotApplication(
 			strategyBotService, tradingStrategyService, telegramDeliveryService,
 			binanceTradingKeyService,
-			service.NewPendingMessageService(
+			pendingmessage.NewPendingMessageService(
 				pendingMessageRepository, strategyBotService, strategyBotService, telegramDeliveryService, clockProxy.Now,
 				"replica-under-test", 2*time.Minute, 8)),
 		// 「立即運算」那一條走時鐘那一側，而它走的必須是同一條路。

@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -65,7 +66,7 @@ type StrategyBot struct {
 	// RunRecords is declared only so deleting a bot cascades to its history.
 	RunRecords []StrategyBotRunRecord `gorm:"foreignKey:StrategyBotID;constraint:fk_StrategyBots_run_records,OnDelete:CASCADE"`
 	// PendingMessages is declared only so deleting a bot drops what it has not said yet.
-	PendingMessages []PendingMessage `gorm:"foreignKey:StrategyBotID;constraint:fk_StrategyBots_pending_messages,OnDelete:CASCADE"`
+	PendingMessages []pendingmessage.PendingMessage `gorm:"foreignKey:StrategyBotID;constraint:fk_StrategyBots_pending_messages,OnDelete:CASCADE"`
 	// ContractAutoOrders is declared only so deleting a bot drops the orders it has not carried out.
 	ContractAutoOrders []ContractAutoOrder `gorm:"foreignKey:StrategyBotID;constraint:fk_StrategyBots_contract_auto_orders,OnDelete:CASCADE"`
 }

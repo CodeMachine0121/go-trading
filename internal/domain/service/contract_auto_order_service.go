@@ -13,6 +13,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -29,7 +30,7 @@ type ContractAutoOrderService struct {
 	strategyBotRepository           domaininterface.IStrategyBotRepository
 	binanceTradingKeyRepository     binancetradingkey.IBinanceTradingKeyRepository
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
-	pendingMessageRepository        domaininterface.IPendingMessageRepository
+	pendingMessageRepository        pendingmessage.IPendingMessageRepository
 	transactionRepository           domaininterface.ITransactionRepository
 	secretSealProxy                 binancetradingkey.ISecretSealProxy
 	contractOrderProxy              domaininterface.IContractOrderProxy
@@ -47,7 +48,7 @@ func NewContractAutoOrderService(
 	strategyBotRepository domaininterface.IStrategyBotRepository,
 	binanceTradingKeyRepository binancetradingkey.IBinanceTradingKeyRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
-	pendingMessageRepository domaininterface.IPendingMessageRepository,
+	pendingMessageRepository pendingmessage.IPendingMessageRepository,
 	transactionRepository domaininterface.ITransactionRepository,
 	secretSealProxy binancetradingkey.ISecretSealProxy,
 	contractOrderProxy domaininterface.IContractOrderProxy,
@@ -590,7 +591,7 @@ func (contractAutoOrderService *ContractAutoOrderService) settle(
 			}
 
 			return contractAutoOrderService.pendingMessageRepository.Enqueue(transactionContext,
-				domains.NewAutoOrderPendingMessageDomain(
+				pendingmessage.NewAutoOrderPendingMessageDomain(
 					settledOrder.StrategyBotID(), settledOrder.OwnerUserID(),
 					domains.NewContractAutoOrderMessageDomain(run.bot.Name, settledOrder.Symbol(), settledOrder).Text(),
 					now,

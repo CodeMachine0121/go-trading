@@ -13,14 +13,15 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 )
 
 func TestHaltForRefusedMessageLeavesTheBotRunningForAReasonThatHaltsNothing(t *testing.T) {
 	testCases := []struct {
 		name    string
-		refusal vo.PendingMessageAbandonReasonVo
+		refusal pendingmessage.PendingMessageAbandonReasonVo
 	}{
-		{name: "an expired message was never refused", refusal: vo.PendingMessageAbandonedExpired},
+		{name: "an expired message was never refused", refusal: pendingmessage.PendingMessageAbandonedExpired},
 		{name: "a reason nobody knows", refusal: "somethingNew"},
 		{name: "no reason at all", refusal: ""},
 	}

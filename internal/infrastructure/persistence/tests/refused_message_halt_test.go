@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
@@ -26,17 +27,17 @@ func TestARefusedMessageHaltsItsBotWhollyOrNotAtAll(t *testing.T) {
 		expectedRunState      vo.StrategyBotRunStateVo
 		expectedHaltReason    vo.StrategyBotHaltReasonVo
 		expectedNextRunAt     time.Time
-		expectedStatus        vo.PendingMessageStatusVo
+		expectedStatus        pendingmessage.PendingMessageStatusVo
 	}{
 		{
 			name: "the halt is written", watchedSymbolsWritten: true,
 			expectedRunState: vo.StrategyBotStopped, expectedHaltReason: vo.StrategyBotHaltDeliveryNotConfigured,
-			expectedNextRunAt: queuedAt, expectedStatus: vo.PendingMessageAbandoned,
+			expectedNextRunAt: queuedAt, expectedStatus: pendingmessage.PendingMessageAbandoned,
 		},
 		{
 			name: "a failure halfway leaves the bot running and the message unsettled", watchedSymbolsWritten: false,
 			expectedRunState: vo.StrategyBotRunning, expectedHaltReason: vo.StrategyBotHaltNone,
-			expectedNextRunAt: queuedAt.Add(time.Hour), expectedStatus: vo.PendingMessageSending,
+			expectedNextRunAt: queuedAt.Add(time.Hour), expectedStatus: pendingmessage.PendingMessageSending,
 		},
 	}
 
@@ -59,7 +60,7 @@ func TestARefusedMessageHaltsItsBotWhollyOrNotAtAll(t *testing.T) {
 			strategyBotRepository := persistence.NewStrategyBotRepository(testBed.database)
 			transactionRepository := persistence.NewTransactionRepository(testBed.database)
 			strategyBotService := service.NewStrategyBotService(strategyBotRepository, nil, nil, nil, nil, nil, nil, transactionRepository, clockProxy)
-			pendingMessageService := service.NewPendingMessageService(
+			pendingMessageService := pendingmessage.NewPendingMessageService(
 				testBed.repository, strategyBotService, strategyBotService,
 				telegramdelivery.NewTelegramDeliveryService(persistence.NewTelegramDeliveryRepository(testBed.database), nil, nil),
 				clockProxy.Now, "replica-a", time.Minute, 1)

@@ -13,6 +13,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -517,7 +518,7 @@ func TestSchemaMigratorMovesEachBotsSymbolOntoItsWatchedSymbol(t *testing.T) {
 		require.Len(t, runRecords, 1)
 		assert.Equal(t, 50, runRecords[0].RunNumber)
 
-		pendingMessages := []entities.PendingMessage{}
+		pendingMessages := []pendingmessage.PendingMessage{}
 		require.NoError(t, database.Order("id ASC").Find(&pendingMessages).Error)
 		require.Len(t, pendingMessages, 2)
 		assert.Equal(t, "BTCUSDT", pendingMessages[0].Symbol, "the unsent round message speaks for the moved symbol")
@@ -531,7 +532,7 @@ func TestSchemaMigratorMovesEachBotsSymbolOntoItsWatchedSymbol(t *testing.T) {
 	} {
 		assert.False(t, migrator.HasColumn(&entities.StrategyBot{}, retiredColumn), retiredColumn)
 	}
-	assert.False(t, migrator.HasIndex(&entities.PendingMessage{}, "idx_pending_messages_bot_round"))
+	assert.False(t, migrator.HasIndex(&pendingmessage.PendingMessage{}, "idx_pending_messages_bot_round"))
 	assert.False(t, migrator.HasIndex(&entities.ContractAutoOrder{}, "idx_contract_auto_orders_bot_round"))
 }
 
@@ -548,9 +549,9 @@ func TestSchemaMigratorLetsEverySymbolOfARoundQueueItsOwnMessageAndOrder(t *test
 	pendingMessageRepository := persistence.NewPendingMessageRepository(database)
 	contractAutoOrderRepository := persistence.NewContractAutoOrderRepository(database)
 	for _, symbol := range []string{"BTCUSDT", "ETHUSDT", "BTCUSDT"} {
-		require.NoError(t, pendingMessageRepository.Enqueue(t.Context(), entities.PendingMessage{
+		require.NoError(t, pendingMessageRepository.Enqueue(t.Context(), pendingmessage.PendingMessage{
 			StrategyBotID: botID, Symbol: symbol, RoundDueAt: &roundDueAt, RecipientUserID: 1,
-			Kind: string(vo.PendingMessageRound), Text: symbol, Status: string(vo.PendingMessageReady),
+			Kind: string(pendingmessage.PendingMessageRound), Text: symbol, Status: string(pendingmessage.PendingMessageReady),
 			NextAttemptAt: roundDueAt, ExpiresAt: roundDueAt.Add(5 * time.Minute), CreatedAt: roundDueAt,
 		}))
 		require.NoError(t, contractAutoOrderRepository.Enqueue(t.Context(), entities.ContractAutoOrder{
@@ -561,7 +562,7 @@ func TestSchemaMigratorLetsEverySymbolOfARoundQueueItsOwnMessageAndOrder(t *test
 	}
 
 	roundMessageCount := int64(0)
-	require.NoError(t, database.Model(&entities.PendingMessage{}).
+	require.NoError(t, database.Model(&pendingmessage.PendingMessage{}).
 		Where(clause.Eq{Column: "round_due_at", Value: roundDueAt}).Count(&roundMessageCount).Error)
 	assert.Equal(t, int64(2), roundMessageCount, "one message per symbol; a round booked twice still queues one")
 	orderCount := int64(0)
