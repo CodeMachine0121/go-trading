@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/url"
 	"strconv"
+	"time"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -23,7 +24,7 @@ type ConnectorAuthorizationService struct {
 	accessTokenProxy                        user.IAccessTokenProxy
 	refreshTokenProxy                       user.IRefreshTokenProxy
 	opaqueIdentifierProxy                   user.IOpaqueIdentifierProxy
-	clockProxy                              domaininterface.IClockProxy
+	now                                     func() time.Time
 	sessionLifetimes                        user.SessionLifetimesVo
 	authorizationPolicy                     vo.ConnectorAuthorizationPolicyVo
 	userIdentityMemory                      *user.UserIdentityMemory
@@ -39,7 +40,7 @@ func NewConnectorAuthorizationService(
 	accessTokenProxy user.IAccessTokenProxy,
 	refreshTokenProxy user.IRefreshTokenProxy,
 	opaqueIdentifierProxy user.IOpaqueIdentifierProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	sessionLifetimes user.SessionLifetimesVo,
 	authorizationPolicy vo.ConnectorAuthorizationPolicyVo,
 	userIdentityMemory *user.UserIdentityMemory,
@@ -54,7 +55,7 @@ func NewConnectorAuthorizationService(
 		accessTokenProxy:                        accessTokenProxy,
 		refreshTokenProxy:                       refreshTokenProxy,
 		opaqueIdentifierProxy:                   opaqueIdentifierProxy,
-		clockProxy:                              clockProxy,
+		now:                                     now,
 		sessionLifetimes:                        sessionLifetimes,
 		authorizationPolicy:                     authorizationPolicy,
 		userIdentityMemory:                      userIdentityMemory,
@@ -82,7 +83,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) RegisterConn
 
 	savedClient, saveError := connectorAuthorizationService.connectorClientRepository.Save(
 		executionContext,
-		registration.ToEntity(clientIdentifier.Value, connectorAuthorizationService.clockProxy.Now()))
+		registration.ToEntity(clientIdentifier.Value, connectorAuthorizationService.now()))
 	if saveError != nil {
 		return dto.ConnectorClientDto{}, saveError
 	}
@@ -119,7 +120,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) StartConnect
 
 	if _, saveError := connectorAuthorizationService.connectorAuthorizationRequestRepository.Save(
 		executionContext,
-		start.ToEntity(requestIdentifier.Value, connectorAuthorizationService.clockProxy.Now(),
+		start.ToEntity(requestIdentifier.Value, connectorAuthorizationService.now(),
 			connectorAuthorizationService.authorizationPolicy.RequestLifetime),
 	); saveError != nil {
 		return dto.ConnectorAuthorizationRedirectDto{}, saveError
@@ -172,7 +173,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ApproveConne
 		return dto.ConnectorAuthorizationRedirectDto{}, redirectError
 	}
 
-	now := connectorAuthorizationService.clockProxy.Now()
+	now := connectorAuthorizationService.now()
 	if approveError := connectorAuthorizationService.connectorAuthorizationRequestRepository.Approve(
 		executionContext,
 		authorizationRequest.ID(),
@@ -201,7 +202,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) DenyConnecto
 	}
 
 	if denyError := connectorAuthorizationService.connectorAuthorizationRequestRepository.Deny(
-		executionContext, authorizationRequest.ID(), connectorAuthorizationService.clockProxy.Now(),
+		executionContext, authorizationRequest.ID(), connectorAuthorizationService.now(),
 	); denyError != nil {
 		return dto.ConnectorAuthorizationRedirectDto{}, denyError
 	}
@@ -221,7 +222,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) openAuthoriz
 
 	authorizationRequest := domains.NewConnectorAuthorizationRequestDomain(
 		storedRequest, connectorAuthorizationService.authorizationPolicy.TrustedRedirectUris)
-	if !authorizationRequest.Open(connectorAuthorizationService.clockProxy.Now()) {
+	if !authorizationRequest.Open(connectorAuthorizationService.now()) {
 		return domains.ConnectorAuthorizationRequestDomain{}, domains.ErrConnectorAuthorizationRequestNotFound
 	}
 
@@ -258,7 +259,7 @@ func (connectorAuthorizationService *ConnectorAuthorizationService) ExchangeAuth
 			executionContext, authorizationCode.SessionChainID())
 	}
 
-	now := connectorAuthorizationService.clockProxy.Now()
+	now := connectorAuthorizationService.now()
 	if authorizationCode.Expired(now) || !authorizationCode.Accepts(exchange) {
 		return dto.ConnectorTokensDto{}, domains.ErrConnectorGrantInvalid
 	}

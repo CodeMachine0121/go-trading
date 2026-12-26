@@ -58,8 +58,7 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 	refreshTokenProxy.EXPECT().DigestOf(gomock.Any()).DoAndReturn(func(value string) string {
 		return value + "-digest"
 	}).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(connectorRouterMoment).AnyTimes()
+	now := func() time.Time { return connectorRouterMoment }
 	sessionLifetimes := user.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour}
 
 	connectorAuthorizationController := controller.NewConnectorAuthorizationController(
@@ -67,14 +66,14 @@ func newConnectorRouterUnderTest(t *testing.T) connectorRouterUnderTest {
 			service.NewConnectorAuthorizationService(
 				connectorClientRepository, connectorAuthorizationRequestRepository,
 				connectorAuthorizationCodeRepository, sessionRepository, userRepository,
-				accessTokenProxy, refreshTokenProxy, opaqueIdentifierProxy, clockProxy, sessionLifetimes,
+				accessTokenProxy, refreshTokenProxy, opaqueIdentifierProxy, now, sessionLifetimes,
 				vo.ConnectorAuthorizationPolicyVo{
 					PublicBaseUrl: "https://trading-api.example.com", FrontendBaseUrl: "https://web.example.com",
 					RequestLifetime: 10 * time.Minute, CodeLifetime: 5 * time.Minute,
 				}, nil,
 				user.NewUserService(
 					userRepository, sessionRepository, user.NewMockPasswordProofProxy(mockController),
-					accessTokenProxy, refreshTokenProxy, clockProxy.Now, sessionLifetimes, testsupport.ActivationPolicy,
+					accessTokenProxy, refreshTokenProxy, now, sessionLifetimes, testsupport.ActivationPolicy,
 					user.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil)),
 		))
 
@@ -186,7 +185,7 @@ func TestConnectorAuthorizationControllerRefusesApprovalFromAPendingAccount(t *t
 	accessTokenProxy.EXPECT().UserIdentifiedBy("a-proof").Return(uint(9), nil)
 	pendingDoor := user.NewAuthenticationMiddleware(user.NewUserApplication(user.NewUserService(
 		userRepository, user.NewMockSessionRepository(mockController), user.NewMockPasswordProofProxy(mockController),
-		accessTokenProxy, user.NewMockRefreshTokenProxy(mockController), mocks.NewMockIClockProxy(mockController).Now,
+		accessTokenProxy, user.NewMockRefreshTokenProxy(mockController), nil,
 		user.SessionLifetimesVo{AccessToken: 15 * time.Minute, RefreshToken: 30 * 24 * time.Hour}, testsupport.ActivationPolicy,
 		user.SignInLockoutPolicyVo{FailureThreshold: 3, LockoutDuration: 7 * 24 * time.Hour}, nil))).Handle
 	engine := gin.New()

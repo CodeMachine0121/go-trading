@@ -95,22 +95,21 @@ func newConnectorAuthorizationApplicationUnderTest(t *testing.T) connectorAuthor
 	opaqueIdentifierProxy.EXPECT().DigestOf(gomock.Any()).DoAndReturn(func(value string) string {
 		return value + "-digest"
 	}).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(connectorMoment).AnyTimes()
+	now := func() time.Time { return connectorMoment }
 	refreshTokenProxy.EXPECT().DigestOf(gomock.Any()).DoAndReturn(func(value string) string {
 		return value + "-digest"
 	}).AnyTimes()
 
 	userService := user.NewUserService(
 		userRepository, sessionRepository, user.NewMockPasswordProofProxy(mockController),
-		accessTokenProxy, refreshTokenProxy, clockProxy.Now, connectorSessionLifetimes, connectorActivationPolicy, connectorLockoutPolicy, nil)
+		accessTokenProxy, refreshTokenProxy, now, connectorSessionLifetimes, connectorActivationPolicy, connectorLockoutPolicy, nil)
 
 	return connectorAuthorizationApplicationUnderTest{
 		connectorAuthorizationApplication: application.NewConnectorAuthorizationApplication(
 			service.NewConnectorAuthorizationService(
 				connectorClientRepository, connectorAuthorizationRequestRepository,
 				connectorAuthorizationCodeRepository, sessionRepository, userRepository,
-				accessTokenProxy, refreshTokenProxy, opaqueIdentifierProxy, clockProxy, connectorSessionLifetimes,
+				accessTokenProxy, refreshTokenProxy, opaqueIdentifierProxy, now, connectorSessionLifetimes,
 				connectorAuthorizationPolicy, nil, userService)),
 		userApplication:                         user.NewUserApplication(userService),
 		connectorClientRepository:               connectorClientRepository,

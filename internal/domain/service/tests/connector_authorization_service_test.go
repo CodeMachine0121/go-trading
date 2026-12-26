@@ -33,8 +33,6 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 	userRepository := user.NewMockUserRepository(mockController)
 	accessTokenProxy := user.NewMockAccessTokenProxy(mockController)
 	now := func() time.Time { return baseTime }
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(baseTime).AnyTimes()
 
 	sharedMemory := user.NewUserIdentityMemory(now, 30*time.Second, 100)
 	userService := user.NewUserService(
@@ -58,7 +56,7 @@ func TestIntrospectionAndTheRequestAfterItReadTheUserOnce(t *testing.T) {
 		accessTokenProxy,
 		user.NewMockRefreshTokenProxy(mockController),
 		user.NewMockOpaqueIdentifierProxy(mockController),
-		clockProxy,
+		now,
 		sessionLifetimes,
 		vo.ConnectorAuthorizationPolicyVo{
 			PublicBaseUrl:   "https://api.example.com",
