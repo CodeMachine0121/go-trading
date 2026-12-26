@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -88,14 +88,14 @@ func TestSinglePositionReportKeepsItsJson(t *testing.T) {
 	testCases := []struct {
 		name       string
 		goldenFile string
-		request    func(*dto.BacktestRequestDto)
+		request    func(*backtest.BacktestRequestDto)
 	}{
-		{"filling at the close", "single_position_close.golden.json", func(*dto.BacktestRequestDto) {}},
-		{"naming the single position out loud", "single_position_close.golden.json", func(requestDto *dto.BacktestRequestDto) {
+		{"filling at the close", "single_position_close.golden.json", func(*backtest.BacktestRequestDto) {}},
+		{"naming the single position out loud", "single_position_close.golden.json", func(requestDto *backtest.BacktestRequestDto) {
 			requestDto.Execution.ExecutionMode = "singlePosition"
 		}},
 		{"filling at the next open, split for validation", "single_position_next_open_split.golden.json",
-			func(requestDto *dto.BacktestRequestDto) {
+			func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.FillTiming = "nextOpen"
 				requestDto.ValidationStartTime = goldenReportStart.AddDate(0, 0, 4)
 				requestDto.StopLossPercentage = decimal.NewFromInt(4)
@@ -104,7 +104,7 @@ func TestSinglePositionReportKeepsItsJson(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			requestDto := dto.BacktestRequestDto{
+			requestDto := backtest.BacktestRequestDto{
 				Symbol: "BTCUSDT", AggregationInterval: "1d", Script: "the script",
 				StartTime: goldenReportStart, EndTime: goldenReportStart.AddDate(0, 0, 8),
 				InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
@@ -116,7 +116,7 @@ func TestSinglePositionReportKeepsItsJson(t *testing.T) {
 
 			resultDto, replayError := goldenReportService(t).RunBacktest(context.Background(), requestDto, nil)
 			require.NoError(t, replayError)
-			report, encodeError := json.MarshalIndent(dto.BacktestRunResultDto{Spot: &resultDto}, "", "  ")
+			report, encodeError := json.MarshalIndent(backtest.BacktestRunResultDto{Spot: &resultDto}, "", "  ")
 			require.NoError(t, encodeError)
 
 			goldenReport, readError := os.ReadFile(filepath.Join("testdata", testCase.goldenFile))

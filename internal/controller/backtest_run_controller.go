@@ -10,8 +10,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -30,7 +30,7 @@ func (backtestRunController *BacktestRunController) ListRuns(ginContext *gin.Con
 	tradingStrategyID, _ := strconv.ParseUint(ginContext.Query("tradingStrategyId"), 10, strconv.IntSize)
 
 	pageDto, err := backtestRunController.backtestRunApplication.ListRuns(
-		ginContext.Request.Context(), user.CurrentUserID(ginContext), dto.BacktestRunListQueryDto{
+		ginContext.Request.Context(), user.CurrentUserID(ginContext), backtest.BacktestRunListQueryDto{
 			Status:            ginContext.Query("status"),
 			StrategyScriptID:  uint(strategyScriptID),
 			TradingStrategyID: uint(tradingStrategyID),

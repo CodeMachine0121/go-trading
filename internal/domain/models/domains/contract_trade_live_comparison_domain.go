@@ -5,6 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -67,7 +68,7 @@ func (comparisonDomain ContractTradeLiveComparisonDomain) Plan() dto.ContractTra
 				AverageEntrySlippagePercentage: tally.AverageEntrySlippagePercentage(),
 				EntrySlippageTradeCount:        tally.EntrySlippageTradeCount(),
 			},
-			BacktestRequest: dto.ContractTradingStrategyBacktestRequestDto{
+			BacktestRequest: backtest.ContractTradingStrategyBacktestRequestDto{
 				Symbol:              symbol,
 				StartTime:           startTime,
 				EndTime:             endTime,

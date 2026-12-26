@@ -3,8 +3,7 @@ package domains
 import (
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -19,7 +18,7 @@ type BacktestReplayDomain struct {
 	market          market.MarketDomain
 }
 
-func (replayDomain BacktestReplayDomain) ToDto() dto.BacktestResultDto {
+func (replayDomain BacktestReplayDomain) ToDto() backtest.BacktestResultDto {
 	return replayDomain.backtest.ReplayOver(
 		replayDomain.inputKCandles, replayDomain.signals, replayDomain.conflictedFlags, replayDomain.market)
 }
@@ -34,7 +33,7 @@ func (replayDomain BacktestReplayDomain) ToSleeve() BacktestSleeveDomain {
 	sleeve := BacktestSleeveDomain{
 		resultDto:   replayDomain.ToDto(),
 		market:      replayDomain.market,
-		dailyCloses: make([]vo.DailyCloseVo, 0),
+		dailyCloses: make([]backtest.DailyCloseVo, 0),
 	}
 	buyAndHold := NewBacktestBuyAndHoldDomain(
 		backtestUnitCapital, backtestDomain.positionTerms.TransactionCosts(), backtestDomain.positionTerms.Slippage())
@@ -53,7 +52,7 @@ func (replayDomain BacktestReplayDomain) ToSleeve() BacktestSleeveDomain {
 			sleeve.dailyCloses[lastIndex].Close = closePrice
 			continue
 		}
-		sleeve.dailyCloses = append(sleeve.dailyCloses, vo.DailyCloseVo{Date: date, Close: closePrice})
+		sleeve.dailyCloses = append(sleeve.dailyCloses, backtest.DailyCloseVo{Date: date, Close: closePrice})
 	}
 	sleeve.buyAndHoldPoints = buyAndHold.equityCurve.PointDtos()
 	if backtestDomain.dcaPlan.Accumulates() {

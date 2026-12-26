@@ -4,8 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -53,15 +52,15 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Su
 	executionContext context.Context,
 	viewerID uint,
 	tradingStrategyID uint,
-	requestDto dto.TradingStrategyBacktestRequestDto,
-	parameterSweep *dto.ParameterSweepDto,
-	walkForwardValidation *dto.WalkForwardValidationDto,
-	portfolio *dto.BacktestPortfolioDto,
-) (dto.BacktestRunDto, error) {
+	requestDto backtest.TradingStrategyBacktestRequestDto,
+	parameterSweep *backtest.ParameterSweepDto,
+	walkForwardValidation *backtest.WalkForwardValidationDto,
+	portfolio *backtest.BacktestPortfolioDto,
+) (backtest.BacktestRunDto, error) {
 	tradingStrategyDto, resolvedSources, authorship, resolveError := tradingStrategyBacktestApplication.
 		resolveTradingStrategy(executionContext, viewerID, tradingStrategyID)
 	if resolveError != nil {
-		return dto.BacktestRunDto{}, resolveError
+		return backtest.BacktestRunDto{}, resolveError
 	}
 
 	requestDto.SignalSources = resolvedSources
@@ -69,43 +68,43 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Su
 	requestDto.SellCondition = tradingStrategyDto.SellCondition
 	requestDto.TradingStrategyMarketDataKind = tradingStrategyDto.MarketDataKind
 	if compositionError := tradingStrategyBacktestApplication.backtestRunService.ValidateComposition(
-		dto.BacktestRunRequestDto{
+		backtest.BacktestRunRequestDto{
 			SpotTradingStrategy:   &requestDto,
 			Portfolio:             portfolio,
 			ParameterSweep:        parameterSweep,
 			WalkForwardValidation: walkForwardValidation,
 		}); compositionError != nil {
-		return dto.BacktestRunDto{}, compositionError
+		return backtest.BacktestRunDto{}, compositionError
 	}
-	runRequest := dto.BacktestRunRequestDto{SpotTradingStrategy: &requestDto, Portfolio: portfolio}
+	runRequest := backtest.BacktestRunRequestDto{SpotTradingStrategy: &requestDto, Portfolio: portfolio}
 	if portfolio != nil {
 		if portfolioError := tradingStrategyBacktestApplication.portfolioService.ValidatePortfolioBacktest(
 			executionContext, runRequest); portfolioError != nil {
-			return dto.BacktestRunDto{}, authorship.AttributeFailure(portfolioError)
+			return backtest.BacktestRunDto{}, authorship.AttributeFailure(portfolioError)
 		}
 	} else if validationError := tradingStrategyBacktestApplication.backtestService.ValidateTradingStrategyBacktest(
 		requestDto); validationError != nil {
-		return dto.BacktestRunDto{}, authorship.AttributeFailure(validationError)
+		return backtest.BacktestRunDto{}, authorship.AttributeFailure(validationError)
 	}
 
 	if parameterSweep != nil {
 		if sweepError := tradingStrategyBacktestApplication.parameterSweepService.ValidateSweep(
-			executionContext, string(vo.BacktestRunSpotTradingStrategy), runRequest, *parameterSweep); sweepError != nil {
-			return dto.BacktestRunDto{}, authorship.AttributeFailure(sweepError)
+			executionContext, string(backtest.BacktestRunSpotTradingStrategy), runRequest, *parameterSweep); sweepError != nil {
+			return backtest.BacktestRunDto{}, authorship.AttributeFailure(sweepError)
 		}
 		runRequest.ParameterSweep = parameterSweep
 	}
 	if walkForwardValidation != nil {
 		runRequest.WalkForwardValidation = walkForwardValidation
 		if walkForwardError := tradingStrategyBacktestApplication.walkForwardService.ValidateWalkForwardValidation(
-			string(vo.BacktestRunSpotTradingStrategy), runRequest); walkForwardError != nil {
-			return dto.BacktestRunDto{}, authorship.AttributeFailure(walkForwardError)
+			string(backtest.BacktestRunSpotTradingStrategy), runRequest); walkForwardError != nil {
+			return backtest.BacktestRunDto{}, authorship.AttributeFailure(walkForwardError)
 		}
 	}
 
 	return tradingStrategyBacktestApplication.backtestRunService.Submit(executionContext, viewerID,
-		dto.BacktestRunSubmissionDto{
-			Kind:              string(vo.BacktestRunSpotTradingStrategy),
+		backtest.BacktestRunSubmissionDto{
+			Kind:              string(backtest.BacktestRunSpotTradingStrategy),
 			Request:           runRequest,
 			TradingStrategyID: &tradingStrategyID,
 			SubjectName:       tradingStrategyDto.Name,
@@ -116,14 +115,14 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Su
 	executionContext context.Context,
 	viewerID uint,
 	tradingStrategyID uint,
-	requestDto dto.ContractTradingStrategyBacktestRequestDto,
-	parameterSweep *dto.ParameterSweepDto,
-	walkForwardValidation *dto.WalkForwardValidationDto,
-) (dto.BacktestRunDto, error) {
+	requestDto backtest.ContractTradingStrategyBacktestRequestDto,
+	parameterSweep *backtest.ParameterSweepDto,
+	walkForwardValidation *backtest.WalkForwardValidationDto,
+) (backtest.BacktestRunDto, error) {
 	tradingStrategyDto, resolvedSources, authorship, resolveError := tradingStrategyBacktestApplication.
 		resolveTradingStrategy(executionContext, viewerID, tradingStrategyID)
 	if resolveError != nil {
-		return dto.BacktestRunDto{}, resolveError
+		return backtest.BacktestRunDto{}, resolveError
 	}
 
 	requestDto.SignalSources = resolvedSources
@@ -132,28 +131,28 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Su
 	requestDto.TradingStrategyMarketDataKind = tradingStrategyDto.MarketDataKind
 	if validationError := tradingStrategyBacktestApplication.contractBacktestService.
 		ValidateContractTradingStrategyBacktest(executionContext, requestDto); validationError != nil {
-		return dto.BacktestRunDto{}, authorship.AttributeFailure(validationError)
+		return backtest.BacktestRunDto{}, authorship.AttributeFailure(validationError)
 	}
 
-	runRequest := dto.BacktestRunRequestDto{ContractTradingStrategy: &requestDto}
+	runRequest := backtest.BacktestRunRequestDto{ContractTradingStrategy: &requestDto}
 	if parameterSweep != nil {
 		if sweepError := tradingStrategyBacktestApplication.parameterSweepService.ValidateSweep(
-			executionContext, string(vo.BacktestRunContractTradingStrategy), runRequest, *parameterSweep); sweepError != nil {
-			return dto.BacktestRunDto{}, authorship.AttributeFailure(sweepError)
+			executionContext, string(backtest.BacktestRunContractTradingStrategy), runRequest, *parameterSweep); sweepError != nil {
+			return backtest.BacktestRunDto{}, authorship.AttributeFailure(sweepError)
 		}
 		runRequest.ParameterSweep = parameterSweep
 	}
 	if walkForwardValidation != nil {
 		runRequest.WalkForwardValidation = walkForwardValidation
 		if walkForwardError := tradingStrategyBacktestApplication.walkForwardService.ValidateWalkForwardValidation(
-			string(vo.BacktestRunContractTradingStrategy), runRequest); walkForwardError != nil {
-			return dto.BacktestRunDto{}, authorship.AttributeFailure(walkForwardError)
+			string(backtest.BacktestRunContractTradingStrategy), runRequest); walkForwardError != nil {
+			return backtest.BacktestRunDto{}, authorship.AttributeFailure(walkForwardError)
 		}
 	}
 
 	return tradingStrategyBacktestApplication.backtestRunService.Submit(executionContext, viewerID,
-		dto.BacktestRunSubmissionDto{
-			Kind:              string(vo.BacktestRunContractTradingStrategy),
+		backtest.BacktestRunSubmissionDto{
+			Kind:              string(backtest.BacktestRunContractTradingStrategy),
 			Request:           runRequest,
 			TradingStrategyID: &tradingStrategyID,
 			SubjectName:       tradingStrategyDto.Name,
@@ -164,12 +163,12 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Ru
 	executionContext context.Context,
 	viewerID uint,
 	tradingStrategyID uint,
-	requestDto dto.TradingStrategyBacktestRequestDto,
-) (dto.BacktestResultDto, error) {
+	requestDto backtest.TradingStrategyBacktestRequestDto,
+) (backtest.BacktestResultDto, error) {
 	tradingStrategyDto, resolvedSources, authorship, resolveError := tradingStrategyBacktestApplication.
 		resolveTradingStrategy(executionContext, viewerID, tradingStrategyID)
 	if resolveError != nil {
-		return dto.BacktestResultDto{}, resolveError
+		return backtest.BacktestResultDto{}, resolveError
 	}
 
 	requestDto.SignalSources = resolvedSources
@@ -187,7 +186,7 @@ func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) Ru
 // resolveTradingStrategy reads the viewer's strategy with every source's script; a strategy or script the viewer may not read fails like a missing one.
 func (tradingStrategyBacktestApplication *TradingStrategyBacktestApplication) resolveTradingStrategy(
 	executionContext context.Context, viewerID uint, tradingStrategyID uint,
-) (tradingstrategy.TradingStrategyDto, []dto.ResolvedSignalSourceDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
+) (tradingstrategy.TradingStrategyDto, []backtest.ResolvedSignalSourceDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
 	tradingStrategyDto, findError := tradingStrategyBacktestApplication.tradingStrategyService.
 		GetTradingStrategy(executionContext, viewerID, tradingStrategyID)
 	if findError != nil {

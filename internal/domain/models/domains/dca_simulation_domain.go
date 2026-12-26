@@ -5,7 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -46,7 +46,7 @@ func NewDcaSimulationDomain(
 }
 
 // ToDto walks once in the order that keeps a report honest: a deposit lands, then what was decided is bought, then the account is valued.
-func (simulationDomain DcaSimulationDomain) ToDto() dto.BacktestResultDto {
+func (simulationDomain DcaSimulationDomain) ToDto() backtest.BacktestResultDto {
 	strategy := NewDcaAccountDomain(simulationDomain.symbol, simulationDomain.plan, simulationDomain.positionTerms)
 	baseline := NewDcaAccountDomain(simulationDomain.symbol, simulationDomain.plan, simulationDomain.positionTerms)
 	ledger := NewCashFlowLedgerDomain()
@@ -96,10 +96,10 @@ func (simulationDomain DcaSimulationDomain) ToDto() dto.BacktestResultDto {
 	comparisonDto := strategy.ComparedWith(baseline)
 	reportDto.DcaBaselineComparison = &comparisonDto
 
-	return dto.BacktestResultDto{
+	return backtest.BacktestResultDto{
 		FillTiming:      string(simulationDomain.fillTiming.Value()),
 		UsedCandleCount: len(simulationDomain.inputKCandles),
-		Summary: dto.BacktestSummaryDto{
+		Summary: backtest.BacktestSummaryDto{
 			InitialCapital:       decimal.Zero,
 			FinalEquity:          ledger.moneyCurve.FinalEquity(),
 			TotalReturnRate:      ledger.TimeWeightedReturn(),

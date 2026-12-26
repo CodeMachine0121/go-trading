@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 )
 
 // ContractTradeLiveComparisonDto sets a strategy's closed live trades beside a replay of the same stretch, one row per symbol.
@@ -56,11 +58,11 @@ type ContractTradeComparisonPlanDto struct {
 type ContractTradeComparisonGroupDto struct {
 	Symbol          string
 	Live            ContractTradeLiveFiguresDto
-	BacktestRequest ContractTradingStrategyBacktestRequestDto
+	BacktestRequest backtest.ContractTradingStrategyBacktestRequestDto
 }
 
 // ContractTradeBacktestAttemptDto is how one group's replay went; FailureReason is set when it did not run.
 type ContractTradeBacktestAttemptDto struct {
-	Result        ContractBacktestResultDto
+	Result        backtest.ContractBacktestResultDto
 	FailureReason string
 }

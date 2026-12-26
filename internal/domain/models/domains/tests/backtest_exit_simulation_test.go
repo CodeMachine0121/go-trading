@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -29,7 +29,7 @@ func replayWithExitsOf(
 	takeProfitPercentage int64,
 	bars []bar,
 	signals ...position.SignalVo,
-) dto.BacktestResultDto {
+) backtest.BacktestResultDto {
 	t.Helper()
 
 	positionSizing, sizingError := position.NewPositionSizingDomain("allIn", decimal.Zero)

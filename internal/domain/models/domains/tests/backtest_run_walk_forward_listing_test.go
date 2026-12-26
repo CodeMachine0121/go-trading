@@ -7,22 +7,22 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 func TestBacktestRunListsAWalkForwardValidationWithItsFigures(t *testing.T) {
 	yearRequest := walkForwardSpotRequest(walkForwardDate(2025, 1, 1), walkForwardDayEnd(2025, 12, 31),
-		dto.WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30})
+		backtest.WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30})
 	unreadableRequest := walkForwardSpotRequest(walkForwardDate(2025, 1, 1), walkForwardDayEnd(2025, 12, 31),
-		dto.WalkForwardValidationDto{TuningStretchDays: 0, ValidationStretchDays: 30})
+		backtest.WalkForwardValidationDto{TuningStretchDays: 0, ValidationStretchDays: 30})
 	submitted := domains.NewBacktestRunDomain(entities.BacktestRun{
 		Kind: "spotScript", Status: "running", Request: yearRequest, SubmittedAt: walkForwardCutAt,
 	})
 	combined, efficiency := 0.045, 0.5
 
-	finished := submitted.Succeeded(dto.BacktestRunSummaryDto{
+	finished := submitted.Succeeded(backtest.BacktestRunSummaryDto{
 		CombinedValidationReturnRate: &combined, WalkForwardEfficiency: &efficiency,
 	}, walkForwardCutAt.Add(time.Hour))
 	listed := finished.ToDto()
@@ -33,7 +33,7 @@ func TestBacktestRunListsAWalkForwardValidationWithItsFigures(t *testing.T) {
 	assert.Equal(t, &combined, finished.ToEntity().CombinedValidationReturnRate)
 	assert.Equal(t, &efficiency, finished.ToEntity().WalkForwardEfficiency)
 	require.NotNil(t, listed.WalkForwardValidation)
-	assert.Equal(t, dto.WalkForwardValidationDescriptionDto{
+	assert.Equal(t, backtest.WalkForwardValidationDescriptionDto{
 		TuningStretchDays: 180, ValidationStretchDays: 30, SelectionMetric: "totalReturnRate", WindowCount: 6,
 		WalkForwardEfficiency: &efficiency, CombinedValidationReturnRate: &combined,
 	}, *listed.WalkForwardValidation)

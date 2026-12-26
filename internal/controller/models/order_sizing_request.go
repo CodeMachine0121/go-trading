@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -14,10 +14,10 @@ type OrderSizingRequest struct {
 }
 
 // ToDto is nil for a submit that carries no order sizing.
-func (request *OrderSizingRequest) ToDto() *dto.OrderSizingDto {
+func (request *OrderSizingRequest) ToDto() *backtest.OrderSizingDto {
 	if request == nil {
 		return nil
 	}
 
-	return &dto.OrderSizingDto{Mode: request.Mode, Value: request.Value.ToDecimal()}
+	return &backtest.OrderSizingDto{Mode: request.Mode, Value: request.Value.ToDecimal()}
 }

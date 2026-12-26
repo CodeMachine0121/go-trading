@@ -3,7 +3,7 @@ package models
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -36,8 +36,8 @@ type ContractTradingStrategyBacktestRequest struct {
 	BacktestExecutionRequest
 }
 
-func (request ContractTradingStrategyBacktestRequest) ToRequestDto() dto.ContractTradingStrategyBacktestRequestDto {
-	return dto.ContractTradingStrategyBacktestRequestDto{
+func (request ContractTradingStrategyBacktestRequest) ToRequestDto() backtest.ContractTradingStrategyBacktestRequestDto {
+	return backtest.ContractTradingStrategyBacktestRequestDto{
 		Symbol:                request.Symbol,
 		StartTime:             request.StartTime,
 		EndTime:               request.EndTime,

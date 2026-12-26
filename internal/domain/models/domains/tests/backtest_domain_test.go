@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -24,8 +24,8 @@ var submittedBacktestNow = time.Date(2026, 9, 5, 0, 0, 0, 0, time.UTC)
 
 var submittedBacktestStart = time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
 
-func backtestRequest() dto.BacktestRequestDto {
-	return dto.BacktestRequestDto{
+func backtestRequest() backtest.BacktestRequestDto {
+	return backtest.BacktestRequestDto{
 		Symbol:              "BTCUSDT",
 		AggregationInterval: "1h",
 		StartTime:           submittedBacktestStart,
@@ -48,12 +48,12 @@ func storedBacktestCandleAt(hour int, closePrice int64) kcandle.KCandle {
 	}
 }
 
-func tradingStrategyBacktestRequest() dto.TradingStrategyBacktestRequestDto {
-	return dto.TradingStrategyBacktestRequestDto{
+func tradingStrategyBacktestRequest() backtest.TradingStrategyBacktestRequestDto {
+	return backtest.TradingStrategyBacktestRequestDto{
 		Symbol:    "BTCUSDT",
 		StartTime: submittedBacktestStart,
 		EndTime:   submittedBacktestStart.Add(5 * time.Hour),
-		SignalSources: []dto.ResolvedSignalSourceDto{
+		SignalSources: []backtest.ResolvedSignalSourceDto{
 			{Label: "A", AggregationInterval: "1h", Script: "//"},
 		},
 		BuyCondition:       tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
@@ -66,41 +66,41 @@ func tradingStrategyBacktestRequest() dto.TradingStrategyBacktestRequestDto {
 func TestNewBacktestDomain(t *testing.T) {
 	testCases := []struct {
 		name          string
-		mutateRequest func(*dto.BacktestRequestDto)
+		mutateRequest func(*backtest.BacktestRequestDto)
 		expectsError  bool
 	}{
-		{name: "a well formed request is accepted", mutateRequest: func(*dto.BacktestRequestDto) {}},
+		{name: "a well formed request is accepted", mutateRequest: func(*backtest.BacktestRequestDto) {}},
 		{
 			name: "a missing symbol is refused",
-			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.Symbol = ""
 			},
 			expectsError: true,
 		},
 		{
 			name: "an unrecognised aggregation interval is refused",
-			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.AggregationInterval = "3h"
 			},
 			expectsError: true,
 		},
 		{
 			name: "starting capital of zero is refused",
-			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.InitialCapital = decimal.Zero
 			},
 			expectsError: true,
 		},
 		{
 			name: "negative starting capital is refused",
-			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.InitialCapital = decimal.NewFromInt(-1)
 			},
 			expectsError: true,
 		},
 		{
 			name: "a stretch that ends before it starts is refused",
-			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.StartTime = submittedBacktestStart.Add(10 * time.Hour)
 				requestDto.EndTime = submittedBacktestStart
 			},
@@ -108,14 +108,14 @@ func TestNewBacktestDomain(t *testing.T) {
 		},
 		{
 			name: "a stretch shorter than one bucket is refused",
-			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.EndTime = submittedBacktestStart.Add(30 * time.Minute)
 			},
 			expectsError: true,
 		},
 		{
 			name: "a stretch needing more buckets than one read allows is refused",
-			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.AggregationInterval = "5m"
 				requestDto.EndTime = submittedBacktestStart.Add(2000 * 5 * time.Minute)
 			},
@@ -123,7 +123,7 @@ func TestNewBacktestDomain(t *testing.T) {
 		},
 		{
 			name: "an unusable position sizing figure is refused",
-			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.PositionSizingMode = "percentage"
 				requestDto.PositionSizingValue = decimal.Zero
 			},
@@ -131,7 +131,7 @@ func TestNewBacktestDomain(t *testing.T) {
 		},
 		{
 			name: "a knob declared twice is refused",
-			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 					{Name: "period", Kind: "lookbackCount", DefaultValue: 5},
 					{Name: "period", Kind: "lookbackCount", DefaultValue: 9},
@@ -141,7 +141,7 @@ func TestNewBacktestDomain(t *testing.T) {
 		},
 		{
 			name: "a value for a knob nobody declared is refused",
-			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.ParameterValues = []strategyscript.StrategyScriptParameterValueDto{
 					{Name: "period", Value: 9},
 				}
@@ -420,32 +420,32 @@ func TestBacktestDomainRefusesAnythingOtherThanSpot(t *testing.T) {
 func TestTradingStrategyBacktestCarriesEveryReplayCondition(t *testing.T) {
 	testCases := []struct {
 		name           string
-		breakCondition func(*dto.TradingStrategyBacktestRequestDto)
+		breakCondition func(*backtest.TradingStrategyBacktestRequestDto)
 		expectedField  string
 	}{
 		{
 			name: "the market it replays",
-			breakCondition: func(requestDto *dto.TradingStrategyBacktestRequestDto) {
+			breakCondition: func(requestDto *backtest.TradingStrategyBacktestRequestDto) {
 				requestDto.Symbol = ""
 			},
 		},
 		{
 			name: "the stretch it replays",
-			breakCondition: func(requestDto *dto.TradingStrategyBacktestRequestDto) {
+			breakCondition: func(requestDto *backtest.TradingStrategyBacktestRequestDto) {
 				requestDto.EndTime = requestDto.StartTime
 			},
 			expectedField: domains.BacktestTimeRangeField,
 		},
 		{
 			name: "what the account starts with",
-			breakCondition: func(requestDto *dto.TradingStrategyBacktestRequestDto) {
+			breakCondition: func(requestDto *backtest.TradingStrategyBacktestRequestDto) {
 				requestDto.InitialCapital = decimal.Zero
 			},
 			expectedField: domains.BacktestInitialCapitalField,
 		},
 		{
 			name: "how much each opening stakes",
-			breakCondition: func(requestDto *dto.TradingStrategyBacktestRequestDto) {
+			breakCondition: func(requestDto *backtest.TradingStrategyBacktestRequestDto) {
 				requestDto.PositionSizingMode = "percentage"
 				requestDto.PositionSizingValue = decimal.NewFromInt(500)
 			},
@@ -453,35 +453,35 @@ func TestTradingStrategyBacktestCarriesEveryReplayCondition(t *testing.T) {
 		},
 		{
 			name: "asking to borrow",
-			breakCondition: func(requestDto *dto.TradingStrategyBacktestRequestDto) {
+			breakCondition: func(requestDto *backtest.TradingStrategyBacktestRequestDto) {
 				requestDto.Leverage = decimal.NewFromInt(20)
 			},
 			expectedField: domains.BacktestLeverageField,
 		},
 		{
 			name: "how far it will let a bet be wrong",
-			breakCondition: func(requestDto *dto.TradingStrategyBacktestRequestDto) {
+			breakCondition: func(requestDto *backtest.TradingStrategyBacktestRequestDto) {
 				requestDto.StopLossPercentage = decimal.NewFromInt(-2)
 			},
 			expectedField: domains.BacktestExitLevelsField,
 		},
 		{
 			name: "and how far right is far enough",
-			breakCondition: func(requestDto *dto.TradingStrategyBacktestRequestDto) {
+			breakCondition: func(requestDto *backtest.TradingStrategyBacktestRequestDto) {
 				requestDto.TakeProfitPercentage = decimal.NewFromInt(120)
 			},
 			expectedField: domains.BacktestExitLevelsField,
 		},
 		{
 			name: "what it pays to open",
-			breakCondition: func(requestDto *dto.TradingStrategyBacktestRequestDto) {
+			breakCondition: func(requestDto *backtest.TradingStrategyBacktestRequestDto) {
 				requestDto.EntryCostPercentage = decimal.NewFromInt(-1)
 			},
 			expectedField: domains.BacktestTransactionCostsField,
 		},
 		{
 			name: "and what it pays to close",
-			breakCondition: func(requestDto *dto.TradingStrategyBacktestRequestDto) {
+			breakCondition: func(requestDto *backtest.TradingStrategyBacktestRequestDto) {
 				requestDto.ExitCostPercentage = decimal.NewFromInt(101)
 			},
 			expectedField: domains.BacktestTransactionCostsField,
@@ -489,7 +489,7 @@ func TestTradingStrategyBacktestCarriesEveryReplayCondition(t *testing.T) {
 		{
 			// Each figure is valid alone but together nothing can open; the refusal names the percentage because that is the user's knob.
 			name: "a percentage that its own entry charge puts out of reach",
-			breakCondition: func(requestDto *dto.TradingStrategyBacktestRequestDto) {
+			breakCondition: func(requestDto *backtest.TradingStrategyBacktestRequestDto) {
 				requestDto.PositionSizingMode = "percentage"
 				requestDto.PositionSizingValue = decimal.NewFromInt(100)
 				requestDto.EntryCostPercentage = decimal.NewFromInt(1)

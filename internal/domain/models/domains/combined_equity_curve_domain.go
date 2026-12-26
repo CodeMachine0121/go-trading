@@ -7,8 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 )
 
 // CombinedEquityCurveDomain adds curves whose candles need not line up: it adds up changes, so a curve without a candle at some moment simply keeps its last value there.
@@ -24,7 +23,7 @@ func NewCombinedEquityCurveDomain() *CombinedEquityCurveDomain {
 
 // Add counts openingEquity until the curve's own first point.
 func (combinedCurveDomain *CombinedEquityCurveDomain) Add(
-	openingEquity decimal.Decimal, pointDtos []dto.EquityPointDto, share decimal.Decimal,
+	openingEquity decimal.Decimal, pointDtos []backtest.EquityPointDto, share decimal.Decimal,
 ) {
 	combinedCurveDomain.openingEquity = combinedCurveDomain.openingEquity.Add(openingEquity.Mul(share))
 	previousEquity := openingEquity
@@ -37,12 +36,12 @@ func (combinedCurveDomain *CombinedEquityCurveDomain) Add(
 }
 
 // Points holds one point per moment any curve has one, oldest first.
-func (combinedCurveDomain *CombinedEquityCurveDomain) Points() []vo.EquityPointVo {
-	points := make([]vo.EquityPointVo, 0, len(combinedCurveDomain.changesByOpenTime))
+func (combinedCurveDomain *CombinedEquityCurveDomain) Points() []backtest.EquityPointVo {
+	points := make([]backtest.EquityPointVo, 0, len(combinedCurveDomain.changesByOpenTime))
 	equity := combinedCurveDomain.openingEquity
 	for _, openTime := range slices.Sorted(maps.Keys(combinedCurveDomain.changesByOpenTime)) {
 		equity = equity.Add(combinedCurveDomain.changesByOpenTime[openTime])
-		points = append(points, vo.EquityPointVo{OpenTime: time.Unix(openTime, 0).UTC(), Equity: equity})
+		points = append(points, backtest.EquityPointVo{OpenTime: time.Unix(openTime, 0).UTC(), Equity: equity})
 	}
 
 	return points

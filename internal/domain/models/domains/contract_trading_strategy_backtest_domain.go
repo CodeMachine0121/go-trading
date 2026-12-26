@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -20,7 +20,7 @@ type ContractTradingStrategyBacktestDomain struct {
 }
 
 func NewContractTradingStrategyBacktestDomain(
-	requestDto dto.ContractTradingStrategyBacktestRequestDto,
+	requestDto backtest.ContractTradingStrategyBacktestRequestDto,
 	tradingRules position.ContractTradingRulesDomain,
 	maxCandleCount int,
 	now time.Time,
@@ -114,7 +114,7 @@ func (strategyBacktestDomain ContractTradingStrategyBacktestDomain) ReplayOver(
 	alignment indicator.ContractKCandleAlignmentDomain,
 	signalsBySource [][]position.SignalDomain,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
-) dto.ContractBacktestResultDto {
+) backtest.ContractBacktestResultDto {
 	verdicts, conflictedFlags := strategyBacktestDomain.sources.Combine(
 		len(alignment.Buckets()), signalsBySource)
 

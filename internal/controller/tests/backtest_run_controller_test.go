@@ -16,10 +16,9 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
@@ -60,23 +59,23 @@ func (fixture backtestRunRouterUnderTest) send(method string, target string) *ht
 	return recorder
 }
 
-func aStoredBacktestRun(id uint, status vo.BacktestRunStatusVo) entities.BacktestRun {
+func aStoredBacktestRun(id uint, status backtest.BacktestRunStatusVo) entities.BacktestRun {
 	return entities.BacktestRun{
-		ID: id, OwnerID: testsupport.SignedInViewerID, Kind: string(vo.BacktestRunSpotScript), Symbol: "BTCUSDT", Interval: "1h",
+		ID: id, OwnerID: testsupport.SignedInViewerID, Kind: string(backtest.BacktestRunSpotScript), Symbol: "BTCUSDT", Interval: "1h",
 		StartTime: backtestRouterStart, EndTime: backtestRouterStart.Add(4 * time.Hour),
 		Status: string(status), SubmittedAt: backtestRouterNow,
 	}
 }
 
-func aSucceededBacktestRun(id uint, kind vo.BacktestRunKindVo) entities.BacktestRun {
-	backtestRun := aStoredBacktestRun(id, vo.BacktestRunSucceeded)
+func aSucceededBacktestRun(id uint, kind backtest.BacktestRunKindVo) entities.BacktestRun {
+	backtestRun := aStoredBacktestRun(id, backtest.BacktestRunSucceeded)
 	backtestRun.Kind = string(kind)
 	totalReturnRate, maximumDrawdown, tradeCount := 0.255, 0.101, 4
 	finishedAt := backtestRouterNow.Add(time.Hour)
 	backtestRun.TotalReturnRate, backtestRun.MaximumDrawdown, backtestRun.TradeCount =
 		&totalReturnRate, &maximumDrawdown, &tradeCount
 	backtestRun.FinishedAt = &finishedAt
-	if kind == vo.BacktestRunContractScript {
+	if kind == backtest.BacktestRunContractScript {
 		backtestRun.Leverage = decimal.NewNullDecimal(decimal.RequireFromString("5"))
 		backtestRun.TradingMode = "longShort"
 	}
@@ -86,25 +85,25 @@ func aSucceededBacktestRun(id uint, kind vo.BacktestRunKindVo) entities.Backtest
 
 func TestGetBacktestRunEndpointAnswersTheReportExactlyAsTheReplayWrites(t *testing.T) {
 	winRate := 0.5
-	spotReport := dto.BacktestResultDto{
+	spotReport := backtest.BacktestResultDto{
 		Symbol: "BTCUSDT", Interval: "1h", UsedCandleCount: 4,
-		Summary:      dto.BacktestSummaryDto{FinalEquity: decimal.RequireFromString("12550"), TotalReturnRate: 0.255, WinRate: &winRate},
+		Summary:      backtest.BacktestSummaryDto{FinalEquity: decimal.RequireFromString("12550"), TotalReturnRate: 0.255, WinRate: &winRate},
 		ClosedTrades: []position.ClosedTradeDto{},
-		EquityCurve:  []dto.EquityPointDto{{OpenTime: backtestRouterStart, Equity: decimal.RequireFromString("10000")}},
+		EquityCurve:  []backtest.EquityPointDto{{OpenTime: backtestRouterStart, Equity: decimal.RequireFromString("10000")}},
 		FillTiming:   "close",
 	}
-	contractReport := dto.ContractBacktestResultDto{
+	contractReport := backtest.ContractBacktestResultDto{
 		Symbol: "BTCUSDT", Interval: "1h", TradingMode: "longShort", Leverage: decimal.NewFromInt(5),
-		ClosedTrades: []position.ContractClosedTradeDto{}, EquityCurve: []dto.EquityPointDto{}, FillTiming: "nextOpen",
-		InSample:   &dto.ContractBacktestResultDto{Symbol: "BTCUSDT", UsedCandleCount: 3, TradingMode: "longShort"},
-		Validation: &dto.ContractBacktestResultDto{Symbol: "BTCUSDT", UsedCandleCount: 1, TradingMode: "longShort"},
+		ClosedTrades: []position.ContractClosedTradeDto{}, EquityCurve: []backtest.EquityPointDto{}, FillTiming: "nextOpen",
+		InSample:   &backtest.ContractBacktestResultDto{Symbol: "BTCUSDT", UsedCandleCount: 3, TradingMode: "longShort"},
+		Validation: &backtest.ContractBacktestResultDto{Symbol: "BTCUSDT", UsedCandleCount: 1, TradingMode: "longShort"},
 	}
 	contractLeverage, contractTradingMode := "5", "longShort"
 	testCases := []struct {
 		name                string
 		backtestRun         entities.BacktestRun
 		result              entities.BacktestRunResult
-		expectedResult      dto.BacktestRunResultDto
+		expectedResult      backtest.BacktestRunResultDto
 		expectedLeverage    *string
 		expectedTradingMode *string
 		// splitForValidation pins that both replayed parts come back with the report.
@@ -112,15 +111,15 @@ func TestGetBacktestRunEndpointAnswersTheReportExactlyAsTheReplayWrites(t *testi
 	}{
 		{
 			name:           "a spot run",
-			backtestRun:    aSucceededBacktestRun(12, vo.BacktestRunSpotScript),
+			backtestRun:    aSucceededBacktestRun(12, backtest.BacktestRunSpotScript),
 			result:         entities.BacktestRunResult{BacktestRunID: 12, SpotResult: &spotReport},
-			expectedResult: dto.BacktestRunResultDto{Spot: &spotReport},
+			expectedResult: backtest.BacktestRunResultDto{Spot: &spotReport},
 		},
 		{
 			name:             "a contract run",
-			backtestRun:      aSucceededBacktestRun(12, vo.BacktestRunContractScript),
+			backtestRun:      aSucceededBacktestRun(12, backtest.BacktestRunContractScript),
 			result:           entities.BacktestRunResult{BacktestRunID: 12, ContractResult: &contractReport},
-			expectedResult:   dto.BacktestRunResultDto{Contract: &contractReport},
+			expectedResult:   backtest.BacktestRunResultDto{Contract: &contractReport},
 			expectedLeverage: &contractLeverage, expectedTradingMode: &contractTradingMode, splitForValidation: true,
 		},
 	}
@@ -174,13 +173,13 @@ func TestGetBacktestRunEndpointForARunNotYetDone(t *testing.T) {
 	}{
 		{
 			name:           "a queued run has no report",
-			backtestRun:    func() entities.BacktestRun { return aStoredBacktestRun(12, vo.BacktestRunQueued) },
+			backtestRun:    func() entities.BacktestRun { return aStoredBacktestRun(12, backtest.BacktestRunQueued) },
 			expectedStatus: "queued",
 		},
 		{
 			name: "a running run says how far it has got",
 			backtestRun: func() entities.BacktestRun {
-				backtestRun := aStoredBacktestRun(13, vo.BacktestRunRunning)
+				backtestRun := aStoredBacktestRun(13, backtest.BacktestRunRunning)
 				backtestRun.CompletedBarCount, backtestRun.TotalBarCount = 120, 480
 				return backtestRun
 			},
@@ -189,7 +188,7 @@ func TestGetBacktestRunEndpointForARunNotYetDone(t *testing.T) {
 		{
 			name: "a failed run keeps why",
 			backtestRun: func() entities.BacktestRun {
-				backtestRun := aStoredBacktestRun(14, vo.BacktestRunFailed)
+				backtestRun := aStoredBacktestRun(14, backtest.BacktestRunFailed)
 				backtestRun.FailureReason = "超過時間上限"
 				return backtestRun
 			},
@@ -230,8 +229,8 @@ func TestGetBacktestRunEndpointWaitsUntilTheRunEnds(t *testing.T) {
 		pauses = append(pauses, pause)
 		clock = clock.Add(pause)
 	}
-	running := aStoredBacktestRun(12, vo.BacktestRunRunning)
-	failed := aStoredBacktestRun(12, vo.BacktestRunFailed)
+	running := aStoredBacktestRun(12, backtest.BacktestRunRunning)
+	failed := aStoredBacktestRun(12, backtest.BacktestRunFailed)
 	gomock.InOrder(
 		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(running, true, nil).Times(2),
 		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(failed, true, nil),
@@ -255,7 +254,7 @@ func TestGetBacktestRunEndpointGivesUpWaitingAfterAMinuteAtMost(t *testing.T) {
 		clock = clock.Add(pause)
 	}
 	fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(12)).
-		Return(aStoredBacktestRun(12, vo.BacktestRunRunning), true, nil).AnyTimes()
+		Return(aStoredBacktestRun(12, backtest.BacktestRunRunning), true, nil).AnyTimes()
 
 	response := fixture.send(http.MethodGet, "/backtest-runs/12?waitSeconds=600")
 
@@ -279,16 +278,16 @@ func TestListBacktestRunsEndpoint(t *testing.T) {
 	testCases := []struct {
 		name           string
 		target         string
-		expectedFilter dto.BacktestRunListQueryDto
+		expectedFilter backtest.BacktestRunListQueryDto
 	}{
-		{name: "no limit is twenty", target: "/backtest-runs", expectedFilter: dto.BacktestRunListQueryDto{Limit: 20}},
+		{name: "no limit is twenty", target: "/backtest-runs", expectedFilter: backtest.BacktestRunListQueryDto{Limit: 20}},
 		{name: "five hundred is two hundred", target: "/backtest-runs?limit=500",
-			expectedFilter: dto.BacktestRunListQueryDto{Limit: 200}},
+			expectedFilter: backtest.BacktestRunListQueryDto{Limit: 200}},
 		{name: "an unreadable limit is twenty", target: "/backtest-runs?limit=many",
-			expectedFilter: dto.BacktestRunListQueryDto{Limit: 20}},
+			expectedFilter: backtest.BacktestRunListQueryDto{Limit: 20}},
 		{name: "status and source filters pass through",
 			target: "/backtest-runs?status=failed&strategyScriptId=88&tradingStrategyId=7&limit=5",
-			expectedFilter: dto.BacktestRunListQueryDto{
+			expectedFilter: backtest.BacktestRunListQueryDto{
 				Status: "failed", StrategyScriptID: 88, TradingStrategyID: 7, Limit: 5,
 			}},
 	}
@@ -298,7 +297,7 @@ func TestListBacktestRunsEndpoint(t *testing.T) {
 			fixture := newBacktestRunRouterUnderTest(t)
 			fixture.runs.runRepository.EXPECT().
 				FindPageByOwner(gomock.Any(), testsupport.SignedInViewerID, testCase.expectedFilter).
-				Return([]entities.BacktestRun{aSucceededBacktestRun(12, vo.BacktestRunSpotScript)}, int64(25), nil)
+				Return([]entities.BacktestRun{aSucceededBacktestRun(12, backtest.BacktestRunSpotScript)}, int64(25), nil)
 
 			response := fixture.send(http.MethodGet, testCase.target)
 
@@ -326,10 +325,10 @@ func TestListBacktestRunsEndpointRowsKeepTheirJson(t *testing.T) {
 		`"executionMode":"%s","strategyScriptId":null,"tradingStrategyId":null,"subjectName":"","submittedAt":"%s",` +
 		`"startedAt":null,"finishedAt":"%s","totalReturnRate":0.255,"maximumDrawdown":0.101,"tradeCount":4,"failureReason":""}`
 	submittedAt, finishedAt := backtestRouterNow.UTC().Format(time.RFC3339), backtestRouterNow.Add(time.Hour).UTC().Format(time.RFC3339)
-	accumulation := dto.BacktestExecutionDto{
+	accumulation := backtest.BacktestExecutionDto{
 		ExecutionMode:    " DCAaccumulation ",
-		RecurringDeposit: &dto.RecurringDepositDto{Amount: decimal.NewFromInt(10000)},
-		OrderSizing:      &dto.OrderSizingDto{Mode: "halfRemainingBudget"},
+		RecurringDeposit: &backtest.RecurringDepositDto{Amount: decimal.NewFromInt(10000)},
+		OrderSizing:      &backtest.OrderSizingDto{Mode: "halfRemainingBudget"},
 	}
 	spotRow := func(symbol string, executionMode string) string {
 		return fmt.Sprintf(succeededSpotRow, symbol, executionMode, submittedAt, finishedAt)
@@ -337,27 +336,27 @@ func TestListBacktestRunsEndpointRowsKeepTheirJson(t *testing.T) {
 	testCases := []struct {
 		name     string
 		symbol   string
-		kind     vo.BacktestRunKindVo
-		request  dto.BacktestRunRequestDto
+		kind     backtest.BacktestRunKindVo
+		request  backtest.BacktestRunRequestDto
 		expected string
 	}{
-		{"a run that names no execution mode", "BTCUSDT", vo.BacktestRunSpotScript,
-			dto.BacktestRunRequestDto{SpotScript: &dto.BacktestRequestDto{}}, spotRow("BTCUSDT", "singlePosition")},
-		{"a run naming the single position", "BTCUSDT", vo.BacktestRunSpotScript,
-			dto.BacktestRunRequestDto{SpotScript: &dto.BacktestRequestDto{
-				Execution: dto.BacktestExecutionDto{ExecutionMode: "singleposition"}}}, spotRow("BTCUSDT", "singlePosition")},
-		{"an accumulating script", "BTCUSDT", vo.BacktestRunSpotScript,
-			dto.BacktestRunRequestDto{SpotScript: &dto.BacktestRequestDto{Execution: accumulation}},
+		{"a run that names no execution mode", "BTCUSDT", backtest.BacktestRunSpotScript,
+			backtest.BacktestRunRequestDto{SpotScript: &backtest.BacktestRequestDto{}}, spotRow("BTCUSDT", "singlePosition")},
+		{"a run naming the single position", "BTCUSDT", backtest.BacktestRunSpotScript,
+			backtest.BacktestRunRequestDto{SpotScript: &backtest.BacktestRequestDto{
+				Execution: backtest.BacktestExecutionDto{ExecutionMode: "singleposition"}}}, spotRow("BTCUSDT", "singlePosition")},
+		{"an accumulating script", "BTCUSDT", backtest.BacktestRunSpotScript,
+			backtest.BacktestRunRequestDto{SpotScript: &backtest.BacktestRequestDto{Execution: accumulation}},
 			spotRow("BTCUSDT", "dcaAccumulation")},
-		{"an accumulating portfolio", "0050,2330", vo.BacktestRunSpotScript,
-			dto.BacktestRunRequestDto{SpotScript: &dto.BacktestRequestDto{Execution: accumulation},
-				Portfolio: &dto.BacktestPortfolioDto{Symbols: []string{"0050", "2330"}}},
+		{"an accumulating portfolio", "0050,2330", backtest.BacktestRunSpotScript,
+			backtest.BacktestRunRequestDto{SpotScript: &backtest.BacktestRequestDto{Execution: accumulation},
+				Portfolio: &backtest.BacktestPortfolioDto{Symbols: []string{"0050", "2330"}}},
 			spotRow("0050,2330", "dcaAccumulation")},
-		{"an accumulating trading strategy", "BTCUSDT", vo.BacktestRunSpotTradingStrategy,
-			dto.BacktestRunRequestDto{SpotTradingStrategy: &dto.TradingStrategyBacktestRequestDto{Execution: accumulation}},
+		{"an accumulating trading strategy", "BTCUSDT", backtest.BacktestRunSpotTradingStrategy,
+			backtest.BacktestRunRequestDto{SpotTradingStrategy: &backtest.TradingStrategyBacktestRequestDto{Execution: accumulation}},
 			strings.Replace(spotRow("BTCUSDT", "dcaAccumulation"), "spotScript", "spotTradingStrategy", 1)},
-		{"a contract run", "BTCUSDT", vo.BacktestRunContractScript,
-			dto.BacktestRunRequestDto{ContractScript: &dto.ContractBacktestRequestDto{}},
+		{"a contract run", "BTCUSDT", backtest.BacktestRunContractScript,
+			backtest.BacktestRunRequestDto{ContractScript: &backtest.ContractBacktestRequestDto{}},
 			strings.NewReplacer("spotScript", "contractScript", `"leverage":null,"tradingMode":null`,
 				`"leverage":"5","tradingMode":"longShort"`).Replace(spotRow("BTCUSDT", "singlePosition"))},
 	}
@@ -394,7 +393,7 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
 		fixture.now = func() time.Time { return backtestRouterNow }
 		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(20)).
-			Return(aStoredBacktestRun(20, vo.BacktestRunQueued), true, nil)
+			Return(aStoredBacktestRun(20, backtest.BacktestRunQueued), true, nil)
 		fixture.runs.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(_ any, backtestRun entities.BacktestRun) (bool, error) {
 				assert.Equal(t, "cancelled", backtestRun.Status)
@@ -415,7 +414,7 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
 		fixture.now = func() time.Time { return backtestRouterNow }
 		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(22)).
-			Return(aSucceededBacktestRun(22, vo.BacktestRunSpotScript), true, nil)
+			Return(aSucceededBacktestRun(22, backtest.BacktestRunSpotScript), true, nil)
 
 		response := fixture.send(http.MethodPost, "/backtest-runs/22/cancel")
 
@@ -427,7 +426,7 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
 		fixture.now = func() time.Time { return backtestRouterNow }
 		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(21)).
-			Return(aStoredBacktestRun(21, vo.BacktestRunRunning), true, nil)
+			Return(aStoredBacktestRun(21, backtest.BacktestRunRunning), true, nil)
 		fixture.runs.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).Return(false, nil)
 
 		response := fixture.send(http.MethodPost, "/backtest-runs/21/cancel")

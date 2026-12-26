@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -13,10 +13,10 @@ type BacktestPortfolioRequest struct {
 }
 
 // ToDto is nil for a submit that replays a single symbol.
-func (request *BacktestPortfolioRequest) ToDto() *dto.BacktestPortfolioDto {
+func (request *BacktestPortfolioRequest) ToDto() *backtest.BacktestPortfolioDto {
 	if request == nil {
 		return nil
 	}
 
-	return &dto.BacktestPortfolioDto{Symbols: request.Symbols, Weights: request.Weights.ToDecimals()}
+	return &backtest.BacktestPortfolioDto{Symbols: request.Symbols, Weights: request.Weights.ToDecimals()}
 }

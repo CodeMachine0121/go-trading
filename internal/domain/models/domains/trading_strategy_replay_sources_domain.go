@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -30,7 +30,7 @@ type resolvedSignalSource struct {
 // NewTradingStrategyReplaySourcesDomain refuses sources of the wrong market data kind by name,
 // since sources saved before that rule may still be one.
 func NewTradingStrategyReplaySourcesDomain(
-	signalSources []dto.ResolvedSignalSourceDto,
+	signalSources []backtest.ResolvedSignalSourceDto,
 	buyConditionDto tradingstrategy.TradingStrategyConditionDto,
 	sellConditionDto tradingstrategy.TradingStrategyConditionDto,
 	replayedMarketDataKind market.MarketDataKindDomain,

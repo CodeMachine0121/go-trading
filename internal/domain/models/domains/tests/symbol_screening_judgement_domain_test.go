@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
@@ -87,12 +88,12 @@ func TestSymbolScreeningBasicConditionInOrder(t *testing.T) {
 	}
 }
 
-func segmentResults(returnRates []float64, tradesPerSegment []int) []dto.ContractBacktestResultDto {
-	results := []dto.ContractBacktestResultDto{}
+func segmentResults(returnRates []float64, tradesPerSegment []int) []backtest.ContractBacktestResultDto {
+	results := []backtest.ContractBacktestResultDto{}
 	for index, returnRate := range returnRates {
 		closedTrades := make([]position.ContractClosedTradeDto, tradesPerSegment[index])
-		results = append(results, dto.ContractBacktestResultDto{
-			Summary: dto.ContractBacktestSummaryDto{TotalReturnRate: returnRate}, ClosedTrades: closedTrades,
+		results = append(results, backtest.ContractBacktestResultDto{
+			Summary: backtest.ContractBacktestSummaryDto{TotalReturnRate: returnRate}, ClosedTrades: closedTrades,
 		})
 	}
 

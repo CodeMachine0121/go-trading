@@ -7,9 +7,8 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -23,21 +22,21 @@ const (
 
 type BacktestRunDomain struct {
 	backtestRun entities.BacktestRun
-	status      vo.BacktestRunStatusVo
-	kind        vo.BacktestRunKindVo
+	status      backtest.BacktestRunStatusVo
+	kind        backtest.BacktestRunKindVo
 }
 
 // NewBacktestRunDomain reads a stored run, settling an unrecognised status to failed and an unrecognised kind to none.
 func NewBacktestRunDomain(backtestRun entities.BacktestRun) BacktestRunDomain {
 	return BacktestRunDomain{
 		backtestRun: backtestRun,
-		status:      vo.NewBacktestRunStatusVo(backtestRun.Status),
-		kind:        vo.NewBacktestRunKindVo(backtestRun.Kind),
+		status:      backtest.NewBacktestRunStatusVo(backtestRun.Status),
+		kind:        backtest.NewBacktestRunKindVo(backtestRun.Kind),
 	}
 }
 
 func NewSubmittedBacktestRunDomain(
-	ownerID uint, submission dto.BacktestRunSubmissionDto, submittedAt time.Time,
+	ownerID uint, submission backtest.BacktestRunSubmissionDto, submittedAt time.Time,
 ) (BacktestRunDomain, error) {
 	backtestRun := entities.BacktestRun{
 		OwnerID:           ownerID,
@@ -46,21 +45,21 @@ func NewSubmittedBacktestRunDomain(
 		TradingStrategyID: submission.TradingStrategyID,
 		SubjectName:       submission.SubjectName,
 		Request:           submission.Request,
-		Status:            string(vo.BacktestRunQueued),
+		Status:            string(backtest.BacktestRunQueued),
 		SubmittedAt:       submittedAt.UTC(),
 	}
 
-	strategySources := []dto.ResolvedSignalSourceDto{}
+	strategySources := []backtest.ResolvedSignalSourceDto{}
 
-	switch vo.NewBacktestRunKindVo(submission.Kind) {
-	case vo.BacktestRunSpotScript:
+	switch backtest.NewBacktestRunKindVo(submission.Kind) {
+	case backtest.BacktestRunSpotScript:
 		request := submission.Request.SpotScript
 		if request == nil {
 			return BacktestRunDomain{}, fmt.Errorf("%w: 現貨腳本回測沒有帶請求", ErrBacktestValidation)
 		}
 		backtestRun.Symbol, backtestRun.Interval = request.Symbol, request.AggregationInterval
 		backtestRun.StartTime, backtestRun.EndTime = request.StartTime.UTC(), request.EndTime.UTC()
-	case vo.BacktestRunContractScript:
+	case backtest.BacktestRunContractScript:
 		request := submission.Request.ContractScript
 		if request == nil {
 			return BacktestRunDomain{}, fmt.Errorf("%w: 合約腳本回測沒有帶請求", ErrBacktestValidation)
@@ -76,14 +75,14 @@ func NewSubmittedBacktestRunDomain(
 			return BacktestRunDomain{}, BacktestValidationFailure(BacktestTradingModeField, tradingModeError.Error())
 		}
 		backtestRun.TradingMode = string(tradingMode.Value())
-	case vo.BacktestRunSpotTradingStrategy:
+	case backtest.BacktestRunSpotTradingStrategy:
 		request := submission.Request.SpotTradingStrategy
 		if request == nil || len(request.SignalSources) == 0 {
 			return BacktestRunDomain{}, fmt.Errorf("%w: 現貨交易策略回測沒有帶請求", ErrBacktestValidation)
 		}
 		backtestRun.Symbol, strategySources = request.Symbol, request.SignalSources
 		backtestRun.StartTime, backtestRun.EndTime = request.StartTime.UTC(), request.EndTime.UTC()
-	case vo.BacktestRunContractTradingStrategy:
+	case backtest.BacktestRunContractTradingStrategy:
 		request := submission.Request.ContractTradingStrategy
 		if request == nil || len(request.SignalSources) == 0 {
 			return BacktestRunDomain{}, fmt.Errorf("%w: 合約交易策略回測沒有帶請求", ErrBacktestValidation)
@@ -128,21 +127,21 @@ func NewSubmittedBacktestRunDomain(
 	return NewBacktestRunDomain(backtestRun), nil
 }
 
-func (backtestRunDomain BacktestRunDomain) Kind() vo.BacktestRunKindVo {
+func (backtestRunDomain BacktestRunDomain) Kind() backtest.BacktestRunKindVo {
 	return backtestRunDomain.kind
 }
 
-func (backtestRunDomain BacktestRunDomain) Request() dto.BacktestRunRequestDto {
+func (backtestRunDomain BacktestRunDomain) Request() backtest.BacktestRunRequestDto {
 	return backtestRunDomain.backtestRun.Request
 }
 
 func (backtestRunDomain BacktestRunDomain) IsActive() bool {
-	return backtestRunDomain.status == vo.BacktestRunQueued || backtestRunDomain.status == vo.BacktestRunRunning
+	return backtestRunDomain.status == backtest.BacktestRunQueued || backtestRunDomain.status == backtest.BacktestRunRunning
 }
 
 // ProgressPercent is whole bars done out of the total, floored so 100 is only reported when every bar is done.
 func (backtestRunDomain BacktestRunDomain) ProgressPercent() int {
-	if backtestRunDomain.status == vo.BacktestRunSucceeded {
+	if backtestRunDomain.status == backtest.BacktestRunSucceeded {
 		return 100
 	}
 	if backtestRunDomain.backtestRun.TotalBarCount <= 0 {
@@ -154,10 +153,10 @@ func (backtestRunDomain BacktestRunDomain) ProgressPercent() int {
 
 func (backtestRunDomain BacktestRunDomain) Claimed(replicaName string, startedAt time.Time) BacktestRunDomain {
 	startedAtUtc := startedAt.UTC()
-	backtestRunDomain.backtestRun.Status = string(vo.BacktestRunRunning)
+	backtestRunDomain.backtestRun.Status = string(backtest.BacktestRunRunning)
 	backtestRunDomain.backtestRun.ReplicaName = replicaName
 	backtestRunDomain.backtestRun.StartedAt = &startedAtUtc
-	backtestRunDomain.status = vo.BacktestRunRunning
+	backtestRunDomain.status = backtest.BacktestRunRunning
 
 	return backtestRunDomain
 }
@@ -171,10 +170,10 @@ func (backtestRunDomain BacktestRunDomain) Advanced(completedBarCount int, total
 }
 
 func (backtestRunDomain BacktestRunDomain) Succeeded(
-	summary dto.BacktestRunSummaryDto, finishedAt time.Time,
+	summary backtest.BacktestRunSummaryDto, finishedAt time.Time,
 ) BacktestRunDomain {
 	finishedAtUtc := finishedAt.UTC()
-	backtestRunDomain.backtestRun.Status = string(vo.BacktestRunSucceeded)
+	backtestRunDomain.backtestRun.Status = string(backtest.BacktestRunSucceeded)
 	backtestRunDomain.backtestRun.TotalReturnRate = &summary.TotalReturnRate
 	backtestRunDomain.backtestRun.MaximumDrawdown = &summary.MaximumDrawdown
 	backtestRunDomain.backtestRun.TradeCount = &summary.TradeCount
@@ -182,7 +181,7 @@ func (backtestRunDomain BacktestRunDomain) Succeeded(
 	backtestRunDomain.backtestRun.WalkForwardEfficiency = summary.WalkForwardEfficiency
 	backtestRunDomain.backtestRun.CompletedBarCount = backtestRunDomain.backtestRun.TotalBarCount
 	backtestRunDomain.backtestRun.FinishedAt = &finishedAtUtc
-	backtestRunDomain.status = vo.BacktestRunSucceeded
+	backtestRunDomain.status = backtest.BacktestRunSucceeded
 
 	return backtestRunDomain
 }
@@ -202,10 +201,10 @@ func (backtestRunDomain BacktestRunDomain) FailedFor(
 	}
 
 	finishedAtUtc := finishedAt.UTC()
-	backtestRunDomain.backtestRun.Status = string(vo.BacktestRunFailed)
+	backtestRunDomain.backtestRun.Status = string(backtest.BacktestRunFailed)
 	backtestRunDomain.backtestRun.FailureReason = reason
 	backtestRunDomain.backtestRun.FinishedAt = &finishedAtUtc
-	backtestRunDomain.status = vo.BacktestRunFailed
+	backtestRunDomain.status = backtest.BacktestRunFailed
 
 	return backtestRunDomain
 }
@@ -216,9 +215,9 @@ func (backtestRunDomain BacktestRunDomain) Cancelled(cancelledAt time.Time) (Bac
 	}
 
 	cancelledAtUtc := cancelledAt.UTC()
-	backtestRunDomain.backtestRun.Status = string(vo.BacktestRunCancelled)
+	backtestRunDomain.backtestRun.Status = string(backtest.BacktestRunCancelled)
 	backtestRunDomain.backtestRun.FinishedAt = &cancelledAtUtc
-	backtestRunDomain.status = vo.BacktestRunCancelled
+	backtestRunDomain.status = backtest.BacktestRunCancelled
 
 	return backtestRunDomain, nil
 }
@@ -227,7 +226,7 @@ func (backtestRunDomain BacktestRunDomain) ToEntity() entities.BacktestRun {
 	return backtestRunDomain.backtestRun
 }
 
-func (backtestRunDomain BacktestRunDomain) ToDto() dto.BacktestRunDto {
+func (backtestRunDomain BacktestRunDomain) ToDto() backtest.BacktestRunDto {
 	backtestRun := backtestRunDomain.backtestRun
 
 	leverage := (*decimal.Decimal)(nil)
@@ -250,8 +249,8 @@ func (backtestRunDomain BacktestRunDomain) ToDto() dto.BacktestRunDto {
 	}
 
 	// A sweep has no single report, so it carries its description instead of the headline figures.
-	parameterSweep := (*dto.ParameterSweepDescriptionDto)(nil)
-	walkForwardValidation := (*dto.WalkForwardValidationDescriptionDto)(nil)
+	parameterSweep := (*backtest.ParameterSweepDescriptionDto)(nil)
+	walkForwardValidation := (*backtest.WalkForwardValidationDescriptionDto)(nil)
 	totalReturnRate, maximumDrawdown, tradeCount := backtestRun.TotalReturnRate, backtestRun.MaximumDrawdown, backtestRun.TradeCount
 	if backtestRun.Request.ParameterSweep != nil {
 		totalReturnRate, maximumDrawdown, tradeCount = nil, nil, nil
@@ -274,7 +273,7 @@ func (backtestRunDomain BacktestRunDomain) ToDto() dto.BacktestRunDto {
 	// Only a request already judged is stored, so an unreadable execution can only be the default.
 	plan, _ := NewDcaPlanDomain(backtestRun.Request.SpotExecution())
 
-	return dto.BacktestRunDto{
+	return backtest.BacktestRunDto{
 		ID:                    backtestRun.ID,
 		Kind:                  string(backtestRunDomain.kind),
 		Status:                string(backtestRunDomain.status),
@@ -301,6 +300,6 @@ func (backtestRunDomain BacktestRunDomain) ToDto() dto.BacktestRunDto {
 	}
 }
 
-func (backtestRunDomain BacktestRunDomain) ToDetailDto(result *dto.BacktestRunResultDto) dto.BacktestRunDetailDto {
-	return dto.BacktestRunDetailDto{BacktestRunDto: backtestRunDomain.ToDto(), Result: result}
+func (backtestRunDomain BacktestRunDomain) ToDetailDto(result *backtest.BacktestRunResultDto) backtest.BacktestRunDetailDto {
+	return backtest.BacktestRunDetailDto{BacktestRunDto: backtestRunDomain.ToDto(), Result: result}
 }

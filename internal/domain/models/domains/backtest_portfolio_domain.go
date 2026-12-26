@@ -7,7 +7,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -22,14 +22,14 @@ var portfolioWeightTolerance = decimal.RequireFromString("0.001")
 
 // BacktestPortfolioDomain is one submission spread over several symbols, each with a fixed share it never lends to or borrows from another.
 type BacktestPortfolioDomain struct {
-	request dto.BacktestRunRequestDto
+	request backtest.BacktestRunRequestDto
 	symbols []string
 	// shares are the weights over their own sum, the last one taking the rounding, so the money handed out is exactly the money given.
 	shares []decimal.Decimal
 }
 
 // NewBacktestPortfolioDomain expects a request that carries a portfolio.
-func NewBacktestPortfolioDomain(request dto.BacktestRunRequestDto) (BacktestPortfolioDomain, error) {
+func NewBacktestPortfolioDomain(request backtest.BacktestRunRequestDto) (BacktestPortfolioDomain, error) {
 	portfolio := *request.Portfolio
 	if len(portfolio.Symbols) == 0 {
 		return BacktestPortfolioDomain{}, BacktestValidationFailure(
@@ -114,7 +114,7 @@ func (portfolioDomain BacktestPortfolioDomain) JoinedSymbol() string {
 }
 
 // SleeveRequest is an ordinary single-symbol request with every amount of money cut down to that symbol's share; the submission itself is left as it was.
-func (portfolioDomain BacktestPortfolioDomain) SleeveRequest(symbolIndex int) dto.BacktestRunRequestDto {
+func (portfolioDomain BacktestPortfolioDomain) SleeveRequest(symbolIndex int) backtest.BacktestRunRequestDto {
 	symbol, share := portfolioDomain.symbols[symbolIndex], portfolioDomain.shares[symbolIndex]
 	positionSizingShare := func(declaredMode string) decimal.Decimal {
 		if strings.EqualFold(strings.TrimSpace(declaredMode), string(position.PositionSizingModeFixedAmount)) {
@@ -125,7 +125,7 @@ func (portfolioDomain BacktestPortfolioDomain) SleeveRequest(symbolIndex int) dt
 		return backtestUnitCapital
 	}
 
-	sleeveRequest := dto.BacktestRunRequestDto{}
+	sleeveRequest := backtest.BacktestRunRequestDto{}
 	if portfolioDomain.request.SpotScript != nil {
 		scriptRequest := *portfolioDomain.request.SpotScript
 		scriptRequest.Symbol = symbol
@@ -162,6 +162,6 @@ func (portfolioDomain BacktestPortfolioDomain) RequireOneMarket(markets []market
 }
 
 // Combined expects one finished sleeve per symbol, in the portfolio's order.
-func (portfolioDomain BacktestPortfolioDomain) Combined(sleeves []BacktestSleeveDomain) dto.BacktestResultDto {
+func (portfolioDomain BacktestPortfolioDomain) Combined(sleeves []BacktestSleeveDomain) backtest.BacktestResultDto {
 	return NewBacktestPortfolioResultDomain(portfolioDomain, sleeves).ToDto()
 }

@@ -12,8 +12,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -77,8 +77,8 @@ func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 	}
 }
 
-func backtestRequestDto() dto.BacktestRequestDto {
-	return dto.BacktestRequestDto{
+func backtestRequestDto() backtest.BacktestRequestDto {
+	return backtest.BacktestRequestDto{
 		Symbol:              "BTCUSDT",
 		AggregationInterval: "1h",
 		StartTime:           backtestStart,
@@ -89,7 +89,7 @@ func backtestRequestDto() dto.BacktestRequestDto {
 }
 
 // replayRequestDto is the request as the queue later hands it to the replay, script already resolved.
-func replayRequestDto() dto.BacktestRequestDto {
+func replayRequestDto() backtest.BacktestRequestDto {
 	requestDto := backtestRequestDto()
 	requestDto.Script = "the script"
 

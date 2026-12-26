@@ -13,7 +13,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -94,19 +93,19 @@ func riskAdjustedBacktestService(
 		tradingSymbolReader, riskAdjustedMarketCatalog(), 1000, 0)
 }
 
-func riskAdjustedScriptRequest() dto.BacktestRequestDto {
-	return dto.BacktestRequestDto{
+func riskAdjustedScriptRequest() backtest.BacktestRequestDto {
+	return backtest.BacktestRequestDto{
 		Symbol: "2330", AggregationInterval: "1h",
 		StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(72 * time.Hour),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
 	}
 }
 
-func riskAdjustedStrategyRequest() dto.TradingStrategyBacktestRequestDto {
-	return dto.TradingStrategyBacktestRequestDto{
+func riskAdjustedStrategyRequest() backtest.TradingStrategyBacktestRequestDto {
+	return backtest.TradingStrategyBacktestRequestDto{
 		Symbol:    "2330",
 		StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(72 * time.Hour),
-		SignalSources: []dto.ResolvedSignalSourceDto{
+		SignalSources: []backtest.ResolvedSignalSourceDto{
 			{Label: "A", AggregationInterval: "1h", Script: "the script"},
 		},
 		BuyCondition:       tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
@@ -138,12 +137,12 @@ func TestSpotReplaysAnnualiseByTheSymbolsMarket(t *testing.T) {
 
 	replays := []struct {
 		name   string
-		replay func(*service.BacktestService) (dto.BacktestResultDto, error)
+		replay func(*service.BacktestService) (backtest.BacktestResultDto, error)
 	}{
-		{"replaying a script", func(backtestService *service.BacktestService) (dto.BacktestResultDto, error) {
+		{"replaying a script", func(backtestService *service.BacktestService) (backtest.BacktestResultDto, error) {
 			return backtestService.RunBacktest(context.Background(), riskAdjustedScriptRequest(), nil)
 		}},
-		{"replaying a trading strategy", func(backtestService *service.BacktestService) (dto.BacktestResultDto, error) {
+		{"replaying a trading strategy", func(backtestService *service.BacktestService) (backtest.BacktestResultDto, error) {
 			return backtestService.RunTradingStrategyBacktest(context.Background(), riskAdjustedStrategyRequest(), nil)
 		}},
 	}
@@ -190,15 +189,15 @@ func TestSpotReplaysFindALowercaseSymbolsMarket(t *testing.T) {
 
 	testCases := []struct {
 		name   string
-		replay func(*service.BacktestService) (dto.BacktestResultDto, error)
+		replay func(*service.BacktestService) (backtest.BacktestResultDto, error)
 	}{
-		{"replaying a script", func(backtestService *service.BacktestService) (dto.BacktestResultDto, error) {
+		{"replaying a script", func(backtestService *service.BacktestService) (backtest.BacktestResultDto, error) {
 			requestDto := riskAdjustedScriptRequest()
 			requestDto.Symbol = "00631l"
 
 			return backtestService.RunBacktest(context.Background(), requestDto, nil)
 		}},
-		{"replaying a trading strategy", func(backtestService *service.BacktestService) (dto.BacktestResultDto, error) {
+		{"replaying a trading strategy", func(backtestService *service.BacktestService) (backtest.BacktestResultDto, error) {
 			requestDto := riskAdjustedStrategyRequest()
 			requestDto.Symbol = "00631l"
 

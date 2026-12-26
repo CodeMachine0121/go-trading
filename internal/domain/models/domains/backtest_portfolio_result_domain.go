@@ -5,7 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 )
 
 // BacktestPortfolioResultDomain merges every symbol's finished replay into one report, measured as if it had been one account.
@@ -21,17 +21,17 @@ func NewBacktestPortfolioResultDomain(
 	return BacktestPortfolioResultDomain{portfolio: portfolio, sleeves: sleeves}
 }
 
-func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() dto.BacktestResultDto {
+func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() backtest.BacktestResultDto {
 	portfolio := portfolioResultDomain.portfolio
 	firstResultDto := portfolioResultDomain.sleeves[0].resultDto
 	accumulates := firstResultDto.DcaReportDto != nil
-	summaryDto := dto.BacktestSummaryDto{}
-	reportDto := dto.PortfolioReportDto{
-		Portfolio: dto.BacktestPortfolioDto{Symbols: portfolio.symbols, Weights: portfolio.request.Portfolio.Weights},
+	summaryDto := backtest.BacktestSummaryDto{}
+	reportDto := backtest.PortfolioReportDto{
+		Portfolio: backtest.BacktestPortfolioDto{Symbols: portfolio.symbols, Weights: portfolio.request.Portfolio.Weights},
 	}
 	usedCandleCount := 0
 	trades, months := NewPortfolioTradesDomain(), NewPortfolioMonthsDomain()
-	depositDtos, orderDtos := make([]dto.DcaDepositDto, 0), make([]dto.DcaOrderDto, 0)
+	depositDtos, orderDtos := make([]backtest.DcaDepositDto, 0), make([]backtest.DcaOrderDto, 0)
 	combinedEquity, combinedBuyAndHold := NewCombinedEquityCurveDomain(), NewCombinedEquityCurveDomain()
 	for symbolIndex, sleeve := range portfolioResultDomain.sleeves {
 		symbol, sleeveSummary := portfolio.symbols[symbolIndex], sleeve.resultDto.Summary
@@ -48,7 +48,7 @@ func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() dto.BacktestR
 		trades.Add(symbol, sleeve.resultDto.ClosedTrades)
 		months.Add(sleeve.completeMonths)
 
-		symbolResultDto := dto.PortfolioSymbolResultDto{
+		symbolResultDto := backtest.PortfolioSymbolResultDto{
 			Symbol: symbol, Weight: reportDto.Portfolio.Weights[symbolIndex], Summary: sleeveSummary}
 		if accumulates {
 			symbolResultDto.DcaBaselineComparison = sleeve.resultDto.DcaBaselineComparison
@@ -100,14 +100,14 @@ func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() dto.BacktestR
 		portfolioResultDomain.sleeves[0].market.TradingDaysPerYear())
 	buyAndHoldReturnRate, buyAndHoldDrawdown := buyAndHoldCurve.TotalReturnRate(), buyAndHoldCurve.MaximumDrawdown()
 	excessReturn := summaryDto.TotalReturnRate - buyAndHoldReturnRate
-	summaryDto.BacktestBuyAndHoldBenchmarkDto = dto.BacktestBuyAndHoldBenchmarkDto{
+	summaryDto.BacktestBuyAndHoldBenchmarkDto = backtest.BacktestBuyAndHoldBenchmarkDto{
 		BuyAndHoldTotalReturnRate: &buyAndHoldReturnRate,
 		BuyAndHoldMaximumDrawdown: &buyAndHoldDrawdown,
 		ExcessReturn:              &excessReturn,
 	}
 
 	equityPointDtos := equityCurve.PointDtos()
-	resultDto := dto.BacktestResultDto{
+	resultDto := backtest.BacktestResultDto{
 		Symbol:             portfolio.JoinedSymbol(),
 		Interval:           firstResultDto.Interval,
 		StartTime:          equityPointDtos[0].OpenTime,
@@ -123,10 +123,10 @@ func (portfolioResultDomain BacktestPortfolioResultDomain) ToDto() dto.BacktestR
 		return resultDto
 	}
 
-	slices.SortStableFunc(depositDtos, func(one dto.DcaDepositDto, other dto.DcaDepositDto) int {
+	slices.SortStableFunc(depositDtos, func(one backtest.DcaDepositDto, other backtest.DcaDepositDto) int {
 		return one.Time.Compare(other.Time)
 	})
-	slices.SortStableFunc(orderDtos, func(one dto.DcaOrderDto, other dto.DcaOrderDto) int {
+	slices.SortStableFunc(orderDtos, func(one backtest.DcaOrderDto, other backtest.DcaOrderDto) int {
 		return one.Time.Compare(other.Time)
 	})
 	dcaReportDto := NewDcaPerformanceDomain(ledger, months.Months(), depositDtos, orderDtos).ToDto()

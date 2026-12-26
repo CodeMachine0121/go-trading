@@ -5,6 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -96,7 +97,7 @@ func (periodDomain SymbolScreeningPeriodDomain) Segments() []vo.SymbolScreeningS
 
 // ClosedTradesOf gathers the trades of one replay per segment, a position still held at a segment's end counted as closed there so holding time is not lost at the edge.
 func (periodDomain SymbolScreeningPeriodDomain) ClosedTradesOf(
-	segmentResults []dto.ContractBacktestResultDto,
+	segmentResults []backtest.ContractBacktestResultDto,
 ) []position.ContractClosedTradeDto {
 	segments := periodDomain.Segments()
 	trades := []position.ContractClosedTradeDto{}
@@ -113,12 +114,12 @@ func (periodDomain SymbolScreeningPeriodDomain) ClosedTradesOf(
 }
 
 // ReplayRequests replays each segment from the same capital, filling on the next open and staking everything.
-func (periodDomain SymbolScreeningPeriodDomain) ReplayRequests(symbol string) []dto.ContractBacktestRequestDto {
+func (periodDomain SymbolScreeningPeriodDomain) ReplayRequests(symbol string) []backtest.ContractBacktestRequestDto {
 	snapshot := periodDomain.snapshot
 	segments := periodDomain.Segments()
-	requests := make([]dto.ContractBacktestRequestDto, 0, len(segments))
+	requests := make([]backtest.ContractBacktestRequestDto, 0, len(segments))
 	for _, segment := range segments {
-		requests = append(requests, dto.ContractBacktestRequestDto{
+		requests = append(requests, backtest.ContractBacktestRequestDto{
 			Symbol:                symbol,
 			AggregationInterval:   snapshot.AggregationInterval,
 			StartTime:             segment.StartTime,
@@ -130,7 +131,7 @@ func (periodDomain SymbolScreeningPeriodDomain) ReplayRequests(symbol string) []
 			PositionSizingMode:    string(position.PositionSizingModeAllIn),
 			EntryCostPercentage:   snapshot.EntryCostPercentage,
 			ExitCostPercentage:    snapshot.EntryCostPercentage,
-			FillTiming:            string(vo.FillTimingNextOpen),
+			FillTiming:            string(backtest.FillTimingNextOpen),
 			Leverage:              snapshot.Leverage,
 			TradingMode:           snapshot.TradingMode,
 			SlippagePercentage:    snapshot.SlippagePercentage,

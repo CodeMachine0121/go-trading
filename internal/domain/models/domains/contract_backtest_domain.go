@@ -6,9 +6,9 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -28,7 +28,7 @@ type ContractBacktestDomain struct {
 }
 
 func NewContractBacktestDomain(
-	requestDto dto.ContractBacktestRequestDto,
+	requestDto backtest.ContractBacktestRequestDto,
 	tradingRules position.ContractTradingRulesDomain,
 	maxCandleCount int,
 	now time.Time,
@@ -189,7 +189,7 @@ func (contractBacktestDomain ContractBacktestDomain) ReplayOver(
 	signals []position.SignalDomain,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 	conflictedFlags []bool,
-) dto.ContractBacktestResultDto {
+) backtest.ContractBacktestResultDto {
 	buckets := alignment.Buckets()
 	if conflictedFlags == nil {
 		conflictedFlags = make([]bool, len(buckets))
@@ -203,7 +203,7 @@ func (contractBacktestDomain ContractBacktestDomain) ReplayOver(
 
 	replayed := func(
 		partBuckets []contractkcandle.KCandleContractDto, partSignals []position.SignalDomain, partConflictedFlags []bool,
-	) dto.ContractBacktestResultDto {
+	) backtest.ContractBacktestResultDto {
 		resultDto := NewContractBacktestSimulationDomain(
 			contractBacktestDomain.backtest.initialCapital,
 			contractBacktestDomain.positionTerms,

@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -24,7 +24,7 @@ type costedReplaySpec struct {
 	signals             []position.SignalVo
 }
 
-func (costedReplaySpec costedReplaySpec) run(t *testing.T) dto.BacktestResultDto {
+func (costedReplaySpec costedReplaySpec) run(t *testing.T) backtest.BacktestResultDto {
 	t.Helper()
 
 	positionSizing, sizingError := position.NewPositionSizingDomain(

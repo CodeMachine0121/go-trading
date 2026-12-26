@@ -14,9 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -84,8 +82,8 @@ func (underTest backtestRunWorkersUnderTest) queueHoldsRuns(runCount int) {
 			nextID++
 			requestDto := replayRequestDto()
 			return entities.BacktestRun{
-				ID: nextID, Kind: string(vo.BacktestRunSpotScript), Status: string(vo.BacktestRunQueued),
-				Request: dto.BacktestRunRequestDto{SpotScript: &requestDto},
+				ID: nextID, Kind: string(backtest.BacktestRunSpotScript), Status: string(backtest.BacktestRunQueued),
+				Request: backtest.BacktestRunRequestDto{SpotScript: &requestDto},
 			}, true, nil
 		}).AnyTimes()
 	underTest.runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()

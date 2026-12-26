@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
@@ -155,14 +155,14 @@ func TestAStoredRequestWritesItsEmptyFieldsToo(t *testing.T) {
 		value        any
 		expectedKeys []string
 	}{
-		{name: "spot script", value: dto.BacktestRequestDto{}, expectedKeys: scriptKeys},
-		{name: "contract script", value: dto.ContractBacktestRequestDto{}, expectedKeys: scriptKeys},
-		{name: "spot trading strategy", value: dto.TradingStrategyBacktestRequestDto{}, expectedKeys: tradingStrategyKeys},
+		{name: "spot script", value: backtest.BacktestRequestDto{}, expectedKeys: scriptKeys},
+		{name: "contract script", value: backtest.ContractBacktestRequestDto{}, expectedKeys: scriptKeys},
+		{name: "spot trading strategy", value: backtest.TradingStrategyBacktestRequestDto{}, expectedKeys: tradingStrategyKeys},
 		{
-			name: "contract trading strategy", value: dto.ContractTradingStrategyBacktestRequestDto{},
+			name: "contract trading strategy", value: backtest.ContractTradingStrategyBacktestRequestDto{},
 			expectedKeys: tradingStrategyKeys,
 		},
-		{name: "signal source", value: dto.ResolvedSignalSourceDto{}, expectedKeys: []string{
+		{name: "signal source", value: backtest.ResolvedSignalSourceDto{}, expectedKeys: []string{
 			"Label", "AggregationInterval", "Script", "MarketDataKind", "Parameters", "ParameterValues",
 		}},
 		{name: "script parameter", value: strategyscript.StrategyScriptParameterWriteDto{}, expectedKeys: []string{

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
@@ -25,20 +25,20 @@ func NewBacktestRunApplication(
 }
 
 func (backtestRunApplication *BacktestRunApplication) ListRuns(
-	executionContext context.Context, viewerID uint, query dto.BacktestRunListQueryDto,
-) (dto.BacktestRunPageDto, error) {
+	executionContext context.Context, viewerID uint, query backtest.BacktestRunListQueryDto,
+) (backtest.BacktestRunPageDto, error) {
 	return backtestRunApplication.backtestRunService.List(executionContext, viewerID, query)
 }
 
 func (backtestRunApplication *BacktestRunApplication) GetRun(
 	executionContext context.Context, viewerID uint, id uint, wait time.Duration,
-) (dto.BacktestRunDetailDto, error) {
+) (backtest.BacktestRunDetailDto, error) {
 	return backtestRunApplication.backtestRunService.Get(executionContext, viewerID, id, wait)
 }
 
 func (backtestRunApplication *BacktestRunApplication) CancelRun(
 	executionContext context.Context, viewerID uint, id uint,
-) (dto.BacktestRunDto, error) {
+) (backtest.BacktestRunDto, error) {
 	return backtestRunApplication.backtestRunService.Cancel(executionContext, viewerID, id)
 }
 

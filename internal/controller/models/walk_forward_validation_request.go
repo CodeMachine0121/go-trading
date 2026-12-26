@@ -1,6 +1,8 @@
 package models
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+)
 
 // WalkForwardValidationRequest turns a sweep submit into a walk-forward validation over rolling windows; leaving it out submits the sweep as it is.
 type WalkForwardValidationRequest struct {
@@ -10,12 +12,12 @@ type WalkForwardValidationRequest struct {
 }
 
 // ToDto is nil for a submit that carries no walk-forward validation.
-func (request *WalkForwardValidationRequest) ToDto() *dto.WalkForwardValidationDto {
+func (request *WalkForwardValidationRequest) ToDto() *backtest.WalkForwardValidationDto {
 	if request == nil {
 		return nil
 	}
 
-	return &dto.WalkForwardValidationDto{
+	return &backtest.WalkForwardValidationDto{
 		TuningStretchDays:     request.TuningStretchDays,
 		ValidationStretchDays: request.ValidationStretchDays,
 		SelectionMetric:       request.SelectionMetric,

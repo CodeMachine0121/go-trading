@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -21,8 +21,8 @@ func NewBacktestSignalSourceService(strategyScriptService *strategyscript.Strate
 // deleted or withdrawn after the strategy was saved; it also says whose words a failed replay can carry.
 func (signalSourceService *BacktestSignalSourceService) ResolveSignalSources(
 	executionContext context.Context, viewerID uint, tradingStrategyDto tradingstrategy.TradingStrategyDto,
-) ([]dto.ResolvedSignalSourceDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
-	resolvedSources := make([]dto.ResolvedSignalSourceDto, 0, len(tradingStrategyDto.SignalSources))
+) ([]backtest.ResolvedSignalSourceDto, strategyscript.StrategyScriptAuthorshipDomain, error) {
+	resolvedSources := make([]backtest.ResolvedSignalSourceDto, 0, len(tradingStrategyDto.SignalSources))
 	runnableStrategyScripts := make([]strategyscript.RunnableStrategyScriptDto, 0, len(tradingStrategyDto.SignalSources))
 
 	for _, signalSource := range tradingStrategyDto.SignalSources {
@@ -33,7 +33,7 @@ func (signalSourceService *BacktestSignalSourceService) ResolveSignalSources(
 		}
 
 		runnableStrategyScripts = append(runnableStrategyScripts, runnableStrategyScript)
-		resolvedSources = append(resolvedSources, dto.ResolvedSignalSourceDto{
+		resolvedSources = append(resolvedSources, backtest.ResolvedSignalSourceDto{
 			Label:               signalSource.Label,
 			AggregationInterval: signalSource.AggregationInterval,
 			Script:              runnableStrategyScript.Script,

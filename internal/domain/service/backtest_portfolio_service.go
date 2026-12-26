@@ -6,7 +6,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -32,7 +31,7 @@ func NewBacktestPortfolioService(
 
 // ValidatePortfolioBacktest judges every symbol's share exactly as a replay would before reading any candle, so nothing invalid is ever queued.
 func (portfolioService *BacktestPortfolioService) ValidatePortfolioBacktest(
-	executionContext context.Context, request dto.BacktestRunRequestDto,
+	executionContext context.Context, request backtest.BacktestRunRequestDto,
 ) error {
 	portfolio, portfolioError := domains.NewBacktestPortfolioDomain(request)
 	if portfolioError != nil {
@@ -69,16 +68,16 @@ func (portfolioService *BacktestPortfolioService) ValidatePortfolioBacktest(
 // RunPortfolioBacktest gives up on the first symbol that cannot be replayed, naming it, since a portfolio missing one is a different portfolio.
 func (portfolioService *BacktestPortfolioService) RunPortfolioBacktest(
 	executionContext context.Context,
-	requestDto dto.BacktestPortfolioRequestDto,
+	requestDto backtest.BacktestPortfolioRequestDto,
 	progress indicator.IReplayProgressSink,
-) (dto.BacktestResultDto, error) {
+) (backtest.BacktestResultDto, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	portfolioContext, stopReplaying := allowance.Bound(executionContext)
 	defer stopReplaying()
 
 	portfolio, portfolioError := domains.NewBacktestPortfolioDomain(requestDto.Request)
 	if portfolioError != nil {
-		return dto.BacktestResultDto{}, portfolioError
+		return backtest.BacktestResultDto{}, portfolioError
 	}
 
 	symbols := portfolio.Symbols()
@@ -96,7 +95,7 @@ func (portfolioService *BacktestPortfolioService) RunPortfolioBacktest(
 				portfolioContext, *sleeveRequest.SpotTradingStrategy, sleeveProgress)
 		}
 		if sleeveError != nil {
-			return dto.BacktestResultDto{}, allowance.RefusalFor(
+			return backtest.BacktestResultDto{}, allowance.RefusalFor(
 				portfolioContext, fmt.Errorf("投資組合裡的 %s 重演不了：%w", symbol, sleeveError))
 		}
 		sleeves = append(sleeves, sleeve)

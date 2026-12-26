@@ -3,7 +3,7 @@ package models
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
@@ -58,8 +58,8 @@ func (backtestRequest BacktestRequest) ToParameterWriteDtos() []strategyscript.S
 	return parameterWriteDtos
 }
 
-func (backtestRequest BacktestRequest) ToRequestDto() dto.BacktestRequestDto {
-	return dto.BacktestRequestDto{
+func (backtestRequest BacktestRequest) ToRequestDto() backtest.BacktestRequestDto {
+	return backtest.BacktestRequestDto{
 		Symbol:               backtestRequest.Symbol,
 		AggregationInterval:  backtestRequest.AggregationInterval,
 		StartTime:            backtestRequest.StartTime,

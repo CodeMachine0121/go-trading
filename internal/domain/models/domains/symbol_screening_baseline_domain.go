@@ -3,7 +3,7 @@ package domains
 import (
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -21,7 +21,7 @@ func NewSymbolScreeningBaselineDomain(period SymbolScreeningPeriodDomain) Symbol
 }
 
 func (baselineDomain SymbolScreeningBaselineDomain) Including(
-	segmentResults []dto.ContractBacktestResultDto,
+	segmentResults []backtest.ContractBacktestResultDto,
 ) SymbolScreeningBaselineDomain {
 	baselineDomain.closedTrades = append(
 		append([]position.ContractClosedTradeDto{}, baselineDomain.closedTrades...), baselineDomain.period.ClosedTradesOf(segmentResults)...)

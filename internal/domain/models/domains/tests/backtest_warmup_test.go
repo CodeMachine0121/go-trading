@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -24,8 +24,8 @@ var (
 // warmupStretchBarCount is the four-hour bars from 2025-06-09 up to the bucket 2025-06-11 begins.
 const warmupStretchBarCount = 12
 
-func fourHourlyRequestLookingBack(lookbackCount int) dto.BacktestRequestDto {
-	requestDto := dto.BacktestRequestDto{
+func fourHourlyRequestLookingBack(lookbackCount int) backtest.BacktestRequestDto {
+	requestDto := backtest.BacktestRequestDto{
 		Symbol:              "BTCUSDT",
 		AggregationInterval: "4h",
 		StartTime:           warmupStretchStart,
@@ -325,7 +325,7 @@ func TestTradingStrategyWarmsUpByItsSourcesDeclaredLookBackAsASingleScriptDoes(t
 			requestDto.DefaultWarmupBarCount = 200
 			requestDto.SignalSources = nil
 			for sourceIndex, lookbackCount := range testCase.sourceLookbacks {
-				source := dto.ResolvedSignalSourceDto{
+				source := backtest.ResolvedSignalSourceDto{
 					Label: string(rune('A' + sourceIndex)), AggregationInterval: "1h", Script: "//",
 				}
 				if lookbackCount > 0 {

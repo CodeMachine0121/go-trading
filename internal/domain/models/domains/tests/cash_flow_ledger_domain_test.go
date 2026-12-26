@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 type cashFlow struct {
@@ -147,7 +147,7 @@ func TestMonthlyStatOfTheLedger(t *testing.T) {
 		{"2025-01-02", "10000", "10000"}, {"2025-01-31", "0", "11000"},
 		{"2025-02-03", "10000", "21000"}, {"2025-02-28", "0", "18900"}, {"2025-03-03", "10000", "30000"}})
 
-	february := ledger.MonthlyStatDto(vo.ReplayMonthVo{
+	february := ledger.MonthlyStatDto(backtest.ReplayMonthVo{
 		Month: "2025-02", FirstOpenTime: dcaMoment(t, "2025-02-03"), LastOpenTime: dcaMoment(t, "2025-02-28")})
 
 	assert.Equal(t, "2025-02", february.Month)
@@ -159,7 +159,7 @@ func TestMonthlyStatOfTheLedger(t *testing.T) {
 func TestAMonthOpeningOnAWorthlessAccountHasNoReturn(t *testing.T) {
 	ledger := cashFlowLedgerOf(t, []cashFlow{{"2025-01-02", "10000", "0"}, {"2025-02-03", "10000", "10000"}})
 
-	february := ledger.MonthlyStatDto(vo.ReplayMonthVo{
+	february := ledger.MonthlyStatDto(backtest.ReplayMonthVo{
 		Month: "2025-02", FirstOpenTime: dcaMoment(t, "2025-02-03"), LastOpenTime: dcaMoment(t, "2025-02-03")})
 
 	assert.Zero(t, february.MonthlyReturnRate)

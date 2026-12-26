@@ -5,22 +5,21 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 )
 
 const maximumParameterSweepAxisCount = 2
 
 // ParameterSweepDomain is a validated sweep over one request: its one or two axes and the cells they make.
 type ParameterSweepDomain struct {
-	kind    vo.BacktestRunKindVo
-	request dto.BacktestRunRequestDto
+	kind    backtest.BacktestRunKindVo
+	request backtest.BacktestRunRequestDto
 	axes    []ParameterSweepAxisDomain
 }
 
 // NewParameterSweepDomain judges the axes; with a maximumCellCount above zero it also refuses an axis that alone holds more values than that, since such a sweep can never fit and listing its values would be wasted. Zero checks no count, for a sweep already accepted.
 func NewParameterSweepDomain(
-	kind vo.BacktestRunKindVo, request dto.BacktestRunRequestDto, sweepDto dto.ParameterSweepDto, maximumCellCount int,
+	kind backtest.BacktestRunKindVo, request backtest.BacktestRunRequestDto, sweepDto backtest.ParameterSweepDto, maximumCellCount int,
 ) (ParameterSweepDomain, error) {
 	if len(sweepDto.Axes) == 0 {
 		return ParameterSweepDomain{}, fmt.Errorf("%w: 參數掃描至少要一個掃描軸", ErrParameterSweepInvalid)
@@ -96,7 +95,7 @@ func (sweepDomain ParameterSweepDomain) Cells() [][]decimal.Decimal {
 }
 
 // CellRequest is the request with each axis' number set to the cell's value and everything else as submitted.
-func (sweepDomain ParameterSweepDomain) CellRequest(values []decimal.Decimal) dto.BacktestRunRequestDto {
+func (sweepDomain ParameterSweepDomain) CellRequest(values []decimal.Decimal) backtest.BacktestRunRequestDto {
 	cellRequest := sweepDomain.request
 	for axisIndex, axis := range sweepDomain.axes {
 		cellRequest = axis.AppliedTo(sweepDomain.kind, cellRequest, values[axisIndex])
@@ -123,15 +122,15 @@ func (sweepDomain ParameterSweepDomain) AxisValueCells() [][]decimal.Decimal {
 	return cells
 }
 
-func (sweepDomain ParameterSweepDomain) ToDescriptionDto() dto.ParameterSweepDescriptionDto {
-	axes := make([]dto.ParameterSweepAxisResultDto, 0, len(sweepDomain.axes))
+func (sweepDomain ParameterSweepDomain) ToDescriptionDto() backtest.ParameterSweepDescriptionDto {
+	axes := make([]backtest.ParameterSweepAxisResultDto, 0, len(sweepDomain.axes))
 	for _, axis := range sweepDomain.axes {
 		axes = append(axes, axis.ToAxisResultDto())
 	}
 
-	return dto.ParameterSweepDescriptionDto{Axes: axes, CellCount: sweepDomain.CellCount()}
+	return backtest.ParameterSweepDescriptionDto{Axes: axes, CellCount: sweepDomain.CellCount()}
 }
 
-func (sweepDomain ParameterSweepDomain) ToResultDto(cells []dto.ParameterSweepCellDto) dto.ParameterSweepResultDto {
-	return dto.ParameterSweepResultDto{Axes: sweepDomain.ToDescriptionDto().Axes, Cells: cells}
+func (sweepDomain ParameterSweepDomain) ToResultDto(cells []backtest.ParameterSweepCellDto) backtest.ParameterSweepResultDto {
+	return backtest.ParameterSweepResultDto{Axes: sweepDomain.ToDescriptionDto().Axes, Cells: cells}
 }

@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -123,8 +123,8 @@ func holdingForThreshold(_ context.Context, threshold float64, kCandles []kcandl
 }
 
 // walkForwardSpotScript sweeps the threshold over the four-day stretch, two-day tuning, one-day validation.
-func walkForwardSpotScript(thresholds ...int64) dto.BacktestRunRequestDto {
-	request := dto.BacktestRequestDto{
+func walkForwardSpotScript(thresholds ...int64) backtest.BacktestRunRequestDto {
+	request := backtest.BacktestRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
 		StartTime: walkForwardFirstDay, EndTime: walkForwardFirstDay.AddDate(0, 0, 4).Add(-time.Nanosecond),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
@@ -132,15 +132,15 @@ func walkForwardSpotScript(thresholds ...int64) dto.BacktestRunRequestDto {
 		DefaultWarmupBarCount: walkForwardWarmupBarCount,
 	}
 
-	return dto.BacktestRunRequestDto{
+	return backtest.BacktestRunRequestDto{
 		SpotScript:            &request,
-		ParameterSweep:        &dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{sweepAxisListing("strategyScriptParameter", "門檻", thresholds...)}},
-		WalkForwardValidation: &dto.WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
+		ParameterSweep:        &backtest.ParameterSweepDto{Axes: []backtest.ParameterSweepAxisDto{sweepAxisListing("strategyScriptParameter", "門檻", thresholds...)}},
+		WalkForwardValidation: &backtest.WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
 	}
 }
 
-func walkForwardRequest(run dto.BacktestRunRequestDto) dto.WalkForwardValidationRequestDto {
-	return dto.WalkForwardValidationRequestDto{
+func walkForwardRequest(run backtest.BacktestRunRequestDto) backtest.WalkForwardValidationRequestDto {
+	return backtest.WalkForwardValidationRequestDto{
 		Kind: "spotScript", Request: run, SubmittedAt: backtestRunServiceNow, TimeAllowance: time.Minute,
 	}
 }
@@ -198,22 +198,22 @@ func TestWalkForwardValidationReplaysEveryBarOfEachStretch(t *testing.T) {
 		aggregationInterval        string
 		barLength                  time.Duration
 		dayCount                   int
-		validation                 dto.WalkForwardValidationDto
+		validation                 backtest.WalkForwardValidationDto
 		expectedWindowCount        int
 		expectedTuningBarCount     int
 		expectedValidationBarCount int
 	}{
 		{name: "daily bars over a year", aggregationInterval: "1d", barLength: 24 * time.Hour, dayCount: 365,
-			validation:          dto.WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30},
+			validation:          backtest.WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30},
 			expectedWindowCount: 6, expectedTuningBarCount: 180, expectedValidationBarCount: 30},
 		{name: "the shortest validation stretch daily bars can replay", aggregationInterval: "1d", barLength: 24 * time.Hour, dayCount: 31,
-			validation:          dto.WalkForwardValidationDto{TuningStretchDays: 20, ValidationStretchDays: 2},
+			validation:          backtest.WalkForwardValidationDto{TuningStretchDays: 20, ValidationStretchDays: 2},
 			expectedWindowCount: 5, expectedTuningBarCount: 20, expectedValidationBarCount: 2},
 		{name: "four-hour bars over one-day validation stretches", aggregationInterval: "4h", barLength: 4 * time.Hour, dayCount: 4,
-			validation:          dto.WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
+			validation:          backtest.WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
 			expectedWindowCount: 2, expectedTuningBarCount: 12, expectedValidationBarCount: 6},
 		{name: "hourly bars over one-day validation stretches", aggregationInterval: "1h", barLength: time.Hour, dayCount: 4,
-			validation:          dto.WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
+			validation:          backtest.WalkForwardValidationDto{TuningStretchDays: 2, ValidationStretchDays: 1},
 			expectedWindowCount: 2, expectedTuningBarCount: 48, expectedValidationBarCount: 24},
 	}
 
@@ -372,7 +372,7 @@ func TestWalkForwardValidationRefusesAStoredRequestItCannotRun(t *testing.T) {
 	withUnreadableAxis.ParameterSweep.Axes[0].Field = "initialCapital"
 	testCases := []struct {
 		name          string
-		request       dto.BacktestRunRequestDto
+		request       backtest.BacktestRunRequestDto
 		expectedError error
 	}{
 		{name: "an unreadable walk-forward validation", request: withoutWalkForward, expectedError: domains.ErrWalkForwardValidationInvalid},
@@ -407,7 +407,7 @@ func TestWalkForwardValidationIsJudgedAtSubmit(t *testing.T) {
 	endingTomorrow.SpotScript.EndTime = backtestRunServiceNow.Add(48 * time.Hour)
 	testCases := []struct {
 		name          string
-		request       dto.BacktestRunRequestDto
+		request       backtest.BacktestRunRequestDto
 		expectedError error
 		expectedPart  string
 	}{

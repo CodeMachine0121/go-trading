@@ -6,8 +6,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 )
 
 const (
@@ -125,8 +124,8 @@ func (ledgerDomain *CashFlowLedgerDomain) MoneyWeightedReturn() *float64 {
 }
 
 // MonthlyStatDto leaves out purchases, which the ledger never sees.
-func (ledgerDomain *CashFlowLedgerDomain) MonthlyStatDto(month vo.ReplayMonthVo) dto.MonthlyStatDto {
-	monthlyStatDto := dto.MonthlyStatDto{Month: month.Month}
+func (ledgerDomain *CashFlowLedgerDomain) MonthlyStatDto(month backtest.ReplayMonthVo) backtest.MonthlyStatDto {
+	monthlyStatDto := backtest.MonthlyStatDto{Month: month.Month}
 	openingUnitValue, closingUnitValue := backtestUnitCapital, backtestUnitCapital
 	for pointIndex, unitValuePoint := range ledgerDomain.unitValueCurve.points {
 		if unitValuePoint.OpenTime.Before(month.FirstOpenTime) {

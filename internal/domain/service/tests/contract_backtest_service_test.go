@@ -16,7 +16,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -120,8 +119,8 @@ func newContractBacktestServiceWarmingUp(
 	)
 }
 
-func contractBacktestServiceRequest() dto.ContractBacktestRequestDto {
-	return dto.ContractBacktestRequestDto{
+func contractBacktestServiceRequest() backtest.ContractBacktestRequestDto {
+	return backtest.ContractBacktestRequestDto{
 		Symbol:              "BTCUSDT",
 		AggregationInterval: "1h",
 		StartTime:           contractBacktestServiceStart,
@@ -131,12 +130,12 @@ func contractBacktestServiceRequest() dto.ContractBacktestRequestDto {
 	}
 }
 
-func contractTradingStrategyBacktestServiceRequest() dto.ContractTradingStrategyBacktestRequestDto {
-	return dto.ContractTradingStrategyBacktestRequestDto{
+func contractTradingStrategyBacktestServiceRequest() backtest.ContractTradingStrategyBacktestRequestDto {
+	return backtest.ContractTradingStrategyBacktestRequestDto{
 		Symbol:    "BTCUSDT",
 		StartTime: contractBacktestServiceStart,
 		EndTime:   contractBacktestServiceStart.Add(4 * time.Hour),
-		SignalSources: []dto.ResolvedSignalSourceDto{
+		SignalSources: []backtest.ResolvedSignalSourceDto{
 			{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		},
 		BuyCondition:                  tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
@@ -333,7 +332,7 @@ func TestEachTradingStrategySourceReadsFootprintsAtItsOwnPriceStep(t *testing.T)
 			DoAndReturn(replayingWith(&captured)).Times(2)
 	})
 	requestDto := contractTradingStrategyBacktestServiceRequest()
-	requestDto.SignalSources = []dto.ResolvedSignalSourceDto{
+	requestDto.SignalSources = []backtest.ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle",
 			Parameters: orderFlowWidth(10)},
 		{Label: "B", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle",
@@ -467,7 +466,7 @@ func TestAContractTradingStrategyHearsACoarserSourceOnlyOnceItsBarHasFinished(t 
 	})
 	requestDto := contractTradingStrategyBacktestServiceRequest()
 	requestDto.EndTime = contractBacktestServiceStart.Add(8 * time.Hour)
-	requestDto.SignalSources = []dto.ResolvedSignalSourceDto{
+	requestDto.SignalSources = []backtest.ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "4h", Script: "the script", MarketDataKind: "contractKCandle"},
 	}
@@ -504,7 +503,7 @@ func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.
 	})
 	requestDto := contractTradingStrategyBacktestServiceRequest()
 	requestDto.EndTime = contractBacktestServiceStart.Add(2 * time.Hour)
-	requestDto.SignalSources = []dto.ResolvedSignalSourceDto{
+	requestDto.SignalSources = []backtest.ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "4h", Script: "the script", MarketDataKind: "contractKCandle"},
 	}
@@ -522,7 +521,7 @@ func TestAContractTradingStrategyCoarserSourceWithNoFinishedBarHolds(t *testing.
 
 func TestAContractTradingStrategyRefusesACoarseLookbackBeyondOneReplay(t *testing.T) {
 	requestDto := contractTradingStrategyBacktestServiceRequest()
-	requestDto.SignalSources = []dto.ResolvedSignalSourceDto{
+	requestDto.SignalSources = []backtest.ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "1d", Script: "the script", MarketDataKind: "contractKCandle",
 			Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "回看", Kind: "lookbackCount", DefaultValue: 50}}},
@@ -571,7 +570,7 @@ func TestACoarserTradingStrategySourceReadsFootprintsOnItsOwnBars(t *testing.T) 
 	})
 	requestDto := contractTradingStrategyBacktestServiceRequest()
 	requestDto.EndTime = contractBacktestServiceStart.Add(8 * time.Hour)
-	requestDto.SignalSources = []dto.ResolvedSignalSourceDto{
+	requestDto.SignalSources = []backtest.ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "4h", Script: "the script", MarketDataKind: "contractKCandle",
 			Parameters: orderFlowWidth(10)},
@@ -634,7 +633,7 @@ func TestACoarserSourceLooksBackInItsOwnBarsAndSpeaksFromTheFirstTradedBar(t *te
 	})
 	requestDto := contractTradingStrategyBacktestServiceRequest()
 	requestDto.EndTime = contractBacktestServiceStart.Add(8 * time.Hour)
-	requestDto.SignalSources = []dto.ResolvedSignalSourceDto{
+	requestDto.SignalSources = []backtest.ResolvedSignalSourceDto{
 		{Label: "A", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle"},
 		{Label: "B", AggregationInterval: "4h", Script: "the script", MarketDataKind: "contractKCandle",
 			Parameters: []strategyscript.StrategyScriptParameterWriteDto{{Name: "回看", Kind: "lookbackCount", DefaultValue: 2}}},

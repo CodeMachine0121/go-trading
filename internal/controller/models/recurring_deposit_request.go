@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -17,12 +17,12 @@ type RecurringDepositRequest struct {
 }
 
 // ToDto is nil for a submit that carries no recurring deposit.
-func (request *RecurringDepositRequest) ToDto() *dto.RecurringDepositDto {
+func (request *RecurringDepositRequest) ToDto() *backtest.RecurringDepositDto {
 	if request == nil {
 		return nil
 	}
 
-	return &dto.RecurringDepositDto{
+	return &backtest.RecurringDepositDto{
 		Amount:                   request.Amount.ToDecimal(),
 		Interval:                 request.Interval,
 		DepositDay:               request.DepositDay,

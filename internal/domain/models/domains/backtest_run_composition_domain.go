@@ -1,11 +1,13 @@
 package domains
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+)
 
 // BacktestRunCompositionDomain is one submission whose parts can be replayed together; it is judged before any part is, so a clash is named as a clash.
 type BacktestRunCompositionDomain struct{}
 
-func NewBacktestRunCompositionDomain(request dto.BacktestRunRequestDto) (BacktestRunCompositionDomain, error) {
+func NewBacktestRunCompositionDomain(request backtest.BacktestRunRequestDto) (BacktestRunCompositionDomain, error) {
 	plan, planError := NewDcaPlanDomain(request.SpotExecution())
 	if planError != nil {
 		return BacktestRunCompositionDomain{}, planError

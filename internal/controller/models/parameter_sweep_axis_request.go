@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -16,8 +16,8 @@ type ParameterSweepAxisRequest struct {
 	Values                      submitteddecimal.SubmittedDecimalsVo        `json:"values"`
 }
 
-func (request ParameterSweepAxisRequest) ToDto() dto.ParameterSweepAxisDto {
-	return dto.ParameterSweepAxisDto{
+func (request ParameterSweepAxisRequest) ToDto() backtest.ParameterSweepAxisDto {
+	return backtest.ParameterSweepAxisDto{
 		Field:                       request.Field,
 		StrategyScriptParameterName: request.StrategyScriptParameterName,
 		SignalSourceLabel:           request.SignalSourceLabel,

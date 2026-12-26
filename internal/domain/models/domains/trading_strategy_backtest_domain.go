@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -20,7 +20,7 @@ type TradingStrategyBacktestDomain struct {
 
 // NewTradingStrategyBacktestDomain refuses contract trading strategies before any other rule.
 func NewTradingStrategyBacktestDomain(
-	requestDto dto.TradingStrategyBacktestRequestDto, maxCandleCount int, now time.Time,
+	requestDto backtest.TradingStrategyBacktestRequestDto, maxCandleCount int, now time.Time,
 ) (TradingStrategyBacktestDomain, error) {
 	tradingStrategyKind, kindError := market.NewMarketDataKindDomain(requestDto.TradingStrategyMarketDataKind)
 	if kindError != nil {

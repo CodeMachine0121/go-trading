@@ -1,6 +1,8 @@
 package models
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+)
 
 // BacktestExecutionRequest is embedded in every backtest submit so all four read the same fields; contract submits bind them only to have them refused.
 type BacktestExecutionRequest struct {
@@ -14,8 +16,8 @@ type BacktestExecutionRequest struct {
 	Portfolio *BacktestPortfolioRequest `json:"portfolio"`
 }
 
-func (request BacktestExecutionRequest) ToExecutionDto() dto.BacktestExecutionDto {
-	return dto.BacktestExecutionDto{
+func (request BacktestExecutionRequest) ToExecutionDto() backtest.BacktestExecutionDto {
+	return backtest.BacktestExecutionDto{
 		ExecutionMode:    request.ExecutionMode,
 		AllowScaleIn:     request.AllowScaleIn,
 		RecurringDeposit: request.RecurringDeposit.ToDto(),

@@ -8,14 +8,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
 // slippedSpotRequest stakes everything from 10100 at one percent of slippage, so a first close of 100 buys 100 units at 101.
-func slippedSpotRequest(slippagePercentage string) dto.BacktestRequestDto {
+func slippedSpotRequest(slippagePercentage string) backtest.BacktestRequestDto {
 	requestDto := backtestRequest()
 	requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
 	requestDto.InitialCapital = decimal.NewFromInt(10100)
@@ -24,7 +24,7 @@ func slippedSpotRequest(slippagePercentage string) dto.BacktestRequestDto {
 	return requestDto
 }
 
-func spotReplayRefusal(t *testing.T, requestDto dto.BacktestRequestDto) (string, string) {
+func spotReplayRefusal(t *testing.T, requestDto backtest.BacktestRequestDto) (string, string) {
 	t.Helper()
 
 	_, buildError := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)

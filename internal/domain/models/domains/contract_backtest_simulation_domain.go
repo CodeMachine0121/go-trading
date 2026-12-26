@@ -6,9 +6,9 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -52,7 +52,7 @@ func NewContractBacktestSimulationDomain(
 }
 
 // ToDto walks each bar as funding, then exit levels, then the bar's signal at its close, so ambiguous intrabar moves never favour the strategy.
-func (simulationDomain ContractBacktestSimulationDomain) ToDto() dto.ContractBacktestResultDto {
+func (simulationDomain ContractBacktestSimulationDomain) ToDto() backtest.ContractBacktestResultDto {
 	account := NewContractBacktestAccountDomain(simulationDomain.initialCapital, simulationDomain.positionTerms)
 	equityCurve := NewBacktestEquityCurveDomain(simulationDomain.initialCapital)
 	buyAndHold := NewBacktestBuyAndHoldDomain(
@@ -129,7 +129,7 @@ func (simulationDomain ContractBacktestSimulationDomain) ToDto() dto.ContractBac
 		openPositionEntryTime = &entryTime
 	}
 
-	return dto.ContractBacktestResultDto{
+	return backtest.ContractBacktestResultDto{
 		OpenPositionEntryTime: openPositionEntryTime,
 		TradingMode:           string(simulationDomain.tradingMode.Value()),
 		FillTiming:            string(simulationDomain.fillTiming.Value()),

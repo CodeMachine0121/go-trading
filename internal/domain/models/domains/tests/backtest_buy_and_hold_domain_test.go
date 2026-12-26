@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
@@ -44,7 +44,7 @@ func buyAndHoldCosting(
 // benchmarkOver buys at the first close and records every close an hour apart, then measures against the strategy's final equity.
 func benchmarkOver(
 	buyAndHold *domains.BacktestBuyAndHoldDomain, strategyFinalEquity string, closePrices ...float64,
-) dto.BacktestBuyAndHoldBenchmarkDto {
+) backtest.BacktestBuyAndHoldBenchmarkDto {
 	for closeIndex, closePrice := range closePrices {
 		buyAndHold.FillAt(decimal.NewFromFloat(closePrice))
 		buyAndHold.Record(replayStart.Add(time.Duration(closeIndex)*time.Hour), decimal.NewFromFloat(closePrice))
@@ -226,7 +226,7 @@ func TestSpotReplaysCarryTheBuyAndHoldBenchmark(t *testing.T) {
 }
 
 func TestContractReplaysCarryAOneTimesLongBuyAndHoldBenchmark(t *testing.T) {
-	hourly := func(adjust func(*dto.ContractBacktestRequestDto)) dto.ContractBacktestRequestDto {
+	hourly := func(adjust func(*backtest.ContractBacktestRequestDto)) backtest.ContractBacktestRequestDto {
 		requestDto := contractReplayRequest()
 		requestDto.AggregationInterval = "1h"
 		adjust(&requestDto)
@@ -236,20 +236,20 @@ func TestContractReplaysCarryAOneTimesLongBuyAndHoldBenchmark(t *testing.T) {
 
 	testCases := []struct {
 		name            string
-		requestDto      dto.ContractBacktestRequestDto
+		requestDto      backtest.ContractBacktestRequestDto
 		bars            []contractReplayBar
 		wantTotalReturn float64
 		wantDrawdown    float64
 	}{
 		{
 			name:            "a short-only strategy's benchmark still goes long",
-			requestDto:      hourly(func(requestDto *dto.ContractBacktestRequestDto) { requestDto.TradingMode = "shortOnly" }),
+			requestDto:      hourly(func(requestDto *backtest.ContractBacktestRequestDto) { requestDto.TradingMode = "shortOnly" }),
 			bars:            []contractReplayBar{{close: 100, signal: position.SignalSell}, {close: 120}},
 			wantTotalReturn: 0.20,
 		},
 		{
 			name: "the replay's slippage moves the buy",
-			requestDto: hourly(func(requestDto *dto.ContractBacktestRequestDto) {
+			requestDto: hourly(func(requestDto *backtest.ContractBacktestRequestDto) {
 				requestDto.SlippagePercentage = decimal.RequireFromString("0.1")
 			}),
 			bars:            []contractReplayBar{{close: 100}, {close: 120}},
@@ -259,14 +259,14 @@ func TestContractReplaysCarryAOneTimesLongBuyAndHoldBenchmark(t *testing.T) {
 		},
 		{
 			name:            "a deep fall is never liquidated",
-			requestDto:      hourly(func(*dto.ContractBacktestRequestDto) {}),
+			requestDto:      hourly(func(*backtest.ContractBacktestRequestDto) {}),
 			bars:            []contractReplayBar{{close: 100}, {close: 5}, {close: 60}},
 			wantTotalReturn: -0.40,
 			wantDrawdown:    0.95,
 		},
 		{
 			name: "filling at the next open buys at the second bar's open",
-			requestDto: hourly(func(requestDto *dto.ContractBacktestRequestDto) {
+			requestDto: hourly(func(requestDto *backtest.ContractBacktestRequestDto) {
 				requestDto.FillTiming = "nextOpen"
 			}),
 			bars:            []contractReplayBar{{close: 100}, {open: 102, close: 110}, {close: 120}},
@@ -284,7 +284,7 @@ func TestContractReplaysCarryAOneTimesLongBuyAndHoldBenchmark(t *testing.T) {
 	}
 
 	t.Run("ten times leverage and a funding settlement leave the benchmark at one times", func(t *testing.T) {
-		requestDto := hourly(func(requestDto *dto.ContractBacktestRequestDto) {
+		requestDto := hourly(func(requestDto *backtest.ContractBacktestRequestDto) {
 			requestDto.Leverage = decimal.NewFromInt(10)
 			requestDto.TradingMode = "longOnly"
 		})
@@ -298,7 +298,7 @@ func TestContractReplaysCarryAOneTimesLongBuyAndHoldBenchmark(t *testing.T) {
 	})
 
 	t.Run("the whole, the tuning part and the validation part each buy at their own first fill", func(t *testing.T) {
-		requestDto := hourly(func(requestDto *dto.ContractBacktestRequestDto) {
+		requestDto := hourly(func(requestDto *backtest.ContractBacktestRequestDto) {
 			requestDto.ValidationStartTime = contractReplayStart.Add(2 * time.Hour)
 		})
 
@@ -318,7 +318,7 @@ func TestASummaryStoredBeforeTheBenchmarkHasNoBenchmark(t *testing.T) {
 		`"winRate":null,"positionOpenCount":1,"stopLossExitCount":0,"takeProfitExitCount":0,` +
 		`"totalTransactionCost":"0","conflictedCandleCount":0}`
 
-	var summaryDto dto.BacktestSummaryDto
+	var summaryDto backtest.BacktestSummaryDto
 	require.NoError(t, json.Unmarshal([]byte(storedSummary), &summaryDto))
 
 	assert.Nil(t, summaryDto.BuyAndHoldTotalReturnRate)

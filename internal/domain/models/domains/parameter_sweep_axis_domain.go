@@ -7,36 +7,35 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
 // parameterSweepFields lists the sweepable fields in the order a refusal names them.
-var parameterSweepFields = []vo.ParameterSweepFieldVo{
-	vo.ParameterSweepStrategyScriptParameter,
-	vo.ParameterSweepStopLossPercentage,
-	vo.ParameterSweepTakeProfitPercentage,
-	vo.ParameterSweepEntryCostPercentage,
-	vo.ParameterSweepExitCostPercentage,
-	vo.ParameterSweepLeverage,
-	vo.ParameterSweepSlippagePercentage,
+var parameterSweepFields = []backtest.ParameterSweepFieldVo{
+	backtest.ParameterSweepStrategyScriptParameter,
+	backtest.ParameterSweepStopLossPercentage,
+	backtest.ParameterSweepTakeProfitPercentage,
+	backtest.ParameterSweepEntryCostPercentage,
+	backtest.ParameterSweepExitCostPercentage,
+	backtest.ParameterSweepLeverage,
+	backtest.ParameterSweepSlippagePercentage,
 }
 
 // parameterSweepFieldLabels are the names a person reads the fixed fields by.
-var parameterSweepFieldLabels = map[vo.ParameterSweepFieldVo]string{
-	vo.ParameterSweepStrategyScriptParameter: "策略腳本參數",
-	vo.ParameterSweepStopLossPercentage:      "回測止損距離",
-	vo.ParameterSweepTakeProfitPercentage:    "回測止盈距離",
-	vo.ParameterSweepEntryCostPercentage:     "進場成本率",
-	vo.ParameterSweepExitCostPercentage:      "出場成本率",
-	vo.ParameterSweepLeverage:                "槓桿",
-	vo.ParameterSweepSlippagePercentage:      "滑價",
+var parameterSweepFieldLabels = map[backtest.ParameterSweepFieldVo]string{
+	backtest.ParameterSweepStrategyScriptParameter: "策略腳本參數",
+	backtest.ParameterSweepStopLossPercentage:      "回測止損距離",
+	backtest.ParameterSweepTakeProfitPercentage:    "回測止盈距離",
+	backtest.ParameterSweepEntryCostPercentage:     "進場成本率",
+	backtest.ParameterSweepExitCostPercentage:      "出場成本率",
+	backtest.ParameterSweepLeverage:                "槓桿",
+	backtest.ParameterSweepSlippagePercentage:      "滑價",
 }
 
 // ParameterSweepAxisDomain is one validated axis: which number varies and the values it takes. Its field table is the only place that knows how a field lands on each kind of request.
 type ParameterSweepAxisDomain struct {
-	field                       vo.ParameterSweepFieldVo
+	field                       backtest.ParameterSweepFieldVo
 	strategyScriptParameterName string
 	signalSourceLabel           string
 	from                        decimal.Decimal
@@ -47,9 +46,9 @@ type ParameterSweepAxisDomain struct {
 }
 
 func NewParameterSweepAxisDomain(
-	kind vo.BacktestRunKindVo, request dto.BacktestRunRequestDto, axisDto dto.ParameterSweepAxisDto,
+	kind backtest.BacktestRunKindVo, request backtest.BacktestRunRequestDto, axisDto backtest.ParameterSweepAxisDto,
 ) (ParameterSweepAxisDomain, error) {
-	field := vo.ParameterSweepFieldVo(strings.TrimSpace(axisDto.Field))
+	field := backtest.ParameterSweepFieldVo(strings.TrimSpace(axisDto.Field))
 	if !slices.Contains(parameterSweepFields, field) {
 		sweepable := make([]string, 0, len(parameterSweepFields))
 		for _, sweepableField := range parameterSweepFields {
@@ -60,24 +59,24 @@ func NewParameterSweepAxisDomain(
 			ErrParameterSweepInvalid, axisDto.Field, strings.Join(sweepable, "、"))
 	}
 
-	isContract := kind == vo.BacktestRunContractScript || kind == vo.BacktestRunContractTradingStrategy
-	isTradingStrategy := kind == vo.BacktestRunSpotTradingStrategy || kind == vo.BacktestRunContractTradingStrategy
-	if kind != vo.BacktestRunSpotScript && !isContract && !isTradingStrategy {
+	isContract := kind == backtest.BacktestRunContractScript || kind == backtest.BacktestRunContractTradingStrategy
+	isTradingStrategy := kind == backtest.BacktestRunSpotTradingStrategy || kind == backtest.BacktestRunContractTradingStrategy
+	if kind != backtest.BacktestRunSpotScript && !isContract && !isTradingStrategy {
 		return ParameterSweepAxisDomain{}, fmt.Errorf("%w: 認不得的回測種類 %q", ErrParameterSweepInvalid, kind)
 	}
-	if (kind == vo.BacktestRunSpotScript && request.SpotScript == nil) ||
-		(kind == vo.BacktestRunContractScript && request.ContractScript == nil) ||
-		(kind == vo.BacktestRunSpotTradingStrategy && request.SpotTradingStrategy == nil) ||
-		(kind == vo.BacktestRunContractTradingStrategy && request.ContractTradingStrategy == nil) {
+	if (kind == backtest.BacktestRunSpotScript && request.SpotScript == nil) ||
+		(kind == backtest.BacktestRunContractScript && request.ContractScript == nil) ||
+		(kind == backtest.BacktestRunSpotTradingStrategy && request.SpotTradingStrategy == nil) ||
+		(kind == backtest.BacktestRunContractTradingStrategy && request.ContractTradingStrategy == nil) {
 		return ParameterSweepAxisDomain{}, fmt.Errorf("%w: 參數掃描沒有帶要掃的回測要求", ErrParameterSweepInvalid)
 	}
-	if !isContract && (field == vo.ParameterSweepLeverage || field == vo.ParameterSweepSlippagePercentage) {
+	if !isContract && (field == backtest.ParameterSweepLeverage || field == backtest.ParameterSweepSlippagePercentage) {
 		return ParameterSweepAxisDomain{}, fmt.Errorf("%w: 現貨回測不能掃%s",
 			ErrParameterSweepInvalid, parameterSweepFieldLabels[field])
 	}
 
 	axisDomain := ParameterSweepAxisDomain{field: field}
-	if field == vo.ParameterSweepStrategyScriptParameter {
+	if field == backtest.ParameterSweepStrategyScriptParameter {
 		axisDomain.strategyScriptParameterName = strings.TrimSpace(axisDto.StrategyScriptParameterName)
 		if axisDomain.strategyScriptParameterName == "" {
 			return ParameterSweepAxisDomain{}, fmt.Errorf("%w: 掃策略腳本參數要寫出參數的名字", ErrParameterSweepInvalid)
@@ -85,9 +84,9 @@ func NewParameterSweepAxisDomain(
 
 		var declaredParameters []strategyscript.StrategyScriptParameterWriteDto
 		switch kind {
-		case vo.BacktestRunSpotScript:
+		case backtest.BacktestRunSpotScript:
 			declaredParameters = request.SpotScript.Parameters
-		case vo.BacktestRunContractScript:
+		case backtest.BacktestRunContractScript:
 			declaredParameters = request.ContractScript.Parameters
 		default:
 			axisDomain.signalSourceLabel = strings.TrimSpace(axisDto.SignalSourceLabel)
@@ -96,13 +95,13 @@ func NewParameterSweepAxisDomain(
 					ErrParameterSweepInvalid, axisDomain.strategyScriptParameterName)
 			}
 
-			var signalSources []dto.ResolvedSignalSourceDto
-			if kind == vo.BacktestRunSpotTradingStrategy {
+			var signalSources []backtest.ResolvedSignalSourceDto
+			if kind == backtest.BacktestRunSpotTradingStrategy {
 				signalSources = request.SpotTradingStrategy.SignalSources
 			} else {
 				signalSources = request.ContractTradingStrategy.SignalSources
 			}
-			sourceIndex := slices.IndexFunc(signalSources, func(source dto.ResolvedSignalSourceDto) bool {
+			sourceIndex := slices.IndexFunc(signalSources, func(source backtest.ResolvedSignalSourceDto) bool {
 				return strings.TrimSpace(source.Label) == axisDomain.signalSourceLabel
 			})
 			if sourceIndex < 0 {
@@ -197,8 +196,8 @@ func (axisDomain ParameterSweepAxisDomain) IsSameParameterAs(other ParameterSwee
 
 // AppliedTo is the field table: a copy of the request with this axis' number set to the value, sharing nothing the caller could see change.
 func (axisDomain ParameterSweepAxisDomain) AppliedTo(
-	kind vo.BacktestRunKindVo, request dto.BacktestRunRequestDto, value decimal.Decimal,
-) dto.BacktestRunRequestDto {
+	kind backtest.BacktestRunKindVo, request backtest.BacktestRunRequestDto, value decimal.Decimal,
+) backtest.BacktestRunRequestDto {
 	// parameterValuesWith overrides the parameter's value in a copy, adding it when the request left it at its default.
 	parameterValuesWith := func(parameterValues []strategyscript.StrategyScriptParameterValueDto) []strategyscript.StrategyScriptParameterValueDto {
 		varied := slices.Clone(parameterValues)
@@ -215,7 +214,7 @@ func (axisDomain ParameterSweepAxisDomain) AppliedTo(
 		})
 	}
 	// signalSourcesWith copies the sources and varies only the named one's parameter.
-	signalSourcesWith := func(signalSources []dto.ResolvedSignalSourceDto) []dto.ResolvedSignalSourceDto {
+	signalSourcesWith := func(signalSources []backtest.ResolvedSignalSourceDto) []backtest.ResolvedSignalSourceDto {
 		varied := slices.Clone(signalSources)
 		for sourceIndex, source := range varied {
 			if strings.TrimSpace(source.Label) == axisDomain.signalSourceLabel {
@@ -226,73 +225,73 @@ func (axisDomain ParameterSweepAxisDomain) AppliedTo(
 		return varied
 	}
 
-	applied := dto.BacktestRunRequestDto{}
+	applied := backtest.BacktestRunRequestDto{}
 	switch kind {
-	case vo.BacktestRunSpotScript:
+	case backtest.BacktestRunSpotScript:
 		spotRequest := *request.SpotScript
 		switch axisDomain.field {
-		case vo.ParameterSweepStopLossPercentage:
+		case backtest.ParameterSweepStopLossPercentage:
 			spotRequest.StopLossPercentage = value
-		case vo.ParameterSweepTakeProfitPercentage:
+		case backtest.ParameterSweepTakeProfitPercentage:
 			spotRequest.TakeProfitPercentage = value
-		case vo.ParameterSweepEntryCostPercentage:
+		case backtest.ParameterSweepEntryCostPercentage:
 			spotRequest.EntryCostPercentage = value
-		case vo.ParameterSweepExitCostPercentage:
+		case backtest.ParameterSweepExitCostPercentage:
 			spotRequest.ExitCostPercentage = value
-		case vo.ParameterSweepStrategyScriptParameter:
+		case backtest.ParameterSweepStrategyScriptParameter:
 			spotRequest.ParameterValues = parameterValuesWith(spotRequest.ParameterValues)
 		}
 		applied.SpotScript = &spotRequest
-	case vo.BacktestRunContractScript:
+	case backtest.BacktestRunContractScript:
 		contractRequest := *request.ContractScript
 		switch axisDomain.field {
-		case vo.ParameterSweepStopLossPercentage:
+		case backtest.ParameterSweepStopLossPercentage:
 			contractRequest.StopLossPercentage = value
-		case vo.ParameterSweepTakeProfitPercentage:
+		case backtest.ParameterSweepTakeProfitPercentage:
 			contractRequest.TakeProfitPercentage = value
-		case vo.ParameterSweepEntryCostPercentage:
+		case backtest.ParameterSweepEntryCostPercentage:
 			contractRequest.EntryCostPercentage = value
-		case vo.ParameterSweepExitCostPercentage:
+		case backtest.ParameterSweepExitCostPercentage:
 			contractRequest.ExitCostPercentage = value
-		case vo.ParameterSweepLeverage:
+		case backtest.ParameterSweepLeverage:
 			contractRequest.Leverage = value
-		case vo.ParameterSweepSlippagePercentage:
+		case backtest.ParameterSweepSlippagePercentage:
 			contractRequest.SlippagePercentage = value
-		case vo.ParameterSweepStrategyScriptParameter:
+		case backtest.ParameterSweepStrategyScriptParameter:
 			contractRequest.ParameterValues = parameterValuesWith(contractRequest.ParameterValues)
 		}
 		applied.ContractScript = &contractRequest
-	case vo.BacktestRunSpotTradingStrategy:
+	case backtest.BacktestRunSpotTradingStrategy:
 		strategyRequest := *request.SpotTradingStrategy
 		switch axisDomain.field {
-		case vo.ParameterSweepStopLossPercentage:
+		case backtest.ParameterSweepStopLossPercentage:
 			strategyRequest.StopLossPercentage = value
-		case vo.ParameterSweepTakeProfitPercentage:
+		case backtest.ParameterSweepTakeProfitPercentage:
 			strategyRequest.TakeProfitPercentage = value
-		case vo.ParameterSweepEntryCostPercentage:
+		case backtest.ParameterSweepEntryCostPercentage:
 			strategyRequest.EntryCostPercentage = value
-		case vo.ParameterSweepExitCostPercentage:
+		case backtest.ParameterSweepExitCostPercentage:
 			strategyRequest.ExitCostPercentage = value
-		case vo.ParameterSweepStrategyScriptParameter:
+		case backtest.ParameterSweepStrategyScriptParameter:
 			strategyRequest.SignalSources = signalSourcesWith(strategyRequest.SignalSources)
 		}
 		applied.SpotTradingStrategy = &strategyRequest
-	case vo.BacktestRunContractTradingStrategy:
+	case backtest.BacktestRunContractTradingStrategy:
 		strategyRequest := *request.ContractTradingStrategy
 		switch axisDomain.field {
-		case vo.ParameterSweepStopLossPercentage:
+		case backtest.ParameterSweepStopLossPercentage:
 			strategyRequest.StopLossPercentage = value
-		case vo.ParameterSweepTakeProfitPercentage:
+		case backtest.ParameterSweepTakeProfitPercentage:
 			strategyRequest.TakeProfitPercentage = value
-		case vo.ParameterSweepEntryCostPercentage:
+		case backtest.ParameterSweepEntryCostPercentage:
 			strategyRequest.EntryCostPercentage = value
-		case vo.ParameterSweepExitCostPercentage:
+		case backtest.ParameterSweepExitCostPercentage:
 			strategyRequest.ExitCostPercentage = value
-		case vo.ParameterSweepLeverage:
+		case backtest.ParameterSweepLeverage:
 			strategyRequest.Leverage = value
-		case vo.ParameterSweepSlippagePercentage:
+		case backtest.ParameterSweepSlippagePercentage:
 			strategyRequest.SlippagePercentage = value
-		case vo.ParameterSweepStrategyScriptParameter:
+		case backtest.ParameterSweepStrategyScriptParameter:
 			strategyRequest.SignalSources = signalSourcesWith(strategyRequest.SignalSources)
 		}
 		applied.ContractTradingStrategy = &strategyRequest
@@ -301,8 +300,8 @@ func (axisDomain ParameterSweepAxisDomain) AppliedTo(
 	return applied
 }
 
-func (axisDomain ParameterSweepAxisDomain) ToAxisResultDto() dto.ParameterSweepAxisResultDto {
-	return dto.ParameterSweepAxisResultDto{
+func (axisDomain ParameterSweepAxisDomain) ToAxisResultDto() backtest.ParameterSweepAxisResultDto {
+	return backtest.ParameterSweepAxisResultDto{
 		Label:                       axisDomain.Label(),
 		Field:                       string(axisDomain.field),
 		StrategyScriptParameterName: axisDomain.strategyScriptParameterName,

@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -149,7 +150,7 @@ func TestSpotTradeLiveComparisonDomain(t *testing.T) {
 
 		rows := domains.NewSpotTradeLiveComparisonDomain(nil).Compose(plan.Groups, []dto.SpotTradeBacktestAttemptDto{
 			{FailureReason: "K 線不夠"},
-			{Result: dto.BacktestResultDto{Summary: dto.BacktestSummaryDto{WinRate: &winRate},
+			{Result: backtest.BacktestResultDto{Summary: backtest.BacktestSummaryDto{WinRate: &winRate},
 				ClosedTrades: []position.ClosedTradeDto{{}, {}, {}}}},
 		})
 

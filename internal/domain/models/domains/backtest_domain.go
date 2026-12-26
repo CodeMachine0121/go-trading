@@ -7,8 +7,8 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -54,7 +54,7 @@ func effectiveEndTime(declaredEndTime time.Time, now time.Time) time.Time {
 
 // NewBacktestDomain takes now as a parameter so validation stays deterministic.
 func NewBacktestDomain(
-	requestDto dto.BacktestRequestDto, maxCandleCount int, now time.Time,
+	requestDto backtest.BacktestRequestDto, maxCandleCount int, now time.Time,
 ) (BacktestDomain, error) {
 	tradingSymbol, symbolError := market.NewTradingSymbolDomain(requestDto.Symbol)
 	if symbolError != nil {
@@ -404,7 +404,7 @@ func (backtestDomain BacktestDomain) depositCalendarOver(
 // market supplies the trading days per year, so each part annualises its own risk-adjusted returns the same way.
 func (backtestDomain BacktestDomain) ReplayOver(
 	inputKCandles []kcandle.KCandleVo, signals []position.SignalDomain, conflictedFlags []bool, market market.MarketDomain,
-) dto.BacktestResultDto {
+) backtest.BacktestResultDto {
 	if conflictedFlags == nil {
 		conflictedFlags = make([]bool, len(inputKCandles))
 	}
@@ -417,7 +417,7 @@ func (backtestDomain BacktestDomain) ReplayOver(
 
 	replayed := func(
 		partKCandles []kcandle.KCandleVo, partSignals []position.SignalDomain, partConflictedFlags []bool,
-	) dto.BacktestResultDto {
+	) backtest.BacktestResultDto {
 		simulate := NewBacktestSimulationDomain(
 			backtestDomain.initialCapital,
 			backtestDomain.positionTerms,

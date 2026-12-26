@@ -3,7 +3,7 @@ package domains
 import (
 	"slices"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
@@ -47,7 +47,7 @@ func (tradesDomain *PortfolioTradesDomain) WinRate() *float64 {
 	return &winRate
 }
 
-func (tradesDomain *PortfolioTradesDomain) StatisticsDto() dto.BacktestTradeStatisticsDto {
+func (tradesDomain *PortfolioTradesDomain) StatisticsDto() backtest.BacktestTradeStatisticsDto {
 	outcomes := make([]position.TradeOutcomeVo, 0, len(tradesDomain.closedTradeDtos))
 	for _, closedTradeDto := range tradesDomain.closedTradeDtos {
 		transactionCost := closedTradeDto.EntryCost.Add(closedTradeDto.ExitCost)

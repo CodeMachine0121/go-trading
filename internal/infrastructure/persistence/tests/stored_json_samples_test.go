@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 )
@@ -36,7 +37,7 @@ func TestAStoredBacktestRequestGoesThroughTheRepositoryUnchanged(t *testing.T) {
 	} {
 		t.Run(fileName, func(t *testing.T) {
 			sample := storedSampleText(t, fileName)
-			expected := dto.BacktestRunRequestDto{}
+			expected := backtest.BacktestRunRequestDto{}
 			require.NoError(t, json.Unmarshal([]byte(sample), &expected))
 			storedRun, saveError := repository.Save(t.Context(), aQueuedBacktestRun(backtestRunOwnerID, 0))
 			require.NoError(t, saveError)

@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
@@ -38,15 +38,15 @@ func TestTradesOfEverySymbolAreMeasuredInTheOrderTheyClosed(t *testing.T) {
 }
 
 func TestMonthsOfEverySymbolAreJoinedOldestFirst(t *testing.T) {
-	month := func(name string, first string, last string) vo.ReplayMonthVo {
-		return vo.ReplayMonthVo{Month: name, FirstOpenTime: dcaMoment(t, first), LastOpenTime: dcaMoment(t, last)}
+	month := func(name string, first string, last string) backtest.ReplayMonthVo {
+		return backtest.ReplayMonthVo{Month: name, FirstOpenTime: dcaMoment(t, first), LastOpenTime: dcaMoment(t, last)}
 	}
 	months := domains.NewPortfolioMonthsDomain()
 	require.Empty(t, months.Months())
 
-	months.Add([]vo.ReplayMonthVo{month("2025-02", "2025-02-03", "2025-02-27")})
-	months.Add([]vo.ReplayMonthVo{month("2025-01", "2025-01-02", "2025-01-31"), month("2025-02", "2025-02-04", "2025-02-28")})
+	months.Add([]backtest.ReplayMonthVo{month("2025-02", "2025-02-03", "2025-02-27")})
+	months.Add([]backtest.ReplayMonthVo{month("2025-01", "2025-01-02", "2025-01-31"), month("2025-02", "2025-02-04", "2025-02-28")})
 
-	assert.Equal(t, []vo.ReplayMonthVo{
+	assert.Equal(t, []backtest.ReplayMonthVo{
 		month("2025-01", "2025-01-02", "2025-01-31"), month("2025-02", "2025-02-03", "2025-02-28")}, months.Months())
 }

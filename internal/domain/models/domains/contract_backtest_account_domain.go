@@ -5,9 +5,9 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
@@ -143,8 +143,8 @@ func (accountDomain *ContractBacktestAccountDomain) ClosedTradeDtos() []position
 }
 
 // SummaryDto covers trade-derived figures only (equity, return and drawdown come from the curve), all counted from the trade list rather than running totals.
-func (accountDomain *ContractBacktestAccountDomain) SummaryDto() dto.ContractBacktestSummaryDto {
-	summaryDto := dto.ContractBacktestSummaryDto{
+func (accountDomain *ContractBacktestAccountDomain) SummaryDto() backtest.ContractBacktestSummaryDto {
+	summaryDto := backtest.ContractBacktestSummaryDto{
 		PositionOpenCount:    accountDomain.positionOpenCount,
 		BlockedOpeningCount:  accountDomain.blockedOpeningCount,
 		TotalTransactionCost: decimal.Zero,

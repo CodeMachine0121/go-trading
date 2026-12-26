@@ -12,10 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -41,17 +40,17 @@ func newBacktestRunTestDatabase(t *testing.T) *gorm.DB {
 }
 
 func aQueuedBacktestRun(ownerID uint, minutesAfter int) entities.BacktestRun {
-	requestDto := dto.BacktestRequestDto{Symbol: "BTCUSDT", AggregationInterval: "1h", Script: "the script"}
+	requestDto := backtest.BacktestRequestDto{Symbol: "BTCUSDT", AggregationInterval: "1h", Script: "the script"}
 
 	return entities.BacktestRun{
 		OwnerID:     ownerID,
-		Kind:        string(vo.BacktestRunSpotScript),
+		Kind:        string(backtest.BacktestRunSpotScript),
 		Symbol:      "BTCUSDT",
 		Interval:    "1h",
 		StartTime:   time.Date(2022, 10, 9, 0, 0, 0, 0, time.UTC),
 		EndTime:     time.Date(2026, 10, 8, 0, 0, 0, 0, time.UTC),
-		Request:     dto.BacktestRunRequestDto{SpotScript: &requestDto},
-		Status:      string(vo.BacktestRunQueued),
+		Request:     backtest.BacktestRunRequestDto{SpotScript: &requestDto},
+		Status:      string(backtest.BacktestRunQueued),
 		SubmittedAt: backtestRunSubmittedAt.Add(time.Duration(minutesAfter) * time.Minute),
 	}
 }
@@ -59,7 +58,7 @@ func aQueuedBacktestRun(ownerID uint, minutesAfter int) entities.BacktestRun {
 // savedBacktestRunIn stores a run already moved to the given status, as a run with a history would be.
 func savedBacktestRunIn(
 	t *testing.T, repository *persistence.BacktestRunRepository, backtestRun entities.BacktestRun,
-	status vo.BacktestRunStatusVo, replicaName string, finishedAt *time.Time,
+	status backtest.BacktestRunStatusVo, replicaName string, finishedAt *time.Time,
 ) entities.BacktestRun {
 	backtestRun.Status = string(status)
 	backtestRun.ReplicaName = replicaName
@@ -128,29 +127,29 @@ func TestBacktestRunRepositoryListsNewestFirstWithTheWholeCount(t *testing.T) {
 	repository := persistence.NewBacktestRunRepository(newBacktestRunTestDatabase(t))
 	savedIDs := make([]uint, 0, 25)
 	for minute := range 25 {
-		status := vo.BacktestRunSucceeded
+		status := backtest.BacktestRunSucceeded
 		if minute < 3 {
-			status = vo.BacktestRunFailed
+			status = backtest.BacktestRunFailed
 		}
 		finishedAt := backtestRunSubmittedAt.Add(time.Hour)
 		saved := savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, minute), status, "", &finishedAt)
 		savedIDs = append(savedIDs, saved.ID)
 	}
-	savedBacktestRunIn(t, repository, aQueuedBacktestRun(otherBacktestRunOwnerID, 30), vo.BacktestRunFailed, "", nil)
+	savedBacktestRunIn(t, repository, aQueuedBacktestRun(otherBacktestRunOwnerID, 30), backtest.BacktestRunFailed, "", nil)
 
 	testCases := []struct {
 		name               string
-		filter             dto.BacktestRunListQueryDto
+		filter             backtest.BacktestRunListQueryDto
 		expectedFirstID    uint
 		expectedLength     int
 		expectedTotalCount int64
 	}{
 		{
-			name: "the newest twenty of twenty-five", filter: dto.BacktestRunListQueryDto{Limit: 20},
+			name: "the newest twenty of twenty-five", filter: backtest.BacktestRunListQueryDto{Limit: 20},
 			expectedFirstID: savedIDs[24], expectedLength: 20, expectedTotalCount: 25,
 		},
 		{
-			name: "only the failed ones", filter: dto.BacktestRunListQueryDto{Status: "failed", Limit: 20},
+			name: "only the failed ones", filter: backtest.BacktestRunListQueryDto{Status: "failed", Limit: 20},
 			expectedFirstID: savedIDs[2], expectedLength: 3, expectedTotalCount: 3,
 		},
 	}
@@ -184,9 +183,9 @@ func TestBacktestRunRepositoryListsTheRunsOfOneScriptOrOneStrategy(t *testing.T)
 	require.NoError(t, secondError)
 
 	byScript, scriptCount, scriptError := repository.FindPageByOwner(t.Context(), backtestRunOwnerID,
-		dto.BacktestRunListQueryDto{StrategyScriptID: strategyScriptID, Limit: 20})
+		backtest.BacktestRunListQueryDto{StrategyScriptID: strategyScriptID, Limit: 20})
 	byStrategy, strategyCount, strategyError := repository.FindPageByOwner(t.Context(), backtestRunOwnerID,
-		dto.BacktestRunListQueryDto{TradingStrategyID: tradingStrategyID, Limit: 20})
+		backtest.BacktestRunListQueryDto{TradingStrategyID: tradingStrategyID, Limit: 20})
 
 	require.NoError(t, scriptError)
 	require.NoError(t, strategyError)
@@ -199,14 +198,14 @@ func TestBacktestRunRepositoryListsTheRunsOfOneScriptOrOneStrategy(t *testing.T)
 func TestBacktestRunRepositoryCountsOnlyQueuedAndRunningRunsOfOneOwner(t *testing.T) {
 	repository := persistence.NewBacktestRunRepository(newBacktestRunTestDatabase(t))
 	finishedAt := backtestRunSubmittedAt.Add(time.Hour)
-	savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 0), vo.BacktestRunQueued, "", nil)
-	savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 1), vo.BacktestRunRunning, "replica-a", nil)
-	for minute, status := range []vo.BacktestRunStatusVo{
-		vo.BacktestRunSucceeded, vo.BacktestRunFailed, vo.BacktestRunCancelled,
+	savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 0), backtest.BacktestRunQueued, "", nil)
+	savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 1), backtest.BacktestRunRunning, "replica-a", nil)
+	for minute, status := range []backtest.BacktestRunStatusVo{
+		backtest.BacktestRunSucceeded, backtest.BacktestRunFailed, backtest.BacktestRunCancelled,
 	} {
 		savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 2+minute), status, "", &finishedAt)
 	}
-	savedBacktestRunIn(t, repository, aQueuedBacktestRun(otherBacktestRunOwnerID, 9), vo.BacktestRunQueued, "", nil)
+	savedBacktestRunIn(t, repository, aQueuedBacktestRun(otherBacktestRunOwnerID, 9), backtest.BacktestRunQueued, "", nil)
 
 	activeCount, countError := repository.CountActiveByOwner(t.Context(), backtestRunOwnerID)
 
@@ -286,8 +285,8 @@ func TestBacktestRunRepositoryFindsNothingToClaimWhenNothingIsQueued(t *testing.
 	database := newBacktestRunTestDatabase(t)
 	repository := persistence.NewBacktestRunRepository(database)
 	cancelledAt := backtestRunSubmittedAt.Add(time.Minute)
-	savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 0), vo.BacktestRunRunning, "replica-a", nil)
-	savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 1), vo.BacktestRunCancelled, "", &cancelledAt)
+	savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 0), backtest.BacktestRunRunning, "replica-a", nil)
+	savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 1), backtest.BacktestRunCancelled, "", &cancelledAt)
 
 	_, wasClaimed, claimError := claimOldestQueued(t, database, "replica-b", backtestRunSubmittedAt)
 
@@ -299,16 +298,16 @@ func TestBacktestRunRepositoryWritesProgressOnlyWhileTheRunIsStillThisReplicasRu
 	finishedAt := backtestRunSubmittedAt.Add(time.Hour)
 	testCases := []struct {
 		name                string
-		storedStatus        vo.BacktestRunStatusVo
+		storedStatus        backtest.BacktestRunStatusVo
 		writingReplicaName  string
 		expectedWritten     bool
 		expectedStoredCount int
 	}{
-		{name: "running on this replica", storedStatus: vo.BacktestRunRunning, writingReplicaName: "replica-a",
+		{name: "running on this replica", storedStatus: backtest.BacktestRunRunning, writingReplicaName: "replica-a",
 			expectedWritten: true, expectedStoredCount: 120},
-		{name: "cancelled meanwhile", storedStatus: vo.BacktestRunCancelled, writingReplicaName: "replica-a",
+		{name: "cancelled meanwhile", storedStatus: backtest.BacktestRunCancelled, writingReplicaName: "replica-a",
 			expectedWritten: false, expectedStoredCount: 0},
-		{name: "running on another replica", storedStatus: vo.BacktestRunRunning, writingReplicaName: "replica-b",
+		{name: "running on another replica", storedStatus: backtest.BacktestRunRunning, writingReplicaName: "replica-b",
 			expectedWritten: false, expectedStoredCount: 0},
 	}
 
@@ -316,13 +315,13 @@ func TestBacktestRunRepositoryWritesProgressOnlyWhileTheRunIsStillThisReplicasRu
 		t.Run(testCase.name, func(t *testing.T) {
 			repository := persistence.NewBacktestRunRepository(newBacktestRunTestDatabase(t))
 			var storedFinishedAt *time.Time
-			if testCase.storedStatus != vo.BacktestRunRunning {
+			if testCase.storedStatus != backtest.BacktestRunRunning {
 				storedFinishedAt = &finishedAt
 			}
 			saved := savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 0),
 				testCase.storedStatus, "replica-a", storedFinishedAt)
 			advanced := saved
-			advanced.Status = string(vo.BacktestRunRunning)
+			advanced.Status = string(backtest.BacktestRunRunning)
 			advanced.ReplicaName = testCase.writingReplicaName
 			advanced.CompletedBarCount, advanced.TotalBarCount = 120, 480
 
@@ -340,11 +339,11 @@ func TestBacktestRunRepositoryWritesProgressOnlyWhileTheRunIsStillThisReplicasRu
 func TestBacktestRunRepositoryEndsARunWithItsHeadlineFigures(t *testing.T) {
 	repository := persistence.NewBacktestRunRepository(newBacktestRunTestDatabase(t))
 	saved := savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 0),
-		vo.BacktestRunRunning, "replica-a", nil)
+		backtest.BacktestRunRunning, "replica-a", nil)
 	finishedAt := backtestRunSubmittedAt.Add(time.Hour)
 	totalReturnRate, maximumDrawdown, tradeCount := 0.255, 0.101, 4
 	ended := saved
-	ended.Status = string(vo.BacktestRunSucceeded)
+	ended.Status = string(backtest.BacktestRunSucceeded)
 	ended.TotalReturnRate, ended.MaximumDrawdown, ended.TradeCount = &totalReturnRate, &maximumDrawdown, &tradeCount
 	ended.FinishedAt = &finishedAt
 
@@ -366,18 +365,18 @@ func TestBacktestRunRepositoryCancelsOnlyAnActiveRunOfItsOwner(t *testing.T) {
 	finishedAt := backtestRunSubmittedAt.Add(time.Hour)
 	testCases := []struct {
 		name            string
-		storedStatus    vo.BacktestRunStatusVo
+		storedStatus    backtest.BacktestRunStatusVo
 		cancellingOwner uint
 		expectedWritten bool
 		expectedStatus  string
 	}{
-		{name: "a queued run of the owner", storedStatus: vo.BacktestRunQueued, cancellingOwner: backtestRunOwnerID,
+		{name: "a queued run of the owner", storedStatus: backtest.BacktestRunQueued, cancellingOwner: backtestRunOwnerID,
 			expectedWritten: true, expectedStatus: "cancelled"},
-		{name: "a running run of the owner", storedStatus: vo.BacktestRunRunning, cancellingOwner: backtestRunOwnerID,
+		{name: "a running run of the owner", storedStatus: backtest.BacktestRunRunning, cancellingOwner: backtestRunOwnerID,
 			expectedWritten: true, expectedStatus: "cancelled"},
-		{name: "a run already succeeded", storedStatus: vo.BacktestRunSucceeded, cancellingOwner: backtestRunOwnerID,
+		{name: "a run already succeeded", storedStatus: backtest.BacktestRunSucceeded, cancellingOwner: backtestRunOwnerID,
 			expectedWritten: false, expectedStatus: "succeeded"},
-		{name: "somebody else's queued run", storedStatus: vo.BacktestRunQueued, cancellingOwner: otherBacktestRunOwnerID,
+		{name: "somebody else's queued run", storedStatus: backtest.BacktestRunQueued, cancellingOwner: otherBacktestRunOwnerID,
 			expectedWritten: false, expectedStatus: "queued"},
 	}
 
@@ -388,7 +387,7 @@ func TestBacktestRunRepositoryCancelsOnlyAnActiveRunOfItsOwner(t *testing.T) {
 				testCase.storedStatus, "replica-a", nil)
 			cancelled := saved
 			cancelled.OwnerID = testCase.cancellingOwner
-			cancelled.Status = string(vo.BacktestRunCancelled)
+			cancelled.Status = string(backtest.BacktestRunCancelled)
 			cancelled.FinishedAt = &finishedAt
 
 			written, cancelError := repository.CancelIfActive(t.Context(), cancelled)
@@ -404,11 +403,11 @@ func TestBacktestRunRepositoryCancelsOnlyAnActiveRunOfItsOwner(t *testing.T) {
 func TestBacktestRunRepositoryFailsOnlyRunningRunsOfVanishedReplicas(t *testing.T) {
 	repository := persistence.NewBacktestRunRepository(newBacktestRunTestDatabase(t))
 	ofTheVanished := savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 0),
-		vo.BacktestRunRunning, "replica-a", nil)
+		backtest.BacktestRunRunning, "replica-a", nil)
 	ofTheLiving := savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 1),
-		vo.BacktestRunRunning, "replica-b", nil)
+		backtest.BacktestRunRunning, "replica-b", nil)
 	stillQueued := savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 2),
-		vo.BacktestRunQueued, "", nil)
+		backtest.BacktestRunQueued, "", nil)
 	sweptAt := backtestRunSubmittedAt.Add(time.Hour)
 
 	sweptCount, sweepError := repository.FailRunningOutside(t.Context(), []string{"replica-b"}, "被重新啟動打斷", sweptAt)
@@ -433,14 +432,14 @@ func TestBacktestRunRepositoryDeletesRunsEndedBeforeTheCutoffWithTheirReports(t 
 	longAgo := now.AddDate(0, 0, -31)
 	recently := now.AddDate(0, 0, -29)
 	expired := savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 0),
-		vo.BacktestRunSucceeded, "replica-a", &longAgo)
+		backtest.BacktestRunSucceeded, "replica-a", &longAgo)
 	require.NoError(t, resultRepository.Save(t.Context(), entities.BacktestRunResult{
-		BacktestRunID: expired.ID, SpotResult: &dto.BacktestResultDto{Symbol: "BTCUSDT"},
+		BacktestRunID: expired.ID, SpotResult: &backtest.BacktestResultDto{Symbol: "BTCUSDT"},
 	}))
 	kept := savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 1),
-		vo.BacktestRunFailed, "replica-a", &recently)
+		backtest.BacktestRunFailed, "replica-a", &recently)
 	unfinished := savedBacktestRunIn(t, repository, aQueuedBacktestRun(backtestRunOwnerID, 2),
-		vo.BacktestRunQueued, "", nil)
+		backtest.BacktestRunQueued, "", nil)
 
 	deletedCount, deleteError := repository.DeleteFinishedBefore(t.Context(), now.AddDate(0, 0, -30))
 
@@ -460,7 +459,7 @@ func TestBacktestRunRepositoryKeepsAPortfolioWhole(t *testing.T) {
 	repository := persistence.NewBacktestRunRepository(newBacktestRunTestDatabase(t))
 	portfolioRun := aQueuedBacktestRun(backtestRunOwnerID, 0)
 	portfolioRun.Symbol = strings.Repeat("A", 255)
-	portfolioRun.Request.Portfolio = &dto.BacktestPortfolioDto{
+	portfolioRun.Request.Portfolio = &backtest.BacktestPortfolioDto{
 		Symbols: []string{"0050", "2330"},
 		Weights: []decimal.Decimal{decimal.RequireFromString("0.6"), decimal.RequireFromString("0.4")},
 	}
@@ -485,12 +484,12 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 		{
 			name: "a spot report",
 			result: func(backtestRunID uint) entities.BacktestRunResult {
-				return entities.BacktestRunResult{BacktestRunID: backtestRunID, SpotResult: &dto.BacktestResultDto{
+				return entities.BacktestRunResult{BacktestRunID: backtestRunID, SpotResult: &backtest.BacktestResultDto{
 					Symbol: "BTCUSDT", UsedCandleCount: 35000,
-					Summary:     dto.BacktestSummaryDto{FinalEquity: decimal.RequireFromString("12550.5"), WinRate: &winRate},
-					EquityCurve: []dto.EquityPointDto{{Equity: decimal.RequireFromString("10000")}},
-					InSample:    &dto.BacktestResultDto{UsedCandleCount: 28000},
-					Validation:  &dto.BacktestResultDto{UsedCandleCount: 7000},
+					Summary:     backtest.BacktestSummaryDto{FinalEquity: decimal.RequireFromString("12550.5"), WinRate: &winRate},
+					EquityCurve: []backtest.EquityPointDto{{Equity: decimal.RequireFromString("10000")}},
+					InSample:    &backtest.BacktestResultDto{UsedCandleCount: 28000},
+					Validation:  &backtest.BacktestResultDto{UsedCandleCount: 7000},
 				}}
 			},
 			check: func(t *testing.T, found entities.BacktestRunResult) {
@@ -508,7 +507,7 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 		{
 			name: "a contract report",
 			result: func(backtestRunID uint) entities.BacktestRunResult {
-				return entities.BacktestRunResult{BacktestRunID: backtestRunID, ContractResult: &dto.ContractBacktestResultDto{
+				return entities.BacktestRunResult{BacktestRunID: backtestRunID, ContractResult: &backtest.ContractBacktestResultDto{
 					Symbol: "BTCUSDT", TradingMode: "longShort", Leverage: decimal.NewFromInt(5),
 				}}
 			},
@@ -522,12 +521,12 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 		{
 			name: "a parameter sweep's matrix",
 			result: func(backtestRunID uint) entities.BacktestRunResult {
-				return entities.BacktestRunResult{BacktestRunID: backtestRunID, ParameterSweepResult: &dto.ParameterSweepResultDto{
-					Axes: []dto.ParameterSweepAxisResultDto{{Label: "槓桿", Field: "leverage",
+				return entities.BacktestRunResult{BacktestRunID: backtestRunID, ParameterSweepResult: &backtest.ParameterSweepResultDto{
+					Axes: []backtest.ParameterSweepAxisResultDto{{Label: "槓桿", Field: "leverage",
 						Values: []decimal.Decimal{decimal.NewFromInt(2), decimal.NewFromInt(3)}}},
-					Cells: []dto.ParameterSweepCellDto{
-						{Values: []decimal.Decimal{decimal.NewFromInt(2)}, Summary: &dto.ParameterSweepSummaryDto{
-							Contract: &dto.ContractBacktestSummaryDto{TotalReturnRate: 0.25, LiquidationExitCount: 1}}},
+					Cells: []backtest.ParameterSweepCellDto{
+						{Values: []decimal.Decimal{decimal.NewFromInt(2)}, Summary: &backtest.ParameterSweepSummaryDto{
+							Contract: &backtest.ContractBacktestSummaryDto{TotalReturnRate: 0.25, LiquidationExitCount: 1}}},
 						{Values: []decimal.Decimal{decimal.NewFromInt(3)}, FailureReason: "腳本出錯"},
 					},
 				}}
@@ -552,13 +551,13 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 			name: "a walk-forward validation's windows",
 			result: func(backtestRunID uint) entities.BacktestRunResult {
 				combined := 0.045
-				return entities.BacktestRunResult{BacktestRunID: backtestRunID, WalkForwardValidationResult: &dto.WalkForwardValidationResultDto{
+				return entities.BacktestRunResult{BacktestRunID: backtestRunID, WalkForwardValidationResult: &backtest.WalkForwardValidationResultDto{
 					SelectionMetric: "maximumDrawdown",
-					Axes:            []dto.ParameterSweepAxisResultDto{{Label: "槓桿", Field: "leverage", Values: []decimal.Decimal{decimal.NewFromInt(2)}}},
-					Windows: []dto.WalkForwardWindowDto{
+					Axes:            []backtest.ParameterSweepAxisResultDto{{Label: "槓桿", Field: "leverage", Values: []decimal.Decimal{decimal.NewFromInt(2)}}},
+					Windows: []backtest.WalkForwardWindowDto{
 						{ChosenValues: []decimal.Decimal{decimal.NewFromInt(2)}, TuningSelectionFigure: &combined,
-							TuningSummary:     &dto.ParameterSweepSummaryDto{Contract: &dto.ContractBacktestSummaryDto{TotalReturnRate: 0.2, LiquidationExitCount: 1}},
-							ValidationSummary: &dto.ParameterSweepSummaryDto{Spot: &dto.BacktestSummaryDto{TotalReturnRate: 0.045}}},
+							TuningSummary:     &backtest.ParameterSweepSummaryDto{Contract: &backtest.ContractBacktestSummaryDto{TotalReturnRate: 0.2, LiquidationExitCount: 1}},
+							ValidationSummary: &backtest.ParameterSweepSummaryDto{Spot: &backtest.BacktestSummaryDto{TotalReturnRate: 0.045}}},
 						{NoSelectableValues: true},
 					},
 					CombinedValidationReturnRate: &combined,
@@ -586,7 +585,7 @@ func TestBacktestRunResultRepositoryKeepsEachReportWhole(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			database := newBacktestRunTestDatabase(t)
 			saved := savedBacktestRunIn(t, persistence.NewBacktestRunRepository(database),
-				aQueuedBacktestRun(backtestRunOwnerID, 0), vo.BacktestRunRunning, "replica-a", nil)
+				aQueuedBacktestRun(backtestRunOwnerID, 0), backtest.BacktestRunRunning, "replica-a", nil)
 			resultRepository := persistence.NewBacktestRunResultRepository(database)
 			require.NoError(t, resultRepository.Save(t.Context(), testCase.result(saved.ID)))
 
@@ -603,7 +602,7 @@ func TestBacktestRunRepositoryKeepsASweepInTheRequest(t *testing.T) {
 	repository := persistence.NewBacktestRunRepository(newBacktestRunTestDatabase(t))
 	sweptRun := aQueuedBacktestRun(backtestRunOwnerID, 0)
 	from, to, step := decimal.NewFromInt(10), decimal.NewFromInt(30), decimal.NewFromInt(10)
-	sweptRun.Request.ParameterSweep = &dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{
+	sweptRun.Request.ParameterSweep = &backtest.ParameterSweepDto{Axes: []backtest.ParameterSweepAxisDto{
 		{Field: "strategyScriptParameter", StrategyScriptParameterName: "均線週期", From: &from, To: &to, Step: &step},
 		{Field: "stopLossPercentage", Values: []decimal.Decimal{decimal.NewFromInt(1), decimal.NewFromInt(2)}},
 	}}
@@ -628,16 +627,16 @@ func TestBacktestRunRepositoryKeepsASweepInTheRequest(t *testing.T) {
 func TestBacktestRunRepositoryKeepsAWalkForwardValidationAndItsFigures(t *testing.T) {
 	repository := persistence.NewBacktestRunRepository(newBacktestRunTestDatabase(t))
 	walkingRun := aQueuedBacktestRun(backtestRunOwnerID, 0)
-	walkingRun.Request.ParameterSweep = &dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{
+	walkingRun.Request.ParameterSweep = &backtest.ParameterSweepDto{Axes: []backtest.ParameterSweepAxisDto{
 		{Field: "stopLossPercentage", Values: []decimal.Decimal{decimal.NewFromInt(1), decimal.NewFromInt(2)}},
 	}}
-	walkingRun.Request.WalkForwardValidation = &dto.WalkForwardValidationDto{
+	walkingRun.Request.WalkForwardValidation = &backtest.WalkForwardValidationDto{
 		TuningStretchDays: 180, ValidationStretchDays: 30, SelectionMetric: "winRate"}
-	saved := savedBacktestRunIn(t, repository, walkingRun, vo.BacktestRunRunning, "replica-a", nil)
+	saved := savedBacktestRunIn(t, repository, walkingRun, backtest.BacktestRunRunning, "replica-a", nil)
 	finishedAt := backtestRunSubmittedAt.Add(time.Hour)
 	combined := 0.045
 	ended := saved
-	ended.Status = string(vo.BacktestRunSucceeded)
+	ended.Status = string(backtest.BacktestRunSucceeded)
 	ended.CombinedValidationReturnRate = &combined
 	ended.FinishedAt = &finishedAt
 
@@ -647,12 +646,12 @@ func TestBacktestRunRepositoryKeepsAWalkForwardValidationAndItsFigures(t *testin
 	assert.True(t, written)
 	stored, _, _ := repository.FindOneOwned(t.Context(), backtestRunOwnerID, saved.ID)
 	require.NotNil(t, stored.Request.WalkForwardValidation)
-	assert.Equal(t, dto.WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30, SelectionMetric: "winRate"},
+	assert.Equal(t, backtest.WalkForwardValidationDto{TuningStretchDays: 180, ValidationStretchDays: 30, SelectionMetric: "winRate"},
 		*stored.Request.WalkForwardValidation)
 	require.NotNil(t, stored.CombinedValidationReturnRate)
 	assert.InDelta(t, 0.045, *stored.CombinedValidationReturnRate, 1e-12)
 	assert.Nil(t, stored.WalkForwardEfficiency)
-	listed, _, listError := repository.FindPageByOwner(t.Context(), backtestRunOwnerID, dto.BacktestRunListQueryDto{Limit: 10})
+	listed, _, listError := repository.FindPageByOwner(t.Context(), backtestRunOwnerID, backtest.BacktestRunListQueryDto{Limit: 10})
 	require.NoError(t, listError)
 	require.Len(t, listed, 1)
 	require.NotNil(t, listed[0].CombinedValidationReturnRate)

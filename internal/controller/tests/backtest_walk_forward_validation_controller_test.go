@@ -13,9 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
@@ -110,21 +109,21 @@ func TestGetBacktestRunEndpointAnswersAWalkForwardValidationsWindows(t *testing.
 	fixture := newBacktestRunRouterUnderTest(t)
 	fixture.now = func() time.Time { return backtestRouterNow }
 	combined, efficiency := 0.045, 0.5
-	walkingRun := aSucceededBacktestRun(12, vo.BacktestRunSpotScript)
+	walkingRun := aSucceededBacktestRun(12, backtest.BacktestRunSpotScript)
 	walkingRun.StartTime = backtestRouterStart.AddDate(0, 0, -2)
 	walkingRun.EndTime = backtestRouterStart.Add(23 * time.Hour)
-	walkingRun.Request = dto.BacktestRunRequestDto{
-		SpotScript: &dto.BacktestRequestDto{Symbol: "BTCUSDT", StartTime: walkingRun.StartTime, EndTime: walkingRun.EndTime},
-		ParameterSweep: &dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{
+	walkingRun.Request = backtest.BacktestRunRequestDto{
+		SpotScript: &backtest.BacktestRequestDto{Symbol: "BTCUSDT", StartTime: walkingRun.StartTime, EndTime: walkingRun.EndTime},
+		ParameterSweep: &backtest.ParameterSweepDto{Axes: []backtest.ParameterSweepAxisDto{
 			{Field: "stopLossPercentage", Values: []decimal.Decimal{decimal.NewFromInt(1), decimal.NewFromInt(2)}}}},
-		WalkForwardValidation: &dto.WalkForwardValidationDto{TuningStretchDays: 1, ValidationStretchDays: 1},
+		WalkForwardValidation: &backtest.WalkForwardValidationDto{TuningStretchDays: 1, ValidationStretchDays: 1},
 	}
 	walkingRun.CombinedValidationReturnRate, walkingRun.WalkForwardEfficiency = &combined, &efficiency
 	fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(12)).Return(walkingRun, true, nil)
 	fixture.runs.resultRepository.EXPECT().FindOne(gomock.Any(), uint(12)).Return(entities.BacktestRunResult{
-		BacktestRunID: 12, WalkForwardValidationResult: &dto.WalkForwardValidationResultDto{
+		BacktestRunID: 12, WalkForwardValidationResult: &backtest.WalkForwardValidationResultDto{
 			SelectionMetric:              "totalReturnRate",
-			Windows:                      []dto.WalkForwardWindowDto{{NoSelectableValues: true}, {NoSelectableValues: true}},
+			Windows:                      []backtest.WalkForwardWindowDto{{NoSelectableValues: true}, {NoSelectableValues: true}},
 			CombinedValidationReturnRate: &combined, WalkForwardEfficiency: &efficiency,
 		}}, true, nil)
 

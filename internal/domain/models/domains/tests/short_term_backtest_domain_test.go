@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -58,8 +58,8 @@ func shortTermCandles(bars []shortTermBar) ([]kcandle.KCandleVo, []position.Sign
 }
 
 func replaySpotBars(
-	t *testing.T, requestDto dto.BacktestRequestDto, bars []shortTermBar,
-) dto.BacktestResultDto {
+	t *testing.T, requestDto backtest.BacktestRequestDto, bars []shortTermBar,
+) backtest.BacktestResultDto {
 	t.Helper()
 
 	backtestDomain, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
@@ -69,7 +69,7 @@ func replaySpotBars(
 	return backtestDomain.ReplayOver(candles, signals, nil, market.MarketDomain{})
 }
 
-func nextOpenRequest() dto.BacktestRequestDto {
+func nextOpenRequest() backtest.BacktestRequestDto {
 	requestDto := backtestRequest()
 	requestDto.FillTiming = "nextOpen"
 	requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
@@ -135,7 +135,7 @@ func TestSpotReplayFillTiming(t *testing.T) {
 }
 
 func TestContractReplayFillTiming(t *testing.T) {
-	nextOpenContractRequest := func() dto.ContractBacktestRequestDto {
+	nextOpenContractRequest := func() backtest.ContractBacktestRequestDto {
 		requestDto := contractReplayRequest()
 		requestDto.AggregationInterval = "1h"
 		requestDto.Leverage = decimal.NewFromInt(5)
@@ -318,7 +318,7 @@ func TestBacktestTradeStatistics(t *testing.T) {
 	})
 }
 
-func splitRequest(validationStartHour int) dto.BacktestRequestDto {
+func splitRequest(validationStartHour int) backtest.BacktestRequestDto {
 	requestDto := backtestRequest()
 	requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
 	requestDto.ValidationStartTime = submittedBacktestStart.Add(time.Duration(validationStartHour) * time.Hour)

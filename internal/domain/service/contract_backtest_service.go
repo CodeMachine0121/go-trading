@@ -10,7 +10,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -58,7 +57,7 @@ func NewContractBacktestService(
 
 // ValidateContractBacktest judges a request exactly as a replay would, venue rules included, before reading any bar.
 func (contractBacktestService *ContractBacktestService) ValidateContractBacktest(
-	executionContext context.Context, requestDto dto.ContractBacktestRequestDto,
+	executionContext context.Context, requestDto backtest.ContractBacktestRequestDto,
 ) error {
 	// Refused before the venue rules are read, since a portfolio may name no symbol to read them for.
 	if _, spotOnlyRefusal := domains.NewContractReplayExecutionDomain(
@@ -77,7 +76,7 @@ func (contractBacktestService *ContractBacktestService) ValidateContractBacktest
 }
 
 func (contractBacktestService *ContractBacktestService) ValidateContractTradingStrategyBacktest(
-	executionContext context.Context, requestDto dto.ContractTradingStrategyBacktestRequestDto,
+	executionContext context.Context, requestDto backtest.ContractTradingStrategyBacktestRequestDto,
 ) error {
 	// Refused before the venue rules are read, since a portfolio may name no symbol to read them for.
 	if _, spotOnlyRefusal := domains.NewContractReplayExecutionDomain(
@@ -97,7 +96,7 @@ func (contractBacktestService *ContractBacktestService) ValidateContractTradingS
 
 // ValidateContractBacktests judges each request exactly as ValidateContractBacktest would, reading symbol's venue rules once for all of them, so each request must name that symbol; it answers the index of the first request refused, or -1 when the rules themselves cannot be read.
 func (contractBacktestService *ContractBacktestService) ValidateContractBacktests(
-	executionContext context.Context, symbol string, requestDtos []dto.ContractBacktestRequestDto,
+	executionContext context.Context, symbol string, requestDtos []backtest.ContractBacktestRequestDto,
 ) (int, error) {
 	tradingRules, rulesError := contractBacktestService.readTradingRules(executionContext, symbol)
 	if rulesError != nil {
@@ -116,7 +115,7 @@ func (contractBacktestService *ContractBacktestService) ValidateContractBacktest
 
 // ValidateContractTradingStrategyBacktests judges each request exactly as ValidateContractTradingStrategyBacktest would, reading symbol's venue rules once for all of them, so each request must name that symbol; it answers the index of the first request refused, or -1 when the rules themselves cannot be read.
 func (contractBacktestService *ContractBacktestService) ValidateContractTradingStrategyBacktests(
-	executionContext context.Context, symbol string, requestDtos []dto.ContractTradingStrategyBacktestRequestDto,
+	executionContext context.Context, symbol string, requestDtos []backtest.ContractTradingStrategyBacktestRequestDto,
 ) (int, error) {
 	tradingRules, rulesError := contractBacktestService.readTradingRules(executionContext, symbol)
 	if rulesError != nil {
@@ -136,29 +135,29 @@ func (contractBacktestService *ContractBacktestService) ValidateContractTradingS
 // RunContractBacktest replays one contract script once per finished bar, each run seeing the bars up to its own within the declared look-back; nothing is stored.
 func (contractBacktestService *ContractBacktestService) RunContractBacktest(
 	executionContext context.Context,
-	requestDto dto.ContractBacktestRequestDto,
+	requestDto backtest.ContractBacktestRequestDto,
 	progress indicator.IReplayProgressSink,
-) (dto.ContractBacktestResultDto, error) {
+) (backtest.ContractBacktestResultDto, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	replayContext, stopReplaying := allowance.Bound(executionContext)
 	defer stopReplaying()
 
 	tradingRules, rulesError := contractBacktestService.readTradingRules(replayContext, requestDto.Symbol)
 	if rulesError != nil {
-		return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, rulesError)
+		return backtest.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, rulesError)
 	}
 
 	requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
 	contractBacktestDomain, validationError := domains.NewContractBacktestDomain(
 		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.now())
 	if validationError != nil {
-		return dto.ContractBacktestResultDto{}, validationError
+		return backtest.ContractBacktestResultDto{}, validationError
 	}
 
 	alignment, alignedBars, settlements, _, _, readError := contractBacktestService.readReplayBars(
 		replayContext, contractBacktestDomain)
 	if readError != nil {
-		return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, readError)
+		return backtest.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, readError)
 	}
 
 	return contractBacktestService.replayContractScript(
@@ -168,30 +167,30 @@ func (contractBacktestService *ContractBacktestService) RunContractBacktest(
 // RunContractBacktestOn replays one contract script on market data prepared by the caller instead of the stored minute candles; position statistics read as absent.
 func (contractBacktestService *ContractBacktestService) RunContractBacktestOn(
 	executionContext context.Context,
-	requestDto dto.ContractBacktestRequestDto,
+	requestDto backtest.ContractBacktestRequestDto,
 	replayInput domains.ContractReplayInputDomain,
 	progress indicator.IReplayProgressSink,
-) (dto.ContractBacktestResultDto, error) {
+) (backtest.ContractBacktestResultDto, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	replayContext, stopReplaying := allowance.Bound(executionContext)
 	defer stopReplaying()
 
 	tradingRules, rulesError := replayInput.TradingRules()
 	if rulesError != nil {
-		return dto.ContractBacktestResultDto{}, rulesError
+		return backtest.ContractBacktestResultDto{}, rulesError
 	}
 
 	requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
 	contractBacktestDomain, validationError := domains.NewContractBacktestDomain(
 		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.now())
 	if validationError != nil {
-		return dto.ContractBacktestResultDto{}, validationError
+		return backtest.ContractBacktestResultDto{}, validationError
 	}
 
 	alignment, selectionError := contractBacktestDomain.SelectInput(
 		replayInput.CandlesIn(contractBacktestDomain.KCandleQuery()))
 	if selectionError != nil {
-		return dto.ContractBacktestResultDto{}, selectionError
+		return backtest.ContractBacktestResultDto{}, selectionError
 	}
 
 	settlements := replayInput.SettlementsIn(alignment.SettlementQuery())
@@ -214,16 +213,16 @@ func (contractBacktestService *ContractBacktestService) replayContractScript(
 	alignedBars []contractkcandle.ContractKCandleVo,
 	settlements []contractmarketdata.ContractFundingRateSettlement,
 	progress indicator.IReplayProgressSink,
-) (dto.ContractBacktestResultDto, error) {
+) (backtest.ContractBacktestResultDto, error) {
 	orderFlowReach, reachError := alignment.DeclaredOrderFlowReach(contractBacktestDomain.Parameters())
 	if reachError != nil {
-		return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, reachError)
+		return backtest.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, reachError)
 	}
 
 	contractKCandles, attachError := contractBacktestService.contractOrderFlowService.AttachFootprints(
 		replayContext, orderFlowReach, alignedBars, 0)
 	if attachError != nil {
-		return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, attachError)
+		return backtest.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, attachError)
 	}
 
 	perBarIndicatorValues, executionError := contractBacktestService.contractIndicatorScriptProxy.ExecuteForEachCandle(
@@ -234,7 +233,7 @@ func (contractBacktestService *ContractBacktestService) replayContractScript(
 		contractBacktestDomain.Parameters(),
 		progress)
 	if executionError != nil {
-		return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, executionError)
+		return backtest.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, executionError)
 	}
 
 	return contractBacktestDomain.ReplayOver(
@@ -244,30 +243,30 @@ func (contractBacktestService *ContractBacktestService) replayContractScript(
 // RunContractTradingStrategyBacktest replays a contract trading strategy by its trading mode; bars are read once so every source sees the identical stretch.
 func (contractBacktestService *ContractBacktestService) RunContractTradingStrategyBacktest(
 	executionContext context.Context,
-	requestDto dto.ContractTradingStrategyBacktestRequestDto,
+	requestDto backtest.ContractTradingStrategyBacktestRequestDto,
 	progress indicator.IReplayProgressSink,
-) (dto.ContractBacktestResultDto, error) {
+) (backtest.ContractBacktestResultDto, error) {
 	allowance := domains.NewReplayAllowanceDomain(requestDto.TimeAllowance)
 	replayContext, stopReplaying := allowance.Bound(executionContext)
 	defer stopReplaying()
 
 	tradingRules, rulesError := contractBacktestService.readTradingRules(replayContext, requestDto.Symbol)
 	if rulesError != nil {
-		return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, rulesError)
+		return backtest.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, rulesError)
 	}
 
 	requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
 	strategyBacktestDomain, validationError := domains.NewContractTradingStrategyBacktestDomain(
 		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.now())
 	if validationError != nil {
-		return dto.ContractBacktestResultDto{}, validationError
+		return backtest.ContractBacktestResultDto{}, validationError
 	}
 
 	contractBacktestDomain := strategyBacktestDomain.ContractBacktest()
 	alignment, contractKCandles, settlements, statistics, kCandleContracts, readError :=
 		contractBacktestService.readReplayBars(replayContext, contractBacktestDomain)
 	if readError != nil {
-		return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, readError)
+		return backtest.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, readError)
 	}
 
 	sourceCount := strategyBacktestDomain.SourceCount()
@@ -288,12 +287,12 @@ func (contractBacktestService *ContractBacktestService) RunContractTradingStrate
 		// Each source gets footprints at its own price step; sources sharing a step share remembered days.
 		orderFlowReach, reachError := sourceAlignment.DeclaredOrderFlowReach(strategyBacktestDomain.SourceParameters(sourceIndex))
 		if reachError != nil {
-			return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, reachError)
+			return backtest.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, reachError)
 		}
 		sourceBars, attachError := contractBacktestService.contractOrderFlowService.AttachFootprints(
 			replayContext, orderFlowReach, sourceKCandles, 0)
 		if attachError != nil {
-			return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, attachError)
+			return backtest.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, attachError)
 		}
 
 		perBarIndicatorValues, executionError := contractBacktestService.contractIndicatorScriptProxy.ExecuteForEachCandle(
@@ -305,7 +304,7 @@ func (contractBacktestService *ContractBacktestService) RunContractTradingStrate
 			newSourceReplayProgress(progress, sourceIndex, sourceCount))
 		// One failing source ends the replay; missing signals would silently make conditions false.
 		if executionError != nil {
-			return dto.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, executionError)
+			return backtest.ContractBacktestResultDto{}, allowance.RefusalFor(replayContext, executionError)
 		}
 
 		sourceSignals := signalsOf(perBarIndicatorValues)

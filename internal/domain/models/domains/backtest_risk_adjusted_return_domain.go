@@ -6,8 +6,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -15,7 +14,7 @@ import (
 type BacktestRiskAdjustedReturnDomain struct {
 	initialCapital decimal.Decimal
 	// points holds one value per replayed candle in time order, unsampled.
-	points []vo.EquityPointVo
+	points []backtest.EquityPointVo
 	// maximumDrawdown is the summary's figure, taken per candle, and is not recomputed from daily closes.
 	maximumDrawdown    float64
 	tradingDaysPerYear int
@@ -25,7 +24,7 @@ type BacktestRiskAdjustedReturnDomain struct {
 
 func NewBacktestRiskAdjustedReturnDomain(
 	initialCapital decimal.Decimal,
-	points []vo.EquityPointVo,
+	points []backtest.EquityPointVo,
 	maximumDrawdown float64,
 	tradingDaysPerYear int,
 ) BacktestRiskAdjustedReturnDomain {
@@ -141,8 +140,8 @@ func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) CalmarRatio() *
 		annualReturnRate / riskAdjustedReturnDomain.maximumDrawdown)
 }
 
-func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) ToDto() dto.BacktestRiskAdjustedReturnDto {
-	return dto.BacktestRiskAdjustedReturnDto{
+func (riskAdjustedReturnDomain BacktestRiskAdjustedReturnDomain) ToDto() backtest.BacktestRiskAdjustedReturnDto {
+	return backtest.BacktestRiskAdjustedReturnDto{
 		SharpeRatio:  riskAdjustedReturnDomain.SharpeRatio(),
 		SortinoRatio: riskAdjustedReturnDomain.SortinoRatio(),
 		CalmarRatio:  riskAdjustedReturnDomain.CalmarRatio(),

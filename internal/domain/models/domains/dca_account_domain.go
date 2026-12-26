@@ -5,8 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
@@ -21,8 +20,8 @@ type DcaAccountDomain struct {
 	totalDeposited   decimal.Decimal
 	totalSpent       decimal.Decimal
 	units            decimal.Decimal
-	depositDtos      []dto.DcaDepositDto
-	orderDtos        []dto.DcaOrderDto
+	depositDtos      []backtest.DcaDepositDto
+	orderDtos        []backtest.DcaOrderDto
 	transactionCosts decimal.Decimal
 }
 
@@ -33,8 +32,8 @@ func NewDcaAccountDomain(
 		symbol:        symbol,
 		plan:          plan,
 		positionTerms: positionTerms,
-		depositDtos:   make([]dto.DcaDepositDto, 0),
-		orderDtos:     make([]dto.DcaOrderDto, 0),
+		depositDtos:   make([]backtest.DcaDepositDto, 0),
+		orderDtos:     make([]backtest.DcaOrderDto, 0),
 	}
 }
 
@@ -44,7 +43,7 @@ func (accountDomain *DcaAccountDomain) Deposit(depositTime time.Time) decimal.De
 	accountDomain.cash = accountDomain.cash.Add(amount)
 	accountDomain.totalDeposited = accountDomain.totalDeposited.Add(amount)
 	accountDomain.remainingBudget = amount
-	accountDomain.depositDtos = append(accountDomain.depositDtos, dto.DcaDepositDto{
+	accountDomain.depositDtos = append(accountDomain.depositDtos, backtest.DcaDepositDto{
 		Symbol:                accountDomain.symbol,
 		Time:                  depositTime,
 		Amount:                amount,
@@ -68,17 +67,17 @@ func (accountDomain *DcaAccountDomain) BuyOnSignal(
 	}
 
 	accountDomain.spend(accountDomain.plan.TrancheFrom(accountDomain.remainingBudget),
-		vo.DcaOrderReasonSignal, fillTime, fillPrice)
+		backtest.DcaOrderReasonSignal, fillTime, fillPrice)
 }
 
 // SpendRemainingBudget buys with whatever is left of the period's budget, scale-in or not.
 func (accountDomain *DcaAccountDomain) SpendRemainingBudget(fillTime time.Time, fillPrice decimal.Decimal) {
 	accountDomain.spend(accountDomain.remainingBudget,
-		vo.DcaOrderReasonForceDeployAtPeriodEnd, fillTime, fillPrice)
+		backtest.DcaOrderReasonForceDeployAtPeriodEnd, fillTime, fillPrice)
 }
 
 func (accountDomain *DcaAccountDomain) spend(
-	amount decimal.Decimal, reason vo.DcaOrderReasonVo, fillTime time.Time, fillPrice decimal.Decimal,
+	amount decimal.Decimal, reason backtest.DcaOrderReasonVo, fillTime time.Time, fillPrice decimal.Decimal,
 ) {
 	purchase, isAffordable := accountDomain.positionTerms.PurchaseFor(amount, fillPrice)
 	if !isAffordable {
@@ -90,7 +89,7 @@ func (accountDomain *DcaAccountDomain) spend(
 	accountDomain.totalSpent = accountDomain.totalSpent.Add(amount)
 	accountDomain.units = accountDomain.units.Add(purchase.Units)
 	accountDomain.transactionCosts = accountDomain.transactionCosts.Add(purchase.TransactionCost)
-	accountDomain.orderDtos = append(accountDomain.orderDtos, dto.DcaOrderDto{
+	accountDomain.orderDtos = append(accountDomain.orderDtos, backtest.DcaOrderDto{
 		Symbol:            accountDomain.symbol,
 		Time:              fillTime,
 		Reason:            string(reason),
@@ -112,11 +111,11 @@ func (accountDomain *DcaAccountDomain) TotalTransactionCost() decimal.Decimal {
 	return accountDomain.transactionCosts
 }
 
-func (accountDomain *DcaAccountDomain) DepositDtos() []dto.DcaDepositDto {
+func (accountDomain *DcaAccountDomain) DepositDtos() []backtest.DcaDepositDto {
 	return accountDomain.depositDtos
 }
 
-func (accountDomain *DcaAccountDomain) OrderDtos() []dto.DcaOrderDto {
+func (accountDomain *DcaAccountDomain) OrderDtos() []backtest.DcaOrderDto {
 	return accountDomain.orderDtos
 }
 
@@ -129,8 +128,8 @@ func (accountDomain *DcaAccountDomain) AverageEntryPrice() decimal.NullDecimal {
 	return decimal.NewNullDecimal(accountDomain.totalSpent.Div(accountDomain.units))
 }
 
-func (accountDomain *DcaAccountDomain) ComparedWith(baseline *DcaAccountDomain) dto.DcaBaselineComparisonDto {
-	comparisonDto := dto.DcaBaselineComparisonDto{
+func (accountDomain *DcaAccountDomain) ComparedWith(baseline *DcaAccountDomain) backtest.DcaBaselineComparisonDto {
+	comparisonDto := backtest.DcaBaselineComparisonDto{
 		BaselineAverageEntryPrice: baseline.AverageEntryPrice(),
 		StrategyAverageEntryPrice: accountDomain.AverageEntryPrice(),
 		ExcessShares:              accountDomain.units.Sub(baseline.units),

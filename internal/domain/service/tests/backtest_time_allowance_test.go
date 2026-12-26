@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -65,7 +65,7 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 		kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 
 	t.Run("replaying a script", func(t *testing.T) {
-		_, err := backtestService.RunBacktest(context.Background(), dto.BacktestRequestDto{
+		_, err := backtestService.RunBacktest(context.Background(), backtest.BacktestRequestDto{
 			Symbol: "BTCUSDT", AggregationInterval: "1h",
 			StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
 			Script: "the script", InitialCapital: decimal.NewFromInt(10000),
@@ -77,10 +77,10 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 	})
 
 	t.Run("replaying a trading strategy", func(t *testing.T) {
-		_, err := backtestService.RunTradingStrategyBacktest(context.Background(), dto.TradingStrategyBacktestRequestDto{
+		_, err := backtestService.RunTradingStrategyBacktest(context.Background(), backtest.TradingStrategyBacktestRequestDto{
 			Symbol:    "BTCUSDT",
 			StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
-			SignalSources: []dto.ResolvedSignalSourceDto{
+			SignalSources: []backtest.ResolvedSignalSourceDto{
 				{Label: "A", AggregationInterval: "1h", Script: "the script"},
 			},
 			BuyCondition:   tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
@@ -96,7 +96,7 @@ func TestSpotReplayStopsWhenItsTimeAllowanceRunsOut(t *testing.T) {
 		askerContext, giveUp := context.WithCancel(context.Background())
 		giveUp()
 
-		_, err := backtestService.RunBacktest(askerContext, dto.BacktestRequestDto{
+		_, err := backtestService.RunBacktest(askerContext, backtest.BacktestRequestDto{
 			Symbol: "BTCUSDT", AggregationInterval: "1h",
 			StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
 			Script: "the script", InitialCapital: decimal.NewFromInt(10000),
@@ -164,7 +164,7 @@ func TestContractReplayAllowanceCoversEverySourceTogether(t *testing.T) {
 				}).Times(2)
 		}
 		requestDto := contractTradingStrategyBacktestServiceRequest()
-		requestDto.SignalSources = append(requestDto.SignalSources, dto.ResolvedSignalSourceDto{
+		requestDto.SignalSources = append(requestDto.SignalSources, backtest.ResolvedSignalSourceDto{
 			Label: "B", AggregationInterval: "1h", Script: "the script", MarketDataKind: "contractKCandle",
 		})
 
@@ -210,7 +210,7 @@ func TestSpotReplayAllowanceCoversReadingTheMarket(t *testing.T) {
 	backtestService := service.NewBacktestService(
 		kCandleRepository, indicator.NewMockIndicatorScriptProxy(controller), now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 
-	_, err := backtestService.RunBacktest(context.Background(), dto.BacktestRequestDto{
+	_, err := backtestService.RunBacktest(context.Background(), backtest.BacktestRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
 		StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000),
@@ -262,7 +262,7 @@ func TestReplayWaitingForACompartmentIsBlamedOnWhoeverStoppedTheWait(t *testing.
 
 		_, err := service.NewBacktestService(
 			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0,
-		).RunBacktest(executionContext, dto.BacktestRequestDto{
+		).RunBacktest(executionContext, backtest.BacktestRequestDto{
 			Symbol: "BTCUSDT", AggregationInterval: "1h",
 			StartTime: contractBacktestServiceStart, EndTime: contractBacktestServiceStart.Add(4 * time.Hour),
 			Script: "the script", InitialCapital: decimal.NewFromInt(10000),

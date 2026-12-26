@@ -3,14 +3,14 @@ package domains
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // DepositPeriodCalendarDomain places every replayed candle in its deposit period, by the market's own dates; trading days are simply the dates that have candles.
 type DepositPeriodCalendarDomain struct {
 	places         []candlePeriodPlace
-	completeMonths []vo.ReplayMonthVo
+	completeMonths []backtest.ReplayMonthVo
 }
 
 type candlePeriodPlace struct {
@@ -52,9 +52,9 @@ func NewDepositPeriodCalendarDomain(
 		}
 	}
 
-	monthly := DepositIntervalDomain{value: vo.DepositIntervalMonthly}
+	monthly := DepositIntervalDomain{value: backtest.DepositIntervalMonthly}
 	startDate := market.CalendarDateOf(startTime)
-	completeMonths := make([]vo.ReplayMonthVo, 0)
+	completeMonths := make([]backtest.ReplayMonthVo, 0)
 	for candleIndex, candleDate := range candleDates {
 		monthStart := monthly.PeriodStartOf(candleDate)
 		if market.HoldsSessionBetween(monthStart, startDate) ||
@@ -64,7 +64,7 @@ func NewDepositPeriodCalendarDomain(
 		month := monthStart.Format("2006-01")
 		if len(completeMonths) == 0 || completeMonths[len(completeMonths)-1].Month != month {
 			completeMonths = append(completeMonths,
-				vo.ReplayMonthVo{Month: month, FirstOpenTime: candleOpenTimes[candleIndex]})
+				backtest.ReplayMonthVo{Month: month, FirstOpenTime: candleOpenTimes[candleIndex]})
 		}
 		completeMonths[len(completeMonths)-1].LastOpenTime = candleOpenTimes[candleIndex]
 	}
@@ -91,6 +91,6 @@ func (calendarDomain DepositPeriodCalendarDomain) ForcesPurchaseAtClose(candleIn
 }
 
 // CompleteMonths are the calendar months the requested stretch covers whole, oldest first, whatever the deposit interval.
-func (calendarDomain DepositPeriodCalendarDomain) CompleteMonths() []vo.ReplayMonthVo {
+func (calendarDomain DepositPeriodCalendarDomain) CompleteMonths() []backtest.ReplayMonthVo {
 	return calendarDomain.completeMonths
 }

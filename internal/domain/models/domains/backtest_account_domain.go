@@ -5,7 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -173,7 +173,7 @@ func (backtestAccountDomain *BacktestAccountDomain) WinRate() (float64, bool) {
 }
 
 // TradeStatisticsDto summarises finished round trips only.
-func (backtestAccountDomain *BacktestAccountDomain) TradeStatisticsDto() dto.BacktestTradeStatisticsDto {
+func (backtestAccountDomain *BacktestAccountDomain) TradeStatisticsDto() backtest.BacktestTradeStatisticsDto {
 	outcomes := make([]position.TradeOutcomeVo, 0, len(backtestAccountDomain.closedTrades))
 	for _, closedTrade := range backtestAccountDomain.closedTrades {
 		outcomes = append(outcomes, closedTrade.ToOutcomeVo())

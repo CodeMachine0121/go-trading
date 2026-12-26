@@ -13,7 +13,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -93,9 +92,9 @@ func buyingAndHolding(
 		executionContext, "", strategyscript.IndicatorResultTypeDomain{}, kCandles, strategyscript.StrategyScriptParametersDomain{}, nil)
 }
 
-func portfolioOver(symbols ...string) *dto.BacktestPortfolioDto {
+func portfolioOver(symbols ...string) *backtest.BacktestPortfolioDto {
 	weights := map[int][]string{1: {"1"}, 2: {"0.6", "0.4"}, 3: {"0.5", "0.3", "0.2"}}[len(symbols)]
-	portfolioDto := &dto.BacktestPortfolioDto{Symbols: symbols}
+	portfolioDto := &backtest.BacktestPortfolioDto{Symbols: symbols}
 	for _, weight := range weights {
 		portfolioDto.Weights = append(portfolioDto.Weights, decimal.RequireFromString(weight))
 	}
@@ -103,7 +102,7 @@ func portfolioOver(symbols ...string) *dto.BacktestPortfolioDto {
 	return portfolioDto
 }
 
-func scriptPortfolioRun(symbols ...string) dto.BacktestRunRequestDto {
+func scriptPortfolioRun(symbols ...string) backtest.BacktestRunRequestDto {
 	request := spotScriptRun()
 	request.SpotScript.Symbol = ""
 	request.SpotScript.InitialCapital = decimal.NewFromInt(100000)
@@ -112,13 +111,13 @@ func scriptPortfolioRun(symbols ...string) dto.BacktestRunRequestDto {
 	return request
 }
 
-func strategyPortfolioRun(symbols ...string) dto.BacktestRunRequestDto {
+func strategyPortfolioRun(symbols ...string) backtest.BacktestRunRequestDto {
 	script := *spotScriptRun().SpotScript
 
-	return dto.BacktestRunRequestDto{Portfolio: portfolioOver(symbols...),
-		SpotTradingStrategy: &dto.TradingStrategyBacktestRequestDto{
+	return backtest.BacktestRunRequestDto{Portfolio: portfolioOver(symbols...),
+		SpotTradingStrategy: &backtest.TradingStrategyBacktestRequestDto{
 			StartTime: script.StartTime, EndTime: script.EndTime,
-			SignalSources:  []dto.ResolvedSignalSourceDto{{Label: "A", AggregationInterval: "1h", Script: "s"}},
+			SignalSources:  []backtest.ResolvedSignalSourceDto{{Label: "A", AggregationInterval: "1h", Script: "s"}},
 			BuyCondition:   tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
 			SellCondition:  tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "sell"},
 			InitialCapital: decimal.NewFromInt(100000), PositionSizingMode: "allIn",
@@ -126,7 +125,7 @@ func strategyPortfolioRun(symbols ...string) dto.BacktestRunRequestDto {
 }
 
 func TestPortfolioReplaysEverySymbolIntoOneReport(t *testing.T) {
-	for name, request := range map[string]dto.BacktestRunRequestDto{
+	for name, request := range map[string]backtest.BacktestRunRequestDto{
 		"a script":           scriptPortfolioRun("0050", "2330", "2454"),
 		"a trading strategy": strategyPortfolioRun("0050", "2330", "2454"),
 	} {
@@ -137,7 +136,7 @@ func TestPortfolioReplaysEverySymbolIntoOneReport(t *testing.T) {
 				progress.EXPECT().ReplayAdvanced(9, 9))
 
 			resultDto, portfolioError := portfolioService.RunPortfolioBacktest(
-				t.Context(), dto.BacktestPortfolioRequestDto{Request: request}, progress)
+				t.Context(), backtest.BacktestPortfolioRequestDto{Request: request}, progress)
 
 			require.NoError(t, portfolioError)
 			assert.Equal(t, "0050,2330,2454", resultDto.Symbol)
@@ -154,7 +153,7 @@ func TestPortfolioCountsTheConflictsOfEverySymbol(t *testing.T) {
 	portfolioService := newPortfolioService(t, portfolioCloses, portfolioSymbolReader(t, nil, nil), buyingAndHolding)
 
 	resultDto, portfolioError := portfolioService.RunPortfolioBacktest(
-		t.Context(), dto.BacktestPortfolioRequestDto{Request: request}, nil)
+		t.Context(), backtest.BacktestPortfolioRequestDto{Request: request}, nil)
 
 	require.NoError(t, portfolioError)
 	assert.Equal(t, 3, resultDto.Summary.ConflictedCandleCount)
@@ -167,7 +166,7 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 	unknownFillTiming.SpotScript.FillTiming = "whenever"
 	testCases := []struct {
 		name            string
-		request         dto.BacktestRunRequestDto
+		request         backtest.BacktestRunRequestDto
 		closes          map[string][]int64
 		replay          scriptReplay
 		expectedError   error
@@ -192,7 +191,7 @@ func TestPortfolioGivesUpWhenOneSymbolCannotBeReplayed(t *testing.T) {
 			portfolioService := newPortfolioService(t, testCase.closes, portfolioSymbolReader(t, nil, nil), testCase.replay)
 
 			resultDto, portfolioError := portfolioService.RunPortfolioBacktest(
-				t.Context(), dto.BacktestPortfolioRequestDto{Request: testCase.request}, nil)
+				t.Context(), backtest.BacktestPortfolioRequestDto{Request: testCase.request}, nil)
 
 			require.ErrorContains(t, portfolioError, testCase.expectedMessage)
 			if testCase.expectedError != nil {
@@ -215,7 +214,7 @@ func TestOneAllowanceBoundsTheWholePortfolio(t *testing.T) {
 			return buyingAndHolding(executionContext, kCandles, nil)
 		})
 
-	_, portfolioError := portfolioService.RunPortfolioBacktest(t.Context(), dto.BacktestPortfolioRequestDto{
+	_, portfolioError := portfolioService.RunPortfolioBacktest(t.Context(), backtest.BacktestPortfolioRequestDto{
 		Request: scriptPortfolioRun("0050", "2330", "2454"), TimeAllowance: 50 * time.Millisecond}, nil)
 
 	require.ErrorContains(t, portfolioError, "0.05 秒")
@@ -230,7 +229,7 @@ func TestValidatePortfolioBacktest(t *testing.T) {
 	strategyWithoutCapital.SpotTradingStrategy.InitialCapital = decimal.Zero
 	testCases := []struct {
 		name          string
-		request       dto.BacktestRunRequestDto
+		request       backtest.BacktestRunRequestDto
 		markets       portfolioMarkets
 		findError     error
 		expectedError error

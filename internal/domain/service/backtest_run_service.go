@@ -9,9 +9,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 const (
@@ -90,19 +88,19 @@ func NewBacktestRunService(
 }
 
 // ValidateComposition refuses a request whose parts cannot be replayed together, before any of them is judged on its own.
-func (backtestRunService *BacktestRunService) ValidateComposition(request dto.BacktestRunRequestDto) error {
+func (backtestRunService *BacktestRunService) ValidateComposition(request backtest.BacktestRunRequestDto) error {
 	_, compositionError := domains.NewBacktestRunCompositionDomain(request)
 
 	return compositionError
 }
 
 func (backtestRunService *BacktestRunService) Submit(
-	executionContext context.Context, ownerID uint, submission dto.BacktestRunSubmissionDto,
-) (dto.BacktestRunDto, error) {
+	executionContext context.Context, ownerID uint, submission backtest.BacktestRunSubmissionDto,
+) (backtest.BacktestRunDto, error) {
 	submitted, describeError := domains.NewSubmittedBacktestRunDomain(
 		ownerID, submission, backtestRunService.now())
 	if describeError != nil {
-		return dto.BacktestRunDto{}, describeError
+		return backtest.BacktestRunDto{}, describeError
 	}
 
 	saved := entities.BacktestRun{}
@@ -124,15 +122,15 @@ func (backtestRunService *BacktestRunService) Submit(
 			return saveError
 		})
 	if transactionError != nil {
-		return dto.BacktestRunDto{}, transactionError
+		return backtest.BacktestRunDto{}, transactionError
 	}
 
 	return domains.NewBacktestRunDomain(saved).ToDto(), nil
 }
 
 func (backtestRunService *BacktestRunService) List(
-	executionContext context.Context, ownerID uint, query dto.BacktestRunListQueryDto,
-) (dto.BacktestRunPageDto, error) {
+	executionContext context.Context, ownerID uint, query backtest.BacktestRunListQueryDto,
+) (backtest.BacktestRunPageDto, error) {
 	if query.Limit <= 0 {
 		query.Limit = backtestRunListDefaultLimit
 	}
@@ -141,31 +139,31 @@ func (backtestRunService *BacktestRunService) List(
 	backtestRuns, totalCount, findError := backtestRunService.backtestRunRepository.FindPageByOwner(
 		executionContext, ownerID, query)
 	if findError != nil {
-		return dto.BacktestRunPageDto{}, findError
+		return backtest.BacktestRunPageDto{}, findError
 	}
 
-	runDtos := make([]dto.BacktestRunDto, 0, len(backtestRuns))
+	runDtos := make([]backtest.BacktestRunDto, 0, len(backtestRuns))
 	for _, backtestRun := range backtestRuns {
 		runDtos = append(runDtos, domains.NewBacktestRunDomain(backtestRun).ToDto())
 	}
 
-	return dto.BacktestRunPageDto{Runs: runDtos, TotalCount: totalCount}, nil
+	return backtest.BacktestRunPageDto{Runs: runDtos, TotalCount: totalCount}, nil
 }
 
 // Get answers at once, or, given a wait, keeps looking once a second until the run ends or the wait is spent; a report is attached only to a succeeded run.
 func (backtestRunService *BacktestRunService) Get(
 	executionContext context.Context, ownerID uint, id uint, wait time.Duration,
-) (dto.BacktestRunDetailDto, error) {
+) (backtest.BacktestRunDetailDto, error) {
 	deadline := backtestRunService.now().Add(min(max(wait, 0), backtestRunWaitMaximum))
 
 	for {
 		backtestRun, found, findError := backtestRunService.backtestRunRepository.FindOneOwned(
 			executionContext, ownerID, id)
 		if findError != nil {
-			return dto.BacktestRunDetailDto{}, findError
+			return backtest.BacktestRunDetailDto{}, findError
 		}
 		if !found {
-			return dto.BacktestRunDetailDto{}, domains.ErrBacktestRunNotFound
+			return backtest.BacktestRunDetailDto{}, domains.ErrBacktestRunNotFound
 		}
 
 		runDomain := domains.NewBacktestRunDomain(backtestRun)
@@ -175,14 +173,14 @@ func (backtestRunService *BacktestRunService) Get(
 			continue
 		}
 
-		if runDomain.IsActive() || backtestRun.Status != string(vo.BacktestRunSucceeded) {
+		if runDomain.IsActive() || backtestRun.Status != string(backtest.BacktestRunSucceeded) {
 			return runDomain.ToDetailDto(nil), nil
 		}
 
 		result, hasResult, resultError := backtestRunService.backtestRunResultRepository.FindOne(
 			executionContext, backtestRun.ID)
 		if resultError != nil {
-			return dto.BacktestRunDetailDto{}, resultError
+			return backtest.BacktestRunDetailDto{}, resultError
 		}
 		if !hasResult {
 			return runDomain.ToDetailDto(nil), nil
@@ -196,30 +194,30 @@ func (backtestRunService *BacktestRunService) Get(
 // Cancel ends a queued or running run of this owner; a runner on this replica is stopped at once, one elsewhere at its next status check.
 func (backtestRunService *BacktestRunService) Cancel(
 	executionContext context.Context, ownerID uint, id uint,
-) (dto.BacktestRunDto, error) {
+) (backtest.BacktestRunDto, error) {
 	backtestRun, found, findError := backtestRunService.backtestRunRepository.FindOneOwned(
 		executionContext, ownerID, id)
 	if findError != nil {
-		return dto.BacktestRunDto{}, findError
+		return backtest.BacktestRunDto{}, findError
 	}
 	if !found {
-		return dto.BacktestRunDto{}, domains.ErrBacktestRunNotFound
+		return backtest.BacktestRunDto{}, domains.ErrBacktestRunNotFound
 	}
 
 	cancelled, cancelError := domains.NewBacktestRunDomain(backtestRun).Cancelled(
 		backtestRunService.now())
 	if cancelError != nil {
-		return dto.BacktestRunDto{}, cancelError
+		return backtest.BacktestRunDto{}, cancelError
 	}
 
 	wasActive, writeError := backtestRunService.backtestRunRepository.CancelIfActive(
 		executionContext, cancelled.ToEntity())
 	if writeError != nil {
-		return dto.BacktestRunDto{}, writeError
+		return backtest.BacktestRunDto{}, writeError
 	}
 	// Ended between the read and the write, which is the same refusal as reading it ended.
 	if !wasActive {
-		return dto.BacktestRunDto{}, domains.ErrBacktestRunAlreadyEnded
+		return backtest.BacktestRunDto{}, domains.ErrBacktestRunAlreadyEnded
 	}
 	if runner, isRunningHere := backtestRunService.runners.Load(id); isRunningHere {
 		runner.(*backtestRunner).cancel()

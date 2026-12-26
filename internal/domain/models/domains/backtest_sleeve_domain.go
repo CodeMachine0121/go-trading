@@ -6,20 +6,19 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
 // BacktestSleeveDomain is one symbol's finished share of a portfolio.
 type BacktestSleeveDomain struct {
-	resultDto dto.BacktestResultDto
+	resultDto backtest.BacktestResultDto
 	market    market.MarketDomain
 	// buyAndHoldPoints grow from a capital of one, so a share of the portfolio is a plain multiplication.
-	buyAndHoldPoints []dto.EquityPointDto
-	dailyCloses      []vo.DailyCloseVo
+	buyAndHoldPoints []backtest.EquityPointDto
+	dailyCloses      []backtest.DailyCloseVo
 	// completeMonths is empty unless the replay accumulated.
-	completeMonths []vo.ReplayMonthVo
+	completeMonths []backtest.ReplayMonthVo
 }
 
 // CorrelationWith is Pearson's, over the returns between the dates both symbols traded.

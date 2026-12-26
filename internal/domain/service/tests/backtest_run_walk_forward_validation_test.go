@@ -11,10 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -37,19 +36,19 @@ func everyHourOfTheRead(query kcandle.KCandleQueryDomain) []kcandle.KCandle {
 }
 
 // walkForwardRun rolls a one-value stop-loss sweep through windows of one tuning day and one validation day over so many days.
-func walkForwardRun(dayCount int) dto.BacktestRunRequestDto {
+func walkForwardRun(dayCount int) backtest.BacktestRunRequestDto {
 	run := spotScriptRun()
 	run.SpotScript.StartTime = walkForwardRunFirstDay
 	run.SpotScript.EndTime = walkForwardRunFirstDay.AddDate(0, 0, dayCount).Add(-time.Nanosecond)
-	run.ParameterSweep = &dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{sweepAxisListing("stopLossPercentage", "", 50)}}
-	run.WalkForwardValidation = &dto.WalkForwardValidationDto{TuningStretchDays: 1, ValidationStretchDays: 1}
+	run.ParameterSweep = &backtest.ParameterSweepDto{Axes: []backtest.ParameterSweepAxisDto{sweepAxisListing("stopLossPercentage", "", 50)}}
+	run.WalkForwardValidation = &backtest.WalkForwardValidationDto{TuningStretchDays: 1, ValidationStretchDays: 1}
 
 	return run
 }
 
 func TestBacktestRunnerStoresAWalkForwardValidationsWindowsInPlaceOfAReport(t *testing.T) {
 	fixture := newBacktestRunServiceReading(t, time.Minute, time.Minute, time.Minute, 100, buyingThenSelling, everyHourOfTheRead)
-	fixture.queueHolds(vo.BacktestRunSpotScript, walkForwardRun(3))
+	fixture.queueHolds(backtest.BacktestRunSpotScript, walkForwardRun(3))
 	stored := entities.BacktestRunResult{}
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, result entities.BacktestRunResult) error {
@@ -85,7 +84,7 @@ func TestBacktestRunnerCompletesAWalkForwardValidationWithNothingToChoose(t *tes
 		return perBar, nil
 	}
 	fixture := newBacktestRunServiceReading(t, time.Minute, time.Minute, time.Minute, 100, holdingThroughout, everyHourOfTheRead)
-	fixture.queueHolds(vo.BacktestRunSpotScript, walkForwardRun(4))
+	fixture.queueHolds(backtest.BacktestRunSpotScript, walkForwardRun(4))
 	stored := entities.BacktestRunResult{}
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, result entities.BacktestRunResult) error {
@@ -118,7 +117,7 @@ func TestBacktestRunnerWritesProgressByFinishedWindows(t *testing.T) {
 		}
 		return buyingThenSelling(executionContext, kCandles, progress)
 	}, everyHourOfTheRead)
-	fixture.queueHolds(vo.BacktestRunSpotScript, walkForwardRun(7))
+	fixture.queueHolds(backtest.BacktestRunSpotScript, walkForwardRun(7))
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil)
 
 	fixture.claim(t)
@@ -145,7 +144,7 @@ func TestBacktestRunnerFailsAWalkForwardValidationPastTheSweepAllowance(t *testi
 	// The single-run allowance is long, so only the sweep's allowance, which a walk-forward validation shares, can end it.
 	fixture := newBacktestRunServiceReading(t, time.Minute, time.Hour, 30*time.Millisecond, 100,
 		waitingOutTheWindow, everyHourOfTheRead)
-	fixture.queueHolds(vo.BacktestRunSpotScript, walkForwardRun(3))
+	fixture.queueHolds(backtest.BacktestRunSpotScript, walkForwardRun(3))
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 	ending := fixture.claimAndWaitForTheEnding(t)
@@ -158,7 +157,7 @@ func TestBacktestRunnerStoresNothingForACancelledWalkForwardValidation(t *testin
 	fixture := newBacktestRunServiceReading(t, time.Minute, time.Minute, time.Minute, 1, buyingThenSelling, everyHourOfTheRead)
 	// The first window's progress write finds the run cancelled, so the second window never finishes.
 	fixture.stillRunning = func(entities.BacktestRun) bool { return false }
-	fixture.queueHolds(vo.BacktestRunSpotScript, walkForwardRun(3))
+	fixture.queueHolds(backtest.BacktestRunSpotScript, walkForwardRun(3))
 	fixture.resultRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 	fixture.claim(t)

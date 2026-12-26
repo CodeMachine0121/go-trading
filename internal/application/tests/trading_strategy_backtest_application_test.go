@@ -11,8 +11,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -120,8 +120,8 @@ func aReplayedTradingStrategy(
 	}
 }
 
-func tradingStrategyBacktestRequestDto() dto.TradingStrategyBacktestRequestDto {
-	return dto.TradingStrategyBacktestRequestDto{
+func tradingStrategyBacktestRequestDto() backtest.TradingStrategyBacktestRequestDto {
+	return backtest.TradingStrategyBacktestRequestDto{
 		Symbol:             "BTCUSDT",
 		StartTime:          backtestStart,
 		EndTime:            backtestStart.Add(4 * time.Hour),
@@ -130,7 +130,7 @@ func tradingStrategyBacktestRequestDto() dto.TradingStrategyBacktestRequestDto {
 	}
 }
 
-func (fixture tradingStrategyBacktestUnderTest) run() (dto.BacktestResultDto, error) {
+func (fixture tradingStrategyBacktestUnderTest) run() (backtest.BacktestResultDto, error) {
 	return fixture.application.RunTradingStrategyBacktest(
 		context.Background(), backtestViewerID, replayedTradingStrategyID,
 		tradingStrategyBacktestRequestDto())

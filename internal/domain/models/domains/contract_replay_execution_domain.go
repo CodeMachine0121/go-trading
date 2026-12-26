@@ -1,13 +1,15 @@
 package domains
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+)
 
 // ContractReplayExecutionDomain is a gate that refuses spot-only ways of spending money on a contract replay; it carries no state.
 type ContractReplayExecutionDomain struct{}
 
 // NewContractReplayExecutionDomain refuses any such declaration, the single-position default included, rather than reporting a replay that ignored it.
 func NewContractReplayExecutionDomain(
-	execution dto.BacktestExecutionDto, portfolio *dto.BacktestPortfolioDto,
+	execution backtest.BacktestExecutionDto, portfolio *backtest.BacktestPortfolioDto,
 ) (ContractReplayExecutionDomain, error) {
 	refusedField := ""
 	switch {

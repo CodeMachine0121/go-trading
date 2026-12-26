@@ -16,9 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/job"
@@ -95,15 +93,15 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 }
 
 func (underTest backtestRunJobsUnderTest) queueHoldsOneRun() {
-	requestDto := dto.BacktestRequestDto{
+	requestDto := backtest.BacktestRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1h",
 		StartTime: currentTime.Add(-5 * time.Hour), EndTime: currentTime.Add(-2 * time.Hour),
 		Script: "the script", InitialCapital: decimal.NewFromInt(10000), PositionSizingMode: "allIn",
 	}
 	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
 		Return(entities.BacktestRun{
-			ID: 27, Kind: string(vo.BacktestRunSpotScript), Status: string(vo.BacktestRunQueued),
-			Request: dto.BacktestRunRequestDto{SpotScript: &requestDto},
+			ID: 27, Kind: string(backtest.BacktestRunSpotScript), Status: string(backtest.BacktestRunQueued),
+			Request: backtest.BacktestRunRequestDto{SpotScript: &requestDto},
 		}, true, nil)
 	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
 		Return(entities.BacktestRun{}, false, nil).AnyTimes()

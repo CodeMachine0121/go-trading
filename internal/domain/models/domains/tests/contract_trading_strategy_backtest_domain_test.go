@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -39,12 +39,12 @@ func TestSpotTradingStrategyReplayRefusesContractRules(t *testing.T) {
 }
 
 // contractTradingStrategyReplayRequest replays a one-source strategy whose conditions are that source's own signal.
-func contractTradingStrategyReplayRequest() dto.ContractTradingStrategyBacktestRequestDto {
-	return dto.ContractTradingStrategyBacktestRequestDto{
+func contractTradingStrategyReplayRequest() backtest.ContractTradingStrategyBacktestRequestDto {
+	return backtest.ContractTradingStrategyBacktestRequestDto{
 		Symbol:    "BTCUSDT",
 		StartTime: contractReplayStart,
 		EndTime:   contractReplayStart.Add(24 * time.Hour),
-		SignalSources: []dto.ResolvedSignalSourceDto{
+		SignalSources: []backtest.ResolvedSignalSourceDto{
 			{Label: "A", AggregationInterval: "1m", Script: "//", MarketDataKind: "contractKCandle"},
 		},
 		BuyCondition:                  tradingstrategy.TradingStrategyConditionDto{SourceLabel: "A", Signal: "buy"},
@@ -119,7 +119,7 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 
 	t.Run("a bar both trees hold on is a hold and is counted", func(t *testing.T) {
 		requestDto := contractTradingStrategyReplayRequest()
-		requestDto.SignalSources = append(requestDto.SignalSources, dto.ResolvedSignalSourceDto{
+		requestDto.SignalSources = append(requestDto.SignalSources, backtest.ResolvedSignalSourceDto{
 			Label: "B", AggregationInterval: "1m", Script: "//", MarketDataKind: "contractKCandle",
 		})
 		requestDto.SellCondition = tradingstrategy.TradingStrategyConditionDto{SourceLabel: "B", Signal: "sell"}
@@ -142,13 +142,13 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 
 	refusals := []struct {
 		name          string
-		mutateRequest func(*dto.ContractTradingStrategyBacktestRequestDto)
+		mutateRequest func(*backtest.ContractTradingStrategyBacktestRequestDto)
 		wantField     string
 		wantText      string
 	}{
 		{
 			name: "a trading mode no replay can face is refused",
-			mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.ContractTradingStrategyBacktestRequestDto) {
 				requestDto.TradingMode = "sideways"
 			},
 			wantField: "tradingMode",
@@ -156,14 +156,14 @@ func TestContractTradingStrategyBacktest(t *testing.T) {
 		},
 		{
 			name: "a K candle trading strategy cannot be replayed on a contract account",
-			mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.ContractTradingStrategyBacktestRequestDto) {
 				requestDto.TradingStrategyMarketDataKind = "kCandle"
 			},
 			wantText: "吃的是 K 線",
 		},
 		{
 			name: "a source eating K candles is refused by name",
-			mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.ContractTradingStrategyBacktestRequestDto) {
 				requestDto.SignalSources[0].MarketDataKind = "kCandle"
 			},
 			wantField: "signalSources",
@@ -197,27 +197,27 @@ func TestUnrecognisedKindsAndBrokenSourcesAreRefused(t *testing.T) {
 
 	contractRefusals := []struct {
 		name          string
-		mutateRequest func(*dto.ContractTradingStrategyBacktestRequestDto)
+		mutateRequest func(*backtest.ContractTradingStrategyBacktestRequestDto)
 	}{
-		{name: "a trading strategy of an unknown kind", mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
+		{name: "a trading strategy of an unknown kind", mutateRequest: func(requestDto *backtest.ContractTradingStrategyBacktestRequestDto) {
 			requestDto.TradingStrategyMarketDataKind = "option"
 		}},
-		{name: "a source of an unknown kind", mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
+		{name: "a source of an unknown kind", mutateRequest: func(requestDto *backtest.ContractTradingStrategyBacktestRequestDto) {
 			requestDto.SignalSources[0].MarketDataKind = "option"
 		}},
-		{name: "a source whose knobs cannot be declared", mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
+		{name: "a source whose knobs cannot be declared", mutateRequest: func(requestDto *backtest.ContractTradingStrategyBacktestRequestDto) {
 			requestDto.SignalSources[0].Parameters = []strategyscript.StrategyScriptParameterWriteDto{{Name: "", Kind: "lookbackCount"}}
 		}},
-		{name: "a source given a value for a knob it never declared", mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
+		{name: "a source given a value for a knob it never declared", mutateRequest: func(requestDto *backtest.ContractTradingStrategyBacktestRequestDto) {
 			requestDto.SignalSources[0].ParameterValues = []strategyscript.StrategyScriptParameterValueDto{{Name: "週期", Value: 20}}
 		}},
-		{name: "a buy condition naming an undeclared source", mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
+		{name: "a buy condition naming an undeclared source", mutateRequest: func(requestDto *backtest.ContractTradingStrategyBacktestRequestDto) {
 			requestDto.BuyCondition = tradingstrategy.TradingStrategyConditionDto{SourceLabel: "Z", Signal: "buy"}
 		}},
-		{name: "a sell condition naming an undeclared source", mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
+		{name: "a sell condition naming an undeclared source", mutateRequest: func(requestDto *backtest.ContractTradingStrategyBacktestRequestDto) {
 			requestDto.SellCondition = tradingstrategy.TradingStrategyConditionDto{SourceLabel: "Z", Signal: "sell"}
 		}},
-		{name: "a replay the contract account refuses", mutateRequest: func(requestDto *dto.ContractTradingStrategyBacktestRequestDto) {
+		{name: "a replay the contract account refuses", mutateRequest: func(requestDto *backtest.ContractTradingStrategyBacktestRequestDto) {
 			requestDto.InitialCapital = decimal.Zero
 		}},
 	}
@@ -257,7 +257,7 @@ func TestAContractStrategyReplayQueuedBeforeTheUpgradeKeepsItsMode(t *testing.T)
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			requestDto := dto.ContractTradingStrategyBacktestRequestDto{}
+			requestDto := backtest.ContractTradingStrategyBacktestRequestDto{}
 			require.NoError(t, json.Unmarshal([]byte(testCase.storedJSON), &requestDto))
 
 			assert.Equal(t, testCase.expectedMode, requestDto.ToContractBacktestRequestDto("1h").TradingMode)

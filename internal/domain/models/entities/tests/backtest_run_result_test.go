@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
@@ -55,8 +55,8 @@ func TestAReportStoresEveryRiskAdjustedReturnByName(t *testing.T) {
 		name      string
 		runResult entities.BacktestRunResult
 	}{
-		{"a spot report", entities.BacktestRunResult{SpotResult: &dto.BacktestResultDto{}}},
-		{"a contract report", entities.BacktestRunResult{ContractResult: &dto.ContractBacktestResultDto{}}},
+		{"a spot report", entities.BacktestRunResult{SpotResult: &backtest.BacktestResultDto{}}},
+		{"a contract report", entities.BacktestRunResult{ContractResult: &backtest.ContractBacktestResultDto{}}},
 	}
 
 	for _, testCase := range testCases {

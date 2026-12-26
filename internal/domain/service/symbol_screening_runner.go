@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -85,8 +86,8 @@ func (runner *symbolScreeningRunner) run() {
 	}
 
 	// replayedTrades replays every segment of one symbol; a replay error that is not the run stopping is that symbol's own failure.
-	replayedTrades := func(symbol string, replayInput domains.ContractReplayInputDomain) ([]dto.ContractBacktestResultDto, error) {
-		results := []dto.ContractBacktestResultDto{}
+	replayedTrades := func(symbol string, replayInput domains.ContractReplayInputDomain) ([]backtest.ContractBacktestResultDto, error) {
+		results := []backtest.ContractBacktestResultDto{}
 		for _, request := range period.ReplayRequests(symbol) {
 			result, replayError := service.contractBacktestService.RunContractBacktestOn(
 				screeningContext, request, replayInput, nil)
@@ -166,7 +167,7 @@ func (runner *symbolScreeningRunner) run() {
 		for _, baselineSymbol := range snapshot.BaselineSymbols {
 			listing, _, replayInput, prepareError := service.marketDataService.Prepare(
 				screeningContext, baselineSymbol, period, marginTiersBySymbol[baselineSymbol])
-			results, replayError := []dto.ContractBacktestResultDto{}, error(nil)
+			results, replayError := []backtest.ContractBacktestResultDto{}, error(nil)
 			switch {
 			case prepareError != nil:
 				replayError = prepareError

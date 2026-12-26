@@ -6,20 +6,20 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
 func TestBacktestRunListsASweepWithoutTheHeadlineFigures(t *testing.T) {
 	returnRate, drawdown, tradeCount := 0.1, 0.05, 4
 	sweptRequest := sweptSpotScriptRequest()
-	sweptRequest.ParameterSweep = &dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{
+	sweptRequest.ParameterSweep = &backtest.ParameterSweepDto{Axes: []backtest.ParameterSweepAxisDto{
 		sweepScriptParameter("均線週期", "10", "30", "10"),
 		sweepList("stopLossPercentage", "1", "2"),
 	}}
 	unreadableSweep := sweptSpotScriptRequest()
-	unreadableSweep.ParameterSweep = &dto.ParameterSweepDto{}
+	unreadableSweep.ParameterSweep = &backtest.ParameterSweepDto{}
 
 	sweep := domains.NewBacktestRunDomain(entities.BacktestRun{
 		Kind: "spotScript", Status: "succeeded", Request: sweptRequest,

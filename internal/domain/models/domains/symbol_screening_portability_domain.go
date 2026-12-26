@@ -3,6 +3,7 @@ package domains
 import (
 	"fmt"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
@@ -10,12 +11,12 @@ import (
 // SymbolScreeningPortabilityDomain judges the unchanged strategy on every segment, in order: enough trades, most segments winning, still winning without the best one.
 type SymbolScreeningPortabilityDomain struct {
 	segments          []vo.SymbolScreeningSegmentVo
-	results           []dto.ContractBacktestResultDto
+	results           []backtest.ContractBacktestResultDto
 	minimumTradeCount int
 }
 
 func NewSymbolScreeningPortabilityDomain(
-	segments []vo.SymbolScreeningSegmentVo, results []dto.ContractBacktestResultDto, minimumTradeCount int,
+	segments []vo.SymbolScreeningSegmentVo, results []backtest.ContractBacktestResultDto, minimumTradeCount int,
 ) SymbolScreeningPortabilityDomain {
 	return SymbolScreeningPortabilityDomain{segments: segments, results: results, minimumTradeCount: minimumTradeCount}
 }

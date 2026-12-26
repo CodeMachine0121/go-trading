@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -28,33 +28,33 @@ func weightsOf(written ...string) []decimal.Decimal {
 }
 
 // portfolioRequest puts 100000 into the symbols, each buying and selling everything at the close.
-func portfolioRequest(t *testing.T, symbols []string, weights ...string) dto.BacktestRunRequestDto {
+func portfolioRequest(t *testing.T, symbols []string, weights ...string) backtest.BacktestRunRequestDto {
 	t.Helper()
 
-	return dto.BacktestRunRequestDto{
-		SpotScript: &dto.BacktestRequestDto{
+	return backtest.BacktestRunRequestDto{
+		SpotScript: &backtest.BacktestRequestDto{
 			AggregationInterval: "1d", Script: "the script", PositionSizingMode: "allIn",
 			StartTime: dcaMoment(t, "2025-01-01"), EndTime: dcaMoment(t, "2025-04-30"),
 			InitialCapital: decimal.NewFromInt(100000),
 		},
-		Portfolio: &dto.BacktestPortfolioDto{Symbols: symbols, Weights: weightsOf(weights...)},
+		Portfolio: &backtest.BacktestPortfolioDto{Symbols: symbols, Weights: weightsOf(weights...)},
 	}
 }
 
 // accumulatingPortfolioRequest deposits 10000 a month over all symbols and spends 5000 per buy signal at the next open.
-func accumulatingPortfolioRequest(t *testing.T, to string, symbols []string, weights ...string) dto.BacktestRunRequestDto {
+func accumulatingPortfolioRequest(t *testing.T, to string, symbols []string, weights ...string) backtest.BacktestRunRequestDto {
 	t.Helper()
 	scriptRequest := dcaRequest(t, "2025-01-01", to)
 	scriptRequest.Symbol = ""
 
-	return dto.BacktestRunRequestDto{
-		SpotScript: &scriptRequest, Portfolio: &dto.BacktestPortfolioDto{Symbols: symbols, Weights: weightsOf(weights...)}}
+	return backtest.BacktestRunRequestDto{
+		SpotScript: &scriptRequest, Portfolio: &backtest.BacktestPortfolioDto{Symbols: symbols, Weights: weightsOf(weights...)}}
 }
 
 // replayPortfolio takes one list of candles per symbol, in the portfolio's order.
 func replayPortfolio(
-	t *testing.T, request dto.BacktestRunRequestDto, market market.MarketDomain, barsBySymbol ...[]dcaBar,
-) dto.BacktestResultDto {
+	t *testing.T, request backtest.BacktestRunRequestDto, market market.MarketDomain, barsBySymbol ...[]dcaBar,
+) backtest.BacktestResultDto {
 	t.Helper()
 
 	portfolio, portfolioError := domains.NewBacktestPortfolioDomain(request)
@@ -125,7 +125,7 @@ func TestPortfoliosThatCannotBeReplayedAreRefusedByName(t *testing.T) {
 		name            string
 		symbols         []string
 		weights         []string
-		change          func(*dto.BacktestRunRequestDto)
+		change          func(*backtest.BacktestRunRequestDto)
 		expectedField   string
 		expectedMessage string
 	}{
@@ -137,18 +137,18 @@ func TestPortfoliosThatCannotBeReplayedAreRefusedByName(t *testing.T) {
 		{"fewer weights than symbols", []string{"0050", "2330"}, []string{"1"}, nil, "portfolio.weights", "2 個標的、1 個權重"},
 		{"a weight of zero", []string{"0050", "2330"}, []string{"1", "0"}, nil, "portfolio.weights", "2330"},
 		{"a negative weight", []string{"0050", "2330"}, []string{"-0.5", "1.5"}, nil, "portfolio.weights", "0050"},
-		{"another symbol beside it", []string{"0050"}, []string{"1"}, func(request *dto.BacktestRunRequestDto) {
+		{"another symbol beside it", []string{"0050"}, []string{"1"}, func(request *backtest.BacktestRunRequestDto) {
 			request.SpotScript.Symbol = "2454"
 		}, "portfolio.symbols", "2454"},
-		{"another symbol beside it, on a trading strategy", []string{"0050"}, []string{"1"}, func(request *dto.BacktestRunRequestDto) {
-			request.SpotScript, request.SpotTradingStrategy = nil, &dto.TradingStrategyBacktestRequestDto{Symbol: "2454"}
+		{"another symbol beside it, on a trading strategy", []string{"0050"}, []string{"1"}, func(request *backtest.BacktestRunRequestDto) {
+			request.SpotScript, request.SpotTradingStrategy = nil, &backtest.TradingStrategyBacktestRequestDto{Symbol: "2454"}
 		}, "portfolio.symbols", "2454"},
-		{"a validation start", []string{"0050"}, []string{"1"}, func(request *dto.BacktestRunRequestDto) {
+		{"a validation start", []string{"0050"}, []string{"1"}, func(request *backtest.BacktestRunRequestDto) {
 			request.SpotScript.ValidationStartTime = request.SpotScript.StartTime.AddDate(0, 1, 0)
 		}, "validationStartTime", "投資組合"},
-		{"a validation start, on a trading strategy", []string{"0050"}, []string{"1"}, func(request *dto.BacktestRunRequestDto) {
+		{"a validation start, on a trading strategy", []string{"0050"}, []string{"1"}, func(request *backtest.BacktestRunRequestDto) {
 			request.SpotScript, request.SpotTradingStrategy = nil,
-				&dto.TradingStrategyBacktestRequestDto{ValidationStartTime: request.SpotScript.EndTime}
+				&backtest.TradingStrategyBacktestRequestDto{ValidationStartTime: request.SpotScript.EndTime}
 		}, "validationStartTime", "投資組合"},
 	}
 
@@ -194,7 +194,7 @@ func TestEverySymbolGetsItsShareOfEveryAmount(t *testing.T) {
 			script.SpotScript.PositionSizingMode = testCase.sizingMode
 			script.SpotScript.PositionSizingValue = decimal.NewFromInt(6000)
 			script.SpotScript.Execution = execution
-			strategy := dto.BacktestRunRequestDto{Portfolio: script.Portfolio, SpotTradingStrategy: &dto.TradingStrategyBacktestRequestDto{
+			strategy := backtest.BacktestRunRequestDto{Portfolio: script.Portfolio, SpotTradingStrategy: &backtest.TradingStrategyBacktestRequestDto{
 				InitialCapital: script.SpotScript.InitialCapital, PositionSizingMode: testCase.sizingMode,
 				PositionSizingValue: decimal.NewFromInt(6000), Execution: execution,
 			}}
@@ -216,7 +216,7 @@ func TestEverySymbolGetsItsShareOfEveryAmount(t *testing.T) {
 				assert.Equal(t, expected.symbol, strategySleeve.SpotTradingStrategy.Symbol)
 				assertDecimalEqual(t, expected.capital, scriptSleeve.SpotScript.InitialCapital)
 				assertDecimalEqual(t, expected.capital, strategySleeve.SpotTradingStrategy.InitialCapital)
-				for _, sleeveExecution := range []dto.BacktestExecutionDto{
+				for _, sleeveExecution := range []backtest.BacktestExecutionDto{
 					scriptSleeve.SpotScript.Execution, strategySleeve.SpotTradingStrategy.Execution} {
 					assertDecimalEqual(t, expected.deposit, sleeveExecution.RecurringDeposit.Amount)
 					assertDecimalEqual(t, expected.order, sleeveExecution.OrderSizing.Value)

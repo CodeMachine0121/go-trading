@@ -3,8 +3,7 @@ package application
 import (
 	"context"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -45,56 +44,56 @@ func (backtestApplication *BacktestApplication) SubmitBacktest(
 	executionContext context.Context,
 	viewerID uint,
 	runSubjectDomain strategyscript.RunSubjectDomain,
-	requestDto dto.BacktestRequestDto,
-	parameterSweep *dto.ParameterSweepDto,
-	walkForwardValidation *dto.WalkForwardValidationDto,
-	portfolio *dto.BacktestPortfolioDto,
-) (dto.BacktestRunDto, error) {
+	requestDto backtest.BacktestRequestDto,
+	parameterSweep *backtest.ParameterSweepDto,
+	walkForwardValidation *backtest.WalkForwardValidationDto,
+	portfolio *backtest.BacktestPortfolioDto,
+) (backtest.BacktestRunDto, error) {
 	runnableStrategyScriptDto, resolveError := backtestApplication.resolveReplayable(
 		executionContext, viewerID, runSubjectDomain, market.MarketDataKindKCandle)
 	if resolveError != nil {
-		return dto.BacktestRunDto{}, resolveError
+		return backtest.BacktestRunDto{}, resolveError
 	}
 
 	requestDto.Script = runnableStrategyScriptDto.Script
 	requestDto.Parameters = runnableStrategyScriptDto.Parameters
-	if compositionError := backtestApplication.backtestRunService.ValidateComposition(dto.BacktestRunRequestDto{
+	if compositionError := backtestApplication.backtestRunService.ValidateComposition(backtest.BacktestRunRequestDto{
 		SpotScript:            &requestDto,
 		Portfolio:             portfolio,
 		ParameterSweep:        parameterSweep,
 		WalkForwardValidation: walkForwardValidation,
 	}); compositionError != nil {
-		return dto.BacktestRunDto{}, compositionError
+		return backtest.BacktestRunDto{}, compositionError
 	}
-	runRequest := dto.BacktestRunRequestDto{SpotScript: &requestDto, Portfolio: portfolio}
+	runRequest := backtest.BacktestRunRequestDto{SpotScript: &requestDto, Portfolio: portfolio}
 	if portfolio != nil {
 		if portfolioError := backtestApplication.portfolioService.ValidatePortfolioBacktest(
 			executionContext, runRequest); portfolioError != nil {
-			return dto.BacktestRunDto{}, portfolioError
+			return backtest.BacktestRunDto{}, portfolioError
 		}
 	} else if validationError := backtestApplication.backtestService.ValidateBacktest(requestDto); validationError != nil {
-		return dto.BacktestRunDto{}, validationError
+		return backtest.BacktestRunDto{}, validationError
 	}
 
 	if parameterSweep != nil {
 		if sweepError := backtestApplication.parameterSweepService.ValidateSweep(
-			executionContext, string(vo.BacktestRunSpotScript), runRequest, *parameterSweep); sweepError != nil {
-			return dto.BacktestRunDto{}, sweepError
+			executionContext, string(backtest.BacktestRunSpotScript), runRequest, *parameterSweep); sweepError != nil {
+			return backtest.BacktestRunDto{}, sweepError
 		}
 		runRequest.ParameterSweep = parameterSweep
 	}
 	if walkForwardValidation != nil {
 		runRequest.WalkForwardValidation = walkForwardValidation
 		if walkForwardError := backtestApplication.walkForwardService.ValidateWalkForwardValidation(
-			string(vo.BacktestRunSpotScript), runRequest); walkForwardError != nil {
-			return dto.BacktestRunDto{}, walkForwardError
+			string(backtest.BacktestRunSpotScript), runRequest); walkForwardError != nil {
+			return backtest.BacktestRunDto{}, walkForwardError
 		}
 	}
 
 	strategyScriptID, subjectName := backtestApplication.subjectOf(executionContext, viewerID, runSubjectDomain)
 
-	return backtestApplication.backtestRunService.Submit(executionContext, viewerID, dto.BacktestRunSubmissionDto{
-		Kind:             string(vo.BacktestRunSpotScript),
+	return backtestApplication.backtestRunService.Submit(executionContext, viewerID, backtest.BacktestRunSubmissionDto{
+		Kind:             string(backtest.BacktestRunSpotScript),
 		Request:          runRequest,
 		StrategyScriptID: strategyScriptID,
 		SubjectName:      subjectName,
@@ -105,43 +104,43 @@ func (backtestApplication *BacktestApplication) SubmitContractBacktest(
 	executionContext context.Context,
 	viewerID uint,
 	runSubjectDomain strategyscript.RunSubjectDomain,
-	requestDto dto.ContractBacktestRequestDto,
-	parameterSweep *dto.ParameterSweepDto,
-	walkForwardValidation *dto.WalkForwardValidationDto,
-) (dto.BacktestRunDto, error) {
+	requestDto backtest.ContractBacktestRequestDto,
+	parameterSweep *backtest.ParameterSweepDto,
+	walkForwardValidation *backtest.WalkForwardValidationDto,
+) (backtest.BacktestRunDto, error) {
 	runnableStrategyScriptDto, resolveError := backtestApplication.resolveReplayable(
 		executionContext, viewerID, runSubjectDomain, market.MarketDataKindContractKCandle)
 	if resolveError != nil {
-		return dto.BacktestRunDto{}, resolveError
+		return backtest.BacktestRunDto{}, resolveError
 	}
 
 	requestDto.Script = runnableStrategyScriptDto.Script
 	requestDto.Parameters = runnableStrategyScriptDto.Parameters
 	if validationError := backtestApplication.contractBacktestService.ValidateContractBacktest(
 		executionContext, requestDto); validationError != nil {
-		return dto.BacktestRunDto{}, validationError
+		return backtest.BacktestRunDto{}, validationError
 	}
 
-	runRequest := dto.BacktestRunRequestDto{ContractScript: &requestDto}
+	runRequest := backtest.BacktestRunRequestDto{ContractScript: &requestDto}
 	if parameterSweep != nil {
 		if sweepError := backtestApplication.parameterSweepService.ValidateSweep(
-			executionContext, string(vo.BacktestRunContractScript), runRequest, *parameterSweep); sweepError != nil {
-			return dto.BacktestRunDto{}, sweepError
+			executionContext, string(backtest.BacktestRunContractScript), runRequest, *parameterSweep); sweepError != nil {
+			return backtest.BacktestRunDto{}, sweepError
 		}
 		runRequest.ParameterSweep = parameterSweep
 	}
 	if walkForwardValidation != nil {
 		runRequest.WalkForwardValidation = walkForwardValidation
 		if walkForwardError := backtestApplication.walkForwardService.ValidateWalkForwardValidation(
-			string(vo.BacktestRunContractScript), runRequest); walkForwardError != nil {
-			return dto.BacktestRunDto{}, walkForwardError
+			string(backtest.BacktestRunContractScript), runRequest); walkForwardError != nil {
+			return backtest.BacktestRunDto{}, walkForwardError
 		}
 	}
 
 	strategyScriptID, subjectName := backtestApplication.subjectOf(executionContext, viewerID, runSubjectDomain)
 
-	return backtestApplication.backtestRunService.Submit(executionContext, viewerID, dto.BacktestRunSubmissionDto{
-		Kind:             string(vo.BacktestRunContractScript),
+	return backtestApplication.backtestRunService.Submit(executionContext, viewerID, backtest.BacktestRunSubmissionDto{
+		Kind:             string(backtest.BacktestRunContractScript),
 		Request:          runRequest,
 		StrategyScriptID: strategyScriptID,
 		SubjectName:      subjectName,

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
@@ -15,7 +15,7 @@ type IBacktestRunRepository interface {
 	Save(executionContext context.Context, backtestRun entities.BacktestRun) (entities.BacktestRun, error)
 	FindOneOwned(executionContext context.Context, ownerID uint, id uint) (entities.BacktestRun, bool, error)
 	FindPageByOwner(
-		executionContext context.Context, ownerID uint, query dto.BacktestRunListQueryDto,
+		executionContext context.Context, ownerID uint, query backtest.BacktestRunListQueryDto,
 	) ([]entities.BacktestRun, int64, error)
 	CountActiveByOwner(executionContext context.Context, ownerID uint) (int, error)
 	// LockOldestQueued reads the oldest queued run and locks it until the surrounding transaction ends, skipping runs another replica holds, so two replicas never claim the same run.

@@ -5,14 +5,13 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 )
 
 // BacktestEquityCurveDomain records equity per replayed candle and tracks the maximum drawdown incrementally, since it depends on point order.
 type BacktestEquityCurveDomain struct {
 	initialCapital decimal.Decimal
-	points         []vo.EquityPointVo
+	points         []backtest.EquityPointVo
 	// peakEquity starts at the initial capital so a replay that only falls still reports its drawdown.
 	peakEquity      decimal.Decimal
 	maximumDrawdown float64
@@ -21,7 +20,7 @@ type BacktestEquityCurveDomain struct {
 func NewBacktestEquityCurveDomain(initialCapital decimal.Decimal) *BacktestEquityCurveDomain {
 	return &BacktestEquityCurveDomain{
 		initialCapital: initialCapital,
-		points:         make([]vo.EquityPointVo, 0),
+		points:         make([]backtest.EquityPointVo, 0),
 		peakEquity:     initialCapital,
 	}
 }
@@ -32,7 +31,7 @@ func (backtestEquityCurveDomain *BacktestEquityCurveDomain) Record(
 ) {
 	backtestEquityCurveDomain.points = append(
 		backtestEquityCurveDomain.points,
-		vo.EquityPointVo{OpenTime: candleTime, Equity: equity})
+		backtest.EquityPointVo{OpenTime: candleTime, Equity: equity})
 
 	if equity.GreaterThan(backtestEquityCurveDomain.peakEquity) {
 		backtestEquityCurveDomain.peakEquity = equity
@@ -49,8 +48,8 @@ func (backtestEquityCurveDomain *BacktestEquityCurveDomain) Record(
 		backtestEquityCurveDomain.maximumDrawdown, drawdown)
 }
 
-func (backtestEquityCurveDomain *BacktestEquityCurveDomain) PointDtos() []dto.EquityPointDto {
-	equityPointDtos := make([]dto.EquityPointDto, 0, len(backtestEquityCurveDomain.points))
+func (backtestEquityCurveDomain *BacktestEquityCurveDomain) PointDtos() []backtest.EquityPointDto {
+	equityPointDtos := make([]backtest.EquityPointDto, 0, len(backtestEquityCurveDomain.points))
 	for _, equityPoint := range backtestEquityCurveDomain.points {
 		equityPointDtos = append(equityPointDtos, equityPoint.ToDto())
 	}
@@ -86,7 +85,7 @@ func (backtestEquityCurveDomain *BacktestEquityCurveDomain) TotalReturnRate() fl
 // RiskAdjustedReturnDto is the seam any curve (strategy or benchmark) uses to be measured by the same arithmetic and the same drawdown.
 func (backtestEquityCurveDomain *BacktestEquityCurveDomain) RiskAdjustedReturnDto(
 	tradingDaysPerYear int,
-) dto.BacktestRiskAdjustedReturnDto {
+) backtest.BacktestRiskAdjustedReturnDto {
 	return NewBacktestRiskAdjustedReturnDomain(
 		backtestEquityCurveDomain.initialCapital,
 		backtestEquityCurveDomain.points,

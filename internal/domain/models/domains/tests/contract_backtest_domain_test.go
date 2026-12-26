@@ -8,10 +8,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -76,8 +76,8 @@ func contractReplayRules(
 }
 
 // contractReplayRequest is a one-minute, all-in, 1x, long-and-short replay of the first day with no charges.
-func contractReplayRequest() dto.ContractBacktestRequestDto {
-	return dto.ContractBacktestRequestDto{
+func contractReplayRequest() backtest.ContractBacktestRequestDto {
+	return backtest.ContractBacktestRequestDto{
 		Symbol:              "BTCUSDT",
 		AggregationInterval: "1m",
 		StartTime:           contractReplayStart,
@@ -88,11 +88,11 @@ func contractReplayRequest() dto.ContractBacktestRequestDto {
 
 func replayContract(
 	t *testing.T,
-	requestDto dto.ContractBacktestRequestDto,
+	requestDto backtest.ContractBacktestRequestDto,
 	tradingRules position.ContractTradingRulesDomain,
 	bars []contractReplayBar,
 	settlements ...contractmarketdata.ContractFundingRateSettlement,
-) dto.ContractBacktestResultDto {
+) backtest.ContractBacktestResultDto {
 	t.Helper()
 
 	contractBacktestDomain, err := domains.NewContractBacktestDomain(
@@ -190,7 +190,7 @@ func assertDecimalEqual(t *testing.T, expected string, actual decimal.Decimal) {
 }
 
 func contractReplayRefusal(
-	t *testing.T, requestDto dto.ContractBacktestRequestDto, tradingRules position.ContractTradingRulesDomain,
+	t *testing.T, requestDto backtest.ContractBacktestRequestDto, tradingRules position.ContractTradingRulesDomain,
 ) (string, string) {
 	t.Helper()
 
@@ -517,7 +517,7 @@ func TestContractBacktestSlippageAndCosts(t *testing.T) {
 }
 
 func TestContractBacktestLiquidation(t *testing.T) {
-	tenTimesLong := func() dto.ContractBacktestRequestDto {
+	tenTimesLong := func() backtest.ContractBacktestRequestDto {
 		requestDto := contractReplayRequest()
 		requestDto.Leverage = decimal.NewFromInt(10)
 		requestDto.TradingMode = "longOnly"
@@ -673,7 +673,7 @@ func TestContractBacktestStopAgainstLiquidation(t *testing.T) {
 }
 
 func TestContractBacktestFunding(t *testing.T) {
-	fiveTimesHourly := func(tradingMode string) dto.ContractBacktestRequestDto {
+	fiveTimesHourly := func(tradingMode string) backtest.ContractBacktestRequestDto {
 		requestDto := contractReplayRequest()
 		requestDto.AggregationInterval = "1h"
 		requestDto.Leverage = decimal.NewFromInt(5)
@@ -839,7 +839,7 @@ func TestContractBacktestReportCard(t *testing.T) {
 }
 
 func TestContractBacktestShortExitsAndRemainingRules(t *testing.T) {
-	shortOnly := func() dto.ContractBacktestRequestDto {
+	shortOnly := func() backtest.ContractBacktestRequestDto {
 		requestDto := contractReplayRequest()
 		requestDto.TradingMode = "shortOnly"
 		requestDto.StopLossPercentage = decimal.NewFromInt(5)
@@ -926,19 +926,19 @@ func TestContractBacktestShortExitsAndRemainingRules(t *testing.T) {
 
 	refusals := []struct {
 		name          string
-		mutateRequest func(*dto.ContractBacktestRequestDto)
+		mutateRequest func(*backtest.ContractBacktestRequestDto)
 		wantField     string
 	}{
 		{
 			name: "a slippage above a hundred percent is refused",
-			mutateRequest: func(requestDto *dto.ContractBacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.ContractBacktestRequestDto) {
 				requestDto.SlippagePercentage = decimal.NewFromInt(101)
 			},
 			wantField: "slippage",
 		},
 		{
 			name: "a percentage that with its charge on the notional can never be afforded is refused",
-			mutateRequest: func(requestDto *dto.ContractBacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.ContractBacktestRequestDto) {
 				// 99.9% clears a spot replay's bar (100 ÷ 1.0005) but not the notional's
 				// (100 ÷ 1.0025).
 				requestDto.PositionSizingMode = "percentage"
@@ -950,7 +950,7 @@ func TestContractBacktestShortExitsAndRemainingRules(t *testing.T) {
 		},
 		{
 			name: "what a spot replay refuses a contract replay refuses in the same words",
-			mutateRequest: func(requestDto *dto.ContractBacktestRequestDto) {
+			mutateRequest: func(requestDto *backtest.ContractBacktestRequestDto) {
 				requestDto.InitialCapital = decimal.Zero
 			},
 			wantField: "initialCapital",

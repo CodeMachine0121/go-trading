@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 )
 
@@ -93,7 +93,7 @@ func TestBacktestRunLifeFromClaimToEnding(t *testing.T) {
 	})
 
 	t.Run("a success keeps the headline figures and reads complete", func(t *testing.T) {
-		succeeded := claimed.Advanced(10, 480).Succeeded(dto.BacktestRunSummaryDto{
+		succeeded := claimed.Advanced(10, 480).Succeeded(backtest.BacktestRunSummaryDto{
 			TotalReturnRate: 0.255, MaximumDrawdown: 0.101, TradeCount: 4,
 		}, backtestRunMoment.Add(time.Hour))
 
@@ -154,7 +154,7 @@ func TestSubmittedBacktestRunDescribesWhatItReplays(t *testing.T) {
 	strategyScriptID, tradingStrategyID := uint(88), uint(7)
 	testCases := []struct {
 		name                string
-		submission          dto.BacktestRunSubmissionDto
+		submission          backtest.BacktestRunSubmissionDto
 		expectedKind        string
 		expectedInterval    string
 		expectedLeverage    *decimal.Decimal
@@ -162,16 +162,16 @@ func TestSubmittedBacktestRunDescribesWhatItReplays(t *testing.T) {
 	}{
 		{
 			name: "a spot script",
-			submission: dto.BacktestRunSubmissionDto{Kind: "spotScript", StrategyScriptID: &strategyScriptID,
-				Request: dto.BacktestRunRequestDto{SpotScript: &dto.BacktestRequestDto{
+			submission: backtest.BacktestRunSubmissionDto{Kind: "spotScript", StrategyScriptID: &strategyScriptID,
+				Request: backtest.BacktestRunRequestDto{SpotScript: &backtest.BacktestRequestDto{
 					Symbol: "BTCUSDT", AggregationInterval: "4h",
 				}}},
 			expectedKind: "spotScript", expectedInterval: "4h",
 		},
 		{
 			name: "a contract script with leverage left out reads as one times",
-			submission: dto.BacktestRunSubmissionDto{Kind: "contractScript",
-				Request: dto.BacktestRunRequestDto{ContractScript: &dto.ContractBacktestRequestDto{
+			submission: backtest.BacktestRunSubmissionDto{Kind: "contractScript",
+				Request: backtest.BacktestRunRequestDto{ContractScript: &backtest.ContractBacktestRequestDto{
 					Symbol: "BTCUSDT", AggregationInterval: "1h",
 				}}},
 			expectedKind: "contractScript", expectedInterval: "1h",
@@ -179,17 +179,17 @@ func TestSubmittedBacktestRunDescribesWhatItReplays(t *testing.T) {
 		},
 		{
 			name: "a spot trading strategy takes its interval from its sources",
-			submission: dto.BacktestRunSubmissionDto{Kind: "spotTradingStrategy", TradingStrategyID: &tradingStrategyID,
-				Request: dto.BacktestRunRequestDto{SpotTradingStrategy: &dto.TradingStrategyBacktestRequestDto{
-					Symbol: "BTCUSDT", SignalSources: []dto.ResolvedSignalSourceDto{{AggregationInterval: "1d"}},
+			submission: backtest.BacktestRunSubmissionDto{Kind: "spotTradingStrategy", TradingStrategyID: &tradingStrategyID,
+				Request: backtest.BacktestRunRequestDto{SpotTradingStrategy: &backtest.TradingStrategyBacktestRequestDto{
+					Symbol: "BTCUSDT", SignalSources: []backtest.ResolvedSignalSourceDto{{AggregationInterval: "1d"}},
 				}}},
 			expectedKind: "spotTradingStrategy", expectedInterval: "1d",
 		},
 		{
 			name: "a spot trading strategy on a day, four hours and fifteen minutes records fifteen minutes",
-			submission: dto.BacktestRunSubmissionDto{Kind: "spotTradingStrategy", TradingStrategyID: &tradingStrategyID,
-				Request: dto.BacktestRunRequestDto{SpotTradingStrategy: &dto.TradingStrategyBacktestRequestDto{
-					Symbol: "BTCUSDT", SignalSources: []dto.ResolvedSignalSourceDto{
+			submission: backtest.BacktestRunSubmissionDto{Kind: "spotTradingStrategy", TradingStrategyID: &tradingStrategyID,
+				Request: backtest.BacktestRunRequestDto{SpotTradingStrategy: &backtest.TradingStrategyBacktestRequestDto{
+					Symbol: "BTCUSDT", SignalSources: []backtest.ResolvedSignalSourceDto{
 						{AggregationInterval: "1d"}, {AggregationInterval: "4h"}, {AggregationInterval: "15m"},
 					},
 				}}},
@@ -197,28 +197,28 @@ func TestSubmittedBacktestRunDescribesWhatItReplays(t *testing.T) {
 		},
 		{
 			name: "a contract trading strategy on a day and four hours records four hours",
-			submission: dto.BacktestRunSubmissionDto{Kind: "contractTradingStrategy", TradingStrategyID: &tradingStrategyID,
-				Request: dto.BacktestRunRequestDto{ContractTradingStrategy: &dto.ContractTradingStrategyBacktestRequestDto{
+			submission: backtest.BacktestRunSubmissionDto{Kind: "contractTradingStrategy", TradingStrategyID: &tradingStrategyID,
+				Request: backtest.BacktestRunRequestDto{ContractTradingStrategy: &backtest.ContractTradingStrategyBacktestRequestDto{
 					Symbol: "BTCUSDT", Leverage: decimal.NewFromInt(2), TradingMode: "longOnly",
-					SignalSources: []dto.ResolvedSignalSourceDto{{AggregationInterval: "1d"}, {AggregationInterval: "4h"}},
+					SignalSources: []backtest.ResolvedSignalSourceDto{{AggregationInterval: "1d"}, {AggregationInterval: "4h"}},
 				}}},
 			expectedKind: "contractTradingStrategy", expectedInterval: "4h",
 			expectedLeverage: decimalPointer("2"), expectedTradingMode: stringPointer("longOnly"),
 		},
 		{
 			name: "an unreadable source interval is recorded as given, to be refused when the replay starts",
-			submission: dto.BacktestRunSubmissionDto{Kind: "spotTradingStrategy", TradingStrategyID: &tradingStrategyID,
-				Request: dto.BacktestRunRequestDto{SpotTradingStrategy: &dto.TradingStrategyBacktestRequestDto{
-					Symbol: "BTCUSDT", SignalSources: []dto.ResolvedSignalSourceDto{{AggregationInterval: "3h"}},
+			submission: backtest.BacktestRunSubmissionDto{Kind: "spotTradingStrategy", TradingStrategyID: &tradingStrategyID,
+				Request: backtest.BacktestRunRequestDto{SpotTradingStrategy: &backtest.TradingStrategyBacktestRequestDto{
+					Symbol: "BTCUSDT", SignalSources: []backtest.ResolvedSignalSourceDto{{AggregationInterval: "3h"}},
 				}}},
 			expectedKind: "spotTradingStrategy", expectedInterval: "3h",
 		},
 		{
 			name: "a contract trading strategy records the trading mode the replay was sent",
-			submission: dto.BacktestRunSubmissionDto{Kind: "contractTradingStrategy", TradingStrategyID: &tradingStrategyID,
-				Request: dto.BacktestRunRequestDto{ContractTradingStrategy: &dto.ContractTradingStrategyBacktestRequestDto{
+			submission: backtest.BacktestRunSubmissionDto{Kind: "contractTradingStrategy", TradingStrategyID: &tradingStrategyID,
+				Request: backtest.BacktestRunRequestDto{ContractTradingStrategy: &backtest.ContractTradingStrategyBacktestRequestDto{
 					Symbol: "BTCUSDT", Leverage: decimal.NewFromInt(5), TradingMode: "shortOnly",
-					SignalSources: []dto.ResolvedSignalSourceDto{{AggregationInterval: "15m"}},
+					SignalSources: []backtest.ResolvedSignalSourceDto{{AggregationInterval: "15m"}},
 				}}},
 			expectedKind: "contractTradingStrategy", expectedInterval: "15m",
 			expectedLeverage: decimalPointer("5"), expectedTradingMode: stringPointer("shortOnly"),
@@ -251,20 +251,20 @@ func TestSubmittedBacktestRunDescribesWhatItReplays(t *testing.T) {
 func TestSubmittedBacktestRunRefusesASubmissionItCannotDescribe(t *testing.T) {
 	testCases := []struct {
 		name       string
-		submission dto.BacktestRunSubmissionDto
+		submission backtest.BacktestRunSubmissionDto
 	}{
-		{name: "a kind nobody knows", submission: dto.BacktestRunSubmissionDto{Kind: "optionScript"}},
-		{name: "a spot script without its request", submission: dto.BacktestRunSubmissionDto{Kind: "spotScript"}},
-		{name: "a contract script without its request", submission: dto.BacktestRunSubmissionDto{Kind: "contractScript"}},
-		{name: "a spot strategy without sources", submission: dto.BacktestRunSubmissionDto{Kind: "spotTradingStrategy",
-			Request: dto.BacktestRunRequestDto{SpotTradingStrategy: &dto.TradingStrategyBacktestRequestDto{}}}},
-		{name: "a contract strategy without its request", submission: dto.BacktestRunSubmissionDto{
+		{name: "a kind nobody knows", submission: backtest.BacktestRunSubmissionDto{Kind: "optionScript"}},
+		{name: "a spot script without its request", submission: backtest.BacktestRunSubmissionDto{Kind: "spotScript"}},
+		{name: "a contract script without its request", submission: backtest.BacktestRunSubmissionDto{Kind: "contractScript"}},
+		{name: "a spot strategy without sources", submission: backtest.BacktestRunSubmissionDto{Kind: "spotTradingStrategy",
+			Request: backtest.BacktestRunRequestDto{SpotTradingStrategy: &backtest.TradingStrategyBacktestRequestDto{}}}},
+		{name: "a contract strategy without its request", submission: backtest.BacktestRunSubmissionDto{
 			Kind: "contractTradingStrategy"}},
-		{name: "a contract script with a trading mode nobody knows", submission: dto.BacktestRunSubmissionDto{
-			Kind: "contractScript", Request: dto.BacktestRunRequestDto{ContractScript: &dto.ContractBacktestRequestDto{
+		{name: "a contract script with a trading mode nobody knows", submission: backtest.BacktestRunSubmissionDto{
+			Kind: "contractScript", Request: backtest.BacktestRunRequestDto{ContractScript: &backtest.ContractBacktestRequestDto{
 				TradingMode: "sideways"}}}},
-		{"a portfolio without a symbol", dto.BacktestRunSubmissionDto{Kind: "spotScript", Request: dto.BacktestRunRequestDto{
-			SpotScript: &dto.BacktestRequestDto{AggregationInterval: "1h"}, Portfolio: &dto.BacktestPortfolioDto{}}}},
+		{"a portfolio without a symbol", backtest.BacktestRunSubmissionDto{Kind: "spotScript", Request: backtest.BacktestRunRequestDto{
+			SpotScript: &backtest.BacktestRequestDto{AggregationInterval: "1h"}, Portfolio: &backtest.BacktestPortfolioDto{}}}},
 	}
 
 	for _, testCase := range testCases {

@@ -5,7 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -42,7 +42,7 @@ func NewBacktestSimulationDomain(
 }
 
 // ToDto produces the summary, trades and equity curve in a single walk so they cannot disagree.
-func (backtestSimulationDomain BacktestSimulationDomain) ToDto() dto.BacktestResultDto {
+func (backtestSimulationDomain BacktestSimulationDomain) ToDto() backtest.BacktestResultDto {
 	account := NewBacktestAccountDomain(
 		backtestSimulationDomain.initialCapital,
 		backtestSimulationDomain.positionTerms)
@@ -79,7 +79,7 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() dto.BacktestRes
 		buyAndHold.Record(candleTime, closePrice)
 	}
 
-	backtestSummaryDto := dto.BacktestSummaryDto{
+	backtestSummaryDto := backtest.BacktestSummaryDto{
 		InitialCapital:             backtestSimulationDomain.initialCapital,
 		FinalEquity:                equityCurve.FinalEquity(),
 		TotalReturnRate:            equityCurve.TotalReturnRate(),
@@ -98,7 +98,7 @@ func (backtestSimulationDomain BacktestSimulationDomain) ToDto() dto.BacktestRes
 		backtestSummaryDto.WinRate = &winRate
 	}
 
-	return dto.BacktestResultDto{
+	return backtest.BacktestResultDto{
 		FillTiming:      string(backtestSimulationDomain.fillTiming.Value()),
 		UsedCandleCount: len(backtestSimulationDomain.inputKCandles),
 		Summary:         backtestSummaryDto,

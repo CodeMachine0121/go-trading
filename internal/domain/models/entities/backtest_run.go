@@ -5,7 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -25,10 +25,10 @@ type BacktestRun struct {
 	TradingStrategyID *uint               `gorm:"column:trading_strategy_id;index:idx_BacktestRuns_trading_strategy_id"`
 	SubjectName       string              `gorm:"column:subject_name;type:text;not null;default:''"`
 	// Request is the resolved request, scripts included, so a later edit of the script cannot change what this run replays.
-	Request           dto.BacktestRunRequestDto `gorm:"column:request;serializer:json;type:jsonb;not null"`
-	Status            string                    `gorm:"column:status;size:16;not null;index:idx_backtest_runs_status_id,priority:1"`
-	CompletedBarCount int                       `gorm:"column:completed_bar_count;not null;default:0"`
-	TotalBarCount     int                       `gorm:"column:total_bar_count;not null;default:0"`
+	Request           backtest.BacktestRunRequestDto `gorm:"column:request;serializer:json;type:jsonb;not null"`
+	Status            string                         `gorm:"column:status;size:16;not null;index:idx_backtest_runs_status_id,priority:1"`
+	CompletedBarCount int                            `gorm:"column:completed_bar_count;not null;default:0"`
+	TotalBarCount     int                            `gorm:"column:total_bar_count;not null;default:0"`
 	// ReplicaName is the replica running it, so only that replica vanishing marks it interrupted.
 	ReplicaName   string `gorm:"column:replica_name;size:255;not null;default:''"`
 	FailureReason string `gorm:"column:failure_reason;type:text;not null;default:''"`

@@ -9,9 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -54,16 +53,16 @@ func assertRatio(t *testing.T, name string, expected expectedRatio, actual *floa
 }
 
 // equityAt is one equity point a number of days and hours after riskAdjustedReturnMonday.
-func equityAt(day int, hour int, equity float64) vo.EquityPointVo {
-	return vo.EquityPointVo{
+func equityAt(day int, hour int, equity float64) backtest.EquityPointVo {
+	return backtest.EquityPointVo{
 		OpenTime: riskAdjustedReturnMonday.Add(time.Duration(day)*24*time.Hour + time.Duration(hour)*time.Hour),
 		Equity:   decimal.NewFromFloat(equity),
 	}
 }
 
 // dailyClosesOf gives day n (from 0) the closing equity closes[n], one point per day.
-func dailyClosesOf(closes ...float64) []vo.EquityPointVo {
-	points := make([]vo.EquityPointVo, 0, len(closes))
+func dailyClosesOf(closes ...float64) []backtest.EquityPointVo {
+	points := make([]backtest.EquityPointVo, 0, len(closes))
 	for day, closingEquity := range closes {
 		points = append(points, equityAt(day, 23, closingEquity))
 	}
@@ -72,8 +71,8 @@ func dailyClosesOf(closes ...float64) []vo.EquityPointVo {
 }
 
 // compoundedCurve has dayCount daily closes growing smoothly from 100 to exactly finalEquity.
-func compoundedCurve(dayCount int, finalEquity float64) []vo.EquityPointVo {
-	points := make([]vo.EquityPointVo, 0, dayCount)
+func compoundedCurve(dayCount int, finalEquity float64) []backtest.EquityPointVo {
+	points := make([]backtest.EquityPointVo, 0, dayCount)
 	for day := 1; day < dayCount; day++ {
 		points = append(points, equityAt(day-1, 0, 100*math.Pow(finalEquity/100, float64(day)/float64(dayCount))))
 	}
@@ -85,7 +84,7 @@ func TestBacktestRiskAdjustedReturn(t *testing.T) {
 	testCases := []struct {
 		name               string
 		initialCapital     float64
-		points             []vo.EquityPointVo
+		points             []backtest.EquityPointVo
 		maximumDrawdown    float64
 		tradingDaysPerYear int
 		sharpeRatio        expectedRatio
@@ -120,7 +119,7 @@ func TestBacktestRiskAdjustedReturn(t *testing.T) {
 			// Day one runs up to 130 and closes at 105, so the days are +5%, −5%, +5% only if the run-up is ignored.
 			name:           "intraday swings do not count, only each day's last point",
 			initialCapital: 100,
-			points: []vo.EquityPointVo{
+			points: []backtest.EquityPointVo{
 				equityAt(0, 1, 130), equityAt(0, 23, 105),
 				equityAt(1, 0, 120), equityAt(1, 23, 99.75),
 				equityAt(2, 5, 104.7375),
@@ -132,7 +131,7 @@ func TestBacktestRiskAdjustedReturn(t *testing.T) {
 			name:           "a weekend without candles is not a day",
 			initialCapital: 100,
 			// Thursday, Friday, then Monday.
-			points:          []vo.EquityPointVo{equityAt(3, 5, 110), equityAt(4, 5, 99), equityAt(7, 5, 108.9)},
+			points:          []backtest.EquityPointVo{equityAt(3, 5, 110), equityAt(4, 5, 99), equityAt(7, 5, 108.9)},
 			maximumDrawdown: 0.1, tradingDaysPerYear: 252,
 			sharpeRatio: roundsTo(4.58), sortinoRatio: roundsTo(9.17),
 		},
@@ -157,7 +156,7 @@ func TestBacktestRiskAdjustedReturn(t *testing.T) {
 		{
 			name:            "a single day has no ratios",
 			initialCapital:  100,
-			points:          []vo.EquityPointVo{equityAt(0, 1, 120), equityAt(0, 5, 90), equityAt(0, 23, 110)},
+			points:          []backtest.EquityPointVo{equityAt(0, 1, 120), equityAt(0, 5, 90), equityAt(0, 23, 110)},
 			maximumDrawdown: 0.25, tradingDaysPerYear: 365,
 			sharpeRatio: notApplicable, sortinoRatio: notApplicable, calmarRatio: notApplicable,
 		},
@@ -256,7 +255,7 @@ func riskAdjustedSpotBars() []shortTermBar {
 	return bars
 }
 
-func riskAdjustedSpotReplay(t *testing.T, validationStartHour int) dto.BacktestResultDto {
+func riskAdjustedSpotReplay(t *testing.T, validationStartHour int) backtest.BacktestResultDto {
 	t.Helper()
 
 	requestDto := backtestRequest()

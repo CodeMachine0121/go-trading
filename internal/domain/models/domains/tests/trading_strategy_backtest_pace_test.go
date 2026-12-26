@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -18,9 +18,9 @@ import (
 )
 
 func aPacedReplayRequest(
-	replayStart time.Time, sources ...dto.ResolvedSignalSourceDto,
-) dto.TradingStrategyBacktestRequestDto {
-	return dto.TradingStrategyBacktestRequestDto{
+	replayStart time.Time, sources ...backtest.ResolvedSignalSourceDto,
+) backtest.TradingStrategyBacktestRequestDto {
+	return backtest.TradingStrategyBacktestRequestDto{
 		Symbol:                        "BTCUSDT",
 		StartTime:                     replayStart,
 		EndTime:                       replayStart.Add(24 * time.Hour),
@@ -33,8 +33,8 @@ func aPacedReplayRequest(
 	}
 }
 
-func aSourceLookingBack(label string, interval market.AggregationIntervalVo, lookbackCount int) dto.ResolvedSignalSourceDto {
-	source := dto.ResolvedSignalSourceDto{
+func aSourceLookingBack(label string, interval market.AggregationIntervalVo, lookbackCount int) backtest.ResolvedSignalSourceDto {
+	source := backtest.ResolvedSignalSourceDto{
 		Label:               label,
 		AggregationInterval: string(interval),
 		Script:              "//",

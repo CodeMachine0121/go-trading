@@ -14,7 +14,7 @@ import (
 	reflect "reflect"
 	time "time"
 
-	dto "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	backtest "github.com/CodeMachine0121/go-trading/internal/backtest"
 	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -120,7 +120,7 @@ func (mr *MockIBacktestRunRepositoryMockRecorder) FindOneOwned(executionContext,
 }
 
 // FindPageByOwner mocks base method.
-func (m *MockIBacktestRunRepository) FindPageByOwner(executionContext context.Context, ownerID uint, query dto.BacktestRunListQueryDto) ([]entities.BacktestRun, int64, error) {
+func (m *MockIBacktestRunRepository) FindPageByOwner(executionContext context.Context, ownerID uint, query backtest.BacktestRunListQueryDto) ([]entities.BacktestRun, int64, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindPageByOwner", executionContext, ownerID, query)
 	ret0, _ := ret[0].([]entities.BacktestRun)

@@ -5,7 +5,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
@@ -75,7 +75,7 @@ func (backtestBuyAndHoldDomain *BacktestBuyAndHoldDomain) Record(
 // ToDto subtracts final equities in decimal before converting, so a tie is exactly zero rather than a float residue.
 func (backtestBuyAndHoldDomain *BacktestBuyAndHoldDomain) ToDto(
 	strategyFinalEquity decimal.Decimal,
-) dto.BacktestBuyAndHoldBenchmarkDto {
+) backtest.BacktestBuyAndHoldBenchmarkDto {
 	totalReturnRate := backtestBuyAndHoldDomain.equityCurve.TotalReturnRate()
 	maximumDrawdown := backtestBuyAndHoldDomain.equityCurve.MaximumDrawdown()
 	excessReturn := 0.0
@@ -85,7 +85,7 @@ func (backtestBuyAndHoldDomain *BacktestBuyAndHoldDomain) ToDto(
 			Div(backtestBuyAndHoldDomain.initialCapital).Float64()
 	}
 
-	return dto.BacktestBuyAndHoldBenchmarkDto{
+	return backtest.BacktestBuyAndHoldBenchmarkDto{
 		BuyAndHoldTotalReturnRate: &totalReturnRate,
 		BuyAndHoldMaximumDrawdown: &maximumDrawdown,
 		ExcessReturn:              &excessReturn,

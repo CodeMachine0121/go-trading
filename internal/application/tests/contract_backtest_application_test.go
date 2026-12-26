@@ -15,7 +15,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -162,8 +161,8 @@ func (fixture contractBacktestUnderTest) expectHourlyContractBars(closes ...stri
 		Return(kCandleContracts, nil)
 }
 
-func contractBacktestRequestDto() dto.ContractBacktestRequestDto {
-	return dto.ContractBacktestRequestDto{
+func contractBacktestRequestDto() backtest.ContractBacktestRequestDto {
+	return backtest.ContractBacktestRequestDto{
 		Symbol:              "BTCUSDT",
 		AggregationInterval: "1h",
 		StartTime:           backtestStart,
@@ -174,7 +173,7 @@ func contractBacktestRequestDto() dto.ContractBacktestRequestDto {
 }
 
 // contractReplayRequestDto is the request as the queue later hands it to the replay, script already resolved.
-func contractReplayRequestDto() dto.ContractBacktestRequestDto {
+func contractReplayRequestDto() backtest.ContractBacktestRequestDto {
 	requestDto := contractBacktestRequestDto()
 	requestDto.Script = "the script"
 
@@ -312,8 +311,8 @@ func aContractTradingStrategy(marketDataKind string) tradingstrategy.TradingStra
 	}
 }
 
-func contractTradingStrategyBacktestRequestDto() dto.ContractTradingStrategyBacktestRequestDto {
-	return dto.ContractTradingStrategyBacktestRequestDto{
+func contractTradingStrategyBacktestRequestDto() backtest.ContractTradingStrategyBacktestRequestDto {
+	return backtest.ContractTradingStrategyBacktestRequestDto{
 		Symbol:         "BTCUSDT",
 		StartTime:      backtestStart,
 		EndTime:        backtestStart.Add(4 * time.Hour),

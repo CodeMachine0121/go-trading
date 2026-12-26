@@ -14,9 +14,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -25,7 +23,7 @@ import (
 
 // endedPortfolioRun claims one queued portfolio run and reports how it ended and what it stored.
 func endedPortfolioRun(
-	t *testing.T, request dto.BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
+	t *testing.T, request backtest.BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
 ) (entities.BacktestRun, *entities.BacktestRunResult) {
 	t.Helper()
 	writes, stored := portfolioRunWrites(t, request, closes, timeAllowance, replay)
@@ -35,7 +33,7 @@ func endedPortfolioRun(
 
 // portfolioRunWrites is endedPortfolioRun with every write along the way, the ending last; progress is written every 100 bars.
 func portfolioRunWrites(
-	t *testing.T, request dto.BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
+	t *testing.T, request backtest.BacktestRunRequestDto, closes map[string][]int64, timeAllowance time.Duration, replay scriptReplay,
 ) ([]entities.BacktestRun, *entities.BacktestRunResult) {
 	t.Helper()
 	controller := gomock.NewController(t)
@@ -45,7 +43,7 @@ func portfolioRunWrites(
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
 		}).AnyTimes()
-	queued := claimedBacktestRun(vo.BacktestRunSpotScript, request, vo.BacktestRunQueued)
+	queued := claimedBacktestRun(backtest.BacktestRunSpotScript, request, backtest.BacktestRunQueued)
 	runRepository := mocks.NewMockIBacktestRunRepository(controller)
 	runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(queued, true, nil)
 	runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)

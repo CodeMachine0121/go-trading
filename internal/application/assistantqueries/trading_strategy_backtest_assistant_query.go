@@ -10,8 +10,8 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
@@ -41,8 +41,8 @@ type tradingStrategyBacktestAssistantArguments struct {
 // ToRequestDto reads each amount as an exact decimal and refuses one it cannot read, since a zero in its place would
 // replay without that stop, cost or slippage and never say so. It also refuses one too big to calculate with. An amount
 // left out stays zero.
-func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() (dto.TradingStrategyBacktestRequestDto, error) {
-	requestDto := dto.TradingStrategyBacktestRequestDto{
+func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() (backtest.TradingStrategyBacktestRequestDto, error) {
+	requestDto := backtest.TradingStrategyBacktestRequestDto{
 		Symbol:             arguments.Symbol,
 		StartTime:          arguments.StartTime,
 		EndTime:            arguments.EndTime,
@@ -68,11 +68,11 @@ func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() (dto.T
 
 		submittedAmount, readError := submitteddecimal.NewSubmittedDecimalVo(amount.given)
 		if errors.Is(readError, submitteddecimal.ErrSubmittedDecimalOutOfRange) {
-			return dto.TradingStrategyBacktestRequestDto{}, fmt.Errorf(
+			return backtest.TradingStrategyBacktestRequestDto{}, fmt.Errorf(
 				"%w: %s %w", domains.ErrAssistantQueryArgument, amount.argumentName, readError)
 		}
 		if readError != nil {
-			return dto.TradingStrategyBacktestRequestDto{}, fmt.Errorf(
+			return backtest.TradingStrategyBacktestRequestDto{}, fmt.Errorf(
 				"%w: %s 必須是數字（例如 0.05），收到的是「%s」",
 				domains.ErrAssistantQueryArgument, amount.argumentName, amount.given)
 		}
@@ -104,10 +104,10 @@ type tradingStrategyBacktestReport struct {
 	Symbol   string `json:"symbol"`
 	Interval string `json:"interval"`
 	// StartTime and EndTime are the replayed range, with an end in an unfinished interval pulled back.
-	StartTime       time.Time              `json:"startTime"`
-	EndTime         time.Time              `json:"endTime"`
-	UsedCandleCount int                    `json:"usedCandleCount"`
-	Summary         dto.BacktestSummaryDto `json:"summary"`
+	StartTime       time.Time                   `json:"startTime"`
+	EndTime         time.Time                   `json:"endTime"`
+	UsedCandleCount int                         `json:"usedCandleCount"`
+	Summary         backtest.BacktestSummaryDto `json:"summary"`
 	// ClosedTradesTruncated says outright when older trades were dropped, since nothing in the list
 	// itself would reveal it.
 	ClosedTrades          []position.ClosedTradeDto `json:"closedTrades"`

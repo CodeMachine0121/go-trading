@@ -9,13 +9,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // writtenPoints reads a curve as date and money.
-func writtenPoints(points []dto.EquityPointDto) [][2]string {
+func writtenPoints(points []backtest.EquityPointDto) [][2]string {
 	written := make([][2]string, 0, len(points))
 	for _, point := range points {
 		written = append(written, [2]string{point.OpenTime.Format(time.DateOnly), point.Equity.String()})

@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -47,23 +47,23 @@ func weekdayBars(t *testing.T, from string, to string, standIns ...dcaBar) []dca
 }
 
 // dcaRequest deposits 10000 a month and spends 5000 per buy signal at the next open.
-func dcaRequest(t *testing.T, from string, to string) dto.BacktestRequestDto {
+func dcaRequest(t *testing.T, from string, to string) backtest.BacktestRequestDto {
 	t.Helper()
 
-	return dto.BacktestRequestDto{
+	return backtest.BacktestRequestDto{
 		Symbol: "2330", AggregationInterval: "1d", Script: "the script",
 		StartTime: dcaMoment(t, from), EndTime: dcaMoment(t, to),
-		Execution: dto.BacktestExecutionDto{
+		Execution: backtest.BacktestExecutionDto{
 			ExecutionMode:    "dcaAccumulation",
-			RecurringDeposit: &dto.RecurringDepositDto{Amount: decimal.NewFromInt(10000)},
-			OrderSizing:      &dto.OrderSizingDto{Mode: "fixedAmount", Value: decimal.NewFromInt(5000)},
+			RecurringDeposit: &backtest.RecurringDepositDto{Amount: decimal.NewFromInt(10000)},
+			OrderSizing:      &backtest.OrderSizingDto{Mode: "fixedAmount", Value: decimal.NewFromInt(5000)},
 		},
 	}
 }
 
 func replayDca(
-	t *testing.T, requestDto dto.BacktestRequestDto, market market.MarketDomain, bars []dcaBar,
-) dto.BacktestResultDto {
+	t *testing.T, requestDto backtest.BacktestRequestDto, market market.MarketDomain, bars []dcaBar,
+) backtest.BacktestResultDto {
 	t.Helper()
 
 	backtestDomain, validationError := domains.NewBacktestDomain(
@@ -98,7 +98,7 @@ type expectedOrder struct {
 	cashBalance     string
 }
 
-func assertOrders(t *testing.T, expected []expectedOrder, orders []dto.DcaOrderDto) {
+func assertOrders(t *testing.T, expected []expectedOrder, orders []backtest.DcaOrderDto) {
 	t.Helper()
 
 	actual := make([]expectedOrder, 0, len(orders))
@@ -120,7 +120,7 @@ func TestDcaDepositsLandOnThePeriodsFirstReplayedDay(t *testing.T) {
 	}
 	testCases := []struct {
 		name     string
-		request  func(*dto.BacktestRequestDto)
+		request  func(*backtest.BacktestRequestDto)
 		from     string
 		to       string
 		bars     []dcaBar
@@ -128,7 +128,7 @@ func TestDcaDepositsLandOnThePeriodsFirstReplayedDay(t *testing.T) {
 	}{
 		{
 			name: "monthly, from the middle of January", from: "2025-01-15", to: "2025-03-31",
-			request: func(*dto.BacktestRequestDto) {},
+			request: func(*backtest.BacktestRequestDto) {},
 			expected: []expectedDeposit{
 				{"2025-01-15", "10000", "10000", "10000", "10000"},
 				{"2025-02-03", "10000", "10000", "20000", "20000"},
@@ -136,7 +136,7 @@ func TestDcaDepositsLandOnThePeriodsFirstReplayedDay(t *testing.T) {
 		},
 		{
 			name: "what is left of last month's budget stays as cash only", from: "2025-01-15", to: "2025-02-28",
-			request: func(requestDto *dto.BacktestRequestDto) {
+			request: func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.Execution.OrderSizing.Value = decimal.NewFromInt(7000)
 			},
 			bars: []dcaBar{{at: "2025-01-16", close: 100, signal: position.SignalBuy}},
@@ -146,7 +146,7 @@ func TestDcaDepositsLandOnThePeriodsFirstReplayedDay(t *testing.T) {
 		},
 		{
 			name: "weekly, Monday to Sunday", from: "2025-01-15", to: "2025-01-31",
-			request: func(requestDto *dto.BacktestRequestDto) {
+			request: func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.Execution.RecurringDeposit.Amount = decimal.NewFromInt(2500)
 				requestDto.Execution.RecurringDeposit.Interval = "weekly"
 				requestDto.Execution.RecurringDeposit.DepositDay = "firstTradingDay"
@@ -208,37 +208,37 @@ func TestDcaDepositsFollowTheMarketsOwnDate(t *testing.T) {
 
 func TestDcaPurchases(t *testing.T) {
 	const byForce = "forceDeployAtPeriodEnd"
-	forcedFor := func(dayCount int) func(*dto.BacktestRequestDto) {
-		return func(requestDto *dto.BacktestRequestDto) {
+	forcedFor := func(dayCount int) func(*backtest.BacktestRequestDto) {
+		return func(requestDto *backtest.BacktestRequestDto) {
 			requestDto.Execution.RecurringDeposit.ForceDeployDaysBeforeEnd = dayCount
 		}
 	}
-	atTheClose := func(settings ...func(*dto.BacktestRequestDto)) func(*dto.BacktestRequestDto) {
-		return func(requestDto *dto.BacktestRequestDto) {
+	atTheClose := func(settings ...func(*backtest.BacktestRequestDto)) func(*backtest.BacktestRequestDto) {
+		return func(requestDto *backtest.BacktestRequestDto) {
 			requestDto.FillTiming = "close"
 			for _, setting := range settings {
 				setting(requestDto)
 			}
 		}
 	}
-	halvingTheBudget := func(requestDto *dto.BacktestRequestDto) {
-		requestDto.Execution.OrderSizing = &dto.OrderSizingDto{Mode: "halfRemainingBudget"}
+	halvingTheBudget := func(requestDto *backtest.BacktestRequestDto) {
+		requestDto.Execution.OrderSizing = &backtest.OrderSizingDto{Mode: "halfRemainingBudget"}
 	}
-	withoutScaleIn := func(requestDto *dto.BacktestRequestDto) {
+	withoutScaleIn := func(requestDto *backtest.BacktestRequestDto) {
 		requestDto.Execution.AllowScaleIn = new(false)
 	}
 	buyingOn := func(date string) dcaBar { return dcaBar{at: date, close: 100, signal: position.SignalBuy} }
 
 	testCases := []struct {
 		name     string
-		request  func(*dto.BacktestRequestDto)
+		request  func(*backtest.BacktestRequestDto)
 		to       string
 		bars     []dcaBar
 		expected []expectedOrder
 	}{
 		{
 			name: "a second signal scales in at the next open", to: "2025-01-31",
-			request: func(*dto.BacktestRequestDto) {},
+			request: func(*backtest.BacktestRequestDto) {},
 			bars: []dcaBar{buyingOn("2025-01-02"), buyingOn("2025-01-06"),
 				{at: "2025-01-07", open: 80, close: 90}},
 			expected: []expectedOrder{
@@ -254,7 +254,7 @@ func TestDcaPurchases(t *testing.T) {
 		},
 		{
 			name: "a tranche larger than the budget spends what is left, and an empty budget buys nothing", to: "2025-01-31",
-			request: func(requestDto *dto.BacktestRequestDto) {
+			request: func(requestDto *backtest.BacktestRequestDto) {
 				requestDto.Execution.OrderSizing.Value = decimal.NewFromInt(7000)
 			},
 			bars: []dcaBar{buyingOn("2025-01-02"), buyingOn("2025-01-06"), buyingOn("2025-01-08")},
@@ -268,7 +268,7 @@ func TestDcaPurchases(t *testing.T) {
 			expected: []expectedOrder{{"2025-01-03", "signal", "5000", "100", "5000", "5000"}},
 		},
 		{
-			name: "a sell signal does nothing", to: "2025-01-31", request: func(*dto.BacktestRequestDto) {},
+			name: "a sell signal does nothing", to: "2025-01-31", request: func(*backtest.BacktestRequestDto) {},
 			bars:     []dcaBar{buyingOn("2025-01-02"), {at: "2025-01-06", close: 100, signal: position.SignalSell}},
 			expected: []expectedOrder{{"2025-01-03", "signal", "5000", "100", "5000", "5000"}},
 		},
@@ -302,7 +302,7 @@ func TestDcaPurchases(t *testing.T) {
 		},
 		{
 			name: "a forced purchase ignores that scale-in is off", to: "2025-01-31",
-			request: func(requestDto *dto.BacktestRequestDto) {
+			request: func(requestDto *backtest.BacktestRequestDto) {
 				withoutScaleIn(requestDto)
 				forcedFor(2)(requestDto)
 			},
@@ -312,7 +312,7 @@ func TestDcaPurchases(t *testing.T) {
 				{"2025-01-31", byForce, "5000", "100", "0", "0"}},
 		},
 		{
-			name: "no forced purchase when no day count is given", to: "2025-01-31", request: func(*dto.BacktestRequestDto) {},
+			name: "no forced purchase when no day count is given", to: "2025-01-31", request: func(*backtest.BacktestRequestDto) {},
 			expected: []expectedOrder{},
 		},
 		{
@@ -332,13 +332,13 @@ func TestDcaPurchases(t *testing.T) {
 		},
 		{
 			name: "the signal of a month's last day buys from next month's budget", to: "2025-02-14",
-			request: func(*dto.BacktestRequestDto) {},
+			request: func(*backtest.BacktestRequestDto) {},
 			bars:    []dcaBar{buyingOn("2025-01-31"), {at: "2025-02-03", open: 80, close: 90}},
 			// 20000 is in cash by then, but only February's 10000 is budget.
 			expected: []expectedOrder{{"2025-02-03", "signal", "5000", "80", "5000", "15000"}},
 		},
 		{
-			name: "the signal of the final candle never fills", to: "2025-01-31", request: func(*dto.BacktestRequestDto) {},
+			name: "the signal of the final candle never fills", to: "2025-01-31", request: func(*backtest.BacktestRequestDto) {},
 			bars:     []dcaBar{buyingOn("2025-01-31")},
 			expected: []expectedOrder{},
 		},
@@ -484,7 +484,7 @@ func TestDcaBaselineComparison(t *testing.T) {
 }
 
 func TestDcaMonthlyLines(t *testing.T) {
-	monthsOf := func(resultDto dto.BacktestResultDto) []string {
+	monthsOf := func(resultDto backtest.BacktestResultDto) []string {
 		months := make([]string, 0)
 		for _, monthlyStat := range resultDto.MonthlyStats {
 			months = append(months, monthlyStat.Month)

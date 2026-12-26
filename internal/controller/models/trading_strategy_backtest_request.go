@@ -3,7 +3,7 @@ package models
 import (
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -42,8 +42,8 @@ type TradingStrategyBacktestRequest struct {
 }
 
 // ToRequestDto omits signal sources, conditions and trading mode, which come from the strategy named by the path.
-func (request TradingStrategyBacktestRequest) ToRequestDto() dto.TradingStrategyBacktestRequestDto {
-	return dto.TradingStrategyBacktestRequestDto{
+func (request TradingStrategyBacktestRequest) ToRequestDto() backtest.TradingStrategyBacktestRequestDto {
+	return backtest.TradingStrategyBacktestRequestDto{
 		Symbol:               request.Symbol,
 		TradingMode:          request.TradingMode,
 		StartTime:            request.StartTime,

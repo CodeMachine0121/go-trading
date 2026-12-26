@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
@@ -208,7 +208,7 @@ func TestContractStopGappedThroughAtTheOpenFillsAtTheOpen(t *testing.T) {
 
 // Ten times long: 10,000 of margin on 1,000 units at 100 puts the liquidation price near 90.45.
 func TestContractOpenGappingPastTheStopAndTheLiquidationPrice(t *testing.T) {
-	tenTimesWithStop := func(stopLoss int64) dto.ContractBacktestRequestDto {
+	tenTimesWithStop := func(stopLoss int64) backtest.ContractBacktestRequestDto {
 		requestDto := contractReplayRequest()
 		requestDto.Leverage = decimal.NewFromInt(10)
 		requestDto.TradingMode = "longOnly"

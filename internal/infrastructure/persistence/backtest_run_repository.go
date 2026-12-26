@@ -9,9 +9,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // BacktestRunRepository reads through ambientTransactionDatabase so a run's ending can land in one transaction with its report.
@@ -55,7 +54,7 @@ func (backtestRunRepository *BacktestRunRepository) FindOneOwned(
 }
 
 func (backtestRunRepository *BacktestRunRepository) FindPageByOwner(
-	executionContext context.Context, ownerID uint, query dto.BacktestRunListQueryDto,
+	executionContext context.Context, ownerID uint, query backtest.BacktestRunListQueryDto,
 ) ([]entities.BacktestRun, int64, error) {
 	matching := backtestRunRepository.database.within(executionContext).
 		Model(&entities.BacktestRun{}).
@@ -95,7 +94,7 @@ func (backtestRunRepository *BacktestRunRepository) CountActiveByOwner(
 		Model(&entities.BacktestRun{}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.IN{Column: "status", Values: []any{
-			string(vo.BacktestRunQueued), string(vo.BacktestRunRunning),
+			string(backtest.BacktestRunQueued), string(backtest.BacktestRunRunning),
 		}}).
 		Count(&activeCount)
 	if counted.Error != nil {
@@ -112,7 +111,7 @@ func (backtestRunRepository *BacktestRunRepository) LockOldestQueued(
 	queued := entities.BacktestRun{}
 	picked := backtestRunRepository.database.within(executionContext).
 		Clauses(clause.Locking{Strength: clause.LockingStrengthUpdate, Options: clause.LockingOptionsSkipLocked}).
-		Where(clause.Eq{Column: "status", Value: string(vo.BacktestRunQueued)}).
+		Where(clause.Eq{Column: "status", Value: string(backtest.BacktestRunQueued)}).
 		Order("id ASC").
 		First(&queued)
 	if errors.Is(picked.Error, gorm.ErrRecordNotFound) {
@@ -149,7 +148,7 @@ func (backtestRunRepository *BacktestRunRepository) UpdateIfRunning(
 	updated := backtestRunRepository.database.within(executionContext).
 		Model(&entities.BacktestRun{}).
 		Where(clause.Eq{Column: "id", Value: backtestRun.ID}).
-		Where(clause.Eq{Column: "status", Value: string(vo.BacktestRunRunning)}).
+		Where(clause.Eq{Column: "status", Value: string(backtest.BacktestRunRunning)}).
 		Where(clause.Eq{Column: "replica_name", Value: backtestRun.ReplicaName}).
 		Select("status", "completed_bar_count", "total_bar_count", "failure_reason",
 			"total_return_rate", "maximum_drawdown", "trade_count",
@@ -181,7 +180,7 @@ func (backtestRunRepository *BacktestRunRepository) CancelIfActive(
 		Where(clause.Eq{Column: "id", Value: backtestRun.ID}).
 		Where(clause.Eq{Column: "owner_id", Value: backtestRun.OwnerID}).
 		Where(clause.IN{Column: "status", Values: []any{
-			string(vo.BacktestRunQueued), string(vo.BacktestRunRunning),
+			string(backtest.BacktestRunQueued), string(backtest.BacktestRunRunning),
 		}}).
 		Select("status", "finished_at").
 		UpdateColumns(entities.BacktestRun{Status: backtestRun.Status, FinishedAt: backtestRun.FinishedAt})
@@ -204,11 +203,11 @@ func (backtestRunRepository *BacktestRunRepository) FailRunningOutside(
 
 	swept := backtestRunRepository.database.within(executionContext).
 		Model(&entities.BacktestRun{}).
-		Where(clause.Eq{Column: "status", Value: string(vo.BacktestRunRunning)}).
+		Where(clause.Eq{Column: "status", Value: string(backtest.BacktestRunRunning)}).
 		Where(clause.Not(clause.IN{Column: "replica_name", Values: liveReplicaValues})).
 		Select("status", "failure_reason", "finished_at").
 		Updates(entities.BacktestRun{
-			Status: string(vo.BacktestRunFailed), FailureReason: reason, FinishedAt: &finishedAtUtc,
+			Status: string(backtest.BacktestRunFailed), FailureReason: reason, FinishedAt: &finishedAtUtc,
 		})
 	if swept.Error != nil {
 		return 0, fmt.Errorf("fail running backtest runs: %w", swept.Error)

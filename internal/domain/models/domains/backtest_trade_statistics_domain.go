@@ -3,7 +3,7 @@ package domains
 import (
 	"github.com/shopspring/decimal"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
 
@@ -16,8 +16,8 @@ func NewBacktestTradeStatisticsDomain(outcomes []position.TradeOutcomeVo) Backte
 	return BacktestTradeStatisticsDomain{outcomes: outcomes}
 }
 
-func (statisticsDomain BacktestTradeStatisticsDomain) ToDto() dto.BacktestTradeStatisticsDto {
-	statisticsDto := dto.BacktestTradeStatisticsDto{}
+func (statisticsDomain BacktestTradeStatisticsDomain) ToDto() backtest.BacktestTradeStatisticsDto {
+	statisticsDto := backtest.BacktestTradeStatisticsDto{}
 	if len(statisticsDomain.outcomes) == 0 {
 		return statisticsDto
 	}

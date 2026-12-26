@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -21,40 +21,40 @@ const parameterSweepMaximumCellCount = 100
 
 var errSymbolsUnreadable = errors.New("storage down")
 
-func sweepingRange(field string, name string, from int64, to int64, step int64) dto.ParameterSweepAxisDto {
+func sweepingRange(field string, name string, from int64, to int64, step int64) backtest.ParameterSweepAxisDto {
 	fromValue, toValue, stepValue := decimal.NewFromInt(from), decimal.NewFromInt(to), decimal.NewFromInt(step)
 
-	return dto.ParameterSweepAxisDto{
+	return backtest.ParameterSweepAxisDto{
 		Field: field, StrategyScriptParameterName: name, From: &fromValue, To: &toValue, Step: &stepValue,
 	}
 }
 
-func sweepingValues(field string, values ...int64) dto.ParameterSweepAxisDto {
+func sweepingValues(field string, values ...int64) backtest.ParameterSweepAxisDto {
 	decimals := make([]decimal.Decimal, 0, len(values))
 	for _, value := range values {
 		decimals = append(decimals, decimal.NewFromInt(value))
 	}
 
-	return dto.ParameterSweepAxisDto{Field: field, Values: decimals}
+	return backtest.ParameterSweepAxisDto{Field: field, Values: decimals}
 }
 
-func sweepingDecimals(field string, values ...string) dto.ParameterSweepAxisDto {
+func sweepingDecimals(field string, values ...string) backtest.ParameterSweepAxisDto {
 	decimals := make([]decimal.Decimal, 0, len(values))
 	for _, value := range values {
 		decimals = append(decimals, decimal.RequireFromString(value))
 	}
 
-	return dto.ParameterSweepAxisDto{Field: field, Values: decimals}
+	return backtest.ParameterSweepAxisDto{Field: field, Values: decimals}
 }
 
 // leverageAgainstEntryCost pairs leverage 1 and 20 with an entry cost of 0.05% and 1%: each value is affordable beside the
 // other axis as submitted, but leverage 20 at a 1% entry cost charges 20% of the margin, so a 90% stake never opens.
-func leverageAgainstEntryCost() *dto.ParameterSweepDto {
+func leverageAgainstEntryCost() *backtest.ParameterSweepDto {
 	return sweeping(sweepingDecimals("leverage", "1", "20"), sweepingDecimals("entryCostPercentage", "0.05", "1"))
 }
 
-func sweeping(axes ...dto.ParameterSweepAxisDto) *dto.ParameterSweepDto {
-	return &dto.ParameterSweepDto{Axes: axes}
+func sweeping(axes ...backtest.ParameterSweepAxisDto) *backtest.ParameterSweepDto {
+	return &backtest.ParameterSweepDto{Axes: axes}
 }
 
 // carryingALookback runs an unsaved algorithm that declares the look-back 均線週期.
@@ -120,8 +120,8 @@ func TestSubmitBacktestWithAParameterSweep(t *testing.T) {
 
 	refusals := []struct {
 		name            string
-		requestDto      func() dto.BacktestRequestDto
-		sweep           *dto.ParameterSweepDto
+		requestDto      func() backtest.BacktestRequestDto
+		sweep           *backtest.ParameterSweepDto
 		expectedReasons []string
 	}{
 		{name: "a start after its end", requestDto: backtestRequestDto,
@@ -201,7 +201,7 @@ func TestSubmitContractBacktestWithAParameterSweep(t *testing.T) {
 }
 
 func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testing.T) {
-	stakingNinetyPercent := func() dto.ContractBacktestRequestDto {
+	stakingNinetyPercent := func() backtest.ContractBacktestRequestDto {
 		requestDto := contractBacktestRequestDto()
 		requestDto.Leverage = decimal.NewFromInt(1)
 		requestDto.EntryCostPercentage = decimal.RequireFromString("0.05")

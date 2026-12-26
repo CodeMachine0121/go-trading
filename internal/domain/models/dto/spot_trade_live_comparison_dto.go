@@ -1,6 +1,10 @@
 package dto
 
-import "time"
+import (
+	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+)
 
 // SpotTradeLiveComparisonDto sets a spot strategy's closed live trades beside a replay of the same stretch, one row per symbol.
 type SpotTradeLiveComparisonDto struct {
@@ -51,11 +55,11 @@ type SpotTradeComparisonGroupDto struct {
 	Symbol          string
 	Market          string
 	Live            SpotTradeLiveFiguresDto
-	BacktestRequest TradingStrategyBacktestRequestDto
+	BacktestRequest backtest.TradingStrategyBacktestRequestDto
 }
 
 // SpotTradeBacktestAttemptDto is how one group's replay went; FailureReason is set when it did not run.
 type SpotTradeBacktestAttemptDto struct {
-	Result        BacktestResultDto
+	Result        backtest.BacktestResultDto
 	FailureReason string
 }

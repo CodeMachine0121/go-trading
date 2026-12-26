@@ -9,14 +9,14 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 )
 
 var walkForwardStretchStart = time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 
 // dailyBacktestRequestDto replays daily bars over so many whole days from 2025-01-01.
-func dailyBacktestRequestDto(dayCount int) dto.BacktestRequestDto {
+func dailyBacktestRequestDto(dayCount int) backtest.BacktestRequestDto {
 	requestDto := backtestRequestDto()
 	requestDto.AggregationInterval = "1d"
 	requestDto.StartTime = walkForwardStretchStart
@@ -25,8 +25,8 @@ func dailyBacktestRequestDto(dayCount int) dto.BacktestRequestDto {
 	return requestDto
 }
 
-func walkingForward(tuningDays int, validationDays int, metric string) *dto.WalkForwardValidationDto {
-	return &dto.WalkForwardValidationDto{TuningStretchDays: tuningDays, ValidationStretchDays: validationDays, SelectionMetric: metric}
+func walkingForward(tuningDays int, validationDays int, metric string) *backtest.WalkForwardValidationDto {
+	return &backtest.WalkForwardValidationDto{TuningStretchDays: tuningDays, ValidationStretchDays: validationDays, SelectionMetric: metric}
 }
 
 func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
@@ -40,7 +40,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "queued", runDto.Status)
 		require.NotNil(t, runDto.WalkForwardValidation)
-		assert.Equal(t, dto.WalkForwardValidationDescriptionDto{
+		assert.Equal(t, backtest.WalkForwardValidationDescriptionDto{
 			TuningStretchDays: 180, ValidationStretchDays: 30, SelectionMetric: "totalReturnRate", WindowCount: 6,
 		}, *runDto.WalkForwardValidation)
 		require.NotNil(t, saved.Request.WalkForwardValidation)
@@ -91,9 +91,9 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 	endingBeforeItStarts.EndTime = walkForwardStretchStart.Add(-time.Hour)
 	refusals := []struct {
 		name            string
-		requestDto      dto.BacktestRequestDto
-		sweep           *dto.ParameterSweepDto
-		walkForward     *dto.WalkForwardValidationDto
+		requestDto      backtest.BacktestRequestDto
+		sweep           *backtest.ParameterSweepDto
+		walkForward     *backtest.WalkForwardValidationDto
 		expectedError   error
 		expectedReasons []string
 	}{
@@ -145,7 +145,7 @@ func TestSubmitBacktestWithAWalkForwardValidation(t *testing.T) {
 }
 
 func TestSubmitContractBacktestWithAWalkForwardValidation(t *testing.T) {
-	dailyContractRequestDto := func(dayCount int) dto.ContractBacktestRequestDto {
+	dailyContractRequestDto := func(dayCount int) backtest.ContractBacktestRequestDto {
 		requestDto := contractBacktestRequestDto()
 		requestDto.AggregationInterval = "1d"
 		requestDto.StartTime = walkForwardStretchStart

@@ -3,6 +3,7 @@ package domains
 import (
 	"slices"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 )
@@ -54,7 +55,7 @@ func (comparisonDomain SpotTradeLiveComparisonDomain) Plan() dto.SpotTradeCompar
 				AverageEntrySlippagePercentage: tally.AverageEntrySlippagePercentage(),
 				EntrySlippageTradeCount:        tally.EntrySlippageTradeCount(),
 			},
-			BacktestRequest: dto.TradingStrategyBacktestRequestDto{
+			BacktestRequest: backtest.TradingStrategyBacktestRequestDto{
 				Symbol:             symbol,
 				StartTime:          startTime,
 				EndTime:            endTime,
