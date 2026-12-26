@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-//go:generate go tool mockgen -source=i_pending_message_repository.go -destination=i_pending_message_repository_mock.go -package=pendingmessage -self_package=github.com/CodeMachine0121/go-trading/internal/pendingmessage -mock_names=IPendingMessageRepository=MockPendingMessageRepository
+//go:generate go tool mockgen -source=repository.go -destination=repository_mock.go -package=pendingmessage -self_package=github.com/CodeMachine0121/go-trading/internal/pendingmessage -mock_names=IPendingMessageRepository=MockPendingMessageRepository,IStrategyBotHalter=MockStrategyBotHalter,ISentSignalForgetter=MockSentSignalForgetter
 
 // IPendingMessageRepository holds messages waiting to be sent; every write after Enqueue is guarded by who holds the message, so two replicas can never both settle one.
 type IPendingMessageRepository interface {
@@ -37,4 +37,19 @@ type IPendingMessageRepository interface {
 
 	// DeleteSettledBefore drops sent and abandoned messages settled before cutoff.
 	DeleteSettledBefore(executionContext context.Context, cutoff time.Time) error
+}
+
+// IStrategyBotHalter stops the bot whose queued message can never be delivered.
+type IStrategyBotHalter interface {
+	// HaltForRefusedMessage halts the bot wholly or not at all; a bot already stopped or gone is left as it is and is no failure.
+	// A reason that halts no bot is refused and leaves the bot running.
+	HaltForRefusedMessage(
+		executionContext context.Context, strategyBotID uint, refusal PendingMessageAbandonReasonVo, refusedAt time.Time,
+	) error
+}
+
+// ISentSignalForgetter takes back what a bot believes it has said when the message carrying it is given up.
+type ISentSignalForgetter interface {
+	// ForgetSentSignal clears the symbol's last sent signal only while it still comes from the round due at roundDueAt.
+	ForgetSentSignal(executionContext context.Context, strategyBotID uint, symbol string, roundDueAt time.Time) error
 }
