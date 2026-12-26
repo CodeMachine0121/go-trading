@@ -31,18 +31,18 @@ func contractCandleAt(symbol string, openTime time.Time, closePrice string) cont
 		MarkHigh:            decimal.RequireFromString("121"),
 		MarkLow:             decimal.RequireFromString("91"),
 		MarkClose:           decimal.RequireFromString("111"),
-		IndexOpen:           storedFigure("102"),
-		IndexHigh:           storedFigure("122"),
-		IndexLow:            storedFigure("92"),
-		IndexClose:          storedFigure("112"),
-		PremiumIndexOpen:    storedFigure("-0.0001"),
-		PremiumIndexHigh:    storedFigure("0.0002"),
-		PremiumIndexLow:     storedFigure("-0.0003"),
-		PremiumIndexClose:   storedFigure("0.0001"),
+		IndexOpen:           aStoredFigure("102"),
+		IndexHigh:           aStoredFigure("122"),
+		IndexLow:            aStoredFigure("92"),
+		IndexClose:          aStoredFigure("112"),
+		PremiumIndexOpen:    aStoredFigure("-0.0001"),
+		PremiumIndexHigh:    aStoredFigure("0.0002"),
+		PremiumIndexLow:     aStoredFigure("-0.0003"),
+		PremiumIndexClose:   aStoredFigure("0.0001"),
 	}
 }
 
-func storedFigure(value string) decimal.NullDecimal {
+func aStoredFigure(value string) decimal.NullDecimal {
 	return decimal.NewNullDecimal(decimal.RequireFromString(value))
 }
 
@@ -363,8 +363,8 @@ func TestKCandleContractRepositorySaveAllIfAbsentLeavesACompleteCandleExactlyAsI
 	_, heldError := contractRepository.Save(t.Context(), contractCandleAt("BTCUSDT", at(9, 0), "100"))
 	require.NoError(t, heldError)
 	refetched := contractCandleAt("BTCUSDT", at(9, 0), "999")
-	refetched.IndexClose = storedFigure("5")
-	refetched.PremiumIndexClose = storedFigure("0.5")
+	refetched.IndexClose = aStoredFigure("5")
+	refetched.PremiumIndexClose = aStoredFigure("0.5")
 
 	storedCount, saveError := contractRepository.SaveAllIfAbsent(
 		t.Context(), []contractkcandle.KCandleContract{refetched})

@@ -19,7 +19,7 @@ func settlementOf(symbol string, settlementTime time.Time, rate string) contract
 		Symbol:         symbol,
 		SettlementTime: settlementTime,
 		FundingRate:    decimal.RequireFromString(rate),
-		MarkPrice:      storedFigure("87000"),
+		MarkPrice:      aStoredFigure("87000"),
 	}
 }
 
