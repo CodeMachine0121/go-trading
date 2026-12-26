@@ -15,7 +15,7 @@ type kCandleFollowFeed struct {
 	// feedName tells spot, relayed and contract lines apart in logs, since their channel keys can be identical.
 	feedName            string
 	liveMarketDataProxy _interface.ILiveMarketDataProxy
-	clockProxy          _interface.IClockProxy
+	now                 func() time.Time
 	quietTimeout        time.Duration
 	maximumRetryDelay   time.Duration
 	report              func(context.Context, *kCandleFollowSymbol, vo.LiveKCandleVo)
@@ -24,7 +24,7 @@ type kCandleFollowFeed struct {
 func newKCandleFollowFeed(
 	feedName string,
 	liveMarketDataProxy _interface.ILiveMarketDataProxy,
-	clockProxy _interface.IClockProxy,
+	now func() time.Time,
 	quietTimeout time.Duration,
 	maximumRetryDelay time.Duration,
 	report func(context.Context, *kCandleFollowSymbol, vo.LiveKCandleVo),
@@ -32,7 +32,7 @@ func newKCandleFollowFeed(
 	return &kCandleFollowFeed{
 		feedName:            feedName,
 		liveMarketDataProxy: liveMarketDataProxy,
-		clockProxy:          clockProxy,
+		now:                 now,
 		quietTimeout:        quietTimeout,
 		maximumRetryDelay:   maximumRetryDelay,
 		report:              report,
@@ -48,7 +48,7 @@ func (kCandleFollowFeed *kCandleFollowFeed) keep(
 	healthDomain := domains.NewLiveChannelHealthDomain(
 		kCandleFollowFeed.quietTimeout,
 		kCandleFollowFeed.maximumRetryDelay,
-		kCandleFollowFeed.clockProxy.Now(),
+		kCandleFollowFeed.now(),
 	)
 
 	for {
@@ -58,7 +58,7 @@ func (kCandleFollowFeed *kCandleFollowFeed) keep(
 		liveKCandles, followError := kCandleFollowFeed.liveMarketDataProxy.
 			FollowKCandles(attemptContext, openChannel.channel)
 		if followError == nil {
-			healthDomain.MarkConnected(kCandleFollowFeed.clockProxy.Now())
+			healthDomain.MarkConnected(kCandleFollowFeed.now())
 			kCandleFollowFeed.consume(attemptContext, openChannel, healthDomain, liveKCandles)
 		} else {
 			log.Printf("live k candle follow: %s %s could not be followed: %v",
@@ -107,7 +107,7 @@ func (kCandleFollowFeed *kCandleFollowFeed) consume(
 			}
 
 			// Any candle proves the line is alive; silence belongs to the line, not to a symbol.
-			healthDomain.MarkReceived(kCandleFollowFeed.clockProxy.Now())
+			healthDomain.MarkReceived(kCandleFollowFeed.now())
 
 			follow, isCarried := openChannel.followOf(liveKCandle.Symbol)
 			if !isCarried {
@@ -120,7 +120,7 @@ func (kCandleFollowFeed *kCandleFollowFeed) consume(
 			kCandleFollowFeed.report(executionContext, follow, liveKCandle)
 
 		case <-quietCheck.C:
-			if healthDomain.HasGoneQuiet(kCandleFollowFeed.clockProxy.Now()) {
+			if healthDomain.HasGoneQuiet(kCandleFollowFeed.now()) {
 				return
 			}
 		}

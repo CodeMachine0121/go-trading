@@ -30,7 +30,7 @@ func TestStoppingTheContractLiveFollowEndsEveryViewer(t *testing.T) {
 
 	followApplication := application.NewKCandleContractFollowApplication(
 		service.NewKCandleContractFollowService(
-			liveMarketDataProxy, contractTradingSymbolRepository, clockProxy,
+			liveMarketDataProxy, contractTradingSymbolRepository, clockProxy.Now,
 			time.Nanosecond, time.Hour, time.Millisecond))
 
 	viewer, viewerLeaves := context.WithCancel(context.Background())

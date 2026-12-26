@@ -148,7 +148,7 @@ func newRelayTestBedWith(
 	}).AnyTimes()
 
 	testBed.service = service.NewKCandleFollowService(
-		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, clockProxy,
+		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, clockProxy.Now,
 		followMarketCatalog(), time.Nanosecond, quietTimeout, time.Hour, snapshotRepository, 5*time.Millisecond)
 	t.Cleanup(testBed.service.Stop)
 

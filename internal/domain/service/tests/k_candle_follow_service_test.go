@@ -152,7 +152,7 @@ func newFollowTestBedWith(
 
 	// A near-zero ceiling avoids throttling in lifecycle tests, and an hour-long quiet threshold means silence is never taken for death except where a test sets its own.
 	testBed.service = service.NewKCandleFollowService(
-		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, clockProxy,
+		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, clockProxy.Now,
 		followMarketCatalog(), updateIntervalCeiling, quietTimeout, 10*time.Millisecond, allowingSnapshots(t), time.Second,
 	)
 	t.Cleanup(testBed.service.Stop)
@@ -797,7 +797,7 @@ func newTaiwanFollowTestBedWithCatalog(
 		}).AnyTimes()
 
 	testBed.service = service.NewKCandleFollowService(
-		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, clockProxy,
+		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, clockProxy.Now,
 		marketCatalogDomain, time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
 	t.Cleanup(testBed.service.Stop)
@@ -1025,7 +1025,7 @@ func TestWatchingASymbolNobodyRegisteredIsRefused(t *testing.T) {
 	followService := service.NewKCandleFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController),
 		kcandle.NewMockKCandleRepository(mockController),
-		tradingSymbolRepository, clockProxy, followMarketCatalog(),
+		tradingSymbolRepository, clockProxy.Now, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
 	t.Cleanup(followService.Stop)
@@ -1127,7 +1127,7 @@ func TestChannelsAreGivenUpBeforeNewOnesAreTaken(t *testing.T) {
 
 	followService := service.NewKCandleFollowService(
 		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController),
-		tradingSymbolRepository, clockProxy, followMarketCatalog(),
+		tradingSymbolRepository, clockProxy.Now, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
 	t.Cleanup(followService.Stop)
@@ -1206,7 +1206,7 @@ func TestWatchingFailsWhenTheRegistrationCannotBeRead(t *testing.T) {
 	followService := service.NewKCandleFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController),
 		kcandle.NewMockKCandleRepository(mockController),
-		tradingSymbolRepository, clockProxy, followMarketCatalog(),
+		tradingSymbolRepository, clockProxy.Now, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
 	t.Cleanup(followService.Stop)
@@ -1226,7 +1226,7 @@ func TestHandingOutPlacesFailsWhenTheWatchlistCannotBeRead(t *testing.T) {
 	followService := service.NewKCandleFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController),
 		kcandle.NewMockKCandleRepository(mockController),
-		tradingSymbolRepository, clockProxy, followMarketCatalog(),
+		tradingSymbolRepository, clockProxy.Now, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
 	t.Cleanup(followService.Stop)
@@ -1264,7 +1264,7 @@ func TestHandingOutPlacesLeavesAViewerDrivenFollowAlone(t *testing.T) {
 		Return(make(chan vo.LiveKCandleVo), nil).AnyTimes()
 	followService := service.NewKCandleFollowService(
 		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController),
-		tradingSymbolRepository, clockProxy, followMarketCatalog(),
+		tradingSymbolRepository, clockProxy.Now, followMarketCatalog(),
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second,
 	)
 	t.Cleanup(followService.Stop)
@@ -1364,7 +1364,7 @@ func newSharedChannelTestBed(t *testing.T) *sharedChannelTestBed {
 
 	// A minimal update ceiling avoids throttling, and a small retry ceiling lets reopens happen within the test.
 	testBed.service = service.NewKCandleFollowService(
-		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, clockProxy,
+		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, clockProxy.Now,
 		followMarketCatalog(), time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second,
 	)
 	t.Cleanup(testBed.service.Stop)
@@ -1585,7 +1585,7 @@ func TestAChannelThatFellSilentIsLetGoOfBeforeTheNextAttempt(t *testing.T) {
 	// A zero silence threshold makes every check find the line quiet, forcing repeated retries.
 	followService := service.NewKCandleFollowService(
 		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController),
-		tradingSymbolRepository, clockProxy, followMarketCatalog(),
+		tradingSymbolRepository, clockProxy.Now, followMarketCatalog(),
 		time.Nanosecond, 2*time.Millisecond, time.Millisecond, allowingSnapshots(t), time.Second,
 	)
 	t.Cleanup(followService.Stop)

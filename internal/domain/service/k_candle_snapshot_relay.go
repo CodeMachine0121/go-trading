@@ -15,7 +15,7 @@ import (
 // so when the replica on duty goes silent the line goes silent too and the feed tells viewers it stalled, instead of replaying an old candle as live.
 type kCandleSnapshotRelay struct {
 	liveKCandleSnapshotRepository _interface.ILiveKCandleSnapshotRepository
-	clockProxy                    _interface.IClockProxy
+	now                           func() time.Time
 	interval                      time.Duration
 	// freshFor is how recent a snapshot must be to count as live; older ones are what an outage left behind.
 	freshFor time.Duration
@@ -27,13 +27,13 @@ type kCandleSnapshotRelay struct {
 
 func newKCandleSnapshotRelay(
 	liveKCandleSnapshotRepository _interface.ILiveKCandleSnapshotRepository,
-	clockProxy _interface.IClockProxy,
+	now func() time.Time,
 	interval time.Duration,
 	freshFor time.Duration,
 ) kCandleSnapshotRelay {
 	return kCandleSnapshotRelay{
 		liveKCandleSnapshotRepository: liveKCandleSnapshotRepository,
-		clockProxy:                    clockProxy,
+		now:                           now,
 		interval:                      interval,
 		freshFor:                      freshFor,
 		mutex:                         &sync.Mutex{},
@@ -85,7 +85,7 @@ func (kCandleSnapshotRelay kCandleSnapshotRelay) FollowKCandles(
 // cursorOf is the newest sighting already passed on for this line, or the oldest one still fresh, whichever is later.
 // It and advance exist to scope the cursor lock with defer, since lines of the same relay read and move it from their own goroutines.
 func (kCandleSnapshotRelay kCandleSnapshotRelay) cursorOf(channelKey string) time.Time {
-	freshSince := kCandleSnapshotRelay.clockProxy.Now().Add(-kCandleSnapshotRelay.freshFor)
+	freshSince := kCandleSnapshotRelay.now().Add(-kCandleSnapshotRelay.freshFor)
 
 	kCandleSnapshotRelay.mutex.Lock()
 	defer kCandleSnapshotRelay.mutex.Unlock()

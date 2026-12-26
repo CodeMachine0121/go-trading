@@ -122,7 +122,7 @@ func newFollowRouterUnderTest(
 		}).AnyTimes()
 
 	kCandleFollowService := service.NewKCandleFollowService(
-		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, clockProxy,
+		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, clockProxy.Now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second,
 	)
@@ -384,7 +384,7 @@ func TestWatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 	kCandleFollowService := service.NewKCandleFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController),
 		kcandle.NewMockKCandleRepository(mockController),
-		tradingSymbolRepository, clockProxy,
+		tradingSymbolRepository, clockProxy.Now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second,
 	)

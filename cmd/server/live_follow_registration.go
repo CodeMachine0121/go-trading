@@ -28,7 +28,7 @@ func (deps liveFollowDeps) register(engine gin.IRouter) liveFollowFeature {
 		deps.outside.liveMarketData,
 		deps.stored.kCandle,
 		deps.stored.tradingSymbol,
-		deps.clock,
+		deps.clock.Now,
 		deps.markets,
 		deps.settings.LiveFollow.UpdateIntervalCeiling,
 		deps.settings.LiveFollow.QuietTimeout,
@@ -46,7 +46,7 @@ func (deps liveFollowDeps) register(engine gin.IRouter) liveFollowFeature {
 		service.NewKCandleContractFollowService(
 			deps.outside.contractLiveMarketData,
 			deps.stored.contractTradingSymbol,
-			deps.clock,
+			deps.clock.Now,
 			deps.settings.LiveFollow.UpdateIntervalCeiling,
 			deps.settings.LiveFollow.QuietTimeout,
 			deps.settings.LiveFollow.MaximumRetryDelay,

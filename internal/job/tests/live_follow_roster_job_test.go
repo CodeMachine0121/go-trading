@@ -69,7 +69,7 @@ func newRosterJobUnderTestEvery(
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(taiwanSessionMoment).AnyTimes()
 	followService := service.NewKCandleFollowService(
-		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController), tradingSymbolRepository, clockProxy,
+		liveMarketDataProxy, kcandle.NewMockKCandleRepository(mockController), tradingSymbolRepository, clockProxy.Now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 			market.MarketTaiwanStock: {
 				TradingSession: market.TradingSessionVo{

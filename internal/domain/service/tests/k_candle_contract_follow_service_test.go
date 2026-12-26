@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -69,7 +70,7 @@ func newContractFollowTestBed(
 		}).AnyTimes()
 
 	testBed.service = service.NewKCandleContractFollowService(
-		liveMarketDataProxy, contractTradingSymbolRepository, clockProxy,
+		liveMarketDataProxy, contractTradingSymbolRepository, clockProxy.Now,
 		updateIntervalCeiling, time.Hour, 10*time.Millisecond)
 	t.Cleanup(testBed.service.Stop)
 
@@ -225,7 +226,7 @@ func TestWatchingAContractFailsWhenItsEntryCannotBeRead(t *testing.T) {
 		Return(tradingsymbol.ContractTradingSymbol{}, false, errors.New("the database went away"))
 	followService := service.NewKCandleContractFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController), contractTradingSymbolRepository,
-		mocks.NewMockIClockProxy(mockController), time.Nanosecond, time.Hour, time.Millisecond)
+		testsupport.NeverReadsTime(t), time.Nanosecond, time.Hour, time.Millisecond)
 
 	_, watchError := followService.WatchKCandleContracts(context.Background(), "BTCUSDT")
 
@@ -395,7 +396,7 @@ func TestAContractTakenOffTheWatchlistMidWatchKeepsItsViewer(t *testing.T) {
 		}).AnyTimes()
 
 	followService := service.NewKCandleContractFollowService(
-		liveMarketDataProxy, contractTradingSymbolRepository, clockProxy,
+		liveMarketDataProxy, contractTradingSymbolRepository, clockProxy.Now,
 		time.Nanosecond, time.Hour, 10*time.Millisecond)
 	t.Cleanup(followService.Stop)
 

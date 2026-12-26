@@ -20,7 +20,7 @@ import (
 // It has no roster (contracts never close and have no follow ceiling) and never stores closed candles, since only the scheduled round reads all four readings.
 type KCandleContractFollowService struct {
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
-	clockProxy                      _interface.IClockProxy
+	now                             func() time.Time
 	updateIntervalCeiling           time.Duration
 	feed                            *kCandleFollowFeed
 
@@ -34,20 +34,20 @@ type KCandleContractFollowService struct {
 func NewKCandleContractFollowService(
 	liveMarketDataProxy _interface.ILiveMarketDataProxy,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
-	clockProxy _interface.IClockProxy,
+	now func() time.Time,
 	updateIntervalCeiling time.Duration,
 	quietTimeout time.Duration,
 	maximumRetryDelay time.Duration,
 ) *KCandleContractFollowService {
 	kCandleContractFollowService := &KCandleContractFollowService{
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
-		clockProxy:                      clockProxy,
+		now:                             now,
 		updateIntervalCeiling:           updateIntervalCeiling,
 		follows:                         make(map[string]*kCandleFollowSymbol),
 		channels:                        make(map[string]*kCandleFollowChannel),
 	}
 	kCandleContractFollowService.feed = newKCandleFollowFeed(
-		"contract", liveMarketDataProxy, clockProxy, quietTimeout, maximumRetryDelay,
+		"contract", liveMarketDataProxy, now, quietTimeout, maximumRetryDelay,
 		kCandleContractFollowService.report)
 
 	return kCandleContractFollowService
@@ -181,5 +181,5 @@ func (kCandleContractFollowService *KCandleContractFollowService) leave(
 func (kCandleContractFollowService *KCandleContractFollowService) report(
 	_ context.Context, follow *kCandleFollowSymbol, liveKCandle vo.LiveKCandleVo,
 ) {
-	follow.pass(liveKCandle, kCandleContractFollowService.clockProxy.Now())
+	follow.pass(liveKCandle, kCandleContractFollowService.now())
 }

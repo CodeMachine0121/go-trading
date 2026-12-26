@@ -29,7 +29,7 @@ var ErrKCandleFollowStopped = errors.New("k candle follow stopped")
 // KCandleFollowService keeps one live follow per spot trading symbol, started by the first viewer and ended by the last, so many viewers share one source connection.
 type KCandleFollowService struct {
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
-	clockProxy              _interface.IClockProxy
+	now                     func() time.Time
 	marketCatalogDomain     market.MarketCatalogDomain
 	updateIntervalCeiling   time.Duration
 	feed                    *kCandleFollowFeed
@@ -49,7 +49,7 @@ func NewKCandleFollowService(
 	liveMarketDataProxy _interface.ILiveMarketDataProxy,
 	kCandleRepository kcandle.IKCandleRepository,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
-	clockProxy _interface.IClockProxy,
+	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 	updateIntervalCeiling time.Duration,
 	quietTimeout time.Duration,
@@ -59,7 +59,7 @@ func NewKCandleFollowService(
 ) *KCandleFollowService {
 	kCandleFollowService := &KCandleFollowService{
 		tradingSymbolRepository: tradingSymbolRepository,
-		clockProxy:              clockProxy,
+		now:                     now,
 		marketCatalogDomain:     marketCatalogDomain,
 		updateIntervalCeiling:   updateIntervalCeiling,
 		persistence:             newKCandleFollowPersistence(kCandleRepository, liveKCandleSnapshotRepository),
@@ -67,10 +67,10 @@ func NewKCandleFollowService(
 		channels:                make(map[string]*kCandleFollowChannel),
 	}
 	kCandleFollowService.feed = newKCandleFollowFeed(
-		"spot", liveMarketDataProxy, clockProxy, quietTimeout, maximumRetryDelay, kCandleFollowService.report)
+		"spot", liveMarketDataProxy, now, quietTimeout, maximumRetryDelay, kCandleFollowService.report)
 	kCandleFollowService.relayFeed = newKCandleFollowFeed(
-		"spot relay", newKCandleSnapshotRelay(liveKCandleSnapshotRepository, clockProxy, relayInterval, quietTimeout),
-		clockProxy, quietTimeout, maximumRetryDelay, kCandleFollowService.reportRelayed)
+		"spot relay", newKCandleSnapshotRelay(liveKCandleSnapshotRepository, now, relayInterval, quietTimeout),
+		now, quietTimeout, maximumRetryDelay, kCandleFollowService.reportRelayed)
 
 	return kCandleFollowService
 }
@@ -113,7 +113,7 @@ func (kCandleFollowService *KCandleFollowService) WatchKCandles(
 		follow = newKCandleFollowSymbol(symbol, marketDomain.Value(), false,
 			domains.NewViewerUpdateThrottleDomain(
 				kCandleFollowService.updateIntervalCeiling,
-				kCandleFollowService.clockProxy.Now()))
+				kCandleFollowService.now()))
 		kCandleFollowService.follows[symbol] = follow
 		kCandleFollowService.openChannel(
 			executionContext,
@@ -160,7 +160,7 @@ func (kCandleFollowService *KCandleFollowService) followRoster(
 	}
 
 	// One clock reading for the whole round, so the roster and the end reasons use the same trading day.
-	currentTime := kCandleFollowService.clockProxy.Now()
+	currentTime := kCandleFollowService.now()
 
 	// Same roster the console reads, so what it promises and what this does cannot drift.
 	rosterDomain := tradingsymbol.NewLiveFollowRosterDomain(
@@ -262,7 +262,7 @@ func (kCandleFollowService *KCandleFollowService) startMissingChannels(
 		return
 	}
 
-	now := kCandleFollowService.clockProxy.Now()
+	now := kCandleFollowService.now()
 	for _, wantedChannel := range wantedChannels {
 		if _, isOpen := kCandleFollowService.channels[wantedChannel.Key]; isOpen {
 			continue
@@ -309,7 +309,7 @@ func (kCandleFollowService *KCandleFollowService) noLivePlaceUpdates(
 	executionContext context.Context, symbol string, marketDomain market.MarketDomain,
 ) <-chan dto.KCandleFollowUpdateDto {
 	status := dto.KCandleFollowStatusMarketClosed
-	if marketDomain.IsOpen(kCandleFollowService.clockProxy.Now()) {
+	if marketDomain.IsOpen(kCandleFollowService.now()) {
 		status = dto.KCandleFollowStatusUnavailable
 	}
 
@@ -403,7 +403,7 @@ func (kCandleFollowService *KCandleFollowService) report(
 	follow *kCandleFollowSymbol,
 	liveKCandle vo.LiveKCandleVo,
 ) {
-	now := kCandleFollowService.clockProxy.Now()
+	now := kCandleFollowService.now()
 	admitted := follow.pass(liveKCandle, now)
 
 	// Every sighting is passed on, throttled or not, so relays see the same minutes the source reported.
@@ -433,5 +433,5 @@ func (kCandleFollowService *KCandleFollowService) reportRelayed(
 	follow *kCandleFollowSymbol,
 	liveKCandle vo.LiveKCandleVo,
 ) {
-	follow.pass(liveKCandle, kCandleFollowService.clockProxy.Now())
+	follow.pass(liveKCandle, kCandleFollowService.now())
 }
