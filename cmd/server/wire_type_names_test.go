@@ -29,6 +29,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -82,9 +83,9 @@ var bodyReadingRoutes = []struct {
 	{"POST /strategy-scripts", strategyscript.StrategyScriptRequest{}},
 	{"PUT /strategy-scripts/:id", strategyscript.StrategyScriptRequest{}},
 	{"PUT /strategy-scripts/:id/usage", strategyscript.StrategyScriptUsageRequest{}},
-	{"POST /symbol-screening-profiles", models.SymbolScreeningProfileRequest{}},
-	{"PUT /symbol-screening-profiles/:id", models.SymbolScreeningProfileRequest{}},
-	{"POST /symbol-screening-runs", models.SymbolScreeningRunRequest{}},
+	{"POST /symbol-screening-profiles", symbolscreening.SymbolScreeningProfileRequest{}},
+	{"PUT /symbol-screening-profiles/:id", symbolscreening.SymbolScreeningProfileRequest{}},
+	{"POST /symbol-screening-runs", symbolscreening.SymbolScreeningRunRequest{}},
 	{"POST /trading-strategies", tradingstrategy.TradingStrategyRequest{}},
 	{"PUT /trading-strategies/:id", tradingstrategy.TradingStrategyRequest{}},
 	{"POST /trading-strategies/:id/backtests", backtest.TradingStrategyBacktestRequest{}},

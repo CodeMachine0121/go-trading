@@ -14,9 +14,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 )
@@ -32,7 +32,7 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 	spotTradeHandler := tradejournal.NewSpotTradeRecordHandler(nil, nil)
 	contractTradeHandler := tradejournal.NewContractTradeRecordHandler(nil, nil)
 	journalSettingHandler := tradejournal.NewTradeJournalSettingHandler(nil)
-	screeningController := controller.NewSymbolScreeningController(nil)
+	screeningController := symbolscreening.NewSymbolScreeningController(nil)
 	chartDrawingHandler := chartdrawing.NewChartDrawingHandler(nil)
 
 	kCandleBodies := []string{

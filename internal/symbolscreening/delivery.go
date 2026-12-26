@@ -1,4 +1,4 @@
-package controller
+package symbolscreening
 
 import (
 	"errors"
@@ -9,18 +9,16 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
-	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
 // SymbolScreeningController serves the administrator-only screening area: profiles and runs.
 type SymbolScreeningController struct {
-	screeningApplication *symbolscreening.SymbolScreeningApplication
+	screeningApplication *SymbolScreeningApplication
 }
 
-func NewSymbolScreeningController(screeningApplication *symbolscreening.SymbolScreeningApplication) *SymbolScreeningController {
+func NewSymbolScreeningController(screeningApplication *SymbolScreeningApplication) *SymbolScreeningController {
 	return &SymbolScreeningController{screeningApplication: screeningApplication}
 }
 
@@ -52,7 +50,7 @@ func (screeningController *SymbolScreeningController) GetProfile(ginContext *gin
 }
 
 func (screeningController *SymbolScreeningController) CreateProfile(ginContext *gin.Context) {
-	var profileRequest models.SymbolScreeningProfileRequest
+	var profileRequest SymbolScreeningProfileRequest
 	if bindError := ginContext.ShouldBindJSON(&profileRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "篩選設定的格式不正確"})
 		return
@@ -73,7 +71,7 @@ func (screeningController *SymbolScreeningController) UpdateProfile(ginContext *
 	if !idIsReadable {
 		return
 	}
-	var profileRequest models.SymbolScreeningProfileRequest
+	var profileRequest SymbolScreeningProfileRequest
 	if bindError := ginContext.ShouldBindJSON(&profileRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "篩選設定的格式不正確"})
 		return
@@ -106,7 +104,7 @@ func (screeningController *SymbolScreeningController) DeleteProfile(ginContext *
 
 // SubmitRun answers 202 with the queued run; screening happens in the background.
 func (screeningController *SymbolScreeningController) SubmitRun(ginContext *gin.Context) {
-	var runRequest models.SymbolScreeningRunRequest
+	var runRequest SymbolScreeningRunRequest
 	if bindError := ginContext.ShouldBindJSON(&runRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": "篩選要求的格式不正確"})
 		return
@@ -127,7 +125,7 @@ func (screeningController *SymbolScreeningController) ListRuns(ginContext *gin.C
 
 	pageDto, err := screeningController.screeningApplication.ListRuns(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext),
-		symbolscreening.SymbolScreeningRunListQueryDto{Status: ginContext.Query("status"), Limit: limit})
+		SymbolScreeningRunListQueryDto{Status: ginContext.Query("status"), Limit: limit})
 	if err != nil {
 		screeningController.respondWithError(ginContext, err)
 		return
@@ -182,16 +180,16 @@ func (screeningController *SymbolScreeningController) readID(ginContext *gin.Con
 // respondWithError answers a missing and a foreign profile or run the same way, so identifiers cannot be probed.
 func (screeningController *SymbolScreeningController) respondWithError(ginContext *gin.Context, err error) {
 	switch {
-	case errors.Is(err, symbolscreening.ErrSymbolScreeningProfileNotFound), errors.Is(err, symbolscreening.ErrSymbolScreeningRunNotFound):
+	case errors.Is(err, ErrSymbolScreeningProfileNotFound), errors.Is(err, ErrSymbolScreeningRunNotFound):
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 	case errors.Is(err, strategyscript.ErrStrategyScriptNotFound):
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": "找不到這支策略腳本"})
-	case errors.Is(err, symbolscreening.ErrSymbolScreeningProfileNameTaken), errors.Is(err, symbolscreening.ErrSymbolScreeningProfileInUse),
-		errors.Is(err, symbolscreening.ErrSymbolScreeningRunAlreadyEnded):
+	case errors.Is(err, ErrSymbolScreeningProfileNameTaken), errors.Is(err, ErrSymbolScreeningProfileInUse),
+		errors.Is(err, ErrSymbolScreeningRunAlreadyEnded):
 		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
-	case errors.Is(err, symbolscreening.ErrSymbolScreeningRunAlreadyActive):
+	case errors.Is(err, ErrSymbolScreeningRunAlreadyActive):
 		ginContext.JSON(http.StatusTooManyRequests, gin.H{"message": err.Error()})
-	case errors.Is(err, symbolscreening.ErrSymbolScreeningValidation), errors.Is(err, strategyscript.ErrStrategyScriptNotYours):
+	case errors.Is(err, ErrSymbolScreeningValidation), errors.Is(err, strategyscript.ErrStrategyScriptNotYours):
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 	default:
 		ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})

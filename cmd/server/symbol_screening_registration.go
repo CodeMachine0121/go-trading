@@ -4,7 +4,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
@@ -52,7 +51,7 @@ func (deps symbolScreeningDeps) register(engine gin.IRouter) symbolScreeningFeat
 		deps.settings.SymbolScreening.RunRetention,
 		deps.settings.SymbolScreening.MarketDataRetention,
 	)
-	symbolScreeningController := controller.NewSymbolScreeningController(symbolScreeningApplication)
+	symbolScreeningController := symbolscreening.NewSymbolScreeningController(symbolScreeningApplication)
 	engine.GET("/symbol-screening-profiles", deps.requiresAdministrator, symbolScreeningController.ListProfiles)
 	engine.POST("/symbol-screening-profiles", deps.requiresAdministrator, symbolScreeningController.CreateProfile)
 	engine.GET("/symbol-screening-profiles/:id", deps.requiresAdministrator, symbolScreeningController.GetProfile)
