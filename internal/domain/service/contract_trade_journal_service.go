@@ -38,7 +38,7 @@ type ContractTradeJournalService struct {
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository
 	kCandleContractRepository               contractkcandle.IKCandleContractRepository
-	clockProxy                              domaininterface.IClockProxy
+	now                                     func() time.Time
 }
 
 func NewContractTradeJournalService(
@@ -50,7 +50,7 @@ func NewContractTradeJournalService(
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
 	contractFundingRateSettlementRepository contractmarketdata.IContractFundingRateSettlementRepository,
 	kCandleContractRepository contractkcandle.IKCandleContractRepository,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 ) *ContractTradeJournalService {
 	return &ContractTradeJournalService{
 		contractTradeRecordRepository:           contractTradeRecordRepository,
@@ -61,7 +61,7 @@ func NewContractTradeJournalService(
 		contractMaintenanceMarginTierRepository: contractMaintenanceMarginTierRepository,
 		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
 		kCandleContractRepository:               kCandleContractRepository,
-		clockProxy:                              clockProxy,
+		now:                                     now,
 	}
 }
 
@@ -111,7 +111,7 @@ func (journalService *ContractTradeJournalService) RecordTrade(
 		return dto.ContractTradeRecordDto{}, settingError
 	}
 
-	now := journalService.clockProxy.Now()
+	now := journalService.now()
 	firstEntryFill := setting.PricedFill(writeDto.FirstEntryFill, now)
 
 	recordDomain, validationError := domains.NewOpeningContractTradeRecordDomain(
@@ -250,7 +250,7 @@ func (journalService *ContractTradeJournalService) DeleteTrade(
 		return findError
 	}
 
-	return journalService.contractTradeRecordRepository.MarkDeleted(executionContext, id, journalService.clockProxy.Now().UTC())
+	return journalService.contractTradeRecordRepository.MarkDeleted(executionContext, id, journalService.now().UTC())
 }
 
 func (journalService *ContractTradeJournalService) GetTrade(
@@ -290,7 +290,7 @@ func (journalService *ContractTradeJournalService) ListTrades(
 		if periodError != nil {
 			return dto.ContractTradeRecordPageDto{}, periodError
 		}
-		filter.OpenedSince = periodDomain.Since(journalService.clockProxy.Now())
+		filter.OpenedSince = periodDomain.Since(journalService.now())
 	}
 
 	if filter.Limit <= 0 {
@@ -335,7 +335,7 @@ func (journalService *ContractTradeJournalService) GetStatistics(
 	}
 
 	records, findError := journalService.contractTradeRecordRepository.FindClosedByOwner(
-		executionContext, viewerID, periodDomain.Since(journalService.clockProxy.Now()))
+		executionContext, viewerID, periodDomain.Since(journalService.now()))
 	if findError != nil {
 		return dto.ContractTradeStatisticsDto{}, findError
 	}
@@ -420,7 +420,7 @@ func (journalService *ContractTradeJournalService) changeTrade(
 	}
 
 	recordDomain := domains.NewContractTradeRecordDomain(record)
-	if changeError := change(&recordDomain, setting, journalService.clockProxy.Now()); changeError != nil {
+	if changeError := change(&recordDomain, setting, journalService.now()); changeError != nil {
 		return dto.ContractTradeRecordDto{}, changeError
 	}
 
@@ -662,5 +662,5 @@ func (journalService *ContractTradeJournalService) holdingEndOf(record entities.
 		return record.ClosedAt.UTC()
 	}
 
-	return journalService.clockProxy.Now().UTC()
+	return journalService.now().UTC()
 }

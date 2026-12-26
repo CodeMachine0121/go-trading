@@ -58,14 +58,13 @@ func newContractTradeJournalApplicationUnderTest(t *testing.T) contractTradeJour
 		strategyBotRepository:                   strategybot.NewMockStrategyBotRepository(mockController),
 		strategyBotRunRecordRepository:          strategybot.NewMockStrategyBotRunRecordRepository(mockController),
 	}
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(journalMoment).AnyTimes()
+	now := func() time.Time { return journalMoment }
 
 	fixture.journalService = service.NewContractTradeJournalService(
 		fixture.contractTradeRecordRepository, fixture.tradeTagRepository, fixture.tradeJournalSettingRepository,
 		fixture.tradingStrategyRepository, fixture.contractTradingSymbolRepository,
 		fixture.contractMaintenanceMarginTierRepository, fixture.contractFundingRateSettlementRepository,
-		fixture.kCandleContractRepository, clockProxy)
+		fixture.kCandleContractRepository, now)
 	fixture.application = application.NewContractTradeJournalApplication(fixture.journalService,
 		service.NewTradeJournalLinkService(user.NewMockOpaqueIdentifierProxy(mockController),
 			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"))

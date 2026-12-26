@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -45,8 +46,7 @@ func newLiveComparisonUnderTest(t *testing.T) liveComparisonUnderTest {
 
 func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) liveComparisonUnderTest {
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(comparisonStart.Add(30 * 24 * time.Hour)).AnyTimes()
+	now := func() time.Time { return comparisonStart.Add(30 * 24 * time.Hour) }
 	fixture := liveComparisonUnderTest{
 		contractTradeRecordRepository:   mocks.NewMockIContractTradeRecordRepository(controller),
 		tradingStrategyRepository:       tradingstrategy.NewMockTradingStrategyRepository(controller),
@@ -83,13 +83,13 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 			fixture.contractTradeRecordRepository, mocks.NewMockITradeTagRepository(controller),
 			tradeJournalSettingRepository, fixture.tradingStrategyRepository, fixture.contractTradingSymbolRepository,
 			maintenanceMarginTierRepository, fundingRateSettlementRepository, fixture.kCandleContractRepository,
-			clockProxy),
+			now),
 		tradingstrategy.NewTradingStrategyService(fixture.tradingStrategyRepository),
 		backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(fixture.strategyScriptRepository, publishedStrategyScriptRepository)),
 		backtest.NewContractBacktestService(
 			fixture.kCandleContractRepository, fundingRateSettlementRepository, positionStatisticRepository,
 			fixture.contractTradingSymbolRepository, maintenanceMarginTierRepository,
-			fixture.contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), clockProxy.Now, journalQueryMaxResults, 0), onDemandAllowance,
+			fixture.contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, journalQueryMaxResults, 0), onDemandAllowance,
 	)
 
 	return fixture
@@ -305,7 +305,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 			tradingstrategy.NewMockTradingStrategyRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 			contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller),
 			contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), contractkcandle.NewMockKCandleContractRepository(controller),
-			mocks.NewMockIClockProxy(controller))
+			testsupport.NeverReadsTime(t))
 
 		_, err := journalService.PlanLiveComparison(context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 

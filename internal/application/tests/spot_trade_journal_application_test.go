@@ -59,14 +59,13 @@ func newSpotTradeJournalApplicationUnderTest(t *testing.T) spotTradeJournalAppli
 		strategyBotRepository:          strategybot.NewMockStrategyBotRepository(mockController),
 		strategyBotRunRecordRepository: strategybot.NewMockStrategyBotRunRecordRepository(mockController),
 	}
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(journalMoment).AnyTimes()
+	now := func() time.Time { return journalMoment }
 	fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Len(0)).Return(nil, nil).AnyTimes()
 
 	fixture.application = application.NewSpotTradeJournalApplication(
 		service.NewSpotTradeJournalService(
 			fixture.spotTradeRecordRepository, fixture.tradeTagRepository, fixture.tradingStrategyRepository,
-			fixture.tradingSymbolRepository, fixture.kCandleRepository, clockProxy),
+			fixture.tradingSymbolRepository, fixture.kCandleRepository, now),
 		service.NewTradeJournalLinkService(user.NewMockOpaqueIdentifierProxy(mockController),
 			fixture.strategyBotRunRecordRepository, fixture.strategyBotRepository, "https://console.example"))
 
@@ -735,8 +734,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 		*tradingstrategy.MockTradingStrategyRepository, *strategyscript.MockStrategyScriptRepository, *kcandle.MockKCandleRepository,
 		*indicator.MockIndicatorScriptProxy) {
 		controller := gomock.NewController(t)
-		clockProxy := mocks.NewMockIClockProxy(controller)
-		clockProxy.EXPECT().Now().Return(comparisonStart.Add(30 * 24 * time.Hour)).AnyTimes()
+		now := func() time.Time { return comparisonStart.Add(30 * 24 * time.Hour) }
 		spotTradeRecordRepository := mocks.NewMockISpotTradeRecordRepository(controller)
 		tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
@@ -748,10 +746,10 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 
 		comparisonApplication := application.NewSpotTradeLiveComparisonApplication(
 			service.NewSpotTradeJournalService(spotTradeRecordRepository, mocks.NewMockITradeTagRepository(controller),
-				tradingStrategyRepository, tradingsymbol.NewMockTradingSymbolRepository(controller), kCandleRepository, clockProxy),
+				tradingStrategyRepository, tradingsymbol.NewMockTradingSymbolRepository(controller), kCandleRepository, now),
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			backtest.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
-			backtest.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy.Now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), journalQueryMaxResults, 0),
+			backtest.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), journalQueryMaxResults, 0),
 			onDemandAllowance)
 
 		return comparisonApplication, spotTradeRecordRepository, tradingStrategyRepository, strategyScriptRepository,

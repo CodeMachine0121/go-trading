@@ -29,7 +29,7 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 		deps.stored.contractMaintenanceMarginTier,
 		deps.stored.contractFundingRateSettlement,
 		deps.stored.kCandleContract,
-		deps.clock,
+		deps.clock.Now,
 	)
 	contractTradeRecordController := controller.NewContractTradeRecordController(
 		application.NewContractTradeJournalApplication(contractTradeJournalService, deps.above.tradeJournalLink),
@@ -61,7 +61,7 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 		deps.stored.tradingStrategy,
 		deps.stored.tradingSymbol,
 		deps.stored.kCandle,
-		deps.clock,
+		deps.clock.Now,
 	)
 	spotTradeRecordController := controller.NewSpotTradeRecordController(
 		application.NewSpotTradeJournalApplication(spotTradeJournalService, deps.above.tradeJournalLink),
@@ -90,7 +90,7 @@ func (deps tradeJournalDeps) register(engine gin.IRouter) {
 	tradeJournalSettingController := controller.NewTradeJournalSettingController(
 		application.NewTradeJournalSettingApplication(service.NewTradeJournalSettingService(
 			deps.stored.tradeJournalSetting, deps.stored.tradeTag, deps.stored.contractTradeRecord, deps.stored.spotTradeRecord,
-			deps.clock)))
+			deps.clock.Now)))
 	engine.GET("/users/me/trade-journal-settings", deps.requiresSignIn, tradeJournalSettingController.GetSetting)
 	engine.PUT("/users/me/trade-journal-settings", deps.requiresSignIn, tradeJournalSettingController.SaveFeeRates)
 	engine.GET("/users/me/trade-tags", deps.requiresSignIn, tradeJournalSettingController.ListTags)

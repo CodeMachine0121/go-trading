@@ -51,8 +51,7 @@ type contractTradeRouterUnderTest struct {
 func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(tradeRouterNow).AnyTimes()
+	now := func() time.Time { return tradeRouterNow }
 	fixture := contractTradeRouterUnderTest{
 		contractTradeRecordRepository:  mocks.NewMockIContractTradeRecordRepository(mockController),
 		tradeTagRepository:             mocks.NewMockITradeTagRepository(mockController),
@@ -80,7 +79,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 	journalService := service.NewContractTradeJournalService(
 		fixture.contractTradeRecordRepository, fixture.tradeTagRepository, fixture.tradeJournalSettingRepository,
 		fixture.tradingStrategyRepository, contractTradingSymbolRepository, maintenanceMarginTierRepository,
-		fundingRateSettlementRepository, kCandleContractRepository, clockProxy)
+		fundingRateSettlementRepository, kCandleContractRepository, now)
 	recordController := controller.NewContractTradeRecordController(
 		application.NewContractTradeJournalApplication(journalService, service.NewTradeJournalLinkService(
 			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
@@ -94,7 +93,7 @@ func newContractTradeRouterUnderTest(t *testing.T) contractTradeRouterUnderTest 
 				kCandleContractRepository, fundingRateSettlementRepository,
 				contractmarketdata.NewMockContractPositionStatisticRepository(mockController), contractTradingSymbolRepository,
 				maintenanceMarginTierRepository, indicator.NewMockContractIndicatorScriptProxy(mockController), contractorderflowtest.NoOrderFlow(t),
-				clockProxy.Now, 1000, 0), time.Minute),
+				now, 1000, 0), time.Minute),
 	)
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)

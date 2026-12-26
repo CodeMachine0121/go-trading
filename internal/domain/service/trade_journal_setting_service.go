@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"time"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -17,7 +18,7 @@ type TradeJournalSettingService struct {
 	tradeTagRepository            domaininterface.ITradeTagRepository
 	contractTradeRecordRepository domaininterface.IContractTradeRecordRepository
 	spotTradeRecordRepository     domaininterface.ISpotTradeRecordRepository
-	clockProxy                    domaininterface.IClockProxy
+	now                           func() time.Time
 }
 
 func NewTradeJournalSettingService(
@@ -25,14 +26,14 @@ func NewTradeJournalSettingService(
 	tradeTagRepository domaininterface.ITradeTagRepository,
 	contractTradeRecordRepository domaininterface.IContractTradeRecordRepository,
 	spotTradeRecordRepository domaininterface.ISpotTradeRecordRepository,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 ) *TradeJournalSettingService {
 	return &TradeJournalSettingService{
 		tradeJournalSettingRepository: tradeJournalSettingRepository,
 		tradeTagRepository:            tradeTagRepository,
 		contractTradeRecordRepository: contractTradeRecordRepository,
 		spotTradeRecordRepository:     spotTradeRecordRepository,
-		clockProxy:                    clockProxy,
+		now:                           now,
 	}
 }
 
@@ -96,7 +97,7 @@ func (tradeJournalSettingService *TradeJournalSettingService) ListTags(
 		}
 
 		if markError := tradeJournalSettingService.tradeJournalSettingRepository.MarkDefaultMistakeTagsSeeded(
-			executionContext, ownerID, tradeJournalSettingService.clockProxy.Now()); markError != nil {
+			executionContext, ownerID, tradeJournalSettingService.now()); markError != nil {
 			return nil, markError
 		}
 	}

@@ -45,8 +45,7 @@ type spotTradeRouterUnderTest struct {
 func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(tradeRouterNow).AnyTimes()
+	now := func() time.Time { return tradeRouterNow }
 	fixture := spotTradeRouterUnderTest{
 		spotTradeRecordRepository:      mocks.NewMockISpotTradeRecordRepository(mockController),
 		tradeTagRepository:             mocks.NewMockITradeTagRepository(mockController),
@@ -65,7 +64,7 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 
 	journalService := service.NewSpotTradeJournalService(
 		fixture.spotTradeRecordRepository, fixture.tradeTagRepository, fixture.tradingStrategyRepository,
-		tradingSymbolRepository, kCandleRepository, clockProxy)
+		tradingSymbolRepository, kCandleRepository, now)
 	recordController := controller.NewSpotTradeRecordController(
 		application.NewSpotTradeJournalApplication(journalService, service.NewTradeJournalLinkService(
 			user.NewMockOpaqueIdentifierProxy(mockController), fixture.strategyBotRunRecordRepository,
@@ -76,7 +75,7 @@ func newSpotTradeRouterUnderTest(t *testing.T) spotTradeRouterUnderTest {
 				strategyscript.NewMockStrategyScriptRepository(mockController),
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
 			backtest.NewBacktestService(kCandleRepository, indicator.NewMockIndicatorScriptProxy(mockController),
-				clockProxy.Now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), time.Minute),
+				now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), time.Minute),
 	)
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)

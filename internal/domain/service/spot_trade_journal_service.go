@@ -30,7 +30,7 @@ type SpotTradeJournalService struct {
 	tradingStrategyRepository tradingstrategy.ITradingStrategyRepository
 	tradingSymbolRepository   tradingsymbol.ITradingSymbolRepository
 	kCandleRepository         kcandle.IKCandleRepository
-	clockProxy                domaininterface.IClockProxy
+	now                       func() time.Time
 }
 
 func NewSpotTradeJournalService(
@@ -39,7 +39,7 @@ func NewSpotTradeJournalService(
 	tradingStrategyRepository tradingstrategy.ITradingStrategyRepository,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	kCandleRepository kcandle.IKCandleRepository,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 ) *SpotTradeJournalService {
 	return &SpotTradeJournalService{
 		spotTradeRecordRepository: spotTradeRecordRepository,
@@ -47,7 +47,7 @@ func NewSpotTradeJournalService(
 		tradingStrategyRepository: tradingStrategyRepository,
 		tradingSymbolRepository:   tradingSymbolRepository,
 		kCandleRepository:         kCandleRepository,
-		clockProxy:                clockProxy,
+		now:                       now,
 	}
 }
 
@@ -92,7 +92,7 @@ func (journalService *SpotTradeJournalService) RecordTrade(
 		return dto.SpotTradeRecordDto{}, tagError
 	}
 
-	now := journalService.clockProxy.Now()
+	now := journalService.now()
 	recordDomain, validationError := domains.NewOpeningSpotTradeRecordDomain(
 		viewerID, spotSymbol.Value(), tradingSymbol.Market, writeDto,
 		journalService.fillOf(writeDto.FirstBuyFill, now), setupTags, now)
@@ -226,7 +226,7 @@ func (journalService *SpotTradeJournalService) DeleteTrade(executionContext cont
 		return findError
 	}
 
-	return journalService.spotTradeRecordRepository.MarkDeleted(executionContext, id, journalService.clockProxy.Now().UTC())
+	return journalService.spotTradeRecordRepository.MarkDeleted(executionContext, id, journalService.now().UTC())
 }
 
 func (journalService *SpotTradeJournalService) GetTrade(
@@ -272,7 +272,7 @@ func (journalService *SpotTradeJournalService) ListTrades(
 		if periodError != nil {
 			return dto.SpotTradeRecordPageDto{}, periodError
 		}
-		filter.OpenedSince = periodDomain.Since(journalService.clockProxy.Now())
+		filter.OpenedSince = periodDomain.Since(journalService.now())
 	}
 
 	if filter.Limit <= 0 {
@@ -317,7 +317,7 @@ func (journalService *SpotTradeJournalService) GetStatistics(
 	}
 
 	records, findError := journalService.spotTradeRecordRepository.FindClosedByOwner(
-		executionContext, viewerID, periodDomain.Since(journalService.clockProxy.Now()))
+		executionContext, viewerID, periodDomain.Since(journalService.now()))
 	if findError != nil {
 		return dto.SpotTradeStatisticsDto{}, findError
 	}
@@ -392,7 +392,7 @@ func (journalService *SpotTradeJournalService) changeTrade(
 	}
 
 	recordDomain := domains.NewSpotTradeRecordDomain(record)
-	if changeError := change(&recordDomain, journalService.clockProxy.Now()); changeError != nil {
+	if changeError := change(&recordDomain, journalService.now()); changeError != nil {
 		return dto.SpotTradeRecordDto{}, changeError
 	}
 
@@ -544,5 +544,5 @@ func (journalService *SpotTradeJournalService) holdingEndOf(record entities.Spot
 		return record.ClosedAt.UTC()
 	}
 
-	return journalService.clockProxy.Now().UTC()
+	return journalService.now().UTC()
 }

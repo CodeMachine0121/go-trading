@@ -32,8 +32,7 @@ type tradeJournalSettingRouterUnderTest struct {
 func newTradeJournalSettingRouterUnderTest(t *testing.T) tradeJournalSettingRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 27, 10, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 9, 27, 10, 0, 0, 0, time.UTC) }
 	fixture := tradeJournalSettingRouterUnderTest{
 		tradeJournalSettingRepository: mocks.NewMockITradeJournalSettingRepository(mockController),
 		tradeTagRepository:            mocks.NewMockITradeTagRepository(mockController),
@@ -44,7 +43,7 @@ func newTradeJournalSettingRouterUnderTest(t *testing.T) tradeJournalSettingRout
 	settingController := controller.NewTradeJournalSettingController(application.NewTradeJournalSettingApplication(
 		service.NewTradeJournalSettingService(
 			fixture.tradeJournalSettingRepository, fixture.tradeTagRepository, fixture.contractTradeRecordRepository,
-			spotTradeRecordRepository, clockProxy)))
+			spotTradeRecordRepository, now)))
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()

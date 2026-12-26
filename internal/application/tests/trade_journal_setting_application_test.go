@@ -37,13 +37,12 @@ func newTradeJournalSettingApplicationUnderTest(t *testing.T) tradeJournalSettin
 	tradeTagRepository := mocks.NewMockITradeTagRepository(mockController)
 	contractTradeRecordRepository := mocks.NewMockIContractTradeRecordRepository(mockController)
 	spotTradeRecordRepository := mocks.NewMockISpotTradeRecordRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(journalMoment).AnyTimes()
+	now := func() time.Time { return journalMoment }
 
 	return tradeJournalSettingApplicationUnderTest{
 		application: application.NewTradeJournalSettingApplication(service.NewTradeJournalSettingService(
 			tradeJournalSettingRepository, tradeTagRepository, contractTradeRecordRepository, spotTradeRecordRepository,
-			clockProxy)),
+			now)),
 		tradeJournalSettingRepository: tradeJournalSettingRepository,
 		tradeTagRepository:            tradeTagRepository,
 		contractTradeRecordRepository: contractTradeRecordRepository,
