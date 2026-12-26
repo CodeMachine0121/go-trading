@@ -30,8 +30,7 @@ lint:
 singleuse:
 	go run ./tools/singleuse
 
-# Regenerates every mock. Each interface file in internal/domain/interface/
-# carries its own directive:
-#   //go:generate go tool mockgen -source=i_xxx.go -destination=mocks/mock_i_xxx.go -package=mocks
+# Regenerates every mock. The repository.go of each feature carries the directive
+# that writes the repository_mock.go beside it.
 mock:
 	go generate ./...

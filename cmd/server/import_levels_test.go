@@ -38,7 +38,7 @@ var (
 	// sharedFolders may be used by every feature and use only each other.
 	sharedFolders = []string{"domainerror", "utilities"}
 	// outerFolders use the features. No feature may use them, and what they use themselves is not checked here.
-	outerFolders = []string{"application", "config", "controller", "domain", "infrastructure", "job", "testsupport"}
+	outerFolders = []string{"config", "infrastructure", "job", "testsupport"}
 	// externalTestImports are the tests in a <feature>_test package that use a folder their feature may not, each with
 	// exactly those folders. Such a test would close a circle inside its package. An entry nobody needs any more fails,
 	// so the list ends empty.
@@ -104,7 +104,9 @@ func TestTheImportLevelCheckFindsWhatMayNotBe(t *testing.T) {
 			[]string{"kcandle/usecase.go imports testsupport, which no feature may use"}},
 		{"a shared folder that uses a feature", "utilities/clock/clock.go", imports("clock", "market"),
 			[]string{"utilities/clock/clock.go imports market, which is not on a lower level"}},
-		{"an old layer that uses a feature", "application/run.go", imports("application", "market"), nil},
+		{"an outer folder that uses a feature", "job/scan_job.go", imports("job", "market"), nil},
+		{"an old layer that comes back", "application/run.go", imports("application", "market"),
+			[]string{"application has no level: add it to the architecture rules and to this test"}},
 		{"a folder nobody gave a level", "helpers/domain.go", imports("helpers"),
 			[]string{"helpers has no level: add it to the architecture rules and to this test"}},
 	}
