@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -91,7 +92,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 
 	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
-	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
+	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
 	contractBacktestService := service.NewContractBacktestService(
 		kCandleContractRepository,
 		contractFundingRateSettlementRepository,
@@ -100,7 +101,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 		contractMaintenanceMarginTierRepository,
 		contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t),
 		now,
-		queryMaxResults,
+		backtestQueryMaxResults,
 		0,
 	)
 	runQueue := newBacktestRunQueue(controller)
@@ -219,7 +220,7 @@ func TestRunContractBacktestSaysWhenAPositionIsStillHeldAtTheEnd(t *testing.T) {
 			requestDto.TradingMode = "longOnly"
 			fixture.contractIndicatorScriptProxy.EXPECT().
 				ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), gomock.Any()).
-				Return(signalsSaying(testCase.signals...), nil)
+				Return(indicatortest.SignalsSaying(testCase.signals...), nil)
 
 			resultDto, err := fixture.contractBacktestService.RunContractBacktest(context.Background(), requestDto, nil)
 
@@ -241,7 +242,7 @@ func TestRunContractBacktest(t *testing.T) {
 		fixture.expectHourlyContractBars("100", "110")
 		fixture.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), gomock.Any()).
-			Return(signalsSaying(position.SignalBuy, position.SignalSell), nil)
+			Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalSell), nil)
 
 		resultDto, err := fixture.contractBacktestService.RunContractBacktest(
 			context.Background(), contractReplayRequestDto(), nil)
@@ -330,7 +331,7 @@ func TestSubmitContractTradingStrategyBacktest(t *testing.T) {
 		fixture.expectHourlyContractBars("100", "90")
 		fixture.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), gomock.Any()).
-			Return(signalsSaying(position.SignalSell, position.SignalBuy), nil)
+			Return(indicatortest.SignalsSaying(position.SignalSell, position.SignalBuy), nil)
 
 		fixture.expectTheSymbolIsSpecified()
 		queued := fixture.runQueue.acceptsOneRun(0)

@@ -1,7 +1,6 @@
 package controller_test
 
 import (
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -16,7 +15,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
-	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // Later cuts move the wrapping of these refusals from the domain to its callers. What a caller of the API receives must
@@ -55,18 +53,6 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 			},
 			expectedStatus: http.StatusBadRequest,
 			expectedBody:   `{"message": "strategy bot validation failed: 槓桿倍數不得小於 1 倍"}`,
-		},
-		{
-			name: "replaying a contract without a trading specification",
-			answer: func(t *testing.T) *httptest.ResponseRecorder {
-				fixture := newContractBacktestRouterUnderTest(t)
-				fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-					Return(tradingsymbol.ContractTradingSymbol{}, false, nil).AnyTimes()
-
-				return fixture.post("/contract-backtests", fmt.Sprintf(contractBacktestBody, contractRouterScriptID, ""))
-			},
-			expectedStatus: http.StatusBadRequest,
-			expectedBody:   `{"message": "backtest validation failed: 這個合約標的還沒有交易規格，說不出它的倉位什麼時候撐不住——請先把它加入合約追蹤名單，等規格刷新之後再重演"}`,
 		},
 		{
 			name: "switching on auto order with a key that cannot trade spot",

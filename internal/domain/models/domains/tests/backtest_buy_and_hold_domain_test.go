@@ -165,7 +165,7 @@ func TestTheBuyAndHoldBenchmarkBuysOnlyOnceAtAPositivePrice(t *testing.T) {
 func TestSpotReplaysCarryTheBuyAndHoldBenchmark(t *testing.T) {
 	t.Run("filling at the close buys at the first close", func(t *testing.T) {
 		requestDto := backtestRequest()
-		requestDto.EndTime = backtestStart.Add(24 * time.Hour)
+		requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
 
 		resultDto := replaySpotBars(t, requestDto, []shortTermBar{
 			{close: 100}, {open: 102, close: 110}, {close: 120}})
@@ -182,7 +182,7 @@ func TestSpotReplaysCarryTheBuyAndHoldBenchmark(t *testing.T) {
 
 	t.Run("staking a tenth leaves the benchmark all in", func(t *testing.T) {
 		requestDto := backtestRequest()
-		requestDto.EndTime = backtestStart.Add(24 * time.Hour)
+		requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
 		requestDto.PositionSizingMode = "percentage"
 		requestDto.PositionSizingValue = decimal.NewFromInt(10)
 

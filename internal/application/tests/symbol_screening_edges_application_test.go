@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -827,7 +828,7 @@ func TestSymbolScreeningReplaysWithoutPositionStatisticsAndLeavesTheFollowedList
 			for index := range signals {
 				signals[index] = position.SignalHold
 			}
-			return signalsSaying(signals...), nil
+			return indicatortest.SignalsSaying(signals...), nil
 		}).Times(3)
 
 	underTest.startsScreening(t)

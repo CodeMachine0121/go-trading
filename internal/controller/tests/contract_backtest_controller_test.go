@@ -95,10 +95,10 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
 	backtestService := service.NewBacktestService(
 		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(mockController),
-		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
+		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestRouterQueryMaxResults, 0)
 	contractBacktestService := service.NewContractBacktestService(
 		kCandleContractRepository, settlementRepository, statisticRepository,
-		contractTradingSymbolReader, tierRepository, contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, queryMaxResults, 0)
+		contractTradingSymbolReader, tierRepository, contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, backtestRouterQueryMaxResults, 0)
 
 	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestService, contractBacktestService)
 	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
@@ -346,4 +346,17 @@ func TestContractBacktestEndpointsNeedASignedInCaller(t *testing.T) {
 			assert.Equal(t, http.StatusUnauthorized, response.Code)
 		})
 	}
+}
+
+func TestReplayingAContractWithoutATradingSpecificationIsRefusedInWords(t *testing.T) {
+	fixture := newContractBacktestRouterUnderTest(t)
+	fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
+		Return(tradingsymbol.ContractTradingSymbol{}, false, nil).AnyTimes()
+
+	response := fixture.post("/contract-backtests", fmt.Sprintf(contractBacktestBody, contractRouterScriptID, ""))
+
+	assert.Equal(t, http.StatusBadRequest, response.Code)
+	assert.JSONEq(t,
+		`{"message": "backtest validation failed: 這個合約標的還沒有交易規格，說不出它的倉位什麼時候撐不住——請先把它加入合約追蹤名單，等規格刷新之後再重演"}`,
+		response.Body.String())
 }

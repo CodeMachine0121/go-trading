@@ -422,8 +422,8 @@ func TestParameterSweepServiceJudgesEveryValueAtSubmit(t *testing.T) {
 		{name: "too many cells", kind: "spotScript",
 			request: dto.BacktestRunRequestDto{SpotScript: &lookbackScript},
 			axes: []dto.ParameterSweepAxisDto{
-				{Field: "stopLossPercentage", From: decimalPointer("1"), To: decimalPointer("11"), Step: decimalPointer("1")},
-				{Field: "takeProfitPercentage", From: decimalPointer("1"), To: decimalPointer("10"), Step: decimalPointer("1")},
+				{Field: "stopLossPercentage", From: axisBound("1"), To: axisBound("11"), Step: axisBound("1")},
+				{Field: "takeProfitPercentage", From: axisBound("1"), To: axisBound("10"), Step: axisBound("1")},
 			}, expectedReasons: []string{"100", "110"}},
 	}
 	for _, testCase := range testCases {
@@ -446,8 +446,8 @@ func TestParameterSweepServiceJudgesEveryValueAtSubmit(t *testing.T) {
 		err := fixture.sweepService.ValidateSweep(t.Context(), "spotScript",
 			dto.BacktestRunRequestDto{SpotScript: &lookbackScript}, dto.ParameterSweepDto{Axes: []dto.ParameterSweepAxisDto{
 				{Field: "strategyScriptParameter", StrategyScriptParameterName: "均線週期",
-					From: decimalPointer("0"), To: decimalPointer("10"), Step: decimalPointer("1")},
-				{Field: "stopLossPercentage", From: decimalPointer("1"), To: decimalPointer("10"), Step: decimalPointer("1")},
+					From: axisBound("0"), To: axisBound("10"), Step: axisBound("1")},
+				{Field: "stopLossPercentage", From: axisBound("1"), To: axisBound("10"), Step: axisBound("1")},
 			}})
 
 		require.ErrorIs(t, err, domains.ErrParameterSweepInvalid)
@@ -467,7 +467,7 @@ func TestParameterSweepServiceJudgesEveryValueAtSubmit(t *testing.T) {
 	})
 }
 
-func decimalPointer(value string) *decimal.Decimal {
+func axisBound(value string) *decimal.Decimal {
 	parsed := decimal.RequireFromString(value)
 
 	return &parsed

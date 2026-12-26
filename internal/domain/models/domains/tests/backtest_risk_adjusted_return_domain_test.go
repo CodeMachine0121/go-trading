@@ -260,9 +260,9 @@ func riskAdjustedSpotReplay(t *testing.T, validationStartHour int) dto.BacktestR
 	t.Helper()
 
 	requestDto := backtestRequest()
-	requestDto.EndTime = backtestStart.Add(5*24*time.Hour - time.Hour)
-	requestDto.ValidationStartTime = backtestStart.Add(time.Duration(validationStartHour) * time.Hour)
-	backtestDomain, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestStart.Add(30*24*time.Hour))
+	requestDto.EndTime = submittedBacktestStart.Add(5*24*time.Hour - time.Hour)
+	requestDto.ValidationStartTime = submittedBacktestStart.Add(time.Duration(validationStartHour) * time.Hour)
+	backtestDomain, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestStart.Add(30*24*time.Hour))
 	require.NoError(t, err)
 	candles, signals := shortTermCandles(riskAdjustedSpotBars())
 

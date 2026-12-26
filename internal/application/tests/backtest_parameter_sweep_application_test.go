@@ -1,6 +1,7 @@
 package application_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -17,6 +18,8 @@ import (
 )
 
 const parameterSweepMaximumCellCount = 100
+
+var errSymbolsUnreadable = errors.New("storage down")
 
 func sweepingRange(field string, name string, from int64, to int64, step int64) dto.ParameterSweepAxisDto {
 	fromValue, toValue, stepValue := decimal.NewFromInt(from), decimal.NewFromInt(to), decimal.NewFromInt(step)
@@ -226,12 +229,12 @@ func TestSubmitContractBacktestJudgesEveryCombinationOfAParameterSweep(t *testin
 		fixture.runQueue.queuesNothing()
 		fixture.expectTheSymbolIsSpecified()
 		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageDown)
+			Return(tradingsymbol.ContractTradingSymbol{}, false, errSymbolsUnreadable)
 
 		_, err := fixture.backtestApplication.SubmitContractBacktest(t.Context(), backtestViewerID,
 			namingStrategyScript(t, contractReplayScriptID), stakingNinetyPercent(), leverageAgainstEntryCost(), nil)
 
-		require.ErrorIs(t, err, errStorageDown)
+		require.ErrorIs(t, err, errSymbolsUnreadable)
 		assert.NotErrorIs(t, err, domains.ErrParameterSweepInvalid)
 		assert.NotErrorIs(t, err, domains.ErrBacktestValidation)
 	})
@@ -267,13 +270,13 @@ func TestSubmitContractTradingStrategyBacktestJudgesEveryCombinationOfAParameter
 		fixture.runQueue.queuesNothing()
 		fixture.expectTheSymbolIsSpecified()
 		fixture.contractTradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
-			Return(tradingsymbol.ContractTradingSymbol{}, false, errStorageDown)
+			Return(tradingsymbol.ContractTradingSymbol{}, false, errSymbolsUnreadable)
 
 		_, err := fixture.tradingStrategyBacktestApplication.SubmitContractTradingStrategyBacktest(
 			t.Context(), backtestViewerID, contractReplayTradingStrategyID, stakingNinetyPercent,
 			leverageAgainstEntryCost(), nil)
 
-		require.ErrorIs(t, err, errStorageDown)
+		require.ErrorIs(t, err, errSymbolsUnreadable)
 		assert.NotErrorIs(t, err, domains.ErrParameterSweepInvalid)
 	})
 }

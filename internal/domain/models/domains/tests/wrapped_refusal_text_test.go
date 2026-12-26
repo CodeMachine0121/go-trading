@@ -44,18 +44,6 @@ func TestSharedRulesRefuseInTheirOwnWordsUnderTheAskingFeaturesSentinel(t *testi
 		expectedText     string
 	}{
 		{
-			name: "a backtest sized by an unknown mode",
-			refuse: func(*testing.T) error {
-				requestDto := backtestRequest()
-				requestDto.PositionSizingMode = "martingale"
-				_, refusal := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
-
-				return refusal
-			},
-			expectedSentinel: domains.ErrBacktestValidation,
-			expectedText:     "backtest validation failed: 每次開倉押多少只能是 allIn、percentage、fixedAmount 其中之一",
-		},
-		{
 			name: "a spot bot asking to borrow", refuse: leverageOf(market.MarketDataKindKCandle, "3"),
 			expectedSentinel: domains.ErrStrategyBotValidation, expectedText: "strategy bot validation failed: 這個系統只重演現貨，開不了槓桿——現貨是拿現金換東西，沒有人借錢給你",
 		},

@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -698,11 +699,11 @@ func TestSpotTradeJournalApplicationJournalLinks(t *testing.T) {
 
 func aLinkedClosedSpotTrade(id uint, symbol string, buy string, sell string, closedDay int) entities.SpotTradeRecord {
 	tradingStrategyID := uint(41)
-	openedAt := backtestStart.AddDate(0, 0, closedDay-1)
-	closedAt := backtestStart.AddDate(0, 0, closedDay)
+	openedAt := comparisonStart.AddDate(0, 0, closedDay-1)
+	closedAt := comparisonStart.AddDate(0, 0, closedDay)
 
 	return entities.SpotTradeRecord{
-		ID: id, OwnerID: backtestViewerID, Symbol: symbol, Market: "taiwanStock", Status: "closed",
+		ID: id, OwnerID: comparisonViewerID, Symbol: symbol, Market: "taiwanStock", Status: "closed",
 		OpenedAt: openedAt, ClosedAt: &closedAt, TradingStrategyID: &tradingStrategyID,
 		Fills: []entities.SpotTradeFill{
 			spotFillAt(id*10+1, vo.SpotTradeFillKindBuy, openedAt, buy, "1"),
@@ -715,7 +716,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 	const spotTradingStrategyID = uint(41)
 	const spotScriptID = uint(42)
 	spotTradingStrategy := tradingstrategy.TradingStrategy{
-		ID: spotTradingStrategyID, OwnerID: backtestViewerID, Name: "台股均線", MarketDataKind: "kCandle",
+		ID: spotTradingStrategyID, OwnerID: comparisonViewerID, Name: "台股均線", MarketDataKind: "kCandle",
 		SignalSources: []tradingstrategy.TradingStrategySignalSource{{
 			ID: 50, TradingStrategyID: spotTradingStrategyID, Label: "A", StrategyScriptID: spotScriptID, AggregationInterval: "1h",
 		}},
@@ -730,7 +731,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 		*indicator.MockIndicatorScriptProxy) {
 		controller := gomock.NewController(t)
 		clockProxy := mocks.NewMockIClockProxy(controller)
-		clockProxy.EXPECT().Now().Return(backtestStart.Add(30 * 24 * time.Hour)).AnyTimes()
+		clockProxy.EXPECT().Now().Return(comparisonStart.Add(30 * 24 * time.Hour)).AnyTimes()
 		spotTradeRecordRepository := mocks.NewMockISpotTradeRecordRepository(controller)
 		tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 		strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
@@ -755,24 +756,24 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 	t.Run("each symbol is replayed without costs beside its live figures", func(t *testing.T) {
 		comparisonApplication, spotTradeRecordRepository, tradingStrategyRepository, strategyScriptRepository,
 			kCandleRepository, indicatorScriptProxy := newComparison(t, time.Minute)
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, spotTradingStrategyID).
+		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, spotTradingStrategyID).
 			Return([]entities.SpotTradeRecord{
 				aLinkedClosedSpotTrade(1, "2330", "100", "110", 2),
 				aLinkedClosedSpotTrade(2, "2330", "100", "95", 3),
 			}, nil)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).Return(spotTradingStrategy, nil)
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(strategyscript.StrategyScript{
-			ID: spotScriptID, OwnerID: backtestViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
+			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return([]kcandle.KCandle{
-			{Symbol: "2330", OpenTime: backtestStart.AddDate(0, 0, 1), Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
+			{Symbol: "2330", OpenTime: comparisonStart.AddDate(0, 0, 1), Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
 				Low: decimal.NewFromInt(100), Close: decimal.NewFromInt(100), Volume: decimal.NewFromInt(1)},
-			{Symbol: "2330", OpenTime: backtestStart.AddDate(0, 0, 1).Add(time.Hour), Open: decimal.NewFromInt(110), High: decimal.NewFromInt(110),
+			{Symbol: "2330", OpenTime: comparisonStart.AddDate(0, 0, 1).Add(time.Hour), Open: decimal.NewFromInt(110), High: decimal.NewFromInt(110),
 				Low: decimal.NewFromInt(110), Close: decimal.NewFromInt(110), Volume: decimal.NewFromInt(1)},
 		}, nil).AnyTimes()
 		indicatorScriptProxy.EXPECT().ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Any(), gomock.Any(), nil).
-			Return(signalsSaying(position.SignalBuy, position.SignalSell), nil).AnyTimes()
+			Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalSell), nil).AnyTimes()
 
-		comparison, err := comparisonApplication.CompareWithBacktest(context.Background(), backtestViewerID, spotTradingStrategyID)
+		comparison, err := comparisonApplication.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
 
 		require.NoError(t, err)
 		assert.Equal(t, "台股均線", comparison.TradingStrategyName)
@@ -790,18 +791,18 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 	t.Run("a replay outlasting the on-demand allowance is cut off by it", func(t *testing.T) {
 		comparisonApplication, spotTradeRecordRepository, tradingStrategyRepository, strategyScriptRepository,
 			kCandleRepository, _ := newComparison(t, 20*time.Millisecond)
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, spotTradingStrategyID).
+		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, spotTradingStrategyID).
 			Return([]entities.SpotTradeRecord{aLinkedClosedSpotTrade(1, "2330", "100", "110", 2)}, nil)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).Return(spotTradingStrategy, nil)
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(strategyscript.StrategyScript{
-			ID: spotScriptID, OwnerID: backtestViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
+			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(func(executionContext context.Context, _ kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
 				<-executionContext.Done()
 				return nil, executionContext.Err()
 			})
 
-		comparison, err := comparisonApplication.CompareWithBacktest(context.Background(), backtestViewerID, spotTradingStrategyID)
+		comparison, err := comparisonApplication.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
 
 		require.NoError(t, err)
 		require.Len(t, comparison.Rows, 1)
@@ -811,12 +812,12 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 
 	t.Run("a deleted strategy keeps its live figures without replaying", func(t *testing.T) {
 		comparisonApplication, spotTradeRecordRepository, tradingStrategyRepository, _, _, _ := newComparison(t, time.Minute)
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, spotTradingStrategyID).
+		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, spotTradingStrategyID).
 			Return([]entities.SpotTradeRecord{aLinkedClosedSpotTrade(1, "2330", "100", "110", 2)}, nil)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(spotTradingStrategyID))
 
-		comparison, err := comparisonApplication.CompareWithBacktest(context.Background(), backtestViewerID, spotTradingStrategyID)
+		comparison, err := comparisonApplication.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
 
 		require.NoError(t, err)
 		assert.True(t, comparison.TradingStrategyDeleted)
@@ -825,13 +826,13 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 
 	t.Run("sources that cannot be resolved leave the row without a replay", func(t *testing.T) {
 		comparisonApplication, spotTradeRecordRepository, tradingStrategyRepository, strategyScriptRepository, _, _ := newComparison(t, time.Minute)
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, spotTradingStrategyID).
+		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, spotTradingStrategyID).
 			Return([]entities.SpotTradeRecord{aLinkedClosedSpotTrade(1, "2330", "100", "110", 2)}, nil)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).Return(spotTradingStrategy, nil)
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).
 			Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(spotScriptID))
 
-		comparison, err := comparisonApplication.CompareWithBacktest(context.Background(), backtestViewerID, spotTradingStrategyID)
+		comparison, err := comparisonApplication.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
 
 		require.NoError(t, err)
 		assert.Nil(t, comparison.Rows[0].Backtest)
@@ -841,17 +842,17 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 	t.Run("a replay that fails costs only its own row, and failed reads come back", func(t *testing.T) {
 		comparisonApplication, spotTradeRecordRepository, tradingStrategyRepository, strategyScriptRepository,
 			kCandleRepository, _ := newComparison(t, time.Minute)
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, spotTradingStrategyID).
+		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, spotTradingStrategyID).
 			Return([]entities.SpotTradeRecord{aLinkedClosedSpotTrade(1, "2330", "100", "110", 2)}, nil)
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, uint(99)).
+		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, uint(99)).
 			Return(nil, errStorageDown)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).Return(spotTradingStrategy, nil)
 		strategyScriptRepository.EXPECT().FindOne(gomock.Any(), spotScriptID).Return(strategyscript.StrategyScript{
-			ID: spotScriptID, OwnerID: backtestViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
+			ID: spotScriptID, OwnerID: comparisonViewerID, Script: "the script", MarketDataKind: "kCandle"}, nil).AnyTimes()
 		kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errStorageDown).AnyTimes()
 
-		comparison, err := comparisonApplication.CompareWithBacktest(context.Background(), backtestViewerID, spotTradingStrategyID)
-		_, readError := comparisonApplication.CompareWithBacktest(context.Background(), backtestViewerID, 99)
+		comparison, err := comparisonApplication.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
+		_, readError := comparisonApplication.CompareWithBacktest(context.Background(), comparisonViewerID, 99)
 
 		require.NoError(t, err)
 		assert.Nil(t, comparison.Rows[0].Backtest)
@@ -861,12 +862,12 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 
 	t.Run("a strategy that is not the person's and has no trades is not found", func(t *testing.T) {
 		comparisonApplication, spotTradeRecordRepository, tradingStrategyRepository, _, _, _ := newComparison(t, time.Minute)
-		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, spotTradingStrategyID).
+		spotTradeRecordRepository.EXPECT().FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, spotTradingStrategyID).
 			Return(nil, nil)
 		tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), spotTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(spotTradingStrategyID))
 
-		_, err := comparisonApplication.CompareWithBacktest(context.Background(), backtestViewerID, spotTradingStrategyID)
+		_, err := comparisonApplication.CompareWithBacktest(context.Background(), comparisonViewerID, spotTradingStrategyID)
 
 		require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 	})

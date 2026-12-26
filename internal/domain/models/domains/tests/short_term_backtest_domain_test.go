@@ -45,7 +45,7 @@ func shortTermCandles(bars []shortTermBar) ([]kcandle.KCandleVo, []position.Sign
 
 		candles = append(candles, kcandle.KCandleVo{
 			Symbol:              "BTCUSDT",
-			OpenTimeUnixSeconds: backtestStart.Add(time.Duration(barIndex) * time.Hour).Unix(),
+			OpenTimeUnixSeconds: submittedBacktestStart.Add(time.Duration(barIndex) * time.Hour).Unix(),
 			Open:                open,
 			High:                high,
 			Low:                 low,
@@ -62,7 +62,7 @@ func replaySpotBars(
 ) dto.BacktestResultDto {
 	t.Helper()
 
-	backtestDomain, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
+	backtestDomain, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 	require.NoError(t, err)
 	candles, signals := shortTermCandles(bars)
 
@@ -72,7 +72,7 @@ func replaySpotBars(
 func nextOpenRequest() dto.BacktestRequestDto {
 	requestDto := backtestRequest()
 	requestDto.FillTiming = "nextOpen"
-	requestDto.EndTime = backtestStart.Add(24 * time.Hour)
+	requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
 
 	return requestDto
 }
@@ -80,7 +80,7 @@ func nextOpenRequest() dto.BacktestRequestDto {
 func TestSpotReplayFillTiming(t *testing.T) {
 	t.Run("filling at the close is what it always was", func(t *testing.T) {
 		requestDto := backtestRequest()
-		requestDto.EndTime = backtestStart.Add(24 * time.Hour)
+		requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
 
 		resultDto := replaySpotBars(t, requestDto, []shortTermBar{
 			{close: 100, signal: position.SignalBuy}, {open: 101, close: 102, signal: position.SignalSell}})
@@ -96,7 +96,7 @@ func TestSpotReplayFillTiming(t *testing.T) {
 
 		require.Len(t, resultDto.ClosedTrades, 1)
 		assertDecimalEqual(t, "101", resultDto.ClosedTrades[0].EntryPrice)
-		assert.Equal(t, backtestStart.Add(time.Hour), resultDto.ClosedTrades[0].EntryTime)
+		assert.Equal(t, submittedBacktestStart.Add(time.Hour), resultDto.ClosedTrades[0].EntryTime)
 		assertDecimalEqual(t, "103", resultDto.ClosedTrades[0].ExitPrice)
 		assert.Equal(t, "nextOpen", resultDto.FillTiming)
 	})
@@ -124,7 +124,7 @@ func TestSpotReplayFillTiming(t *testing.T) {
 		requestDto := backtestRequest()
 		requestDto.FillTiming = "intraday"
 
-		_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
+		_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 		require.ErrorIs(t, err, domains.ErrBacktestValidation)
 		fieldName, _ := domains.BacktestFieldName(err)
@@ -195,8 +195,8 @@ func outcomeOf(netProfit string) position.TradeOutcomeVo {
 	return position.TradeOutcomeVo{
 		NetProfit:   decimal.RequireFromString(netProfit),
 		GrossProfit: decimal.RequireFromString(netProfit),
-		EntryTime:   backtestStart,
-		ExitTime:    backtestStart.Add(time.Hour),
+		EntryTime:   submittedBacktestStart,
+		ExitTime:    submittedBacktestStart.Add(time.Hour),
 	}
 }
 
@@ -243,7 +243,7 @@ func TestBacktestTradeStatistics(t *testing.T) {
 	t.Run("the charges over what the trades made before them", func(t *testing.T) {
 		costly := position.TradeOutcomeVo{
 			NetProfit: decimal.NewFromInt(75), GrossProfit: decimal.NewFromInt(100),
-			TransactionCost: decimal.NewFromInt(25), EntryTime: backtestStart, ExitTime: backtestStart.Add(time.Hour),
+			TransactionCost: decimal.NewFromInt(25), EntryTime: submittedBacktestStart, ExitTime: submittedBacktestStart.Add(time.Hour),
 		}
 
 		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]position.TradeOutcomeVo{costly, costly}).ToDto()
@@ -255,7 +255,7 @@ func TestBacktestTradeStatistics(t *testing.T) {
 	t.Run("nothing made before the charges leaves the cost share inapplicable", func(t *testing.T) {
 		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]position.TradeOutcomeVo{{
 			NetProfit: decimal.NewFromInt(-50), GrossProfit: decimal.NewFromInt(-40),
-			TransactionCost: decimal.NewFromInt(10), EntryTime: backtestStart, ExitTime: backtestStart,
+			TransactionCost: decimal.NewFromInt(10), EntryTime: submittedBacktestStart, ExitTime: submittedBacktestStart,
 		}}).ToDto()
 
 		assert.Nil(t, statisticsDto.CostToGrossProfitRatio)
@@ -264,7 +264,7 @@ func TestBacktestTradeStatistics(t *testing.T) {
 	t.Run("the average holding time", func(t *testing.T) {
 		oneHour := outcomeOf("10")
 		threeHours := outcomeOf("10")
-		threeHours.ExitTime = backtestStart.Add(3 * time.Hour)
+		threeHours.ExitTime = submittedBacktestStart.Add(3 * time.Hour)
 
 		statisticsDto := domains.NewBacktestTradeStatisticsDomain([]position.TradeOutcomeVo{oneHour, threeHours}).ToDto()
 
@@ -293,7 +293,7 @@ func TestBacktestTradeStatistics(t *testing.T) {
 
 	t.Run("the report card counts only finished trades", func(t *testing.T) {
 		requestDto := backtestRequest()
-		requestDto.EndTime = backtestStart.Add(24 * time.Hour)
+		requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
 
 		// One round trip of +100, then a position still open at the end.
 		resultDto := replaySpotBars(t, requestDto, []shortTermBar{
@@ -320,8 +320,8 @@ func TestBacktestTradeStatistics(t *testing.T) {
 
 func splitRequest(validationStartHour int) dto.BacktestRequestDto {
 	requestDto := backtestRequest()
-	requestDto.EndTime = backtestStart.Add(24 * time.Hour)
-	requestDto.ValidationStartTime = backtestStart.Add(time.Duration(validationStartHour) * time.Hour)
+	requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
+	requestDto.ValidationStartTime = submittedBacktestStart.Add(time.Duration(validationStartHour) * time.Hour)
 
 	return requestDto
 }
@@ -340,9 +340,9 @@ func TestSpotReplayValidationSplit(t *testing.T) {
 		assert.Equal(t, 6, resultDto.UsedCandleCount)
 		assert.Equal(t, 3, resultDto.InSample.UsedCandleCount)
 		assert.Equal(t, 3, resultDto.Validation.UsedCandleCount)
-		assert.Equal(t, backtestStart.Add(3*time.Hour), resultDto.Validation.StartTime)
+		assert.Equal(t, submittedBacktestStart.Add(3*time.Hour), resultDto.Validation.StartTime)
 		require.NotNil(t, resultDto.ValidationStartTime)
-		assert.Equal(t, backtestStart.Add(3*time.Hour), *resultDto.ValidationStartTime)
+		assert.Equal(t, submittedBacktestStart.Add(3*time.Hour), *resultDto.ValidationStartTime)
 	})
 
 	t.Run("the validation part starts flat from the initial capital", func(t *testing.T) {
@@ -358,7 +358,7 @@ func TestSpotReplayValidationSplit(t *testing.T) {
 	})
 
 	t.Run("each part counts its own conflicted bars", func(t *testing.T) {
-		backtestDomain, err := domains.NewBacktestDomain(splitRequest(3), backtestMaxCandleCount, backtestNow)
+		backtestDomain, err := domains.NewBacktestDomain(splitRequest(3), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 		candles, signals := shortTermCandles(sixBars)
 
@@ -371,7 +371,7 @@ func TestSpotReplayValidationSplit(t *testing.T) {
 
 	t.Run("no validation start is no split", func(t *testing.T) {
 		requestDto := backtestRequest()
-		requestDto.EndTime = backtestStart.Add(24 * time.Hour)
+		requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
 
 		resultDto := replaySpotBars(t, requestDto, sixBars)
 
@@ -384,15 +384,15 @@ func TestSpotReplayValidationSplit(t *testing.T) {
 		name            string
 		validationStart time.Time
 	}{
-		{name: "a validation start at the stretch's start", validationStart: backtestStart},
-		{name: "a validation start after the stretch's end", validationStart: backtestStart.Add(48 * time.Hour)},
+		{name: "a validation start at the stretch's start", validationStart: submittedBacktestStart},
+		{name: "a validation start after the stretch's end", validationStart: submittedBacktestStart.Add(48 * time.Hour)},
 	}
 	for _, refusal := range refusals {
 		t.Run(refusal.name+" is refused", func(t *testing.T) {
 			requestDto := splitRequest(0)
 			requestDto.ValidationStartTime = refusal.validationStart
 
-			_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
+			_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 			require.ErrorIs(t, err, domains.ErrBacktestValidation)
 			fieldName, _ := domains.BacktestFieldName(err)
@@ -402,7 +402,7 @@ func TestSpotReplayValidationSplit(t *testing.T) {
 	}
 
 	t.Run("a validation part with no bar is refused before anything runs", func(t *testing.T) {
-		backtestDomain, err := domains.NewBacktestDomain(splitRequest(10), backtestMaxCandleCount, backtestNow)
+		backtestDomain, err := domains.NewBacktestDomain(splitRequest(10), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
 		_, err = backtestDomain.SelectInputCandles(storedBacktestCandlesForHours(0, 1, 2))
@@ -443,7 +443,7 @@ func TestContractReplayValidationSplit(t *testing.T) {
 
 func TestValidationSplitEdges(t *testing.T) {
 	t.Run("an in-sample part with no bar is refused", func(t *testing.T) {
-		backtestDomain, err := domains.NewBacktestDomain(splitRequest(2), backtestMaxCandleCount, backtestNow)
+		backtestDomain, err := domains.NewBacktestDomain(splitRequest(2), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
 		// The stored candles only begin after the validation start.
@@ -454,7 +454,7 @@ func TestValidationSplitEdges(t *testing.T) {
 	})
 
 	t.Run("candles that cannot be split are replayed whole", func(t *testing.T) {
-		backtestDomain, err := domains.NewBacktestDomain(splitRequest(10), backtestMaxCandleCount, backtestNow)
+		backtestDomain, err := domains.NewBacktestDomain(splitRequest(10), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 		candles, signals := shortTermCandles([]shortTermBar{{close: 100}, {close: 100}})
 
@@ -465,7 +465,7 @@ func TestValidationSplitEdges(t *testing.T) {
 	})
 
 	t.Run("an unsplit replay has no validation start", func(t *testing.T) {
-		segments, err := domains.NewBacktestSegmentsDomain(time.Time{}, backtestStart, backtestStart.Add(time.Hour))
+		segments, err := domains.NewBacktestSegmentsDomain(time.Time{}, submittedBacktestStart, submittedBacktestStart.Add(time.Hour))
 		require.NoError(t, err)
 
 		assert.False(t, segments.IsSplit())
@@ -508,16 +508,16 @@ func TestValidationSplitEdges(t *testing.T) {
 func TestReplayCeilingIsTheReplaysOwn(t *testing.T) {
 	requestDto := backtestRequest()
 	requestDto.AggregationInterval = "1m"
-	requestDto.EndTime = backtestStart.Add(1999 * time.Minute)
+	requestDto.EndTime = submittedBacktestStart.Add(1999 * time.Minute)
 
 	t.Run("a replay within its own ceiling is accepted beyond a single query's", func(t *testing.T) {
-		_, err := domains.NewBacktestDomain(requestDto, 50000, backtestNow)
+		_, err := domains.NewBacktestDomain(requestDto, 50000, submittedBacktestNow)
 
 		assert.NoError(t, err)
 	})
 
 	t.Run("a replay beyond its ceiling is refused saying both numbers", func(t *testing.T) {
-		_, err := domains.NewBacktestDomain(requestDto, 1000, backtestNow)
+		_, err := domains.NewBacktestDomain(requestDto, 1000, submittedBacktestNow)
 
 		require.ErrorIs(t, err, domains.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "2000 根")

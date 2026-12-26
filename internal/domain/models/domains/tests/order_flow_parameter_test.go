@@ -15,7 +15,7 @@ const orderFlowOnlyForContracts = "訂單流價位寬度只提供給合約行情
 func TestASpotReplayRefusesAnOrderFlowDeclaration(t *testing.T) {
 	requestDto := backtestRequest()
 	requestDto.Parameters = []strategyscript.StrategyScriptParameterWriteDto{orderFlowPriceStepParameter("寬", 10)}
-	backtestDomain, validationError := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
+	backtestDomain, validationError := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 	require.NoError(t, validationError)
 
 	spotError := backtestDomain.RequireSpotParameters()
@@ -29,7 +29,7 @@ func TestASpotTradingStrategyReplayRefusesASourceDeclaringOrderFlow(t *testing.T
 	requestDto.SignalSources[0].Parameters = []strategyscript.StrategyScriptParameterWriteDto{
 		orderFlowPriceStepParameter("寬", 10)}
 
-	_, validationError := domains.NewTradingStrategyBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
+	_, validationError := domains.NewTradingStrategyBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 	require.ErrorIs(t, validationError, domains.ErrBacktestValidation)
 	assert.Contains(t, validationError.Error(), orderFlowOnlyForContracts)

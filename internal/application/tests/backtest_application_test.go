@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 )
 
@@ -32,6 +33,7 @@ var backtestStart = time.Date(2026, 8, 29, 0, 0, 0, 0, time.UTC)
 const (
 	backtestViewerID         = uint(1)
 	backtestStrategyScriptID = uint(9)
+	backtestQueryMaxResults  = 1000
 )
 
 type backtestUnderTest struct {
@@ -60,7 +62,7 @@ func newBacktestUnderTest(t *testing.T) backtestUnderTest {
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
 	backtestService := service.NewBacktestService(
-		kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
+		kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
 	runQueue := newBacktestRunQueue(controller)
 
 	return backtestUnderTest{
@@ -104,20 +106,6 @@ func storedHourlyCandle(hour int, closePrice string) kcandle.KCandle {
 		Low:      decimal.RequireFromString(closePrice),
 		Close:    decimal.RequireFromString(closePrice),
 	}
-}
-
-// signalsSaying builds one signal per candle, filed under the well-known key, as a signal-kind
-// script would.
-func signalsSaying(signals ...position.SignalVo) []map[string]indicator.IndicatorValueVo {
-	perCandleIndicatorValues := make([]map[string]indicator.IndicatorValueVo, 0, len(signals))
-	for _, signal := range signals {
-		perCandleIndicatorValues = append(perCandleIndicatorValues,
-			map[string]indicator.IndicatorValueVo{
-				position.SignalIndicatorKey: {Signal: signal},
-			})
-	}
-
-	return perCandleIndicatorValues
 }
 
 func TestSubmitBacktest(t *testing.T) {
@@ -260,7 +248,7 @@ func TestRunBacktest(t *testing.T) {
 			})
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(signalsSaying(position.SignalHold, position.SignalHold), nil)
+			Return(indicatortest.SignalsSaying(position.SignalHold, position.SignalHold), nil)
 
 		_, err := fixture.backtestService.RunBacktest(t.Context(), replayRequestDto(), nil)
 
@@ -291,7 +279,7 @@ func TestRunBacktest(t *testing.T) {
 				assert.Equal(t, backtestStart.Unix(), kCandleVos[0].OpenTimeUnixSeconds)
 				assert.Equal(t, 100.0, kCandleVos[0].Close)
 				assert.Equal(t, 120.0, kCandleVos[2].Close)
-				return signalsSaying(position.SignalHold, position.SignalHold, position.SignalHold), nil
+				return indicatortest.SignalsSaying(position.SignalHold, position.SignalHold, position.SignalHold), nil
 			})
 
 		_, err := fixture.backtestService.RunBacktest(t.Context(), replayRequestDto(), nil)
@@ -309,7 +297,7 @@ func TestRunBacktest(t *testing.T) {
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(signalsSaying(position.SignalBuy, position.SignalSell, position.SignalHold), nil)
+			Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalSell, position.SignalHold), nil)
 
 		result, err := fixture.backtestService.RunBacktest(t.Context(), replayRequestDto(), nil)
 
@@ -339,7 +327,7 @@ func TestRunBacktest(t *testing.T) {
 			}, nil)
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(signalsSaying(position.SignalHold, position.SignalHold), nil)
+			Return(indicatortest.SignalsSaying(position.SignalHold, position.SignalHold), nil)
 
 		result, err := fixture.backtestService.RunBacktest(t.Context(), replayRequestDto(), nil)
 
@@ -487,7 +475,7 @@ func newBacktestGateUnderTest(t *testing.T, isPublished bool, usage string) back
 	}
 
 	backtestService := service.NewBacktestService(
-		kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
+		kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0)
 	runQueue := newBacktestRunQueue(controller)
 
 	return backtestUnderTest{

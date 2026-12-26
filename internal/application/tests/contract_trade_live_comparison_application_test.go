@@ -23,6 +23,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -44,7 +45,7 @@ func newLiveComparisonUnderTest(t *testing.T) liveComparisonUnderTest {
 func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) liveComparisonUnderTest {
 	controller := gomock.NewController(t)
 	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(backtestStart.Add(30 * 24 * time.Hour)).AnyTimes()
+	clockProxy.EXPECT().Now().Return(comparisonStart.Add(30 * 24 * time.Hour)).AnyTimes()
 	fixture := liveComparisonUnderTest{
 		contractTradeRecordRepository:   mocks.NewMockIContractTradeRecordRepository(controller),
 		tradingStrategyRepository:       tradingstrategy.NewMockTradingStrategyRepository(controller),
@@ -70,7 +71,7 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 	maintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return([]contractmarketdata.ContractMaintenanceMarginTier{}, nil).AnyTimes()
 	tradeJournalSettingRepository := mocks.NewMockITradeJournalSettingRepository(controller)
-	tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), backtestViewerID).
+	tradeJournalSettingRepository.EXPECT().FindOneByUser(gomock.Any(), comparisonViewerID).
 		Return(entities.TradeJournalSetting{TakerFeeRate: percentage("0.05")}, true, nil).AnyTimes()
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -94,19 +95,19 @@ func newLiveComparisonAllowing(t *testing.T, onDemandAllowance time.Duration) li
 }
 
 func (fixture liveComparisonUnderTest) theScriptIsOwned() {
-	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractReplayScriptID).Return(strategyscript.StrategyScript{
-		ID: contractReplayScriptID, OwnerID: backtestViewerID, Script: "the script",
+	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), comparedContractScriptID).Return(strategyscript.StrategyScript{
+		ID: comparedContractScriptID, OwnerID: comparisonViewerID, Script: "the script",
 		MarketDataKind: string(market.MarketDataKindContractKCandle),
 	}, nil).AnyTimes()
 }
 
 func aLinkedClosedTrade(id uint, symbol string, direction string, entry string, exit string, leverage int64, closedDay int) entities.ContractTradeRecord {
-	tradingStrategyID := contractReplayTradingStrategyID
-	openedAt := backtestStart.AddDate(0, 0, closedDay-1)
-	closedAt := backtestStart.AddDate(0, 0, closedDay)
+	tradingStrategyID := comparedContractTradingStrategyID
+	openedAt := comparisonStart.AddDate(0, 0, closedDay-1)
+	closedAt := comparisonStart.AddDate(0, 0, closedDay)
 
 	return entities.ContractTradeRecord{
-		ID: id, OwnerID: backtestViewerID, Symbol: symbol, Direction: direction, Leverage: decimal.NewFromInt(leverage),
+		ID: id, OwnerID: comparisonViewerID, Symbol: symbol, Direction: direction, Leverage: decimal.NewFromInt(leverage),
 		Status: string(vo.ContractTradeStatusClosed), OpenedAt: openedAt, ClosedAt: &closedAt,
 		TradingStrategyID: &tradingStrategyID,
 		Fills: []entities.ContractTradeFill{
@@ -131,11 +132,11 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		fixture := newLiveComparisonAllowing(t, 20*time.Millisecond)
 		fixture.theScriptIsOwned()
 		fixture.contractTradeRecordRepository.EXPECT().
-			FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, contractReplayTradingStrategyID).
+			FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, comparedContractTradingStrategyID).
 			Return([]entities.ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "short", "100", "90", 10, 2)}, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(aContractTradingStrategy("contractKCandle"), nil)
-		specifiedAt := backtestStart
+		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
+			Return(aComparedContractTradingStrategy(), nil)
+		specifiedAt := comparisonStart
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(tradingsymbol.ContractTradingSymbol{
 			Symbol: "BTCUSDT", TickSize: percentage("0.01"), QuantityStep: percentage("0.001"),
 			MinimumQuantity: percentage("0.001"), MinimumNotional: percentage("5"),
@@ -148,7 +149,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 			})
 
 		comparison, err := fixture.application.CompareWithBacktest(
-			context.Background(), backtestViewerID, contractReplayTradingStrategyID)
+			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.NoError(t, err)
 		require.Len(t, comparison.Rows, 1)
@@ -160,15 +161,15 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		fixture := newLiveComparisonUnderTest(t)
 		fixture.theScriptIsOwned()
 		fixture.contractTradeRecordRepository.EXPECT().
-			FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, contractReplayTradingStrategyID).
+			FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, comparedContractTradingStrategyID).
 			Return([]entities.ContractTradeRecord{
 				slippedLinkedTrade(aLinkedClosedTrade(1, "BTCUSDT", "short", "100", "90", 10, 2), "100.5"),
 				aLinkedClosedTrade(2, "BTCUSDT", "long", "100", "95", 5, 3),
 				aLinkedClosedTrade(3, "ETHUSDT", "long", "3000", "3100", 5, 4),
 			}, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(aContractTradingStrategy("contractKCandle"), nil)
-		specifiedAt := backtestStart
+		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
+			Return(aComparedContractTradingStrategy(), nil)
+		specifiedAt := comparisonStart
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(tradingsymbol.ContractTradingSymbol{
 			Symbol: "BTCUSDT", TickSize: percentage("0.01"), QuantityStep: percentage("0.001"),
 			MinimumQuantity: percentage("0.001"), MinimumNotional: percentage("5"),
@@ -178,19 +179,19 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 			Return(tradingsymbol.ContractTradingSymbol{}, false, nil).AnyTimes()
 		fixture.kCandleContractRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(
 			[]contractkcandle.KCandleContract{
-				{Symbol: "BTCUSDT", OpenTime: backtestStart.AddDate(0, 0, 1), Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
+				{Symbol: "BTCUSDT", OpenTime: comparisonStart.AddDate(0, 0, 1), Open: decimal.NewFromInt(100), High: decimal.NewFromInt(100),
 					Low: decimal.NewFromInt(100), Close: decimal.NewFromInt(100), MarkOpen: decimal.NewFromInt(100),
 					MarkHigh: decimal.NewFromInt(100), MarkLow: decimal.NewFromInt(100), MarkClose: decimal.NewFromInt(100)},
-				{Symbol: "BTCUSDT", OpenTime: backtestStart.AddDate(0, 0, 1).Add(time.Hour), Open: decimal.NewFromInt(90), High: decimal.NewFromInt(90),
+				{Symbol: "BTCUSDT", OpenTime: comparisonStart.AddDate(0, 0, 1).Add(time.Hour), Open: decimal.NewFromInt(90), High: decimal.NewFromInt(90),
 					Low: decimal.NewFromInt(90), Close: decimal.NewFromInt(90), MarkOpen: decimal.NewFromInt(90),
 					MarkHigh: decimal.NewFromInt(90), MarkLow: decimal.NewFromInt(90), MarkClose: decimal.NewFromInt(90)},
 			}, nil)
 		fixture.contractIndicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), "the script", gomock.Any(), gomock.Len(2), gomock.Any(), nil).
-			Return(signalsSaying(position.SignalSell, position.SignalBuy), nil)
+			Return(indicatortest.SignalsSaying(position.SignalSell, position.SignalBuy), nil)
 
 		comparison, err := fixture.application.CompareWithBacktest(
-			context.Background(), backtestViewerID, contractReplayTradingStrategyID)
+			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.NoError(t, err)
 		assert.Equal(t, "合約黃金交叉", comparison.TradingStrategyName)
@@ -198,8 +199,8 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		require.Len(t, comparison.Rows, 2)
 		bitcoin := comparison.Rows[0]
 		assert.Equal(t, "BTCUSDT", bitcoin.Symbol)
-		assert.True(t, bitcoin.StartTime.Equal(backtestStart.AddDate(0, 0, 1)))
-		assert.True(t, bitcoin.EndTime.Equal(backtestStart.AddDate(0, 0, 3)))
+		assert.True(t, bitcoin.StartTime.Equal(comparisonStart.AddDate(0, 0, 1)))
+		assert.True(t, bitcoin.EndTime.Equal(comparisonStart.AddDate(0, 0, 3)))
 		assert.Equal(t, "5", bitcoin.Leverage.String())
 		assert.Equal(t, 2, bitcoin.Live.ClosedTradeCount)
 		assert.InDelta(t, 0.5, *bitcoin.Live.WinRate, 0.0001)
@@ -226,13 +227,13 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		fixture.contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 			Return(tradingsymbol.ContractTradingSymbol{}, true, nil).AnyTimes()
 		fixture.contractTradeRecordRepository.EXPECT().
-			FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, contractReplayTradingStrategyID).
+			FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, comparedContractTradingStrategyID).
 			Return([]entities.ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "long", "100", "110", 5, 2)}, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(contractReplayTradingStrategyID))
+		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
+			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(comparedContractTradingStrategyID))
 
 		comparison, err := fixture.application.CompareWithBacktest(
-			context.Background(), backtestViewerID, contractReplayTradingStrategyID)
+			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.NoError(t, err)
 		assert.True(t, comparison.TradingStrategyDeleted)
@@ -244,14 +245,14 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 	t.Run("a strategy with no closed trades is not replayed", func(t *testing.T) {
 		fixture := newLiveComparisonUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().
-			FindClosedByOwnerAndTradingStrategy(gomock.Any(), backtestViewerID, contractReplayTradingStrategyID).
+			FindClosedByOwnerAndTradingStrategy(gomock.Any(), comparisonViewerID, comparedContractTradingStrategyID).
 			Return(nil, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(aContractTradingStrategy("contractKCandle"), nil)
+		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
+			Return(aComparedContractTradingStrategy(), nil)
 		fixture.theScriptIsOwned()
 
 		comparison, err := fixture.application.CompareWithBacktest(
-			context.Background(), backtestViewerID, contractReplayTradingStrategyID)
+			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.NoError(t, err)
 		assert.True(t, comparison.NoClosedTrades)
@@ -262,11 +263,11 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		fixture := newLiveComparisonUnderTest(t)
 		fixture.contractTradeRecordRepository.EXPECT().
 			FindClosedByOwnerAndTradingStrategy(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(contractReplayTradingStrategyID))
+		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
+			Return(tradingstrategy.TradingStrategy{}, tradingstrategy.TradingStrategyNotFound(comparedContractTradingStrategyID))
 
 		_, err := fixture.application.CompareWithBacktest(
-			context.Background(), backtestViewerID, contractReplayTradingStrategyID)
+			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.ErrorIs(t, err, tradingstrategy.ErrTradingStrategyNotFound)
 	})
@@ -278,13 +279,13 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 		fixture.contractTradeRecordRepository.EXPECT().
 			FindClosedByOwnerAndTradingStrategy(gomock.Any(), gomock.Any(), gomock.Any()).
 			Return([]entities.ContractTradeRecord{aLinkedClosedTrade(1, "BTCUSDT", "long", "100", "110", 5, 2)}, nil)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
-			Return(aContractTradingStrategy("contractKCandle"), nil)
-		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), contractReplayScriptID).
-			Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(contractReplayScriptID))
+		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
+			Return(aComparedContractTradingStrategy(), nil)
+		fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), comparedContractScriptID).
+			Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(comparedContractScriptID))
 
 		comparison, err := fixture.application.CompareWithBacktest(
-			context.Background(), backtestViewerID, contractReplayTradingStrategyID)
+			context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.NoError(t, err)
 		require.Len(t, comparison.Rows, 1)
@@ -305,7 +306,7 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 			contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), contractkcandle.NewMockKCandleContractRepository(controller),
 			mocks.NewMockIClockProxy(controller))
 
-		_, err := journalService.PlanLiveComparison(context.Background(), backtestViewerID, contractReplayTradingStrategyID)
+		_, err := journalService.PlanLiveComparison(context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.ErrorIs(t, err, errStorageDown)
 	})
@@ -318,11 +319,11 @@ func TestContractTradeLiveComparisonApplication(t *testing.T) {
 			fixture.contractTradeRecordRepository.EXPECT().
 				FindClosedByOwnerAndTradingStrategy(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil),
 		)
-		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), contractReplayTradingStrategyID).
+		fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), comparedContractTradingStrategyID).
 			Return(tradingstrategy.TradingStrategy{}, errStorageDown)
 
-		_, tradesError := fixture.application.CompareWithBacktest(context.Background(), backtestViewerID, contractReplayTradingStrategyID)
-		_, strategyError := fixture.application.CompareWithBacktest(context.Background(), backtestViewerID, contractReplayTradingStrategyID)
+		_, tradesError := fixture.application.CompareWithBacktest(context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
+		_, strategyError := fixture.application.CompareWithBacktest(context.Background(), comparisonViewerID, comparedContractTradingStrategyID)
 
 		require.ErrorIs(t, tradesError, errStorageDown)
 		require.ErrorIs(t, strategyError, errStorageDown)

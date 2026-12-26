@@ -21,7 +21,7 @@ func TestSpotTradingStrategyReplayRefusesContractRules(t *testing.T) {
 		requestDto := tradingStrategyBacktestRequest()
 		requestDto.TradingStrategyMarketDataKind = "contractKCandle"
 
-		_, err := domains.NewTradingStrategyBacktestDomain(requestDto, 1000, backtestStart.Add(30*24*time.Hour))
+		_, err := domains.NewTradingStrategyBacktestDomain(requestDto, 1000, submittedBacktestStart.Add(30*24*time.Hour))
 
 		require.ErrorIs(t, err, domains.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), "吃的是合約行情")
@@ -31,7 +31,7 @@ func TestSpotTradingStrategyReplayRefusesContractRules(t *testing.T) {
 		requestDto := tradingStrategyBacktestRequest()
 		requestDto.SignalSources[0].MarketDataKind = "contractKCandle"
 
-		_, err := domains.NewTradingStrategyBacktestDomain(requestDto, 1000, backtestStart.Add(30*24*time.Hour))
+		_, err := domains.NewTradingStrategyBacktestDomain(requestDto, 1000, submittedBacktestStart.Add(30*24*time.Hour))
 
 		require.ErrorIs(t, err, domains.ErrBacktestValidation)
 		assert.Contains(t, err.Error(), `信號來源 "A"`)

@@ -17,7 +17,7 @@ import (
 // slippedSpotRequest stakes everything from 10100 at one percent of slippage, so a first close of 100 buys 100 units at 101.
 func slippedSpotRequest(slippagePercentage string) dto.BacktestRequestDto {
 	requestDto := backtestRequest()
-	requestDto.EndTime = backtestStart.Add(24 * time.Hour)
+	requestDto.EndTime = submittedBacktestStart.Add(24 * time.Hour)
 	requestDto.InitialCapital = decimal.NewFromInt(10100)
 	requestDto.SlippagePercentage = decimal.RequireFromString(slippagePercentage)
 
@@ -27,7 +27,7 @@ func slippedSpotRequest(slippagePercentage string) dto.BacktestRequestDto {
 func spotReplayRefusal(t *testing.T, requestDto dto.BacktestRequestDto) (string, string) {
 	t.Helper()
 
-	_, buildError := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
+	_, buildError := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 	require.ErrorIs(t, buildError, domains.ErrBacktestValidation)
 
 	fieldName, _ := domains.BacktestFieldName(buildError)
@@ -253,14 +253,14 @@ func TestSpotReplayOfATradingStrategyCarriesItsSlippage(t *testing.T) {
 	candles, signals := shortTermCandles(bars)
 
 	tradingStrategyRequest := tradingStrategyBacktestRequest()
-	tradingStrategyRequest.EndTime = backtestStart.Add(24 * time.Hour)
+	tradingStrategyRequest.EndTime = submittedBacktestStart.Add(24 * time.Hour)
 	tradingStrategyRequest.TradingStrategyMarketDataKind = string(market.MarketDataKindKCandle)
 	tradingStrategyRequest.SignalSources[0].MarketDataKind = string(market.MarketDataKindKCandle)
 	tradingStrategyRequest.InitialCapital = decimal.NewFromInt(10100)
 	tradingStrategyRequest.SlippagePercentage = decimal.NewFromInt(1)
 
 	tradingStrategyBacktest, buildError := domains.NewTradingStrategyBacktestDomain(
-		tradingStrategyRequest, backtestMaxCandleCount, backtestNow)
+		tradingStrategyRequest, backtestMaxCandleCount, submittedBacktestNow)
 	require.NoError(t, buildError)
 
 	tradingStrategyResult := tradingStrategyBacktest.ReadyToReplay(
@@ -283,7 +283,7 @@ func TestSpotReplayOfATradingStrategyRefusesItsSlippageOnTheSameField(t *testing
 	tradingStrategyRequest.SlippagePercentage = decimal.NewFromInt(-1)
 
 	_, buildError := domains.NewTradingStrategyBacktestDomain(
-		tradingStrategyRequest, backtestMaxCandleCount, backtestNow)
+		tradingStrategyRequest, backtestMaxCandleCount, submittedBacktestNow)
 
 	require.ErrorIs(t, buildError, domains.ErrBacktestValidation)
 	fieldName, _ := domains.BacktestFieldName(buildError)

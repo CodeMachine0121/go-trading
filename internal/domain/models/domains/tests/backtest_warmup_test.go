@@ -312,11 +312,11 @@ func TestTradingStrategyWarmsUpByItsSourcesDeclaredLookBackAsASingleScriptDoes(t
 		expectedReadStart time.Time
 	}{
 		{name: "one source declaring 50 reads 50 bars back, not the default",
-			sourceLookbacks: []float64{50}, expectedReadStart: backtestStart.Add(-50 * time.Hour)},
+			sourceLookbacks: []float64{50}, expectedReadStart: submittedBacktestStart.Add(-50 * time.Hour)},
 		{name: "the furthest looking source decides", sourceLookbacks: []float64{50, 0, 80},
-			expectedReadStart: backtestStart.Add(-80 * time.Hour)},
+			expectedReadStart: submittedBacktestStart.Add(-80 * time.Hour)},
 		{name: "no source declaring anything warms up by the default", sourceLookbacks: []float64{0, 0},
-			expectedReadStart: backtestStart.Add(-200 * time.Hour)},
+			expectedReadStart: submittedBacktestStart.Add(-200 * time.Hour)},
 	}
 
 	for _, testCase := range testCases {
@@ -337,7 +337,7 @@ func TestTradingStrategyWarmsUpByItsSourcesDeclaredLookBackAsASingleScriptDoes(t
 			}
 
 			tradingStrategyBacktestDomain, err := domains.NewTradingStrategyBacktestDomain(
-				requestDto, backtestMaxCandleCount, backtestNow)
+				requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedReadStart, tradingStrategyBacktestDomain.KCandleQuery().StartTime())

@@ -40,16 +40,6 @@ func TestSharedRuleRefusalsAnswerWithTheAskingFeaturesStatus(t *testing.T) {
 		expectedBody string
 	}{
 		{
-			name: "a backtest sized by an unknown mode",
-			post: func(t *testing.T) (int, string) {
-				response := newBacktestRouterUnderTest(t).post(
-					backtestBodyWith(`"positionSizingMode":"allIn"`, `"positionSizingMode":"martingale"`))
-
-				return response.Code, response.Body.String()
-			},
-			expectedBody: `{"message":"backtest validation failed: 每次開倉押多少只能是 allIn、percentage、fixedAmount 其中之一"}`,
-		},
-		{
 			name:         "a spot bot asking to borrow",
 			post:         postSpotBot(`"capital": "50000",`, `"capital": "50000", "leverage": "3",`),
 			expectedBody: `{"message":"strategy bot validation failed: 這個系統只重演現貨，開不了槓桿——現貨是拿現金換東西，沒有人借錢給你"}`,

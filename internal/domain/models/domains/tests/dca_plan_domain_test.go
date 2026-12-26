@@ -96,7 +96,7 @@ func TestSinglePositionAcceptsScaleInBeingOff(t *testing.T) {
 	requestDto := backtestRequest()
 	requestDto.Execution = dto.BacktestExecutionDto{ExecutionMode: "SinglePosition", AllowScaleIn: new(false)}
 
-	_, validationError := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
+	_, validationError := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 	assert.NoError(t, validationError)
 }

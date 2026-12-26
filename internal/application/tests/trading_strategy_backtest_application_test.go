@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -59,7 +60,7 @@ func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUn
 			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository)),
 			service.NewBacktestService(
-				kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute),
+				kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute),
 		kCandleRepository:         kCandleRepository,
 		indicatorScriptProxy:      indicatorScriptProxy,
 		tradingStrategyRepository: tradingStrategyRepository,
@@ -143,7 +144,7 @@ func (fixture tradingStrategyBacktestUnderTest) expectSourceSignals(
 	for _, signals := range signalsBySource {
 		fixture.indicatorScriptProxy.EXPECT().
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(signalsSaying(signals...), nil)
+			Return(indicatortest.SignalsSaying(signals...), nil)
 	}
 }
 
@@ -285,7 +286,7 @@ func TestTradingStrategyBacktestOfOneSourceMatchesReplayingThatScript(t *testing
 		FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(candles, nil)
 	scriptFixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(signalsSaying(signals...), nil)
+		Return(indicatortest.SignalsSaying(signals...), nil)
 
 	scriptResult, scriptError := scriptFixture.backtestService.RunBacktest(
 		t.Context(), replayRequestDto(), nil)
@@ -352,7 +353,7 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 		service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 			strategyScriptRepository, publishedStrategyScriptRepository)),
 		service.NewBacktestService(
-			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute)
+			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestQueryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute)
 
 	_, err := backtestApplication.RunTradingStrategyBacktest(
 		t.Context(), backtestViewerID, replayedTradingStrategyID,
@@ -392,7 +393,7 @@ func TestTradingStrategyBacktestForTheAssistantRunsUnderTheOnDemandAllowance(t *
 			deadline, hasDeadline := executionContext.Deadline()
 			assert.True(t, hasDeadline)
 			assert.WithinDuration(t, calledAt.Add(time.Minute), deadline, 5*time.Second)
-			return signalsSaying(position.SignalHold, position.SignalHold), nil
+			return indicatortest.SignalsSaying(position.SignalHold, position.SignalHold), nil
 		})
 
 	_, err := fixture.run()

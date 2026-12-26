@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractorderflowtest"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -280,6 +281,6 @@ func (underTest symbolScreeningUnderTest) scriptTradesEveryTenBars() {
 				signals = append(signals, signal)
 			}
 
-			return signalsSaying(signals...), nil
+			return indicatortest.SignalsSaying(signals...), nil
 		}).AnyTimes()
 }

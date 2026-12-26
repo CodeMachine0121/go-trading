@@ -27,6 +27,8 @@ import (
 // backtestRouterNow pins the request time so "up to when" doesn't depend on when the suite runs.
 var backtestRouterNow = time.Date(2026, 8, 30, 0, 0, 0, 0, time.UTC)
 
+const backtestRouterQueryMaxResults = 1000
+
 var backtestRouterStart = time.Date(2026, 8, 29, 0, 0, 0, 0, time.UTC)
 
 const backtestBody = `{
@@ -70,7 +72,7 @@ func newBacktestRouterUnderTest(t *testing.T) backtestRouterUnderTest {
 
 	backtestService := service.NewBacktestService(
 		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(mockController),
-		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
+		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), backtestRouterQueryMaxResults, 0)
 	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestService, nil)
 	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, nil, 100)
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
@@ -271,4 +273,15 @@ func TestSubmitBacktestEndpointWhenTheRunCannotBeRecorded(t *testing.T) {
 
 	assert.Equal(t, http.StatusBadGateway, response.Code)
 	assert.NotContains(t, response.Body.String(), `"id"`)
+}
+
+// The rule is shared with the strategy bots; the status and the whole body are those of the feature that asked.
+func TestABacktestSizedByAnUnknownModeAnswersWithTheStatusOfABacktest(t *testing.T) {
+	response := newBacktestRouterUnderTest(t).post(
+		backtestBodyWith(`"positionSizingMode":"allIn"`, `"positionSizingMode":"martingale"`))
+
+	assert.Equal(t, http.StatusBadRequest, response.Code)
+	assert.Equal(t,
+		`{"message":"backtest validation failed: 每次開倉押多少只能是 allIn、percentage、fixedAmount 其中之一"}`,
+		response.Body.String())
 }

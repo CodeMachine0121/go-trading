@@ -19,17 +19,17 @@ import (
 
 const backtestMaxCandleCount = 1000
 
-// backtestNow is after every replayed stretch so no bucket is refused as unfinished.
-var backtestNow = time.Date(2026, 9, 5, 0, 0, 0, 0, time.UTC)
+// submittedBacktestNow is after every replayed stretch so no bucket is refused as unfinished.
+var submittedBacktestNow = time.Date(2026, 9, 5, 0, 0, 0, 0, time.UTC)
 
-var backtestStart = time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
+var submittedBacktestStart = time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
 
 func backtestRequest() dto.BacktestRequestDto {
 	return dto.BacktestRequestDto{
 		Symbol:              "BTCUSDT",
 		AggregationInterval: "1h",
-		StartTime:           backtestStart,
-		EndTime:             backtestStart.Add(5 * time.Hour),
+		StartTime:           submittedBacktestStart,
+		EndTime:             submittedBacktestStart.Add(5 * time.Hour),
 		Script:              "the script",
 		InitialCapital:      decimal.NewFromInt(10000),
 		PositionSizingMode:  "allIn",
@@ -40,7 +40,7 @@ func backtestRequest() dto.BacktestRequestDto {
 func storedBacktestCandleAt(hour int, closePrice int64) kcandle.KCandle {
 	return kcandle.KCandle{
 		Symbol:   "BTCUSDT",
-		OpenTime: backtestStart.Add(time.Duration(hour) * time.Hour),
+		OpenTime: submittedBacktestStart.Add(time.Duration(hour) * time.Hour),
 		Open:     decimal.NewFromInt(closePrice),
 		High:     decimal.NewFromInt(closePrice),
 		Low:      decimal.NewFromInt(closePrice),
@@ -51,8 +51,8 @@ func storedBacktestCandleAt(hour int, closePrice int64) kcandle.KCandle {
 func tradingStrategyBacktestRequest() dto.TradingStrategyBacktestRequestDto {
 	return dto.TradingStrategyBacktestRequestDto{
 		Symbol:    "BTCUSDT",
-		StartTime: backtestStart,
-		EndTime:   backtestStart.Add(5 * time.Hour),
+		StartTime: submittedBacktestStart,
+		EndTime:   submittedBacktestStart.Add(5 * time.Hour),
 		SignalSources: []dto.ResolvedSignalSourceDto{
 			{Label: "A", AggregationInterval: "1h", Script: "//"},
 		},
@@ -101,15 +101,15 @@ func TestNewBacktestDomain(t *testing.T) {
 		{
 			name: "a stretch that ends before it starts is refused",
 			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
-				requestDto.StartTime = backtestStart.Add(10 * time.Hour)
-				requestDto.EndTime = backtestStart
+				requestDto.StartTime = submittedBacktestStart.Add(10 * time.Hour)
+				requestDto.EndTime = submittedBacktestStart
 			},
 			expectsError: true,
 		},
 		{
 			name: "a stretch shorter than one bucket is refused",
 			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
-				requestDto.EndTime = backtestStart.Add(30 * time.Minute)
+				requestDto.EndTime = submittedBacktestStart.Add(30 * time.Minute)
 			},
 			expectsError: true,
 		},
@@ -117,7 +117,7 @@ func TestNewBacktestDomain(t *testing.T) {
 			name: "a stretch needing more buckets than one read allows is refused",
 			mutateRequest: func(requestDto *dto.BacktestRequestDto) {
 				requestDto.AggregationInterval = "5m"
-				requestDto.EndTime = backtestStart.Add(2000 * 5 * time.Minute)
+				requestDto.EndTime = submittedBacktestStart.Add(2000 * 5 * time.Minute)
 			},
 			expectsError: true,
 		},
@@ -155,7 +155,7 @@ func TestNewBacktestDomain(t *testing.T) {
 			requestDto := backtestRequest()
 			testCase.mutateRequest(&requestDto)
 
-			_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
+			_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 			if testCase.expectsError {
 				assert.ErrorIs(t, err, domains.ErrBacktestValidation)
@@ -170,30 +170,30 @@ func TestNewBacktestDomain(t *testing.T) {
 func TestBacktestDomainReadPlan(t *testing.T) {
 	t.Run("the read stops where the bucket the stretch ends in begins", func(t *testing.T) {
 		requestDto := backtestRequest()
-		requestDto.EndTime = backtestStart.Add(5*time.Hour + 35*time.Minute)
+		requestDto.EndTime = submittedBacktestStart.Add(5*time.Hour + 35*time.Minute)
 
 		backtestDomain, err := domains.NewBacktestDomain(
-			requestDto, backtestMaxCandleCount, backtestNow)
+			requestDto, backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
-		assert.Equal(t, backtestStart, backtestDomain.KCandleQuery().StartTime())
-		assert.Equal(t, backtestStart.Add(5*time.Hour), backtestDomain.KCandleQuery().EndTime())
+		assert.Equal(t, submittedBacktestStart, backtestDomain.KCandleQuery().StartTime())
+		assert.Equal(t, submittedBacktestStart.Add(5*time.Hour), backtestDomain.KCandleQuery().EndTime())
 	})
 
 	t.Run("an end that has not arrived is read as now", func(t *testing.T) {
 		requestDto := backtestRequest()
-		requestDto.EndTime = backtestNow.Add(72 * time.Hour)
+		requestDto.EndTime = submittedBacktestNow.Add(72 * time.Hour)
 
 		backtestDomain, err := domains.NewBacktestDomain(
-			requestDto, backtestMaxCandleCount, backtestNow)
+			requestDto, backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
-		assert.Equal(t, backtestNow, backtestDomain.KCandleQuery().EndTime())
+		assert.Equal(t, submittedBacktestNow, backtestDomain.KCandleQuery().EndTime())
 	})
 
 	t.Run("the read limit covers every candle those buckets could hold", func(t *testing.T) {
 		backtestDomain, err := domains.NewBacktestDomain(
-			backtestRequest(), backtestMaxCandleCount, backtestNow)
+			backtestRequest(), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
 		// Six one-hour buckets from 00:00 to 05:00 inclusive plus one spare, sixty one-minute candles each.
@@ -202,7 +202,7 @@ func TestBacktestDomainReadPlan(t *testing.T) {
 
 	t.Run("a replayed script always runs under the signal kind", func(t *testing.T) {
 		backtestDomain, err := domains.NewBacktestDomain(
-			backtestRequest(), backtestMaxCandleCount, backtestNow)
+			backtestRequest(), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
 		assert.Equal(t, strategyscript.IndicatorResultTypeSignal, backtestDomain.ResultType().Value())
@@ -213,7 +213,7 @@ func TestBacktestDomainReadPlan(t *testing.T) {
 func TestBacktestDomainSelectInputCandles(t *testing.T) {
 	t.Run("finished buckets become the candles replayed, oldest first", func(t *testing.T) {
 		backtestDomain, err := domains.NewBacktestDomain(
-			backtestRequest(), backtestMaxCandleCount, backtestNow)
+			backtestRequest(), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
 		inputKCandles, selectionError := backtestDomain.SelectInputCandles([]kcandle.KCandle{
@@ -224,17 +224,17 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 
 		require.NoError(t, selectionError)
 		require.Len(t, inputKCandles, 3)
-		assert.Equal(t, backtestStart.Unix(), inputKCandles[0].OpenTimeUnixSeconds)
+		assert.Equal(t, submittedBacktestStart.Unix(), inputKCandles[0].OpenTimeUnixSeconds)
 		assert.Equal(t, 100.0, inputKCandles[0].Close)
 		assert.Equal(t, 120.0, inputKCandles[2].Close)
 	})
 
 	t.Run("the bucket the stretch ends in is left out", func(t *testing.T) {
 		requestDto := backtestRequest()
-		requestDto.EndTime = backtestStart.Add(2 * time.Hour)
+		requestDto.EndTime = submittedBacktestStart.Add(2 * time.Hour)
 
 		backtestDomain, err := domains.NewBacktestDomain(
-			requestDto, backtestMaxCandleCount, backtestNow)
+			requestDto, backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
 		inputKCandles, selectionError := backtestDomain.SelectInputCandles([]kcandle.KCandle{
@@ -249,7 +249,7 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 
 	t.Run("exactly two candles is enough to replay", func(t *testing.T) {
 		backtestDomain, err := domains.NewBacktestDomain(
-			backtestRequest(), backtestMaxCandleCount, backtestNow)
+			backtestRequest(), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
 		inputKCandles, selectionError := backtestDomain.SelectInputCandles([]kcandle.KCandle{
@@ -263,7 +263,7 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 
 	t.Run("one candle is not enough", func(t *testing.T) {
 		backtestDomain, err := domains.NewBacktestDomain(
-			backtestRequest(), backtestMaxCandleCount, backtestNow)
+			backtestRequest(), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
 		_, selectionError := backtestDomain.SelectInputCandles([]kcandle.KCandle{
@@ -275,7 +275,7 @@ func TestBacktestDomainSelectInputCandles(t *testing.T) {
 
 	t.Run("no candles at all is not enough", func(t *testing.T) {
 		backtestDomain, err := domains.NewBacktestDomain(
-			backtestRequest(), backtestMaxCandleCount, backtestNow)
+			backtestRequest(), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
 		_, selectionError := backtestDomain.SelectInputCandles(nil)
@@ -290,7 +290,7 @@ func TestBacktestDomainSimulation(t *testing.T) {
 		requestDto.InitialCapital = decimal.NewFromInt(20000)
 
 		backtestDomain, err := domains.NewBacktestDomain(
-			requestDto, backtestMaxCandleCount, backtestNow)
+			requestDto, backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
 		result := backtestDomain.ReplayOver(
@@ -304,7 +304,7 @@ func TestBacktestDomainSimulation(t *testing.T) {
 
 	t.Run("the result says which market and stretch it actually replayed", func(t *testing.T) {
 		backtestDomain, err := domains.NewBacktestDomain(
-			backtestRequest(), backtestMaxCandleCount, backtestNow)
+			backtestRequest(), backtestMaxCandleCount, submittedBacktestNow)
 		require.NoError(t, err)
 
 		result := backtestDomain.ReplayOver(
@@ -323,7 +323,7 @@ func TestBacktestDomainRefusesAnythingOtherThanSpot(t *testing.T) {
 	t.Run("a request that names no trading mode is accepted", func(t *testing.T) {
 		requestDto := backtestRequest()
 
-		_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
+		_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 		require.NoError(t, err)
 	})
@@ -332,7 +332,7 @@ func TestBacktestDomainRefusesAnythingOtherThanSpot(t *testing.T) {
 		requestDto := backtestRequest()
 		requestDto.TradingMode = "spot"
 
-		_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
+		_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 		require.NoError(t, err)
 	})
@@ -342,7 +342,7 @@ func TestBacktestDomainRefusesAnythingOtherThanSpot(t *testing.T) {
 			requestDto := backtestRequest()
 			requestDto.TradingMode = declaredMode
 
-			_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
+			_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 			require.Error(t, err, declaredMode)
 			assert.ErrorIs(t, err, domains.ErrBacktestValidation)
@@ -356,7 +356,7 @@ func TestBacktestDomainRefusesAnythingOtherThanSpot(t *testing.T) {
 		requestDto := backtestRequest()
 		requestDto.Leverage = decimal.NewFromInt(20)
 
-		_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
+		_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 		require.Error(t, err)
 		assert.ErrorIs(t, err, domains.ErrBacktestValidation)
@@ -370,7 +370,7 @@ func TestBacktestDomainRefusesAnythingOtherThanSpot(t *testing.T) {
 			requestDto := backtestRequest()
 			requestDto.Leverage = decimal.RequireFromString(declaredLeverage)
 
-			_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, backtestNow)
+			_, err := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 			require.NoError(t, err, declaredLeverage)
 		}
@@ -381,13 +381,13 @@ func TestBacktestDomainRefusesAnythingOtherThanSpot(t *testing.T) {
 		scriptRequestDto := backtestRequest()
 		scriptRequestDto.TradingMode = "longShort"
 		_, scriptError := domains.NewBacktestDomain(
-			scriptRequestDto, backtestMaxCandleCount, backtestNow)
+			scriptRequestDto, backtestMaxCandleCount, submittedBacktestNow)
 		require.Error(t, scriptError)
 
 		strategyRequestDto := tradingStrategyBacktestRequest()
 		strategyRequestDto.TradingMode = "longShort"
 		_, strategyError := domains.NewTradingStrategyBacktestDomain(
-			strategyRequestDto, backtestMaxCandleCount, backtestNow)
+			strategyRequestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 		require.Error(t, strategyError)
 		assert.Equal(t, scriptError.Error(), strategyError.Error())
@@ -400,13 +400,13 @@ func TestBacktestDomainRefusesAnythingOtherThanSpot(t *testing.T) {
 		scriptRequestDto := backtestRequest()
 		scriptRequestDto.Leverage = decimal.NewFromInt(20)
 		_, scriptError := domains.NewBacktestDomain(
-			scriptRequestDto, backtestMaxCandleCount, backtestNow)
+			scriptRequestDto, backtestMaxCandleCount, submittedBacktestNow)
 		require.Error(t, scriptError)
 
 		strategyRequestDto := tradingStrategyBacktestRequest()
 		strategyRequestDto.Leverage = decimal.NewFromInt(20)
 		_, strategyError := domains.NewTradingStrategyBacktestDomain(
-			strategyRequestDto, backtestMaxCandleCount, backtestNow)
+			strategyRequestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 		require.Error(t, strategyError)
 		assert.Equal(t, scriptError.Error(), strategyError.Error())
@@ -504,7 +504,7 @@ func TestTradingStrategyBacktestCarriesEveryReplayCondition(t *testing.T) {
 			testCase.breakCondition(&requestDto)
 
 			_, err := domains.NewTradingStrategyBacktestDomain(
-				requestDto, backtestMaxCandleCount, backtestNow)
+				requestDto, backtestMaxCandleCount, submittedBacktestNow)
 
 			require.Error(t, err)
 			assert.ErrorIs(t, err, domains.ErrBacktestValidation)
@@ -525,4 +525,17 @@ func signalDomainsSaying(signals ...position.SignalVo) []position.SignalDomain {
 	}
 
 	return signalDomains
+}
+
+// The rule is shared with the strategy bots and passed on under this feature's own sentinel, which chooses the status code.
+func TestABacktestSizedByAnUnknownModeIsRefusedAsABacktest(t *testing.T) {
+	requestDto := backtestRequest()
+	requestDto.PositionSizingMode = "martingale"
+
+	_, refusal := domains.NewBacktestDomain(requestDto, backtestMaxCandleCount, submittedBacktestNow)
+
+	require.ErrorIs(t, refusal, domains.ErrBacktestValidation)
+	assert.Equal(t, "backtest validation failed: 每次開倉押多少只能是 allIn、percentage、fixedAmount 其中之一", refusal.Error())
+	_, namesField := domains.BacktestFieldName(refusal)
+	assert.False(t, namesField)
 }

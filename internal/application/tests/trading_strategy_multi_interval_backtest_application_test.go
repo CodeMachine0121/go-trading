@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
 )
 
 // A paces at one hour and B reads four hours: B's first bar finishes with the fourth hour, so the
@@ -46,7 +47,7 @@ func TestTradingStrategyBacktestHearsACoarserSourceOnlyOnceItsBarHasFinished(t *
 			answer := answers[len(candleCountsBySource)]
 			candleCountsBySource = append(candleCountsBySource, len(kCandles))
 
-			return signalsSaying(answer...), nil
+			return indicatortest.SignalsSaying(answer...), nil
 		}).Times(2)
 
 	requestDto := tradingStrategyBacktestRequestDto()
@@ -74,7 +75,7 @@ func TestTradingStrategyBacktestDoesNotRunACoarserSourceWithNoFinishedBar(t *tes
 		Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil)
 	fixture.indicatorScriptProxy.EXPECT().
 		ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(signalsSaying(position.SignalBuy, position.SignalBuy), nil).Times(1)
+		Return(indicatortest.SignalsSaying(position.SignalBuy, position.SignalBuy), nil).Times(1)
 
 	requestDto := tradingStrategyBacktestRequestDto()
 	requestDto.EndTime = backtestStart.Add(2 * time.Hour)
