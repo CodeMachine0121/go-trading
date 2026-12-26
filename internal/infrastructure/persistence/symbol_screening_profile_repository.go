@@ -9,8 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 type SymbolScreeningProfileRepository struct {
@@ -22,15 +21,15 @@ func NewSymbolScreeningProfileRepository(database *gorm.DB) *SymbolScreeningProf
 }
 
 func (profileRepository *SymbolScreeningProfileRepository) Save(
-	executionContext context.Context, profile entities.SymbolScreeningProfile,
-) (entities.SymbolScreeningProfile, error) {
+	executionContext context.Context, profile symbolscreening.SymbolScreeningProfile,
+) (symbolscreening.SymbolScreeningProfile, error) {
 	saved := profileRepository.database.within(executionContext).Omit("Owner").Save(&profile)
 	postgresError, isPostgresError := errors.AsType[*pgconn.PgError](saved.Error)
 	if isPostgresError && postgresError.Code == uniqueViolationCode {
-		return entities.SymbolScreeningProfile{}, domains.ErrSymbolScreeningProfileNameTaken
+		return symbolscreening.SymbolScreeningProfile{}, symbolscreening.ErrSymbolScreeningProfileNameTaken
 	}
 	if saved.Error != nil {
-		return entities.SymbolScreeningProfile{}, fmt.Errorf("save symbol screening profile: %w", saved.Error)
+		return symbolscreening.SymbolScreeningProfile{}, fmt.Errorf("save symbol screening profile: %w", saved.Error)
 	}
 
 	return profile, nil
@@ -38,17 +37,17 @@ func (profileRepository *SymbolScreeningProfileRepository) Save(
 
 func (profileRepository *SymbolScreeningProfileRepository) FindOneOwned(
 	executionContext context.Context, ownerID uint, id uint,
-) (entities.SymbolScreeningProfile, bool, error) {
-	profile := entities.SymbolScreeningProfile{}
+) (symbolscreening.SymbolScreeningProfile, bool, error) {
+	profile := symbolscreening.SymbolScreeningProfile{}
 	found := profileRepository.database.within(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		First(&profile)
 	if errors.Is(found.Error, gorm.ErrRecordNotFound) {
-		return entities.SymbolScreeningProfile{}, false, nil
+		return symbolscreening.SymbolScreeningProfile{}, false, nil
 	}
 	if found.Error != nil {
-		return entities.SymbolScreeningProfile{}, false, fmt.Errorf("find symbol screening profile: %w", found.Error)
+		return symbolscreening.SymbolScreeningProfile{}, false, fmt.Errorf("find symbol screening profile: %w", found.Error)
 	}
 
 	return profile, true, nil
@@ -56,8 +55,8 @@ func (profileRepository *SymbolScreeningProfileRepository) FindOneOwned(
 
 func (profileRepository *SymbolScreeningProfileRepository) FindAllByOwner(
 	executionContext context.Context, ownerID uint,
-) ([]entities.SymbolScreeningProfile, error) {
-	profiles := []entities.SymbolScreeningProfile{}
+) ([]symbolscreening.SymbolScreeningProfile, error) {
+	profiles := []symbolscreening.SymbolScreeningProfile{}
 	listed := profileRepository.database.within(executionContext).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Order("id ASC").
@@ -74,7 +73,7 @@ func (profileRepository *SymbolScreeningProfileRepository) ExistsName(
 ) (bool, error) {
 	matchingCount := int64(0)
 	counted := profileRepository.database.within(executionContext).
-		Model(&entities.SymbolScreeningProfile{}).
+		Model(&symbolscreening.SymbolScreeningProfile{}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.Eq{Column: "name", Value: name}).
 		Where(clause.Neq{Column: "id", Value: exceptID}).
@@ -92,7 +91,7 @@ func (profileRepository *SymbolScreeningProfileRepository) DeleteOwned(
 	deleted := profileRepository.database.within(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
-		Delete(&entities.SymbolScreeningProfile{})
+		Delete(&symbolscreening.SymbolScreeningProfile{})
 	if deleted.Error != nil {
 		return fmt.Errorf("delete symbol screening profile: %w", deleted.Error)
 	}
@@ -105,7 +104,7 @@ func (profileRepository *SymbolScreeningProfileRepository) FindNamesByStrategySc
 ) ([]string, error) {
 	names := []string{}
 	listed := profileRepository.database.within(executionContext).
-		Model(&entities.SymbolScreeningProfile{}).
+		Model(&symbolscreening.SymbolScreeningProfile{}).
 		Where(clause.Eq{Column: "strategy_script_id", Value: strategyScriptID}).
 		Order("name ASC").
 		Pluck("name", &names)

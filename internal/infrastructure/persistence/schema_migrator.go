@@ -26,6 +26,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -151,11 +152,11 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&livefollow.LiveKCandleSnapshot{},
 		&backtest.BacktestRun{},
 		&backtest.BacktestRunResult{},
-		&entities.SymbolScreeningProfile{},
-		&entities.SymbolScreeningRun{},
-		&entities.SymbolScreeningCandidate{},
-		&entities.SymbolScreeningKCandle{},
-		&entities.SymbolScreeningFundingRateSettlement{},
+		&symbolscreening.SymbolScreeningProfile{},
+		&symbolscreening.SymbolScreeningRun{},
+		&symbolscreening.SymbolScreeningCandidate{},
+		&symbolscreening.SymbolScreeningKCandle{},
+		&symbolscreening.SymbolScreeningFundingRateSettlement{},
 	}
 
 	// Rename before syncing, or AutoMigrate would create empty new tables beside the old ones.
@@ -331,9 +332,9 @@ func (schemaMigrator *SchemaMigrator) createPartialIndexes() error {
 	createdActiveScreeningIndex := schemaMigrator.database.Exec(
 		fmt.Sprintf(
 			"CREATE UNIQUE INDEX IF NOT EXISTS ? ON ? (owner_id) WHERE status IN ('%s', '%s')",
-			vo.SymbolScreeningRunQueued, vo.SymbolScreeningRunRunning),
+			symbolscreening.SymbolScreeningRunQueued, symbolscreening.SymbolScreeningRunRunning),
 		clause.Column{Name: SymbolScreeningOneActiveRunPerOwnerIndex},
-		clause.Table{Name: entities.SymbolScreeningRun{}.TableName()},
+		clause.Table{Name: symbolscreening.SymbolScreeningRun{}.TableName()},
 	)
 	if createdActiveScreeningIndex.Error != nil {
 		return fmt.Errorf("create index %s: %w", SymbolScreeningOneActiveRunPerOwnerIndex, createdActiveScreeningIndex.Error)

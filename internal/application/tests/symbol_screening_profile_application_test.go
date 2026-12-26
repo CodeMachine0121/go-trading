@@ -9,14 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
-func aProfileWriteNaming(scriptID uint) dto.SymbolScreeningProfileWriteDto {
-	return dto.SymbolScreeningProfileWriteDto{Name: "趨勢 V3", StrategyScriptID: scriptID, AggregationInterval: "4h"}
+func aProfileWriteNaming(scriptID uint) symbolscreening.SymbolScreeningProfileWriteDto {
+	return symbolscreening.SymbolScreeningProfileWriteDto{Name: "趨勢 V3", StrategyScriptID: scriptID, AggregationInterval: "4h"}
 }
 
 func TestCreateSymbolScreeningProfile(t *testing.T) {
@@ -26,7 +24,7 @@ func TestCreateSymbolScreeningProfile(t *testing.T) {
 		underTest.profileRepository.EXPECT().ExistsName(gomock.Any(), screeningAdministratorID, "趨勢 V3", uint(0)).
 			Return(false, nil)
 		underTest.profileRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, profile entities.SymbolScreeningProfile) (entities.SymbolScreeningProfile, error) {
+			DoAndReturn(func(_ context.Context, profile symbolscreening.SymbolScreeningProfile) (symbolscreening.SymbolScreeningProfile, error) {
 				profile.ID = screeningProfileID
 				return profile, nil
 			})
@@ -66,7 +64,7 @@ func TestCreateSymbolScreeningProfile(t *testing.T) {
 		_, createError := underTest.application.CreateProfile(
 			t.Context(), screeningAdministratorID, aProfileWriteNaming(screeningScriptID))
 
-		assert.ErrorIs(t, createError, domains.ErrSymbolScreeningProfileNameTaken)
+		assert.ErrorIs(t, createError, symbolscreening.ErrSymbolScreeningProfileNameTaken)
 	})
 }
 
@@ -74,11 +72,11 @@ func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 	t.Run("another administrator's profile cannot be found", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, uint(5)).
-			Return(entities.SymbolScreeningProfile{}, false, nil)
+			Return(symbolscreening.SymbolScreeningProfile{}, false, nil)
 
 		_, getError := underTest.application.GetProfile(t.Context(), screeningAdministratorID, 5)
 
-		assert.ErrorIs(t, getError, domains.ErrSymbolScreeningProfileNotFound)
+		assert.ErrorIs(t, getError, symbolscreening.ErrSymbolScreeningProfileNotFound)
 	})
 
 	t.Run("changing the history days keeps the same profile", func(t *testing.T) {
@@ -89,7 +87,7 @@ func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 		underTest.profileRepository.EXPECT().ExistsName(gomock.Any(), screeningAdministratorID, "趨勢 V3", screeningProfileID).
 			Return(false, nil)
 		underTest.profileRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, profile entities.SymbolScreeningProfile) (entities.SymbolScreeningProfile, error) {
+			DoAndReturn(func(_ context.Context, profile symbolscreening.SymbolScreeningProfile) (symbolscreening.SymbolScreeningProfile, error) {
 				return profile, nil
 			})
 		writeDto := aProfileWriteNaming(screeningScriptID)
@@ -112,7 +110,7 @@ func TestReadAndChangeSymbolScreeningProfile(t *testing.T) {
 
 		deleteError := underTest.application.DeleteProfile(t.Context(), screeningAdministratorID, screeningProfileID)
 
-		assert.ErrorIs(t, deleteError, domains.ErrSymbolScreeningProfileInUse)
+		assert.ErrorIs(t, deleteError, symbolscreening.ErrSymbolScreeningProfileInUse)
 	})
 
 	t.Run("a profile whose runs have all ended is deleted", func(t *testing.T) {
@@ -136,16 +134,16 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 		underTest.profileRepository.EXPECT().ExistsName(gomock.Any(), screeningAdministratorID, "趨勢 V3", screeningProfileID).
 			Return(false, nil)
 		underTest.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), screeningAdministratorID).Return(0, nil)
-		savedRun := entities.SymbolScreeningRun{}
+		savedRun := symbolscreening.SymbolScreeningRun{}
 		underTest.runRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, run entities.SymbolScreeningRun) (entities.SymbolScreeningRun, error) {
+			DoAndReturn(func(_ context.Context, run symbolscreening.SymbolScreeningRun) (symbolscreening.SymbolScreeningRun, error) {
 				run.ID = screeningRunID
 				savedRun = run
 				return run, nil
 			})
 
 		runDto, submitError := underTest.application.SubmitRun(t.Context(), screeningAdministratorID,
-			dto.SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: "xrpusdt, DOGEUSDT，linkusdt"})
+			symbolscreening.SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: "xrpusdt, DOGEUSDT，linkusdt"})
 
 		require.NoError(t, submitError)
 		assert.Equal(t, "queued", runDto.Status)
@@ -170,9 +168,9 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 		underTest.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), screeningAdministratorID).Return(1, nil)
 
 		_, submitError := underTest.application.SubmitRun(t.Context(), screeningAdministratorID,
-			dto.SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: "XRPUSDT"})
+			symbolscreening.SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: "XRPUSDT"})
 
-		assert.ErrorIs(t, submitError, domains.ErrSymbolScreeningRunAlreadyActive)
+		assert.ErrorIs(t, submitError, symbolscreening.ErrSymbolScreeningRunAlreadyActive)
 	})
 
 	t.Run("nothing left after tidying leaves no run behind", func(t *testing.T) {
@@ -184,20 +182,20 @@ func TestSubmitSymbolScreeningRun(t *testing.T) {
 			Return(false, nil)
 
 		_, submitError := underTest.application.SubmitRun(t.Context(), screeningAdministratorID,
-			dto.SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: " , ，"})
+			symbolscreening.SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: " , ，"})
 
-		require.ErrorIs(t, submitError, domains.ErrSymbolScreeningValidation)
+		require.ErrorIs(t, submitError, symbolscreening.ErrSymbolScreeningValidation)
 		assert.Contains(t, submitError.Error(), "沒有任何標的")
 	})
 
 	t.Run("another administrator's profile cannot be found", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, uint(5)).
-			Return(entities.SymbolScreeningProfile{}, false, nil)
+			Return(symbolscreening.SymbolScreeningProfile{}, false, nil)
 
 		_, submitError := underTest.application.SubmitRun(t.Context(), screeningAdministratorID,
-			dto.SymbolScreeningRunSubmissionDto{ProfileID: 5, SymbolList: "XRPUSDT"})
+			symbolscreening.SymbolScreeningRunSubmissionDto{ProfileID: 5, SymbolList: "XRPUSDT"})
 
-		assert.ErrorIs(t, submitError, domains.ErrSymbolScreeningProfileNotFound)
+		assert.ErrorIs(t, submitError, symbolscreening.ErrSymbolScreeningProfileNotFound)
 	})
 }

@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 const symbolScreeningSaveBatchSize = 500
@@ -23,8 +23,8 @@ func NewSymbolScreeningKCandleRepository(database *gorm.DB) *SymbolScreeningKCan
 
 func (kCandleRepository *SymbolScreeningKCandleRepository) FindInRange(
 	executionContext context.Context, symbol string, interval string, startTime time.Time, endTime time.Time,
-) ([]entities.SymbolScreeningKCandle, error) {
-	kCandles := []entities.SymbolScreeningKCandle{}
+) ([]symbolscreening.SymbolScreeningKCandle, error) {
+	kCandles := []symbolscreening.SymbolScreeningKCandle{}
 	found := kCandleRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Eq{Column: "interval", Value: interval}).
@@ -40,7 +40,7 @@ func (kCandleRepository *SymbolScreeningKCandleRepository) FindInRange(
 }
 
 func (kCandleRepository *SymbolScreeningKCandleRepository) SaveAll(
-	executionContext context.Context, kCandles []entities.SymbolScreeningKCandle,
+	executionContext context.Context, kCandles []symbolscreening.SymbolScreeningKCandle,
 ) error {
 	if len(kCandles) == 0 {
 		return nil
@@ -66,7 +66,7 @@ func (kCandleRepository *SymbolScreeningKCandleRepository) DeleteFetchedBefore(
 ) (int, error) {
 	deleted := kCandleRepository.database.WithContext(executionContext).
 		Where(clause.Lt{Column: "fetched_at", Value: cutoff.UTC()}).
-		Delete(&entities.SymbolScreeningKCandle{})
+		Delete(&symbolscreening.SymbolScreeningKCandle{})
 	if deleted.Error != nil {
 		return 0, fmt.Errorf("delete expired symbol screening k candles: %w", deleted.Error)
 	}

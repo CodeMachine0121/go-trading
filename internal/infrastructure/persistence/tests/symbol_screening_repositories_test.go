@@ -11,11 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -37,8 +35,8 @@ func newScreeningTestDatabase(t *testing.T) *gorm.DB {
 	return database
 }
 
-func aScreeningProfileFor(ownerID uint, name string) entities.SymbolScreeningProfile {
-	return entities.SymbolScreeningProfile{
+func aScreeningProfileFor(ownerID uint, name string) symbolscreening.SymbolScreeningProfile {
+	return symbolscreening.SymbolScreeningProfile{
 		OwnerID: ownerID, Name: name, StrategyScriptID: 108, ParameterValues: []strategyscript.StrategyScriptParameterValueDto{},
 		AggregationInterval: "4h", TradingMode: "longOnly", Leverage: decimal.NewFromInt(1),
 		EntryCostPercentage: decimal.RequireFromString("0.05"), SlippagePercentage: decimal.RequireFromString("0.05"),
@@ -47,15 +45,15 @@ func aScreeningProfileFor(ownerID uint, name string) entities.SymbolScreeningPro
 	}
 }
 
-func aQueuedScreeningRun(ownerID uint, profileID *uint, symbols ...string) entities.SymbolScreeningRun {
-	candidates := []entities.SymbolScreeningCandidate{}
+func aQueuedScreeningRun(ownerID uint, profileID *uint, symbols ...string) symbolscreening.SymbolScreeningRun {
+	candidates := []symbolscreening.SymbolScreeningCandidate{}
 	for index, symbol := range symbols {
-		candidates = append(candidates, entities.SymbolScreeningCandidate{Position: index + 1, Symbol: symbol, Status: "waiting"})
+		candidates = append(candidates, symbolscreening.SymbolScreeningCandidate{Position: index + 1, Symbol: symbol, Status: "waiting"})
 	}
 
-	return entities.SymbolScreeningRun{
+	return symbolscreening.SymbolScreeningRun{
 		OwnerID: ownerID, ProfileID: profileID, ProfileName: "趨勢 V3", Status: "queued", CandidateCount: len(symbols),
-		Snapshot: dto.SymbolScreeningSnapshotDto{Script: "the script", HistoryDays: 730}, SubmittedAt: screeningSubmittedAt,
+		Snapshot: symbolscreening.SymbolScreeningSnapshotDto{Script: "the script", HistoryDays: 730}, SubmittedAt: screeningSubmittedAt,
 		Candidates: candidates,
 	}
 }
@@ -112,7 +110,7 @@ func TestSymbolScreeningRunRepositoryQueuesClaimsAndGuardsRuns(t *testing.T) {
 	require.Len(t, candidates, 2)
 	assert.Equal(t, "XRPUSDT", candidates[0].Symbol)
 
-	claimed := entities.SymbolScreeningRun{}
+	claimed := symbolscreening.SymbolScreeningRun{}
 	require.NoError(t, transactionRepository.Atomically(t.Context(), func(transactionContext context.Context) error {
 		queued, found, lockError := runRepository.LockOldestQueued(transactionContext)
 		require.True(t, found)
@@ -182,16 +180,16 @@ func TestSymbolScreeningMarketDataIsReplacedAndExpires(t *testing.T) {
 	kCandleRepository := persistence.NewSymbolScreeningKCandleRepository(database)
 	settlementRepository := persistence.NewSymbolScreeningFundingRateSettlementRepository(database)
 	openTime := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
-	aKCandle := func(closePrice int64, fetchedAt time.Time) entities.SymbolScreeningKCandle {
+	aKCandle := func(closePrice int64, fetchedAt time.Time) symbolscreening.SymbolScreeningKCandle {
 		price := decimal.NewFromInt(closePrice)
-		return entities.SymbolScreeningKCandle{
+		return symbolscreening.SymbolScreeningKCandle{
 			Symbol: "LINKUSDT", Interval: "4h", OpenTime: openTime, Open: price, High: price, Low: price, Close: price,
 			MarkOpen: price, MarkHigh: price, MarkLow: price, MarkClose: price, FetchedAt: fetchedAt,
 		}
 	}
 
-	require.NoError(t, kCandleRepository.SaveAll(t.Context(), []entities.SymbolScreeningKCandle{aKCandle(10, screeningSubmittedAt)}))
-	require.NoError(t, kCandleRepository.SaveAll(t.Context(), []entities.SymbolScreeningKCandle{
+	require.NoError(t, kCandleRepository.SaveAll(t.Context(), []symbolscreening.SymbolScreeningKCandle{aKCandle(10, screeningSubmittedAt)}))
+	require.NoError(t, kCandleRepository.SaveAll(t.Context(), []symbolscreening.SymbolScreeningKCandle{
 		aKCandle(12, screeningSubmittedAt.Add(time.Hour)),
 	}))
 	kept, findError := kCandleRepository.FindInRange(t.Context(), "LINKUSDT", "4h", openTime, openTime.Add(4*time.Hour))
@@ -201,7 +199,7 @@ func TestSymbolScreeningMarketDataIsReplacedAndExpires(t *testing.T) {
 	excluded, _ := kCandleRepository.FindInRange(t.Context(), "LINKUSDT", "4h", openTime.Add(time.Minute), openTime.Add(4*time.Hour))
 	assert.Empty(t, excluded)
 
-	require.NoError(t, settlementRepository.SaveAll(t.Context(), []entities.SymbolScreeningFundingRateSettlement{{
+	require.NoError(t, settlementRepository.SaveAll(t.Context(), []symbolscreening.SymbolScreeningFundingRateSettlement{{
 		Symbol: "LINKUSDT", SettlementTime: openTime, FundingRate: decimal.RequireFromString("0.0001"), FetchedAt: screeningSubmittedAt,
 	}}))
 	settlements, settlementError := settlementRepository.FindInRange(t.Context(), "LINKUSDT", openTime, openTime.Add(time.Hour))
@@ -245,9 +243,9 @@ func TestSymbolScreeningRepositoriesListWhatIsMine(t *testing.T) {
 
 	profiles, listError := profileRepository.FindAllByOwner(t.Context(), screeningAdministratorID)
 	allRuns, allCount, pageError := runRepository.FindPageByOwner(t.Context(), screeningAdministratorID,
-		dto.SymbolScreeningRunListQueryDto{Limit: 20})
+		symbolscreening.SymbolScreeningRunListQueryDto{Limit: 20})
 	queuedRuns, queuedCount, queuedError := runRepository.FindPageByOwner(t.Context(), screeningAdministratorID,
-		dto.SymbolScreeningRunListQueryDto{Status: "queued", Limit: 20})
+		symbolscreening.SymbolScreeningRunListQueryDto{Status: "queued", Limit: 20})
 
 	require.NoError(t, errors.Join(listError, pageError, queuedError))
 	require.Len(t, profiles, 2)
@@ -260,7 +258,7 @@ func TestSymbolScreeningRepositoriesListWhatIsMine(t *testing.T) {
 	candidates, _ := candidateRepository.FindByRun(t.Context(), newer.ID)
 	rank := 1
 	candidates[0].Status, candidates[0].RecommendationRank = "passed", &rank
-	candidates[0].Findings = dto.SymbolScreeningFindingsDto{Segments: []dto.SymbolScreeningSegmentFindingDto{{ReturnRate: 0.2}}}
+	candidates[0].Findings = symbolscreening.SymbolScreeningFindingsDto{Segments: []symbolscreening.SymbolScreeningSegmentFindingDto{{ReturnRate: 0.2}}}
 	require.NoError(t, candidateRepository.Save(t.Context(), candidates[0]))
 	saved, _ := candidateRepository.FindByRun(t.Context(), newer.ID)
 	assert.Equal(t, "passed", saved[0].Status)
@@ -279,7 +277,7 @@ func TestSymbolScreeningRepositoriesSaySoWhenTheStoreIsGone(t *testing.T) {
 	kCandleRepository := persistence.NewSymbolScreeningKCandleRepository(database)
 	settlementRepository := persistence.NewSymbolScreeningFundingRateSettlementRepository(database)
 	ctx := t.Context()
-	someRun := entities.SymbolScreeningRun{ID: 1, OwnerID: screeningAdministratorID}
+	someRun := symbolscreening.SymbolScreeningRun{ID: 1, OwnerID: screeningAdministratorID}
 
 	failures := map[string]func() error{
 		"save profile": func() error {
@@ -293,7 +291,7 @@ func TestSymbolScreeningRepositoriesSaySoWhenTheStoreIsGone(t *testing.T) {
 		"save run":       func() error { _, err := runRepository.Save(ctx, aQueuedScreeningRun(1, nil, "X")); return err },
 		"find run":       func() error { _, _, err := runRepository.FindOneOwned(ctx, 1, 1); return err },
 		"list runs": func() error {
-			_, _, err := runRepository.FindPageByOwner(ctx, 1, dto.SymbolScreeningRunListQueryDto{Limit: 1})
+			_, _, err := runRepository.FindPageByOwner(ctx, 1, symbolscreening.SymbolScreeningRunListQueryDto{Limit: 1})
 			return err
 		},
 		"count by owner":    func() error { _, err := runRepository.CountActiveByOwner(ctx, 1); return err },
@@ -308,7 +306,7 @@ func TestSymbolScreeningRepositoriesSaySoWhenTheStoreIsGone(t *testing.T) {
 		},
 		"delete runs":       func() error { _, err := runRepository.DeleteFinishedBefore(ctx, time.Now()); return err },
 		"list candidates":   func() error { _, err := candidateRepository.FindByRun(ctx, 1); return err },
-		"save candidate":    func() error { return candidateRepository.Save(ctx, entities.SymbolScreeningCandidate{ID: 1}) },
+		"save candidate":    func() error { return candidateRepository.Save(ctx, symbolscreening.SymbolScreeningCandidate{ID: 1}) },
 		"cancel candidates": func() error { return candidateRepository.CancelUnfinished(ctx, 1) },
 		"cancel candidates of runs": func() error {
 			return candidateRepository.CancelUnfinishedOfRuns(ctx, []uint{1})
@@ -317,11 +315,13 @@ func TestSymbolScreeningRepositoriesSaySoWhenTheStoreIsGone(t *testing.T) {
 			_, err := kCandleRepository.FindInRange(ctx, "X", "4h", time.Now(), time.Now())
 			return err
 		},
-		"save candles":     func() error { return kCandleRepository.SaveAll(ctx, []entities.SymbolScreeningKCandle{{Symbol: "X"}}) },
+		"save candles": func() error {
+			return kCandleRepository.SaveAll(ctx, []symbolscreening.SymbolScreeningKCandle{{Symbol: "X"}})
+		},
 		"delete candles":   func() error { _, err := kCandleRepository.DeleteFetchedBefore(ctx, time.Now()); return err },
 		"find settlements": func() error { _, err := settlementRepository.FindInRange(ctx, "X", time.Now(), time.Now()); return err },
 		"save settlements": func() error {
-			return settlementRepository.SaveAll(ctx, []entities.SymbolScreeningFundingRateSettlement{{Symbol: "X"}})
+			return settlementRepository.SaveAll(ctx, []symbolscreening.SymbolScreeningFundingRateSettlement{{Symbol: "X"}})
 		},
 		"delete settlements": func() error { _, err := settlementRepository.DeleteFetchedBefore(ctx, time.Now()); return err },
 	}
@@ -406,7 +406,7 @@ func TestAnAdministratorHasOneActiveScreeningEvenWhenSubmittingAtOnce(t *testing
 	_, cancelError := runRepository.CancelIfActive(t.Context(), first)
 	_, afterEndedError := runRepository.Save(t.Context(), aQueuedScreeningRun(screeningAdministratorID, nil, "LINKUSDT"))
 
-	assert.ErrorIs(t, secondError, domains.ErrSymbolScreeningRunAlreadyActive)
+	assert.ErrorIs(t, secondError, symbolscreening.ErrSymbolScreeningRunAlreadyActive)
 	assert.NoError(t, otherOwnerError)
 	require.NoError(t, cancelError)
 	assert.NoError(t, afterEndedError)
@@ -421,7 +421,7 @@ func TestTwoProfilesOfOneAdministratorCannotShareAName(t *testing.T) {
 	_, sameNameError := repository.Save(t.Context(), aScreeningProfileFor(screeningAdministratorID, "趨勢 V3"))
 	_, otherOwnerError := repository.Save(t.Context(), aScreeningProfileFor(otherScreeningAdministratorID, "趨勢 V3"))
 
-	assert.ErrorIs(t, sameNameError, domains.ErrSymbolScreeningProfileNameTaken)
+	assert.ErrorIs(t, sameNameError, symbolscreening.ErrSymbolScreeningProfileNameTaken)
 	assert.NoError(t, otherOwnerError)
 }
 

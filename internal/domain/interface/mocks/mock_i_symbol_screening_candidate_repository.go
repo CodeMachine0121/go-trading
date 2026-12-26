@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	symbolscreening "github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -70,10 +70,10 @@ func (mr *MockISymbolScreeningCandidateRepositoryMockRecorder) CancelUnfinishedO
 }
 
 // FindByRun mocks base method.
-func (m *MockISymbolScreeningCandidateRepository) FindByRun(executionContext context.Context, runID uint) ([]entities.SymbolScreeningCandidate, error) {
+func (m *MockISymbolScreeningCandidateRepository) FindByRun(executionContext context.Context, runID uint) ([]symbolscreening.SymbolScreeningCandidate, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindByRun", executionContext, runID)
-	ret0, _ := ret[0].([]entities.SymbolScreeningCandidate)
+	ret0, _ := ret[0].([]symbolscreening.SymbolScreeningCandidate)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -85,7 +85,7 @@ func (mr *MockISymbolScreeningCandidateRepositoryMockRecorder) FindByRun(executi
 }
 
 // Save mocks base method.
-func (m *MockISymbolScreeningCandidateRepository) Save(executionContext context.Context, candidate entities.SymbolScreeningCandidate) error {
+func (m *MockISymbolScreeningCandidateRepository) Save(executionContext context.Context, candidate symbolscreening.SymbolScreeningCandidate) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Save", executionContext, candidate)
 	ret0, _ := ret[0].(error)

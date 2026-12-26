@@ -10,13 +10,10 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
-var symbolScreeningActiveStatuses = []any{string(vo.SymbolScreeningRunQueued), string(vo.SymbolScreeningRunRunning)}
+var symbolScreeningActiveStatuses = []any{string(symbolscreening.SymbolScreeningRunQueued), string(symbolscreening.SymbolScreeningRunRunning)}
 
 type SymbolScreeningRunRepository struct {
 	database ambientTransactionDatabase
@@ -27,16 +24,16 @@ func NewSymbolScreeningRunRepository(database *gorm.DB) *SymbolScreeningRunRepos
 }
 
 func (runRepository *SymbolScreeningRunRepository) Save(
-	executionContext context.Context, run entities.SymbolScreeningRun,
-) (entities.SymbolScreeningRun, error) {
+	executionContext context.Context, run symbolscreening.SymbolScreeningRun,
+) (symbolscreening.SymbolScreeningRun, error) {
 	saved := runRepository.database.within(executionContext).Omit("Owner", "Profile").Create(&run)
 	postgresError, isPostgresError := errors.AsType[*pgconn.PgError](saved.Error)
 	if isPostgresError && postgresError.Code == uniqueViolationCode &&
 		postgresError.ConstraintName == SymbolScreeningOneActiveRunPerOwnerIndex {
-		return entities.SymbolScreeningRun{}, domains.ErrSymbolScreeningRunAlreadyActive
+		return symbolscreening.SymbolScreeningRun{}, symbolscreening.ErrSymbolScreeningRunAlreadyActive
 	}
 	if saved.Error != nil {
-		return entities.SymbolScreeningRun{}, fmt.Errorf("save symbol screening run: %w", saved.Error)
+		return symbolscreening.SymbolScreeningRun{}, fmt.Errorf("save symbol screening run: %w", saved.Error)
 	}
 
 	return run, nil
@@ -44,27 +41,27 @@ func (runRepository *SymbolScreeningRunRepository) Save(
 
 func (runRepository *SymbolScreeningRunRepository) FindOneOwned(
 	executionContext context.Context, ownerID uint, id uint,
-) (entities.SymbolScreeningRun, bool, error) {
-	run := entities.SymbolScreeningRun{}
+) (symbolscreening.SymbolScreeningRun, bool, error) {
+	run := symbolscreening.SymbolScreeningRun{}
 	found := runRepository.database.within(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		First(&run)
 	if errors.Is(found.Error, gorm.ErrRecordNotFound) {
-		return entities.SymbolScreeningRun{}, false, nil
+		return symbolscreening.SymbolScreeningRun{}, false, nil
 	}
 	if found.Error != nil {
-		return entities.SymbolScreeningRun{}, false, fmt.Errorf("find symbol screening run: %w", found.Error)
+		return symbolscreening.SymbolScreeningRun{}, false, fmt.Errorf("find symbol screening run: %w", found.Error)
 	}
 
 	return run, true, nil
 }
 
 func (runRepository *SymbolScreeningRunRepository) FindPageByOwner(
-	executionContext context.Context, ownerID uint, query dto.SymbolScreeningRunListQueryDto,
-) ([]entities.SymbolScreeningRun, int64, error) {
+	executionContext context.Context, ownerID uint, query symbolscreening.SymbolScreeningRunListQueryDto,
+) ([]symbolscreening.SymbolScreeningRun, int64, error) {
 	matching := runRepository.database.within(executionContext).
-		Model(&entities.SymbolScreeningRun{}).
+		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID})
 	if query.Status != "" {
 		matching = matching.Where(clause.Eq{Column: "status", Value: query.Status})
@@ -75,7 +72,7 @@ func (runRepository *SymbolScreeningRunRepository) FindPageByOwner(
 		return nil, 0, fmt.Errorf("count symbol screening runs: %w", countError)
 	}
 
-	runs := []entities.SymbolScreeningRun{}
+	runs := []symbolscreening.SymbolScreeningRun{}
 	listed := matching.Session(&gorm.Session{}).Order("id DESC").Limit(query.Limit).Find(&runs)
 	if listed.Error != nil {
 		return nil, 0, fmt.Errorf("list symbol screening runs: %w", listed.Error)
@@ -89,7 +86,7 @@ func (runRepository *SymbolScreeningRunRepository) CountActiveByOwner(
 ) (int, error) {
 	activeCount := int64(0)
 	counted := runRepository.database.within(executionContext).
-		Model(&entities.SymbolScreeningRun{}).
+		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
 		Where(clause.IN{Column: "status", Values: symbolScreeningActiveStatuses}).
 		Count(&activeCount)
@@ -105,7 +102,7 @@ func (runRepository *SymbolScreeningRunRepository) CountActiveByProfile(
 ) (int, error) {
 	activeCount := int64(0)
 	counted := runRepository.database.within(executionContext).
-		Model(&entities.SymbolScreeningRun{}).
+		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.Eq{Column: "profile_id", Value: profileID}).
 		Where(clause.IN{Column: "status", Values: symbolScreeningActiveStatuses}).
 		Count(&activeCount)
@@ -118,31 +115,31 @@ func (runRepository *SymbolScreeningRunRepository) CountActiveByProfile(
 
 func (runRepository *SymbolScreeningRunRepository) LockOldestQueued(
 	executionContext context.Context,
-) (entities.SymbolScreeningRun, bool, error) {
-	queued := entities.SymbolScreeningRun{}
+) (symbolscreening.SymbolScreeningRun, bool, error) {
+	queued := symbolscreening.SymbolScreeningRun{}
 	picked := runRepository.database.within(executionContext).
 		Clauses(clause.Locking{Strength: clause.LockingStrengthUpdate, Options: clause.LockingOptionsSkipLocked}).
-		Where(clause.Eq{Column: "status", Value: string(vo.SymbolScreeningRunQueued)}).
+		Where(clause.Eq{Column: "status", Value: string(symbolscreening.SymbolScreeningRunQueued)}).
 		Order("id ASC").
 		First(&queued)
 	if errors.Is(picked.Error, gorm.ErrRecordNotFound) {
-		return entities.SymbolScreeningRun{}, false, nil
+		return symbolscreening.SymbolScreeningRun{}, false, nil
 	}
 	if picked.Error != nil {
-		return entities.SymbolScreeningRun{}, false, fmt.Errorf("lock queued symbol screening run: %w", picked.Error)
+		return symbolscreening.SymbolScreeningRun{}, false, fmt.Errorf("lock queued symbol screening run: %w", picked.Error)
 	}
 
 	return queued, true, nil
 }
 
 func (runRepository *SymbolScreeningRunRepository) SaveClaim(
-	executionContext context.Context, run entities.SymbolScreeningRun,
+	executionContext context.Context, run symbolscreening.SymbolScreeningRun,
 ) error {
 	claimed := runRepository.database.within(executionContext).
-		Model(&entities.SymbolScreeningRun{}).
+		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.Eq{Column: "id", Value: run.ID}).
 		Select("status", "replica_name", "started_at").
-		UpdateColumns(entities.SymbolScreeningRun{
+		UpdateColumns(symbolscreening.SymbolScreeningRun{
 			Status: run.Status, ReplicaName: run.ReplicaName, StartedAt: run.StartedAt,
 		})
 	if claimed.Error != nil {
@@ -153,12 +150,12 @@ func (runRepository *SymbolScreeningRunRepository) SaveClaim(
 }
 
 func (runRepository *SymbolScreeningRunRepository) UpdateIfRunning(
-	executionContext context.Context, run entities.SymbolScreeningRun,
+	executionContext context.Context, run symbolscreening.SymbolScreeningRun,
 ) (bool, error) {
 	updated := runRepository.database.within(executionContext).
-		Model(&entities.SymbolScreeningRun{}).
+		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.Eq{Column: "id", Value: run.ID}).
-		Where(clause.Eq{Column: "status", Value: string(vo.SymbolScreeningRunRunning)}).
+		Where(clause.Eq{Column: "status", Value: string(symbolscreening.SymbolScreeningRunRunning)}).
 		Where(clause.Eq{Column: "replica_name", Value: run.ReplicaName}).
 		Select("status", "processed_candidate_count", "failure_reason", "contribution_failure_reason", "finished_at").
 		Updates(map[string]any{
@@ -176,15 +173,15 @@ func (runRepository *SymbolScreeningRunRepository) UpdateIfRunning(
 }
 
 func (runRepository *SymbolScreeningRunRepository) CancelIfActive(
-	executionContext context.Context, run entities.SymbolScreeningRun,
+	executionContext context.Context, run symbolscreening.SymbolScreeningRun,
 ) (bool, error) {
 	cancelled := runRepository.database.within(executionContext).
-		Model(&entities.SymbolScreeningRun{}).
+		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.Eq{Column: "id", Value: run.ID}).
 		Where(clause.Eq{Column: "owner_id", Value: run.OwnerID}).
 		Where(clause.IN{Column: "status", Values: symbolScreeningActiveStatuses}).
 		Select("status", "finished_at").
-		UpdateColumns(entities.SymbolScreeningRun{Status: run.Status, FinishedAt: run.FinishedAt})
+		UpdateColumns(symbolscreening.SymbolScreeningRun{Status: run.Status, FinishedAt: run.FinishedAt})
 	if cancelled.Error != nil {
 		return false, fmt.Errorf("cancel symbol screening run: %w", cancelled.Error)
 	}
@@ -202,8 +199,8 @@ func (runRepository *SymbolScreeningRunRepository) FailRunningOutside(
 	}
 	abandonedIDs := []uint{}
 	found := runRepository.database.within(executionContext).
-		Model(&entities.SymbolScreeningRun{}).
-		Where(clause.Eq{Column: "status", Value: string(vo.SymbolScreeningRunRunning)}).
+		Model(&symbolscreening.SymbolScreeningRun{}).
+		Where(clause.Eq{Column: "status", Value: string(symbolscreening.SymbolScreeningRunRunning)}).
 		Where(clause.Not(clause.IN{Column: "replica_name", Values: liveReplicaValues})).
 		Pluck("id", &abandonedIDs)
 	if found.Error != nil {
@@ -219,12 +216,12 @@ func (runRepository *SymbolScreeningRunRepository) FailRunningOutside(
 	}
 	finishedAtUtc := finishedAt.UTC()
 	swept := runRepository.database.within(executionContext).
-		Model(&entities.SymbolScreeningRun{}).
+		Model(&symbolscreening.SymbolScreeningRun{}).
 		Where(clause.IN{Column: "id", Values: abandonedValues}).
-		Where(clause.Eq{Column: "status", Value: string(vo.SymbolScreeningRunRunning)}).
+		Where(clause.Eq{Column: "status", Value: string(symbolscreening.SymbolScreeningRunRunning)}).
 		Select("status", "failure_reason", "finished_at").
-		Updates(entities.SymbolScreeningRun{
-			Status: string(vo.SymbolScreeningRunFailed), FailureReason: reason, FinishedAt: &finishedAtUtc,
+		Updates(symbolscreening.SymbolScreeningRun{
+			Status: string(symbolscreening.SymbolScreeningRunFailed), FailureReason: reason, FinishedAt: &finishedAtUtc,
 		})
 	if swept.Error != nil {
 		return nil, fmt.Errorf("fail running symbol screening runs: %w", swept.Error)
@@ -238,7 +235,7 @@ func (runRepository *SymbolScreeningRunRepository) DeleteFinishedBefore(
 ) (int, error) {
 	deleted := runRepository.database.within(executionContext).
 		Where(clause.Lt{Column: "finished_at", Value: cutoff.UTC()}).
-		Delete(&entities.SymbolScreeningRun{})
+		Delete(&symbolscreening.SymbolScreeningRun{})
 	if deleted.Error != nil {
 		return 0, fmt.Errorf("delete expired symbol screening runs: %w", deleted.Error)
 	}

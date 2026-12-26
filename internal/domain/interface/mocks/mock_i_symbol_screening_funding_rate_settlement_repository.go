@@ -14,7 +14,7 @@ import (
 	reflect "reflect"
 	time "time"
 
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	symbolscreening "github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -58,10 +58,10 @@ func (mr *MockISymbolScreeningFundingRateSettlementRepositoryMockRecorder) Delet
 }
 
 // FindInRange mocks base method.
-func (m *MockISymbolScreeningFundingRateSettlementRepository) FindInRange(executionContext context.Context, symbol string, startTime, endTime time.Time) ([]entities.SymbolScreeningFundingRateSettlement, error) {
+func (m *MockISymbolScreeningFundingRateSettlementRepository) FindInRange(executionContext context.Context, symbol string, startTime, endTime time.Time) ([]symbolscreening.SymbolScreeningFundingRateSettlement, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindInRange", executionContext, symbol, startTime, endTime)
-	ret0, _ := ret[0].([]entities.SymbolScreeningFundingRateSettlement)
+	ret0, _ := ret[0].([]symbolscreening.SymbolScreeningFundingRateSettlement)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -73,7 +73,7 @@ func (mr *MockISymbolScreeningFundingRateSettlementRepositoryMockRecorder) FindI
 }
 
 // SaveAll mocks base method.
-func (m *MockISymbolScreeningFundingRateSettlementRepository) SaveAll(executionContext context.Context, settlements []entities.SymbolScreeningFundingRateSettlement) error {
+func (m *MockISymbolScreeningFundingRateSettlementRepository) SaveAll(executionContext context.Context, settlements []symbolscreening.SymbolScreeningFundingRateSettlement) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "SaveAll", executionContext, settlements)
 	ret0, _ := ret[0].(error)

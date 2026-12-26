@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	symbolscreening "github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -71,10 +71,10 @@ func (mr *MockISymbolScreeningProfileRepositoryMockRecorder) ExistsName(executio
 }
 
 // FindAllByOwner mocks base method.
-func (m *MockISymbolScreeningProfileRepository) FindAllByOwner(executionContext context.Context, ownerID uint) ([]entities.SymbolScreeningProfile, error) {
+func (m *MockISymbolScreeningProfileRepository) FindAllByOwner(executionContext context.Context, ownerID uint) ([]symbolscreening.SymbolScreeningProfile, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindAllByOwner", executionContext, ownerID)
-	ret0, _ := ret[0].([]entities.SymbolScreeningProfile)
+	ret0, _ := ret[0].([]symbolscreening.SymbolScreeningProfile)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -101,10 +101,10 @@ func (mr *MockISymbolScreeningProfileRepositoryMockRecorder) FindNamesByStrategy
 }
 
 // FindOneOwned mocks base method.
-func (m *MockISymbolScreeningProfileRepository) FindOneOwned(executionContext context.Context, ownerID, id uint) (entities.SymbolScreeningProfile, bool, error) {
+func (m *MockISymbolScreeningProfileRepository) FindOneOwned(executionContext context.Context, ownerID, id uint) (symbolscreening.SymbolScreeningProfile, bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindOneOwned", executionContext, ownerID, id)
-	ret0, _ := ret[0].(entities.SymbolScreeningProfile)
+	ret0, _ := ret[0].(symbolscreening.SymbolScreeningProfile)
 	ret1, _ := ret[1].(bool)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
@@ -117,10 +117,10 @@ func (mr *MockISymbolScreeningProfileRepositoryMockRecorder) FindOneOwned(execut
 }
 
 // Save mocks base method.
-func (m *MockISymbolScreeningProfileRepository) Save(executionContext context.Context, profile entities.SymbolScreeningProfile) (entities.SymbolScreeningProfile, error) {
+func (m *MockISymbolScreeningProfileRepository) Save(executionContext context.Context, profile symbolscreening.SymbolScreeningProfile) (symbolscreening.SymbolScreeningProfile, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Save", executionContext, profile)
-	ret0, _ := ret[0].(entities.SymbolScreeningProfile)
+	ret0, _ := ret[0].(symbolscreening.SymbolScreeningProfile)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

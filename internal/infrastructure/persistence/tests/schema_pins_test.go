@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -84,11 +85,11 @@ var persistedEntities = []schema.Tabler{
 	&livefollow.LiveKCandleSnapshot{},
 	&backtest.BacktestRun{},
 	&backtest.BacktestRunResult{},
-	&entities.SymbolScreeningProfile{},
-	&entities.SymbolScreeningRun{},
-	&entities.SymbolScreeningCandidate{},
-	&entities.SymbolScreeningKCandle{},
-	&entities.SymbolScreeningFundingRateSettlement{},
+	&symbolscreening.SymbolScreeningProfile{},
+	&symbolscreening.SymbolScreeningRun{},
+	&symbolscreening.SymbolScreeningCandidate{},
+	&symbolscreening.SymbolScreeningKCandle{},
+	&symbolscreening.SymbolScreeningFundingRateSettlement{},
 }
 
 func parsedEntity(t *testing.T, entity schema.Tabler) *schema.Schema {

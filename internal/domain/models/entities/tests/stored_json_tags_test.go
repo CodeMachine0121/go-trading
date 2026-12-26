@@ -15,7 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 const jsonSerializerSetting = "serializer:json"
@@ -26,9 +26,9 @@ var entitiesHoldingJson = []any{
 	backtest.BacktestRunResult{},
 	chartdrawing.ChartDrawingBoard{},
 	connectorauthorization.ConnectorClient{},
-	entities.SymbolScreeningCandidate{},
-	entities.SymbolScreeningProfile{},
-	entities.SymbolScreeningRun{},
+	symbolscreening.SymbolScreeningCandidate{},
+	symbolscreening.SymbolScreeningProfile{},
+	symbolscreening.SymbolScreeningRun{},
 }
 
 // Without a tag the Go field name is the stored key, so renaming a field would leave its old rows unread.

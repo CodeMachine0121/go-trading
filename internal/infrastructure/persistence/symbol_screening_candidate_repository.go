@@ -7,8 +7,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 type SymbolScreeningCandidateRepository struct {
@@ -21,8 +20,8 @@ func NewSymbolScreeningCandidateRepository(database *gorm.DB) *SymbolScreeningCa
 
 func (candidateRepository *SymbolScreeningCandidateRepository) FindByRun(
 	executionContext context.Context, runID uint,
-) ([]entities.SymbolScreeningCandidate, error) {
-	candidates := []entities.SymbolScreeningCandidate{}
+) ([]symbolscreening.SymbolScreeningCandidate, error) {
+	candidates := []symbolscreening.SymbolScreeningCandidate{}
 	listed := candidateRepository.database.within(executionContext).
 		Where(clause.Eq{Column: "run_id", Value: runID}).
 		Order("position ASC").
@@ -35,7 +34,7 @@ func (candidateRepository *SymbolScreeningCandidateRepository) FindByRun(
 }
 
 func (candidateRepository *SymbolScreeningCandidateRepository) Save(
-	executionContext context.Context, candidate entities.SymbolScreeningCandidate,
+	executionContext context.Context, candidate symbolscreening.SymbolScreeningCandidate,
 ) error {
 	saved := candidateRepository.database.within(executionContext).Select("*").Save(&candidate)
 	if saved.Error != nil {
@@ -49,12 +48,12 @@ func (candidateRepository *SymbolScreeningCandidateRepository) CancelUnfinished(
 	executionContext context.Context, runID uint,
 ) error {
 	cancelled := candidateRepository.database.within(executionContext).
-		Model(&entities.SymbolScreeningCandidate{}).
+		Model(&symbolscreening.SymbolScreeningCandidate{}).
 		Where(clause.Eq{Column: "run_id", Value: runID}).
 		Where(clause.IN{Column: "status", Values: []any{
-			string(vo.SymbolScreeningCandidateWaiting), string(vo.SymbolScreeningCandidateProcessing),
+			string(symbolscreening.SymbolScreeningCandidateWaiting), string(symbolscreening.SymbolScreeningCandidateProcessing),
 		}}).
-		Update("status", string(vo.SymbolScreeningCandidateCancelled))
+		Update("status", string(symbolscreening.SymbolScreeningCandidateCancelled))
 	if cancelled.Error != nil {
 		return fmt.Errorf("cancel unfinished symbol screening candidates: %w", cancelled.Error)
 	}
@@ -73,12 +72,12 @@ func (candidateRepository *SymbolScreeningCandidateRepository) CancelUnfinishedO
 		runValues = append(runValues, runID)
 	}
 	cancelled := candidateRepository.database.within(executionContext).
-		Model(&entities.SymbolScreeningCandidate{}).
+		Model(&symbolscreening.SymbolScreeningCandidate{}).
 		Where(clause.IN{Column: "run_id", Values: runValues}).
 		Where(clause.IN{Column: "status", Values: []any{
-			string(vo.SymbolScreeningCandidateWaiting), string(vo.SymbolScreeningCandidateProcessing),
+			string(symbolscreening.SymbolScreeningCandidateWaiting), string(symbolscreening.SymbolScreeningCandidateProcessing),
 		}}).
-		Update("status", string(vo.SymbolScreeningCandidateCancelled))
+		Update("status", string(symbolscreening.SymbolScreeningCandidateCancelled))
 	if cancelled.Error != nil {
 		return fmt.Errorf("cancel unfinished candidates of runs: %w", cancelled.Error)
 	}

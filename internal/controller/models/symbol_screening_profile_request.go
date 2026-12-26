@@ -1,8 +1,8 @@
 package models
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -23,13 +23,13 @@ type SymbolScreeningProfileRequest struct {
 	BaselineSymbols                []string                                             `json:"baselineSymbols"`
 }
 
-func (request SymbolScreeningProfileRequest) ToWriteDto() dto.SymbolScreeningProfileWriteDto {
+func (request SymbolScreeningProfileRequest) ToWriteDto() symbolscreening.SymbolScreeningProfileWriteDto {
 	parameterValueDtos := make([]strategyscript.StrategyScriptParameterValueDto, 0, len(request.ParameterValues))
 	for _, valueRequest := range request.ParameterValues {
 		parameterValueDtos = append(parameterValueDtos, valueRequest.ToValueDto())
 	}
 
-	return dto.SymbolScreeningProfileWriteDto{
+	return symbolscreening.SymbolScreeningProfileWriteDto{
 		Name:                           request.Name,
 		StrategyScriptID:               request.StrategyScriptID,
 		ParameterValues:                parameterValueDtos,

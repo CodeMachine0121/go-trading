@@ -13,8 +13,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -29,7 +27,7 @@ type screeningJobsUnderTest struct {
 	kCandleRepository    *mocks.MockISymbolScreeningKCandleRepository
 	settlementRepository *mocks.MockISymbolScreeningFundingRateSettlementRepository
 	looking              chan string
-	endings              chan entities.SymbolScreeningRun
+	endings              chan symbolscreening.SymbolScreeningRun
 }
 
 // newScreeningJobsUnderTest holds one queued run whose only candidate makes the venue wait until the run is cut off.
@@ -47,10 +45,10 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 		kCandleRepository:    mocks.NewMockISymbolScreeningKCandleRepository(controller),
 		settlementRepository: mocks.NewMockISymbolScreeningFundingRateSettlementRepository(controller),
 		looking:              make(chan string, 4),
-		endings:              make(chan entities.SymbolScreeningRun, 4),
+		endings:              make(chan symbolscreening.SymbolScreeningRun, 4),
 	}
 	candidateRepository := mocks.NewMockISymbolScreeningCandidateRepository(controller)
-	candidateRepository.EXPECT().FindByRun(gomock.Any(), gomock.Any()).Return([]entities.SymbolScreeningCandidate{
+	candidateRepository.EXPECT().FindByRun(gomock.Any(), gomock.Any()).Return([]symbolscreening.SymbolScreeningCandidate{
 		{ID: 1, RunID: 9, Position: 1, Symbol: "LINKUSDT", Status: "waiting"},
 	}, nil).AnyTimes()
 	candidateRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
@@ -65,7 +63,7 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 	marginTierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(controller)
 	marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).Return(nil, nil).AnyTimes()
 	underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, run entities.SymbolScreeningRun) (bool, error) {
+		DoAndReturn(func(_ context.Context, run symbolscreening.SymbolScreeningRun) (bool, error) {
 			if run.Status != "running" {
 				underTest.endings <- run
 			}
@@ -87,22 +85,22 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 }
 
 func (underTest screeningJobsUnderTest) queueHoldsOneRun() {
-	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(entities.SymbolScreeningRun{
+	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(symbolscreening.SymbolScreeningRun{
 		ID: 9, OwnerID: 7, Status: "queued", CandidateCount: 1,
-		Snapshot: dto.SymbolScreeningSnapshotDto{AggregationInterval: "1d", HistoryDays: 180, SegmentCount: 3},
+		Snapshot: symbolscreening.SymbolScreeningSnapshotDto{AggregationInterval: "1d", HistoryDays: 180, SegmentCount: 3},
 	}, true, nil)
-	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(entities.SymbolScreeningRun{}, false, nil).AnyTimes()
+	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(symbolscreening.SymbolScreeningRun{}, false, nil).AnyTimes()
 	underTest.runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
 }
 
-func (underTest screeningJobsUnderTest) lastEnding(t *testing.T) entities.SymbolScreeningRun {
+func (underTest screeningJobsUnderTest) lastEnding(t *testing.T) symbolscreening.SymbolScreeningRun {
 	t.Helper()
 	select {
 	case ending := <-underTest.endings:
 		return ending
 	case <-time.After(2 * time.Second):
 		t.Fatal("the run never ended")
-		return entities.SymbolScreeningRun{}
+		return symbolscreening.SymbolScreeningRun{}
 	}
 }
 
@@ -149,9 +147,9 @@ func TestSymbolScreeningWorkerJobCarriesOnWhenTheQueueCannotBeRead(t *testing.T)
 	underTest := newScreeningJobsUnderTest(t)
 	read := make(chan string, 4)
 	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-		DoAndReturn(func(context.Context) (entities.SymbolScreeningRun, bool, error) {
+		DoAndReturn(func(context.Context) (symbolscreening.SymbolScreeningRun, bool, error) {
 			read <- "read"
-			return entities.SymbolScreeningRun{}, false, errors.New("storage unavailable")
+			return symbolscreening.SymbolScreeningRun{}, false, errors.New("storage unavailable")
 		}).AnyTimes()
 	workerJob := job.NewSymbolScreeningRunWorkerJob(underTest.application, onDuty(t), 10*time.Millisecond)
 	t.Cleanup(workerJob.Stop)

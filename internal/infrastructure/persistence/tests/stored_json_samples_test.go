@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 // storedSampleText reads a sample recorded beside the DTOs, so both suites hold the same bytes.
@@ -65,7 +65,7 @@ func TestAStoredScreeningSnapshotGoesThroughTheRepositoryUnchanged(t *testing.T)
 	database := newScreeningTestDatabase(t)
 	repository := persistence.NewSymbolScreeningRunRepository(database)
 	sample := storedSampleText(t, "screening_snapshot.json")
-	expected := dto.SymbolScreeningSnapshotDto{}
+	expected := symbolscreening.SymbolScreeningSnapshotDto{}
 	require.NoError(t, json.Unmarshal([]byte(sample), &expected))
 	storedRun, saveError := repository.Save(t.Context(), aQueuedScreeningRun(screeningAdministratorID, nil))
 	require.NoError(t, saveError)

@@ -11,9 +11,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -129,7 +128,7 @@ func (screeningController *SymbolScreeningController) ListRuns(ginContext *gin.C
 
 	pageDto, err := screeningController.screeningApplication.ListRuns(
 		ginContext.Request.Context(), user.CurrentUserID(ginContext),
-		dto.SymbolScreeningRunListQueryDto{Status: ginContext.Query("status"), Limit: limit})
+		symbolscreening.SymbolScreeningRunListQueryDto{Status: ginContext.Query("status"), Limit: limit})
 	if err != nil {
 		screeningController.respondWithError(ginContext, err)
 		return
@@ -184,16 +183,16 @@ func (screeningController *SymbolScreeningController) readID(ginContext *gin.Con
 // respondWithError answers a missing and a foreign profile or run the same way, so identifiers cannot be probed.
 func (screeningController *SymbolScreeningController) respondWithError(ginContext *gin.Context, err error) {
 	switch {
-	case errors.Is(err, domains.ErrSymbolScreeningProfileNotFound), errors.Is(err, domains.ErrSymbolScreeningRunNotFound):
+	case errors.Is(err, symbolscreening.ErrSymbolScreeningProfileNotFound), errors.Is(err, symbolscreening.ErrSymbolScreeningRunNotFound):
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 	case errors.Is(err, strategyscript.ErrStrategyScriptNotFound):
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": "找不到這支策略腳本"})
-	case errors.Is(err, domains.ErrSymbolScreeningProfileNameTaken), errors.Is(err, domains.ErrSymbolScreeningProfileInUse),
-		errors.Is(err, domains.ErrSymbolScreeningRunAlreadyEnded):
+	case errors.Is(err, symbolscreening.ErrSymbolScreeningProfileNameTaken), errors.Is(err, symbolscreening.ErrSymbolScreeningProfileInUse),
+		errors.Is(err, symbolscreening.ErrSymbolScreeningRunAlreadyEnded):
 		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
-	case errors.Is(err, domains.ErrSymbolScreeningRunAlreadyActive):
+	case errors.Is(err, symbolscreening.ErrSymbolScreeningRunAlreadyActive):
 		ginContext.JSON(http.StatusTooManyRequests, gin.H{"message": err.Error()})
-	case errors.Is(err, domains.ErrSymbolScreeningValidation), errors.Is(err, strategyscript.ErrStrategyScriptNotYours):
+	case errors.Is(err, symbolscreening.ErrSymbolScreeningValidation), errors.Is(err, strategyscript.ErrStrategyScriptNotYours):
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 	default:
 		ginContext.JSON(http.StatusBadGateway, gin.H{"message": err.Error()})

@@ -14,7 +14,7 @@ import (
 	reflect "reflect"
 	time "time"
 
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	symbolscreening "github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -58,10 +58,10 @@ func (mr *MockISymbolScreeningKCandleRepositoryMockRecorder) DeleteFetchedBefore
 }
 
 // FindInRange mocks base method.
-func (m *MockISymbolScreeningKCandleRepository) FindInRange(executionContext context.Context, symbol, interval string, startTime, endTime time.Time) ([]entities.SymbolScreeningKCandle, error) {
+func (m *MockISymbolScreeningKCandleRepository) FindInRange(executionContext context.Context, symbol, interval string, startTime, endTime time.Time) ([]symbolscreening.SymbolScreeningKCandle, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindInRange", executionContext, symbol, interval, startTime, endTime)
-	ret0, _ := ret[0].([]entities.SymbolScreeningKCandle)
+	ret0, _ := ret[0].([]symbolscreening.SymbolScreeningKCandle)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -73,7 +73,7 @@ func (mr *MockISymbolScreeningKCandleRepositoryMockRecorder) FindInRange(executi
 }
 
 // SaveAll mocks base method.
-func (m *MockISymbolScreeningKCandleRepository) SaveAll(executionContext context.Context, kCandles []entities.SymbolScreeningKCandle) error {
+func (m *MockISymbolScreeningKCandleRepository) SaveAll(executionContext context.Context, kCandles []symbolscreening.SymbolScreeningKCandle) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "SaveAll", executionContext, kCandles)
 	ret0, _ := ret[0].(error)

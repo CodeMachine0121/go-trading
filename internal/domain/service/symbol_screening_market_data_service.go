@@ -10,8 +10,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -76,7 +75,7 @@ func (marketDataService *SymbolScreeningMarketDataService) MarginTiersBySymbol(
 func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 	executionContext context.Context,
 	symbol string,
-	period domains.SymbolScreeningPeriodDomain,
+	period symbolscreening.SymbolScreeningPeriodDomain,
 	marginTiers []contractmarketdata.ContractMaintenanceMarginTierVo,
 ) (tradingsymbol.ContractSymbolListingVo, []contractkcandle.KCandleContract, backtest.ContractReplayInputDomain, error) {
 	listing, lookUpError := marketDataService.contractSymbolLookupProxy.LookUpSymbol(executionContext, symbol)
@@ -110,7 +109,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 		if fetchError != nil {
 			return listing, nil, backtest.ContractReplayInputDomain{}, fmt.Errorf("行情取不到：%w", fetchError)
 		}
-		kept := make([]entities.SymbolScreeningKCandle, 0, len(fetched))
+		kept := make([]symbolscreening.SymbolScreeningKCandle, 0, len(fetched))
 		for _, kCandle := range fetched {
 			// A bar the venue reports no mark price for is marked at its traded prices rather than dropped, so the series stays continuous.
 			markOpen, markHigh, markLow, markClose := kCandle.Open, kCandle.High, kCandle.Low, kCandle.Close
@@ -118,7 +117,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 				markOpen, markHigh = kCandle.MarkOpen.Decimal, kCandle.MarkHigh.Decimal
 				markLow, markClose = kCandle.MarkLow.Decimal, kCandle.MarkClose.Decimal
 			}
-			kept = append(kept, entities.SymbolScreeningKCandle{
+			kept = append(kept, symbolscreening.SymbolScreeningKCandle{
 				Symbol: symbol, Interval: window.Interval, OpenTime: kCandle.OpenTime.UTC(),
 				Open: kCandle.Open, High: kCandle.High, Low: kCandle.Low, Close: kCandle.Close,
 				Volume: kCandle.Volume, QuoteVolume: kCandle.QuoteVolume,
@@ -156,12 +155,12 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 		if fetchError != nil {
 			return listing, nil, backtest.ContractReplayInputDomain{}, fmt.Errorf("資金費率取不到：%w", fetchError)
 		}
-		keptSettlements := make([]entities.SymbolScreeningFundingRateSettlement, 0, len(fetchedSettlements))
+		keptSettlements := make([]symbolscreening.SymbolScreeningFundingRateSettlement, 0, len(fetchedSettlements))
 		for _, settlement := range fetchedSettlements {
 			if !settlement.SettlementTime.Before(period.EndTime()) {
 				continue
 			}
-			keptSettlements = append(keptSettlements, entities.SymbolScreeningFundingRateSettlement{
+			keptSettlements = append(keptSettlements, symbolscreening.SymbolScreeningFundingRateSettlement{
 				Symbol: symbol, SettlementTime: settlement.SettlementTime.UTC(), FundingRate: settlement.FundingRate,
 				MarkPrice: settlement.MarkPrice, FetchedAt: now,
 			})

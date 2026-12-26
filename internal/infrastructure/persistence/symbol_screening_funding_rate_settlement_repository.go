@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 type SymbolScreeningFundingRateSettlementRepository struct {
@@ -23,8 +23,8 @@ func NewSymbolScreeningFundingRateSettlementRepository(
 
 func (settlementRepository *SymbolScreeningFundingRateSettlementRepository) FindInRange(
 	executionContext context.Context, symbol string, startTime time.Time, endTime time.Time,
-) ([]entities.SymbolScreeningFundingRateSettlement, error) {
-	settlements := []entities.SymbolScreeningFundingRateSettlement{}
+) ([]symbolscreening.SymbolScreeningFundingRateSettlement, error) {
+	settlements := []symbolscreening.SymbolScreeningFundingRateSettlement{}
 	found := settlementRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Gte{Column: "settlement_time", Value: startTime.UTC()}).
@@ -39,7 +39,7 @@ func (settlementRepository *SymbolScreeningFundingRateSettlementRepository) Find
 }
 
 func (settlementRepository *SymbolScreeningFundingRateSettlementRepository) SaveAll(
-	executionContext context.Context, settlements []entities.SymbolScreeningFundingRateSettlement,
+	executionContext context.Context, settlements []symbolscreening.SymbolScreeningFundingRateSettlement,
 ) error {
 	if len(settlements) == 0 {
 		return nil
@@ -62,7 +62,7 @@ func (settlementRepository *SymbolScreeningFundingRateSettlementRepository) Dele
 ) (int, error) {
 	deleted := settlementRepository.database.WithContext(executionContext).
 		Where(clause.Lt{Column: "fetched_at", Value: cutoff.UTC()}).
-		Delete(&entities.SymbolScreeningFundingRateSettlement{})
+		Delete(&symbolscreening.SymbolScreeningFundingRateSettlement{})
 	if deleted.Error != nil {
 		return 0, fmt.Errorf("delete expired symbol screening funding rate settlements: %w", deleted.Error)
 	}

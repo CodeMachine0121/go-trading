@@ -14,8 +14,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -56,10 +54,10 @@ type symbolScreeningUnderTest struct {
 	marginTierProxy      *contractmarketdata.MockContractMaintenanceMarginTierProxy
 	contractScriptProxy  *indicator.MockContractIndicatorScriptProxy
 	savedCandidatesMutex *sync.Mutex
-	savedCandidates      map[string]entities.SymbolScreeningCandidate
+	savedCandidates      map[string]symbolscreening.SymbolScreeningCandidate
 	runWritesMutex       *sync.Mutex
-	runWrites            *[]entities.SymbolScreeningRun
-	runEnded             chan entities.SymbolScreeningRun
+	runWrites            *[]symbolscreening.SymbolScreeningRun
+	runEnded             chan symbolscreening.SymbolScreeningRun
 	unfinishedCancelled  chan uint
 }
 
@@ -86,10 +84,10 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		marginTierProxy:      contractmarketdata.NewMockContractMaintenanceMarginTierProxy(controller),
 		contractScriptProxy:  indicator.NewMockContractIndicatorScriptProxy(controller),
 		savedCandidatesMutex: &sync.Mutex{},
-		savedCandidates:      map[string]entities.SymbolScreeningCandidate{},
+		savedCandidates:      map[string]symbolscreening.SymbolScreeningCandidate{},
 		runWritesMutex:       &sync.Mutex{},
-		runWrites:            &[]entities.SymbolScreeningRun{},
-		runEnded:             make(chan entities.SymbolScreeningRun, 1),
+		runWrites:            &[]symbolscreening.SymbolScreeningRun{},
+		runEnded:             make(chan symbolscreening.SymbolScreeningRun, 1),
 		unfinishedCancelled:  make(chan uint, 1),
 	}
 
@@ -120,8 +118,8 @@ func anOwnedContractSignalScript() strategyscript.StrategyScript {
 	}
 }
 
-func aStoredScreeningProfile() entities.SymbolScreeningProfile {
-	return entities.SymbolScreeningProfile{
+func aStoredScreeningProfile() symbolscreening.SymbolScreeningProfile {
+	return symbolscreening.SymbolScreeningProfile{
 		ID: screeningProfileID, OwnerID: screeningAdministratorID, Name: "趨勢 V3", StrategyScriptID: screeningScriptID,
 		ParameterValues: []strategyscript.StrategyScriptParameterValueDto{}, AggregationInterval: "4h", TradingMode: "longOnly",
 		Leverage: decimal.NewFromInt(1), EntryCostPercentage: decimal.RequireFromString("0.05"),
@@ -136,10 +134,10 @@ func (underTest symbolScreeningUnderTest) theScriptIsOwned() {
 }
 
 // aQueuedRun screens daily bars over 180 days in three segments, so each segment replays 60 bars.
-func aQueuedRun(baselineSymbols ...string) entities.SymbolScreeningRun {
-	return entities.SymbolScreeningRun{
+func aQueuedRun(baselineSymbols ...string) symbolscreening.SymbolScreeningRun {
+	return symbolscreening.SymbolScreeningRun{
 		ID: screeningRunID, OwnerID: screeningAdministratorID, Status: "queued", CandidateCount: 2,
-		Snapshot: dto.SymbolScreeningSnapshotDto{
+		Snapshot: symbolscreening.SymbolScreeningSnapshotDto{
 			ProfileName: "趨勢 V3", Script: "the script", ResultType: "signal", AggregationInterval: "1d",
 			TradingMode: "longOnly", Leverage: decimal.NewFromInt(1), EntryCostPercentage: decimal.RequireFromString("0.05"),
 			SlippagePercentage: decimal.RequireFromString("0.05"), HistoryDays: 180, SegmentCount: 3, MinimumTradeCount: 6,
@@ -148,10 +146,10 @@ func aQueuedRun(baselineSymbols ...string) entities.SymbolScreeningRun {
 	}
 }
 
-func screeningCandidates(symbols ...string) []entities.SymbolScreeningCandidate {
-	candidates := []entities.SymbolScreeningCandidate{}
+func screeningCandidates(symbols ...string) []symbolscreening.SymbolScreeningCandidate {
+	candidates := []symbolscreening.SymbolScreeningCandidate{}
 	for index, symbol := range symbols {
-		candidates = append(candidates, entities.SymbolScreeningCandidate{
+		candidates = append(candidates, symbolscreening.SymbolScreeningCandidate{
 			ID: uint(index + 1), RunID: screeningRunID, Position: index + 1, Symbol: symbol, Status: "waiting",
 		})
 	}
@@ -160,7 +158,7 @@ func screeningCandidates(symbols ...string) []entities.SymbolScreeningCandidate 
 }
 
 // claimsTheRun hands the queued run to the worker and records every write the runner makes to it.
-func (underTest symbolScreeningUnderTest) claimsTheRun(run entities.SymbolScreeningRun, symbols ...string) {
+func (underTest symbolScreeningUnderTest) claimsTheRun(run symbolscreening.SymbolScreeningRun, symbols ...string) {
 	underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(run, true, nil)
 	underTest.runRepository.EXPECT().SaveClaim(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.marginTierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
@@ -168,7 +166,7 @@ func (underTest symbolScreeningUnderTest) claimsTheRun(run entities.SymbolScreen
 	underTest.candidateRepository.EXPECT().FindByRun(gomock.Any(), screeningRunID).
 		Return(screeningCandidates(symbols...), nil)
 	underTest.candidateRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, candidate entities.SymbolScreeningCandidate) error {
+		DoAndReturn(func(_ context.Context, candidate symbolscreening.SymbolScreeningCandidate) error {
 			underTest.savedCandidatesMutex.Lock()
 			defer underTest.savedCandidatesMutex.Unlock()
 			underTest.savedCandidates[candidate.Symbol] = candidate
@@ -185,7 +183,7 @@ func (underTest symbolScreeningUnderTest) claimsTheRun(run entities.SymbolScreen
 // runWritesSucceed accepts every write while the run is still running, signalling the ending.
 func (underTest symbolScreeningUnderTest) runWritesSucceed() {
 	underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, run entities.SymbolScreeningRun) (bool, error) {
+		DoAndReturn(func(_ context.Context, run symbolscreening.SymbolScreeningRun) (bool, error) {
 			underTest.runWritesMutex.Lock()
 			*underTest.runWrites = append(*underTest.runWrites, run)
 			underTest.runWritesMutex.Unlock()
@@ -197,7 +195,7 @@ func (underTest symbolScreeningUnderTest) runWritesSucceed() {
 		}).AnyTimes()
 }
 
-func (underTest symbolScreeningUnderTest) candidateSaved(symbol string) entities.SymbolScreeningCandidate {
+func (underTest symbolScreeningUnderTest) candidateSaved(symbol string) symbolscreening.SymbolScreeningCandidate {
 	underTest.savedCandidatesMutex.Lock()
 	defer underTest.savedCandidatesMutex.Unlock()
 
@@ -205,7 +203,7 @@ func (underTest symbolScreeningUnderTest) candidateSaved(symbol string) entities
 }
 
 // endingOf returns once the runner is done too: it still withdraws the unfinished candidates after writing the ending.
-func (underTest symbolScreeningUnderTest) endingOf(t *testing.T) entities.SymbolScreeningRun {
+func (underTest symbolScreeningUnderTest) endingOf(t *testing.T) symbolscreening.SymbolScreeningRun {
 	t.Helper()
 	select {
 	case ending := <-underTest.runEnded:
@@ -214,7 +212,7 @@ func (underTest symbolScreeningUnderTest) endingOf(t *testing.T) entities.Symbol
 		return ending
 	case <-time.After(10 * time.Second):
 		t.Fatal("the run never ended")
-		return entities.SymbolScreeningRun{}
+		return symbolscreening.SymbolScreeningRun{}
 	}
 }
 

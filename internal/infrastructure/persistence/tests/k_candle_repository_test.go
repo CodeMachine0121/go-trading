@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -85,9 +86,9 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 		Delete(&kcandle.KCandleHistorySyncRun{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&contractkcandle.KCandleContract{}).Error)
-	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&entities.SymbolScreeningKCandle{}).Error)
+	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&symbolscreening.SymbolScreeningKCandle{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
-		Delete(&entities.SymbolScreeningFundingRateSettlement{}).Error)
+		Delete(&symbolscreening.SymbolScreeningFundingRateSettlement{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).
 		Delete(&tradingsymbol.ContractTradingSymbol{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).

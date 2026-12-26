@@ -1,6 +1,8 @@
 package models
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
+)
 
 // SymbolScreeningRunRequest takes the symbols as pasted, separated by commas.
 type SymbolScreeningRunRequest struct {
@@ -8,6 +10,6 @@ type SymbolScreeningRunRequest struct {
 	Symbols   string `json:"symbols"`
 }
 
-func (request SymbolScreeningRunRequest) ToSubmissionDto() dto.SymbolScreeningRunSubmissionDto {
-	return dto.SymbolScreeningRunSubmissionDto{ProfileID: request.ProfileID, SymbolList: request.Symbols}
+func (request SymbolScreeningRunRequest) ToSubmissionDto() symbolscreening.SymbolScreeningRunSubmissionDto {
+	return symbolscreening.SymbolScreeningRunSubmissionDto{ProfileID: request.ProfileID, SymbolList: request.Symbols}
 }

@@ -8,9 +8,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
@@ -76,24 +73,24 @@ func (runService *SymbolScreeningRunService) Submit(
 	executionContext context.Context,
 	ownerID uint,
 	profileID uint,
-	snapshot dto.SymbolScreeningSnapshotDto,
+	snapshot symbolscreening.SymbolScreeningSnapshotDto,
 	symbolList string,
-) (dto.SymbolScreeningRunDto, error) {
-	symbols, listError := domains.NewSymbolScreeningSymbolListDomain(symbolList, runService.maximumCandidateCount, false)
+) (symbolscreening.SymbolScreeningRunDto, error) {
+	symbols, listError := symbolscreening.NewSymbolScreeningSymbolListDomain(symbolList, runService.maximumCandidateCount, false)
 	if listError != nil {
-		return dto.SymbolScreeningRunDto{}, listError
+		return symbolscreening.SymbolScreeningRunDto{}, listError
 	}
-	submitted := domains.NewSubmittedSymbolScreeningRunDomain(
+	submitted := symbolscreening.NewSubmittedSymbolScreeningRunDomain(
 		ownerID, profileID, snapshot, symbols.Symbols(), runService.now())
 
-	saved := entities.SymbolScreeningRun{}
+	saved := symbolscreening.SymbolScreeningRun{}
 	transactionError := runService.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
 			activeCount, countError := runService.runRepository.CountActiveByOwner(transactionContext, ownerID)
 			if countError != nil {
 				return countError
 			}
-			if admitError := domains.NewSymbolScreeningAdmissionDomain().Admit(activeCount); admitError != nil {
+			if admitError := symbolscreening.NewSymbolScreeningAdmissionDomain().Admit(activeCount); admitError != nil {
 				return admitError
 			}
 
@@ -103,15 +100,15 @@ func (runService *SymbolScreeningRunService) Submit(
 			return saveError
 		})
 	if transactionError != nil {
-		return dto.SymbolScreeningRunDto{}, transactionError
+		return symbolscreening.SymbolScreeningRunDto{}, transactionError
 	}
 
-	return domains.NewSymbolScreeningRunDomain(saved).ToDto(), nil
+	return symbolscreening.NewSymbolScreeningRunDomain(saved).ToDto(), nil
 }
 
 func (runService *SymbolScreeningRunService) List(
-	executionContext context.Context, ownerID uint, query dto.SymbolScreeningRunListQueryDto,
-) (dto.SymbolScreeningRunPageDto, error) {
+	executionContext context.Context, ownerID uint, query symbolscreening.SymbolScreeningRunListQueryDto,
+) (symbolscreening.SymbolScreeningRunPageDto, error) {
 	if query.Limit <= 0 {
 		query.Limit = symbolScreeningRunListDefaultLimit
 	}
@@ -119,33 +116,33 @@ func (runService *SymbolScreeningRunService) List(
 
 	runs, totalCount, findError := runService.runRepository.FindPageByOwner(executionContext, ownerID, query)
 	if findError != nil {
-		return dto.SymbolScreeningRunPageDto{}, findError
+		return symbolscreening.SymbolScreeningRunPageDto{}, findError
 	}
 
-	runDtos := make([]dto.SymbolScreeningRunDto, 0, len(runs))
+	runDtos := make([]symbolscreening.SymbolScreeningRunDto, 0, len(runs))
 	for _, run := range runs {
-		runDtos = append(runDtos, domains.NewSymbolScreeningRunDomain(run).ToDto())
+		runDtos = append(runDtos, symbolscreening.NewSymbolScreeningRunDomain(run).ToDto())
 	}
 
-	return dto.SymbolScreeningRunPageDto{Runs: runDtos, TotalCount: totalCount}, nil
+	return symbolscreening.SymbolScreeningRunPageDto{Runs: runDtos, TotalCount: totalCount}, nil
 }
 
 // Get answers at once, or, given a wait, keeps looking once a second until the run ends or the wait is spent.
 func (runService *SymbolScreeningRunService) Get(
 	executionContext context.Context, ownerID uint, id uint, wait time.Duration,
-) (dto.SymbolScreeningRunDetailDto, error) {
+) (symbolscreening.SymbolScreeningRunDetailDto, error) {
 	deadline := runService.now().Add(min(max(wait, 0), symbolScreeningRunWaitMaximum))
 
 	for {
 		run, found, findError := runService.runRepository.FindOneOwned(executionContext, ownerID, id)
 		if findError != nil {
-			return dto.SymbolScreeningRunDetailDto{}, findError
+			return symbolscreening.SymbolScreeningRunDetailDto{}, findError
 		}
 		if !found {
-			return dto.SymbolScreeningRunDetailDto{}, domains.ErrSymbolScreeningRunNotFound
+			return symbolscreening.SymbolScreeningRunDetailDto{}, symbolscreening.ErrSymbolScreeningRunNotFound
 		}
 
-		runDomain := domains.NewSymbolScreeningRunDomain(run)
+		runDomain := symbolscreening.NewSymbolScreeningRunDomain(run)
 		if runDomain.IsActive() && runService.now().Before(deadline) &&
 			executionContext.Err() == nil && runService.waitingEnded.Err() == nil {
 			runService.sleep(symbolScreeningRunWaitPoll)
@@ -154,7 +151,7 @@ func (runService *SymbolScreeningRunService) Get(
 
 		candidates, candidatesError := runService.candidateRepository.FindByRun(executionContext, run.ID)
 		if candidatesError != nil {
-			return dto.SymbolScreeningRunDetailDto{}, candidatesError
+			return symbolscreening.SymbolScreeningRunDetailDto{}, candidatesError
 		}
 
 		return runDomain.ToDetailDto(candidates), nil
@@ -164,18 +161,18 @@ func (runService *SymbolScreeningRunService) Get(
 // Cancel ends a queued or running run; a runner on this replica stops at once, one elsewhere at its next candidate.
 func (runService *SymbolScreeningRunService) Cancel(
 	executionContext context.Context, ownerID uint, id uint,
-) (dto.SymbolScreeningRunDto, error) {
+) (symbolscreening.SymbolScreeningRunDto, error) {
 	run, found, findError := runService.runRepository.FindOneOwned(executionContext, ownerID, id)
 	if findError != nil {
-		return dto.SymbolScreeningRunDto{}, findError
+		return symbolscreening.SymbolScreeningRunDto{}, findError
 	}
 	if !found {
-		return dto.SymbolScreeningRunDto{}, domains.ErrSymbolScreeningRunNotFound
+		return symbolscreening.SymbolScreeningRunDto{}, symbolscreening.ErrSymbolScreeningRunNotFound
 	}
 
-	cancelled, cancelError := domains.NewSymbolScreeningRunDomain(run).Cancelled(runService.now())
+	cancelled, cancelError := symbolscreening.NewSymbolScreeningRunDomain(run).Cancelled(runService.now())
 	if cancelError != nil {
-		return dto.SymbolScreeningRunDto{}, cancelError
+		return symbolscreening.SymbolScreeningRunDto{}, cancelError
 	}
 
 	transactionError := runService.transactionRepository.Atomically(executionContext,
@@ -185,13 +182,13 @@ func (runService *SymbolScreeningRunService) Cancel(
 				return writeError
 			}
 			if !wasActive {
-				return domains.ErrSymbolScreeningRunAlreadyEnded
+				return symbolscreening.ErrSymbolScreeningRunAlreadyEnded
 			}
 
 			return runService.candidateRepository.CancelUnfinished(transactionContext, run.ID)
 		})
 	if transactionError != nil {
-		return dto.SymbolScreeningRunDto{}, transactionError
+		return symbolscreening.SymbolScreeningRunDto{}, transactionError
 	}
 	if runner := runService.running.Load(); runner != nil && runner.runID == id {
 		runner.cancel()
@@ -206,7 +203,7 @@ func (runService *SymbolScreeningRunService) ClaimAndRun(executionContext contex
 		return false, nil
 	}
 
-	claimed := domains.SymbolScreeningRunDomain{}
+	claimed := symbolscreening.SymbolScreeningRunDomain{}
 	wasClaimed := false
 	claimError := runService.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
@@ -215,7 +212,7 @@ func (runService *SymbolScreeningRunService) ClaimAndRun(executionContext contex
 				return lockError
 			}
 
-			claimed = domains.NewSymbolScreeningRunDomain(queued).Claimed(runService.replicaName, runService.now())
+			claimed = symbolscreening.NewSymbolScreeningRunDomain(queued).Claimed(runService.replicaName, runService.now())
 			wasClaimed = true
 
 			return runService.runRepository.SaveClaim(transactionContext, claimed.ToEntity())
@@ -252,7 +249,7 @@ func (runService *SymbolScreeningRunService) FailInterruptedRuns(
 	transactionError := runService.transactionRepository.Atomically(executionContext,
 		func(transactionContext context.Context) error {
 			abandonedIDs, failError := runService.runRepository.FailRunningOutside(
-				transactionContext, liveReplicaNames, domains.SymbolScreeningInterruptedReason, runService.now())
+				transactionContext, liveReplicaNames, symbolscreening.SymbolScreeningInterruptedReason, runService.now())
 			if failError != nil {
 				return failError
 			}

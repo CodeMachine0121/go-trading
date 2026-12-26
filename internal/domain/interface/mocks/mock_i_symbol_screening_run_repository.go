@@ -14,8 +14,7 @@ import (
 	reflect "reflect"
 	time "time"
 
-	dto "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	symbolscreening "github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -44,7 +43,7 @@ func (m *MockISymbolScreeningRunRepository) EXPECT() *MockISymbolScreeningRunRep
 }
 
 // CancelIfActive mocks base method.
-func (m *MockISymbolScreeningRunRepository) CancelIfActive(executionContext context.Context, run entities.SymbolScreeningRun) (bool, error) {
+func (m *MockISymbolScreeningRunRepository) CancelIfActive(executionContext context.Context, run symbolscreening.SymbolScreeningRun) (bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "CancelIfActive", executionContext, run)
 	ret0, _ := ret[0].(bool)
@@ -119,10 +118,10 @@ func (mr *MockISymbolScreeningRunRepositoryMockRecorder) FailRunningOutside(exec
 }
 
 // FindOneOwned mocks base method.
-func (m *MockISymbolScreeningRunRepository) FindOneOwned(executionContext context.Context, ownerID, id uint) (entities.SymbolScreeningRun, bool, error) {
+func (m *MockISymbolScreeningRunRepository) FindOneOwned(executionContext context.Context, ownerID, id uint) (symbolscreening.SymbolScreeningRun, bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindOneOwned", executionContext, ownerID, id)
-	ret0, _ := ret[0].(entities.SymbolScreeningRun)
+	ret0, _ := ret[0].(symbolscreening.SymbolScreeningRun)
 	ret1, _ := ret[1].(bool)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
@@ -135,10 +134,10 @@ func (mr *MockISymbolScreeningRunRepositoryMockRecorder) FindOneOwned(executionC
 }
 
 // FindPageByOwner mocks base method.
-func (m *MockISymbolScreeningRunRepository) FindPageByOwner(executionContext context.Context, ownerID uint, query dto.SymbolScreeningRunListQueryDto) ([]entities.SymbolScreeningRun, int64, error) {
+func (m *MockISymbolScreeningRunRepository) FindPageByOwner(executionContext context.Context, ownerID uint, query symbolscreening.SymbolScreeningRunListQueryDto) ([]symbolscreening.SymbolScreeningRun, int64, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindPageByOwner", executionContext, ownerID, query)
-	ret0, _ := ret[0].([]entities.SymbolScreeningRun)
+	ret0, _ := ret[0].([]symbolscreening.SymbolScreeningRun)
 	ret1, _ := ret[1].(int64)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
@@ -151,10 +150,10 @@ func (mr *MockISymbolScreeningRunRepositoryMockRecorder) FindPageByOwner(executi
 }
 
 // LockOldestQueued mocks base method.
-func (m *MockISymbolScreeningRunRepository) LockOldestQueued(executionContext context.Context) (entities.SymbolScreeningRun, bool, error) {
+func (m *MockISymbolScreeningRunRepository) LockOldestQueued(executionContext context.Context) (symbolscreening.SymbolScreeningRun, bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "LockOldestQueued", executionContext)
-	ret0, _ := ret[0].(entities.SymbolScreeningRun)
+	ret0, _ := ret[0].(symbolscreening.SymbolScreeningRun)
 	ret1, _ := ret[1].(bool)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
@@ -167,10 +166,10 @@ func (mr *MockISymbolScreeningRunRepositoryMockRecorder) LockOldestQueued(execut
 }
 
 // Save mocks base method.
-func (m *MockISymbolScreeningRunRepository) Save(executionContext context.Context, run entities.SymbolScreeningRun) (entities.SymbolScreeningRun, error) {
+func (m *MockISymbolScreeningRunRepository) Save(executionContext context.Context, run symbolscreening.SymbolScreeningRun) (symbolscreening.SymbolScreeningRun, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Save", executionContext, run)
-	ret0, _ := ret[0].(entities.SymbolScreeningRun)
+	ret0, _ := ret[0].(symbolscreening.SymbolScreeningRun)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -182,7 +181,7 @@ func (mr *MockISymbolScreeningRunRepositoryMockRecorder) Save(executionContext, 
 }
 
 // SaveClaim mocks base method.
-func (m *MockISymbolScreeningRunRepository) SaveClaim(executionContext context.Context, run entities.SymbolScreeningRun) error {
+func (m *MockISymbolScreeningRunRepository) SaveClaim(executionContext context.Context, run symbolscreening.SymbolScreeningRun) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "SaveClaim", executionContext, run)
 	ret0, _ := ret[0].(error)
@@ -196,7 +195,7 @@ func (mr *MockISymbolScreeningRunRepositoryMockRecorder) SaveClaim(executionCont
 }
 
 // UpdateIfRunning mocks base method.
-func (m *MockISymbolScreeningRunRepository) UpdateIfRunning(executionContext context.Context, run entities.SymbolScreeningRun) (bool, error) {
+func (m *MockISymbolScreeningRunRepository) UpdateIfRunning(executionContext context.Context, run symbolscreening.SymbolScreeningRun) (bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateIfRunning", executionContext, run)
 	ret0, _ := ret[0].(bool)

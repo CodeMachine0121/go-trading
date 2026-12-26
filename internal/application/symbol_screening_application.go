@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 type SymbolScreeningApplication struct {
@@ -34,25 +34,25 @@ func NewSymbolScreeningApplication(
 
 func (screeningApplication *SymbolScreeningApplication) ListProfiles(
 	executionContext context.Context, viewerID uint,
-) ([]dto.SymbolScreeningProfileDto, error) {
+) ([]symbolscreening.SymbolScreeningProfileDto, error) {
 	return screeningApplication.profileService.List(executionContext, viewerID)
 }
 
 func (screeningApplication *SymbolScreeningApplication) GetProfile(
 	executionContext context.Context, viewerID uint, id uint,
-) (dto.SymbolScreeningProfileDto, error) {
+) (symbolscreening.SymbolScreeningProfileDto, error) {
 	return screeningApplication.profileService.Get(executionContext, viewerID, id)
 }
 
 func (screeningApplication *SymbolScreeningApplication) CreateProfile(
-	executionContext context.Context, viewerID uint, writeDto dto.SymbolScreeningProfileWriteDto,
-) (dto.SymbolScreeningProfileDto, error) {
+	executionContext context.Context, viewerID uint, writeDto symbolscreening.SymbolScreeningProfileWriteDto,
+) (symbolscreening.SymbolScreeningProfileDto, error) {
 	return screeningApplication.profileService.Create(executionContext, viewerID, writeDto)
 }
 
 func (screeningApplication *SymbolScreeningApplication) UpdateProfile(
-	executionContext context.Context, viewerID uint, id uint, writeDto dto.SymbolScreeningProfileWriteDto,
-) (dto.SymbolScreeningProfileDto, error) {
+	executionContext context.Context, viewerID uint, id uint, writeDto symbolscreening.SymbolScreeningProfileWriteDto,
+) (symbolscreening.SymbolScreeningProfileDto, error) {
 	return screeningApplication.profileService.Update(executionContext, viewerID, id, writeDto)
 }
 
@@ -64,12 +64,12 @@ func (screeningApplication *SymbolScreeningApplication) DeleteProfile(
 
 // SubmitRun freezes the profile and its script first, so the queued run never depends on later edits.
 func (screeningApplication *SymbolScreeningApplication) SubmitRun(
-	executionContext context.Context, viewerID uint, submission dto.SymbolScreeningRunSubmissionDto,
-) (dto.SymbolScreeningRunDto, error) {
+	executionContext context.Context, viewerID uint, submission symbolscreening.SymbolScreeningRunSubmissionDto,
+) (symbolscreening.SymbolScreeningRunDto, error) {
 	snapshot, snapshotError := screeningApplication.profileService.SnapshotFor(
 		executionContext, viewerID, submission.ProfileID)
 	if snapshotError != nil {
-		return dto.SymbolScreeningRunDto{}, snapshotError
+		return symbolscreening.SymbolScreeningRunDto{}, snapshotError
 	}
 
 	return screeningApplication.runService.Submit(
@@ -77,20 +77,20 @@ func (screeningApplication *SymbolScreeningApplication) SubmitRun(
 }
 
 func (screeningApplication *SymbolScreeningApplication) ListRuns(
-	executionContext context.Context, viewerID uint, query dto.SymbolScreeningRunListQueryDto,
-) (dto.SymbolScreeningRunPageDto, error) {
+	executionContext context.Context, viewerID uint, query symbolscreening.SymbolScreeningRunListQueryDto,
+) (symbolscreening.SymbolScreeningRunPageDto, error) {
 	return screeningApplication.runService.List(executionContext, viewerID, query)
 }
 
 func (screeningApplication *SymbolScreeningApplication) GetRun(
 	executionContext context.Context, viewerID uint, id uint, wait time.Duration,
-) (dto.SymbolScreeningRunDetailDto, error) {
+) (symbolscreening.SymbolScreeningRunDetailDto, error) {
 	return screeningApplication.runService.Get(executionContext, viewerID, id, wait)
 }
 
 func (screeningApplication *SymbolScreeningApplication) CancelRun(
 	executionContext context.Context, viewerID uint, id uint,
-) (dto.SymbolScreeningRunDto, error) {
+) (symbolscreening.SymbolScreeningRunDto, error) {
 	return screeningApplication.runService.Cancel(executionContext, viewerID, id)
 }
 
