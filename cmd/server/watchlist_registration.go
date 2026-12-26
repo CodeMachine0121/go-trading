@@ -17,43 +17,23 @@ type watchlistDeps struct {
 	contractMarketData contractMarketDataFeature
 }
 
-// watchlistFeature is what the watchlist feature offers to the others.
-type watchlistFeature struct {
-	application         *application.TradingSymbolApplication
-	contractApplication *application.ContractTradingSymbolApplication
-}
-
-func (deps watchlistDeps) register(engine gin.IRouter) watchlistFeature {
-	tradingSymbolApplication := application.NewTradingSymbolApplication(
+func (deps watchlistDeps) register(engine gin.IRouter) {
+	watchlistController := controller.NewWatchlistController(application.NewWatchlistApplication(
 		deps.symbols.service,
 		deps.candles.ingestionService,
-	)
+	))
 
-	tradingSymbolController := controller.NewTradingSymbolController(tradingSymbolApplication)
+	engine.POST("/watchlist", deps.requiresSignIn, watchlistController.AddToWatchlist)
+	engine.DELETE("/watchlist/:symbol", deps.requiresSignIn, watchlistController.RemoveFromWatchlist)
 
-	engine.GET("/trading-symbols", deps.requiresSignIn, tradingSymbolController.ListTradingSymbols)
-
-	engine.POST("/watchlist", deps.requiresSignIn, tradingSymbolController.AddToWatchlist)
-	engine.DELETE("/watchlist/:symbol", deps.requiresSignIn, tradingSymbolController.RemoveFromWatchlist)
-
-	contractTradingSymbolApplication := application.NewContractTradingSymbolApplication(
+	contractWatchlistController := controller.NewContractWatchlistController(application.NewContractWatchlistApplication(
 		deps.symbols.contractService,
 		deps.contractCandles.ingestionService,
 		deps.contractMarketData.fundingRateService,
 		deps.contractMarketData.positionStatisticService,
 		deps.contractMarketData.maintenanceMarginTierService,
-	)
-	contractTradingSymbolController := controller.NewContractTradingSymbolController(
-		contractTradingSymbolApplication)
+	))
 
-	engine.GET("/contract-trading-symbols", deps.requiresSignIn,
-		contractTradingSymbolController.ListContractTradingSymbols)
-	engine.POST("/contract-watchlist", deps.requiresSignIn, contractTradingSymbolController.AddToWatchlist)
-	engine.DELETE("/contract-watchlist/:symbol", deps.requiresSignIn,
-		contractTradingSymbolController.RemoveFromWatchlist)
-
-	return watchlistFeature{
-		application:         tradingSymbolApplication,
-		contractApplication: contractTradingSymbolApplication,
-	}
+	engine.POST("/contract-watchlist", deps.requiresSignIn, contractWatchlistController.AddToWatchlist)
+	engine.DELETE("/contract-watchlist/:symbol", deps.requiresSignIn, contractWatchlistController.RemoveFromWatchlist)
 }

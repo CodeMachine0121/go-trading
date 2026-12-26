@@ -22,10 +22,10 @@ const (
 // registeredFeatures are the features the start, the background jobs and the shutdown go on using. They must be the
 // instances the routes use, such as the ingestion that remembers which markets are closed today.
 type registeredFeatures struct {
+	symbols            tradingSymbolFeature
 	candles            kCandleFeature
 	contractMarketData contractMarketDataFeature
 	contractCandles    contractKCandleFeature
-	watchlists         watchlistFeature
 	summaries          kCandleSummaryFeature
 	follows            liveFollowFeature
 	pendingMessages    pendingMessageFeature
@@ -86,7 +86,7 @@ func registerRoutes(
 		foundation: base, signInGuards: guards, requestGuards: requestGuards, users: users,
 	}.register(engine)
 	telegram := telegramDeliveryDeps{foundation: base, signInGuards: guards}.register(engine)
-	symbols := tradingSymbolDeps{foundation: base}.register()
+	symbols := tradingSymbolDeps{foundation: base, signInGuards: guards}.register(engine)
 	tradingKeys := binanceTradingKeyDeps{foundation: base, signInGuards: guards}.register(engine)
 
 	candles := kCandleDeps{foundation: base, signInGuards: guards}.register(engine)
@@ -94,7 +94,7 @@ func registerRoutes(
 	contractCandles := contractKCandleDeps{
 		foundation: base, signInGuards: guards, contractMarketData: contractMarketData,
 	}.register(engine)
-	watchlists := watchlistDeps{
+	watchlistDeps{
 		foundation: base, signInGuards: guards, symbols: symbols, candles: candles, contractCandles: contractCandles,
 		contractMarketData: contractMarketData,
 	}.register(engine)
@@ -140,7 +140,7 @@ func registerRoutes(
 	}.register(engine)
 
 	assistants := assistantDeps{
-		foundation: base, signInGuards: guards, watchlists: watchlists, candles: candles, drawings: drawings,
+		foundation: base, signInGuards: guards, symbols: symbols, candles: candles, drawings: drawings,
 		scripts: scripts, indicators: indicators, strategies: strategies, backtests: backtests,
 	}.register(engine)
 	replicas := replicaDeps{
@@ -149,10 +149,10 @@ func registerRoutes(
 	}.register()
 
 	return registeredFeatures{
+		symbols:            symbols,
 		candles:            candles,
 		contractMarketData: contractMarketData,
 		contractCandles:    contractCandles,
-		watchlists:         watchlists,
 		summaries:          summaries,
 		follows:            follows,
 		pendingMessages:    pendingMessages,

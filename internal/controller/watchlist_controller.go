@@ -1,0 +1,71 @@
+package controller
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/controller/models"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
+)
+
+type WatchlistController struct {
+	watchlistApplication *application.WatchlistApplication
+}
+
+func NewWatchlistController(
+	watchlistApplication *application.WatchlistApplication,
+) *WatchlistController {
+	return &WatchlistController{watchlistApplication: watchlistApplication}
+}
+
+// AddToWatchlist handles POST /watchlist; invalid names and unknown codes are the caller's to fix, while an unreachable market means retry later.
+func (watchlistController *WatchlistController) AddToWatchlist(ginContext *gin.Context) {
+	var watchlistEntryRequest models.WatchlistEntryRequest
+	if bindError := ginContext.ShouldBindJSON(&watchlistEntryRequest); bindError != nil {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
+
+		return
+	}
+
+	addError := watchlistController.watchlistApplication.AddToWatchlist(
+		ginContext.Request.Context(), watchlistEntryRequest.ToDto())
+	if addError != nil {
+		watchlistController.reportWatchlistFailure(ginContext, addError)
+
+		return
+	}
+
+	ginContext.Status(http.StatusNoContent)
+}
+
+// RemoveFromWatchlist handles DELETE /watchlist/:symbol.
+// Removing a symbol that was not watched succeeds, since the requested state holds either way.
+func (watchlistController *WatchlistController) RemoveFromWatchlist(ginContext *gin.Context) {
+	removeError := watchlistController.watchlistApplication.RemoveFromWatchlist(
+		ginContext.Request.Context(), ginContext.Param("symbol"))
+	if removeError != nil {
+		watchlistController.reportWatchlistFailure(ginContext, removeError)
+
+		return
+	}
+
+	ginContext.Status(http.StatusNoContent)
+}
+
+func (watchlistController *WatchlistController) reportWatchlistFailure(
+	ginContext *gin.Context, watchlistError error,
+) {
+	isCallersFault := errors.Is(watchlistError, domains.ErrWatchlistEntryValidation) ||
+		errors.Is(watchlistError, domains.ErrTradingSymbolNotInMarket)
+	if isCallersFault {
+		ginContext.JSON(http.StatusBadRequest, gin.H{"message": watchlistError.Error()})
+
+		return
+	}
+
+	ginContext.JSON(http.StatusBadGateway, gin.H{"message": watchlistError.Error()})
+}

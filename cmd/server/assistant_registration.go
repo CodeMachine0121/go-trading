@@ -15,7 +15,7 @@ import (
 type assistantDeps struct {
 	foundation
 	signInGuards
-	watchlists watchlistFeature
+	symbols    tradingSymbolFeature
 	candles    kCandleFeature
 	drawings   chartDrawingFeature
 	scripts    strategyScriptFeature
@@ -47,7 +47,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 		deps.stored.conversation,
 		deps.outside.assistant,
 		assistantQueriesFor(
-			deps.watchlists.application,
+			deps.symbols.application,
 			deps.candles.application,
 			deps.indicators.application,
 			deps.scripts.application,

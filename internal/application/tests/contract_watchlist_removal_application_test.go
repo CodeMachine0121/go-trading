@@ -30,7 +30,7 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	positionStatisticService := service.NewContractPositionStatisticService(statisticRepository, symbolRepository,
 		mocks.NewMockIContractPositionStatisticProxy(mockController),
 		mocks.NewMockIContractPositionStatisticArchiveProxy(mockController), clockProxy, 1000)
-	symbolApplication := application.NewContractTradingSymbolApplication(
+	watchlistApplication := application.NewContractWatchlistApplication(
 		service.NewContractTradingSymbolService(symbolRepository,
 			mocks.NewMockIKCandleContractRepository(mockController),
 			mocks.NewMockIContractSymbolLookupProxy(mockController), clockProxy),
@@ -49,7 +49,7 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	statisticRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).Return(
 		[]entities.ContractPositionStatistic{{Symbol: "BTCUSDT", StatisticTime: settledAt}}, nil)
 
-	removeError := symbolApplication.RemoveFromWatchlist(t.Context(), "BTCUSDT")
+	removeError := watchlistApplication.RemoveFromWatchlist(t.Context(), "BTCUSDT")
 	fundingRateReport, fundingRateError := application.NewContractFundingRateApplication(fundingRateService).
 		RunRound(t.Context())
 	positionStatisticReport, positionStatisticError := application.

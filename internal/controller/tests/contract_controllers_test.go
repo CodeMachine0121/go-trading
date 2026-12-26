@@ -92,9 +92,12 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 		application.NewKCandleContractApplication(
 			service.NewKCandleContractService(candleRepository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), symbolRepository, clockProxy,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), queryMaxResults, nil)))
+	symbolService := service.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, clockProxy)
 	symbolController := controller.NewContractTradingSymbolController(
-		application.NewContractTradingSymbolApplication(
-			service.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, clockProxy),
+		application.NewContractTradingSymbolApplication(symbolService))
+	watchlistController := controller.NewContractWatchlistController(
+		application.NewContractWatchlistApplication(
+			symbolService,
 			ingestionService,
 			service.NewContractFundingRateService(
 				settlementRepository, symbolRepository, fundingRateProxy, clockProxy, queryMaxResults),
@@ -131,8 +134,8 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 	engine.PUT("/contract-k-candles/:symbol/:openTime", requiresSignIn, candleController.UpdateKCandleContract)
 	engine.DELETE("/contract-k-candles/:symbol/:openTime", requiresSignIn, candleController.DeleteKCandleContract)
 	engine.GET("/contract-trading-symbols", symbolController.ListContractTradingSymbols)
-	engine.POST("/contract-watchlist", requiresSignIn, symbolController.AddToWatchlist)
-	engine.DELETE("/contract-watchlist/:symbol", requiresSignIn, symbolController.RemoveFromWatchlist)
+	engine.POST("/contract-watchlist", requiresSignIn, watchlistController.AddToWatchlist)
+	engine.DELETE("/contract-watchlist/:symbol", requiresSignIn, watchlistController.RemoveFromWatchlist)
 
 	return contractRouterUnderTest{
 		engine:            engine,

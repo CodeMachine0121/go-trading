@@ -67,8 +67,6 @@ func main() {
 				clock.NewSystemClockProxy(),
 				market.NewMarketCatalogDomain(applicationConfig.MarketRules),
 			),
-			// No ingestion: registering defaults never touches the watchlist, and nil fails loudly if it does.
-			nil,
 		)
 
 		// Deliberately not interruptible: it is short and idempotent, and a half-applied run is worse.
@@ -108,10 +106,6 @@ func main() {
 				nil,
 				clock.NewSystemClockProxy(),
 			),
-			nil,
-			nil,
-			nil,
-			nil,
 		)
 		backfilledContracts, contractBackfillError := contractTradingSymbolApplication.
 			RegisterHeldContractTradingSymbols(context.Background())

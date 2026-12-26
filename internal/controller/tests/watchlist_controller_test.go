@@ -1,0 +1,127 @@
+package controller_test
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
+
+	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/controller"
+	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
+)
+
+type watchlistRouterUnderTest struct {
+	engine                  *gin.Engine
+	tradingSymbolRepository *mocks.MockITradingSymbolRepository
+	kCandleRepository       *mocks.MockIKCandleRepository
+	symbolLookupProxy       *mocks.MockISymbolLookupProxy
+	marketDataProxy         *mocks.MockIMarketDataProxy
+}
+
+func newWatchlistRouterUnderTest(t *testing.T) watchlistRouterUnderTest {
+	gin.SetMode(gin.TestMode)
+	mockController := gomock.NewController(t)
+	tradingSymbolRepository := mocks.NewMockITradingSymbolRepository(mockController)
+	kCandleRepository := mocks.NewMockIKCandleRepository(mockController)
+	symbolLookupProxy := mocks.NewMockISymbolLookupProxy(mockController)
+	marketDataProxy := mocks.NewMockIMarketDataProxy(mockController)
+
+	watchlistController := controller.NewWatchlistController(
+		application.NewWatchlistApplication(
+			service.NewTradingSymbolService(
+				tradingSymbolRepository, kCandleRepository,
+				symbolLookupProxy, tradingSymbolClockProxy(mockController),
+				tradingSymbolMarketCatalog()), service.NewKCandleIngestionService(
+				kCandleRepository, mocks.NewMockIKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository,
+				marketDataProxy, tradingSymbolClockProxy(mockController),
+				tradingSymbolMarketCatalog(), 5, time.Hour, 2, "replica-under-test")))
+
+	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
+	engine := gin.New()
+	engine.POST("/watchlist", requiresSignIn, watchlistController.AddToWatchlist)
+	engine.DELETE("/watchlist/:symbol", requiresSignIn, watchlistController.RemoveFromWatchlist)
+
+	return watchlistRouterUnderTest{
+		engine:                  engine,
+		tradingSymbolRepository: tradingSymbolRepository,
+		kCandleRepository:       kCandleRepository,
+		symbolLookupProxy:       symbolLookupProxy,
+		marketDataProxy:         marketDataProxy,
+	}
+}
+
+func TestChangingTheWatchlistRefusesAVisitor(t *testing.T) {
+	testCases := []struct {
+		name   string
+		method string
+		target string
+		body   string
+	}{
+		{name: "adding", method: http.MethodPost, target: "/watchlist", body: `{"symbol":"ETHUSDT","market":"crypto"}`},
+		{name: "removing", method: http.MethodDelete, target: "/watchlist/ETHUSDT"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			// No lookup or save expectation is set, so the watchlist cannot change unnoticed.
+			fixture := newWatchlistRouterUnderTest(t)
+
+			recorder := requestWithoutProof(fixture.engine, testCase.method, testCase.target, testCase.body)
+
+			assert.Equal(t, http.StatusUnauthorized, recorder.Code)
+		})
+	}
+}
+
+func TestAnActivatedUserRemovesASymbolFromTheWatchlist(t *testing.T) {
+	fixture := newWatchlistRouterUnderTest(t)
+	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").
+		Return(entities.TradingSymbol{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: true}, true, nil)
+	fixture.tradingSymbolRepository.EXPECT().
+		Save(gomock.Any(), entities.TradingSymbol{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: false}).
+		Return(nil)
+	request := httptest.NewRequest(http.MethodDelete, "/watchlist/ETHUSDT", nil)
+	request.Header.Set("Authorization", testsupport.SignedInProof)
+	recorder := httptest.NewRecorder()
+
+	fixture.engine.ServeHTTP(recorder, request)
+
+	assert.Equal(t, http.StatusNoContent, recorder.Code)
+}
+
+func TestAnActivatedUserAddsASymbolToTheWatchlist(t *testing.T) {
+	fixture := newWatchlistRouterUnderTest(t)
+	fixture.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), market.MarketCrypto, "ETHUSDT").
+		Return(vo.SymbolListingVo{IsListed: true}, nil)
+	fixture.tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").
+		Return(entities.TradingSymbol{Symbol: "ETHUSDT", Market: string(market.MarketCrypto), IsWatched: true}, true, nil).
+		AnyTimes()
+	fixture.tradingSymbolRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, savedSymbol entities.TradingSymbol) error {
+			assert.True(t, savedSymbol.IsWatched)
+			return nil
+		})
+	// Joining the watchlist catches the symbol up; the source has nothing new.
+	fixture.kCandleRepository.EXPECT().FindLatest(gomock.Any(), "ETHUSDT", 1).Return([]entities.KCandle{}, nil)
+	fixture.marketDataProxy.EXPECT().FetchKCandles(gomock.Any(), gomock.Any()).Return([]vo.MarketKCandleVo{}, nil)
+	request := httptest.NewRequest(http.MethodPost, "/watchlist", strings.NewReader(`{"symbol":"ETHUSDT","market":"crypto"}`))
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Authorization", testsupport.SignedInProof)
+	recorder := httptest.NewRecorder()
+
+	fixture.engine.ServeHTTP(recorder, request)
+
+	assert.Equal(t, http.StatusNoContent, recorder.Code)
+}
