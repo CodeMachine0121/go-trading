@@ -43,11 +43,10 @@ func newMarginTierServiceUnderTest(t *testing.T) marginTierServiceUnderTest {
 	tierRepository := mocks.NewMockIContractMaintenanceMarginTierRepository(mockController)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	tierProxy := mocks.NewMockIContractMaintenanceMarginTierProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(ladderConfirmedAt).AnyTimes()
+	now := func() time.Time { return ladderConfirmedAt }
 
 	return marginTierServiceUnderTest{
-		service:          service.NewContractMaintenanceMarginTierService(tierRepository, symbolRepository, tierProxy, clockProxy),
+		service:          service.NewContractMaintenanceMarginTierService(tierRepository, symbolRepository, tierProxy, now),
 		tierRepository:   tierRepository,
 		symbolRepository: symbolRepository,
 		tierProxy:        tierProxy,

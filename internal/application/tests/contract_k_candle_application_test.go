@@ -106,7 +106,7 @@ func newContractApplicationsUnderTest(t *testing.T) contractApplicationsUnderTes
 	statisticRepository.EXPECT().CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(0, nil).AnyTimes()
 	positionStatisticService := service.NewContractPositionStatisticService(
-		statisticRepository, symbolRepository, statisticProxy, archiveProxy, clockProxy, contractQueryMaxResults)
+		statisticRepository, symbolRepository, statisticProxy, archiveProxy, clockProxy.Now, contractQueryMaxResults)
 	ingestionService := service.NewContractKCandleIngestionService(
 		candleRepository, syncRunRepository, symbolRepository, marketDataProxy, clockProxy,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
@@ -122,10 +122,10 @@ func newContractApplicationsUnderTest(t *testing.T) contractApplicationsUnderTes
 			symbolService,
 			ingestionService,
 			service.NewContractFundingRateService(
-				settlementRepository, symbolRepository, fundingRateProxy, clockProxy, contractQueryMaxResults),
+				settlementRepository, symbolRepository, fundingRateProxy, clockProxy.Now, contractQueryMaxResults),
 			positionStatisticService,
 			service.NewContractMaintenanceMarginTierService(
-				tierRepository, symbolRepository, tierProxy, clockProxy)),
+				tierRepository, symbolRepository, tierProxy, clockProxy.Now)),
 		ingestionApplication: application.NewKCandleContractIngestionApplication(ingestionService),
 		candleRepository:     candleRepository,
 		symbolRepository:     symbolRepository,

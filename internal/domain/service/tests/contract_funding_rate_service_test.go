@@ -48,12 +48,11 @@ func newFundingRateServiceUnderTest(t *testing.T) fundingRateServiceUnderTest {
 	settlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	fundingRateProxy := mocks.NewMockIContractFundingRateProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(fundingRoundTime).AnyTimes()
+	now := func() time.Time { return fundingRoundTime }
 
 	return fundingRateServiceUnderTest{
 		service: service.NewContractFundingRateService(
-			settlementRepository, symbolRepository, fundingRateProxy, clockProxy, 3),
+			settlementRepository, symbolRepository, fundingRateProxy, now, 3),
 		settlementRepository: settlementRepository,
 		symbolRepository:     symbolRepository,
 		fundingRateProxy:     fundingRateProxy,

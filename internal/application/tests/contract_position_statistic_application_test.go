@@ -50,8 +50,7 @@ func TestContractPositionStatisticApplicationRecordsContractsThroughToStorage(t 
 			statisticRepository := mocks.NewMockIContractPositionStatisticRepository(mockController)
 			symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 			statisticProxy := mocks.NewMockIContractPositionStatisticProxy(mockController)
-			clockProxy := mocks.NewMockIClockProxy(mockController)
-			clockProxy.EXPECT().Now().Return(roundTime).AnyTimes()
+			now := func() time.Time { return roundTime }
 			watched := tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}
 			symbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]tradingsymbol.ContractTradingSymbol{watched}, nil).AnyTimes()
 			symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(watched, true, nil).AnyTimes()
@@ -63,7 +62,7 @@ func TestContractPositionStatisticApplicationRecordsContractsThroughToStorage(t 
 			statisticApplication := application.NewContractPositionStatisticApplication(
 				service.NewContractPositionStatisticService(
 					statisticRepository, symbolRepository, statisticProxy,
-					mocks.NewMockIContractPositionStatisticArchiveProxy(mockController), clockProxy, 1000))
+					mocks.NewMockIContractPositionStatisticArchiveProxy(mockController), now, 1000))
 
 			storedCount, actError := testCase.act(statisticApplication)
 

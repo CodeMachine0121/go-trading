@@ -159,7 +159,7 @@ func newContractHistorySyncUnderTestCounting(
 			service.NewContractPositionStatisticService(
 				statisticRepository, symbolRepository,
 				mocks.NewMockIContractPositionStatisticProxy(mockController),
-				archiveProxy, clockProxy, 1000), 2, "replica-under-test"),
+				archiveProxy, clockProxy.Now, 1000), 2, "replica-under-test"),
 		kCandleContractRepository: kCandleContractRepository,
 		syncRunRepository:         syncRunRepository,
 		symbolRepository:          symbolRepository,

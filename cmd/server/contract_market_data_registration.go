@@ -31,21 +31,21 @@ func (deps contractMarketDataDeps) register(engine gin.IRouter) contractMarketDa
 		deps.stored.contractTradingSymbol,
 		deps.outside.contractPositionStatistic,
 		deps.outside.contractPositionStatisticArchive,
-		deps.clock,
+		deps.clock.Now,
 		deps.settings.KCandleQueryMaxResults,
 	)
 	contractFundingRateService := service.NewContractFundingRateService(
 		deps.stored.contractFundingRateSettlement,
 		deps.stored.contractTradingSymbol,
 		deps.outside.contractFundingRate,
-		deps.clock,
+		deps.clock.Now,
 		deps.settings.KCandleQueryMaxResults,
 	)
 	contractMaintenanceMarginTierService := service.NewContractMaintenanceMarginTierService(
 		deps.stored.contractMaintenanceMarginTier,
 		deps.stored.contractTradingSymbol,
 		deps.outside.contractMaintenanceMarginTier,
-		deps.clock,
+		deps.clock.Now,
 	)
 
 	contractFundingRateApplication := application.NewContractFundingRateApplication(

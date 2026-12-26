@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
@@ -22,15 +23,14 @@ func positionStatisticRouterUnderTest(t *testing.T) (*gin.Engine, *mocks.MockICo
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 	statisticRepository := mocks.NewMockIContractPositionStatisticRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(at(12, 0)).AnyTimes()
+	now := func() time.Time { return at(12, 0) }
 	statisticController := controller.NewContractPositionStatisticController(
 		application.NewContractPositionStatisticApplication(service.NewContractPositionStatisticService(
 			statisticRepository,
 			tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 			mocks.NewMockIContractPositionStatisticProxy(mockController),
 			mocks.NewMockIContractPositionStatisticArchiveProxy(mockController),
-			clockProxy, queryMaxResults)))
+			now, queryMaxResults)))
 
 	engine := gin.New()
 	engine.GET("/contract-position-statistics", statisticController.GetStatisticsInRange)

@@ -27,10 +27,10 @@ func TestRemovingAContractOnlyStopsFollowingIt(t *testing.T) {
 	clockProxy := mocks.NewMockIClockProxy(mockController)
 	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 23, 10, 0, 0, 0, time.UTC)).AnyTimes()
 	fundingRateService := service.NewContractFundingRateService(settlementRepository, symbolRepository,
-		mocks.NewMockIContractFundingRateProxy(mockController), clockProxy, 1000)
+		mocks.NewMockIContractFundingRateProxy(mockController), clockProxy.Now, 1000)
 	positionStatisticService := service.NewContractPositionStatisticService(statisticRepository, symbolRepository,
 		mocks.NewMockIContractPositionStatisticProxy(mockController),
-		mocks.NewMockIContractPositionStatisticArchiveProxy(mockController), clockProxy, 1000)
+		mocks.NewMockIContractPositionStatisticArchiveProxy(mockController), clockProxy.Now, 1000)
 	watchlistApplication := application.NewContractWatchlistApplication(
 		tradingsymbol.NewContractTradingSymbolService(symbolRepository,
 			mocks.NewMockIKCandleContractRepository(mockController),

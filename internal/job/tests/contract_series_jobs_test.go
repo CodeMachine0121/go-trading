@@ -83,7 +83,7 @@ func newFundingRateJobUnderTest(
 	fundingRateJob := job.NewContractFundingRateIngestionJob(
 		application.NewContractFundingRateApplication(service.NewContractFundingRateService(
 			settlementRepository, watchlistSignalling(mockController, rounds, watchlistError),
-			fundingRateProxy, clockProxy, 1000)),
+			fundingRateProxy, clockProxy.Now, 1000)),
 		jobLeadershipApplication, testInterval)
 	t.Cleanup(fundingRateJob.Stop)
 
@@ -109,7 +109,7 @@ func newPositionStatisticJobUnderTest(
 	positionStatisticJob := job.NewContractPositionStatisticIngestionJob(
 		application.NewContractPositionStatisticApplication(service.NewContractPositionStatisticService(
 			statisticRepository, watchlistSignalling(mockController, rounds, nil),
-			statisticProxy, mocks.NewMockIContractPositionStatisticArchiveProxy(mockController), clockProxy, 1000)),
+			statisticProxy, mocks.NewMockIContractPositionStatisticArchiveProxy(mockController), clockProxy.Now, 1000)),
 		jobLeadershipApplication, testInterval)
 	t.Cleanup(positionStatisticJob.Stop)
 
@@ -264,7 +264,7 @@ func fundingRateJobWithASlowRound(t *testing.T) (startableJob, chan string, chan
 	fundingRateJob := job.NewContractFundingRateIngestionJob(
 		application.NewContractFundingRateApplication(service.NewContractFundingRateService(
 			mocks.NewMockIContractFundingRateSettlementRepository(mockController), symbolRepository,
-			mocks.NewMockIContractFundingRateProxy(mockController), clockProxy, 1000)),
+			mocks.NewMockIContractFundingRateProxy(mockController), clockProxy.Now, 1000)),
 		onDuty(t), testInterval)
 
 	return fundingRateJob, rounds, release
@@ -326,7 +326,7 @@ func newMarginTierRefreshJobUnderTest(
 
 	refreshJob := job.NewContractMaintenanceMarginTierRefreshJob(
 		application.NewContractMaintenanceMarginTierApplication(service.NewContractMaintenanceMarginTierService(
-			tierRepository, symbolRepository, tierProxy, clockProxy)),
+			tierRepository, symbolRepository, tierProxy, clockProxy.Now)),
 		jobLeadershipApplication, testInterval)
 	t.Cleanup(refreshJob.Stop)
 

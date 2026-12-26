@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -19,20 +20,20 @@ type ContractMaintenanceMarginTierService struct {
 	tierRepository                  domaininterface.IContractMaintenanceMarginTierRepository
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
 	tierProxy                       domaininterface.IContractMaintenanceMarginTierProxy
-	clockProxy                      domaininterface.IClockProxy
+	now                             func() time.Time
 }
 
 func NewContractMaintenanceMarginTierService(
 	tierRepository domaininterface.IContractMaintenanceMarginTierRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	tierProxy domaininterface.IContractMaintenanceMarginTierProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 ) *ContractMaintenanceMarginTierService {
 	return &ContractMaintenanceMarginTierService{
 		tierRepository:                  tierRepository,
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
 		tierProxy:                       tierProxy,
-		clockProxy:                      clockProxy,
+		now:                             now,
 	}
 }
 
@@ -58,7 +59,7 @@ func (tierService *ContractMaintenanceMarginTierService) RefreshLadders(
 		isRegistered[registeredSymbol.Symbol] = true
 	}
 
-	confirmedAt := tierService.clockProxy.Now()
+	confirmedAt := tierService.now()
 	laddersBySymbol := make(map[string][]entities.ContractMaintenanceMarginTier)
 	refusedLadders := make([]dto.RefusedMaintenanceLadderDto, 0)
 	for _, reportedLadder := range reportedLadders {

@@ -58,13 +58,12 @@ func newPositionStatisticServiceUnderTest(t *testing.T) positionStatisticService
 	statisticRepository := mocks.NewMockIContractPositionStatisticRepository(mockController)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	statisticProxy := mocks.NewMockIContractPositionStatisticProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(statisticRoundTime).AnyTimes()
+	now := func() time.Time { return statisticRoundTime }
 
 	return positionStatisticServiceUnderTest{
 		service: service.NewContractPositionStatisticService(
 			statisticRepository, symbolRepository, statisticProxy,
-			mocks.NewMockIContractPositionStatisticArchiveProxy(mockController), clockProxy, 3),
+			mocks.NewMockIContractPositionStatisticArchiveProxy(mockController), now, 3),
 		statisticRepository: statisticRepository,
 		symbolRepository:    symbolRepository,
 		statisticProxy:      statisticProxy,

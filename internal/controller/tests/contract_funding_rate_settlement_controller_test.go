@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
@@ -23,14 +24,13 @@ func fundingRateRouterUnderTest(t *testing.T) (*gin.Engine, *mocks.MockIContract
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 	settlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(at(12, 0)).AnyTimes()
+	now := func() time.Time { return at(12, 0) }
 	settlementController := controller.NewContractFundingRateSettlementController(
 		application.NewContractFundingRateApplication(service.NewContractFundingRateService(
 			settlementRepository,
 			tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
 			mocks.NewMockIContractFundingRateProxy(mockController),
-			clockProxy, queryMaxResults)))
+			now, queryMaxResults)))
 
 	engine := gin.New()
 	engine.GET("/contract-funding-rate-settlements", settlementController.GetSettlementsInRange)

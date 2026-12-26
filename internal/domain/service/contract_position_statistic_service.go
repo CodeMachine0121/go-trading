@@ -23,7 +23,7 @@ type ContractPositionStatisticService struct {
 	positionStatisticProxy          domaininterface.IContractPositionStatisticProxy
 	// positionStatisticArchiveProxy reads the venue's multi-year archive; only contract history syncs use it.
 	positionStatisticArchiveProxy domaininterface.IContractPositionStatisticArchiveProxy
-	clockProxy                    domaininterface.IClockProxy
+	now                           func() time.Time
 	queryMaxResults               int
 }
 
@@ -32,7 +32,7 @@ func NewContractPositionStatisticService(
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	positionStatisticProxy domaininterface.IContractPositionStatisticProxy,
 	positionStatisticArchiveProxy domaininterface.IContractPositionStatisticArchiveProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	queryMaxResults int,
 ) *ContractPositionStatisticService {
 	return &ContractPositionStatisticService{
@@ -40,7 +40,7 @@ func NewContractPositionStatisticService(
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
 		positionStatisticProxy:          positionStatisticProxy,
 		positionStatisticArchiveProxy:   positionStatisticArchiveProxy,
-		clockProxy:                      clockProxy,
+		now:                             now,
 		queryMaxResults:                 queryMaxResults,
 	}
 }
@@ -49,7 +49,7 @@ func NewContractPositionStatisticService(
 func (contractPositionStatisticService *ContractPositionStatisticService) RunRound(
 	executionContext context.Context,
 ) (dto.ContractSeriesIngestionReportDto, error) {
-	currentTime := contractPositionStatisticService.clockProxy.Now()
+	currentTime := contractPositionStatisticService.now()
 
 	watchedSymbols, findError := contractPositionStatisticService.contractTradingSymbolRepository.
 		FindWatched(executionContext)
@@ -93,7 +93,7 @@ func (contractPositionStatisticService *ContractPositionStatisticService) RunRou
 	}
 
 	return contractPositionStatisticService.recordSymbol(
-		executionContext, registeredSymbol, contractPositionStatisticService.clockProxy.Now()), nil
+		executionContext, registeredSymbol, contractPositionStatisticService.now()), nil
 }
 
 // FindStatisticsInRange returns one contract's statistics in range, earliest first; a range over the maximum is refused rather than truncated.
@@ -131,7 +131,7 @@ func (contractPositionStatisticService *ContractPositionStatisticService) SyncHi
 	historyDomain domains.ContractPositionStatisticHistoryDomain,
 	recordProgress func(progress dto.ContractPositionStatisticSyncProgressDto),
 ) error {
-	currentTime := contractPositionStatisticService.clockProxy.Now()
+	currentTime := contractPositionStatisticService.now()
 	days := historyDomain.Days()
 	symbolReport := domains.NewContractSeriesSymbolReportDomain(symbol)
 	progressAt := func(completedDays int) dto.ContractPositionStatisticSyncProgressDto {

@@ -21,7 +21,7 @@ type ContractFundingRateService struct {
 	settlementRepository            domaininterface.IContractFundingRateSettlementRepository
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
 	fundingRateProxy                domaininterface.IContractFundingRateProxy
-	clockProxy                      domaininterface.IClockProxy
+	now                             func() time.Time
 	queryMaxResults                 int
 }
 
@@ -29,14 +29,14 @@ func NewContractFundingRateService(
 	settlementRepository domaininterface.IContractFundingRateSettlementRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	fundingRateProxy domaininterface.IContractFundingRateProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	queryMaxResults int,
 ) *ContractFundingRateService {
 	return &ContractFundingRateService{
 		settlementRepository:            settlementRepository,
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
 		fundingRateProxy:                fundingRateProxy,
-		clockProxy:                      clockProxy,
+		now:                             now,
 		queryMaxResults:                 queryMaxResults,
 	}
 }
@@ -45,7 +45,7 @@ func NewContractFundingRateService(
 func (contractFundingRateService *ContractFundingRateService) RunRound(
 	executionContext context.Context,
 ) (dto.ContractSeriesIngestionReportDto, error) {
-	currentTime := contractFundingRateService.clockProxy.Now()
+	currentTime := contractFundingRateService.now()
 
 	watchedSymbols, findError := contractFundingRateService.contractTradingSymbolRepository.
 		FindWatched(executionContext)
@@ -89,7 +89,7 @@ func (contractFundingRateService *ContractFundingRateService) RunRoundFor(
 	}
 
 	return contractFundingRateService.catchUpSymbol(
-		executionContext, registeredSymbol, contractFundingRateService.clockProxy.Now()), nil
+		executionContext, registeredSymbol, contractFundingRateService.now()), nil
 }
 
 // FindSettlementsInRange returns one contract's settlements in range, earliest first; a range over the maximum is refused rather than truncated.

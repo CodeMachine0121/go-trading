@@ -46,8 +46,7 @@ func TestContractFundingRateApplicationCatchesContractsUpThroughToStorage(t *tes
 			settlementRepository := mocks.NewMockIContractFundingRateSettlementRepository(mockController)
 			symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 			fundingRateProxy := mocks.NewMockIContractFundingRateProxy(mockController)
-			clockProxy := mocks.NewMockIClockProxy(mockController)
-			clockProxy.EXPECT().Now().Return(roundTime).AnyTimes()
+			now := func() time.Time { return roundTime }
 			watched := tradingsymbol.ContractTradingSymbol{Symbol: "BTCUSDT", IsWatched: true}
 			symbolRepository.EXPECT().FindWatched(gomock.Any()).Return([]tradingsymbol.ContractTradingSymbol{watched}, nil).AnyTimes()
 			symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").Return(watched, true, nil).AnyTimes()
@@ -58,7 +57,7 @@ func TestContractFundingRateApplicationCatchesContractsUpThroughToStorage(t *tes
 			settlementRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Len(1)).Return(1, nil)
 			fundingRateApplication := application.NewContractFundingRateApplication(
 				service.NewContractFundingRateService(
-					settlementRepository, symbolRepository, fundingRateProxy, clockProxy, 1000))
+					settlementRepository, symbolRepository, fundingRateProxy, now, 1000))
 
 			storedCount, actError := testCase.act(fundingRateApplication)
 

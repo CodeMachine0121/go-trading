@@ -83,7 +83,7 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 	statisticRepository.EXPECT().CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(0, nil).AnyTimes()
 	positionStatisticService := service.NewContractPositionStatisticService(
-		statisticRepository, symbolRepository, statisticProxy, archiveProxy, clockProxy, queryMaxResults)
+		statisticRepository, symbolRepository, statisticProxy, archiveProxy, clockProxy.Now, queryMaxResults)
 	ingestionService := service.NewContractKCandleIngestionService(
 		candleRepository, syncRunRepository, symbolRepository, marketDataProxy, clockProxy,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
@@ -102,11 +102,11 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 			symbolService,
 			ingestionService,
 			service.NewContractFundingRateService(
-				settlementRepository, symbolRepository, fundingRateProxy, clockProxy, queryMaxResults),
+				settlementRepository, symbolRepository, fundingRateProxy, clockProxy.Now, queryMaxResults),
 			positionStatisticService,
 			service.NewContractMaintenanceMarginTierService(
 				mocks.NewMockIContractMaintenanceMarginTierRepository(mockController), symbolRepository,
-				tierProxy, clockProxy)))
+				tierProxy, clockProxy.Now)))
 	tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
 		Return(nil, domains.ErrContractAccountCredentialsMissing).AnyTimes()
 	// Joining the watchlist also catches up funding rates and position statistics; these tests leave both empty.
