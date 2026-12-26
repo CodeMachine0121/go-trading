@@ -111,26 +111,26 @@ func (batchRequest AssistantChartDrawingBatchRequest) ToBatchDto(
 	}
 }
 
-type ChartDrawingController struct {
+type ChartDrawingHandler struct {
 	chartDrawingApplication *ChartDrawingApplication
 }
 
-func NewChartDrawingController(chartDrawingApplication *ChartDrawingApplication) *ChartDrawingController {
-	return &ChartDrawingController{chartDrawingApplication: chartDrawingApplication}
+func NewChartDrawingHandler(chartDrawingApplication *ChartDrawingApplication) *ChartDrawingHandler {
+	return &ChartDrawingHandler{chartDrawingApplication: chartDrawingApplication}
 }
 
-func (chartDrawingController *ChartDrawingController) GetBoard(ginContext *gin.Context) {
-	boardDto, err := chartDrawingController.chartDrawingApplication.GetBoard(
-		ginContext.Request.Context(), chartDrawingController.placeOf(ginContext))
+func (chartDrawingHandler *ChartDrawingHandler) GetBoard(ginContext *gin.Context) {
+	boardDto, err := chartDrawingHandler.chartDrawingApplication.GetBoard(
+		ginContext.Request.Context(), chartDrawingHandler.placeOf(ginContext))
 	if err != nil {
-		chartDrawingController.respondWithError(ginContext, err)
+		chartDrawingHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, boardDto)
 }
 
-func (chartDrawingController *ChartDrawingController) ReplaceBoard(ginContext *gin.Context) {
+func (chartDrawingHandler *ChartDrawingHandler) ReplaceBoard(ginContext *gin.Context) {
 	var boardRequest ChartDrawingBoardRequest
 	if bindError := ginContext.ShouldBindJSON(&boardRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{
@@ -139,27 +139,27 @@ func (chartDrawingController *ChartDrawingController) ReplaceBoard(ginContext *g
 		return
 	}
 
-	boardDto, err := chartDrawingController.chartDrawingApplication.ReplaceBoard(
-		ginContext.Request.Context(), boardRequest.ToReplaceDto(chartDrawingController.placeOf(ginContext)))
+	boardDto, err := chartDrawingHandler.chartDrawingApplication.ReplaceBoard(
+		ginContext.Request.Context(), boardRequest.ToReplaceDto(chartDrawingHandler.placeOf(ginContext)))
 	if err != nil {
-		chartDrawingController.respondWithError(ginContext, err)
+		chartDrawingHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, boardDto)
 }
 
-func (chartDrawingController *ChartDrawingController) AddAssistantDrawings(ginContext *gin.Context) {
+func (chartDrawingHandler *ChartDrawingHandler) AddAssistantDrawings(ginContext *gin.Context) {
 	var batchRequest AssistantChartDrawingBatchRequest
 	if bindError := ginContext.ShouldBindJSON(&batchRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
 		return
 	}
 
-	additionDto, err := chartDrawingController.chartDrawingApplication.AddAssistantDrawings(
-		ginContext.Request.Context(), batchRequest.ToBatchDto(chartDrawingController.placeOf(ginContext)))
+	additionDto, err := chartDrawingHandler.chartDrawingApplication.AddAssistantDrawings(
+		ginContext.Request.Context(), batchRequest.ToBatchDto(chartDrawingHandler.placeOf(ginContext)))
 	if err != nil {
-		chartDrawingController.respondWithError(ginContext, err)
+		chartDrawingHandler.respondWithError(ginContext, err)
 		return
 	}
 
@@ -167,7 +167,7 @@ func (chartDrawingController *ChartDrawingController) AddAssistantDrawings(ginCo
 }
 
 // RemoveAssistantDrawings removes every assistant drawing when ids is absent or empty.
-func (chartDrawingController *ChartDrawingController) RemoveAssistantDrawings(ginContext *gin.Context) {
+func (chartDrawingHandler *ChartDrawingHandler) RemoveAssistantDrawings(ginContext *gin.Context) {
 	drawingIDs := make([]uint, 0)
 	for _, token := range strings.Split(ginContext.Query("ids"), ",") {
 		trimmedToken := strings.TrimSpace(token)
@@ -183,19 +183,19 @@ func (chartDrawingController *ChartDrawingController) RemoveAssistantDrawings(gi
 		drawingIDs = append(drawingIDs, uint(drawingID))
 	}
 
-	resultDto, err := chartDrawingController.chartDrawingApplication.RemoveAssistantDrawings(
+	resultDto, err := chartDrawingHandler.chartDrawingApplication.RemoveAssistantDrawings(
 		ginContext.Request.Context(), AssistantChartDrawingRemovalDto{
-			Place: chartDrawingController.placeOf(ginContext), DrawingIDs: drawingIDs,
+			Place: chartDrawingHandler.placeOf(ginContext), DrawingIDs: drawingIDs,
 		})
 	if err != nil {
-		chartDrawingController.respondWithError(ginContext, err)
+		chartDrawingHandler.respondWithError(ginContext, err)
 		return
 	}
 
 	ginContext.JSON(http.StatusOK, resultDto)
 }
 
-func (chartDrawingController *ChartDrawingController) placeOf(ginContext *gin.Context) ChartDrawingBoardPlaceDto {
+func (chartDrawingHandler *ChartDrawingHandler) placeOf(ginContext *gin.Context) ChartDrawingBoardPlaceDto {
 	return ChartDrawingBoardPlaceDto{
 		OwnerID: user.CurrentUserID(ginContext),
 		Market:  ginContext.Param("market"),
@@ -203,7 +203,7 @@ func (chartDrawingController *ChartDrawingController) placeOf(ginContext *gin.Co
 	}
 }
 
-func (chartDrawingController *ChartDrawingController) respondWithError(ginContext *gin.Context, err error) {
+func (chartDrawingHandler *ChartDrawingHandler) respondWithError(ginContext *gin.Context, err error) {
 	if revisionConflictError, isRevisionConflict := errors.AsType[ChartDrawingBoardRevisionConflictError](err); isRevisionConflict {
 		ginContext.JSON(http.StatusConflict, gin.H{
 			"message": revisionConflictError.Error(), "board": revisionConflictError.CurrentBoard,

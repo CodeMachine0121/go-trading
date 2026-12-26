@@ -122,10 +122,10 @@ DELETE /users/me/binance-trading-key | BinanceTradingKeyHandler.RemoveTradingKey
 GET /users/me/binance-trading-key | BinanceTradingKeyHandler.GetTradingKey
 PUT /users/me/binance-trading-key | BinanceTradingKeyHandler.SaveTradingKey
 GET /users/me/binance-trading-key/status | BinanceTradingKeyHandler.GetTradingKeyStatus
-GET /users/me/chart-drawings/:market/:symbol | ChartDrawingController.GetBoard
-PUT /users/me/chart-drawings/:market/:symbol | ChartDrawingController.ReplaceBoard
-DELETE /users/me/chart-drawings/:market/:symbol/assistant-drawings | ChartDrawingController.RemoveAssistantDrawings
-POST /users/me/chart-drawings/:market/:symbol/assistant-drawings | ChartDrawingController.AddAssistantDrawings
+GET /users/me/chart-drawings/:market/:symbol | ChartDrawingHandler.GetBoard
+PUT /users/me/chart-drawings/:market/:symbol | ChartDrawingHandler.ReplaceBoard
+DELETE /users/me/chart-drawings/:market/:symbol/assistant-drawings | ChartDrawingHandler.RemoveAssistantDrawings
+POST /users/me/chart-drawings/:market/:symbol/assistant-drawings | ChartDrawingHandler.AddAssistantDrawings
 POST /users/me/password | UserHandler.ChangePassword
 DELETE /users/me/telegram-delivery | TelegramDeliveryHandler.RemoveDeliverySetting
 GET /users/me/telegram-delivery | TelegramDeliveryHandler.GetDeliverySetting

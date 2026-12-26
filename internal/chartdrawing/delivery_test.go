@@ -41,7 +41,7 @@ func newChartDrawingRouterUnderTest(t *testing.T) chartDrawingRouterUnderTest {
 		chartDrawingBoardRepository: NewMockChartDrawingBoardRepository(mockController),
 		kCandleRepository:           kcandle.NewMockKCandleRepository(mockController),
 	}
-	chartDrawingController := NewChartDrawingController(NewChartDrawingApplication(
+	chartDrawingHandler := NewChartDrawingHandler(NewChartDrawingApplication(
 		NewChartDrawingService(
 			fixture.chartDrawingBoardRepository,
 			kcandle.NewKCandleService(fixture.kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController),
@@ -53,12 +53,12 @@ func newChartDrawingRouterUnderTest(t *testing.T) chartDrawingRouterUnderTest {
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
-	engine.GET("/users/me/chart-drawings/:market/:symbol", requiresSignIn, chartDrawingController.GetBoard)
-	engine.PUT("/users/me/chart-drawings/:market/:symbol", requiresSignIn, chartDrawingController.ReplaceBoard)
+	engine.GET("/users/me/chart-drawings/:market/:symbol", requiresSignIn, chartDrawingHandler.GetBoard)
+	engine.PUT("/users/me/chart-drawings/:market/:symbol", requiresSignIn, chartDrawingHandler.ReplaceBoard)
 	engine.POST("/users/me/chart-drawings/:market/:symbol/assistant-drawings", requiresSignIn,
-		chartDrawingController.AddAssistantDrawings)
+		chartDrawingHandler.AddAssistantDrawings)
 	engine.DELETE("/users/me/chart-drawings/:market/:symbol/assistant-drawings", requiresSignIn,
-		chartDrawingController.RemoveAssistantDrawings)
+		chartDrawingHandler.RemoveAssistantDrawings)
 	fixture.engine = engine
 
 	return fixture

@@ -30,7 +30,7 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 	contractTradeController := controller.NewContractTradeRecordController(nil, nil)
 	journalSettingController := controller.NewTradeJournalSettingController(nil)
 	screeningController := controller.NewSymbolScreeningController(nil)
-	chartDrawingController := chartdrawing.NewChartDrawingController(nil)
+	chartDrawingHandler := chartdrawing.NewChartDrawingHandler(nil)
 
 	kCandleBodies := []string{
 		`{"open":%s}`, `{"high":%s}`, `{"low":%s}`, `{"close":%s}`, `{"volume":%s}`,
@@ -121,10 +121,10 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 		{http.MethodPut, "/symbol-screening-profiles/:id", "/symbol-screening-profiles/1",
 			screeningController.UpdateProfile, screeningProfileBodies},
 		{http.MethodPut, "/users/me/chart-drawings/:market/:symbol", "/users/me/chart-drawings/spot/BTCUSDT",
-			chartDrawingController.ReplaceBoard, []string{`{"revision":0,"drawings":[{"anchors":[{"price":%s}]}]}`}},
+			chartDrawingHandler.ReplaceBoard, []string{`{"revision":0,"drawings":[{"anchors":[{"price":%s}]}]}`}},
 		{http.MethodPost, "/users/me/chart-drawings/:market/:symbol/assistant-drawings",
 			"/users/me/chart-drawings/spot/BTCUSDT/assistant-drawings",
-			chartDrawingController.AddAssistantDrawings, []string{`{"drawings":[{"anchors":[{"price":%s}]}]}`}},
+			chartDrawingHandler.AddAssistantDrawings, []string{`{"drawings":[{"anchors":[{"price":%s}]}]}`}},
 	}
 
 	const refusal = "數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間"

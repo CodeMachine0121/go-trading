@@ -28,14 +28,14 @@ func (deps chartDrawingDeps) register(engine gin.IRouter) chartDrawingFeature {
 		deps.contractCandles.Service,
 		deps.settings.ChartDrawingLimits,
 	))
-	chartDrawingController := chartdrawing.NewChartDrawingController(chartDrawingApplication)
-	engine.GET("/users/me/chart-drawings/:market/:symbol", deps.requiresSignIn, chartDrawingController.GetBoard)
+	chartDrawingHandler := chartdrawing.NewChartDrawingHandler(chartDrawingApplication)
+	engine.GET("/users/me/chart-drawings/:market/:symbol", deps.requiresSignIn, chartDrawingHandler.GetBoard)
 	// Saving the whole board can erase hand drawings, so only the person in the browser may; connectors reach only the assistant's own drawings.
-	engine.PUT("/users/me/chart-drawings/:market/:symbol", deps.requiresWebSignIn, chartDrawingController.ReplaceBoard)
+	engine.PUT("/users/me/chart-drawings/:market/:symbol", deps.requiresWebSignIn, chartDrawingHandler.ReplaceBoard)
 	engine.POST("/users/me/chart-drawings/:market/:symbol/assistant-drawings", deps.requiresSignIn,
-		chartDrawingController.AddAssistantDrawings)
+		chartDrawingHandler.AddAssistantDrawings)
 	engine.DELETE("/users/me/chart-drawings/:market/:symbol/assistant-drawings", deps.requiresSignIn,
-		chartDrawingController.RemoveAssistantDrawings)
+		chartDrawingHandler.RemoveAssistantDrawings)
 
 	return chartDrawingFeature{
 		application: chartDrawingApplication,
