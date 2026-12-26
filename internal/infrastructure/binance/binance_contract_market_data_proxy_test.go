@@ -1,4 +1,4 @@
-package marketdata_test
+package binance
 
 import (
 	"context"
@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -110,8 +109,8 @@ func servedByContractVenue(
 	return venue
 }
 
-func (venue contractVenue) proxyFor(pacer venuehttp.RequestPacer) *marketdata.BinanceContractMarketDataProxy {
-	return marketdata.NewBinanceContractMarketDataProxy(
+func (venue contractVenue) proxyFor(pacer venuehttp.RequestPacer) *BinanceContractMarketDataProxy {
+	return NewBinanceContractMarketDataProxy(
 		venue.tradedUrl, venue.markPriceUrl, venue.indexPriceUrl, venue.premiumIndexUrl,
 		requestTimeout, pacer)
 }
@@ -190,7 +189,7 @@ func TestContractProxyFailsWhenTheMarkPriceAnswerCannotBeRead(t *testing.T) {
 	})
 	server := httptest.NewServer(requestMultiplexer)
 	t.Cleanup(server.Close)
-	contractProxy := marketdata.NewBinanceContractMarketDataProxy(
+	contractProxy := NewBinanceContractMarketDataProxy(
 		server.URL+"/klines", server.URL+"/markPriceKlines",
 		server.URL+"/indexPriceKlines", server.URL+"/premiumIndexKlines", requestTimeout, unpaced())
 
@@ -274,7 +273,7 @@ func TestContractProxySaysSoWhenTheSourceRefuses(t *testing.T) {
 			writer.WriteHeader(http.StatusTooManyRequests)
 		}))
 	t.Cleanup(server.Close)
-	contractProxy := marketdata.NewBinanceContractMarketDataProxy(
+	contractProxy := NewBinanceContractMarketDataProxy(
 		server.URL, server.URL, server.URL, server.URL, requestTimeout, unpaced())
 
 	_, fetchError := contractProxy.FetchKCandles(
@@ -284,7 +283,7 @@ func TestContractProxySaysSoWhenTheSourceRefuses(t *testing.T) {
 }
 
 func TestContractProxySaysSoWhenTheSourceCannotBeReached(t *testing.T) {
-	contractProxy := marketdata.NewBinanceContractMarketDataProxy(
+	contractProxy := NewBinanceContractMarketDataProxy(
 		"http://127.0.0.1:1", "http://127.0.0.1:1", "http://127.0.0.1:1", "http://127.0.0.1:1",
 		requestTimeout, unpaced())
 
@@ -317,7 +316,7 @@ func TestContractProxyWalksAWindowWiderThanOnePage(t *testing.T) {
 	}
 	server := httptest.NewServer(requestMultiplexer)
 	t.Cleanup(server.Close)
-	contractProxy := marketdata.NewBinanceContractMarketDataProxy(
+	contractProxy := NewBinanceContractMarketDataProxy(
 		server.URL+"/klines", server.URL+"/markPriceKlines",
 		server.URL+"/indexPriceKlines", server.URL+"/premiumIndexKlines", requestTimeout, unpaced())
 
@@ -346,7 +345,7 @@ func TestContractProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 }
 
 func TestContractProxySaysSoWhenTheAddressCannotBeTurnedIntoARequest(t *testing.T) {
-	contractProxy := marketdata.NewBinanceContractMarketDataProxy(
+	contractProxy := NewBinanceContractMarketDataProxy(
 		controlCharacterUrl, controlCharacterUrl, controlCharacterUrl, controlCharacterUrl,
 		requestTimeout, unpaced())
 
@@ -458,7 +457,7 @@ func TestContractProxyFailsWhenTheIndexPriceOrPremiumIndexAnswerCannotBeRead(t *
 			}
 			server := httptest.NewServer(requestMultiplexer)
 			t.Cleanup(server.Close)
-			contractProxy := marketdata.NewBinanceContractMarketDataProxy(
+			contractProxy := NewBinanceContractMarketDataProxy(
 				server.URL+"/klines", server.URL+"/markPriceKlines",
 				server.URL+"/indexPriceKlines", server.URL+"/premiumIndexKlines",
 				requestTimeout, unpaced())

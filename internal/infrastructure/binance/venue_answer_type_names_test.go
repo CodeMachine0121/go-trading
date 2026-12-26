@@ -1,4 +1,4 @@
-package marketdata_test
+package binance
 
 import (
 	"context"
@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
 
@@ -17,38 +16,38 @@ import (
 func TestAnUnreadableVenueAnswerIsReportedWithTheSameTypeNames(t *testing.T) {
 	window := market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(1, 0), at(1, 5))
 	readSpot := func(address string) error {
-		_, err := marketdata.NewBinanceMarketDataProxy(address, time.Second, unpaced()).
+		_, err := NewBinanceMarketDataProxy(address, time.Second, unpaced()).
 			FetchKCandles(context.Background(), window)
 		return err
 	}
 	readContract := func(address string) error {
-		_, err := marketdata.NewBinanceContractMarketDataProxy(address, address, address, address, time.Second, unpaced()).
+		_, err := NewBinanceContractMarketDataProxy(address, address, address, address, time.Second, unpaced()).
 			FetchKCandles(context.Background(), window)
 		return err
 	}
 	lookUpSpot := func(address string) error {
-		_, err := marketdata.NewBinanceSymbolLookupProxy(address, time.Second, unpaced()).
+		_, err := NewBinanceSymbolLookupProxy(address, time.Second, unpaced()).
 			LookUpSymbol(context.Background(), market.MarketCrypto, "BTCUSDT")
 		return err
 	}
 	lookUpContract := func(address string) error {
-		_, err := marketdata.NewBinanceContractSymbolLookupProxy(address, address, time.Second, unpaced(), 0, nil).
+		_, err := NewBinanceContractSymbolLookupProxy(address, address, time.Second, unpaced(), 0, nil).
 			LookUpSymbol(context.Background(), "BTCUSDT")
 		return err
 	}
 	readFundingIntervals := func(address string) error {
-		_, err := marketdata.NewBinanceContractSymbolLookupProxy(
+		_, err := NewBinanceContractSymbolLookupProxy(
 			servedBy(t, `{"symbols":[]}`), address, time.Second, unpaced(), 0, nil).
 			FetchTradingSpecifications(context.Background())
 		return err
 	}
 	readFundingRates := func(address string) error {
-		_, err := marketdata.NewBinanceContractFundingRateProxy(address, time.Second, unpaced()).
+		_, err := NewBinanceContractFundingRateProxy(address, time.Second, unpaced()).
 			FetchFundingRateSettlements(context.Background(), "BTCUSDT", at(1, 0))
 		return err
 	}
 	readStatistics := func(address string) error {
-		_, err := marketdata.NewBinanceContractPositionStatisticProxy(address, time.Second, unpaced()).
+		_, err := NewBinanceContractPositionStatisticProxy(address, time.Second, unpaced()).
 			FetchPositionStatistics(context.Background(), "BTCUSDT", at(1, 0), at(1, 5))
 		return err
 	}
@@ -61,12 +60,12 @@ func TestAnUnreadableVenueAnswerIsReportedWithTheSameTypeNames(t *testing.T) {
 		return err
 	}
 	readTrades := func(address string) error {
-		return marketdata.NewBinanceContractTradeHistoryProxy(
+		return NewBinanceContractTradeHistoryProxy(
 			address, address, time.Second, time.Second, unpaced(), unpaced(), 1).
 			VisitTradesBetween(context.Background(), "BTCUSDT", at(1, 0), at(1, 5), func(contractorderflow.ContractAggregatedTradeVo) {})
 	}
 	readTiers := func(address string) error {
-		_, err := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
+		_, err := NewBinanceContractMaintenanceMarginTierProxy(
 			address, "key", "secret", time.Second, unpaced(), clockAt(at(1, 0))).
 			FetchMaintenanceMarginLadders(context.Background())
 		return err

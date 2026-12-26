@@ -1,4 +1,4 @@
-package marketdata_test
+package binance
 
 import (
 	"context"
@@ -18,7 +18,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
@@ -47,7 +46,7 @@ func TestMaintenanceMarginProxyReadsEveryContractsLadder(t *testing.T) {
 		_, _ = writer.Write([]byte(leverageBracketAnswer))
 	}))
 	t.Cleanup(server.Close)
-	tierProxy := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
+	tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 		server.URL, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(signedAt))
 
 	ladders, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
@@ -75,7 +74,7 @@ func TestMaintenanceMarginProxySignsTheQuestionAsTheAccount(t *testing.T) {
 		_, _ = writer.Write([]byte("[]"))
 	}))
 	t.Cleanup(server.Close)
-	tierProxy := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
+	tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 		server.URL, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(signedAt))
 
 	_, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
@@ -100,7 +99,7 @@ func TestMaintenanceMarginProxyAsksNothingWithoutAnAccount(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	for _, credentials := range [][2]string{{"", ""}, {testAccountKey, ""}, {"", testAccountSecret}} {
-		tierProxy := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
+		tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 			server.URL, credentials[0], credentials[1], requestTimeout, unpaced(), clockAt(signedAt))
 
 		ladders, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
@@ -135,7 +134,7 @@ func TestMaintenanceMarginProxyTellsARefusedAccountFromAnyOtherFailure(t *testin
 				_, _ = writer.Write([]byte(testCase.body))
 			}))
 			t.Cleanup(server.Close)
-			tierProxy := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
+			tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 				server.URL, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(signedAt))
 
 			ladders, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
@@ -151,7 +150,7 @@ func TestMaintenanceMarginProxyTellsARefusedAccountFromAnyOtherFailure(t *testin
 
 func TestMaintenanceMarginProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 	for _, address := range []string{"http://127.0.0.1:1", controlCharacterUrl} {
-		tierProxy := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
+		tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 			address, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(signedAt))
 
 		_, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
@@ -162,7 +161,7 @@ func TestMaintenanceMarginProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 }
 
 func TestMaintenanceMarginProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
-	tierProxy := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
+	tierProxy := NewBinanceContractMaintenanceMarginTierProxy(
 		"http://127.0.0.1:1", testAccountKey, testAccountSecret, requestTimeout,
 		venuehttp.NewRequestPacer(1), clockAt(signedAt))
 	abandonedContext, abandon := context.WithCancel(t.Context())

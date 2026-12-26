@@ -1,4 +1,4 @@
-package marketdata_test
+package binance
 
 import (
 	"fmt"
@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -49,7 +48,7 @@ func servedBy(t *testing.T, body string) string {
 
 func TestFetchKCandlesMapsEveryPositionOfTheSourceArray(t *testing.T) {
 	baseUrl := servedBy(t, `[[1788019500000,"1","2","0.5","1.5","10",1788019799999,"2000",7007,"4","800","0"]]`)
-	proxy := marketdata.NewBinanceMarketDataProxy(baseUrl, requestTimeout, unpaced())
+	proxy := NewBinanceMarketDataProxy(baseUrl, requestTimeout, unpaced())
 
 	reportedOpenTime := time.Unix(1788019500, 0).UTC()
 
@@ -83,7 +82,7 @@ func TestFetchKCandlesAsksTheSourceForTheWindow(t *testing.T) {
 		_, _ = writer.Write([]byte(`[]`))
 	}))
 	t.Cleanup(server.Close)
-	proxy := marketdata.NewBinanceMarketDataProxy(server.URL, requestTimeout, unpaced())
+	proxy := NewBinanceMarketDataProxy(server.URL, requestTimeout, unpaced())
 
 	_, fetchError := proxy.FetchKCandles(t.Context(), market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(8, 40), at(9, 0)))
 
@@ -114,7 +113,7 @@ func TestFetchKCandlesKeepsAskingUntilTheWindowIsCovered(t *testing.T) {
 		_, _ = writer.Write([]byte("[" + strings.Join(page, ",") + "]"))
 	}))
 	t.Cleanup(server.Close)
-	proxy := marketdata.NewBinanceMarketDataProxy(server.URL, requestTimeout, unpaced())
+	proxy := NewBinanceMarketDataProxy(server.URL, requestTimeout, unpaced())
 
 	marketKCandles, fetchError := proxy.FetchKCandles(t.Context(),
 		market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(8, 40), at(9, 0)))
@@ -145,7 +144,7 @@ func TestFetchKCandlesHoldsItselfToTheRateTheSourceAllows(t *testing.T) {
 		_, _ = writer.Write([]byte("[" + strings.Join(page, ",") + "]"))
 	}))
 	t.Cleanup(server.Close)
-	proxy := marketdata.NewBinanceMarketDataProxy(
+	proxy := NewBinanceMarketDataProxy(
 		server.URL, requestTimeout, venuehttp.NewRequestPacer(requestsPerMinute))
 
 	_, fetchError := proxy.FetchKCandles(t.Context(),
@@ -180,12 +179,12 @@ func TestEveryProxyReachingOneVenueSharesItsPace(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	_, lookupError := marketdata.NewBinanceSymbolLookupProxy(
+	_, lookupError := NewBinanceSymbolLookupProxy(
 		server.URL, requestTimeout, venuePacer).
 		LookUpSymbol(t.Context(), market.MarketCrypto, "BTCUSDT")
 	require.NoError(t, lookupError)
 
-	_, fetchError := marketdata.NewBinanceMarketDataProxy(server.URL, requestTimeout, venuePacer).
+	_, fetchError := NewBinanceMarketDataProxy(server.URL, requestTimeout, venuePacer).
 		FetchKCandles(t.Context(),
 			market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(9, 0), at(9, 0)))
 	require.NoError(t, fetchError)
@@ -209,7 +208,7 @@ func TestFetchKCandlesAcceptsFewerCandlesThanTheWindowCovers(t *testing.T) {
 		_, _ = writer.Write([]byte("[" + kLineJson(at(8, 40)) + "," + kLineJson(at(8, 45)) + "]"))
 	}))
 	t.Cleanup(server.Close)
-	proxy := marketdata.NewBinanceMarketDataProxy(server.URL, requestTimeout, unpaced())
+	proxy := NewBinanceMarketDataProxy(server.URL, requestTimeout, unpaced())
 
 	marketKCandles, fetchError := proxy.FetchKCandles(t.Context(),
 		market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(8, 40), at(9, 0)))
@@ -219,7 +218,7 @@ func TestFetchKCandlesAcceptsFewerCandlesThanTheWindowCovers(t *testing.T) {
 }
 
 func TestFetchKCandlesTreatsNothingAvailableAsAnEmptyResult(t *testing.T) {
-	proxy := marketdata.NewBinanceMarketDataProxy(servedBy(t, `[]`), requestTimeout, unpaced())
+	proxy := NewBinanceMarketDataProxy(servedBy(t, `[]`), requestTimeout, unpaced())
 
 	marketKCandles, fetchError := proxy.FetchKCandles(t.Context(),
 		market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(8, 40), at(9, 0)))
@@ -275,7 +274,7 @@ func TestFetchKCandlesReportsAnUnusableAnswer(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			proxy := marketdata.NewBinanceMarketDataProxy(servedBy(t, testCase.body), requestTimeout, unpaced())
+			proxy := NewBinanceMarketDataProxy(servedBy(t, testCase.body), requestTimeout, unpaced())
 
 			marketKCandles, fetchError := proxy.FetchKCandles(t.Context(),
 				market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(9, 0), at(9, 0)))
@@ -292,7 +291,7 @@ func TestFetchKCandlesReportsASourceThatWillNotServe(t *testing.T) {
 		writer.WriteHeader(http.StatusInternalServerError)
 	}))
 	t.Cleanup(server.Close)
-	proxy := marketdata.NewBinanceMarketDataProxy(server.URL, requestTimeout, unpaced())
+	proxy := NewBinanceMarketDataProxy(server.URL, requestTimeout, unpaced())
 
 	marketKCandles, fetchError := proxy.FetchKCandles(t.Context(),
 		market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(9, 0), at(9, 0)))
@@ -306,7 +305,7 @@ func TestFetchKCandlesReportsASourceItCannotReach(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {}))
 	unreachableUrl := server.URL
 	server.Close()
-	proxy := marketdata.NewBinanceMarketDataProxy(unreachableUrl, requestTimeout, unpaced())
+	proxy := NewBinanceMarketDataProxy(unreachableUrl, requestTimeout, unpaced())
 
 	marketKCandles, fetchError := proxy.FetchKCandles(t.Context(),
 		market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(9, 0), at(9, 0)))
@@ -322,7 +321,7 @@ func TestFetchKCandlesReportsAnAnswerItCannotFinishReading(t *testing.T) {
 		_, _ = writer.Write([]byte(`[`))
 	}))
 	t.Cleanup(server.Close)
-	proxy := marketdata.NewBinanceMarketDataProxy(server.URL, requestTimeout, unpaced())
+	proxy := NewBinanceMarketDataProxy(server.URL, requestTimeout, unpaced())
 
 	marketKCandles, fetchError := proxy.FetchKCandles(t.Context(),
 		market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(9, 0), at(9, 0)))
@@ -348,7 +347,7 @@ func TestFetchKCandlesDiscardsCandlesOutsideTheWindowAndStopsAsking(t *testing.T
 		_, _ = writer.Write([]byte("[" + kLineJson(at(9, 30)) + "]"))
 	}))
 	t.Cleanup(server.Close)
-	proxy := marketdata.NewBinanceMarketDataProxy(server.URL, requestTimeout, unpaced())
+	proxy := NewBinanceMarketDataProxy(server.URL, requestTimeout, unpaced())
 
 	marketKCandles, fetchError := proxy.FetchKCandles(t.Context(),
 		market.NewKCandleFetchWindowVo("BTCUSDT", market.MarketCrypto, at(8, 40), at(9, 0)))

@@ -1,4 +1,4 @@
-package marketdata
+package binance
 
 // binanceLiveStreamSubscription is one stream on a connection and everyone following it; its fields are only touched under the owning connection's mutex, except acknowledged, which is a signal.
 type binanceLiveStreamSubscription struct {

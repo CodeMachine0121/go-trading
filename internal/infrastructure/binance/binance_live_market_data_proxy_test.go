@@ -1,4 +1,4 @@
-package marketdata_test
+package binance
 
 import (
 	"context"
@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -213,7 +212,7 @@ func aKLine(symbol string, closed bool, low string) string {
 }
 
 func follow(
-	t *testing.T, proxy *marketdata.BinanceLiveMarketDataProxy, symbol string,
+	t *testing.T, proxy *BinanceLiveMarketDataProxy, symbol string,
 ) (<-chan livefollow.LiveKCandleVo, context.CancelFunc) {
 	t.Helper()
 
@@ -280,7 +279,7 @@ func TestThisSourceRefusesAChannelCarryingMoreThanOneSymbol(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, followError := marketdata.NewBinanceLiveMarketDataProxy("ws://127.0.0.1:1").
+			_, followError := NewBinanceLiveMarketDataProxy("ws://127.0.0.1:1").
 				FollowKCandles(t.Context(),
 					tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, testCase.symbols))
 
@@ -296,7 +295,7 @@ func TestOneFollowSubscribesToTheOneMinuteCandlesOfThatSymbol(t *testing.T) {
 
 		return acknowledgeEverything(request)
 	})
-	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+	proxy := NewBinanceLiveMarketDataProxy(venue.url())
 
 	startedAt := time.Now()
 	liveKCandles, _ := follow(t, proxy, "BTCUSDT")
@@ -316,7 +315,7 @@ func TestOneFollowSubscribesToTheOneMinuteCandlesOfThatSymbol(t *testing.T) {
 
 func TestAnotherSymbolSharesTheConnectionWithoutInterruptingTheFirst(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+	proxy := NewBinanceLiveMarketDataProxy(venue.url())
 
 	bitcoin, _ := follow(t, proxy, "BTCUSDT")
 	ether, _ := follow(t, proxy, "ETHUSDT")
@@ -333,7 +332,7 @@ func TestAnotherSymbolSharesTheConnectionWithoutInterruptingTheFirst(t *testing.
 
 func TestEndingOneFollowUnsubscribesOnlyThatSymbol(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+	proxy := NewBinanceLiveMarketDataProxy(venue.url())
 
 	bitcoin, _ := follow(t, proxy, "BTCUSDT")
 	ether, stopEther := follow(t, proxy, "ETHUSDT")
@@ -352,7 +351,7 @@ func TestEndingOneFollowUnsubscribesOnlyThatSymbol(t *testing.T) {
 
 func TestASymbolStillFollowedElsewhereIsNotUnsubscribed(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+	proxy := NewBinanceLiveMarketDataProxy(venue.url())
 
 	first, stopFirst := follow(t, proxy, "BTCUSDT")
 	second, stopSecond := follow(t, proxy, "BTCUSDT")
@@ -389,7 +388,7 @@ func TestARefusedSubscriptionFailsOnlyThatFollow(t *testing.T) {
 
 				return acknowledgeEverything(request)
 			})
-			proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+			proxy := NewBinanceLiveMarketDataProxy(venue.url())
 			bitcoin, _ := follow(t, proxy, "BTCUSDT")
 
 			liveKCandles, followError := proxy.FollowKCandles(
@@ -414,7 +413,7 @@ func TestAnUnansweredSubscriptionGivesUpWithTheFollow(t *testing.T) {
 
 		return acknowledgeEverything(request)
 	})
-	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+	proxy := NewBinanceLiveMarketDataProxy(venue.url())
 
 	followContext, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 	defer cancel()
@@ -435,7 +434,7 @@ func TestAnUnansweredSubscriptionGivesUpWithTheFollow(t *testing.T) {
 
 func TestControlMessagesStayWithinTheVenueRate(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+	proxy := NewBinanceLiveMarketDataProxy(venue.url())
 	follow(t, proxy, "SYMBOL0USDT")
 
 	waitGroup := sync.WaitGroup{}
@@ -462,7 +461,7 @@ func TestControlMessagesStayWithinTheVenueRate(t *testing.T) {
 
 func TestAConnectionCutEndsEveryFollowOnItAndTheNextFollowRedials(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+	proxy := NewBinanceLiveMarketDataProxy(venue.url())
 	bitcoin, _ := follow(t, proxy, "BTCUSDT")
 	ether, _ := follow(t, proxy, "ETHUSDT")
 
@@ -486,7 +485,7 @@ func TestAnUnreadableMessageEndsTheFeed(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			venue := newScriptedVenue(t, acknowledgeEverything)
-			liveKCandles, _ := follow(t, marketdata.NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
+			liveKCandles, _ := follow(t, NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
 
 			venue.push(t, 0, testCase.message)
 
@@ -502,7 +501,7 @@ func TestAnUnreadableMessageEndsTheFeed(t *testing.T) {
 
 func TestAClosedCandleIsNeverDroppedBehindRunningOnes(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	liveKCandles, _ := follow(t, marketdata.NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
+	liveKCandles, _ := follow(t, NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
 
 	for range 50 {
 		venue.push(t, 0, aKLine("BTCUSDT", false, "90"))
@@ -518,8 +517,8 @@ func TestAClosedCandleIsNeverDroppedBehindRunningOnes(t *testing.T) {
 
 func TestAnIdleConnectionIsClosedAfterItsGrace(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url(),
-		marketdata.WithIdleConnectionGrace(50*time.Millisecond))
+	proxy := NewBinanceLiveMarketDataProxy(venue.url(),
+		WithIdleConnectionGrace(50*time.Millisecond))
 	liveKCandles, stop := follow(t, proxy, "BTCUSDT")
 
 	stop()
@@ -532,7 +531,7 @@ func TestAnIdleConnectionIsClosedAfterItsGrace(t *testing.T) {
 
 func TestSwitchingSymbolsWithinTheGraceReusesTheConnection(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+	proxy := NewBinanceLiveMarketDataProxy(venue.url())
 	liveKCandles, stop := follow(t, proxy, "BTCUSDT")
 
 	stop()
@@ -544,7 +543,7 @@ func TestSwitchingSymbolsWithinTheGraceReusesTheConnection(t *testing.T) {
 
 func TestAFullConnectionLeadsToANewOne(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url(), marketdata.WithStreamsPerConnection(2))
+	proxy := NewBinanceLiveMarketDataProxy(venue.url(), WithStreamsPerConnection(2))
 
 	follow(t, proxy, "BTCUSDT")
 	follow(t, proxy, "ETHUSDT")
@@ -562,7 +561,7 @@ func TestAFullConnectionLeadsToANewOne(t *testing.T) {
 
 func TestCancellingTheFollowThatOpenedTheConnectionDoesNotEndIt(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url())
+	proxy := NewBinanceLiveMarketDataProxy(venue.url())
 	bitcoin, stopBitcoin := follow(t, proxy, "BTCUSDT")
 	ether, _ := follow(t, proxy, "ETHUSDT")
 
@@ -598,8 +597,8 @@ func (venue *scriptedVenue) nextRequestOn(t *testing.T, index int) controlReques
 
 func TestRotationMovesEveryFollowToANewConnectionWithoutEndingThem(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url(),
-		marketdata.WithConnectionRotationAge(600*time.Millisecond))
+	proxy := NewBinanceLiveMarketDataProxy(venue.url(),
+		WithConnectionRotationAge(600*time.Millisecond))
 	bitcoin, _ := follow(t, proxy, "BTCUSDT")
 	ether, _ := follow(t, proxy, "ETHUSDT")
 
@@ -624,8 +623,8 @@ func TestAFailedRotationKeepsTheOldConnectionServing(t *testing.T) {
 		return acknowledgeEverything(request)
 	})
 	venue.refuseHandshake(1)
-	proxy := marketdata.NewBinanceLiveMarketDataProxy(venue.url(),
-		marketdata.WithConnectionRotationAge(200*time.Millisecond))
+	proxy := NewBinanceLiveMarketDataProxy(venue.url(),
+		WithConnectionRotationAge(200*time.Millisecond))
 	bitcoin, _ := follow(t, proxy, "BTCUSDT")
 
 	require.Eventually(t, func() bool { return venue.handshakeCount() >= 2 }, waitLimit, 5*time.Millisecond)
@@ -641,7 +640,7 @@ func TestAFailedRotationKeepsTheOldConnectionServing(t *testing.T) {
 
 func TestALiveMessageIsNormalizedIntoOneCandle(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	liveKCandles, _ := follow(t, marketdata.NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
+	liveKCandles, _ := follow(t, NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
 
 	venue.push(t, 0, aKLine("BTCUSDT", true, "90"))
 	liveKCandle := receive(t, liveKCandles)
@@ -662,7 +661,7 @@ func TestALiveMessageIsNormalizedIntoOneCandle(t *testing.T) {
 // Undeclared keys match their lookalike case-insensitively; the "T" into "t" case is silent and stamps candles one interval late.
 func TestTheLookalikeFieldsDoNotLandInEachOther(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	liveKCandles, _ := follow(t, marketdata.NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
+	liveKCandles, _ := follow(t, NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
 
 	venue.push(t, 0, aKLine("BTCUSDT", false, "90"))
 	liveKCandle := receive(t, liveKCandles)
@@ -676,7 +675,7 @@ func TestTheLookalikeFieldsDoNotLandInEachOther(t *testing.T) {
 // Downstream storage decisions depend on this flag.
 func TestACandleStillRunningIsReportedAsNotClosed(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	liveKCandles, _ := follow(t, marketdata.NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
+	liveKCandles, _ := follow(t, NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
 
 	venue.push(t, 0, aKLine("BTCUSDT", false, "90"))
 
@@ -699,7 +698,7 @@ func TestASourceThatCannotBeReachedIsReportedImmediately(t *testing.T) {
 			executionContext, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 			defer cancel()
 
-			liveKCandles, followError := marketdata.NewBinanceLiveMarketDataProxy(testCase.baseUrl).
+			liveKCandles, followError := NewBinanceLiveMarketDataProxy(testCase.baseUrl).
 				FollowKCandles(executionContext, tradingsymbol.NewLiveFollowChannelVo(market.MarketCrypto, []string{testCase.symbol}))
 
 			require.Error(t, followError)
@@ -711,7 +710,7 @@ func TestASourceThatCannotBeReachedIsReportedImmediately(t *testing.T) {
 // The contract venue's live candle uses the same message, so the contract follow reuses this proxy; pinned against the contract venue's spelling.
 func TestAContractVenueLiveCandleIsReadTheSameWay(t *testing.T) {
 	venue := newScriptedVenue(t, acknowledgeEverything)
-	liveKCandles, _ := follow(t, marketdata.NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
+	liveKCandles, _ := follow(t, NewBinanceLiveMarketDataProxy(venue.url()), "BTCUSDT")
 
 	venue.push(t, 0, `{"e":"kline","E":1788404760000,"s":"BTCUSDT","k":{`+
 		`"t":1788404700000,"T":1788404759999,"s":"BTCUSDT","i":"1m","f":100,"L":200,`+

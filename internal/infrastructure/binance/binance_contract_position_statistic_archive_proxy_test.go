@@ -1,4 +1,4 @@
-package marketdata_test
+package binance
 
 import (
 	"archive/zip"
@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
@@ -82,8 +81,8 @@ func servedByArchive(t *testing.T, status int, body []byte) archiveHost {
 	return host
 }
 
-func (host archiveHost) proxy() *marketdata.BinanceContractPositionStatisticArchiveProxy {
-	return marketdata.NewBinanceContractPositionStatisticArchiveProxy(
+func (host archiveHost) proxy() *BinanceContractPositionStatisticArchiveProxy {
+	return NewBinanceContractPositionStatisticArchiveProxy(
 		host.baseUrl, 5*time.Second, venuehttp.NewRequestPacer(0))
 }
 
@@ -238,7 +237,7 @@ func TestArchiveProxyRefusesWhenTheAnswerIsCutShort(t *testing.T) {
 		_, _ = writer.Write([]byte("PK"))
 	}))
 	t.Cleanup(server.Close)
-	proxy := marketdata.NewBinanceContractPositionStatisticArchiveProxy(
+	proxy := NewBinanceContractPositionStatisticArchiveProxy(
 		server.URL, 5*time.Second, venuehttp.NewRequestPacer(0))
 
 	_, found, fetchError := proxy.FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
@@ -248,7 +247,7 @@ func TestArchiveProxyRefusesWhenTheAnswerIsCutShort(t *testing.T) {
 }
 
 func TestArchiveProxyRefusesAnAddressItCannotAskAbout(t *testing.T) {
-	proxy := marketdata.NewBinanceContractPositionStatisticArchiveProxy(
+	proxy := NewBinanceContractPositionStatisticArchiveProxy(
 		"http://archive\x7f.invalid", time.Second, venuehttp.NewRequestPacer(0))
 
 	_, found, fetchError := proxy.FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)
@@ -270,7 +269,7 @@ func TestArchiveProxyStopsWhenTheCallerHasGivenUp(t *testing.T) {
 }
 
 func TestArchiveProxyRefusesWhenTheArchiveCannotBeReached(t *testing.T) {
-	unreachable := marketdata.NewBinanceContractPositionStatisticArchiveProxy(
+	unreachable := NewBinanceContractPositionStatisticArchiveProxy(
 		"http://127.0.0.1:1", time.Second, venuehttp.NewRequestPacer(0))
 
 	_, found, fetchError := unreachable.FetchDailyPositionStatistics(t.Context(), "ETHUSDT", archivedDayAsked)

@@ -6,10 +6,10 @@ import (
 	"os"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/binance"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/claude"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/exchange"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/fugle"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketrouting"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/telegram"
@@ -32,16 +32,16 @@ type proxies struct {
 	symbolLookup   *marketrouting.MarketRoutedSymbolLookupProxy
 	liveMarketData *marketrouting.MarketRoutedLiveMarketDataProxy
 
-	contractMarketData               *marketdata.BinanceContractMarketDataProxy
-	contractLiveMarketData           *marketdata.BinanceLiveMarketDataProxy
-	contractFundingRate              *marketdata.BinanceContractFundingRateProxy
-	contractMaintenanceMarginTier    *marketdata.BinanceContractMaintenanceMarginTierProxy
-	contractPositionStatistic        *marketdata.BinanceContractPositionStatisticProxy
-	contractPositionStatisticArchive *marketdata.BinanceContractPositionStatisticArchiveProxy
-	contractTradeHistory             *marketdata.BinanceContractTradeHistoryProxy
+	contractMarketData               *binance.BinanceContractMarketDataProxy
+	contractLiveMarketData           *binance.BinanceLiveMarketDataProxy
+	contractFundingRate              *binance.BinanceContractFundingRateProxy
+	contractMaintenanceMarginTier    *binance.BinanceContractMaintenanceMarginTierProxy
+	contractPositionStatistic        *binance.BinanceContractPositionStatisticProxy
+	contractPositionStatisticArchive *binance.BinanceContractPositionStatisticArchiveProxy
+	contractTradeHistory             *binance.BinanceContractTradeHistoryProxy
 	// contractSymbolLookup keeps exchangeInfo and fundingInfo cached for the watchlist, the trading specifications and
 	// symbol screening alike.
-	contractSymbolLookup *marketdata.BinanceContractSymbolLookupProxy
+	contractSymbolLookup *binance.BinanceContractSymbolLookupProxy
 
 	// interactiveScripts runs what a person waits for.
 	interactiveScripts indicatorScriptProxies
@@ -110,7 +110,7 @@ func newProxies(
 
 		marketData: marketrouting.NewMarketRoutedMarketDataProxy(
 			map[market.MarketVo]kcandle.IMarketDataProxy{
-				market.MarketCrypto: marketdata.NewBinanceMarketDataProxy(
+				market.MarketCrypto: binance.NewBinanceMarketDataProxy(
 					ingestion.MarketDataBaseUrl, ingestion.MarketDataRequestTimeout, venuePacers.crypto),
 				market.MarketTaiwanStock: fugle.NewFugleMarketDataProxy(
 					taiwanStock.IntradayCandlesUrl,
@@ -125,14 +125,14 @@ func newProxies(
 			}),
 		symbolLookup: marketrouting.NewMarketRoutedSymbolLookupProxy(
 			map[market.MarketVo]tradingsymbol.ISymbolLookupProxy{
-				market.MarketCrypto: marketdata.NewBinanceSymbolLookupProxy(
+				market.MarketCrypto: binance.NewBinanceSymbolLookupProxy(
 					ingestion.SymbolCatalogUrl, ingestion.MarketDataRequestTimeout, venuePacers.crypto),
 				market.MarketTaiwanStock: fugle.NewFugleSymbolLookupProxy(
 					taiwanStock.TickerUrl, taiwanStock.ApiKey, taiwanStock.RequestTimeout, venuePacers.taiwanStock),
 			}),
 		liveMarketData: marketrouting.NewMarketRoutedLiveMarketDataProxy(
 			map[market.MarketVo]livefollow.ILiveMarketDataProxy{
-				market.MarketCrypto: marketdata.NewBinanceLiveMarketDataProxy(liveFollow.MarketDataStreamUrl),
+				market.MarketCrypto: binance.NewBinanceLiveMarketDataProxy(liveFollow.MarketDataStreamUrl),
 				// Same venue and pacer as stored history, so live and stored figures agree and share one allowance.
 				market.MarketTaiwanStock: fugle.NewFugleIntradayLiveMarketDataProxy(
 					taiwanStock.IntradayCandlesUrl,
@@ -144,7 +144,7 @@ func newProxies(
 					venuePacers.taiwanStock),
 			}),
 
-		contractMarketData: marketdata.NewBinanceContractMarketDataProxy(
+		contractMarketData: binance.NewBinanceContractMarketDataProxy(
 			contractIngestion.BaseUrl,
 			contractIngestion.MarkPriceUrl,
 			contractIngestion.IndexPriceUrl,
@@ -153,11 +153,11 @@ func newProxies(
 			venuePacers.cryptoContract,
 		),
 		// The spot stream proxy at the contract address.
-		contractLiveMarketData: marketdata.NewBinanceLiveMarketDataProxy(liveFollow.ContractMarketDataStreamUrl),
-		contractFundingRate: marketdata.NewBinanceContractFundingRateProxy(
+		contractLiveMarketData: binance.NewBinanceLiveMarketDataProxy(liveFollow.ContractMarketDataStreamUrl),
+		contractFundingRate: binance.NewBinanceContractFundingRateProxy(
 			contractIngestion.FundingRateUrl, contractIngestion.RequestTimeout, venuePacers.cryptoContract),
 		// The tier ladder needs account credentials; without them the proxy reports so and callers go without.
-		contractMaintenanceMarginTier: marketdata.NewBinanceContractMaintenanceMarginTierProxy(
+		contractMaintenanceMarginTier: binance.NewBinanceContractMaintenanceMarginTierProxy(
 			contractIngestion.MaintenanceMarginTierUrl,
 			contractIngestion.AccountApiKey,
 			contractIngestion.AccountApiSecret,
@@ -165,12 +165,12 @@ func newProxies(
 			venuePacers.cryptoContract,
 			currentTime,
 		),
-		contractPositionStatistic: marketdata.NewBinanceContractPositionStatisticProxy(
+		contractPositionStatistic: binance.NewBinanceContractPositionStatisticProxy(
 			contractIngestion.StatisticsBaseUrl, contractIngestion.RequestTimeout, venuePacers.cryptoContractStatistics),
-		contractPositionStatisticArchive: marketdata.NewBinanceContractPositionStatisticArchiveProxy(
+		contractPositionStatisticArchive: binance.NewBinanceContractPositionStatisticArchiveProxy(
 			contractIngestion.PositionStatisticArchiveBaseUrl, contractIngestion.RequestTimeout,
 			venuePacers.cryptoContractArchive),
-		contractTradeHistory: marketdata.NewBinanceContractTradeHistoryProxy(
+		contractTradeHistory: binance.NewBinanceContractTradeHistoryProxy(
 			applicationConfig.ContractOrderFlow.ArchiveBaseUrl,
 			applicationConfig.ContractOrderFlow.LiveTradesUrl,
 			applicationConfig.ContractOrderFlow.ArchiveTimeout,
@@ -179,7 +179,7 @@ func newProxies(
 			venuePacers.cryptoContractTrades,
 			applicationConfig.ContractOrderFlow.ConcurrentArchiveDownloads,
 		),
-		contractSymbolLookup: marketdata.NewBinanceContractSymbolLookupProxy(
+		contractSymbolLookup: binance.NewBinanceContractSymbolLookupProxy(
 			contractIngestion.SymbolCatalogUrl,
 			contractIngestion.FundingInfoUrl,
 			contractIngestion.RequestTimeout,

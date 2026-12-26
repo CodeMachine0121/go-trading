@@ -756,8 +756,14 @@ internal/
 ├── job/                 背景工作：一工作一檔，統一由 BackgroundJobManager 啟動與停止
 │   └── tests/
 └── infrastructure/
-    ├── marketdata/      行情來源的呼叫與電報格式正規化
+    ├── binance/         幣安行情的呼叫與電報格式正規化
+    ├── claude/          行情助手的呼叫
+    ├── fugle/           台股行情的呼叫與電報格式正規化
+    ├── marketrouting/   依市場把呼叫分給對的行情來源
     ├── persistence/     GORM 連線、schema migrator 與 repository 實作
+    ├── security/        密碼、token、密文封存與隨機識別碼
+    ├── telegram/        送出推送訊息
+    ├── venuehttp/       行情來源共用的連線與請求節拍
     └── yaegi/           指標算式的執行環境（內嵌直譯器與白名單）
 ```
 

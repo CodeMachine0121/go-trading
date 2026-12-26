@@ -1,4 +1,4 @@
-package marketdata_test
+package binance
 
 import (
 	"context"
@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
@@ -74,8 +73,8 @@ func (venue statisticsVenue) asked() []url.URL {
 	return append([]url.URL{}, *venue.questions...)
 }
 
-func (venue statisticsVenue) proxy() *marketdata.BinanceContractPositionStatisticProxy {
-	return marketdata.NewBinanceContractPositionStatisticProxy(venue.baseUrl, requestTimeout, unpaced())
+func (venue statisticsVenue) proxy() *BinanceContractPositionStatisticProxy {
+	return NewBinanceContractPositionStatisticProxy(venue.baseUrl, requestTimeout, unpaced())
 }
 
 func TestPositionStatisticProxyAlignsTheThreeAnswersOnTheStatisticTime(t *testing.T) {
@@ -205,7 +204,7 @@ func TestPositionStatisticProxyFailsWhenAnyOfTheThreeCannotBeRead(t *testing.T) 
 
 func TestPositionStatisticProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 	for _, address := range []string{"http://127.0.0.1:1", controlCharacterUrl} {
-		positionStatisticProxy := marketdata.NewBinanceContractPositionStatisticProxy(address, requestTimeout, unpaced())
+		positionStatisticProxy := NewBinanceContractPositionStatisticProxy(address, requestTimeout, unpaced())
 
 		_, fetchError := positionStatisticProxy.FetchPositionStatistics(
 			t.Context(), "BTCUSDT", statisticAt(9, 5), statisticAt(9, 10))
@@ -216,7 +215,7 @@ func TestPositionStatisticProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 
 func TestPositionStatisticProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	venue := servedByStatisticsVenue(t, map[string]string{})
-	positionStatisticProxy := marketdata.NewBinanceContractPositionStatisticProxy(
+	positionStatisticProxy := NewBinanceContractPositionStatisticProxy(
 		venue.baseUrl, requestTimeout, venuehttp.NewRequestPacer(1))
 	abandonedContext, abandon := context.WithCancel(t.Context())
 	abandon()
@@ -233,7 +232,7 @@ func TestPositionStatisticProxySaysSoWhenTheAnswerIsCutOff(t *testing.T) {
 		_, _ = writer.Write([]byte("["))
 	}))
 	t.Cleanup(server.Close)
-	positionStatisticProxy := marketdata.NewBinanceContractPositionStatisticProxy(server.URL, requestTimeout, unpaced())
+	positionStatisticProxy := NewBinanceContractPositionStatisticProxy(server.URL, requestTimeout, unpaced())
 
 	_, fetchError := positionStatisticProxy.FetchPositionStatistics(
 		t.Context(), "BTCUSDT", statisticAt(9, 5), statisticAt(9, 10))

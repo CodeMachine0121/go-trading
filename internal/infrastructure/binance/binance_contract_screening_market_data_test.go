@@ -1,4 +1,4 @@
-package marketdata_test
+package binance
 
 import (
 	"fmt"
@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -65,7 +64,7 @@ func TestContractSymbolLookupKnowsAPerpetualTheVenueNoLongerTrades(t *testing.T)
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+			lookupProxy := NewBinanceContractSymbolLookupProxy(
 				servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
 			listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), testCase.symbol)
@@ -84,7 +83,7 @@ func TestContractProxyAsksTheVenueForTheCoarseIntervalItself(t *testing.T) {
 		_, _ = writer.Write([]byte("[]"))
 	}))
 	t.Cleanup(server.Close)
-	proxy := marketdata.NewBinanceContractMarketDataProxy(
+	proxy := NewBinanceContractMarketDataProxy(
 		server.URL, server.URL, server.URL, server.URL, requestTimeout, unpaced())
 	firstOpen := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 
@@ -130,7 +129,7 @@ func TestContractProxySaysSoWhenTheCoarseCandlesCannotBeHad(t *testing.T) {
 			})
 			server := httptest.NewServer(requestMultiplexer)
 			t.Cleanup(server.Close)
-			proxy := marketdata.NewBinanceContractMarketDataProxy(
+			proxy := NewBinanceContractMarketDataProxy(
 				server.URL+"/klines", server.URL+"/mark", server.URL+"/index", server.URL+"/premium", requestTimeout, unpaced())
 
 			_, fetchError := proxy.FetchAggregatedKCandles(t.Context(), window)

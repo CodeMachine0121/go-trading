@@ -1,4 +1,4 @@
-package marketdata_test
+package binance
 
 import (
 	"context"
@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
@@ -36,7 +35,7 @@ func noFundingIntervals(t *testing.T) string {
 }
 
 func TestContractSymbolLookupFindsAListedContract(t *testing.T) {
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
 	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
@@ -46,7 +45,7 @@ func TestContractSymbolLookupFindsAListedContract(t *testing.T) {
 }
 
 func TestContractSymbolLookupFindsAContractThatOnlyThisVenueHas(t *testing.T) {
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
 	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "1000PEPEUSDT")
@@ -56,7 +55,7 @@ func TestContractSymbolLookupFindsAContractThatOnlyThisVenueHas(t *testing.T) {
 }
 
 func TestContractSymbolLookupRejectsAnUnlistedContractDespiteASuccessfulAnswer(t *testing.T) {
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
 	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "NOSUCHPAIR")
@@ -66,7 +65,7 @@ func TestContractSymbolLookupRejectsAnUnlistedContractDespiteASuccessfulAnswer(t
 }
 
 func TestContractSymbolLookupDoesNotTreatALookAlikeNameAsAMatch(t *testing.T) {
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, `{"symbols":[{"symbol":"1000SHIBUSDT","status":"TRADING","contractType":"PERPETUAL"}]}`),
 		noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
@@ -82,7 +81,7 @@ func TestContractSymbolLookupSaysSoWhenTheSourceRefuses(t *testing.T) {
 			writer.WriteHeader(http.StatusTooManyRequests)
 		}))
 	t.Cleanup(server.Close)
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		server.URL, noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
 	_, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
@@ -91,7 +90,7 @@ func TestContractSymbolLookupSaysSoWhenTheSourceRefuses(t *testing.T) {
 }
 
 func TestContractSymbolLookupSaysSoWhenTheAnswerCannotBeRead(t *testing.T) {
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, "not json"), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
 	_, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
@@ -100,7 +99,7 @@ func TestContractSymbolLookupSaysSoWhenTheAnswerCannotBeRead(t *testing.T) {
 }
 
 func TestContractSymbolLookupSaysSoWhenTheSourceCannotBeReached(t *testing.T) {
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		"http://127.0.0.1:1", noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
 	_, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
@@ -109,7 +108,7 @@ func TestContractSymbolLookupSaysSoWhenTheSourceCannotBeReached(t *testing.T) {
 }
 
 func TestContractSymbolLookupGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, venuehttp.NewRequestPacer(1), 0, nil)
 	abandonedContext, abandon := context.WithCancel(t.Context())
 	abandon()
@@ -120,7 +119,7 @@ func TestContractSymbolLookupGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 }
 
 func TestContractSymbolLookupSaysSoWhenTheAddressCannotBeTurnedIntoARequest(t *testing.T) {
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		"http://\x7f", noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
 	_, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
@@ -130,7 +129,7 @@ func TestContractSymbolLookupSaysSoWhenTheAddressCannotBeTurnedIntoARequest(t *t
 
 func TestContractSymbolLookupAcceptsAPerpetualOnATraditionalFinanceUnderlying(t *testing.T) {
 	// Gold, silver and share perpetuals carry the same no-delivery date as crypto ones and are followable.
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
 	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "XAUUSDT")
@@ -150,7 +149,7 @@ func TestContractSymbolLookupRefusesAContractNobodyCouldFollow(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+			lookupProxy := NewBinanceContractSymbolLookupProxy(
 				servedBy(t, wholeContractCatalogue), noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
 			listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), testCase.symbol)
@@ -162,7 +161,7 @@ func TestContractSymbolLookupRefusesAContractNobodyCouldFollow(t *testing.T) {
 }
 
 func TestContractSymbolLookupRefusesAKindItDoesNotRecognise(t *testing.T) {
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, `{"symbols":[{"symbol":"NEWUSDT","status":"TRADING","contractType":"SOMETHING_NEW"}]}`),
 		noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
@@ -202,7 +201,7 @@ const fundingIntervalList = `[
 ]`
 
 func TestContractSymbolLookupCarriesTheSpecificationOfTheContractItFinds(t *testing.T) {
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, catalogueWithSpecifications), servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
 	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
@@ -221,7 +220,7 @@ func TestContractSymbolLookupCarriesTheSpecificationOfTheContractItFinds(t *test
 }
 
 func TestContractSymbolLookupReadsTheFundingIntervalFromTheListOfExceptions(t *testing.T) {
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, catalogueWithSpecifications), servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
 	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "LPTUSDT")
@@ -232,7 +231,7 @@ func TestContractSymbolLookupReadsTheFundingIntervalFromTheListOfExceptions(t *t
 }
 
 func TestContractSymbolLookupStillFollowsAContractWhoseSpecificationCannotBeRead(t *testing.T) {
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, catalogueWithSpecifications), servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
 	listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "ODDUSDT")
@@ -245,7 +244,7 @@ func TestContractSymbolLookupStillFollowsAContractWhoseSpecificationCannotBeRead
 func TestContractSymbolLookupStillFollowsAContractWhenTheFundingIntervalsCannotBeRead(t *testing.T) {
 	// Without the interval list no specification is returned rather than guessing eight hours, but the add still succeeds.
 	for _, fundingIntervalsUrl := range []string{servedBy(t, "not json"), "http://127.0.0.1:1"} {
-		lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+		lookupProxy := NewBinanceContractSymbolLookupProxy(
 			servedBy(t, catalogueWithSpecifications), fundingIntervalsUrl, requestTimeout, unpaced(), 0, nil)
 
 		listing, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
@@ -260,7 +259,7 @@ func TestContractSymbolLookupStillFollowsAContractWhenTheFundingIntervalsCannotB
 func TestContractSymbolLookupRefreshesNothingWhenTheFundingIntervalsCannotBeRead(t *testing.T) {
 	// A refresh that cannot finish changes nothing.
 	for _, fundingIntervalsUrl := range []string{servedBy(t, "not json"), "http://127.0.0.1:1"} {
-		lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+		lookupProxy := NewBinanceContractSymbolLookupProxy(
 			servedBy(t, catalogueWithSpecifications), fundingIntervalsUrl, requestTimeout, unpaced(), 0, nil)
 
 		specifications, fetchError := lookupProxy.FetchTradingSpecifications(t.Context())
@@ -271,7 +270,7 @@ func TestContractSymbolLookupRefreshesNothingWhenTheFundingIntervalsCannotBeRead
 }
 
 func TestContractSymbolLookupReportsTheSpecificationOfEveryFollowableContract(t *testing.T) {
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		servedBy(t, catalogueWithSpecifications), servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
 	specifications, fetchError := lookupProxy.FetchTradingSpecifications(t.Context())
@@ -291,7 +290,7 @@ func TestContractSymbolLookupReportsTheSpecificationOfEveryFollowableContract(t 
 
 func TestContractSymbolLookupSaysSoWhenTheWholeCatalogueCannotBeFetched(t *testing.T) {
 	for _, catalogueUrl := range []string{servedBy(t, "not json"), "http://127.0.0.1:1"} {
-		lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+		lookupProxy := NewBinanceContractSymbolLookupProxy(
 			catalogueUrl, servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 0, nil)
 
 		specifications, fetchError := lookupProxy.FetchTradingSpecifications(t.Context())
@@ -307,7 +306,7 @@ func TestContractSymbolLookupSaysSoWhenTheCatalogueIsCutOff(t *testing.T) {
 		_, _ = writer.Write([]byte("{"))
 	}))
 	t.Cleanup(server.Close)
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		server.URL, noFundingIntervals(t), requestTimeout, unpaced(), 0, nil)
 
 	_, lookupError := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
@@ -357,7 +356,7 @@ func TestContractSymbolLookupCachesCatalogueAndFundingInfoAcrossFiftySymbols(t *
 	t.Cleanup(fundingServer.Close)
 
 	now, _ := newMutableClock(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		catalogueServer.URL, fundingServer.URL, requestTimeout, unpaced(), 5*time.Minute, now)
 
 	for index := range 50 {
@@ -403,7 +402,7 @@ func TestContractSymbolLookupCoalescesConcurrentMissesViaSingleflight(t *testing
 	t.Cleanup(fundingServer.Close)
 
 	now, _ := newMutableClock(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		catalogueServer.URL, fundingServer.URL, requestTimeout, unpaced(), 5*time.Minute, now)
 
 	const callers = 8
@@ -463,7 +462,7 @@ func TestContractSymbolLookupRefetchesAfterCacheTTLExpires(t *testing.T) {
 	t.Cleanup(fundingServer.Close)
 
 	now, advance := newMutableClock(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		catalogueServer.URL, fundingServer.URL, requestTimeout, unpaced(), 5*time.Minute, now)
 
 	firstListing, err := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
@@ -513,7 +512,7 @@ func TestContractSymbolLookupNeverCachesUpstreamErrors(t *testing.T) {
 	t.Cleanup(fundingServer.Close)
 
 	now, _ := newMutableClock(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		catalogueServer.URL, fundingServer.URL, requestTimeout, unpaced(), 5*time.Minute, now)
 
 	// First call fails on exchangeInfo 500 -> error must not be cached.
@@ -550,7 +549,7 @@ func TestContractSymbolLookupCanceledCallerAbortsWithoutBreakingConcurrentSiblin
 	t.Cleanup(catalogueServer.Close)
 
 	now, _ := newMutableClock(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
-	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
+	lookupProxy := NewBinanceContractSymbolLookupProxy(
 		catalogueServer.URL, servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 5*time.Minute, now)
 
 	canceledContext, cancelLeader := context.WithCancel(t.Context())

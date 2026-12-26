@@ -1,4 +1,4 @@
-package marketdata_test
+package binance
 
 import (
 	"context"
@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/venuehttp"
 )
 
@@ -70,7 +69,7 @@ func TestFundingRateProxyReadsASettlementTheWayTheVenueStatedIt(t *testing.T) {
 	venue := servedByFundingRateVenue(t,
 		"["+settlementJson(settlementAt(8, 1), "-0.00003", "87000.5")+","+
 			settlementJson(settlementAt(16, 0), "0", "")+"]")
-	fundingRateProxy := marketdata.NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
+	fundingRateProxy := NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
 
 	settlements, fetchError := fundingRateProxy.FetchFundingRateSettlements(
 		t.Context(), "BTCUSDT", settlementAt(0, 0))
@@ -88,7 +87,7 @@ func TestFundingRateProxyReadsASettlementTheWayTheVenueStatedIt(t *testing.T) {
 
 func TestFundingRateProxyAsksFromJustAfterTheLastHeldSettlement(t *testing.T) {
 	venue := servedByFundingRateVenue(t, "[]")
-	fundingRateProxy := marketdata.NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
+	fundingRateProxy := NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
 
 	_, fetchError := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", settlementAt(8, 0))
 
@@ -98,7 +97,7 @@ func TestFundingRateProxyAsksFromJustAfterTheLastHeldSettlement(t *testing.T) {
 
 func TestFundingRateProxyAsksFromBeforeEveryPerpetualWhenNothingIsHeld(t *testing.T) {
 	venue := servedByFundingRateVenue(t, "[]")
-	fundingRateProxy := marketdata.NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
+	fundingRateProxy := NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
 
 	_, fetchError := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", time.Time{})
 
@@ -116,7 +115,7 @@ func TestFundingRateProxyWalksEveryFullPage(t *testing.T) {
 	venue := servedByFundingRateVenue(t,
 		"["+strings.Join(firstPage, ",")+"]",
 		"["+settlementJson(lastOfFirstPage.Add(8*time.Hour), "0.0002", "1")+"]")
-	fundingRateProxy := marketdata.NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
+	fundingRateProxy := NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
 
 	settlements, fetchError := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", time.Time{})
 
@@ -133,7 +132,7 @@ func TestFundingRateProxyStopsWhenAFullPageDoesNotMoveForward(t *testing.T) {
 		stuckPage = append(stuckPage, settlementJson(time.Date(2018, 1, 1, 0, 0, 0, 0, time.UTC), "0.0001", "1"))
 	}
 	venue := servedByFundingRateVenue(t, "["+strings.Join(stuckPage, ",")+"]")
-	fundingRateProxy := marketdata.NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
+	fundingRateProxy := NewBinanceContractFundingRateProxy(venue.url, requestTimeout, unpaced())
 
 	settlements, fetchError := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", time.Time{})
 
@@ -161,7 +160,7 @@ func TestFundingRateProxySaysSoWhenTheVenueCannotBeReadOrRefuses(t *testing.T) {
 				_, _ = writer.Write([]byte(testCase.body))
 			}))
 			t.Cleanup(server.Close)
-			fundingRateProxy := marketdata.NewBinanceContractFundingRateProxy(server.URL, requestTimeout, unpaced())
+			fundingRateProxy := NewBinanceContractFundingRateProxy(server.URL, requestTimeout, unpaced())
 
 			settlements, fetchError := fundingRateProxy.FetchFundingRateSettlements(
 				t.Context(), "BTCUSDT", time.Time{})
@@ -174,7 +173,7 @@ func TestFundingRateProxySaysSoWhenTheVenueCannotBeReadOrRefuses(t *testing.T) {
 
 func TestFundingRateProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 	for _, address := range []string{"http://127.0.0.1:1", controlCharacterUrl} {
-		fundingRateProxy := marketdata.NewBinanceContractFundingRateProxy(address, requestTimeout, unpaced())
+		fundingRateProxy := NewBinanceContractFundingRateProxy(address, requestTimeout, unpaced())
 
 		_, fetchError := fundingRateProxy.FetchFundingRateSettlements(t.Context(), "BTCUSDT", time.Time{})
 
@@ -184,7 +183,7 @@ func TestFundingRateProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 
 func TestFundingRateProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	venue := servedByFundingRateVenue(t, "[]")
-	fundingRateProxy := marketdata.NewBinanceContractFundingRateProxy(
+	fundingRateProxy := NewBinanceContractFundingRateProxy(
 		venue.url, requestTimeout, venuehttp.NewRequestPacer(1))
 	abandonedContext, abandon := context.WithCancel(t.Context())
 	abandon()

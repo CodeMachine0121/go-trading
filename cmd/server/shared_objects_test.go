@@ -22,7 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
 	"github.com/CodeMachine0121/go-trading/internal/controller/middlewares"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/binance"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/security"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/yaegi"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -182,7 +182,7 @@ func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 		{name: "order flow memory", object: reflect.TypeFor[*contractorderflow.ContractOrderFlowMemory](), expectedCount: 1},
 		{name: "order flow", object: reflect.TypeFor[*contractorderflow.ContractOrderFlowService](), expectedCount: 1},
 		{name: "contract symbol lookup", expectedCount: 1,
-			object: reflect.TypeFor[*marketdata.BinanceContractSymbolLookupProxy]()},
+			object: reflect.TypeFor[*binance.BinanceContractSymbolLookupProxy]()},
 		{name: "script compartments", expectedCount: 1,
 			object: reflect.TypeFor[*yaegi.IndicatorScriptCompartmentSlots]()},
 		{name: "spot ingestion", object: reflect.TypeFor[*kcandle.KCandleIngestionApplication](), expectedCount: 1},
