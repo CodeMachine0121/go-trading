@@ -42,8 +42,7 @@ func newChatRouterUnderTest(t *testing.T) chatRouterUnderTest {
 	mockController := gomock.NewController(t)
 	conversationRepository := mocks.NewMockIConversationRepository(mockController)
 	assistantProxy := mocks.NewMockIAssistantProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(chatAskedAt).AnyTimes()
+	now := func() time.Time { return chatAskedAt }
 
 	completedTurns := make(chan entities.AssistantTurn, 1)
 	conversationRepository.EXPECT().CompleteTurn(gomock.Any(), gomock.Any()).
@@ -59,7 +58,7 @@ func newChatRouterUnderTest(t *testing.T) chatRouterUnderTest {
 				conversationRepository,
 				assistantProxy,
 				[]domaininterface.IAssistantQuery{},
-				clockProxy,
+				now,
 				20, 8, 300000, 2000, "replica-under-test",
 			)))
 

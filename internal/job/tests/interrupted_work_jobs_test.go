@@ -75,7 +75,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 		application: application.NewInterruptedWorkApplication(
 			service.NewReplicaPresenceService(heartbeatRepository, clockProxy, "replica-a", 10*time.Second),
 			service.NewAssistantConversationService(conversationRepository, mocks.NewMockIAssistantProxy(controller),
-				[]domaininterface.IAssistantQuery{}, clockProxy, 20, 8, 300000, 2000, "replica-a"),
+				[]domaininterface.IAssistantQuery{}, clockProxy.Now, 20, 8, 300000, 2000, "replica-a"),
 			kcandle.NewKCandleIngestionService(kcandle.NewMockKCandleRepository(controller), historySyncRunRepository,
 				tradingsymbol.NewMockTradingSymbolRepository(controller), kcandle.NewMockMarketDataProxy(controller), clockProxy.Now, clockProxy.Sleep,
 				catalog, 5, 24*time.Hour, 2, "replica-a"),

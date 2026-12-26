@@ -2,13 +2,13 @@ package assistantqueries_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -36,15 +36,14 @@ func newIndicatorCalculationAssistantQueryUnderTest(t *testing.T) indicatorCalcu
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(indicatorNow).AnyTimes()
+	now := func() time.Time { return indicatorNow }
 
 	return indicatorCalculationAssistantQueryUnderTest{
 		assistantQuery: assistantqueries.NewIndicatorCalculationAssistantQuery(
 			indicator.NewIndicatorCalculationApplication(
 				strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
 				indicator.NewIndicatorCalculationService(
-					kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, clockProxy.Now,
+					kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, indicatorScriptProxy, now,
 					market.NewMarketCatalogDomain(
 						map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 					queryMaxResults, nil),

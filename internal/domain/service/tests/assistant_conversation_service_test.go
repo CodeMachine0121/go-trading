@@ -51,12 +51,11 @@ func newAssistantConversationServiceUnderTest(
 	conversationRepository := mocks.NewMockIConversationRepository(mockController)
 	assistantProxy := mocks.NewMockIAssistantProxy(mockController)
 	assistantQuery := mocks.NewMockIAssistantQuery(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
+	now := func() time.Time { return askedAt }
 
 	assistantQuery.EXPECT().Name().Return(theQueryName).AnyTimes()
 	assistantQuery.EXPECT().Description().Return("列出交易標的").AnyTimes()
 	assistantQuery.EXPECT().ArgumentSchema().Return(`{"type":"object"}`).AnyTimes()
-	clockProxy.EXPECT().Now().Return(askedAt).AnyTimes()
 
 	// Cases refused before anything started never produce an ending.
 	completedTurns := make(chan entities.AssistantTurn, 1)
@@ -72,7 +71,7 @@ func newAssistantConversationServiceUnderTest(
 			conversationRepository,
 			assistantProxy,
 			[]domaininterface.IAssistantQuery{assistantQuery},
-			clockProxy,
+			now,
 			20,
 			queryLimit,
 			dailyUsageAllowance,

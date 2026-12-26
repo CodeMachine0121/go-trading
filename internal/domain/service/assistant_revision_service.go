@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -19,20 +20,20 @@ type AssistantRevisionService struct {
 	pendingRevisionRepository domaininterface.IAssistantPendingRevisionRepository
 	createdSubjectRepository  domaininterface.IAssistantCreatedSubjectRepository
 	appliers                  []domaininterface.IAssistantRevisionApplier
-	clockProxy                domaininterface.IClockProxy
+	now                       func() time.Time
 }
 
 func NewAssistantRevisionService(
 	pendingRevisionRepository domaininterface.IAssistantPendingRevisionRepository,
 	createdSubjectRepository domaininterface.IAssistantCreatedSubjectRepository,
 	appliers []domaininterface.IAssistantRevisionApplier,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 ) *AssistantRevisionService {
 	return &AssistantRevisionService{
 		pendingRevisionRepository: pendingRevisionRepository,
 		createdSubjectRepository:  createdSubjectRepository,
 		appliers:                  appliers,
-		clockProxy:                clockProxy,
+		now:                       now,
 	}
 }
 
@@ -67,7 +68,7 @@ func (assistantRevisionService *AssistantRevisionService) Revise(
 		SubjectKind:    string(subjectKind),
 		Target:         target,
 		Content:        content,
-	}, createdInConversation, assistantRevisionService.clockProxy.Now())
+	}, createdInConversation, assistantRevisionService.now())
 	if proposalDomain.AppliesDirectly() {
 		return applier.Apply(executionContext, origin.ViewerID, content)
 	}
@@ -100,7 +101,7 @@ func (assistantRevisionService *AssistantRevisionService) RecordCreatedSubject(
 		ConversationID: origin.ConversationID,
 		SubjectKind:    string(subjectKind),
 		SubjectID:      subjectID,
-		CreatedAt:      assistantRevisionService.clockProxy.Now().UTC(),
+		CreatedAt:      assistantRevisionService.now().UTC(),
 	})
 }
 

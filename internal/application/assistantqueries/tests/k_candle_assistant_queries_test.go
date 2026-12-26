@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -14,7 +15,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
@@ -31,8 +31,7 @@ type kCandleAssistantQueriesUnderTest struct {
 func newKCandleAssistantQueriesUnderTest(t *testing.T) kCandleAssistantQueriesUnderTest {
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(at(23, 55)).AnyTimes()
+	now := func() time.Time { return at(23, 55) }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	// 這一份測試裡的每一檔都是全天候交易的，所以一段時間裡每一分鐘都算數。
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
@@ -40,7 +39,7 @@ func newKCandleAssistantQueriesUnderTest(t *testing.T) kCandleAssistantQueriesUn
 
 	kCandleApplication := kcandle.NewKCandleApplication(
 		kcandle.NewKCandleService(
-			kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, cryptoOnlyCatalog(), queryMaxResults, nil))
+			kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolRepository, tradingSymbolRepository, now, cryptoOnlyCatalog(), queryMaxResults, nil))
 
 	return kCandleAssistantQueriesUnderTest{
 		seriesAssistantQuery: assistantqueries.NewKCandleSeriesAssistantQuery(

@@ -14,7 +14,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -36,8 +35,7 @@ type chartDrawingAssistantQueriesUnderTest struct {
 // newChartDrawingAssistantQueriesUnderTest mocks only storage, so the assistant meets the rules a connector does.
 func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistantQueriesUnderTest {
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC) }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Symbol: "BTCUSDT", Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
@@ -47,10 +45,10 @@ func newChartDrawingAssistantQueriesUnderTest(t *testing.T) chartDrawingAssistan
 	chartDrawingApplication := chartdrawing.NewChartDrawingApplication(chartdrawing.NewChartDrawingService(
 		chartDrawingBoardRepository,
 		kcandle.NewKCandleService(kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller),
-			tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, queryMaxResults, nil),
+			tradingSymbolRepository, tradingSymbolRepository, now, marketCatalog, queryMaxResults, nil),
 		contractkcandle.NewKCandleContractService(contractkcandle.NewMockKCandleContractRepository(controller),
 			contractkcandle.NewMockKCandleContractSummaryDayRepository(controller),
-			tradingsymbol.NewMockContractTradingSymbolRepository(controller), clockProxy.Now, marketCatalog, queryMaxResults, nil),
+			tradingsymbol.NewMockContractTradingSymbolRepository(controller), now, marketCatalog, queryMaxResults, nil),
 		assistantDrawingLimits))
 
 	return chartDrawingAssistantQueriesUnderTest{

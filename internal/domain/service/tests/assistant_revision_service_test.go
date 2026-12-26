@@ -35,13 +35,12 @@ func newAssistantRevisionServiceUnderTest(t *testing.T) assistantRevisionService
 	createdSubjectRepository := mocks.NewMockIAssistantCreatedSubjectRepository(controller)
 	applier := mocks.NewMockIAssistantRevisionApplier(controller)
 	applier.EXPECT().SubjectKind().Return(vo.AssistantRevisionSubjectStrategyScript).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 26, 8, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 9, 26, 8, 0, 0, 0, time.UTC) }
 
 	return assistantRevisionServiceUnderTest{
 		assistantRevisionService: service.NewAssistantRevisionService(
 			pendingRevisionRepository, createdSubjectRepository,
-			[]domaininterface.IAssistantRevisionApplier{applier}, clockProxy),
+			[]domaininterface.IAssistantRevisionApplier{applier}, now),
 		pendingRevisionRepository: pendingRevisionRepository,
 		createdSubjectRepository:  createdSubjectRepository,
 		applier:                   applier,

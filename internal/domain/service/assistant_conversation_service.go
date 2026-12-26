@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -15,7 +16,7 @@ type AssistantConversationService struct {
 	conversationRepository domaininterface.IConversationRepository
 	assistantProxy         domaininterface.IAssistantProxy
 	assistantQueries       []domaininterface.IAssistantQuery
-	clockProxy             domaininterface.IClockProxy
+	now                    func() time.Time
 	// declarations are computed once so the declared and reachable capability lists are the same.
 	declarations        []vo.AssistantQueryDeclarationVo
 	recentMessageLimit  int
@@ -30,7 +31,7 @@ func NewAssistantConversationService(
 	conversationRepository domaininterface.IConversationRepository,
 	assistantProxy domaininterface.IAssistantProxy,
 	assistantQueries []domaininterface.IAssistantQuery,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	recentMessageLimit int,
 	queryLimit int,
 	dailyUsageAllowance int,
@@ -50,7 +51,7 @@ func NewAssistantConversationService(
 		conversationRepository: conversationRepository,
 		assistantProxy:         assistantProxy,
 		assistantQueries:       assistantQueries,
-		clockProxy:             clockProxy,
+		now:                    now,
 		replicaName:            replicaName,
 		declarations:           declarations,
 		recentMessageLimit:     recentMessageLimit,
@@ -69,7 +70,7 @@ func (assistantConversationService *AssistantConversationService) Ask(
 		return dto.AssistantAnswerStartedDto{}, askError
 	}
 
-	now := assistantConversationService.clockProxy.Now()
+	now := assistantConversationService.now()
 	allowance := domains.NewDailyUsageAllowanceDomain(
 		assistantConversationService.dailyUsageAllowance, now)
 

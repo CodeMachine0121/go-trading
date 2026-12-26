@@ -45,7 +45,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 				assistantqueries.NewStrategyScriptRevisionApplier(deps.scripts.Application),
 				assistantqueries.NewTradingStrategyRevisionApplier(deps.strategies.Application),
 			},
-			deps.clock,
+			deps.clock.Now,
 		),
 	)
 
@@ -64,7 +64,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 			deps.settings.Assistant.CandleLimit,
 			deps.settings.ChartDrawingLimits,
 		),
-		deps.clock,
+		deps.clock.Now,
 		deps.settings.Assistant.RecentMessageLimit,
 		deps.settings.Assistant.QueryLimit,
 		deps.settings.Assistant.DailyUsageAllowance,

@@ -110,8 +110,7 @@ func newAssistantRevisionUnderTest(
 
 			return *createdSubjectFailure
 		}).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(revisionProposedAt).AnyTimes()
+	now := func() time.Time { return revisionProposedAt }
 
 	return assistantRevisionUnderTest{
 		application: application.NewAssistantRevisionApplication(
@@ -121,7 +120,7 @@ func newAssistantRevisionUnderTest(
 					assistantqueries.NewStrategyScriptRevisionApplier(strategyScriptApplication),
 					assistantqueries.NewTradingStrategyRevisionApplier(tradingStrategyApplication),
 				},
-				clockProxy)),
+				now)),
 		pendingRevisionRepository: pendingRevisionRepository,
 		createdSubjectRepository:  createdSubjectRepository,
 		createdInConversation:     createdInConversation,

@@ -44,7 +44,7 @@ func newPendingRevisionRouterUnderTest(t *testing.T) pendingRevisionRouterUnderT
 				pendingRevisionRepository,
 				mocks.NewMockIAssistantCreatedSubjectRepository(mockController),
 				[]domaininterface.IAssistantRevisionApplier{applier},
-				mocks.NewMockIClockProxy(mockController))))
+				testsupport.NeverReadsTime(t))))
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
