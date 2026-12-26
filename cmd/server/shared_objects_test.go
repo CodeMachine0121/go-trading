@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/time/rate"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
@@ -33,6 +32,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/requestadmission"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradejournal"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -198,8 +198,8 @@ func TestRoutesAndBackgroundJobsShareWhatMustExistOnce(t *testing.T) {
 		{name: "contract follow service", object: reflect.TypeFor[*livefollow.KCandleContractFollowService](), expectedCount: 1},
 		{name: "backtest run", object: reflect.TypeFor[*backtest.BacktestRunApplication](), expectedCount: 1},
 		{name: "backtest run service", object: reflect.TypeFor[*backtest.BacktestRunService](), expectedCount: 1},
-		{name: "symbol screening", object: reflect.TypeFor[*application.SymbolScreeningApplication](), expectedCount: 1},
-		{name: "symbol screening run service", object: reflect.TypeFor[*service.SymbolScreeningRunService](), expectedCount: 1},
+		{name: "symbol screening", object: reflect.TypeFor[*symbolscreening.SymbolScreeningApplication](), expectedCount: 1},
+		{name: "symbol screening run service", object: reflect.TypeFor[*symbolscreening.SymbolScreeningRunService](), expectedCount: 1},
 		{name: "bot round", object: reflect.TypeFor[*strategybot.StrategyBotRunApplication](), expectedCount: 1},
 		{name: "pending message", object: reflect.TypeFor[*pendingmessage.PendingMessageService](), expectedCount: 1},
 		{name: "assistant answer", object: reflect.TypeFor[*service.AssistantConversationService](), expectedCount: 1},

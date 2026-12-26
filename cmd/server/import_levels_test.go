@@ -51,10 +51,10 @@ var (
 		"strategybot/round_usecase_test.go":         {"tradejournal"},
 		"strategyscript/authorship_domain_test.go":  {"domain/models/domains", "indicator"},
 		"strategyscript/usecase_test.go": {
-			"domain/interface/mocks", "domain/service", "strategybot", "tradingstrategy",
+			"strategybot", "symbolscreening", "tradingstrategy",
 		},
 		"strategyscript/delivery_test.go": {
-			"domain/interface/mocks", "domain/service", "strategybot", "tradingstrategy",
+			"strategybot", "symbolscreening", "tradingstrategy",
 		},
 		"tradingstrategy/usecase_test.go":  {"strategybot"},
 		"tradingstrategy/delivery_test.go": {"strategybot"},

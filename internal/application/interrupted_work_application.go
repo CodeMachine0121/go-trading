@@ -8,6 +8,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 // InterruptedWorkApplication marks as failed what a vanished replica was in the middle of: assistant answers and history syncs live only in the replica that started them.
@@ -17,7 +18,7 @@ type InterruptedWorkApplication struct {
 	kCandleIngestionService         *kcandle.KCandleIngestionService
 	contractKCandleIngestionService *contractkcandle.ContractKCandleIngestionService
 	backtestRunService              *backtest.BacktestRunService
-	symbolScreeningRunService       *service.SymbolScreeningRunService
+	symbolScreeningRunService       *symbolscreening.SymbolScreeningRunService
 }
 
 func NewInterruptedWorkApplication(
@@ -26,7 +27,7 @@ func NewInterruptedWorkApplication(
 	kCandleIngestionService *kcandle.KCandleIngestionService,
 	contractKCandleIngestionService *contractkcandle.ContractKCandleIngestionService,
 	backtestRunService *backtest.BacktestRunService,
-	symbolScreeningRunService *service.SymbolScreeningRunService,
+	symbolScreeningRunService *symbolscreening.SymbolScreeningRunService,
 ) *InterruptedWorkApplication {
 	return &InterruptedWorkApplication{
 		replicaPresenceService:          replicaPresenceService,

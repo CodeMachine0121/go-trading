@@ -9,11 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
@@ -22,10 +19,10 @@ import (
 )
 
 type screeningJobsUnderTest struct {
-	application          *application.SymbolScreeningApplication
-	runRepository        *mocks.MockISymbolScreeningRunRepository
-	kCandleRepository    *mocks.MockISymbolScreeningKCandleRepository
-	settlementRepository *mocks.MockISymbolScreeningFundingRateSettlementRepository
+	application          *symbolscreening.SymbolScreeningApplication
+	runRepository        *symbolscreening.MockSymbolScreeningRunRepository
+	kCandleRepository    *symbolscreening.MockSymbolScreeningKCandleRepository
+	settlementRepository *symbolscreening.MockSymbolScreeningFundingRateSettlementRepository
 	looking              chan string
 	endings              chan symbolscreening.SymbolScreeningRun
 }
@@ -41,13 +38,13 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 			return work(executionContext)
 		}).AnyTimes()
 	underTest := screeningJobsUnderTest{
-		runRepository:        mocks.NewMockISymbolScreeningRunRepository(controller),
-		kCandleRepository:    mocks.NewMockISymbolScreeningKCandleRepository(controller),
-		settlementRepository: mocks.NewMockISymbolScreeningFundingRateSettlementRepository(controller),
+		runRepository:        symbolscreening.NewMockSymbolScreeningRunRepository(controller),
+		kCandleRepository:    symbolscreening.NewMockSymbolScreeningKCandleRepository(controller),
+		settlementRepository: symbolscreening.NewMockSymbolScreeningFundingRateSettlementRepository(controller),
 		looking:              make(chan string, 4),
 		endings:              make(chan symbolscreening.SymbolScreeningRun, 4),
 	}
-	candidateRepository := mocks.NewMockISymbolScreeningCandidateRepository(controller)
+	candidateRepository := symbolscreening.NewMockSymbolScreeningCandidateRepository(controller)
 	candidateRepository.EXPECT().FindByRun(gomock.Any(), gomock.Any()).Return([]symbolscreening.SymbolScreeningCandidate{
 		{ID: 1, RunID: 9, Position: 1, Symbol: "LINKUSDT", Status: "waiting"},
 	}, nil).AnyTimes()
@@ -70,14 +67,14 @@ func newScreeningJobsUnderTest(t *testing.T) screeningJobsUnderTest {
 			return true, nil
 		}).AnyTimes()
 
-	marketDataService := service.NewSymbolScreeningMarketDataService(
+	marketDataService := symbolscreening.NewSymbolScreeningMarketDataService(
 		underTest.kCandleRepository, underTest.settlementRepository, contractkcandle.NewMockContractMarketDataProxy(controller),
 		symbolLookupProxy, contractmarketdata.NewMockContractFundingRateProxy(controller), marginTierProxy, now)
-	underTest.application = application.NewSymbolScreeningApplication(
-		service.NewSymbolScreeningProfileService(mocks.NewMockISymbolScreeningProfileRepository(controller),
+	underTest.application = symbolscreening.NewSymbolScreeningApplication(
+		symbolscreening.NewSymbolScreeningProfileService(symbolscreening.NewMockSymbolScreeningProfileRepository(controller),
 			underTest.runRepository, strategyscript.NewStrategyScriptService(strategyscript.NewMockStrategyScriptRepository(controller),
 				strategyscript.NewMockPublishedStrategyScriptRepository(controller))),
-		service.NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
+		symbolscreening.NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
 			now, testsupport.NeverSleeps(t), marketDataService, nil, "replica-under-test", 20, 0, 0),
 		marketDataService, 90*24*time.Hour, 30*24*time.Hour)
 

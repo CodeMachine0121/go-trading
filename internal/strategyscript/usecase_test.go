@@ -11,10 +11,9 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -35,7 +34,7 @@ type strategyScriptApplicationUnderTest struct {
 	strategyScriptRepository          *strategyscript.MockStrategyScriptRepository
 	publishedStrategyScriptRepository *strategyscript.MockPublishedStrategyScriptRepository
 	tradingStrategyRepository         *tradingstrategy.MockTradingStrategyRepository
-	screeningProfileRepository        *mocks.MockISymbolScreeningProfileRepository
+	screeningProfileRepository        *symbolscreening.MockSymbolScreeningProfileRepository
 	// botsUsingScript is what every bot lookup answers; empty unless a test says otherwise.
 	botsUsingScript *[]strategybot.StrategyBot
 	// botLookupError is what every bot lookup fails with; none unless a test says otherwise.
@@ -50,7 +49,7 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 	publishedStrategyScriptRepository := strategyscript.NewMockPublishedStrategyScriptRepository(controller)
 	strategyBotRepository := strategybot.NewMockStrategyBotRepository(controller)
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
-	screeningProfileRepository := mocks.NewMockISymbolScreeningProfileRepository(controller)
+	screeningProfileRepository := symbolscreening.NewMockSymbolScreeningProfileRepository(controller)
 	botsUsingScript := &[]strategybot.StrategyBot{}
 	botLookupError := new(error)
 	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
@@ -70,8 +69,8 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, autoordertest.NotInvolved(t), nil,
 				testsupport.NeverReadsTime(t)),
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewSymbolScreeningProfileService(
-				screeningProfileRepository, mocks.NewMockISymbolScreeningRunRepository(controller), nil)),
+			symbolscreening.NewSymbolScreeningProfileService(
+				screeningProfileRepository, symbolscreening.NewMockSymbolScreeningRunRepository(controller), nil)),
 		strategyScriptService:             strategyScriptService,
 		strategyScriptRepository:          strategyScriptRepository,
 		tradingStrategyRepository:         tradingStrategyRepository,

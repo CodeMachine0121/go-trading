@@ -16,10 +16,9 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -31,7 +30,7 @@ type strategyScriptRouterUnderTest struct {
 	engine                     *gin.Engine
 	strategyScriptRepository   *strategyscript.MockStrategyScriptRepository
 	tradingStrategyRepository  *tradingstrategy.MockTradingStrategyRepository
-	screeningProfileRepository *mocks.MockISymbolScreeningProfileRepository
+	screeningProfileRepository *symbolscreening.MockSymbolScreeningProfileRepository
 	// botsUsingScript is what every bot lookup answers; empty unless a test says otherwise.
 	botsUsingScript *[]strategybot.StrategyBot
 }
@@ -46,7 +45,7 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 
 	botsUsingScript := &[]strategybot.StrategyBot{}
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
-	screeningProfileRepository := mocks.NewMockISymbolScreeningProfileRepository(mockController)
+	screeningProfileRepository := symbolscreening.NewMockSymbolScreeningProfileRepository(mockController)
 	strategyScriptHandler := strategyscript.NewStrategyScriptHandler(
 		strategyscript.NewStrategyScriptApplication(
 			strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository),
@@ -58,9 +57,9 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 				contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), nil, autoordertest.NotInvolved(t), nil,
 				testsupport.NeverReadsTime(t)),
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
-			service.NewSymbolScreeningProfileService(
+			symbolscreening.NewSymbolScreeningProfileService(
 				screeningProfileRepository,
-				mocks.NewMockISymbolScreeningRunRepository(mockController), nil)))
+				symbolscreening.NewMockSymbolScreeningRunRepository(mockController), nil)))
 
 	engine := gin.New()
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)

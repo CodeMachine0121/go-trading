@@ -3,10 +3,9 @@ package main
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 // symbolScreeningDeps is what the symbol screening feature needs of the rest of the program.
@@ -19,12 +18,12 @@ type symbolScreeningDeps struct {
 
 // symbolScreeningFeature is what the symbol screening feature offers to the others.
 type symbolScreeningFeature struct {
-	application *application.SymbolScreeningApplication
-	runService  *service.SymbolScreeningRunService
+	application *symbolscreening.SymbolScreeningApplication
+	runService  *symbolscreening.SymbolScreeningRunService
 }
 
 func (deps symbolScreeningDeps) register(engine gin.IRouter) symbolScreeningFeature {
-	symbolScreeningMarketDataService := service.NewSymbolScreeningMarketDataService(
+	symbolScreeningMarketDataService := symbolscreening.NewSymbolScreeningMarketDataService(
 		deps.stored.symbolScreeningKCandle,
 		deps.stored.symbolScreeningFundingRateSettlement,
 		deps.outside.contractMarketData,
@@ -33,7 +32,7 @@ func (deps symbolScreeningDeps) register(engine gin.IRouter) symbolScreeningFeat
 		deps.outside.contractMaintenanceMarginTier,
 		deps.clock.Now,
 	)
-	symbolScreeningRunService := service.NewSymbolScreeningRunService(
+	symbolScreeningRunService := symbolscreening.NewSymbolScreeningRunService(
 		deps.stored.symbolScreeningRun,
 		deps.stored.symbolScreeningCandidate,
 		deps.stored.transaction,
@@ -46,7 +45,7 @@ func (deps symbolScreeningDeps) register(engine gin.IRouter) symbolScreeningFeat
 		deps.settings.SymbolScreening.TimeAllowance,
 		deps.settings.BacktestDefaultWarmupBarCount,
 	)
-	symbolScreeningApplication := application.NewSymbolScreeningApplication(
+	symbolScreeningApplication := symbolscreening.NewSymbolScreeningApplication(
 		deps.above.symbolScreeningProfile,
 		symbolScreeningRunService,
 		symbolScreeningMarketDataService,

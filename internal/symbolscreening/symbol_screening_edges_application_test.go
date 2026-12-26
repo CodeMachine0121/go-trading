@@ -1,4 +1,4 @@
-package application_test
+package symbolscreening
 
 import (
 	"context"
@@ -17,7 +17,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
-	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -27,20 +26,20 @@ var errStorageUnavailable = errors.New("storage unavailable")
 func TestSymbolScreeningListsWhatIsMine(t *testing.T) {
 	underTest := newSymbolScreeningUnderTest(t, 0)
 	underTest.profileRepository.EXPECT().FindAllByOwner(gomock.Any(), screeningAdministratorID).
-		Return([]symbolscreening.SymbolScreeningProfile{aStoredScreeningProfile()}, nil)
+		Return([]SymbolScreeningProfile{aStoredScreeningProfile()}, nil)
 	underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, screeningProfileID).
 		Return(aStoredScreeningProfile(), true, nil)
 	underTest.runRepository.EXPECT().FindPageByOwner(gomock.Any(), screeningAdministratorID,
-		symbolscreening.SymbolScreeningRunListQueryDto{Limit: 200}).Return([]symbolscreening.SymbolScreeningRun{aQueuedRun()}, int64(1), nil)
+		SymbolScreeningRunListQueryDto{Limit: 200}).Return([]SymbolScreeningRun{aQueuedRun()}, int64(1), nil)
 	underTest.runRepository.EXPECT().FindPageByOwner(gomock.Any(), screeningAdministratorID,
-		symbolscreening.SymbolScreeningRunListQueryDto{Limit: 20}).Return(nil, int64(0), nil)
+		SymbolScreeningRunListQueryDto{Limit: 20}).Return(nil, int64(0), nil)
 
 	profiles, listError := underTest.application.ListProfiles(t.Context(), screeningAdministratorID)
 	profile, getError := underTest.application.GetProfile(t.Context(), screeningAdministratorID, screeningProfileID)
 	cappedPage, cappedError := underTest.application.ListRuns(t.Context(), screeningAdministratorID,
-		symbolscreening.SymbolScreeningRunListQueryDto{Limit: 500})
+		SymbolScreeningRunListQueryDto{Limit: 500})
 	defaultPage, defaultError := underTest.application.ListRuns(t.Context(), screeningAdministratorID,
-		symbolscreening.SymbolScreeningRunListQueryDto{})
+		SymbolScreeningRunListQueryDto{})
 
 	require.NoError(t, listError)
 	require.NoError(t, getError)
@@ -64,20 +63,20 @@ func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
 		}},
 		{name: "reading a profile", act: func(underTest symbolScreeningUnderTest) error {
 			underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(symbolscreening.SymbolScreeningProfile{}, false, errStorageUnavailable)
+				Return(SymbolScreeningProfile{}, false, errStorageUnavailable)
 			_, err := underTest.application.GetProfile(context.Background(), screeningAdministratorID, 4)
 			return err
 		}},
 		{name: "changing a profile", act: func(underTest symbolScreeningUnderTest) error {
 			underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(symbolscreening.SymbolScreeningProfile{}, false, errStorageUnavailable)
+				Return(SymbolScreeningProfile{}, false, errStorageUnavailable)
 			_, err := underTest.application.UpdateProfile(context.Background(), screeningAdministratorID, 4,
 				aProfileWriteNaming(screeningScriptID))
 			return err
 		}},
 		{name: "deleting a profile", act: func(underTest symbolScreeningUnderTest) error {
 			underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(symbolscreening.SymbolScreeningProfile{}, false, errStorageUnavailable)
+				Return(SymbolScreeningProfile{}, false, errStorageUnavailable)
 			return underTest.application.DeleteProfile(context.Background(), screeningAdministratorID, 4)
 		}},
 		{name: "counting runs before a delete", act: func(underTest symbolScreeningUnderTest) error {
@@ -91,7 +90,7 @@ func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
 			underTest.profileRepository.EXPECT().ExistsName(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(false, nil)
 			underTest.profileRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				Return(symbolscreening.SymbolScreeningProfile{}, errStorageUnavailable)
+				Return(SymbolScreeningProfile{}, errStorageUnavailable)
 			_, err := underTest.application.CreateProfile(context.Background(), screeningAdministratorID,
 				aProfileWriteNaming(screeningScriptID))
 			return err
@@ -111,16 +110,16 @@ func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
 			underTest.profileRepository.EXPECT().ExistsName(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(false, nil)
 			underTest.profileRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				Return(symbolscreening.SymbolScreeningProfile{}, errStorageUnavailable)
+				Return(SymbolScreeningProfile{}, errStorageUnavailable)
 			_, err := underTest.application.UpdateProfile(context.Background(), screeningAdministratorID, 4,
 				aProfileWriteNaming(screeningScriptID))
 			return err
 		}},
 		{name: "reading the profile to submit", act: func(underTest symbolScreeningUnderTest) error {
 			underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(symbolscreening.SymbolScreeningProfile{}, false, errStorageUnavailable)
+				Return(SymbolScreeningProfile{}, false, errStorageUnavailable)
 			_, err := underTest.application.SubmitRun(context.Background(), screeningAdministratorID,
-				symbolscreening.SymbolScreeningRunSubmissionDto{ProfileID: 4, SymbolList: "XRPUSDT"})
+				SymbolScreeningRunSubmissionDto{ProfileID: 4, SymbolList: "XRPUSDT"})
 			return err
 		}},
 		{name: "counting my active runs", act: func(underTest symbolScreeningUnderTest) error {
@@ -131,31 +130,31 @@ func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
 				Return(false, nil)
 			underTest.runRepository.EXPECT().CountActiveByOwner(gomock.Any(), gomock.Any()).Return(0, errStorageUnavailable)
 			_, err := underTest.application.SubmitRun(context.Background(), screeningAdministratorID,
-				symbolscreening.SymbolScreeningRunSubmissionDto{ProfileID: 4, SymbolList: "XRPUSDT"})
+				SymbolScreeningRunSubmissionDto{ProfileID: 4, SymbolList: "XRPUSDT"})
 			return err
 		}},
 		{name: "listing runs", act: func(underTest symbolScreeningUnderTest) error {
 			underTest.runRepository.EXPECT().FindPageByOwner(gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(nil, int64(0), errStorageUnavailable)
-			_, err := underTest.application.ListRuns(context.Background(), screeningAdministratorID, symbolscreening.SymbolScreeningRunListQueryDto{})
+			_, err := underTest.application.ListRuns(context.Background(), screeningAdministratorID, SymbolScreeningRunListQueryDto{})
 			return err
 		}},
 		{name: "reading a run", act: func(underTest symbolScreeningUnderTest) error {
 			underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(symbolscreening.SymbolScreeningRun{}, false, errStorageUnavailable)
+				Return(SymbolScreeningRun{}, false, errStorageUnavailable)
 			_, err := underTest.application.GetRun(context.Background(), screeningAdministratorID, 9, 0)
 			return err
 		}},
 		{name: "reading a run's candidates", act: func(underTest symbolScreeningUnderTest) error {
 			underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(symbolscreening.SymbolScreeningRun{ID: 9, Status: "succeeded"}, true, nil)
+				Return(SymbolScreeningRun{ID: 9, Status: "succeeded"}, true, nil)
 			underTest.candidateRepository.EXPECT().FindByRun(gomock.Any(), uint(9)).Return(nil, errStorageUnavailable)
 			_, err := underTest.application.GetRun(context.Background(), screeningAdministratorID, 9, 0)
 			return err
 		}},
 		{name: "reading a run to cancel", act: func(underTest symbolScreeningUnderTest) error {
 			underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), gomock.Any(), gomock.Any()).
-				Return(symbolscreening.SymbolScreeningRun{}, false, errStorageUnavailable)
+				Return(SymbolScreeningRun{}, false, errStorageUnavailable)
 			_, err := underTest.application.CancelRun(context.Background(), screeningAdministratorID, 9)
 			return err
 		}},
@@ -168,7 +167,7 @@ func TestSymbolScreeningPassesStorageFailuresOn(t *testing.T) {
 		}},
 		{name: "claiming the oldest queued run", act: func(underTest symbolScreeningUnderTest) error {
 			underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).
-				Return(symbolscreening.SymbolScreeningRun{}, false, errStorageUnavailable)
+				Return(SymbolScreeningRun{}, false, errStorageUnavailable)
 			_, err := underTest.application.RunClaimedScreening(context.Background())
 			return err
 		}},
@@ -200,30 +199,30 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 
 		_, cancelError := underTest.application.CancelRun(t.Context(), screeningAdministratorID, screeningRunID)
 
-		assert.ErrorIs(t, cancelError, symbolscreening.ErrSymbolScreeningRunAlreadyEnded)
+		assert.ErrorIs(t, cancelError, ErrSymbolScreeningRunAlreadyEnded)
 	})
 
 	t.Run("a run that cannot be found to cancel", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(symbolscreening.SymbolScreeningRun{}, false, nil)
+			Return(SymbolScreeningRun{}, false, nil)
 
 		_, cancelError := underTest.application.CancelRun(t.Context(), screeningAdministratorID, screeningRunID)
 
-		assert.ErrorIs(t, cancelError, symbolscreening.ErrSymbolScreeningRunNotFound)
+		assert.ErrorIs(t, cancelError, ErrSymbolScreeningRunNotFound)
 	})
 
 	t.Run("a profile that cannot be found to change or delete", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.profileRepository.EXPECT().FindOneOwned(gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(symbolscreening.SymbolScreeningProfile{}, false, nil).Times(2)
+			Return(SymbolScreeningProfile{}, false, nil).Times(2)
 
 		_, updateError := underTest.application.UpdateProfile(t.Context(), screeningAdministratorID, 5,
 			aProfileWriteNaming(screeningScriptID))
 		deleteError := underTest.application.DeleteProfile(t.Context(), screeningAdministratorID, 5)
 
-		assert.ErrorIs(t, updateError, symbolscreening.ErrSymbolScreeningProfileNotFound)
-		assert.ErrorIs(t, deleteError, symbolscreening.ErrSymbolScreeningProfileNotFound)
+		assert.ErrorIs(t, updateError, ErrSymbolScreeningProfileNotFound)
+		assert.ErrorIs(t, deleteError, ErrSymbolScreeningProfileNotFound)
 	})
 
 	t.Run("a changed profile whose figures are out of range", func(t *testing.T) {
@@ -235,7 +234,7 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 
 		_, updateError := underTest.application.UpdateProfile(t.Context(), screeningAdministratorID, screeningProfileID, writeDto)
 
-		assert.ErrorIs(t, updateError, symbolscreening.ErrSymbolScreeningValidation)
+		assert.ErrorIs(t, updateError, ErrSymbolScreeningValidation)
 	})
 
 	t.Run("a script that no longer suits screening by the time of submission", func(t *testing.T) {
@@ -247,14 +246,14 @@ func TestSymbolScreeningRefusesWhatSlipsAwayMidway(t *testing.T) {
 			Return(aStoredScreeningProfile(), true, nil)
 
 		_, submitError := underTest.application.SubmitRun(t.Context(), screeningAdministratorID,
-			symbolscreening.SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: "XRPUSDT"})
+			SymbolScreeningRunSubmissionDto{ProfileID: screeningProfileID, SymbolList: "XRPUSDT"})
 
-		assert.ErrorIs(t, submitError, symbolscreening.ErrSymbolScreeningValidation)
+		assert.ErrorIs(t, submitError, ErrSymbolScreeningValidation)
 	})
 
 	t.Run("nothing queued means nothing is started", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
-		underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(symbolscreening.SymbolScreeningRun{}, false, nil)
+		underTest.runRepository.EXPECT().LockOldestQueued(gomock.Any()).Return(SymbolScreeningRun{}, false, nil)
 
 		started, claimError := underTest.application.RunClaimedScreening(t.Context())
 
@@ -290,7 +289,7 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 		underTest.candidateRepository.EXPECT().CancelUnfinished(gomock.Any(), gomock.Any()).Times(0)
 		refused := make(chan struct{})
 		underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(context.Context, symbolscreening.SymbolScreeningRun) (bool, error) {
+			DoAndReturn(func(context.Context, SymbolScreeningRun) (bool, error) {
 				close(refused)
 				return false, nil
 			})
@@ -344,7 +343,7 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 		gomock.InOrder(
 			underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).Return(false, errStorageUnavailable),
 			underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, run symbolscreening.SymbolScreeningRun) (bool, error) {
+				DoAndReturn(func(_ context.Context, run SymbolScreeningRun) (bool, error) {
 					underTest.runEnded <- run
 					return true, nil
 				}),
@@ -358,7 +357,7 @@ func TestSymbolScreeningRunFailsWhenItCannotKeepItsOwnRecords(t *testing.T) {
 
 // prepares feeds the market data service exactly what a test names, so each of its branches can be reached.
 func (underTest symbolScreeningUnderTest) prepares(
-	symbol string, listing tradingsymbol.ContractSymbolListingVo, stored []symbolscreening.SymbolScreeningKCandle,
+	symbol string, listing tradingsymbol.ContractSymbolListingVo, stored []SymbolScreeningKCandle,
 	fetched []contractkcandle.ContractMarketKCandleVo, fetchError error, settlementError error,
 ) {
 	underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), symbol).Return(listing, nil)
@@ -387,9 +386,9 @@ func screeningListing(symbol string) tradingsymbol.ContractSymbolListingVo {
 
 func TestSymbolScreeningMarketDataBranches(t *testing.T) {
 	fetchStart := screeningPeriodEnd.Add(-180 * screeningDay)
-	firstHalf := []symbolscreening.SymbolScreeningKCandle{}
+	firstHalf := []SymbolScreeningKCandle{}
 	for _, bar := range dailyBars("LINKUSDT", fetchStart.Add(400*screeningDay), 0.01)[:90] {
-		firstHalf = append(firstHalf, symbolscreening.SymbolScreeningKCandle{
+		firstHalf = append(firstHalf, SymbolScreeningKCandle{
 			Symbol: "LINKUSDT", Interval: "1d", OpenTime: bar.OpenTime, Open: bar.Open, High: bar.High, Low: bar.Low,
 			Close: bar.Close, QuoteVolume: bar.QuoteVolume, MarkOpen: bar.MarkOpen.Decimal, MarkHigh: bar.MarkHigh.Decimal,
 			MarkLow: bar.MarkLow.Decimal, MarkClose: bar.MarkClose.Decimal,
@@ -403,7 +402,7 @@ func TestSymbolScreeningMarketDataBranches(t *testing.T) {
 	testCases := []struct {
 		name            string
 		listing         tradingsymbol.ContractSymbolListingVo
-		stored          []symbolscreening.SymbolScreeningKCandle
+		stored          []SymbolScreeningKCandle
 		fetched         []contractkcandle.ContractMarketKCandleVo
 		fetchError      error
 		settlementError error
@@ -467,13 +466,13 @@ func TestSymbolScreeningRunOnThisReplica(t *testing.T) {
 		run := aQueuedRun()
 		underTest.claimsTheRun(run, "LINKUSDT", "ADAUSDT")
 		underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, written symbolscreening.SymbolScreeningRun) (bool, error) {
+			DoAndReturn(func(_ context.Context, written SymbolScreeningRun) (bool, error) {
 				assert.Equal(t, "running", written.Status, "only progress may be written while the run is cancelled")
 				return true, nil
 			}).AnyTimes()
 		waiting := underTest.blocksUntilStopped("LINKUSDT")
 		underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, screeningRunID).
-			Return(symbolscreening.SymbolScreeningRun{ID: screeningRunID, OwnerID: screeningAdministratorID, Status: "running"}, true, nil)
+			Return(SymbolScreeningRun{ID: screeningRunID, OwnerID: screeningAdministratorID, Status: "running"}, true, nil)
 		underTest.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).Return(true, nil)
 
 		underTest.startsScreening(t)
@@ -593,7 +592,7 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 		gomock.InOrder(
 			underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).Return(true, nil),
 			underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(context.Context, symbolscreening.SymbolScreeningRun) (bool, error) {
+				DoAndReturn(func(context.Context, SymbolScreeningRun) (bool, error) {
 					close(refused)
 					return false, nil
 				}),
@@ -616,7 +615,7 @@ func TestSymbolScreeningRunEndsWellEvenWhenThingsGoWrong(t *testing.T) {
 		gomock.InOrder(
 			underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).Return(true, nil).Times(2),
 			underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(context.Context, symbolscreening.SymbolScreeningRun) (bool, error) {
+				DoAndReturn(func(context.Context, SymbolScreeningRun) (bool, error) {
 					close(tried)
 					return false, errStorageUnavailable
 				}),
@@ -686,11 +685,11 @@ func TestSymbolScreeningMarketDataStorageFailures(t *testing.T) {
 func TestSymbolScreeningReplayRefusalsLeaveTheCandidateUnfinished(t *testing.T) {
 	testCases := []struct {
 		name           string
-		change         func(run *symbolscreening.SymbolScreeningRun, listing *tradingsymbol.ContractSymbolListingVo)
+		change         func(run *SymbolScreeningRun, listing *tradingsymbol.ContractSymbolListingVo)
 		dailyChange    float64
 		expectedReason string
 	}{
-		{name: "a specification the venue gave wrongly", change: func(_ *symbolscreening.SymbolScreeningRun, listing *tradingsymbol.ContractSymbolListingVo) {
+		{name: "a specification the venue gave wrongly", change: func(_ *SymbolScreeningRun, listing *tradingsymbol.ContractSymbolListingVo) {
 			listing.Specification.TickSize = decimal.Zero
 		}, expectedReason: "價格跳動單位必須大於零"},
 	}
@@ -731,7 +730,7 @@ func TestSymbolScreeningRefusesALeverageTheContractsLadderDoesNotAllow(t *testin
 		}}}}, nil)
 	underTest.candidateRepository.EXPECT().FindByRun(gomock.Any(), screeningRunID).Return(screeningCandidates("LINKUSDT"), nil)
 	underTest.candidateRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, candidate symbolscreening.SymbolScreeningCandidate) error {
+		DoAndReturn(func(_ context.Context, candidate SymbolScreeningCandidate) error {
 			underTest.savedCandidatesMutex.Lock()
 			defer underTest.savedCandidatesMutex.Unlock()
 			underTest.savedCandidates[candidate.Symbol] = candidate
@@ -790,7 +789,7 @@ func TestSymbolScreeningRunWhoseVerdictsCannotBeWrittenAtTheEnd(t *testing.T) {
 			gomock.InOrder(
 				underTest.candidateRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil).Times(2),
 				underTest.candidateRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-					DoAndReturn(func(context.Context, symbolscreening.SymbolScreeningCandidate) error {
+					DoAndReturn(func(context.Context, SymbolScreeningCandidate) error {
 						close(finalWriteTried)
 						return testCase.write()
 					}),

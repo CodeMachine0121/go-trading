@@ -1,4 +1,4 @@
-package service
+package symbolscreening
 
 import (
 	"context"
@@ -10,7 +10,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/position"
-	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 const symbolScreeningWriteTimeout = 10 * time.Second
@@ -21,7 +20,7 @@ var errSymbolScreeningRunEndedElsewhere = errors.New("symbol screening run ended
 type symbolScreeningRunner struct {
 	runService       *SymbolScreeningRunService
 	runID            uint
-	screeningRun     symbolscreening.SymbolScreeningRunDomain
+	screeningRun     SymbolScreeningRunDomain
 	screeningContext context.Context
 	stopScreening    func()
 	mutex            sync.Mutex
@@ -31,7 +30,7 @@ type symbolScreeningRunner struct {
 }
 
 func newSymbolScreeningRunner(
-	runService *SymbolScreeningRunService, run symbolscreening.SymbolScreeningRunDomain,
+	runService *SymbolScreeningRunService, run SymbolScreeningRunDomain,
 ) *symbolScreeningRunner {
 	baseContext, cancelBase := context.WithCancel(context.Background())
 	screeningContext, cancelTimed := baseContext, context.CancelFunc(func() {})
@@ -60,7 +59,7 @@ func (runner *symbolScreeningRunner) run() {
 	defer func() {
 		if panicValue := recover(); panicValue != nil {
 			log.Printf("symbol screening run %d panicked: %v\n%s", runner.runID, panicValue, debug.Stack())
-			runner.end(symbolscreening.ErrSymbolScreeningBrokeDown, nil, "")
+			runner.end(ErrSymbolScreeningBrokeDown, nil, "")
 		}
 	}()
 
@@ -76,7 +75,7 @@ func (runner *symbolScreeningRunner) run() {
 		return errSymbolScreeningRunEndedElsewhere
 	}
 	snapshot := runner.screeningRun.Snapshot()
-	period := symbolscreening.NewSymbolScreeningPeriodDomain(snapshot, service.now(), service.defaultWarmupBarCount)
+	period := NewSymbolScreeningPeriodDomain(snapshot, service.now(), service.defaultWarmupBarCount)
 	marginTiersBySymbol, tiersError := service.marketDataService.MarginTiersBySymbol(screeningContext)
 	if tiersError != nil {
 		log.Printf("symbol screening run %d replays without margin ladders: %v", runner.runID, tiersError)
@@ -105,7 +104,7 @@ func (runner *symbolScreeningRunner) run() {
 
 	closedTradesBySymbol := map[string][]position.ContractClosedTradeDto{}
 	for index, storedCandidate := range candidates {
-		candidate := symbolscreening.NewSymbolScreeningCandidateDomain(storedCandidate).Processing()
+		candidate := NewSymbolScreeningCandidateDomain(storedCandidate).Processing()
 		symbol := storedCandidate.Symbol
 		if recordError := runner.record(candidate.ToEntity(), index); recordError != nil {
 			runner.end(recordError, nil, "")
@@ -120,12 +119,12 @@ func (runner *symbolScreeningRunner) run() {
 		}
 		switch {
 		case prepareError != nil:
-			candidate = candidate.Unfinished(prepareError.Error(), symbolscreening.SymbolScreeningFindingsDto{})
+			candidate = candidate.Unfinished(prepareError.Error(), SymbolScreeningFindingsDto{})
 		default:
-			passed, reason, findings := symbolscreening.NewSymbolScreeningBasicConditionDomain(
+			passed, reason, findings := NewSymbolScreeningBasicConditionDomain(
 				symbol, listing, kCandles, period, snapshot.MinimumAverageDailyQuoteVolume).Judge()
 			if !passed {
-				candidate = candidate.Rejected(symbolscreening.SymbolScreeningStageBasicCondition, reason, findings)
+				candidate = candidate.Rejected(SymbolScreeningStageBasicCondition, reason, findings)
 				break
 			}
 
@@ -139,11 +138,11 @@ func (runner *symbolScreeningRunner) run() {
 				break
 			}
 
-			passed, reason, findings = symbolscreening.NewSymbolScreeningPortabilityDomain(
+			passed, reason, findings = NewSymbolScreeningPortabilityDomain(
 				period.Segments(), results, snapshot.MinimumTradeCount).Judge(findings)
 			candidate = candidate.Passed(findings)
 			if !passed {
-				candidate = candidate.Rejected(symbolscreening.SymbolScreeningStagePortability, reason, findings)
+				candidate = candidate.Rejected(SymbolScreeningStagePortability, reason, findings)
 			}
 			closedTradesBySymbol[symbol] = period.ClosedTradesOf(results)
 		}
@@ -155,10 +154,10 @@ func (runner *symbolScreeningRunner) run() {
 		candidates[index] = candidate.ToEntity()
 	}
 
-	baseline := symbolscreening.NewSymbolScreeningBaselineDomain(period)
+	baseline := NewSymbolScreeningBaselineDomain(period)
 	hasPassed := false
 	for _, candidate := range candidates {
-		hasPassed = hasPassed || candidate.Status == string(symbolscreening.SymbolScreeningCandidatePassed)
+		hasPassed = hasPassed || candidate.Status == string(SymbolScreeningCandidatePassed)
 	}
 	if hasPassed && len(snapshot.BaselineSymbols) > 0 {
 		for _, baselineSymbol := range snapshot.BaselineSymbols {
@@ -169,7 +168,7 @@ func (runner *symbolScreeningRunner) run() {
 			case prepareError != nil:
 				replayError = prepareError
 			case !listing.IsListed:
-				replayError = symbolscreening.ErrSymbolScreeningSymbolNotTrading
+				replayError = ErrSymbolScreeningSymbolNotTrading
 			default:
 				results, replayError = replayedTrades(baselineSymbol, replayInput)
 			}
@@ -186,11 +185,11 @@ func (runner *symbolScreeningRunner) run() {
 		candidates = baseline.Compared(candidates, closedTradesBySymbol)
 	}
 
-	runner.end(nil, symbolscreening.NewSymbolScreeningRecommendationDomain(candidates).Ranked(), baseline.UnavailableReason())
+	runner.end(nil, NewSymbolScreeningRecommendationDomain(candidates).Ranked(), baseline.UnavailableReason())
 }
 
 // record lands a candidate together with the progress only while the run is still running, so a run cancelled or swept meanwhile keeps the candidates it was left with.
-func (runner *symbolScreeningRunner) record(candidate symbolscreening.SymbolScreeningCandidate, processedCandidateCount int) error {
+func (runner *symbolScreeningRunner) record(candidate SymbolScreeningCandidate, processedCandidateCount int) error {
 	runner.mutex.Lock()
 	defer runner.mutex.Unlock()
 
@@ -242,7 +241,7 @@ func (runner *symbolScreeningRunner) interrupt() {
 
 // end writes the ending once; a run cancelled meanwhile is left as the cancel wrote it.
 func (runner *symbolScreeningRunner) end(
-	screeningError error, rankedCandidates []symbolscreening.SymbolScreeningCandidate, contributionFailureReason string,
+	screeningError error, rankedCandidates []SymbolScreeningCandidate, contributionFailureReason string,
 ) {
 	runner.mutex.Lock()
 	defer runner.mutex.Unlock()

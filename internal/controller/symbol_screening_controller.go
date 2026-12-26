@@ -9,7 +9,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
@@ -18,10 +17,10 @@ import (
 
 // SymbolScreeningController serves the administrator-only screening area: profiles and runs.
 type SymbolScreeningController struct {
-	screeningApplication *application.SymbolScreeningApplication
+	screeningApplication *symbolscreening.SymbolScreeningApplication
 }
 
-func NewSymbolScreeningController(screeningApplication *application.SymbolScreeningApplication) *SymbolScreeningController {
+func NewSymbolScreeningController(screeningApplication *symbolscreening.SymbolScreeningApplication) *SymbolScreeningController {
 	return &SymbolScreeningController{screeningApplication: screeningApplication}
 }
 

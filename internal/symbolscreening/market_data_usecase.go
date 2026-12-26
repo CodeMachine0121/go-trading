@@ -1,4 +1,4 @@
-package service
+package symbolscreening
 
 import (
 	"context"
@@ -9,8 +9,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -22,8 +20,8 @@ const symbolScreeningSettlementFreshness = 8 * time.Hour
 
 // SymbolScreeningMarketDataService gets screening data straight from the venue and keeps it apart from the followed minute candles, reusing what is already kept.
 type SymbolScreeningMarketDataService struct {
-	kCandleRepository          domaininterface.ISymbolScreeningKCandleRepository
-	settlementRepository       domaininterface.ISymbolScreeningFundingRateSettlementRepository
+	kCandleRepository          ISymbolScreeningKCandleRepository
+	settlementRepository       ISymbolScreeningFundingRateSettlementRepository
 	contractMarketDataProxy    contractkcandle.IContractMarketDataProxy
 	contractSymbolLookupProxy  tradingsymbol.IContractSymbolLookupProxy
 	contractFundingRateProxy   contractmarketdata.IContractFundingRateProxy
@@ -32,8 +30,8 @@ type SymbolScreeningMarketDataService struct {
 }
 
 func NewSymbolScreeningMarketDataService(
-	kCandleRepository domaininterface.ISymbolScreeningKCandleRepository,
-	settlementRepository domaininterface.ISymbolScreeningFundingRateSettlementRepository,
+	kCandleRepository ISymbolScreeningKCandleRepository,
+	settlementRepository ISymbolScreeningFundingRateSettlementRepository,
 	contractMarketDataProxy contractkcandle.IContractMarketDataProxy,
 	contractSymbolLookupProxy tradingsymbol.IContractSymbolLookupProxy,
 	contractFundingRateProxy contractmarketdata.IContractFundingRateProxy,
@@ -75,7 +73,7 @@ func (marketDataService *SymbolScreeningMarketDataService) MarginTiersBySymbol(
 func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 	executionContext context.Context,
 	symbol string,
-	period symbolscreening.SymbolScreeningPeriodDomain,
+	period SymbolScreeningPeriodDomain,
 	marginTiers []contractmarketdata.ContractMaintenanceMarginTierVo,
 ) (tradingsymbol.ContractSymbolListingVo, []contractkcandle.KCandleContract, backtest.ContractReplayInputDomain, error) {
 	listing, lookUpError := marketDataService.contractSymbolLookupProxy.LookUpSymbol(executionContext, symbol)
@@ -109,7 +107,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 		if fetchError != nil {
 			return listing, nil, backtest.ContractReplayInputDomain{}, fmt.Errorf("行情取不到：%w", fetchError)
 		}
-		kept := make([]symbolscreening.SymbolScreeningKCandle, 0, len(fetched))
+		kept := make([]SymbolScreeningKCandle, 0, len(fetched))
 		for _, kCandle := range fetched {
 			// A bar the venue reports no mark price for is marked at its traded prices rather than dropped, so the series stays continuous.
 			markOpen, markHigh, markLow, markClose := kCandle.Open, kCandle.High, kCandle.Low, kCandle.Close
@@ -117,7 +115,7 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 				markOpen, markHigh = kCandle.MarkOpen.Decimal, kCandle.MarkHigh.Decimal
 				markLow, markClose = kCandle.MarkLow.Decimal, kCandle.MarkClose.Decimal
 			}
-			kept = append(kept, symbolscreening.SymbolScreeningKCandle{
+			kept = append(kept, SymbolScreeningKCandle{
 				Symbol: symbol, Interval: window.Interval, OpenTime: kCandle.OpenTime.UTC(),
 				Open: kCandle.Open, High: kCandle.High, Low: kCandle.Low, Close: kCandle.Close,
 				Volume: kCandle.Volume, QuoteVolume: kCandle.QuoteVolume,
@@ -155,12 +153,12 @@ func (marketDataService *SymbolScreeningMarketDataService) Prepare(
 		if fetchError != nil {
 			return listing, nil, backtest.ContractReplayInputDomain{}, fmt.Errorf("資金費率取不到：%w", fetchError)
 		}
-		keptSettlements := make([]symbolscreening.SymbolScreeningFundingRateSettlement, 0, len(fetchedSettlements))
+		keptSettlements := make([]SymbolScreeningFundingRateSettlement, 0, len(fetchedSettlements))
 		for _, settlement := range fetchedSettlements {
 			if !settlement.SettlementTime.Before(period.EndTime()) {
 				continue
 			}
-			keptSettlements = append(keptSettlements, symbolscreening.SymbolScreeningFundingRateSettlement{
+			keptSettlements = append(keptSettlements, SymbolScreeningFundingRateSettlement{
 				Symbol: symbol, SettlementTime: settlement.SettlementTime.UTC(), FundingRate: settlement.FundingRate,
 				MarkPrice: settlement.MarkPrice, FetchedAt: now,
 			})

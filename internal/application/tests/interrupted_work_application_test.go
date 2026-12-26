@@ -34,8 +34,8 @@ type interruptedWorkUnderTest struct {
 	historySyncRunRepository      *kcandle.MockKCandleHistorySyncRunRepository
 	contractHistorySyncRepository *contractkcandle.MockKCandleContractHistorySyncRunRepository
 	backtestRunRepository         *backtest.MockBacktestRunRepository
-	screeningRunRepository        *mocks.MockISymbolScreeningRunRepository
-	screeningCandidateRepository  *mocks.MockISymbolScreeningCandidateRepository
+	screeningRunRepository        *symbolscreening.MockSymbolScreeningRunRepository
+	screeningCandidateRepository  *symbolscreening.MockSymbolScreeningCandidateRepository
 }
 
 func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
@@ -45,8 +45,8 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 	historySyncRunRepository := kcandle.NewMockKCandleHistorySyncRunRepository(controller)
 	contractHistorySyncRepository := contractkcandle.NewMockKCandleContractHistorySyncRunRepository(controller)
 	backtestRunRepository := backtest.NewMockBacktestRunRepository(controller)
-	screeningRunRepository := mocks.NewMockISymbolScreeningRunRepository(controller)
-	screeningCandidateRepository := mocks.NewMockISymbolScreeningCandidateRepository(controller)
+	screeningRunRepository := symbolscreening.NewMockSymbolScreeningRunRepository(controller)
+	screeningCandidateRepository := symbolscreening.NewMockSymbolScreeningCandidateRepository(controller)
 	screeningTransactionRepository := symbolscreening.NewMockTransactionRepository(controller)
 	screeningTransactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
@@ -72,7 +72,7 @@ func newInterruptedWorkUnderTest(t *testing.T) interruptedWorkUnderTest {
 				backtestRunRepository, backtest.NewMockBacktestRunResultRepository(controller),
 				backtest.NewMockTransactionRepository(controller), clockProxy.Now, clockProxy.Sleep, nil, nil, nil,
 				nil, nil, backtest.NewBacktestRunAdmissionDomain(3), thisSweepingReplica, 30*time.Minute, 0, 100, time.Minute),
-			service.NewSymbolScreeningRunService(screeningRunRepository, screeningCandidateRepository,
+			symbolscreening.NewSymbolScreeningRunService(screeningRunRepository, screeningCandidateRepository,
 				screeningTransactionRepository, clockProxy.Now, clockProxy.Sleep, nil, nil, thisSweepingReplica, 20,
 				2*time.Hour, 200)),
 		replicaHeartbeatRepository:    replicaHeartbeatRepository,

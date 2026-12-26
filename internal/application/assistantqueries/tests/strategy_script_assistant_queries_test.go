@@ -14,11 +14,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -59,9 +58,9 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 			contractmarketdata.NewMockContractFundingRateSettlementRepository(controller), nil, autoordertest.NotInvolved(t), nil,
 			testsupport.NeverReadsTime(t)),
 		tradingstrategy.NewTradingStrategyService(tradingstrategy.NewMockTradingStrategyRepository(controller)),
-		service.NewSymbolScreeningProfileService(
-			mocks.NewMockISymbolScreeningProfileRepository(controller),
-			mocks.NewMockISymbolScreeningRunRepository(controller), nil))
+		symbolscreening.NewSymbolScreeningProfileService(
+			symbolscreening.NewMockSymbolScreeningProfileRepository(controller),
+			symbolscreening.NewMockSymbolScreeningRunRepository(controller), nil))
 
 	revision := newAssistantRevisionUnderTest(controller, strategyScriptApplication, nil)
 

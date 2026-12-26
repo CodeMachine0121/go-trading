@@ -1,4 +1,4 @@
-package application_test
+package symbolscreening
 
 import (
 	"context"
@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -211,7 +210,7 @@ func TestSymbolScreeningRunStopsEarly(t *testing.T) {
 		gomock.InOrder(
 			underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).Return(true, nil),
 			underTest.runRepository.EXPECT().UpdateIfRunning(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, written symbolscreening.SymbolScreeningRun) (bool, error) {
+				DoAndReturn(func(_ context.Context, written SymbolScreeningRun) (bool, error) {
 					assert.Equal(t, "running", written.Status)
 					close(refused)
 					return false, nil
@@ -250,7 +249,7 @@ func TestCancelSymbolScreeningRun(t *testing.T) {
 
 		_, cancelError := underTest.application.CancelRun(t.Context(), screeningAdministratorID, screeningRunID)
 
-		assert.ErrorIs(t, cancelError, symbolscreening.ErrSymbolScreeningRunAlreadyEnded)
+		assert.ErrorIs(t, cancelError, ErrSymbolScreeningRunAlreadyEnded)
 	})
 }
 
@@ -258,11 +257,11 @@ func TestGetSymbolScreeningRun(t *testing.T) {
 	t.Run("another administrator's run cannot be found", func(t *testing.T) {
 		underTest := newSymbolScreeningUnderTest(t, 0)
 		underTest.runRepository.EXPECT().FindOneOwned(gomock.Any(), screeningAdministratorID, uint(70)).
-			Return(symbolscreening.SymbolScreeningRun{}, false, nil)
+			Return(SymbolScreeningRun{}, false, nil)
 
 		_, getError := underTest.application.GetRun(t.Context(), screeningAdministratorID, 70, 0)
 
-		assert.ErrorIs(t, getError, symbolscreening.ErrSymbolScreeningRunNotFound)
+		assert.ErrorIs(t, getError, ErrSymbolScreeningRunNotFound)
 	})
 
 	t.Run("a wait answers as soon as the run ends, with candidates in recommendation order", func(t *testing.T) {
@@ -278,7 +277,7 @@ func TestGetSymbolScreeningRun(t *testing.T) {
 				Return(ended, true, nil),
 		)
 		first, second := 1, 2
-		underTest.candidateRepository.EXPECT().FindByRun(gomock.Any(), screeningRunID).Return([]symbolscreening.SymbolScreeningCandidate{
+		underTest.candidateRepository.EXPECT().FindByRun(gomock.Any(), screeningRunID).Return([]SymbolScreeningCandidate{
 			{Position: 1, Symbol: "FOOUSDT", Status: "rejected", RecommendationRank: &second},
 			{Position: 2, Symbol: "LINKUSDT", Status: "passed", RecommendationRank: &first},
 		}, nil)
@@ -346,9 +345,9 @@ func TestSymbolScreeningReusesMarketDataStillKept(t *testing.T) {
 			specification := screeningSpecification
 			underTest.symbolLookupProxy.EXPECT().LookUpSymbol(gomock.Any(), "LINKUSDT").
 				Return(tradingsymbol.ContractSymbolListingVo{IsListed: true, IsKnownToVenue: true, Specification: specification}, nil)
-			kept := []symbolscreening.SymbolScreeningKCandle{}
+			kept := []SymbolScreeningKCandle{}
 			for _, bar := range dailyBars("LINKUSDT", fetchStart.Add(400*screeningDay), 0.01) {
-				kept = append(kept, symbolscreening.SymbolScreeningKCandle{
+				kept = append(kept, SymbolScreeningKCandle{
 					Symbol: "LINKUSDT", Interval: "1d", OpenTime: bar.OpenTime, Open: bar.Open, High: bar.High, Low: bar.Low,
 					Close: bar.Close, QuoteVolume: bar.QuoteVolume, MarkOpen: bar.MarkOpen.Decimal, MarkHigh: bar.MarkHigh.Decimal,
 					MarkLow: bar.MarkLow.Decimal, MarkClose: bar.MarkClose.Decimal,
@@ -356,9 +355,9 @@ func TestSymbolScreeningReusesMarketDataStillKept(t *testing.T) {
 			}
 			underTest.kCandleRepository.EXPECT().FindInRange(gomock.Any(), "LINKUSDT", "1d", fetchStart, screeningPeriodEnd).
 				Return(kept, nil)
-			keptSettlements := []symbolscreening.SymbolScreeningFundingRateSettlement{}
+			keptSettlements := []SymbolScreeningFundingRateSettlement{}
 			for _, settlementTime := range testCase.keptSettlementTimes {
-				keptSettlements = append(keptSettlements, symbolscreening.SymbolScreeningFundingRateSettlement{
+				keptSettlements = append(keptSettlements, SymbolScreeningFundingRateSettlement{
 					Symbol: "LINKUSDT", SettlementTime: settlementTime, FundingRate: decimal.Zero,
 				})
 			}

@@ -57,10 +57,10 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 	backtestRunRepository := backtest.NewMockBacktestRunRepository(controller)
 	backtestRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(4, nil).AnyTimes()
-	screeningRunRepository := mocks.NewMockISymbolScreeningRunRepository(controller)
+	screeningRunRepository := symbolscreening.NewMockSymbolScreeningRunRepository(controller)
 	screeningRunRepository.EXPECT().FailRunningOutside(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]uint{1, 2, 3, 4, 5}, nil).AnyTimes()
-	screeningCandidateRepository := mocks.NewMockISymbolScreeningCandidateRepository(controller)
+	screeningCandidateRepository := symbolscreening.NewMockSymbolScreeningCandidateRepository(controller)
 	screeningCandidateRepository.EXPECT().CancelUnfinishedOfRuns(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	screeningTransactionRepository := symbolscreening.NewMockTransactionRepository(controller)
 	screeningTransactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
@@ -85,7 +85,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 			backtest.NewBacktestRunService(backtestRunRepository, backtest.NewMockBacktestRunResultRepository(controller),
 				backtest.NewMockTransactionRepository(controller), clockProxy.Now, clockProxy.Sleep, nil, nil, nil,
 				nil, nil, backtest.NewBacktestRunAdmissionDomain(3), "replica-a", 30*time.Minute, 0, 100, time.Minute),
-			service.NewSymbolScreeningRunService(screeningRunRepository,
+			symbolscreening.NewSymbolScreeningRunService(screeningRunRepository,
 				screeningCandidateRepository, screeningTransactionRepository,
 				clockProxy.Now, clockProxy.Sleep, nil, nil, "replica-a", 20, 2*time.Hour, 200)),
 		beats:  beats,

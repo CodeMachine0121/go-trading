@@ -15,12 +15,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
@@ -30,8 +27,8 @@ import (
 
 type screeningRouterUnderTest struct {
 	engine             *gin.Engine
-	profileRepository  *mocks.MockISymbolScreeningProfileRepository
-	runRepository      *mocks.MockISymbolScreeningRunRepository
+	profileRepository  *symbolscreening.MockSymbolScreeningProfileRepository
+	runRepository      *symbolscreening.MockSymbolScreeningRunRepository
 	strategyScriptRepo *strategyscript.MockStrategyScriptRepository
 }
 
@@ -45,26 +42,26 @@ func newScreeningRouterUnderTest(t *testing.T) screeningRouterUnderTest {
 			return work(executionContext)
 		}).AnyTimes()
 	underTest := screeningRouterUnderTest{
-		profileRepository:  mocks.NewMockISymbolScreeningProfileRepository(mockController),
-		runRepository:      mocks.NewMockISymbolScreeningRunRepository(mockController),
+		profileRepository:  symbolscreening.NewMockSymbolScreeningProfileRepository(mockController),
+		runRepository:      symbolscreening.NewMockSymbolScreeningRunRepository(mockController),
 		strategyScriptRepo: strategyscript.NewMockStrategyScriptRepository(mockController),
 	}
-	candidateRepository := mocks.NewMockISymbolScreeningCandidateRepository(mockController)
+	candidateRepository := symbolscreening.NewMockSymbolScreeningCandidateRepository(mockController)
 	candidateRepository.EXPECT().FindByRun(gomock.Any(), gomock.Any()).Return([]symbolscreening.SymbolScreeningCandidate{
 		{Position: 1, Symbol: "LINKUSDT", Status: "passed"},
 	}, nil).AnyTimes()
 	candidateRepository.EXPECT().CancelUnfinished(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	marketDataService := service.NewSymbolScreeningMarketDataService(
-		mocks.NewMockISymbolScreeningKCandleRepository(mockController),
-		mocks.NewMockISymbolScreeningFundingRateSettlementRepository(mockController),
+	marketDataService := symbolscreening.NewSymbolScreeningMarketDataService(
+		symbolscreening.NewMockSymbolScreeningKCandleRepository(mockController),
+		symbolscreening.NewMockSymbolScreeningFundingRateSettlementRepository(mockController),
 		contractkcandle.NewMockContractMarketDataProxy(mockController), tradingsymbol.NewMockContractSymbolLookupProxy(mockController),
 		contractmarketdata.NewMockContractFundingRateProxy(mockController), contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController),
 		now)
-	screeningController := controller.NewSymbolScreeningController(application.NewSymbolScreeningApplication(
-		service.NewSymbolScreeningProfileService(underTest.profileRepository, underTest.runRepository,
+	screeningController := controller.NewSymbolScreeningController(symbolscreening.NewSymbolScreeningApplication(
+		symbolscreening.NewSymbolScreeningProfileService(underTest.profileRepository, underTest.runRepository,
 			strategyscript.NewStrategyScriptService(underTest.strategyScriptRepo,
 				strategyscript.NewMockPublishedStrategyScriptRepository(mockController))),
-		service.NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
+		symbolscreening.NewSymbolScreeningRunService(underTest.runRepository, candidateRepository, transactionRepository,
 			now, testsupport.NeverSleeps(t), marketDataService, nil, "replica-a", 20, 2*time.Hour, 0),
 		marketDataService, 90*24*time.Hour, 30*24*time.Hour))
 
