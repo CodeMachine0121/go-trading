@@ -12,63 +12,18 @@ type contractMarketDataDeps struct {
 	signInGuards
 }
 
-// contractMarketDataFeature is what the contract market data feature offers to the others.
-type contractMarketDataFeature struct {
-	fundingRate           *contractmarketdata.ContractFundingRateApplication
-	positionStatistic     *contractmarketdata.ContractPositionStatisticApplication
-	maintenanceMarginTier *contractmarketdata.ContractMaintenanceMarginTierApplication
-
-	fundingRateService           *contractmarketdata.ContractFundingRateService
-	positionStatisticService     *contractmarketdata.ContractPositionStatisticService
-	maintenanceMarginTierService *contractmarketdata.ContractMaintenanceMarginTierService
-}
-
-func (deps contractMarketDataDeps) register(engine gin.IRouter) contractMarketDataFeature {
-	contractPositionStatisticService := contractmarketdata.NewContractPositionStatisticService(
-		deps.stored.contractPositionStatistic,
-		deps.stored.contractTradingSymbol,
-		deps.outside.contractPositionStatistic,
-		deps.outside.contractPositionStatisticArchive,
-		deps.clock.Now,
-		deps.settings.KCandleQueryMaxResults,
-	)
-	contractFundingRateService := contractmarketdata.NewContractFundingRateService(
-		deps.stored.contractFundingRateSettlement,
-		deps.stored.contractTradingSymbol,
-		deps.outside.contractFundingRate,
-		deps.clock.Now,
-		deps.settings.KCandleQueryMaxResults,
-	)
-	contractMaintenanceMarginTierService := contractmarketdata.NewContractMaintenanceMarginTierService(
-		deps.stored.contractMaintenanceMarginTier,
-		deps.stored.contractTradingSymbol,
-		deps.outside.contractMaintenanceMarginTier,
-		deps.clock.Now,
-	)
-
-	contractFundingRateApplication := contractmarketdata.NewContractFundingRateApplication(
-		contractFundingRateService)
-	contractPositionStatisticApplication := contractmarketdata.NewContractPositionStatisticApplication(
-		contractPositionStatisticService)
-	engine.GET("/contract-funding-rate-settlements", deps.requiresSignIn,
-		contractmarketdata.NewContractFundingRateSettlementHandler(
-			contractFundingRateApplication).GetSettlementsInRange)
-	contractMaintenanceMarginTierApplication := contractmarketdata.NewContractMaintenanceMarginTierApplication(
-		contractMaintenanceMarginTierService)
-	engine.GET("/contract-maintenance-margin-tiers", deps.requiresSignIn,
-		contractmarketdata.NewContractMaintenanceMarginTierHandler(
-			contractMaintenanceMarginTierApplication).GetTiers)
-	engine.GET("/contract-position-statistics", deps.requiresSignIn,
-		contractmarketdata.NewContractPositionStatisticHandler(
-			contractPositionStatisticApplication).GetStatisticsInRange)
-
-	return contractMarketDataFeature{
-		fundingRate:           contractFundingRateApplication,
-		positionStatistic:     contractPositionStatisticApplication,
-		maintenanceMarginTier: contractMaintenanceMarginTierApplication,
-
-		fundingRateService:           contractFundingRateService,
-		positionStatisticService:     contractPositionStatisticService,
-		maintenanceMarginTierService: contractMaintenanceMarginTierService,
-	}
+func (deps contractMarketDataDeps) register(engine gin.IRouter) contractmarketdata.Feature {
+	return contractmarketdata.Register(engine, contractmarketdata.Deps{
+		FundingRateSettlements:   deps.stored.contractFundingRateSettlement,
+		PositionStatistics:       deps.stored.contractPositionStatistic,
+		MaintenanceMarginTiers:   deps.stored.contractMaintenanceMarginTier,
+		ContractTradingSymbols:   deps.stored.contractTradingSymbol,
+		FundingRateSource:        deps.outside.contractFundingRate,
+		PositionStatisticSource:  deps.outside.contractPositionStatistic,
+		PositionStatisticArchive: deps.outside.contractPositionStatisticArchive,
+		MaintenanceMarginSource:  deps.outside.contractMaintenanceMarginTier,
+		Now:                      deps.clock.Now,
+		QueryMaxResults:          deps.settings.KCandleQueryMaxResults,
+		RequiresSignIn:           deps.requiresSignIn,
+	})
 }

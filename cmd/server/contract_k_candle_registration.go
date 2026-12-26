@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -15,7 +16,7 @@ type contractKCandleDeps struct {
 	foundation
 	signInGuards
 	// contractMarketData is asked to fill in position statistics after a history sync.
-	contractMarketData contractMarketDataFeature
+	contractMarketData contractmarketdata.Feature
 }
 
 // contractKCandleFeature is what the contract K-candle feature offers to the others.
@@ -41,7 +42,7 @@ func (deps contractKCandleDeps) register(engine gin.IRouter) contractKCandleFeat
 		deps.markets,
 		deps.settings.ContractIngestion.RoundCandleCount,
 		deps.settings.ContractIngestion.BackfillLookback,
-		deps.contractMarketData.positionStatisticService,
+		deps.contractMarketData.PositionStatisticService,
 		deps.settings.ContractIngestion.HistorySyncMaxConcurrentSyncs, deps.settings.Replica.Name,
 	)
 	kCandleContractIngestionApplication := application.NewKCandleContractIngestionApplication(

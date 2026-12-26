@@ -85,11 +85,11 @@ func backgroundJobsFor(
 	contractIngestion := applicationConfig.ContractIngestion
 	if contractIngestion.FundingRateIngestionInterval > 0 {
 		backgroundJobs = append(backgroundJobs, job.NewContractFundingRateIngestionJob(
-			features.contractMarketData.fundingRate, jobLeadershipApplication, contractIngestion.FundingRateIngestionInterval))
+			features.contractMarketData.FundingRate, jobLeadershipApplication, contractIngestion.FundingRateIngestionInterval))
 	}
 	if contractIngestion.PositionStatisticIngestionInterval > 0 {
 		backgroundJobs = append(backgroundJobs, job.NewContractPositionStatisticIngestionJob(
-			features.contractMarketData.positionStatistic, jobLeadershipApplication, contractIngestion.PositionStatisticIngestionInterval))
+			features.contractMarketData.PositionStatistic, jobLeadershipApplication, contractIngestion.PositionStatisticIngestionInterval))
 	}
 	if contractIngestion.TradingSpecificationRefreshInterval > 0 {
 		backgroundJobs = append(backgroundJobs, job.NewContractTradingSpecificationRefreshJob(
@@ -99,7 +99,7 @@ func backgroundJobsFor(
 	// Only with account credentials; without them the round could ask nothing.
 	if contractIngestion.MaintenanceMarginTierRefreshInterval > 0 && contractIngestion.HasAccountCredentials() {
 		backgroundJobs = append(backgroundJobs, job.NewContractMaintenanceMarginTierRefreshJob(
-			features.contractMarketData.maintenanceMarginTier, jobLeadershipApplication, contractIngestion.MaintenanceMarginTierRefreshInterval))
+			features.contractMarketData.MaintenanceMarginTier, jobLeadershipApplication, contractIngestion.MaintenanceMarginTierRefreshInterval))
 	}
 
 	return backgroundJobs
