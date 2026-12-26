@@ -24,10 +24,10 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-const maxCandleCount = 1000
+const serviceMaxCandleCount = 1000
 
-// calculationNow sits on a five-minute edge, so only the bucket still running is left out.
-var calculationNow = time.Date(2026, 8, 29, 9, 20, 0, 0, time.UTC)
+// serviceCalculationNow sits on a five-minute edge, so only the bucket still running is left out.
+var serviceCalculationNow = time.Date(2026, 8, 29, 9, 20, 0, 0, time.UTC)
 
 func storedCandleAt(minute int) kcandle.KCandle {
 	return kcandle.KCandle{
@@ -46,26 +46,26 @@ func newestFirst(minutes ...int) []kcandle.KCandle {
 	return kCandles
 }
 
-// calculationRequest asks about exactly candleCount one-minute slots; every symbol here trades round the clock.
-func calculationRequest(symbol string, candleCount int) dto.IndicatorCalculationRequestDto {
+// lastMinutesRequest asks about exactly candleCount one-minute slots; every symbol here trades round the clock.
+func lastMinutesRequest(symbol string, candleCount int) dto.IndicatorCalculationRequestDto {
 	return dto.IndicatorCalculationRequestDto{
 		Symbol:    symbol,
-		StartTime: calculationNow.Add(-time.Duration(candleCount) * time.Minute),
+		StartTime: serviceCalculationNow.Add(-time.Duration(candleCount) * time.Minute),
 		Script:    "the script",
 	}
 }
 
-func calculationRequestOf(
+func lastMinutesRequestOf(
 	symbol string, candleCount int, resultType string,
 ) dto.IndicatorCalculationRequestDto {
-	requestDto := calculationRequest(symbol, candleCount)
+	requestDto := lastMinutesRequest(symbol, candleCount)
 	requestDto.ResultType = resultType
 
 	return requestDto
 }
 
 // oneMinuteCutoff is the start of the minute still running, where a read stops when nothing coarser is declared.
-var oneMinuteCutoff = calculationNow
+var oneMinuteCutoff = serviceCalculationNow
 
 type calculationUnderTest struct {
 	indicatorCalculationService *service.IndicatorCalculationService
@@ -84,12 +84,12 @@ func newCalculationUnderTest(t *testing.T) calculationUnderTest {
 	tradingSymbolReader.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).
 		Return(tradingsymbol.TradingSymbol{Market: string(market.MarketCrypto)}, true, nil).AnyTimes()
 	indicatorScriptProxy := mocks.NewMockIIndicatorScriptProxy(controller)
-	now := func() time.Time { return calculationNow }
+	now := func() time.Time { return serviceCalculationNow }
 
 	return calculationUnderTest{
 		indicatorCalculationService: service.NewIndicatorCalculationService(
 			kCandleRepository, kCandleSummaryDayRepository, tradingSymbolReader, indicatorScriptProxy, now,
-			marketCatalog(), maxCandleCount, nil),
+			marketCatalog(), serviceMaxCandleCount, nil),
 		kCandleRepository:           kCandleRepository,
 		kCandleSummaryDayRepository: kCandleSummaryDayRepository,
 		tradingSymbolReader:         tradingSymbolReader,
@@ -186,7 +186,7 @@ func TestCalculateIndicator(t *testing.T) {
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(map[string]vo.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
 
-		_, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(), calculationRequest("BTCUSDT", 3))
+		_, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(), lastMinutesRequest("BTCUSDT", 3))
 
 		assert.NoError(t, err)
 	})
@@ -210,7 +210,7 @@ func TestCalculateIndicator(t *testing.T) {
 				return map[string]vo.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil
 			})
 
-		_, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(), calculationRequest("BTCUSDT", 3))
+		_, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(), lastMinutesRequest("BTCUSDT", 3))
 
 		assert.NoError(t, err)
 	})
@@ -225,7 +225,7 @@ func TestCalculateIndicator(t *testing.T) {
 			}, nil)
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequest("BTCUSDT", 3))
+			lastMinutesRequest("BTCUSDT", 3))
 
 		assert.NoError(t, err)
 		assert.Equal(t, "BTCUSDT", resultDto.Symbol)
@@ -242,7 +242,7 @@ func TestCalculateIndicator(t *testing.T) {
 			Return(map[string]vo.IndicatorValueVo{}, nil)
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequest("BTCUSDT", 1))
+			lastMinutesRequest("BTCUSDT", 1))
 
 		assert.NoError(t, err)
 		assert.Empty(t, resultDto.Values)
@@ -252,7 +252,7 @@ func TestCalculateIndicator(t *testing.T) {
 	t.Run("never reaches storage when the request breaks a rule", func(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 
-		_, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(), calculationRequest("BTCUSDT", 0))
+		_, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(), lastMinutesRequest("BTCUSDT", 0))
 
 		assert.ErrorIs(t, err, domains.ErrIndicatorCalculationValidation)
 		assert.Contains(t, err.Error(), "起點必須早於終點")
@@ -262,7 +262,7 @@ func TestCalculateIndicator(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 
 		_, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequest("BTCUSDT", maxCandleCount+1))
+			lastMinutesRequest("BTCUSDT", serviceMaxCandleCount+1))
 
 		assert.ErrorIs(t, err, domains.ErrIndicatorCalculationValidation)
 		assert.Contains(t, err.Error(), "超過單次可用的最大根數")
@@ -279,7 +279,7 @@ func TestCalculateIndicator(t *testing.T) {
 			Return(map[string]vo.IndicatorValueVo{}, nil)
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(
-			t.Context(), calculationRequest("BTCUSDT", 30))
+			t.Context(), lastMinutesRequest("BTCUSDT", 30))
 
 		require.NoError(t, err)
 		assert.Equal(t, 30, resultDto.RequiredCandleCount, "整段填滿要三十根")
@@ -297,7 +297,7 @@ func TestCalculateIndicator(t *testing.T) {
 			Return(map[string]vo.IndicatorValueVo{}, nil)
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(
-			t.Context(), calculationRequest("BTCUSDT", 3))
+			t.Context(), lastMinutesRequest("BTCUSDT", 3))
 
 		require.NoError(t, err)
 		assert.Equal(t, 3, resultDto.RequiredCandleCount)
@@ -312,7 +312,7 @@ func TestCalculateIndicator(t *testing.T) {
 			Return(nil, nil)
 
 		_, err := fixture.indicatorCalculationService.CalculateIndicator(
-			t.Context(), calculationRequest("BTCUSDT", 30))
+			t.Context(), lastMinutesRequest("BTCUSDT", 30))
 
 		assert.ErrorIs(t, err, domains.ErrIndicatorCalculationCandleCoverageTooThin)
 		availableCandleCount, minimumCandleCount, isTooThin :=
@@ -343,7 +343,7 @@ func TestCalculateIndicator(t *testing.T) {
 			})
 
 		_, err := fixture.indicatorCalculationService.CalculateIndicator(
-			t.Context(), calculationRequest("BTCUSDT", 30))
+			t.Context(), lastMinutesRequest("BTCUSDT", 30))
 
 		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.NotErrorIs(t, err, domains.ErrIndicatorCalculationCandleCoverageTooThin,
@@ -356,7 +356,7 @@ func TestCalculateIndicator(t *testing.T) {
 		fixture.kCandleRepository.EXPECT().FindLatestBefore(gomock.Any(), "BTCUSDT", oneMinuteCutoff, 4).Return(nil, storageFailure)
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequest("BTCUSDT", 3))
+			lastMinutesRequest("BTCUSDT", 3))
 
 		assert.ErrorIs(t, err, storageFailure)
 		assert.NotErrorIs(t, err, domains.ErrIndicatorCalculationValidation)
@@ -372,7 +372,7 @@ func TestCalculateIndicator(t *testing.T) {
 			Return(nil, strategyscript.ErrIndicatorScriptFailed)
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequest("BTCUSDT", 3))
+			lastMinutesRequest("BTCUSDT", 3))
 
 		assert.ErrorIs(t, err, strategyscript.ErrIndicatorScriptFailed)
 		assert.Empty(t, resultDto.Values)
@@ -398,7 +398,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 			})
 
 		_, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequestOf("BTCUSDT", 3, "floatList"))
+			lastMinutesRequestOf("BTCUSDT", 3, "floatList"))
 
 		assert.NoError(t, err)
 	})
@@ -413,7 +413,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 			}, nil)
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequestOf("BTCUSDT", 3, "boolList"))
+			lastMinutesRequestOf("BTCUSDT", 3, "boolList"))
 
 		assert.NoError(t, err)
 		assert.Equal(t, "boolList", resultDto.ResultType)
@@ -438,7 +438,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 			})
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequestOf("BTCUSDT", 3, "signal"))
+			lastMinutesRequestOf("BTCUSDT", 3, "signal"))
 
 		assert.NoError(t, err)
 		assert.Equal(t, "signal", resultDto.ResultType)
@@ -454,7 +454,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 			Return(map[string]vo.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequest("BTCUSDT", 1))
+			lastMinutesRequest("BTCUSDT", 1))
 
 		assert.NoError(t, err)
 		assert.Equal(t, "float", resultDto.ResultType)
@@ -464,7 +464,7 @@ func TestCalculateIndicatorCarriesTheDeclaredResultType(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 
 		_, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequestOf("BTCUSDT", 3, "string"))
+			lastMinutesRequestOf("BTCUSDT", 3, "string"))
 
 		assert.ErrorIs(t, err, domains.ErrIndicatorCalculationValidation)
 		assert.Contains(t, err.Error(), "指標值種類只能是")
@@ -476,7 +476,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 		fixture := newCalculationUnderTest(t)
 
 		_, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequestOf("BTCUSDT", 0, "floatList"))
+			lastMinutesRequestOf("BTCUSDT", 0, "floatList"))
 
 		assert.ErrorIs(t, err, domains.ErrIndicatorCalculationValidation)
 		assert.Contains(t, err.Error(), "起點必須早於終點")
@@ -492,7 +492,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 			Return(map[string]vo.IndicatorValueVo{}, nil)
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequestOf("BTCUSDT", 30, "bool"))
+			lastMinutesRequestOf("BTCUSDT", 30, "bool"))
 
 		require.NoError(t, err)
 		assert.Equal(t, 30, resultDto.RequiredCandleCount)
@@ -506,7 +506,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 			Return(nil, nil)
 
 		_, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequestOf("BTCUSDT", 30, "bool"))
+			lastMinutesRequestOf("BTCUSDT", 30, "bool"))
 
 		assert.ErrorIs(t, err, domains.ErrIndicatorCalculationCandleCoverageTooThin)
 	})
@@ -531,7 +531,7 @@ func TestCalculateIndicatorKeepsEveryOtherRuleWhateverTheKindIs(t *testing.T) {
 			})
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequestOf("BTCUSDT", 3, "floatList"))
+			lastMinutesRequestOf("BTCUSDT", 3, "floatList"))
 
 		assert.NoError(t, err)
 		assert.Equal(t, 3, resultDto.UsedCandleCount)
@@ -553,10 +553,10 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 			FindLatestBefore(gomock.Any(), "BTCUSDT", time.Date(2026, 8, 29, 7, 0, 0, 0, time.UTC), 1).
 			Return([]kcandle.KCandle{}, nil)
 
-		requestDto := calculationRequest("BTCUSDT", 2)
+		requestDto := lastMinutesRequest("BTCUSDT", 2)
 		requestDto.AggregationInterval = "1h"
 		// Two hours of market is two hourly slots.
-		requestDto.StartTime = calculationNow.Add(-2 * time.Hour)
+		requestDto.StartTime = serviceCalculationNow.Add(-2 * time.Hour)
 
 		_, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(), requestDto)
 
@@ -572,7 +572,7 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 			Return(nil, nil)
 		fixture.holdKCandles(nil)
 
-		requestDto := calculationRequest("BTCUSDT", 2)
+		requestDto := lastMinutesRequest("BTCUSDT", 2)
 		requestDto.AggregationInterval = "1h"
 		requestDto.EndTime = time.Date(2025, 3, 1, 14, 30, 0, 0, time.UTC)
 		requestDto.StartTime = requestDto.EndTime.Add(-2 * time.Hour)
@@ -591,8 +591,8 @@ func TestCalculateIndicatorReadsAtTheCoarsenessItWasAsked(t *testing.T) {
 			Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(map[string]vo.IndicatorValueVo{}, nil)
 
-		requestDto := calculationRequest("BTCUSDT", 3)
-		requestDto.EndTime = calculationNow.Add(24 * time.Hour)
+		requestDto := lastMinutesRequest("BTCUSDT", 3)
+		requestDto.EndTime = serviceCalculationNow.Add(24 * time.Hour)
 
 		_, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(), requestDto)
 
@@ -614,7 +614,7 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 			}, nil)
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequestOf("BTCUSDT", 3, "floatList"))
+			lastMinutesRequestOf("BTCUSDT", 3, "floatList"))
 
 		assert.NoError(t, err)
 		assert.Equal(t, []time.Time{
@@ -635,7 +635,7 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 			Return(map[string]vo.IndicatorValueVo{"ma": {Numbers: []float64{110}}}, nil)
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequest("BTCUSDT", 3))
+			lastMinutesRequest("BTCUSDT", 3))
 
 		assert.NoError(t, err)
 		assert.Len(t, resultDto.OpenTimes, 3)
@@ -651,7 +651,7 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 			Return(map[string]vo.IndicatorValueVo{}, nil)
 
 		resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(t.Context(),
-			calculationRequest("BTCUSDT", 3))
+			lastMinutesRequest("BTCUSDT", 3))
 
 		assert.NoError(t, err)
 		assert.Empty(t, resultDto.Values)
@@ -679,7 +679,7 @@ func TestCalculateIndicatorSaysWhichStretchOfMarketItRead(t *testing.T) {
 					Execute(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(map[string]vo.IndicatorValueVo{}, nil)
 
-				requestDto := calculationRequest("BTCUSDT", 1)
+				requestDto := lastMinutesRequest("BTCUSDT", 1)
 				requestDto.AggregationInterval = testCase.declaredInterval
 
 				resultDto, err := fixture.indicatorCalculationService.CalculateIndicator(
@@ -713,7 +713,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		return calculationUnderTest{
 			indicatorCalculationService: service.NewIndicatorCalculationService(
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolReader, indicatorScriptProxy, now,
-				marketCatalog(), maxCandleCount, nil),
+				marketCatalog(), serviceMaxCandleCount, nil),
 			kCandleRepository:    kCandleRepository,
 			tradingSymbolReader:  tradingSymbolReader,
 			indicatorScriptProxy: indicatorScriptProxy,
@@ -781,7 +781,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		indicatorCalculationService := service.NewIndicatorCalculationService(
 			kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolReader,
 			mocks.NewMockIIndicatorScriptProxy(controller), now,
-			marketCatalog(), maxCandleCount, nil)
+			marketCatalog(), serviceMaxCandleCount, nil)
 
 		_, err := indicatorCalculationService.CalculateIndicator(
 			t.Context(), requestOver(sessionEnd.Add(-24*time.Hour), sessionEnd))
@@ -799,7 +799,7 @@ func TestCalculateIndicatorSizesTheReadByTheSymbolsOwnMarket(t *testing.T) {
 		indicatorCalculationService := service.NewIndicatorCalculationService(
 			kcandle.NewMockKCandleRepository(controller), kcandle.NewMockKCandleSummaryDayRepository(controller), tradingSymbolReader,
 			mocks.NewMockIIndicatorScriptProxy(controller), now,
-			marketCatalog(), maxCandleCount, nil)
+			marketCatalog(), serviceMaxCandleCount, nil)
 
 		_, err := indicatorCalculationService.CalculateIndicator(
 			t.Context(), requestOver(sessionStart, sessionEnd))
@@ -819,8 +819,8 @@ func dailyCandle(month time.Month, day int, hour int, close string) kcandle.KCan
 func dailyRequestEndingNow(dayCount int) dto.IndicatorCalculationRequestDto {
 	return dto.IndicatorCalculationRequestDto{
 		Symbol: "BTCUSDT", AggregationInterval: "1d",
-		StartTime: calculationNow.Truncate(24 * time.Hour).Add(-time.Duration(dayCount) * 24 * time.Hour),
-		EndTime:   calculationNow, Script: "the script",
+		StartTime: serviceCalculationNow.Truncate(24 * time.Hour).Add(-time.Duration(dayCount) * 24 * time.Hour),
+		EndTime:   serviceCalculationNow, Script: "the script",
 	}
 }
 

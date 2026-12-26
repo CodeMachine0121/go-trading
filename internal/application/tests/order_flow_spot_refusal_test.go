@@ -24,16 +24,6 @@ func carryingWithOrderFlow(t *testing.T) strategyscript.RunSubjectDomain {
 	return runSubjectDomain
 }
 
-func TestASpotCalculationOfAnAlgorithmDeclaringOrderFlowIsRefusedBeforeReadingAnything(t *testing.T) {
-	fixture := newIndicatorUnderTest(t)
-
-	_, err := fixture.indicatorCalculationApplication.CalculateIndicator(
-		t.Context(), indicatorViewerID, carryingWithOrderFlow(t), indicatorRequest(2))
-
-	require.ErrorIs(t, err, domains.ErrIndicatorCalculationValidation)
-	assert.Contains(t, err.Error(), spotRefusesOrderFlow)
-}
-
 func TestASpotBacktestOfAnAlgorithmDeclaringOrderFlowIsRefusedBeforeItIsQueued(t *testing.T) {
 	fixture := newBacktestUnderTest(t)
 

@@ -102,7 +102,7 @@ func newContractCalculationUnderTest(t *testing.T) contractCalculationUnderTest 
 		contractIndicatorCalculationService: service.NewContractIndicatorCalculationService(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, contractFundingRateSettlementRepository, contractPositionStatisticRepository,
 			contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now,
-			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), maxCandleCount, nil),
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), serviceMaxCandleCount, nil),
 		kCandleContractRepository:               kCandleContractRepository,
 		kCandleContractSummaryDayRepository:     kCandleContractSummaryDayRepository,
 		contractFundingRateSettlementRepository: contractFundingRateSettlementRepository,
