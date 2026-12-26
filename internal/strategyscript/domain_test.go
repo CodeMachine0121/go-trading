@@ -445,3 +445,14 @@ func TestScriptResultShapeSpellsOutWhatAScriptMustHandBack(t *testing.T) {
 		})
 	}
 }
+
+func TestAScriptIsReplayableOnlyOverTheKindItEats(t *testing.T) {
+	contractKind, err := market.NewMarketDataKindDomain("contractKCandle")
+	require.NoError(t, err)
+
+	assert.NoError(t, NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(market.MarketDataKindContractKCandle))
+
+	mismatch := NewStrategyScriptMarketDataKindDomain(contractKind).RequireReplayableAs(market.MarketDataKindKCandle)
+	require.ErrorIs(t, mismatch, ErrStrategyScriptMarketDataKindMismatch)
+	assert.Contains(t, mismatch.Error(), "吃的是合約行情")
+}

@@ -520,3 +520,29 @@ func TestStrategyBotMessageSuggestsOneTimesForAContractBotSavedWithoutLeverage(t
 
 	assert.Contains(t, message, "　・保證金 1000（1 倍槓桿，名目 1000）")
 }
+
+func TestABotFollowsATradingStrategyOfItsOwnKind(t *testing.T) {
+	kCandleKind, err := market.NewMarketDataKindDomain("kCandle")
+	require.NoError(t, err)
+	contractKind, err := market.NewMarketDataKindDomain("contractKCandle")
+	require.NoError(t, err)
+
+	t.Run("a bot may follow a trading strategy of its own kind", func(t *testing.T) {
+		assert.NoError(t, domains.NewStrategyBotMarketDataKindDomain(kCandleKind).RequireFollowing(kCandleKind))
+		assert.NoError(t, domains.NewStrategyBotMarketDataKindDomain(contractKind).RequireFollowing(contractKind))
+	})
+
+	t.Run("a spot bot may not follow a contract trading strategy", func(t *testing.T) {
+		followError := domains.NewStrategyBotMarketDataKindDomain(kCandleKind).RequireFollowing(contractKind)
+
+		require.ErrorIs(t, followError, domains.ErrStrategyBotValidation)
+		assert.Contains(t, followError.Error(), "這台機器人吃的是 K 線，那份交易策略吃的是合約行情")
+	})
+
+	t.Run("a contract bot may not follow a K candle trading strategy", func(t *testing.T) {
+		followError := domains.NewStrategyBotMarketDataKindDomain(contractKind).RequireFollowing(kCandleKind)
+
+		require.ErrorIs(t, followError, domains.ErrStrategyBotValidation)
+		assert.Contains(t, followError.Error(), "這台機器人吃的是合約行情，那份交易策略吃的是 K 線")
+	})
+}

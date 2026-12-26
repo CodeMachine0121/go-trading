@@ -41,7 +41,7 @@ func TestTradingStrategyApplicationCreatesAContractTradingStrategy(t *testing.T)
 	writeDto.MarketDataKind = "contractKCandle"
 
 	tradingStrategyDto, createError := underTest.tradingStrategyApplication.CreateTradingStrategy(
-		context.Background(), strategyBotOwnerID, writeDto)
+		context.Background(), tradingStrategyOwnerID, writeDto)
 
 	require.NoError(t, createError)
 	assert.Equal(t, "contractKCandle", tradingStrategyDto.MarketDataKind)
@@ -78,10 +78,10 @@ func TestTradingStrategyApplicationRefusesATradingModeBeforeAnythingIsWritten(t 
 			if testCase.rewrite {
 				writeDto.ID = tradingStrategyID
 				_, writeError = underTest.tradingStrategyApplication.UpdateTradingStrategy(
-					context.Background(), strategyBotOwnerID, writeDto)
+					context.Background(), tradingStrategyOwnerID, writeDto)
 			} else {
 				_, writeError = underTest.tradingStrategyApplication.CreateTradingStrategy(
-					context.Background(), strategyBotOwnerID, writeDto)
+					context.Background(), tradingStrategyOwnerID, writeDto)
 			}
 
 			require.ErrorIs(t, writeError, domains.ErrTradingStrategyValidation)
@@ -98,7 +98,7 @@ func TestTradingStrategyApplicationRefusesAKCandleTradingStrategyOfContractScrip
 	underTest.expectNoMarketplaceQuestion()
 
 	_, createError := underTest.tradingStrategyApplication.CreateTradingStrategy(
-		context.Background(), strategyBotOwnerID, aTradingStrategyWrite())
+		context.Background(), tradingStrategyOwnerID, aTradingStrategyWrite())
 
 	require.ErrorIs(t, createError, domains.ErrTradingStrategyValidation)
 	assert.ErrorContains(t, createError, `信號來源 "A"`)
@@ -129,7 +129,7 @@ func TestTradingStrategyApplicationKeepsTheKindOnARewrite(t *testing.T) {
 		writeDto.ID = tradingStrategyID
 
 		_, updateError := underTest.tradingStrategyApplication.UpdateTradingStrategy(
-			context.Background(), strategyBotOwnerID, writeDto)
+			context.Background(), tradingStrategyOwnerID, writeDto)
 
 		require.NoError(t, updateError)
 	})
@@ -148,43 +148,11 @@ func TestTradingStrategyApplicationKeepsTheKindOnARewrite(t *testing.T) {
 		writeDto.MarketDataKind = "contractKCandle"
 
 		_, updateError := underTest.tradingStrategyApplication.UpdateTradingStrategy(
-			context.Background(), strategyBotOwnerID, writeDto)
+			context.Background(), tradingStrategyOwnerID, writeDto)
 
 		require.ErrorIs(t, updateError, domains.ErrTradingStrategyValidation)
 		assert.ErrorContains(t, updateError, "行情種類建立後不得更換")
 	})
-}
-
-// A bot with no kind is a spot bot and may not follow contract rules.
-func TestStrategyBotApplicationRefusesASpotBotFollowingAContractTradingStrategy(t *testing.T) {
-	underTest := newStrategyBotApplicationUnderTest(t)
-	underTest.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), botsTradingStrategyID).
-		Return(entities.TradingStrategy{
-			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "合約黃金交叉",
-			MarketDataKind: "contractKCandle",
-		}, nil)
-	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
-
-	_, createError := underTest.strategyBotApplication.CreateStrategyBot(
-		context.Background(), strategyBotOwnerID, aBotWrite())
-
-	require.ErrorIs(t, createError, domains.ErrStrategyBotValidation)
-	assert.ErrorContains(t, createError, "這台機器人吃的是 K 線，那份交易策略吃的是合約行情")
-}
-
-func TestStrategyBotApplicationRefusesATradingStrategyOfAnUnreadableKind(t *testing.T) {
-	underTest := newStrategyBotApplicationUnderTest(t)
-	underTest.tradingStrategyRepository.EXPECT().
-		FindOne(gomock.Any(), botsTradingStrategyID).
-		Return(entities.TradingStrategy{
-			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "壞掉的", MarketDataKind: "option",
-		}, nil)
-
-	_, createError := underTest.strategyBotApplication.CreateStrategyBot(
-		context.Background(), strategyBotOwnerID, aBotWrite())
-
-	assert.Error(t, createError)
 }
 
 func TestTradingStrategyApplicationRefusesARewriteOfAStoredStrategyOfAnUnreadableKind(t *testing.T) {
@@ -202,7 +170,7 @@ func TestTradingStrategyApplicationRefusesARewriteOfAStoredStrategyOfAnUnreadabl
 	writeDto.ID = tradingStrategyID
 
 	_, updateError := underTest.tradingStrategyApplication.UpdateTradingStrategy(
-		context.Background(), strategyBotOwnerID, writeDto)
+		context.Background(), tradingStrategyOwnerID, writeDto)
 
 	assert.Error(t, updateError)
 }

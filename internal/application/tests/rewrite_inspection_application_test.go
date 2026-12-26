@@ -29,7 +29,7 @@ func TestTradingStrategyApplicationInspectRewriteAnswersWithoutWriting(t *testin
 	writeDto.ID = tradingStrategyID
 
 	target, inspectError := underTest.tradingStrategyApplication.InspectTradingStrategyRewrite(
-		t.Context(), strategyBotOwnerID, writeDto)
+		t.Context(), tradingStrategyOwnerID, writeDto)
 
 	// A running bot does not refuse an inspection; it is counted, and refused when the rewrite is carried out.
 	require.NoError(t, inspectError)
@@ -50,7 +50,7 @@ func TestTradingStrategyApplicationInspectRewriteRefuses(t *testing.T) {
 			name: "someone else's strategy, as missing",
 			arrange: func(underTest tradingStrategyApplicationUnderTest) {
 				stored := storedTradingStrategy()
-				stored.OwnerID = strategyBotOwnerID + 1
+				stored.OwnerID = tradingStrategyOwnerID + 1
 				underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).Return(stored, nil)
 			},
 			expectedError: domains.ErrTradingStrategyNotFound,
@@ -101,7 +101,7 @@ func TestTradingStrategyApplicationInspectRewriteRefuses(t *testing.T) {
 			}
 
 			_, inspectError := underTest.tradingStrategyApplication.InspectTradingStrategyRewrite(
-				t.Context(), strategyBotOwnerID, writeDto)
+				t.Context(), tradingStrategyOwnerID, writeDto)
 
 			require.ErrorIs(t, inspectError, testCase.expectedError)
 		})

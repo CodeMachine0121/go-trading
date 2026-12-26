@@ -23,7 +23,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-const tradingStrategyID = uint(11)
+const (
+	tradingStrategyID         = uint(11)
+	tradingStrategyOwnerID    = uint(1)
+	tradingStrategyStrangerID = uint(2)
+)
 
 type tradingStrategyApplicationUnderTest struct {
 	tradingStrategyApplication        *application.TradingStrategyApplication
@@ -89,7 +93,7 @@ func (underTest tradingStrategyApplicationUnderTest) expectFollowingBots(bots ..
 // declared" has something to fail against.
 func aScriptOwnedByTheCaller(id uint) strategyscript.StrategyScript {
 	return strategyscript.StrategyScript{
-		ID: id, OwnerID: strategyBotOwnerID, Name: "均線", Script: "//", ResultType: "signal",
+		ID: id, OwnerID: tradingStrategyOwnerID, Name: "均線", Script: "//", ResultType: "signal",
 		Parameters: []strategyscript.StrategyScriptParameter{
 			{StrategyScriptID: id, Name: "回看根數", Kind: "lookbackCount", DefaultValue: 20},
 		},
@@ -109,7 +113,7 @@ func aTradingStrategyWrite() dto.TradingStrategyWriteDto {
 
 func storedTradingStrategy() entities.TradingStrategy {
 	return entities.TradingStrategy{
-		ID: tradingStrategyID, OwnerID: strategyBotOwnerID, Name: "黃金交叉",
+		ID: tradingStrategyID, OwnerID: tradingStrategyOwnerID, Name: "黃金交叉",
 		SignalSources: []entities.TradingStrategySignalSource{
 			{ID: 20, TradingStrategyID: tradingStrategyID, Label: "A",
 				StrategyScriptID: 9, AggregationInterval: "1h"},
@@ -126,7 +130,7 @@ func storedTradingStrategy() entities.TradingStrategy {
 // aBotFollowingTheRules is one bot pointed at them, in the state named.
 func aBotFollowingTheRules(name string, runState vo.StrategyBotRunStateVo) entities.StrategyBot {
 	return entities.StrategyBot{
-		ID: strategyBotID, OwnerID: strategyBotOwnerID, Name: name,
+		ID: uint(3), OwnerID: tradingStrategyOwnerID, Name: name,
 		TradingStrategyID: tradingStrategyID,
 		RunState:          string(runState),
 	}
@@ -144,13 +148,13 @@ func TestTradingStrategyApplicationCreateResolvesEveryNamedScriptThroughTheGates
 			_ context.Context, tradingStrategy entities.TradingStrategy,
 		) (entities.TradingStrategy, error) {
 			// The owner is taken from whoever is signed in, never from the body.
-			assert.Equal(t, strategyBotOwnerID, tradingStrategy.OwnerID)
+			assert.Equal(t, tradingStrategyOwnerID, tradingStrategy.OwnerID)
 
 			return storedTradingStrategy(), nil
 		})
 
 	tradingStrategyDto, createError := underTest.tradingStrategyApplication.CreateTradingStrategy(
-		context.Background(), strategyBotOwnerID, aTradingStrategyWrite())
+		context.Background(), tradingStrategyOwnerID, aTradingStrategyWrite())
 
 	require.NoError(t, createError)
 	assert.Equal(t, tradingStrategyID, tradingStrategyDto.ID)
@@ -163,14 +167,14 @@ func TestTradingStrategyApplicationCreateRefusesAScriptThisPersonCannotSee(t *te
 	underTest := newTradingStrategyApplicationUnderTest(t)
 
 	strangersScript := aScriptOwnedByTheCaller(9)
-	strangersScript.OwnerID = strategyBotStrangerID
+	strangersScript.OwnerID = tradingStrategyStrangerID
 
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
 		Return(strangersScript, nil)
 	underTest.expectMarketplaceQuestion()
 
 	_, createError := underTest.tradingStrategyApplication.CreateTradingStrategy(
-		context.Background(), strategyBotOwnerID, aTradingStrategyWrite())
+		context.Background(), tradingStrategyOwnerID, aTradingStrategyWrite())
 
 	// Same sentence as a nonexistent script, so a source cannot probe for other people's scripts.
 	require.ErrorIs(t, createError, strategyscript.ErrStrategyScriptNotFound)
@@ -189,7 +193,7 @@ func TestTradingStrategyApplicationCreateRefusesAValueOnAKnobNobodyDeclared(t *t
 	}
 
 	_, createError := underTest.tradingStrategyApplication.CreateTradingStrategy(
-		context.Background(), strategyBotOwnerID, writeDto)
+		context.Background(), tradingStrategyOwnerID, writeDto)
 
 	// Caught at save time rather than as a script failure that would stop every following bot.
 	require.ErrorIs(t, createError, domains.ErrTradingStrategyValidation)
@@ -203,12 +207,12 @@ func TestTradingStrategyApplicationReadsAndListsOnlyThisPersons(t *testing.T) {
 		Return(storedTradingStrategy(), nil).Times(2)
 
 	own, readError := underTest.tradingStrategyApplication.GetTradingStrategy(
-		context.Background(), strategyBotOwnerID, tradingStrategyID)
+		context.Background(), tradingStrategyOwnerID, tradingStrategyID)
 	require.NoError(t, readError)
 	assert.Equal(t, "黃金交叉", own.Name)
 
 	_, strangersError := underTest.tradingStrategyApplication.GetTradingStrategy(
-		context.Background(), strategyBotStrangerID, tradingStrategyID)
+		context.Background(), tradingStrategyStrangerID, tradingStrategyID)
 
 	// Somebody else's and one that does not exist share one sentence, so that
 	// walking the identifiers teaches nobody what exists.
@@ -219,11 +223,11 @@ func TestTradingStrategyApplicationListHandsBackAnEmptyListRatherThanARefusal(t 
 	underTest := newTradingStrategyApplicationUnderTest(t)
 
 	underTest.tradingStrategyRepository.EXPECT().
-		FindAllByOwner(gomock.Any(), strategyBotOwnerID).
+		FindAllByOwner(gomock.Any(), tradingStrategyOwnerID).
 		Return([]entities.TradingStrategy{}, nil)
 
 	tradingStrategyDtos, listError := underTest.tradingStrategyApplication.ListTradingStrategies(
-		context.Background(), strategyBotOwnerID)
+		context.Background(), tradingStrategyOwnerID)
 
 	// Having none is the ordinary state of somebody who has not built one yet.
 	require.NoError(t, listError)
@@ -243,7 +247,7 @@ func TestTradingStrategyApplicationUpdateRefusesWhileABotFollowingItIsRunning(t 
 	writeDto.ID = tradingStrategyID
 
 	_, updateError := underTest.tradingStrategyApplication.UpdateTradingStrategy(
-		context.Background(), strategyBotOwnerID, writeDto)
+		context.Background(), tradingStrategyOwnerID, writeDto)
 
 	require.ErrorIs(t, updateError, domains.ErrTradingStrategyBotRunning)
 	// The refusal names the bot to stop, not just a count.
@@ -268,7 +272,7 @@ func TestTradingStrategyApplicationUpdateGoesAheadWhenEveryFollowingBotIsStopped
 	writeDto.ID = tradingStrategyID
 
 	_, updateError := underTest.tradingStrategyApplication.UpdateTradingStrategy(
-		context.Background(), strategyBotOwnerID, writeDto)
+		context.Background(), tradingStrategyOwnerID, writeDto)
 
 	// A stopped bot picks up the new rules on its next start.
 	require.NoError(t, updateError)
@@ -292,7 +296,7 @@ func TestTradingStrategyApplicationDeleteRefusesWhileAnyBotFollowsIt(t *testing.
 			underTest.expectFollowingBots(aBotFollowingTheRules("在用它的", testCase.runState))
 
 			deleteError := underTest.tradingStrategyApplication.DeleteTradingStrategy(
-				context.Background(), strategyBotOwnerID, tradingStrategyID)
+				context.Background(), tradingStrategyOwnerID, tradingStrategyID)
 
 			// Whether it is switched on makes no difference: deleting would leave it
 			// pointing at something that is gone.
@@ -312,7 +316,7 @@ func TestTradingStrategyApplicationDeleteGoesAheadWhenNothingFollowsIt(t *testin
 		Delete(gomock.Any(), tradingStrategyID).Return(nil)
 
 	deleteError := underTest.tradingStrategyApplication.DeleteTradingStrategy(
-		context.Background(), strategyBotOwnerID, tradingStrategyID)
+		context.Background(), tradingStrategyOwnerID, tradingStrategyID)
 
 	require.NoError(t, deleteError)
 }
@@ -328,7 +332,7 @@ func TestTradingStrategyApplicationRefusesToTouchSomebodyElses(t *testing.T) {
 				writeDto := aTradingStrategyWrite()
 				writeDto.ID = tradingStrategyID
 				_, updateError := underTest.tradingStrategyApplication.UpdateTradingStrategy(
-					context.Background(), strategyBotStrangerID, writeDto)
+					context.Background(), tradingStrategyStrangerID, writeDto)
 
 				return updateError
 			},
@@ -337,7 +341,7 @@ func TestTradingStrategyApplicationRefusesToTouchSomebodyElses(t *testing.T) {
 			name: "deleting somebody else's",
 			act: func(underTest tradingStrategyApplicationUnderTest) error {
 				return underTest.tradingStrategyApplication.DeleteTradingStrategy(
-					context.Background(), strategyBotStrangerID, tradingStrategyID)
+					context.Background(), tradingStrategyStrangerID, tradingStrategyID)
 			},
 		},
 	}
@@ -365,12 +369,12 @@ func TestTradingStrategyApplicationReportsStorageThatCouldNotAnswer(t *testing.T
 			name: "listing when the read fails",
 			arrange: func(underTest tradingStrategyApplicationUnderTest) {
 				underTest.tradingStrategyRepository.EXPECT().
-					FindAllByOwner(gomock.Any(), strategyBotOwnerID).
+					FindAllByOwner(gomock.Any(), tradingStrategyOwnerID).
 					Return(nil, errors.New("the database went away"))
 			},
 			act: func(underTest tradingStrategyApplicationUnderTest) error {
 				_, listError := underTest.tradingStrategyApplication.ListTradingStrategies(
-					context.Background(), strategyBotOwnerID)
+					context.Background(), tradingStrategyOwnerID)
 
 				return listError
 			},
@@ -386,7 +390,7 @@ func TestTradingStrategyApplicationReportsStorageThatCouldNotAnswer(t *testing.T
 			},
 			act: func(underTest tradingStrategyApplicationUnderTest) error {
 				return underTest.tradingStrategyApplication.DeleteTradingStrategy(
-					context.Background(), strategyBotOwnerID, tradingStrategyID)
+					context.Background(), tradingStrategyOwnerID, tradingStrategyID)
 			},
 		},
 		{
@@ -402,7 +406,7 @@ func TestTradingStrategyApplicationReportsStorageThatCouldNotAnswer(t *testing.T
 				writeDto := aTradingStrategyWrite()
 				writeDto.ID = tradingStrategyID
 				_, updateError := underTest.tradingStrategyApplication.UpdateTradingStrategy(
-					context.Background(), strategyBotOwnerID, writeDto)
+					context.Background(), tradingStrategyOwnerID, writeDto)
 
 				return updateError
 			},
@@ -442,7 +446,7 @@ func TestTradingStrategyApplicationReadsAMixedOneBackUnchanged(t *testing.T) {
 		Return(aMixedCoarsenessTradingStrategy(), nil)
 
 	tradingStrategyDto, readError := underTest.tradingStrategyApplication.GetTradingStrategy(
-		context.Background(), strategyBotOwnerID, tradingStrategyID)
+		context.Background(), tradingStrategyOwnerID, tradingStrategyID)
 
 	require.NoError(t, readError)
 	require.Len(t, tradingStrategyDto.SignalSources, 2)
@@ -468,14 +472,14 @@ func TestTradingStrategyApplicationUpdateAcceptsSourcesOnTheSameInterval(t *test
 			Label: "B", StrategyScriptID: 9, AggregationInterval: "1h"})
 
 	_, updateError := underTest.tradingStrategyApplication.UpdateTradingStrategy(
-		context.Background(), strategyBotOwnerID, writeDto)
+		context.Background(), tradingStrategyOwnerID, writeDto)
 
 	require.NoError(t, updateError)
 }
 
 func TestTradingStrategyApplicationBuildsOnlyOnThisPersonsOwnScripts(t *testing.T) {
 	strangersPublishedScript := aScriptOwnedByTheCaller(9)
-	strangersPublishedScript.OwnerID = strategyBotStrangerID
+	strangersPublishedScript.OwnerID = tradingStrategyStrangerID
 	strangersPublishedScript.Publication = &strategyscript.PublishedStrategyScript{StrategyScriptID: 9}
 	adoptedCopy := aScriptOwnedByTheCaller(9)
 	adoptedCopy.IsAdoptedFromMarketplace = true
@@ -500,7 +504,7 @@ func TestTradingStrategyApplicationBuildsOnlyOnThisPersonsOwnScripts(t *testing.
 			}
 
 			_, createError := underTest.tradingStrategyApplication.CreateTradingStrategy(
-				context.Background(), strategyBotOwnerID, aTradingStrategyWrite())
+				context.Background(), tradingStrategyOwnerID, aTradingStrategyWrite())
 
 			if testCase.expectedError == nil {
 				require.NoError(t, createError)
@@ -516,7 +520,7 @@ func TestTradingStrategyApplicationRewriteRefusesSomeoneElsesScript(t *testing.T
 	// Save is unstubbed: nothing may be written.
 	underTest := newTradingStrategyApplicationUnderTest(t)
 	strangersPublishedScript := aScriptOwnedByTheCaller(9)
-	strangersPublishedScript.OwnerID = strategyBotStrangerID
+	strangersPublishedScript.OwnerID = tradingStrategyStrangerID
 	strangersPublishedScript.Publication = &strategyscript.PublishedStrategyScript{StrategyScriptID: 9}
 	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
 		Return(storedTradingStrategy(), nil).AnyTimes()
@@ -527,7 +531,7 @@ func TestTradingStrategyApplicationRewriteRefusesSomeoneElsesScript(t *testing.T
 	writeDto.ID = tradingStrategyID
 
 	_, updateError := underTest.tradingStrategyApplication.UpdateTradingStrategy(
-		context.Background(), strategyBotOwnerID, writeDto)
+		context.Background(), tradingStrategyOwnerID, writeDto)
 
 	require.ErrorIs(t, updateError, strategyscript.ErrStrategyScriptNotYours)
 	assert.Contains(t, updateError.Error(), "不是你的，請先把它加入你的策略腳本")
@@ -542,7 +546,7 @@ func TestTradingStrategyApplicationCreateRefusesAChartScriptAsASource(t *testing
 
 	// No Save is stubbed: the refusal lands before anything is written.
 	_, createError := underTest.tradingStrategyApplication.CreateTradingStrategy(
-		context.Background(), strategyBotOwnerID, aTradingStrategyWrite())
+		context.Background(), tradingStrategyOwnerID, aTradingStrategyWrite())
 
 	require.ErrorIs(t, createError, domains.ErrTradingStrategyValidation)
 	assert.ErrorContains(t, createError, "這支策略腳本是圖表用，不能當信號來源")

@@ -433,3 +433,35 @@ func TestStrategyBotApplicationChecksARewrittenContractBotLikeANewOne(t *testing
 		})
 	}
 }
+
+// A bot with no kind is a spot bot and may not follow contract rules.
+func TestStrategyBotApplicationRefusesASpotBotFollowingAContractTradingStrategy(t *testing.T) {
+	underTest := newStrategyBotApplicationUnderTest(t)
+	underTest.tradingStrategyRepository.EXPECT().
+		FindOne(gomock.Any(), botsTradingStrategyID).
+		Return(entities.TradingStrategy{
+			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "合約黃金交叉",
+			MarketDataKind: "contractKCandle",
+		}, nil)
+	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
+
+	_, createError := underTest.strategyBotApplication.CreateStrategyBot(
+		context.Background(), strategyBotOwnerID, aBotWrite())
+
+	require.ErrorIs(t, createError, domains.ErrStrategyBotValidation)
+	assert.ErrorContains(t, createError, "這台機器人吃的是 K 線，那份交易策略吃的是合約行情")
+}
+
+func TestStrategyBotApplicationRefusesATradingStrategyOfAnUnreadableKind(t *testing.T) {
+	underTest := newStrategyBotApplicationUnderTest(t)
+	underTest.tradingStrategyRepository.EXPECT().
+		FindOne(gomock.Any(), botsTradingStrategyID).
+		Return(entities.TradingStrategy{
+			ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, Name: "壞掉的", MarketDataKind: "option",
+		}, nil)
+
+	_, createError := underTest.strategyBotApplication.CreateStrategyBot(
+		context.Background(), strategyBotOwnerID, aBotWrite())
+
+	assert.Error(t, createError)
+}
