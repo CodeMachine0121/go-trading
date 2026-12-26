@@ -4,7 +4,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
@@ -69,7 +68,7 @@ func (deps strategyBotDeps) register(engine gin.IRouter) strategyBotFeature {
 		deps.settings.ContractOrderFlow.BotPreparationAllowance,
 	)
 
-	strategyBotController := controller.NewStrategyBotController(
+	strategyBotController := strategybot.NewStrategyBotController(
 		strategybot.NewStrategyBotApplication(
 			deps.above.strategyBot,
 			deps.strategies.Service,

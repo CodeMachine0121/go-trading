@@ -1,4 +1,4 @@
-package controller_test
+package strategybot
 
 import (
 	"net/http"

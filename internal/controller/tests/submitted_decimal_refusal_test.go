@@ -16,6 +16,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
@@ -26,7 +27,7 @@ func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing
 	contractKCandleController := contractkcandle.NewKCandleContractHandler(nil)
 	backtestHandler := backtest.NewBacktestHandler(nil)
 	strategyBacktestHandler := backtest.NewTradingStrategyBacktestHandler(nil)
-	strategyBotController := controller.NewStrategyBotController(nil, nil)
+	strategyBotController := strategybot.NewStrategyBotController(nil, nil)
 	spotTradeController := controller.NewSpotTradeRecordController(nil, nil)
 	contractTradeController := controller.NewContractTradeRecordController(nil, nil)
 	journalSettingController := controller.NewTradeJournalSettingController(nil)

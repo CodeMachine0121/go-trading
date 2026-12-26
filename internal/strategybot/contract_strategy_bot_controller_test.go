@@ -1,4 +1,4 @@
-package controller_test
+package strategybot
 
 import (
 	"context"
@@ -12,7 +12,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
-	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -31,8 +30,8 @@ const aContractStrategyBotBody = `{
 	}
 }`
 
-func aStoredContractStrategyBotRow() strategybot.StrategyBot {
-	bot := aStoredStrategyBotRow(strategybot.StrategyBotStopped)
+func aStoredContractStrategyBotRow() StrategyBot {
+	bot := aStoredStrategyBotRow(StrategyBotStopped)
 	bot.Name = "合約突破"
 	bot.MarketDataKind = string(market.MarketDataKindContractKCandle)
 	bot.PositionPlanCapital = decimal.NewFromInt(1000)
@@ -54,7 +53,7 @@ func TestStrategyBotRouterCreatesAContractBotAndAnswersWithItsKind(t *testing.T)
 	fixture.contractMaintenanceMarginTierRepository.EXPECT().FindBySymbol(gomock.Any(), "BTCUSDT").
 		Return(nil, nil)
 	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
+		DoAndReturn(func(_ context.Context, bot StrategyBot) (StrategyBot, error) {
 			assert.Equal(t, string(market.MarketDataKindContractKCandle), bot.MarketDataKind)
 			assert.Equal(t, "5", bot.PositionPlanLeverage.String())
 
@@ -113,8 +112,8 @@ func TestStrategyBotRouterListsOneKindOfBotWhenAsked(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newStrategyBotRouterUnderTest(t)
 			fixture.strategyBotRepository.EXPECT().FindAllByOwner(gomock.Any(), testsupport.SignedInViewerID).
-				Return([]strategybot.StrategyBot{
-					aStoredStrategyBotRow(strategybot.StrategyBotStopped), aStoredContractStrategyBotRow(),
+				Return([]StrategyBot{
+					aStoredStrategyBotRow(StrategyBotStopped), aStoredContractStrategyBotRow(),
 				}, nil).AnyTimes()
 
 			response := fixture.send(http.MethodGet, testCase.target, "")
@@ -139,7 +138,7 @@ func TestStrategyBotRouterListsOneKindOfBotWhenAsked(t *testing.T) {
 
 func TestStrategyBotRouterAnswersASpotBotsPlanWithoutLeverage(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
-	storedRow := aStoredStrategyBotRow(strategybot.StrategyBotStopped)
+	storedRow := aStoredStrategyBotRow(StrategyBotStopped)
 	storedRow.PositionPlanCapital = decimal.NewFromInt(50000)
 	fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(storedRow, nil)
 

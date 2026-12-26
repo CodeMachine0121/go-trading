@@ -1,4 +1,4 @@
-package controller_test
+package strategybot
 
 import (
 	"net/http"
@@ -12,7 +12,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/market"
-	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -32,7 +31,7 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 				fixture := newStrategyBotRouterUnderTest(t)
 				fixture.expectResolvableTradingStrategy()
 				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(aStoredStrategyBotRow(strategybot.StrategyBotStopped), nil).AnyTimes()
+					Return(aStoredStrategyBotRow(StrategyBotStopped), nil).AnyTimes()
 
 				return fixture.send(http.MethodPut, "/strategy-bots/3", aContractStrategyBotBody)
 			},
@@ -59,7 +58,7 @@ func TestRefusalAnswersStayWordForWord(t *testing.T) {
 			answer: func(t *testing.T) *httptest.ResponseRecorder {
 				fixture := newStrategyBotRouterUnderTest(t)
 				fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-					Return(aStoredStrategyBotRow(strategybot.StrategyBotStopped), nil)
+					Return(aStoredStrategyBotRow(StrategyBotStopped), nil)
 				fixture.binanceTradingKeyRepository.EXPECT().FindOneByUser(gomock.Any(), testsupport.SignedInViewerID).
 					Return(binancetradingkey.BinanceTradingKey{
 						ContractTradingEnabled: true, UpdatedAt: time.Date(2026, 10, 1, 8, 0, 0, 0, time.UTC),

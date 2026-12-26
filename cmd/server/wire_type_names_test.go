@@ -27,6 +27,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -75,8 +76,8 @@ var bodyReadingRoutes = []struct {
 	{"PUT /spot-trade-records/:id/plan", models.SpotTradePlanRequest{}},
 	{"PUT /spot-trade-records/:id/review", models.SpotTradeReviewRequest{}},
 	{"PUT /spot-trade-records/:id/setup-tags", models.SpotTradeSetupTagsRequest{}},
-	{"POST /strategy-bots", models.StrategyBotRequest{}},
-	{"PUT /strategy-bots/:id", models.StrategyBotRequest{}},
+	{"POST /strategy-bots", strategybot.StrategyBotRequest{}},
+	{"PUT /strategy-bots/:id", strategybot.StrategyBotRequest{}},
 	{"POST /strategy-scripts", strategyscript.StrategyScriptRequest{}},
 	{"PUT /strategy-scripts/:id", strategyscript.StrategyScriptRequest{}},
 	{"PUT /strategy-scripts/:id/usage", strategyscript.StrategyScriptUsageRequest{}},

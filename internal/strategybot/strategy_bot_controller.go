@@ -1,4 +1,4 @@
-package controller
+package strategybot
 
 import (
 	"errors"
@@ -8,8 +8,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -17,14 +15,14 @@ import (
 )
 
 type StrategyBotController struct {
-	strategyBotApplication *strategybot.StrategyBotApplication
+	strategyBotApplication *StrategyBotApplication
 	// Used only by the run-now route, which deliberately shares the scheduled scan's path so a manual round behaves exactly like an automatic one.
-	strategyBotRunApplication *strategybot.StrategyBotRunApplication
+	strategyBotRunApplication *StrategyBotRunApplication
 }
 
 func NewStrategyBotController(
-	strategyBotApplication *strategybot.StrategyBotApplication,
-	strategyBotRunApplication *strategybot.StrategyBotRunApplication,
+	strategyBotApplication *StrategyBotApplication,
+	strategyBotRunApplication *StrategyBotRunApplication,
 ) *StrategyBotController {
 	return &StrategyBotController{
 		strategyBotApplication:    strategyBotApplication,
@@ -34,7 +32,7 @@ func NewStrategyBotController(
 
 // CreateStrategyBot handles POST /strategy-bots.
 func (strategyBotController *StrategyBotController) CreateStrategyBot(ginContext *gin.Context) {
-	var strategyBotRequest models.StrategyBotRequest
+	var strategyBotRequest StrategyBotRequest
 
 	if bindError := ginContext.ShouldBindJSON(&strategyBotRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
@@ -90,7 +88,7 @@ func (strategyBotController *StrategyBotController) UpdateStrategyBot(ginContext
 		return
 	}
 
-	var strategyBotRequest models.StrategyBotRequest
+	var strategyBotRequest StrategyBotRequest
 
 	if bindError := ginContext.ShouldBindJSON(&strategyBotRequest); bindError != nil {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": wiretypename.Keep(bindError, wiretypename.Models).Error()})
@@ -176,12 +174,12 @@ func (strategyBotController *StrategyBotController) readID(ginContext *gin.Conte
 func (strategyBotController *StrategyBotController) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
-	if errors.Is(err, strategybot.ErrStrategyBotValidation) ||
-		errors.Is(err, strategybot.ErrStrategyBotDeliveryNotConfigured) {
+	if errors.Is(err, ErrStrategyBotValidation) ||
+		errors.Is(err, ErrStrategyBotDeliveryNotConfigured) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, strategybot.ErrStrategyBotNotFound) ||
+	if errors.Is(err, ErrStrategyBotNotFound) ||
 		errors.Is(err, tradingstrategy.ErrTradingStrategyNotFound) ||
 		errors.Is(err, strategyscript.ErrStrategyScriptNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
@@ -189,23 +187,23 @@ func (strategyBotController *StrategyBotController) respondWithError(
 	}
 	// 409 with a named reason: something on the owner's side is in the way, nothing the caller sent is wrong, and the front end links each reason to a different fix.
 	for autoOrderRefusal, reason := range map[error]string{
-		strategybot.ErrStrategyBotAutoOrderKeyNotConfigured:         "binanceTradingKeyNotConfigured",
-		strategybot.ErrStrategyBotAutoOrderMarketNotCovered:         "tradableMarketNotCovered",
-		strategybot.ErrStrategyBotAutoOrderKeyChanged:               "binanceTradingKeyChanged",
-		strategybot.ErrStrategyBotAutoOrderEntryOutstanding:         "autoOrderEntryOutstanding",
-		strategybot.ErrStrategyBotWatchedSymbolHoldsPosition:        "watchedSymbolHoldsPosition",
-		strategybot.ErrStrategyBotWatchedSymbolAutoOrderOutstanding: "watchedSymbolAutoOrderOutstanding",
-		strategybot.ErrStrategyBotTradingDirectionAutoOrderOn:       "tradingDirectionAutoOrderOn",
+		ErrStrategyBotAutoOrderKeyNotConfigured:         "binanceTradingKeyNotConfigured",
+		ErrStrategyBotAutoOrderMarketNotCovered:         "tradableMarketNotCovered",
+		ErrStrategyBotAutoOrderKeyChanged:               "binanceTradingKeyChanged",
+		ErrStrategyBotAutoOrderEntryOutstanding:         "autoOrderEntryOutstanding",
+		ErrStrategyBotWatchedSymbolHoldsPosition:        "watchedSymbolHoldsPosition",
+		ErrStrategyBotWatchedSymbolAutoOrderOutstanding: "watchedSymbolAutoOrderOutstanding",
+		ErrStrategyBotTradingDirectionAutoOrderOn:       "tradingDirectionAutoOrderOn",
 	} {
 		if errors.Is(err, autoOrderRefusal) {
 			ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error(), "reason": reason})
 			return
 		}
 	}
-	if errors.Is(err, strategybot.ErrStrategyBotNameConflict) ||
-		errors.Is(err, strategybot.ErrStrategyBotRunning) ||
-		errors.Is(err, strategybot.ErrStrategyBotAlreadyRunningARound) ||
-		errors.Is(err, strategybot.ErrStrategyBotRunningLimitReached) {
+	if errors.Is(err, ErrStrategyBotNameConflict) ||
+		errors.Is(err, ErrStrategyBotRunning) ||
+		errors.Is(err, ErrStrategyBotAlreadyRunningARound) ||
+		errors.Is(err, ErrStrategyBotRunningLimitReached) {
 		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 		return
 	}
