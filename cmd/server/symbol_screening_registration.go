@@ -15,55 +15,27 @@ type symbolScreeningDeps struct {
 	backtests backtest.Feature
 }
 
-// symbolScreeningFeature is what the symbol screening feature offers to the others.
-type symbolScreeningFeature struct {
-	application *symbolscreening.SymbolScreeningApplication
-	runService  *symbolscreening.SymbolScreeningRunService
-}
-
-func (deps symbolScreeningDeps) register(engine gin.IRouter) symbolScreeningFeature {
-	symbolScreeningMarketDataService := symbolscreening.NewSymbolScreeningMarketDataService(
-		deps.stored.symbolScreeningKCandle,
-		deps.stored.symbolScreeningFundingRateSettlement,
-		deps.outside.contractMarketData,
-		deps.outside.contractSymbolLookup,
-		deps.outside.contractFundingRate,
-		deps.outside.contractMaintenanceMarginTier,
-		deps.clock.Now,
-	)
-	symbolScreeningRunService := symbolscreening.NewSymbolScreeningRunService(
-		deps.stored.symbolScreeningRun,
-		deps.stored.symbolScreeningCandidate,
-		deps.stored.transaction,
-		deps.clock.Now,
-		deps.clock.Sleep,
-		symbolScreeningMarketDataService,
-		deps.backtests.ContractService,
-		deps.settings.Replica.Name,
-		deps.settings.SymbolScreening.MaximumCandidatesPerRun,
-		deps.settings.SymbolScreening.TimeAllowance,
-		deps.settings.BacktestDefaultWarmupBarCount,
-	)
-	symbolScreeningApplication := symbolscreening.NewSymbolScreeningApplication(
-		deps.above.symbolScreeningProfile,
-		symbolScreeningRunService,
-		symbolScreeningMarketDataService,
-		deps.settings.SymbolScreening.RunRetention,
-		deps.settings.SymbolScreening.MarketDataRetention,
-	)
-	symbolScreeningHandler := symbolscreening.NewSymbolScreeningHandler(symbolScreeningApplication)
-	engine.GET("/symbol-screening-profiles", deps.requiresAdministrator, symbolScreeningHandler.ListProfiles)
-	engine.POST("/symbol-screening-profiles", deps.requiresAdministrator, symbolScreeningHandler.CreateProfile)
-	engine.GET("/symbol-screening-profiles/:id", deps.requiresAdministrator, symbolScreeningHandler.GetProfile)
-	engine.PUT("/symbol-screening-profiles/:id", deps.requiresAdministrator, symbolScreeningHandler.UpdateProfile)
-	engine.DELETE("/symbol-screening-profiles/:id", deps.requiresAdministrator, symbolScreeningHandler.DeleteProfile)
-	engine.POST("/symbol-screening-runs", deps.requiresAdministrator, symbolScreeningHandler.SubmitRun)
-	engine.GET("/symbol-screening-runs", deps.requiresAdministrator, symbolScreeningHandler.ListRuns)
-	engine.GET("/symbol-screening-runs/:id", deps.requiresAdministrator, symbolScreeningHandler.GetRun)
-	engine.POST("/symbol-screening-runs/:id/cancel", deps.requiresAdministrator, symbolScreeningHandler.CancelRun)
-
-	return symbolScreeningFeature{
-		application: symbolScreeningApplication,
-		runService:  symbolScreeningRunService,
-	}
+func (deps symbolScreeningDeps) register(engine gin.IRouter) symbolscreening.Feature {
+	return symbolscreening.Register(engine, symbolscreening.Deps{
+		Profiles:                       deps.above.symbolScreeningProfile,
+		Runs:                           deps.stored.symbolScreeningRun,
+		Candidates:                     deps.stored.symbolScreeningCandidate,
+		KCandles:                       deps.stored.symbolScreeningKCandle,
+		FundingRateSettlements:         deps.stored.symbolScreeningFundingRateSettlement,
+		Transactions:                   deps.stored.transaction,
+		ContractMarketData:             deps.outside.contractMarketData,
+		ContractSymbolLookup:           deps.outside.contractSymbolLookup,
+		ContractFundingRates:           deps.outside.contractFundingRate,
+		ContractMaintenanceMarginTiers: deps.outside.contractMaintenanceMarginTier,
+		ContractBacktests:              deps.backtests.ContractService,
+		Now:                            deps.clock.Now,
+		Sleep:                          deps.clock.Sleep,
+		ReplicaName:                    deps.settings.Replica.Name,
+		MaximumCandidatesPerRun:        deps.settings.SymbolScreening.MaximumCandidatesPerRun,
+		TimeAllowance:                  deps.settings.SymbolScreening.TimeAllowance,
+		DefaultWarmupBarCount:          deps.settings.BacktestDefaultWarmupBarCount,
+		RunRetention:                   deps.settings.SymbolScreening.RunRetention,
+		MarketDataRetention:            deps.settings.SymbolScreening.MarketDataRetention,
+		RequiresAdministrator:          deps.requiresAdministrator,
+	})
 }

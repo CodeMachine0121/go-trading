@@ -64,10 +64,10 @@ func backgroundJobsFor(
 
 	// On duty only: one replica screens, so the whole system runs one screening at a time.
 	symbolScreeningRunWorkerJob := job.NewSymbolScreeningRunWorkerJob(
-		features.screenings.application, jobLeadershipApplication, applicationConfig.SymbolScreening.PollInterval)
+		features.screenings.Application, jobLeadershipApplication, applicationConfig.SymbolScreening.PollInterval)
 
 	symbolScreeningRetentionJob := job.NewSymbolScreeningRetentionJob(
-		features.screenings.application, jobLeadershipApplication, job.SymbolScreeningRetentionInterval)
+		features.screenings.Application, jobLeadershipApplication, job.SymbolScreeningRetentionInterval)
 
 	backgroundJobs := []domaininterface.IBackgroundJob{
 		replicaHeartbeatJob, jobLeadershipLeaseJob, interruptedWorkSweepJob,

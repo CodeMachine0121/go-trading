@@ -18,6 +18,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -39,7 +40,7 @@ type registeredFeatures struct {
 	autoOrders         autoOrderFeature
 	backtests          backtest.Feature
 	bots               strategybot.Feature
-	screenings         symbolScreeningFeature
+	screenings         symbolscreening.Feature
 	replicas           replicaFeature
 }
 

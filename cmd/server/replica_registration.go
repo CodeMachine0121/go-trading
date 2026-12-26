@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/clock"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 )
 
 // replicaDeps is what the replica feature needs of the rest of the program.
@@ -21,7 +22,7 @@ type replicaDeps struct {
 	contractCandles contractkcandle.Feature
 	backtests       backtest.Feature
 	assistants      assistantFeature
-	screenings      symbolScreeningFeature
+	screenings      symbolscreening.Feature
 }
 
 // replicaFeature is what the replica feature offers to the others.
@@ -36,7 +37,7 @@ func (deps replicaDeps) register() replicaFeature {
 			deps.stored.replicaHeartbeat, deps.clock,
 			deps.settings.Replica.Name, deps.settings.Replica.HeartbeatInterval),
 		deps.assistants.conversationService, deps.candles.IngestionService, deps.contractCandles.IngestionService,
-		deps.backtests.RunService, deps.screenings.runService)
+		deps.backtests.RunService, deps.screenings.RunService)
 
 	return replicaFeature{
 		interruptedWork: interruptedWorkApplication,

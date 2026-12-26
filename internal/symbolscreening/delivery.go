@@ -7,11 +7,98 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
+
+// Deps is what the symbol screening feature needs of the rest of the program.
+type Deps struct {
+	// Profiles is built before the features: a strategy script asks it which profiles still use it.
+	Profiles *SymbolScreeningProfileService
+
+	Runs                   ISymbolScreeningRunRepository
+	Candidates             ISymbolScreeningCandidateRepository
+	KCandles               ISymbolScreeningKCandleRepository
+	FundingRateSettlements ISymbolScreeningFundingRateSettlementRepository
+	Transactions           ITransactionRepository
+
+	ContractMarketData             contractkcandle.IContractMarketDataProxy
+	ContractSymbolLookup           tradingsymbol.IContractSymbolLookupProxy
+	ContractFundingRates           contractmarketdata.IContractFundingRateProxy
+	ContractMaintenanceMarginTiers contractmarketdata.IContractMaintenanceMarginTierProxy
+	ContractBacktests              *backtest.ContractBacktestService
+
+	Now   func() time.Time
+	Sleep func(time.Duration)
+	// ReplicaName marks the runs this replica screens.
+	ReplicaName             string
+	MaximumCandidatesPerRun int
+	// TimeAllowance bounds one run.
+	TimeAllowance         time.Duration
+	DefaultWarmupBarCount int
+	RunRetention          time.Duration
+	MarketDataRetention   time.Duration
+
+	RequiresAdministrator gin.HandlerFunc
+}
+
+// Feature is what the symbol screening feature offers to the others.
+type Feature struct {
+	Application *SymbolScreeningApplication
+	// RunService is the one the application uses: what a vanished replica left running is failed through it.
+	RunService *SymbolScreeningRunService
+}
+
+// Register builds the feature once and registers its routes.
+func Register(router gin.IRouter, deps Deps) Feature {
+	marketDataService := NewSymbolScreeningMarketDataService(
+		deps.KCandles,
+		deps.FundingRateSettlements,
+		deps.ContractMarketData,
+		deps.ContractSymbolLookup,
+		deps.ContractFundingRates,
+		deps.ContractMaintenanceMarginTiers,
+		deps.Now,
+	)
+	runService := NewSymbolScreeningRunService(
+		deps.Runs,
+		deps.Candidates,
+		deps.Transactions,
+		deps.Now,
+		deps.Sleep,
+		marketDataService,
+		deps.ContractBacktests,
+		deps.ReplicaName,
+		deps.MaximumCandidatesPerRun,
+		deps.TimeAllowance,
+		deps.DefaultWarmupBarCount,
+	)
+	feature := Feature{
+		Application: NewSymbolScreeningApplication(
+			deps.Profiles, runService, marketDataService, deps.RunRetention, deps.MarketDataRetention),
+		RunService: runService,
+	}
+
+	screeningHandler := NewSymbolScreeningHandler(feature.Application)
+	router.GET("/symbol-screening-profiles", deps.RequiresAdministrator, screeningHandler.ListProfiles)
+	router.POST("/symbol-screening-profiles", deps.RequiresAdministrator, screeningHandler.CreateProfile)
+	router.GET("/symbol-screening-profiles/:id", deps.RequiresAdministrator, screeningHandler.GetProfile)
+	router.PUT("/symbol-screening-profiles/:id", deps.RequiresAdministrator, screeningHandler.UpdateProfile)
+	router.DELETE("/symbol-screening-profiles/:id", deps.RequiresAdministrator, screeningHandler.DeleteProfile)
+	router.POST("/symbol-screening-runs", deps.RequiresAdministrator, screeningHandler.SubmitRun)
+	router.GET("/symbol-screening-runs", deps.RequiresAdministrator, screeningHandler.ListRuns)
+	router.GET("/symbol-screening-runs/:id", deps.RequiresAdministrator, screeningHandler.GetRun)
+	router.POST("/symbol-screening-runs/:id/cancel", deps.RequiresAdministrator, screeningHandler.CancelRun)
+
+	return feature
+}
 
 // SymbolScreeningHandler serves the administrator-only screening area: profiles and runs.
 type SymbolScreeningHandler struct {
