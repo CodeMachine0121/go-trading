@@ -28,11 +28,11 @@ var ErrKCandleFollowStopped = errors.New("k candle follow stopped")
 
 // KCandleFollowService keeps one live follow per spot trading symbol, started by the first viewer and ended by the last, so many viewers share one source connection.
 type KCandleFollowService struct {
-	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
-	now                     func() time.Time
-	marketCatalogDomain     market.MarketCatalogDomain
-	updateIntervalCeiling   time.Duration
-	feed                    *kCandleFollowFeed
+	tradingSymbols        _interface.ITradingSymbolReader
+	now                   func() time.Time
+	marketCatalogDomain   market.MarketCatalogDomain
+	updateIntervalCeiling time.Duration
+	feed                  *kCandleFollowFeed
 	// relayFeed follows a roster from what the replica on duty saw, for a replica off duty.
 	relayFeed *kCandleFollowFeed
 	// persistence stores closed candles and snapshots off the feed consumer, so viewers never wait on the database.
@@ -47,8 +47,8 @@ type KCandleFollowService struct {
 
 func NewKCandleFollowService(
 	liveMarketDataProxy _interface.ILiveMarketDataProxy,
-	kCandleRepository kcandle.IKCandleRepository,
-	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
+	kCandles _interface.IKCandleSaver,
+	tradingSymbols _interface.ITradingSymbolReader,
 	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 	updateIntervalCeiling time.Duration,
@@ -58,13 +58,13 @@ func NewKCandleFollowService(
 	relayInterval time.Duration,
 ) *KCandleFollowService {
 	kCandleFollowService := &KCandleFollowService{
-		tradingSymbolRepository: tradingSymbolRepository,
-		now:                     now,
-		marketCatalogDomain:     marketCatalogDomain,
-		updateIntervalCeiling:   updateIntervalCeiling,
-		persistence:             newKCandleFollowPersistence(kCandleRepository, liveKCandleSnapshotRepository),
-		follows:                 make(map[string]*kCandleFollowSymbol),
-		channels:                make(map[string]*kCandleFollowChannel),
+		tradingSymbols:        tradingSymbols,
+		now:                   now,
+		marketCatalogDomain:   marketCatalogDomain,
+		updateIntervalCeiling: updateIntervalCeiling,
+		persistence:           newKCandleFollowPersistence(kCandles, liveKCandleSnapshotRepository),
+		follows:               make(map[string]*kCandleFollowSymbol),
+		channels:              make(map[string]*kCandleFollowChannel),
 	}
 	kCandleFollowService.feed = newKCandleFollowFeed(
 		"spot", liveMarketDataProxy, now, quietTimeout, maximumRetryDelay, kCandleFollowService.report)
@@ -79,7 +79,7 @@ func NewKCandleFollowService(
 func (kCandleFollowService *KCandleFollowService) WatchKCandles(
 	executionContext context.Context, symbol string,
 ) (<-chan dto.KCandleFollowUpdateDto, error) {
-	registeredSymbol, isRegistered, findError := kCandleFollowService.tradingSymbolRepository.
+	registeredSymbol, isRegistered, findError := kCandleFollowService.tradingSymbols.
 		FindBySymbol(executionContext, symbol)
 	if findError != nil {
 		return nil, findError
@@ -153,7 +153,7 @@ func (kCandleFollowService *KCandleFollowService) RefreshRelayedFollows(
 func (kCandleFollowService *KCandleFollowService) followRoster(
 	executionContext context.Context, relayed bool,
 ) error {
-	watchedSymbols, findError := kCandleFollowService.tradingSymbolRepository.FindWatched(
+	watchedSymbols, findError := kCandleFollowService.tradingSymbols.FindWatched(
 		executionContext)
 	if findError != nil {
 		return findError

@@ -19,10 +19,10 @@ import (
 // KCandleContractFollowService keeps one live follow per perpetual contract, apart from the spot registry because spot and perpetual BTCUSDT are different markets.
 // It has no roster (contracts never close and have no follow ceiling) and never stores closed candles, since only the scheduled round reads all four readings.
 type KCandleContractFollowService struct {
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
-	now                             func() time.Time
-	updateIntervalCeiling           time.Duration
-	feed                            *kCandleFollowFeed
+	contractTradingSymbols _interface.IContractTradingSymbolReader
+	now                    func() time.Time
+	updateIntervalCeiling  time.Duration
+	feed                   *kCandleFollowFeed
 
 	mutex   sync.Mutex
 	follows map[string]*kCandleFollowSymbol
@@ -33,18 +33,18 @@ type KCandleContractFollowService struct {
 
 func NewKCandleContractFollowService(
 	liveMarketDataProxy _interface.ILiveMarketDataProxy,
-	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
+	contractTradingSymbols _interface.IContractTradingSymbolReader,
 	now func() time.Time,
 	updateIntervalCeiling time.Duration,
 	quietTimeout time.Duration,
 	maximumRetryDelay time.Duration,
 ) *KCandleContractFollowService {
 	kCandleContractFollowService := &KCandleContractFollowService{
-		contractTradingSymbolRepository: contractTradingSymbolRepository,
-		now:                             now,
-		updateIntervalCeiling:           updateIntervalCeiling,
-		follows:                         make(map[string]*kCandleFollowSymbol),
-		channels:                        make(map[string]*kCandleFollowChannel),
+		contractTradingSymbols: contractTradingSymbols,
+		now:                    now,
+		updateIntervalCeiling:  updateIntervalCeiling,
+		follows:                make(map[string]*kCandleFollowSymbol),
+		channels:               make(map[string]*kCandleFollowChannel),
 	}
 	kCandleContractFollowService.feed = newKCandleFollowFeed(
 		"contract", liveMarketDataProxy, now, quietTimeout, maximumRetryDelay,
@@ -64,7 +64,7 @@ func (kCandleContractFollowService *KCandleContractFollowService) WatchKCandleCo
 	}
 
 	contractTradingSymbol, isRegistered, findError := kCandleContractFollowService.
-		contractTradingSymbolRepository.FindBySymbol(executionContext, contractSymbol.Value())
+		contractTradingSymbols.FindBySymbol(executionContext, contractSymbol.Value())
 	if findError != nil {
 		return nil, findError
 	}

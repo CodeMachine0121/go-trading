@@ -30,7 +30,7 @@ type pendingSnapshotKey struct {
 // kCandleFollowPersistence stores what the live follow saw on its own goroutine, so a slow database delays storage, never a chart.
 // It is execution machinery beside KCandleFollowService, not a domain model; the scheduled ingestion round stays the authoritative store.
 type kCandleFollowPersistence struct {
-	kCandleRepository             kcandle.IKCandleRepository
+	kCandles                      _interface.IKCandleSaver
 	liveKCandleSnapshotRepository _interface.ILiveKCandleSnapshotRepository
 
 	// closedKCandles is never closed, so a late enqueue can never panic.
@@ -52,12 +52,12 @@ type kCandleFollowPersistence struct {
 }
 
 func newKCandleFollowPersistence(
-	kCandleRepository kcandle.IKCandleRepository,
+	kCandles _interface.IKCandleSaver,
 	liveKCandleSnapshotRepository _interface.ILiveKCandleSnapshotRepository,
 ) *kCandleFollowPersistence {
 	workContext, cancelWork := context.WithCancel(context.Background())
 	persistence := &kCandleFollowPersistence{
-		kCandleRepository:             kCandleRepository,
+		kCandles:                      kCandles,
 		liveKCandleSnapshotRepository: liveKCandleSnapshotRepository,
 		closedKCandles:                make(chan kcandle.KCandle, closedKCandleQueueSize),
 		wake:                          make(chan struct{}, 1),
@@ -165,7 +165,7 @@ func (persistence *kCandleFollowPersistence) saveClosedCandle(kCandle kcandle.KC
 	writeContext, cancelWrite := context.WithTimeout(persistence.workContext, persistenceWriteTimeout)
 	defer cancelWrite()
 
-	if _, saveError := persistence.kCandleRepository.Save(writeContext, kCandle); saveError != nil {
+	if _, saveError := persistence.kCandles.Save(writeContext, kCandle); saveError != nil {
 		log.Printf("live k candle follow: %s at %s not stored: %v",
 			kCandle.Symbol, kCandle.OpenTime.UTC(), saveError)
 	}
