@@ -1,5 +1,11 @@
 package kcandle
 
+import (
+	"time"
+
+	"github.com/shopspring/decimal"
+)
+
 // KCandleVo is a K candle as an indicator script sees it; the open time is Unix seconds so a script can never reach the clock through it.
 type KCandleVo struct {
 	Symbol              string
@@ -12,4 +18,18 @@ type KCandleVo struct {
 	QuoteVolume         float64
 	TakerBuyBaseVolume  float64
 	TakerBuyQuoteVolume float64
+}
+
+// PriceExtremesVo is the highest and lowest traded price over a stretch; Has is false when no candle fell inside it.
+type PriceExtremesVo struct {
+	HighestPrice decimal.Decimal
+	LowestPrice  decimal.Decimal
+	Has          bool
+}
+
+// SymbolTimeWindowVo is one symbol's time window, both ends included.
+type SymbolTimeWindowVo struct {
+	Symbol    string
+	StartTime time.Time
+	EndTime   time.Time
 }

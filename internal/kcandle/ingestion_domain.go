@@ -1,11 +1,18 @@
 package kcandle
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
+
+// ErrKCandleIngestionValidation marks an unusable ingestion setting, as opposed to a K candle failing its own rules.
+var ErrKCandleIngestionValidation = errors.New("k candle ingestion validation failed")
+
+// ErrMarketDataNotHeld is the source plainly saying it holds no K candles for that symbol on that day, which a history sync presumes is a closed day; any other failure stays a refusal, because mistaking a refusal for a holiday means hammering a refusing source.
+var ErrMarketDataNotHeld = errors.New("market data not held by source")
 
 // KCandleIngestionDomain owns every "which candles" rule of automatic ingestion, so the periodic round and startup backfill share one path and differ only in window.
 type KCandleIngestionDomain struct {
@@ -149,4 +156,142 @@ func (kCandleIngestionDomain KCandleIngestionDomain) RoundCoverage() time.Durati
 
 func (kCandleIngestionDomain KCandleIngestionDomain) interval() time.Duration {
 	return market.KCandleInterval
+}
+
+// ErrKCandleHistoryLookback marks a lookback that is non-positive or beyond the configured ceiling.
+var ErrKCandleHistoryLookback = errors.New("k candle history lookback rejected")
+
+// ErrKCandleHistorySyncInProgress refuses rather than queues a second sync for the same symbol, since both would race over the same source allowance and rows.
+var ErrKCandleHistorySyncInProgress = errors.New("k candle history sync already running")
+
+func KCandleHistorySyncInProgress(symbol string) error {
+	return fmt.Errorf(
+		"%w: %s 已經有一趟歷史同步在跑了，等它結束再開下一趟",
+		ErrKCandleHistorySyncInProgress, symbol)
+}
+
+// KCandleHistoryLookbackDomain is a history sync's reach in whole days, bounded by an operator-configured ceiling.
+type KCandleHistoryLookbackDomain struct {
+	days int
+}
+
+// NewKCandleHistoryLookbackDomain has no default because choosing how far back is the whole point of the request.
+func NewKCandleHistoryLookbackDomain(
+	days int, ceilingDays int,
+) (KCandleHistoryLookbackDomain, error) {
+	if days < 1 {
+		return KCandleHistoryLookbackDomain{}, fmt.Errorf(
+			"%w: 回溯天數必須至少 1 天，收到 %d", ErrKCandleHistoryLookback, days)
+	}
+
+	if days > ceilingDays {
+		return KCandleHistoryLookbackDomain{}, fmt.Errorf(
+			"%w: 回溯天數最多 %d 天，收到 %d", ErrKCandleHistoryLookback, ceilingDays, days)
+	}
+
+	return KCandleHistoryLookbackDomain{days: days}, nil
+}
+
+func (kCandleHistoryLookbackDomain KCandleHistoryLookbackDomain) Duration() time.Duration {
+	return time.Duration(kCandleHistoryLookbackDomain.days) * 24 * time.Hour
+}
+
+// maxNamedSkippedKCandles is generous on purpose; it only stops a broken source from producing an unreadable report.
+const maxNamedSkippedKCandles = 200
+
+// maxPresumedClosedDaysInARow is well past Taiwan's longest closure (Lunar New Year, about eight trading days), so a longer unbroken run of "nothing held" is a source that does not know the symbol or a wrong address, not a holiday.
+const maxPresumedClosedDaysInARow = 15
+
+// KCandleSymbolIngestionReportDomain accumulates one symbol's fetch outcome under shared spot/contract rules; it is mutated in place, hence the pointer.
+type KCandleSymbolIngestionReportDomain struct {
+	symbol                   string
+	market                   market.MarketVo
+	wasAsked                 bool
+	storedCount              int
+	skippedCount             int
+	skippedKCandles          []SkippedKCandleDto
+	skippedKCandlesTruncated bool
+	fetchFailureReason       string
+	presumedClosedDayCount   int
+	// presumedClosedDaysInARow restarts on any day known to have traded (answered, or already held in full), so only an unbroken run counts against the limit.
+	presumedClosedDaysInARow int
+}
+
+// NewKCandleSymbolIngestionReportDomain starts the skipped list empty rather than nil so every exit path answers with a list.
+func NewKCandleSymbolIngestionReportDomain(
+	symbol string, market market.MarketVo,
+) *KCandleSymbolIngestionReportDomain {
+	return &KCandleSymbolIngestionReportDomain{
+		symbol:          symbol,
+		market:          market,
+		skippedKCandles: make([]SkippedKCandleDto, 0),
+	}
+}
+
+// NoteAsked distinguishes "the source said nothing" from "never asked"; only the former lets a market be presumed shut.
+func (reportDomain *KCandleSymbolIngestionReportDomain) NoteAsked() {
+	reportDomain.wasAsked = true
+	reportDomain.presumedClosedDaysInARow = 0
+}
+
+// NoteHeldInFull marks a day skipped because it is already stored in full; that day traded, so it breaks a run of nothing-held days just as an answer does, or a re-sync of mostly stored years would add up scattered holidays into a false "unknown symbol".
+func (reportDomain *KCandleSymbolIngestionReportDomain) NoteHeldInFull() {
+	reportDomain.presumedClosedDaysInARow = 0
+}
+
+func (reportDomain *KCandleSymbolIngestionReportDomain) NoteStored(storedCount int) {
+	reportDomain.storedCount += storedCount
+}
+
+// NoteSkipped counts every skip and names them up to maxNamedSkippedKCandles.
+func (reportDomain *KCandleSymbolIngestionReportDomain) NoteSkipped(
+	skippedKCandles ...SkippedKCandleDto,
+) {
+	for _, skippedKCandle := range skippedKCandles {
+		reportDomain.skippedCount++
+
+		if len(reportDomain.skippedKCandles) >= maxNamedSkippedKCandles {
+			reportDomain.skippedKCandlesTruncated = true
+
+			continue
+		}
+
+		reportDomain.skippedKCandles = append(reportDomain.skippedKCandles, skippedKCandle)
+	}
+}
+
+// NoteFetchFailure records a source refusal, which is not this system's fault.
+func (reportDomain *KCandleSymbolIngestionReportDomain) NoteFetchFailure(reason string) {
+	reportDomain.fetchFailureReason = reason
+}
+
+// NotePresumedClosedDay counts a day the source said it holds nothing for and answers whether to keep going; once the run in a row passes any real closure it is noted as a refusal instead, so an unknown symbol is not asked about every day of a decade.
+// It leaves wasAsked alone because "nothing held" is not "answered with no candles".
+func (reportDomain *KCandleSymbolIngestionReportDomain) NotePresumedClosedDay(notHeldReason string) bool {
+	reportDomain.presumedClosedDayCount++
+	reportDomain.presumedClosedDaysInARow++
+
+	if reportDomain.presumedClosedDaysInARow < maxPresumedClosedDaysInARow {
+		return true
+	}
+
+	reportDomain.fetchFailureReason = fmt.Sprintf(
+		"the source held nothing for %d trading days in a row, longer than any market closure, so it may not know this symbol; last answer: %s",
+		reportDomain.presumedClosedDaysInARow, notHeldReason)
+
+	return false
+}
+
+func (reportDomain *KCandleSymbolIngestionReportDomain) ToDto() KCandleSymbolIngestionReportDto {
+	return KCandleSymbolIngestionReportDto{
+		Symbol:                   reportDomain.symbol,
+		Market:                   string(reportDomain.market),
+		WasAsked:                 reportDomain.wasAsked,
+		StoredCount:              reportDomain.storedCount,
+		SkippedCount:             reportDomain.skippedCount,
+		SkippedKCandles:          reportDomain.skippedKCandles,
+		SkippedKCandlesTruncated: reportDomain.skippedKCandlesTruncated,
+		FetchFailureReason:       reportDomain.fetchFailureReason,
+		PresumedClosedDayCount:   reportDomain.presumedClosedDayCount,
+	}
 }

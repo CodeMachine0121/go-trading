@@ -18,3 +18,16 @@ type KCandleDto struct {
 	TakerBuyBaseVolume  decimal.NullDecimal `json:"takerBuyBaseVolume"`
 	TakerBuyQuoteVolume decimal.NullDecimal `json:"takerBuyQuoteVolume"`
 }
+
+type KCandleWriteDto struct {
+	Symbol              string
+	OpenTime            time.Time
+	Open                decimal.Decimal
+	High                decimal.Decimal
+	Low                 decimal.Decimal
+	Close               decimal.Decimal
+	Volume              decimal.Decimal
+	QuoteVolume         decimal.NullDecimal
+	TakerBuyBaseVolume  decimal.NullDecimal
+	TakerBuyQuoteVolume decimal.NullDecimal
+}

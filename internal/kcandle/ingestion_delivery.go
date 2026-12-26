@@ -9,6 +9,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
+// KCandleBackfillRequest names only the symbol; how far back to reach is a system setting so callers cannot spend the source's usage allowance at will.
+type KCandleBackfillRequest struct {
+	Symbol string `json:"symbol"`
+}
+
 // KCandleBackfillController runs the start-up ingestion for a single symbol on demand.
 type KCandleBackfillController struct {
 	kCandleIngestionApplication *KCandleIngestionApplication
