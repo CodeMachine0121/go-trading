@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 
+	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -12,20 +13,20 @@ import (
 // TradingStrategyApplication joins the trading strategy, strategy script and bot services, which do
 // not know about each other.
 type TradingStrategyApplication struct {
-	tradingStrategyService *service.TradingStrategyService
-	strategyScriptService  *strategyscript.StrategyScriptService
-	strategyBotService     *service.StrategyBotService
+	tradingStrategyService     *service.TradingStrategyService
+	strategyScriptService      *strategyscript.StrategyScriptService
+	strategyBotReferenceReader domaininterface.IStrategyBotReferenceReader
 }
 
 func NewTradingStrategyApplication(
 	tradingStrategyService *service.TradingStrategyService,
 	strategyScriptService *strategyscript.StrategyScriptService,
-	strategyBotService *service.StrategyBotService,
+	strategyBotReferenceReader domaininterface.IStrategyBotReferenceReader,
 ) *TradingStrategyApplication {
 	return &TradingStrategyApplication{
-		tradingStrategyService: tradingStrategyService,
-		strategyScriptService:  strategyScriptService,
-		strategyBotService:     strategyBotService,
+		tradingStrategyService:     tradingStrategyService,
+		strategyScriptService:      strategyScriptService,
+		strategyBotReferenceReader: strategyBotReferenceReader,
 	}
 }
 
@@ -71,7 +72,7 @@ func (tradingStrategyApplication *TradingStrategyApplication) UpdateTradingStrat
 		return dto.TradingStrategyDto{}, findError
 	}
 
-	references, referencesError := tradingStrategyApplication.strategyBotService.ReadReferencesTo(
+	references, referencesError := tradingStrategyApplication.strategyBotReferenceReader.ReadReferencesTo(
 		executionContext, writeDto.ID)
 	if referencesError != nil {
 		return dto.TradingStrategyDto{}, referencesError
@@ -114,7 +115,7 @@ func (tradingStrategyApplication *TradingStrategyApplication) InspectTradingStra
 		return strategyscript.RewriteTargetDto{}, inspectError
 	}
 
-	references, referencesError := tradingStrategyApplication.strategyBotService.ReadReferencesTo(
+	references, referencesError := tradingStrategyApplication.strategyBotReferenceReader.ReadReferencesTo(
 		executionContext, writeDto.ID)
 	if referencesError != nil {
 		return strategyscript.RewriteTargetDto{}, referencesError
@@ -138,7 +139,7 @@ func (tradingStrategyApplication *TradingStrategyApplication) DeleteTradingStrat
 		return findError
 	}
 
-	references, referencesError := tradingStrategyApplication.strategyBotService.ReadReferencesTo(
+	references, referencesError := tradingStrategyApplication.strategyBotReferenceReader.ReadReferencesTo(
 		executionContext, id)
 	if referencesError != nil {
 		return referencesError
