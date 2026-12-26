@@ -11,6 +11,34 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
+// Deps is what the Telegram delivery feature needs of the rest of the program.
+type Deps struct {
+	Deliveries ITelegramDeliveryRepository
+	SecretSeal ISecretSealProxy
+	Messages   IMessageDeliveryProxy
+
+	RequiresSignIn gin.HandlerFunc
+}
+
+// Register builds the feature once and registers its routes. It returns the service, which the features that send
+// messages share.
+func Register(router gin.IRouter, deps Deps) *TelegramDeliveryService {
+	telegramDeliveryService := NewTelegramDeliveryService(deps.Deliveries, deps.SecretSeal, deps.Messages)
+	telegramDeliveryHandler := NewTelegramDeliveryHandler(NewTelegramDeliveryApplication(telegramDeliveryService))
+
+	router.GET("/users/me/telegram-delivery",
+		deps.RequiresSignIn, telegramDeliveryHandler.GetDeliverySetting)
+	// PUT because each person has at most one setting, so it is idempotent.
+	router.PUT("/users/me/telegram-delivery",
+		deps.RequiresSignIn, telegramDeliveryHandler.SaveDeliverySetting)
+	router.DELETE("/users/me/telegram-delivery",
+		deps.RequiresSignIn, telegramDeliveryHandler.RemoveDeliverySetting)
+	router.POST("/users/me/telegram-delivery/test-message",
+		deps.RequiresSignIn, telegramDeliveryHandler.SendTestMessage)
+
+	return telegramDeliveryService
+}
+
 type TelegramDeliveryHandler struct {
 	telegramDeliveryApplication *TelegramDeliveryApplication
 }

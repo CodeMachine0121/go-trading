@@ -18,27 +18,12 @@ type telegramDeliveryFeature struct {
 }
 
 func (deps telegramDeliveryDeps) register(engine gin.IRouter) telegramDeliveryFeature {
-	telegramDeliveryService := telegramdelivery.NewTelegramDeliveryService(
-		deps.stored.telegramDelivery,
-		deps.outside.secretSeal,
-		deps.outside.telegramMessage,
-	)
-
-	telegramDeliveryHandler := telegramdelivery.NewTelegramDeliveryHandler(
-		telegramdelivery.NewTelegramDeliveryApplication(telegramDeliveryService),
-	)
-
-	engine.GET("/users/me/telegram-delivery",
-		deps.requiresSignIn, telegramDeliveryHandler.GetDeliverySetting)
-	// PUT because each person has at most one setting, so it is idempotent.
-	engine.PUT("/users/me/telegram-delivery",
-		deps.requiresSignIn, telegramDeliveryHandler.SaveDeliverySetting)
-	engine.DELETE("/users/me/telegram-delivery",
-		deps.requiresSignIn, telegramDeliveryHandler.RemoveDeliverySetting)
-	engine.POST("/users/me/telegram-delivery/test-message",
-		deps.requiresSignIn, telegramDeliveryHandler.SendTestMessage)
-
 	return telegramDeliveryFeature{
-		service: telegramDeliveryService,
+		service: telegramdelivery.Register(engine, telegramdelivery.Deps{
+			Deliveries:     deps.stored.telegramDelivery,
+			SecretSeal:     deps.outside.secretSeal,
+			Messages:       deps.outside.telegramMessage,
+			RequiresSignIn: deps.requiresSignIn,
+		}),
 	}
 }
