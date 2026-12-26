@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -52,8 +51,7 @@ func newPortfolioService(
 ) *service.BacktestPortfolioService {
 	t.Helper()
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(backtestRunServiceNow).AnyTimes()
+	now := func() time.Time { return backtestRunServiceNow }
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
@@ -77,7 +75,7 @@ func newPortfolioService(
 			return replay(executionContext, kCandles, progress)
 		}).AnyTimes()
 	backtestService := service.NewBacktestService(
-		kCandleRepository, indicatorScriptProxy, clockProxy, symbolRepository, portfolioMarketCatalog(), 1000, 0)
+		kCandleRepository, indicatorScriptProxy, now, symbolRepository, portfolioMarketCatalog(), 1000, 0)
 
 	return service.NewBacktestPortfolioService(backtestService, symbolRepository, portfolioMarketCatalog())
 }

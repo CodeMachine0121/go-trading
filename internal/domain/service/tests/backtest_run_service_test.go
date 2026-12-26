@@ -39,11 +39,12 @@ type scriptReplay func(
 
 type backtestRunServiceUnderTest struct {
 	backtestRunService *service.BacktestRunService
-	clockProxy         *mocks.MockIClockProxy
-	runRepository      *mocks.MockIBacktestRunRepository
-	resultRepository   *mocks.MockIBacktestRunResultRepository
-	writesMutex        sync.Mutex
-	writes             []entities.BacktestRun
+	// sleep stands in for the wait between two looks at a run; nothing waits unless the test says so.
+	sleep            func(time.Duration)
+	runRepository    *mocks.MockIBacktestRunRepository
+	resultRepository *mocks.MockIBacktestRunResultRepository
+	writesMutex      sync.Mutex
+	writes           []entities.BacktestRun
 	// stillRunning answers each conditional write; false is a run cancelled or swept meanwhile.
 	stillRunning func(write entities.BacktestRun) bool
 }
@@ -93,8 +94,7 @@ func newBacktestRunServiceReading(
 ) *backtestRunServiceUnderTest {
 	t.Helper()
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(backtestRunServiceNow).AnyTimes()
+	now := func() time.Time { return backtestRunServiceNow }
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, query kcandle.KCandleQueryDomain, _ int) ([]kcandle.KCandle, error) {
@@ -116,7 +116,7 @@ func newBacktestRunServiceReading(
 		}).AnyTimes()
 
 	fixture := &backtestRunServiceUnderTest{
-		clockProxy:       clockProxy,
+		sleep:            testsupport.NeverSleeps(t),
 		runRepository:    mocks.NewMockIBacktestRunRepository(controller),
 		resultRepository: mocks.NewMockIBacktestRunResultRepository(controller),
 		stillRunning:     func(entities.BacktestRun) bool { return true },
@@ -128,13 +128,14 @@ func newBacktestRunServiceReading(
 			fixture.writes = append(fixture.writes, write)
 			return fixture.stillRunning(write), nil
 		}).AnyTimes()
-	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
+	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 	contractBacktestService := newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {})
 	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
 	fixture.backtestRunService = service.NewBacktestRunService(
-		fixture.runRepository, fixture.resultRepository, transactionRepository, clockProxy,
+		fixture.runRepository, fixture.resultRepository, transactionRepository, now,
+		func(pause time.Duration) { fixture.sleep(pause) },
 		backtestService, contractBacktestService, parameterSweepService,
-		service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100), nil,
+		service.NewBacktestWalkForwardValidationService(parameterSweepService, now, 100), nil,
 		domains.NewBacktestRunAdmissionDomain(3), "replica-a", timeAllowance, parameterSweepTimeAllowance, progressWriteEveryBars,
 		statusCheckInterval)
 
@@ -665,17 +666,18 @@ func TestBacktestRunServiceAnswersAWaitingReadOnceWaitingIsStopped(t *testing.T)
 	running := claimedBacktestRun(vo.BacktestRunSpotScript, spotScriptRun(), vo.BacktestRunRunning)
 	fixture.runRepository.EXPECT().FindOneOwned(gomock.Any(), uint(1), claimedBacktestRunID).
 		Return(running, true, nil).Times(3)
-	sleeps := 0
-	fixture.clockProxy.EXPECT().Sleep(time.Second).Do(func(time.Duration) {
-		sleeps++
-		if sleeps == 2 {
+	pauses := []time.Duration{}
+	fixture.sleep = func(pause time.Duration) {
+		pauses = append(pauses, pause)
+		if len(pauses) == 2 {
 			fixture.backtestRunService.StopWaiting()
 		}
-	}).Times(2)
+	}
 
 	detail, err := fixture.backtestRunService.Get(t.Context(), 1, claimedBacktestRunID, time.Minute)
 
 	require.NoError(t, err)
 	assert.Equal(t, "running", detail.Status)
 	assert.Nil(t, detail.Result)
+	assert.Equal(t, []time.Duration{time.Second, time.Second}, pauses)
 }

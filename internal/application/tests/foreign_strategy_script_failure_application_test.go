@@ -12,7 +12,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -59,8 +58,7 @@ func TestTradingStrategyBacktestApplicationMarksAReplayWithAnyForeignSourceAsFor
 			indicatorScriptProxy.EXPECT().
 				ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(nil, scriptFailure).AnyTimes()
-			clockProxy := mocks.NewMockIClockProxy(controller)
-			clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
+			now := func() time.Time { return backtestNow }
 			tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 			tradingStrategy := aReplayedTradingStrategy("1h", "1h")
 			for index := range tradingStrategy.SignalSources {
@@ -74,7 +72,7 @@ func TestTradingStrategyBacktestApplicationMarksAReplayWithAnyForeignSourceAsFor
 				tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 				service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
 				service.NewBacktestService(
-					kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0),
+					kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0),
 				nil, nil, nil, nil, nil, time.Minute)
 
 			_, err := tradingStrategyBacktestApplication.RunTradingStrategyBacktest(
@@ -111,7 +109,7 @@ func TestTradingStrategyBacktestApplicationRefusesToReplaySomeoneElsesScript(t *
 		service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(withPublication, publishedStrategyScriptRepository)),
 		service.NewBacktestService(
 			kcandle.NewMockKCandleRepository(controller), indicator.NewMockIndicatorScriptProxy(controller),
-			mocks.NewMockIClockProxy(controller), tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0),
+			testsupport.NeverReadsTime(t), tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0),
 		nil, nil, nil, nil, nil, time.Minute)
 
 	_, err := tradingStrategyBacktestApplication.RunTradingStrategyBacktest(

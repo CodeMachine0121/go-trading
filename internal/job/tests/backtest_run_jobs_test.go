@@ -39,8 +39,7 @@ type backtestRunJobsUnderTest struct {
 func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 	t.Helper()
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+	now := func() time.Time { return currentTime }
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(context.Context, kcandle.KCandleQueryDomain, int) ([]kcandle.KCandle, error) {
@@ -84,8 +83,8 @@ func newBacktestRunJobsUnderTest(t *testing.T) backtestRunJobsUnderTest {
 
 	return backtestRunJobsUnderTest{
 		backtestRunApplication: application.NewBacktestRunApplication(service.NewBacktestRunService(
-			runRepository, mocks.NewMockIBacktestRunResultRepository(controller), transactionRepository, clockProxy,
-			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), nil, nil,
+			runRepository, mocks.NewMockIBacktestRunResultRepository(controller), transactionRepository, now, testsupport.NeverSleeps(t),
+			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0), nil, nil,
 			nil, nil, domains.NewBacktestRunAdmissionDomain(3), "replica-a", time.Minute, 0, 100, time.Minute), 2, 30*24*time.Hour),
 		runRepository: runRepository,
 		replaying:     replaying,

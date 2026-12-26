@@ -13,7 +13,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -50,8 +49,7 @@ type contractBacktestUnderTest struct {
 // positioning and ladder are empty unless a test says otherwise.
 func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
+	now := func() time.Time { return backtestNow }
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
@@ -92,7 +90,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 
 	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
-	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
+	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
 	contractBacktestService := service.NewContractBacktestService(
 		kCandleContractRepository,
 		contractFundingRateSettlementRepository,
@@ -100,7 +98,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 		contractTradingSymbolRepository,
 		contractMaintenanceMarginTierRepository,
 		contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t),
-		clockProxy,
+		now,
 		queryMaxResults,
 		0,
 	)
@@ -110,7 +108,7 @@ func newContractBacktestUnderTest(t *testing.T) contractBacktestUnderTest {
 	parameterSweepService := service.NewBacktestParameterSweepService(
 		backtestService, contractBacktestService, parameterSweepMaximumCellCount)
 	walkForwardService := service.NewBacktestWalkForwardValidationService(
-		parameterSweepService, clockProxy, parameterSweepMaximumCellCount)
+		parameterSweepService, now, parameterSweepMaximumCellCount)
 
 	return contractBacktestUnderTest{
 		backtestApplication: application.NewBacktestApplication(

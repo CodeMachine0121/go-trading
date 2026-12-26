@@ -11,7 +11,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -40,8 +39,7 @@ func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUn
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
+	now := func() time.Time { return backtestNow }
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
@@ -61,7 +59,7 @@ func newTradingStrategyBacktestUnderTest(t *testing.T) tradingStrategyBacktestUn
 			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository)),
 			service.NewBacktestService(
-				kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute),
+				kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute),
 		kCandleRepository:         kCandleRepository,
 		indicatorScriptProxy:      indicatorScriptProxy,
 		tradingStrategyRepository: tradingStrategyRepository,
@@ -336,8 +334,7 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 	controller := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
+	now := func() time.Time { return backtestNow }
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), replayedTradingStrategyID).
@@ -355,7 +352,7 @@ func TestTradingStrategyBacktestRefusesWhenASourcesScriptCannotBeRead(t *testing
 		service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 			strategyScriptRepository, publishedStrategyScriptRepository)),
 		service.NewBacktestService(
-			kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute)
+			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, time.Minute)
 
 	_, err := backtestApplication.RunTradingStrategyBacktest(
 		t.Context(), backtestViewerID, replayedTradingStrategyID,

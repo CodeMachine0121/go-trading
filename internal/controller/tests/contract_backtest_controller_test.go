@@ -19,7 +19,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -59,8 +58,7 @@ type contractBacktestRouterUnderTest struct {
 func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(backtestRouterNow).AnyTimes()
+	now := func() time.Time { return backtestRouterNow }
 
 	kCandleContractRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
 	settlementRepository := contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController)
@@ -96,14 +94,14 @@ func newContractBacktestRouterUnderTest(t *testing.T) contractBacktestRouterUnde
 	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
 	backtestService := service.NewBacktestService(
 		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(mockController),
-		clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
+		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
 	contractBacktestService := service.NewContractBacktestService(
 		kCandleContractRepository, settlementRepository, statisticRepository,
-		contractTradingSymbolRepository, tierRepository, contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), clockProxy, queryMaxResults, 0)
+		contractTradingSymbolRepository, tierRepository, contractIndicatorScriptProxy, contractorderflowtest.NoOrderFlow(t), now, queryMaxResults, 0)
 
-	runs := newRouterBacktestRuns(t, mockController, clockProxy, backtestService, contractBacktestService)
+	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestService, contractBacktestService)
 	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, contractBacktestService, 100)
-	walkForwardService := service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100)
+	walkForwardService := service.NewBacktestWalkForwardValidationService(parameterSweepService, now, 100)
 
 	backtestController := controller.NewBacktestController(application.NewBacktestApplication(
 		strategyScriptService, backtestService, contractBacktestService, runs.backtestRunService, parameterSweepService,

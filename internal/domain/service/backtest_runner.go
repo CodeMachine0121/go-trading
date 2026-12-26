@@ -235,7 +235,7 @@ func (backtestRunner *backtestRunner) end(
 	}
 
 	service := backtestRunner.backtestRunService
-	now := service.clockProxy.Now()
+	now := service.now()
 	if replayError == nil {
 		backtestRunner.backtestRun = backtestRunner.backtestRun.Succeeded(summary, now)
 	} else {

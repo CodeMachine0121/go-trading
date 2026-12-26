@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -54,13 +53,12 @@ func splitBacktestService(t *testing.T, registeredMarket market.MarketVo, seenCl
 
 			return buyingFirstThenHolding(executionContext, script, resultType, replayedKCandles, parameters, progress)
 		}).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(splitStart.AddDate(0, 1, 0)).AnyTimes()
+	now := func() time.Time { return splitStart.AddDate(0, 1, 0) }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "0050").
 		Return(tradingsymbol.TradingSymbol{Symbol: "0050", Market: string(registeredMarket)}, true, nil)
 
-	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingSymbolRepository,
+	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingSymbolRepository,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 			market.MarketCrypto:      {},
 			market.MarketTaiwanStock: {DailyPriceLimitRate: decimal.RequireFromString("0.1")},
@@ -135,13 +133,12 @@ func TestASplitOnTheCandleTheStretchStopsBeforeChangesNothing(t *testing.T) {
 
 					return buyingFirstThenHolding(executionContext, script, resultType, replayedKCandles, parameters, progress)
 				}).AnyTimes()
-			clockProxy := mocks.NewMockIClockProxy(controller)
-			clockProxy.EXPECT().Now().Return(splitTime.AddDate(0, 1, 0)).AnyTimes()
+			now := func() time.Time { return splitTime.AddDate(0, 1, 0) }
 			tradingSymbolRepository := portfolioSymbolRepository(t, portfolioMarkets{"0050": market.MarketTaiwanStock}, nil)
 			marketCatalog := market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 				market.MarketCrypto: {}, market.MarketTaiwanStock: {DailyPriceLimitRate: decimal.RequireFromString("0.1")}})
 			backtestService := service.NewBacktestService(
-				kCandleRepository, indicatorScriptProxy, clockProxy, tradingSymbolRepository, marketCatalog, 1000, 0)
+				kCandleRepository, indicatorScriptProxy, now, tradingSymbolRepository, marketCatalog, 1000, 0)
 
 			resultDto, replayError := testCase.run(backtestService,
 				service.NewBacktestPortfolioService(backtestService, tradingSymbolRepository, marketCatalog))

@@ -34,8 +34,7 @@ type backtestRunWorkersUnderTest struct {
 // newBacktestRunWorkersUnderTest replays runs whose scripts each wait until told to finish.
 func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWorkersUnderTest {
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
+	now := func() time.Time { return backtestNow }
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
 		Return([]kcandle.KCandle{storedHourlyCandle(0, "100"), storedHourlyCandle(1, "110")}, nil).AnyTimes()
@@ -61,11 +60,11 @@ func newBacktestRunWorkersUnderTest(t *testing.T, workerCount int) backtestRunWo
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
 		}).AnyTimes()
-	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
+	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0)
 
 	return backtestRunWorkersUnderTest{
 		backtestRunApplication: application.NewBacktestRunApplication(service.NewBacktestRunService(
-			runRepository, mocks.NewMockIBacktestRunResultRepository(controller), transactionRepository, clockProxy,
+			runRepository, mocks.NewMockIBacktestRunResultRepository(controller), transactionRepository, now, testsupport.NeverSleeps(t),
 			backtestService, nil, nil, nil, nil, domains.NewBacktestRunAdmissionDomain(3), "replica-a", time.Minute, 0, 100, time.Minute),
 			workerCount, 30*24*time.Hour),
 		runRepository: runRepository,

@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 // endedPortfolioRun claims one queued portfolio run and reports how it ended and what it stored.
@@ -37,8 +38,7 @@ func portfolioRunWrites(
 ) ([]entities.BacktestRun, *entities.BacktestRunResult) {
 	t.Helper()
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(backtestRunServiceNow).AnyTimes()
+	now := func() time.Time { return backtestRunServiceNow }
 	transactionRepository := mocks.NewMockITransactionRepository(controller)
 	transactionRepository.EXPECT().Atomically(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
@@ -64,7 +64,7 @@ func portfolioRunWrites(
 			return nil
 		}).AnyTimes()
 	portfolioService := newPortfolioService(t, closes, portfolioSymbolRepository(t, nil, nil), replay)
-	backtestRunService := service.NewBacktestRunService(runRepository, resultRepository, transactionRepository, clockProxy,
+	backtestRunService := service.NewBacktestRunService(runRepository, resultRepository, transactionRepository, now, testsupport.NeverSleeps(t),
 		nil, nil, nil, nil, portfolioService, domains.NewBacktestRunAdmissionDomain(3), "replica-a",
 		timeAllowance, timeAllowance, 100, time.Minute)
 

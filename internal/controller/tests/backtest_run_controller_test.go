@@ -17,7 +17,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -26,16 +25,19 @@ import (
 )
 
 type backtestRunRouterUnderTest struct {
-	engine     *gin.Engine
-	runs       routerBacktestRuns
-	clockProxy *mocks.MockIClockProxy
+	engine *gin.Engine
+	runs   routerBacktestRuns
+	// now and sleep fail the test until it says what time it is, or that a read may wait.
+	now   func() time.Time
+	sleep func(time.Duration)
 }
 
-func newBacktestRunRouterUnderTest(t *testing.T) backtestRunRouterUnderTest {
+func newBacktestRunRouterUnderTest(t *testing.T) *backtestRunRouterUnderTest {
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	runs := newRouterBacktestRuns(t, mockController, clockProxy, nil, nil)
+	fixture := &backtestRunRouterUnderTest{now: testsupport.NeverReadsTime(t), sleep: testsupport.NeverSleeps(t)}
+	runs := newRouterBacktestRuns(t, mockController,
+		func() time.Time { return fixture.now() }, func(pause time.Duration) { fixture.sleep(pause) }, nil, nil)
 	backtestRunController := controller.NewBacktestRunController(
 		application.NewBacktestRunApplication(runs.backtestRunService, 2, 30*24*time.Hour))
 
@@ -44,7 +46,9 @@ func newBacktestRunRouterUnderTest(t *testing.T) backtestRunRouterUnderTest {
 	engine.GET("/backtest-runs/:id", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunController.GetRun)
 	engine.POST("/backtest-runs/:id/cancel", testsupport.DoorOpenFor(t, testsupport.SignedInViewerID), backtestRunController.CancelRun)
 
-	return backtestRunRouterUnderTest{engine: engine, runs: runs, clockProxy: clockProxy}
+	fixture.engine, fixture.runs = engine, runs
+
+	return fixture
 }
 
 func (fixture backtestRunRouterUnderTest) send(method string, target string) *httptest.ResponseRecorder {
@@ -124,7 +128,7 @@ func TestGetBacktestRunEndpointAnswersTheReportExactlyAsTheReplayWrites(t *testi
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newBacktestRunRouterUnderTest(t)
-			fixture.clockProxy.EXPECT().Now().Return(backtestRouterNow).AnyTimes()
+			fixture.now = func() time.Time { return backtestRouterNow }
 			fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(12)).
 				Return(testCase.backtestRun, true, nil)
 			fixture.runs.resultRepository.EXPECT().FindOne(gomock.Any(), uint(12)).Return(testCase.result, true, nil)
@@ -196,7 +200,7 @@ func TestGetBacktestRunEndpointForARunNotYetDone(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			fixture := newBacktestRunRouterUnderTest(t)
-			fixture.clockProxy.EXPECT().Now().Return(backtestRouterNow).AnyTimes()
+			fixture.now = func() time.Time { return backtestRouterNow }
 			backtestRun := testCase.backtestRun()
 			fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, backtestRun.ID).
 				Return(backtestRun, true, nil)
@@ -220,8 +224,12 @@ func TestGetBacktestRunEndpointForARunNotYetDone(t *testing.T) {
 func TestGetBacktestRunEndpointWaitsUntilTheRunEnds(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
 	clock := backtestRouterNow
-	fixture.clockProxy.EXPECT().Now().DoAndReturn(func() time.Time { return clock }).AnyTimes()
-	fixture.clockProxy.EXPECT().Sleep(time.Second).DoAndReturn(func(duration time.Duration) { clock = clock.Add(duration) }).Times(2)
+	fixture.now = func() time.Time { return clock }
+	pauses := []time.Duration{}
+	fixture.sleep = func(pause time.Duration) {
+		pauses = append(pauses, pause)
+		clock = clock.Add(pause)
+	}
 	running := aStoredBacktestRun(12, vo.BacktestRunRunning)
 	failed := aStoredBacktestRun(12, vo.BacktestRunFailed)
 	gomock.InOrder(
@@ -233,17 +241,19 @@ func TestGetBacktestRunEndpointWaitsUntilTheRunEnds(t *testing.T) {
 
 	require.Equal(t, http.StatusOK, response.Code)
 	assert.Contains(t, response.Body.String(), `"status":"failed"`)
+	assert.Equal(t, []time.Duration{time.Second, time.Second}, pauses)
 }
 
 func TestGetBacktestRunEndpointGivesUpWaitingAfterAMinuteAtMost(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
 	clock := backtestRouterNow
-	fixture.clockProxy.EXPECT().Now().DoAndReturn(func() time.Time { return clock }).AnyTimes()
+	fixture.now = func() time.Time { return clock }
 	sleeps := 0
-	fixture.clockProxy.EXPECT().Sleep(time.Second).DoAndReturn(func(duration time.Duration) {
+	fixture.sleep = func(pause time.Duration) {
+		assert.Equal(t, time.Second, pause)
 		sleeps++
-		clock = clock.Add(duration)
-	}).AnyTimes()
+		clock = clock.Add(pause)
+	}
 	fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(12)).
 		Return(aStoredBacktestRun(12, vo.BacktestRunRunning), true, nil).AnyTimes()
 
@@ -256,7 +266,7 @@ func TestGetBacktestRunEndpointGivesUpWaitingAfterAMinuteAtMost(t *testing.T) {
 
 func TestGetBacktestRunEndpointForARunThatIsNotTheViewers(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
-	fixture.clockProxy.EXPECT().Now().Return(backtestRouterNow).AnyTimes()
+	fixture.now = func() time.Time { return backtestRouterNow }
 	fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(16)).
 		Return(entities.BacktestRun{}, false, nil)
 
@@ -382,7 +392,7 @@ func TestListBacktestRunsEndpointWithNoRunsAnswersAnEmptyList(t *testing.T) {
 func TestCancelBacktestRunEndpoint(t *testing.T) {
 	t.Run("a queued run of the viewer becomes cancelled", func(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
-		fixture.clockProxy.EXPECT().Now().Return(backtestRouterNow).AnyTimes()
+		fixture.now = func() time.Time { return backtestRouterNow }
 		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(20)).
 			Return(aStoredBacktestRun(20, vo.BacktestRunQueued), true, nil)
 		fixture.runs.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).
@@ -403,7 +413,7 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 
 	t.Run("a run already ended is refused as such", func(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
-		fixture.clockProxy.EXPECT().Now().Return(backtestRouterNow).AnyTimes()
+		fixture.now = func() time.Time { return backtestRouterNow }
 		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(22)).
 			Return(aSucceededBacktestRun(22, vo.BacktestRunSpotScript), true, nil)
 
@@ -415,7 +425,7 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 
 	t.Run("a run that ends between the read and the cancel is refused the same way", func(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
-		fixture.clockProxy.EXPECT().Now().Return(backtestRouterNow).AnyTimes()
+		fixture.now = func() time.Time { return backtestRouterNow }
 		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(21)).
 			Return(aStoredBacktestRun(21, vo.BacktestRunRunning), true, nil)
 		fixture.runs.runRepository.EXPECT().CancelIfActive(gomock.Any(), gomock.Any()).Return(false, nil)
@@ -427,7 +437,7 @@ func TestCancelBacktestRunEndpoint(t *testing.T) {
 
 	t.Run("somebody else's run is not found and left alone", func(t *testing.T) {
 		fixture := newBacktestRunRouterUnderTest(t)
-		fixture.clockProxy.EXPECT().Now().Return(backtestRouterNow).AnyTimes()
+		fixture.now = func() time.Time { return backtestRouterNow }
 		fixture.runs.runRepository.EXPECT().FindOneOwned(gomock.Any(), testsupport.SignedInViewerID, uint(25)).
 			Return(entities.BacktestRun{}, false, nil)
 

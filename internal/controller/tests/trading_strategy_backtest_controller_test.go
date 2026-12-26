@@ -15,7 +15,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -45,8 +44,7 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(backtestRouterNow).AnyTimes()
+	now := func() time.Time { return backtestRouterNow }
 
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(mockController)
 	strategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
@@ -59,8 +57,8 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 
 	backtestService := service.NewBacktestService(
 		kcandle.NewMockKCandleRepository(mockController), indicator.NewMockIndicatorScriptProxy(mockController),
-		clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
-	runs := newRouterBacktestRuns(t, mockController, clockProxy, backtestService, nil)
+		now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
+	runs := newRouterBacktestRuns(t, mockController, now, testsupport.NeverSleeps(t), backtestService, nil)
 	parameterSweepService := service.NewBacktestParameterSweepService(backtestService, nil, 100)
 	tradingStrategyBacktestController := controller.NewTradingStrategyBacktestController(
 		application.NewTradingStrategyBacktestApplication(
@@ -68,7 +66,7 @@ func newTradingStrategyBacktestRouterUnderTest(t *testing.T) tradingStrategyBack
 			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(
 				strategyScriptRepository, publishedStrategyScriptRepository)),
 			backtestService, nil, runs.backtestRunService, parameterSweepService,
-			service.NewBacktestWalkForwardValidationService(parameterSweepService, clockProxy, 100),
+			service.NewBacktestWalkForwardValidationService(parameterSweepService, now, 100),
 			service.NewBacktestPortfolioService(backtestService, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog()), time.Minute))
 
 	engine := gin.New()

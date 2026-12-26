@@ -15,7 +15,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -54,8 +53,7 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	indicatorScriptProxy := indicator.NewMockIndicatorScriptProxy(controller)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(replayNow).AnyTimes()
+	now := func() time.Time { return replayNow }
 
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	strategyScriptRepository := strategyscript.NewMockStrategyScriptRepository(controller)
@@ -73,7 +71,7 @@ func newTradingStrategyBacktestAssistantQueryAllowing(
 		tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 		service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
 		service.NewBacktestService(
-			kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, onDemandAllowance)
+			kCandleRepository, indicatorScriptProxy, now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0), nil, nil, nil, nil, nil, onDemandAllowance)
 
 	return tradingStrategyBacktestAssistantQueryUnderTest{
 		backtestAssistantQuery: assistantqueries.NewTradingStrategyBacktestAssistantQuery(

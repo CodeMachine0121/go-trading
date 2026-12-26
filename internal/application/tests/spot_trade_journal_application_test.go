@@ -745,7 +745,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 				tradingStrategyRepository, tradingsymbol.NewMockTradingSymbolRepository(controller), kCandleRepository, clockProxy),
 			tradingstrategy.NewTradingStrategyService(tradingStrategyRepository),
 			service.NewBacktestSignalSourceService(strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)),
-			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0),
+			service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy.Now, tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), queryMaxResults, 0),
 			onDemandAllowance)
 
 		return comparisonApplication, spotTradeRecordRepository, tradingStrategyRepository, strategyScriptRepository,

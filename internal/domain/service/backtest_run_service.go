@@ -25,7 +25,8 @@ type BacktestRunService struct {
 	backtestRunRepository        domaininterface.IBacktestRunRepository
 	backtestRunResultRepository  domaininterface.IBacktestRunResultRepository
 	transactionRepository        domaininterface.ITransactionRepository
-	clockProxy                   domaininterface.IClockProxy
+	now                          func() time.Time
+	sleep                        func(time.Duration)
 	backtestService              *BacktestService
 	contractBacktestService      *ContractBacktestService
 	parameterSweepService        *BacktestParameterSweepService
@@ -49,7 +50,8 @@ func NewBacktestRunService(
 	backtestRunRepository domaininterface.IBacktestRunRepository,
 	backtestRunResultRepository domaininterface.IBacktestRunResultRepository,
 	transactionRepository domaininterface.ITransactionRepository,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
+	sleep func(time.Duration),
 	backtestService *BacktestService,
 	contractBacktestService *ContractBacktestService,
 	parameterSweepService *BacktestParameterSweepService,
@@ -68,7 +70,8 @@ func NewBacktestRunService(
 		backtestRunRepository:        backtestRunRepository,
 		backtestRunResultRepository:  backtestRunResultRepository,
 		transactionRepository:        transactionRepository,
-		clockProxy:                   clockProxy,
+		now:                          now,
+		sleep:                        sleep,
 		backtestService:              backtestService,
 		contractBacktestService:      contractBacktestService,
 		parameterSweepService:        parameterSweepService,
@@ -96,7 +99,7 @@ func (backtestRunService *BacktestRunService) Submit(
 	executionContext context.Context, ownerID uint, submission dto.BacktestRunSubmissionDto,
 ) (dto.BacktestRunDto, error) {
 	submitted, describeError := domains.NewSubmittedBacktestRunDomain(
-		ownerID, submission, backtestRunService.clockProxy.Now())
+		ownerID, submission, backtestRunService.now())
 	if describeError != nil {
 		return dto.BacktestRunDto{}, describeError
 	}
@@ -152,7 +155,7 @@ func (backtestRunService *BacktestRunService) List(
 func (backtestRunService *BacktestRunService) Get(
 	executionContext context.Context, ownerID uint, id uint, wait time.Duration,
 ) (dto.BacktestRunDetailDto, error) {
-	deadline := backtestRunService.clockProxy.Now().Add(min(max(wait, 0), backtestRunWaitMaximum))
+	deadline := backtestRunService.now().Add(min(max(wait, 0), backtestRunWaitMaximum))
 
 	for {
 		backtestRun, found, findError := backtestRunService.backtestRunRepository.FindOneOwned(
@@ -165,9 +168,9 @@ func (backtestRunService *BacktestRunService) Get(
 		}
 
 		runDomain := domains.NewBacktestRunDomain(backtestRun)
-		if runDomain.IsActive() && backtestRunService.clockProxy.Now().Before(deadline) &&
+		if runDomain.IsActive() && backtestRunService.now().Before(deadline) &&
 			executionContext.Err() == nil && backtestRunService.waitingEnded.Err() == nil {
-			backtestRunService.clockProxy.Sleep(backtestRunWaitPoll)
+			backtestRunService.sleep(backtestRunWaitPoll)
 			continue
 		}
 
@@ -203,7 +206,7 @@ func (backtestRunService *BacktestRunService) Cancel(
 	}
 
 	cancelled, cancelError := domains.NewBacktestRunDomain(backtestRun).Cancelled(
-		backtestRunService.clockProxy.Now())
+		backtestRunService.now())
 	if cancelError != nil {
 		return dto.BacktestRunDto{}, cancelError
 	}
@@ -235,7 +238,7 @@ func (backtestRunService *BacktestRunService) ClaimAndRun(executionContext conte
 			}
 
 			claimed = domains.NewBacktestRunDomain(queued).Claimed(
-				backtestRunService.replicaName, backtestRunService.clockProxy.Now())
+				backtestRunService.replicaName, backtestRunService.now())
 			wasClaimed = true
 
 			return backtestRunService.backtestRunRepository.SaveClaim(transactionContext, claimed.ToEntity())
@@ -277,14 +280,14 @@ func (backtestRunService *BacktestRunService) FailInterruptedRuns(
 ) (int, error) {
 	return backtestRunService.backtestRunRepository.FailRunningOutside(
 		executionContext, liveReplicaNames, domains.BacktestRunInterruptedReason,
-		backtestRunService.clockProxy.Now())
+		backtestRunService.now())
 }
 
 func (backtestRunService *BacktestRunService) DeleteExpiredRuns(
 	executionContext context.Context, retention time.Duration,
 ) (int, error) {
 	return backtestRunService.backtestRunRepository.DeleteFinishedBefore(
-		executionContext, backtestRunService.clockProxy.Now().Add(-retention))
+		executionContext, backtestRunService.now().Add(-retention))
 }
 
 func (backtestRunService *BacktestRunService) runnerEnded(id uint) {

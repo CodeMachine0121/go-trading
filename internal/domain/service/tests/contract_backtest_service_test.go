@@ -14,7 +14,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -104,8 +103,7 @@ func newContractBacktestServiceWarmingUp(
 			{position.SignalIndicatorKey: {Signal: position.SignalHold}},
 		}, nil).AnyTimes()
 
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(contractBacktestServiceStart.Add(24 * time.Hour)).AnyTimes()
+	now := func() time.Time { return contractBacktestServiceStart.Add(24 * time.Hour) }
 
 	return service.NewContractBacktestService(
 		boundaries.kCandleContractRepository,
@@ -114,8 +112,8 @@ func newContractBacktestServiceWarmingUp(
 		boundaries.tradingSymbolRepository,
 		boundaries.tierRepository,
 		boundaries.contractIndicatorScriptProxy,
-		contractorderflow.NewContractOrderFlowService(boundaries.tradeHistoryProxy, clockProxy.Now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
-		clockProxy,
+		contractorderflow.NewContractOrderFlowService(boundaries.tradeHistoryProxy, now, contractorderflow.NewContractOrderFlowMemory(1<<20)),
+		now,
 		1000,
 		defaultWarmupBarCount,
 	)

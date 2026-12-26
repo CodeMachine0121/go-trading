@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -86,12 +85,11 @@ func riskAdjustedBacktestService(
 			ExecuteForEachCandle(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			DoAndReturn(buyingFirstThenHolding)
 	}
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(contractBacktestServiceStart.Add(30 * 24 * time.Hour)).AnyTimes()
+	now := func() time.Time { return contractBacktestServiceStart.Add(30 * 24 * time.Hour) }
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(controller)
 	lookUpSymbol(tradingSymbolRepository)
 
-	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy,
+	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now,
 		tradingSymbolRepository, riskAdjustedMarketCatalog(), 1000, 0)
 }
 

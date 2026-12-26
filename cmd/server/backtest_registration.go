@@ -35,7 +35,7 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 	backtestService := service.NewBacktestService(
 		deps.stored.kCandle,
 		deps.outside.backgroundBatchScripts.spot,
-		deps.clock,
+		deps.clock.Now,
 		deps.stored.tradingSymbol,
 		deps.markets,
 		deps.settings.BacktestMaxCandleCount,
@@ -50,7 +50,7 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 		deps.stored.contractMaintenanceMarginTier,
 		deps.outside.backgroundBatchScripts.contract,
 		deps.orderFlow.service,
-		deps.clock,
+		deps.clock.Now,
 		deps.settings.BacktestMaxCandleCount,
 		deps.settings.BacktestDefaultWarmupBarCount,
 	)
@@ -59,7 +59,7 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 		backtestService, contractBacktestService, deps.settings.BacktestRun.ParameterSweepMaximumCellCount)
 	// A walk-forward validation's trial cap is the sweep's own cell cap.
 	backtestWalkForwardValidationService := service.NewBacktestWalkForwardValidationService(
-		backtestParameterSweepService, deps.clock,
+		backtestParameterSweepService, deps.clock.Now,
 		deps.settings.BacktestRun.ParameterSweepMaximumCellCount)
 
 	backtestPortfolioService := service.NewBacktestPortfolioService(
@@ -72,7 +72,8 @@ func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
 		deps.stored.backtestRun,
 		deps.stored.backtestRunResult,
 		deps.stored.transaction,
-		deps.clock,
+		deps.clock.Now,
+		deps.clock.Sleep,
 		backtestService,
 		contractBacktestService,
 		backtestParameterSweepService,

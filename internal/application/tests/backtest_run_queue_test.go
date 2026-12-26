@@ -11,6 +11,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 )
 
 const backtestRunOwnerActiveLimit = 3
@@ -66,11 +67,10 @@ func newQueueingBacktestRunService(
 		DoAndReturn(func(executionContext context.Context, work func(context.Context) error) error {
 			return work(executionContext)
 		}).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(backtestNow).AnyTimes()
+	now := func() time.Time { return backtestNow }
 
 	return service.NewBacktestRunService(
-		queue.runRepository, queue.resultRepository, transactionRepository, clockProxy,
+		queue.runRepository, queue.resultRepository, transactionRepository, now, testsupport.NeverSleeps(t),
 		backtestService, contractBacktestService, nil,
 		nil, nil, domains.NewBacktestRunAdmissionDomain(backtestRunOwnerActiveLimit),
 		"replica-test", 30*time.Minute, 0, 100, time.Minute)

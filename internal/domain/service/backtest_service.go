@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
+	"time"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -17,7 +17,7 @@ import (
 type BacktestService struct {
 	kCandleRepository    kcandle.IKCandleRepository
 	indicatorScriptProxy indicator.IIndicatorScriptProxy
-	clockProxy           domaininterface.IClockProxy
+	now                  func() time.Time
 	// tradingSymbolRepository and marketCatalogDomain only tell a replay which market's year to annualise by.
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository
 	marketCatalogDomain     market.MarketCatalogDomain
@@ -28,7 +28,7 @@ type BacktestService struct {
 func NewBacktestService(
 	kCandleRepository kcandle.IKCandleRepository,
 	indicatorScriptProxy indicator.IIndicatorScriptProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	tradingSymbolRepository tradingsymbol.ITradingSymbolRepository,
 	marketCatalogDomain market.MarketCatalogDomain,
 	maxCandleCount int,
@@ -37,7 +37,7 @@ func NewBacktestService(
 	return &BacktestService{
 		kCandleRepository:       kCandleRepository,
 		indicatorScriptProxy:    indicatorScriptProxy,
-		clockProxy:              clockProxy,
+		now:                     now,
 		tradingSymbolRepository: tradingSymbolRepository,
 		marketCatalogDomain:     marketCatalogDomain,
 		maxCandleCount:          maxCandleCount,
@@ -48,7 +48,7 @@ func NewBacktestService(
 // ValidateBacktest judges a request exactly as a replay would before reading any candle, so nothing invalid is ever queued.
 func (backtestService *BacktestService) ValidateBacktest(requestDto dto.BacktestRequestDto) error {
 	backtestDomain, validationError := domains.NewBacktestDomain(
-		requestDto, backtestService.maxCandleCount, backtestService.clockProxy.Now())
+		requestDto, backtestService.maxCandleCount, backtestService.now())
 	if validationError != nil {
 		return validationError
 	}
@@ -60,7 +60,7 @@ func (backtestService *BacktestService) ValidateTradingStrategyBacktest(
 	requestDto dto.TradingStrategyBacktestRequestDto,
 ) error {
 	_, validationError := domains.NewTradingStrategyBacktestDomain(
-		requestDto, backtestService.maxCandleCount, backtestService.clockProxy.Now())
+		requestDto, backtestService.maxCandleCount, backtestService.now())
 
 	return validationError
 }
@@ -134,7 +134,7 @@ func (backtestService *BacktestService) replayScript(
 		requestDto.DefaultWarmupBarCount = backtestService.defaultWarmupBarCount
 	}
 	backtestDomain, validationError := domains.NewBacktestDomain(
-		requestDto, backtestService.maxCandleCount, backtestService.clockProxy.Now())
+		requestDto, backtestService.maxCandleCount, backtestService.now())
 	if validationError != nil {
 		return domains.BacktestReplayDomain{}, validationError
 	}
@@ -189,7 +189,7 @@ func (backtestService *BacktestService) replayTradingStrategy(
 		requestDto.DefaultWarmupBarCount = backtestService.defaultWarmupBarCount
 	}
 	tradingStrategyBacktestDomain, validationError := domains.NewTradingStrategyBacktestDomain(
-		requestDto, backtestService.maxCandleCount, backtestService.clockProxy.Now())
+		requestDto, backtestService.maxCandleCount, backtestService.now())
 	if validationError != nil {
 		return domains.BacktestReplayDomain{}, validationError
 	}

@@ -95,7 +95,7 @@ func newSymbolScreeningUnderTest(t *testing.T, timeAllowance time.Duration) symb
 		contractkcandle.NewMockKCandleContractRepository(controller), contractmarketdata.NewMockContractFundingRateSettlementRepository(controller),
 		contractmarketdata.NewMockContractPositionStatisticRepository(controller), tradingsymbol.NewMockContractTradingSymbolRepository(controller),
 		contractmarketdata.NewMockContractMaintenanceMarginTierRepository(controller), underTest.contractScriptProxy,
-		contractorderflowtest.NoOrderFlow(t), clockProxy, 50000, 0)
+		contractorderflowtest.NoOrderFlow(t), clockProxy.Now, 50000, 0)
 	marketDataService := service.NewSymbolScreeningMarketDataService(
 		underTest.kCandleRepository, underTest.settlementRepository, underTest.marketDataProxy,
 		underTest.symbolLookupProxy, underTest.fundingRateProxy, underTest.marginTierProxy, clockProxy)

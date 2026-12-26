@@ -108,7 +108,7 @@ func TestBacktestEndpointsTakeAWalkForwardValidation(t *testing.T) {
 
 func TestGetBacktestRunEndpointAnswersAWalkForwardValidationsWindows(t *testing.T) {
 	fixture := newBacktestRunRouterUnderTest(t)
-	fixture.clockProxy.EXPECT().Now().Return(backtestRouterNow).AnyTimes()
+	fixture.now = func() time.Time { return backtestRouterNow }
 	combined, efficiency := 0.045, 0.5
 	walkingRun := aSucceededBacktestRun(12, vo.BacktestRunSpotScript)
 	walkingRun.StartTime = backtestRouterStart.AddDate(0, 0, -2)

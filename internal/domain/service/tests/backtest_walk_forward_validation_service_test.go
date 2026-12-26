@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
@@ -52,8 +51,7 @@ type walkForwardServiceUnderTest struct {
 func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *walkForwardServiceUnderTest {
 	t.Helper()
 	controller := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(backtestRunServiceNow).AnyTimes()
+	now := func() time.Time { return backtestRunServiceNow }
 	kCandleRepository := kcandle.NewMockKCandleRepository(controller)
 	// Every hour from the read's start to its end, at a price one higher each hour, so holding longer earns more.
 	kCandleRepository.EXPECT().FindInRange(gomock.Any(), gomock.Any(), gomock.Any()).
@@ -89,11 +87,11 @@ func newWalkForwardServiceUnderTest(t *testing.T, script walkForwardScript) *wal
 			return script(executionContext, threshold, kCandles)
 		}).AnyTimes()
 
-	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy,
+	backtestService := service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now,
 		tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 	fixture.walkForwardService = service.NewBacktestWalkForwardValidationService(
 		service.NewBacktestParameterSweepService(backtestService, newContractBacktestServiceUnderTest(t, func(contractBacktestServiceMocks) {}), 100),
-		clockProxy, 100)
+		now, 100)
 
 	return fixture
 }

@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -64,10 +63,9 @@ func goldenReportService(t *testing.T) *service.BacktestService {
 
 			return perCandleIndicatorValues, nil
 		})
-	clockProxy := mocks.NewMockIClockProxy(controller)
-	clockProxy.EXPECT().Now().Return(goldenReportStart.AddDate(0, 1, 0)).AnyTimes()
+	now := func() time.Time { return goldenReportStart.AddDate(0, 1, 0) }
 
-	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, clockProxy,
+	return service.NewBacktestService(kCandleRepository, indicatorScriptProxy, now,
 		tradingsymboltest.Unregistered(t), testsupport.CryptoOnlyMarketCatalog(), 1000, 0)
 }
 

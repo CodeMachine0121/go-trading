@@ -3,11 +3,11 @@ package service
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
@@ -25,7 +25,7 @@ type ContractBacktestService struct {
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository
 	contractIndicatorScriptProxy            indicator.IContractIndicatorScriptProxy
 	contractOrderFlowService                *contractorderflow.ContractOrderFlowService
-	clockProxy                              domaininterface.IClockProxy
+	now                                     func() time.Time
 	maxCandleCount                          int
 	defaultWarmupBarCount                   int
 }
@@ -38,7 +38,7 @@ func NewContractBacktestService(
 	contractMaintenanceMarginTierRepository contractmarketdata.IContractMaintenanceMarginTierRepository,
 	contractIndicatorScriptProxy indicator.IContractIndicatorScriptProxy,
 	contractOrderFlowService *contractorderflow.ContractOrderFlowService,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	maxCandleCount int,
 	defaultWarmupBarCount int,
 ) *ContractBacktestService {
@@ -50,7 +50,7 @@ func NewContractBacktestService(
 		contractMaintenanceMarginTierRepository: contractMaintenanceMarginTierRepository,
 		contractIndicatorScriptProxy:            contractIndicatorScriptProxy,
 		contractOrderFlowService:                contractOrderFlowService,
-		clockProxy:                              clockProxy,
+		now:                                     now,
 		maxCandleCount:                          maxCandleCount,
 		defaultWarmupBarCount:                   defaultWarmupBarCount,
 	}
@@ -71,7 +71,7 @@ func (contractBacktestService *ContractBacktestService) ValidateContractBacktest
 	}
 	requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
 	_, validationError := domains.NewContractBacktestDomain(
-		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.clockProxy.Now())
+		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.now())
 
 	return validationError
 }
@@ -90,7 +90,7 @@ func (contractBacktestService *ContractBacktestService) ValidateContractTradingS
 	}
 	requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
 	_, validationError := domains.NewContractTradingStrategyBacktestDomain(
-		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.clockProxy.Now())
+		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.now())
 
 	return validationError
 }
@@ -106,7 +106,7 @@ func (contractBacktestService *ContractBacktestService) ValidateContractBacktest
 	for requestIndex, requestDto := range requestDtos {
 		requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
 		if _, validationError := domains.NewContractBacktestDomain(requestDto, tradingRules,
-			contractBacktestService.maxCandleCount, contractBacktestService.clockProxy.Now()); validationError != nil {
+			contractBacktestService.maxCandleCount, contractBacktestService.now()); validationError != nil {
 			return requestIndex, validationError
 		}
 	}
@@ -125,7 +125,7 @@ func (contractBacktestService *ContractBacktestService) ValidateContractTradingS
 	for requestIndex, requestDto := range requestDtos {
 		requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
 		if _, validationError := domains.NewContractTradingStrategyBacktestDomain(requestDto, tradingRules,
-			contractBacktestService.maxCandleCount, contractBacktestService.clockProxy.Now()); validationError != nil {
+			contractBacktestService.maxCandleCount, contractBacktestService.now()); validationError != nil {
 			return requestIndex, validationError
 		}
 	}
@@ -150,7 +150,7 @@ func (contractBacktestService *ContractBacktestService) RunContractBacktest(
 
 	requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
 	contractBacktestDomain, validationError := domains.NewContractBacktestDomain(
-		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.clockProxy.Now())
+		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.now())
 	if validationError != nil {
 		return dto.ContractBacktestResultDto{}, validationError
 	}
@@ -183,7 +183,7 @@ func (contractBacktestService *ContractBacktestService) RunContractBacktestOn(
 
 	requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
 	contractBacktestDomain, validationError := domains.NewContractBacktestDomain(
-		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.clockProxy.Now())
+		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.now())
 	if validationError != nil {
 		return dto.ContractBacktestResultDto{}, validationError
 	}
@@ -258,7 +258,7 @@ func (contractBacktestService *ContractBacktestService) RunContractTradingStrate
 
 	requestDto = requestDto.WarmingUpByDefault(contractBacktestService.defaultWarmupBarCount)
 	strategyBacktestDomain, validationError := domains.NewContractTradingStrategyBacktestDomain(
-		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.clockProxy.Now())
+		requestDto, tradingRules, contractBacktestService.maxCandleCount, contractBacktestService.now())
 	if validationError != nil {
 		return dto.ContractBacktestResultDto{}, validationError
 	}

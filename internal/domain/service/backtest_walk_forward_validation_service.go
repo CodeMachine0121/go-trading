@@ -2,8 +2,8 @@ package service
 
 import (
 	"context"
+	"time"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
@@ -13,19 +13,19 @@ import (
 // BacktestWalkForwardValidationService rolls a sweep through windows: each window sweeps its tuning stretch, chooses a cell, and replays only that cell over its validation stretch. Every replay goes through the sweep; this service only cuts, chooses and adds up.
 type BacktestWalkForwardValidationService struct {
 	parameterSweepService *BacktestParameterSweepService
-	clockProxy            domaininterface.IClockProxy
+	now                   func() time.Time
 	// maximumTrialCount is the sweep's own cell cap, so a walk-forward validation is never heavier than one full sweep.
 	maximumTrialCount int
 }
 
 func NewBacktestWalkForwardValidationService(
 	parameterSweepService *BacktestParameterSweepService,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	maximumTrialCount int,
 ) *BacktestWalkForwardValidationService {
 	return &BacktestWalkForwardValidationService{
 		parameterSweepService: parameterSweepService,
-		clockProxy:            clockProxy,
+		now:                   now,
 		maximumTrialCount:     maximumTrialCount,
 	}
 }
@@ -44,7 +44,7 @@ func (walkForwardService *BacktestWalkForwardValidationService) ValidateWalkForw
 		cellCount = sweepDomain.CellCount()
 	}
 	_, walkForwardError := domains.NewWalkForwardValidationDomain(
-		runKind, request, cellCount, walkForwardService.maximumTrialCount, walkForwardService.clockProxy.Now())
+		runKind, request, cellCount, walkForwardService.maximumTrialCount, walkForwardService.now())
 
 	return walkForwardError
 }

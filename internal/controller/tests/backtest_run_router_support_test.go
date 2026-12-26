@@ -7,7 +7,6 @@ import (
 
 	"go.uber.org/mock/gomock"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
@@ -30,7 +29,8 @@ type routerBacktestRuns struct {
 func newRouterBacktestRuns(
 	t *testing.T,
 	mockController *gomock.Controller,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
+	sleep func(time.Duration),
 	backtestService *service.BacktestService,
 	contractBacktestService *service.ContractBacktestService,
 ) routerBacktestRuns {
@@ -45,7 +45,7 @@ func newRouterBacktestRuns(
 
 	return routerBacktestRuns{
 		backtestRunService: service.NewBacktestRunService(
-			runRepository, resultRepository, transactionRepository, clockProxy,
+			runRepository, resultRepository, transactionRepository, now, sleep,
 			backtestService, contractBacktestService, nil,
 			nil, nil, domains.NewBacktestRunAdmissionDomain(routerBacktestRunOwnerActiveLimit),
 			"replica-a", 30*time.Minute, 0, 100, time.Minute),
