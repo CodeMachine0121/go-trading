@@ -21,7 +21,7 @@ import (
 // the body is read. The controllers here have nothing behind them: a request that got any further would answer 500.
 func TestEveryAmountInARequestBodyRefusesANumberTooBigToCalculateWith(t *testing.T) {
 	kCandleHandler := kcandle.NewKCandleHandler(nil)
-	contractKCandleController := contractkcandle.NewKCandleContractController(nil)
+	contractKCandleController := contractkcandle.NewKCandleContractHandler(nil)
 	backtestController := controller.NewBacktestController(nil)
 	strategyBacktestController := controller.NewTradingStrategyBacktestController(nil)
 	strategyBotController := controller.NewStrategyBotController(nil, nil)

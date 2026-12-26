@@ -10,21 +10,21 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
-// KCandleContractBackfillController runs the ingestion for a single perpetual contract on demand.
-type KCandleContractBackfillController struct {
+// KCandleContractBackfillHandler runs the ingestion for a single perpetual contract on demand.
+type KCandleContractBackfillHandler struct {
 	kCandleContractIngestionApplication *KCandleContractIngestionApplication
 }
 
-func NewKCandleContractBackfillController(
+func NewKCandleContractBackfillHandler(
 	kCandleContractIngestionApplication *KCandleContractIngestionApplication,
-) *KCandleContractBackfillController {
-	return &KCandleContractBackfillController{
+) *KCandleContractBackfillHandler {
+	return &KCandleContractBackfillHandler{
 		kCandleContractIngestionApplication: kCandleContractIngestionApplication,
 	}
 }
 
 // CatchUpSymbol handles POST /contract-k-candles/backfill.
-func (kCandleContractBackfillController *KCandleContractBackfillController) CatchUpSymbol(
+func (kCandleContractBackfillHandler *KCandleContractBackfillHandler) CatchUpSymbol(
 	ginContext *gin.Context,
 ) {
 	var backfillRequest kcandle.KCandleBackfillRequest
@@ -34,7 +34,7 @@ func (kCandleContractBackfillController *KCandleContractBackfillController) Catc
 		return
 	}
 
-	report, catchUpError := kCandleContractBackfillController.kCandleContractIngestionApplication.
+	report, catchUpError := kCandleContractBackfillHandler.kCandleContractIngestionApplication.
 		CatchUpSymbol(ginContext.Request.Context(), backfillRequest.Symbol)
 	if catchUpError != nil {
 		// An unregistered contract is the caller's to fix and must not read like an unavailable source.

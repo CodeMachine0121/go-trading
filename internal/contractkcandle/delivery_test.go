@@ -77,25 +77,25 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
 	ingestionApplication := NewKCandleContractIngestionApplication(ingestionService)
 
-	candleController := NewKCandleContractController(
+	candleHandler := NewKCandleContractHandler(
 		NewKCandleContractApplication(
 			NewKCandleContractService(candleRepository, NewMockKCandleContractSummaryDayRepository(mockController), symbolRepository, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), queryMaxResults, nil)))
-	backfillController := NewKCandleContractBackfillController(ingestionApplication)
-	historySyncController := NewKCandleContractHistorySyncController(
+	backfillHandler := NewKCandleContractBackfillHandler(ingestionApplication)
+	historySyncHandler := NewKCandleContractHistorySyncHandler(
 		ingestionApplication, contractLookbackCeilingDays)
 
 	requiresSignIn := testsupport.DoorOpenFor(t, testsupport.SignedInViewerID)
 	engine := gin.New()
-	engine.POST("/contract-k-candles", requiresSignIn, candleController.CreateKCandleContract)
-	engine.GET("/contract-k-candles", candleController.GetKCandleContractsInRange)
-	engine.GET("/contract-k-candles/series", candleController.GetKCandleContractSeries)
-	engine.POST("/contract-k-candles/backfill", requiresSignIn, backfillController.CatchUpSymbol)
-	engine.POST("/contract-k-candles/history", requiresSignIn, historySyncController.StartSymbolHistorySync)
-	engine.GET("/contract-k-candles/history/:id", requiresSignIn, historySyncController.GetSymbolHistorySync)
-	engine.GET("/contract-k-candles/:symbol/:openTime", candleController.GetKCandleContract)
-	engine.PUT("/contract-k-candles/:symbol/:openTime", requiresSignIn, candleController.UpdateKCandleContract)
-	engine.DELETE("/contract-k-candles/:symbol/:openTime", requiresSignIn, candleController.DeleteKCandleContract)
+	engine.POST("/contract-k-candles", requiresSignIn, candleHandler.CreateKCandleContract)
+	engine.GET("/contract-k-candles", candleHandler.GetKCandleContractsInRange)
+	engine.GET("/contract-k-candles/series", candleHandler.GetKCandleContractSeries)
+	engine.POST("/contract-k-candles/backfill", requiresSignIn, backfillHandler.CatchUpSymbol)
+	engine.POST("/contract-k-candles/history", requiresSignIn, historySyncHandler.StartSymbolHistorySync)
+	engine.GET("/contract-k-candles/history/:id", requiresSignIn, historySyncHandler.GetSymbolHistorySync)
+	engine.GET("/contract-k-candles/:symbol/:openTime", candleHandler.GetKCandleContract)
+	engine.PUT("/contract-k-candles/:symbol/:openTime", requiresSignIn, candleHandler.UpdateKCandleContract)
+	engine.DELETE("/contract-k-candles/:symbol/:openTime", requiresSignIn, candleHandler.DeleteKCandleContract)
 
 	return contractRouterUnderTest{
 		engine:            engine,

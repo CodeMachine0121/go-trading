@@ -56,31 +56,31 @@ func (deps contractKCandleDeps) register(engine gin.IRouter) contractKCandleFeat
 		contractSummaryFlight,
 	)
 
-	kCandleContractController := contractkcandle.NewKCandleContractController(
+	kCandleContractHandler := contractkcandle.NewKCandleContractHandler(
 		contractkcandle.NewKCandleContractApplication(kCandleContractService))
 
-	engine.POST("/contract-k-candles", deps.requiresSignIn, kCandleContractController.CreateKCandleContract)
-	engine.GET("/contract-k-candles", deps.requiresSignIn, kCandleContractController.GetKCandleContractsInRange)
-	engine.GET("/contract-k-candles/series", deps.requiresSignIn, kCandleContractController.GetKCandleContractSeries)
+	engine.POST("/contract-k-candles", deps.requiresSignIn, kCandleContractHandler.CreateKCandleContract)
+	engine.GET("/contract-k-candles", deps.requiresSignIn, kCandleContractHandler.GetKCandleContractsInRange)
+	engine.GET("/contract-k-candles/series", deps.requiresSignIn, kCandleContractHandler.GetKCandleContractSeries)
 	engine.POST("/contract-k-candles/backfill", deps.requiresSignIn,
-		contractkcandle.NewKCandleContractBackfillController(
+		contractkcandle.NewKCandleContractBackfillHandler(
 			kCandleContractIngestionApplication).CatchUpSymbol)
 
-	kCandleContractHistorySyncController := contractkcandle.NewKCandleContractHistorySyncController(
+	kCandleContractHistorySyncHandler := contractkcandle.NewKCandleContractHistorySyncHandler(
 		kCandleContractIngestionApplication,
 		deps.settings.ContractIngestion.HistorySyncMaxLookbackDays,
 	)
 	// 必須在 :symbol/:openTime 之前註冊，否則 history 會被萬用路由吃掉。
 	engine.POST("/contract-k-candles/history", deps.requiresSignIn,
-		kCandleContractHistorySyncController.StartSymbolHistorySync)
+		kCandleContractHistorySyncHandler.StartSymbolHistorySync)
 	engine.GET("/contract-k-candles/history/:id", deps.requiresSignIn,
-		kCandleContractHistorySyncController.GetSymbolHistorySync)
+		kCandleContractHistorySyncHandler.GetSymbolHistorySync)
 	engine.GET("/contract-k-candles/:symbol/:openTime", deps.requiresSignIn,
-		kCandleContractController.GetKCandleContract)
+		kCandleContractHandler.GetKCandleContract)
 	engine.PUT("/contract-k-candles/:symbol/:openTime", deps.requiresSignIn,
-		kCandleContractController.UpdateKCandleContract)
+		kCandleContractHandler.UpdateKCandleContract)
 	engine.DELETE("/contract-k-candles/:symbol/:openTime", deps.requiresSignIn,
-		kCandleContractController.DeleteKCandleContract)
+		kCandleContractHandler.DeleteKCandleContract)
 
 	return contractKCandleFeature{
 		service:          kCandleContractService,
