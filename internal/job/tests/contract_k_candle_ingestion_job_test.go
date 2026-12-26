@@ -12,7 +12,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
@@ -42,9 +41,8 @@ func newContractJobUnderTestWith(
 	mockController := gomock.NewController(t)
 	candleRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
 	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
-	clockProxy.EXPECT().Sleep(gomock.Any()).AnyTimes()
+	now := func() time.Time { return currentTime }
+	sleep := func(time.Duration) {}
 
 	stages := make(chan string, 64)
 	backfillSymbols := make(chan string, 64)
@@ -82,7 +80,7 @@ func newContractJobUnderTestWith(
 			contractkcandle.NewContractKCandleIngestionService(
 				candleRepository,
 				contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController),
-				symbolRepository, marketDataProxy, clockProxy.Now, clockProxy.Sleep,
+				symbolRepository, marketDataProxy, now, sleep,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, nil, 2, "replica-under-test")),
 		jobLeadershipApplication, testInterval)
@@ -156,9 +154,8 @@ func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 	mockController := gomock.NewController(t)
 	candleRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
 	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
-	clockProxy.EXPECT().Sleep(gomock.Any()).AnyTimes()
+	now := func() time.Time { return currentTime }
+	sleep := func(time.Duration) {}
 	candleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).
 		Return([]contractkcandle.KCandleContract{}, nil).AnyTimes()
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
@@ -180,7 +177,7 @@ func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 			contractkcandle.NewContractKCandleIngestionService(
 				candleRepository,
 				contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController),
-				symbolRepository, marketDataProxy, clockProxy.Now, clockProxy.Sleep,
+				symbolRepository, marketDataProxy, now, sleep,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, nil, 2, "replica-under-test")),
 		onDuty(t), testInterval)
@@ -208,9 +205,8 @@ func contractJobReaching(
 	mockController := gomock.NewController(t)
 	candleRepository := contractkcandle.NewMockKCandleContractRepository(mockController)
 	marketDataProxy := contractkcandle.NewMockContractMarketDataProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
-	clockProxy.EXPECT().Sleep(gomock.Any()).AnyTimes()
+	now := func() time.Time { return currentTime }
+	sleep := func(time.Duration) {}
 	candleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).
 		Return([]contractkcandle.KCandleContract{}, nil).AnyTimes()
 	candleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
@@ -232,7 +228,7 @@ func contractJobReaching(
 			contractkcandle.NewContractKCandleIngestionService(
 				candleRepository,
 				contractkcandle.NewMockKCandleContractHistorySyncRunRepository(mockController),
-				symbolRepository, marketDataProxy, clockProxy.Now, clockProxy.Sleep,
+				symbolRepository, marketDataProxy, now, sleep,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, nil, 2, "replica-under-test")),
 		onDuty(t), testInterval)

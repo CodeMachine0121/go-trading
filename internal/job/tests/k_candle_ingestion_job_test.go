@@ -8,7 +8,6 @@ import (
 
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -53,8 +52,8 @@ func newJobUnderTestWith(
 	mockController := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 	marketDataProxy := kcandle.NewMockMarketDataProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+	now := func() time.Time { return currentTime }
+	sleep := func(time.Duration) { t.Error("a round waited, although no call failed") }
 
 	stages := make(chan string, 64)
 	backfillSymbols := make(chan string, 64)
@@ -86,7 +85,7 @@ func newJobUnderTestWith(
 	ingestionJob := job.NewKCandleIngestionJob(
 		kcandle.NewKCandleIngestionApplication(
 			kcandle.NewKCandleIngestionService(
-				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, clockProxy.Now, clockProxy.Sleep,
+				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, 2, "replica-under-test")),
 		jobLeadershipApplication, testInterval)
@@ -194,8 +193,8 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 	mockController := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 	marketDataProxy := kcandle.NewMockMarketDataProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+	now := func() time.Time { return currentTime }
+	sleep := func(time.Duration) { t.Error("a round waited, although no call failed") }
 
 	stages := make(chan string, 64)
 	heldRound := make(chan struct{})
@@ -226,7 +225,7 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 	ingestionJob := job.NewKCandleIngestionJob(
 		kcandle.NewKCandleIngestionApplication(
 			kcandle.NewKCandleIngestionService(
-				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, clockProxy.Now, clockProxy.Sleep,
+				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, 2, "replica-under-test")),
 		onDuty(t), testInterval)

@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -94,8 +93,8 @@ func startJobEvery(
 	mockController := gomock.NewController(t)
 	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 	marketDataProxy := kcandle.NewMockMarketDataProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+	now := func() time.Time { return currentTime }
+	sleep := func(time.Duration) { t.Error("a round waited, although no call failed") }
 	kCandleRepository.EXPECT().FindLatest(gomock.Any(), gomock.Any(), 1).
 		Return([]kcandle.KCandle{}, nil).AnyTimes()
 	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(kcandle.KCandle{}, nil).AnyTimes()
@@ -109,7 +108,7 @@ func startJobEvery(
 	ingestionJob := job.NewKCandleIngestionJob(
 		kcandle.NewKCandleIngestionApplication(
 			kcandle.NewKCandleIngestionService(
-				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, clockProxy.Now, clockProxy.Sleep,
+				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, 2, "replica-under-test")),
 		onDuty(t), interval)
