@@ -1,4 +1,4 @@
-package controller_test
+package main
 
 import (
 	"bytes"
@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	sourceRoot     = "../.."
+	sourceRoot     = "../../internal"
 	decimalLibrary = "github.com/shopspring/decimal"
 )
 
@@ -50,7 +50,7 @@ func TestNoRequestOrAssistantArgumentReadsAnAmountAsAPlainDecimal(t *testing.T) 
 }
 
 func TestThePlainDecimalSearchSeesThroughEveryDisguise(t *testing.T) {
-	exports := exportDataOf(t, []string{"../../utilities/submitteddecimal"})
+	exports := exportDataOf(t, []string{"../../internal/utilities/submitteddecimal"})
 	tests := []struct {
 		name     string
 		source   string

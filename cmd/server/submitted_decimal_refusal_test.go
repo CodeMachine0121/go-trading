@@ -1,4 +1,4 @@
-package controller_test
+package main
 
 import (
 	"encoding/json"
