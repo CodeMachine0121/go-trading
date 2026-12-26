@@ -13,6 +13,9 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
+// fugleLiveKCandleBufferSize lets the polling run ahead of a busy consumer without an unbounded backlog.
+const fugleLiveKCandleBufferSize = 16
+
 // FugleIntradayLiveMarketDataProxy follows Taiwan stocks by polling the history venue's intraday candles, which are complete and consistent with stored history (the public quote feed proved laggy and inconsistent); one request per symbol means followable symbols are bounded by the rate allowance, and it never retries.
 type FugleIntradayLiveMarketDataProxy struct {
 	candlesUrl string
@@ -58,7 +61,7 @@ func (fugleIntradayLiveMarketDataProxy *FugleIntradayLiveMarketDataProxy) Follow
 		return nil, askError
 	}
 
-	liveKCandles := make(chan livefollow.LiveKCandleVo, liveKCandleBufferSize)
+	liveKCandles := make(chan livefollow.LiveKCandleVo, fugleLiveKCandleBufferSize)
 	go fugleIntradayLiveMarketDataProxy.poll(
 		executionContext, channel, pollInterval, firstRound, liveKCandles)
 
