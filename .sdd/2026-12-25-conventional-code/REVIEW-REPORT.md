@@ -2049,6 +2049,12 @@ None.
 
 None noted in this diff.
 
+### Lead decision on the Sensitive path of the strategy bots
+
+The whole feature is a Sensitive path from now on. `EnableAutoOrder`, `DisableAutoOrder` and the queueing of auto orders in `RecordRound` are in
+`usecase.go`, and the web sign-in guard is in `delivery.go`; neither file was covered. In the table of `.sdd/REVIEW.md`, `internal/strategybot/**`
+replaces `internal/strategybot/auto_order_domain.go`.
+
 ### Next
 
 Wave 13 (`strategybot`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `51935544209`). Ready to proceed to Wave 14 (`tradejournal`, including broadening `.sdd/REVIEW.md` to `internal/strategybot/**` per lead decision).
