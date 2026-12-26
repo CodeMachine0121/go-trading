@@ -14,7 +14,7 @@ import (
 	reflect "reflect"
 	time "time"
 
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	assistant "github.com/CodeMachine0121/go-trading/internal/assistant"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -43,10 +43,10 @@ func (m *MockIConversationRepository) EXPECT() *MockIConversationRepositoryMockR
 }
 
 // AppendTurn mocks base method.
-func (m *MockIConversationRepository) AppendTurn(executionContext context.Context, conversationId uint, turn entities.AssistantTurn) (entities.AssistantTurn, error) {
+func (m *MockIConversationRepository) AppendTurn(executionContext context.Context, conversationId uint, turn assistant.AssistantTurn) (assistant.AssistantTurn, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "AppendTurn", executionContext, conversationId, turn)
-	ret0, _ := ret[0].(entities.AssistantTurn)
+	ret0, _ := ret[0].(assistant.AssistantTurn)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -58,7 +58,7 @@ func (mr *MockIConversationRepositoryMockRecorder) AppendTurn(executionContext, 
 }
 
 // CompleteTurn mocks base method.
-func (m *MockIConversationRepository) CompleteTurn(executionContext context.Context, turn entities.AssistantTurn) error {
+func (m *MockIConversationRepository) CompleteTurn(executionContext context.Context, turn assistant.AssistantTurn) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "CompleteTurn", executionContext, turn)
 	ret0, _ := ret[0].(error)
@@ -87,10 +87,10 @@ func (mr *MockIConversationRepositoryMockRecorder) FailRunningTurnsOutside(execu
 }
 
 // FindAllOwnedBy mocks base method.
-func (m *MockIConversationRepository) FindAllOwnedBy(executionContext context.Context, ownerID uint) ([]entities.Conversation, error) {
+func (m *MockIConversationRepository) FindAllOwnedBy(executionContext context.Context, ownerID uint) ([]assistant.Conversation, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindAllOwnedBy", executionContext, ownerID)
-	ret0, _ := ret[0].([]entities.Conversation)
+	ret0, _ := ret[0].([]assistant.Conversation)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -102,10 +102,10 @@ func (mr *MockIConversationRepositoryMockRecorder) FindAllOwnedBy(executionConte
 }
 
 // FindOne mocks base method.
-func (m *MockIConversationRepository) FindOne(executionContext context.Context, id uint) (entities.Conversation, error) {
+func (m *MockIConversationRepository) FindOne(executionContext context.Context, id uint) (assistant.Conversation, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindOne", executionContext, id)
-	ret0, _ := ret[0].(entities.Conversation)
+	ret0, _ := ret[0].(assistant.Conversation)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -117,10 +117,10 @@ func (mr *MockIConversationRepositoryMockRecorder) FindOne(executionContext, id 
 }
 
 // Save mocks base method.
-func (m *MockIConversationRepository) Save(executionContext context.Context, conversation entities.Conversation) (entities.Conversation, error) {
+func (m *MockIConversationRepository) Save(executionContext context.Context, conversation assistant.Conversation) (assistant.Conversation, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Save", executionContext, conversation)
-	ret0, _ := ret[0].(entities.Conversation)
+	ret0, _ := ret[0].(assistant.Conversation)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

@@ -8,34 +8,32 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 )
 
 // aConversationWithOneTurn stores the conversation and exchange a proposal belongs to.
-func aConversationWithOneTurn(t *testing.T, database *gorm.DB) entities.Conversation {
-	savedConversation, saveError := persistence.NewConversationRepository(database).Save(t.Context(), entities.Conversation{
+func aConversationWithOneTurn(t *testing.T, database *gorm.DB) assistant.Conversation {
+	savedConversation, saveError := persistence.NewConversationRepository(database).Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(10, 0),
-		Turns:        []entities.AssistantTurn{turnAt(momentAt(10, 0), "幫我把均線改成六十根", 100)},
+		Turns:        []assistant.AssistantTurn{turnAt(momentAt(10, 0), "幫我把均線改成六十根", 100)},
 	})
 	require.NoError(t, saveError)
 
 	return savedConversation
 }
 
-func aPendingRevisionIn(conversation entities.Conversation) entities.AssistantPendingRevision {
-	return entities.AssistantPendingRevision{
+func aPendingRevisionIn(conversation assistant.Conversation) assistant.AssistantPendingRevision {
+	return assistant.AssistantPendingRevision{
 		OwnerID:          1,
 		ConversationID:   conversation.ID,
 		AssistantTurnID:  conversation.Turns[0].ID,
-		SubjectKind:      string(vo.AssistantRevisionSubjectStrategyScript),
+		SubjectKind:      string(assistant.AssistantRevisionSubjectStrategyScript),
 		SubjectID:        7,
 		SubjectName:      "二十根均線",
 		Content:          `{"strategyScriptId":7,"name":"六十根均線"}`,
 		SubjectUpdatedAt: time.Date(2026, 9, 3, 8, 0, 0, 123456000, time.UTC),
-		Status:           string(vo.AssistantPendingRevisionPending),
+		Status:           string(assistant.AssistantPendingRevisionPending),
 		ProposedAt:       momentAt(10, 1),
 	}
 }
@@ -63,7 +61,7 @@ func TestAssistantPendingRevisionRepositoryAnswersAMissingOneAsNotFound(t *testi
 
 	_, findError := repository.FindOne(t.Context(), 999999)
 
-	require.ErrorIs(t, findError, domains.ErrAssistantPendingRevisionNotFound)
+	require.ErrorIs(t, findError, assistant.ErrAssistantPendingRevisionNotFound)
 }
 
 func TestAssistantPendingRevisionRepositoryMovesAStatusOnlyFromWhereItStands(t *testing.T) {
@@ -105,7 +103,7 @@ func TestAssistantCreatedSubjectRepositoryRemembersPerConversation(t *testing.T)
 	repository := persistence.NewAssistantCreatedSubjectRepository(database)
 	conversation := aConversationWithOneTurn(t, database)
 	otherConversation := aConversationWithOneTurn(t, database)
-	createdSubject := entities.AssistantCreatedSubject{
+	createdSubject := assistant.AssistantCreatedSubject{
 		ConversationID: conversation.ID, SubjectKind: "strategyScript", SubjectID: 7, CreatedAt: momentAt(10, 2),
 	}
 

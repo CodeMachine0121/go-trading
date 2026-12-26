@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 // Malformed arguments are refused before anything is read, so no application stands behind these queries. The assistant
@@ -51,9 +51,9 @@ func TestAssistantQueriesNameWhatIsWrongWithMalformedArguments(t *testing.T) {
 			t.Run(reader.name+": "+malformed.name, func(t *testing.T) {
 				answer, refusalError := reader.read(t.Context(), malformed.arguments)
 
-				require.ErrorIs(t, refusalError, domains.ErrAssistantQueryArgument)
+				require.ErrorIs(t, refusalError, assistant.ErrAssistantQueryArgument)
 				assert.Equal(t, refusal+malformed.expected, refusalError.Error())
-				assert.Equal(t, refusal+malformed.expected, domains.AssistantReadableReason(refusalError))
+				assert.Equal(t, refusal+malformed.expected, assistant.AssistantReadableReason(refusalError))
 				assert.Empty(t, answer)
 			})
 		}

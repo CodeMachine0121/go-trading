@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	claude "github.com/CodeMachine0121/go-trading/internal/infrastructure/assistant"
 )
 
@@ -80,14 +80,14 @@ func newAssistantUnderTest(
 	}
 }
 
-func aTurnRequest() vo.AssistantTurnRequestVo {
-	return vo.AssistantTurnRequestVo{
-		Messages: []vo.AssistantMessageVo{
-			{Role: vo.AssistantMessageRoleAsk, Content: "上次問的"},
-			{Role: vo.AssistantMessageRoleAnswer, Content: "上次答的"},
-			{Role: vo.AssistantMessageRoleAsk, Content: "BTCUSDT 最近走勢如何"},
+func aTurnRequest() assistant.AssistantTurnRequestVo {
+	return assistant.AssistantTurnRequestVo{
+		Messages: []assistant.AssistantMessageVo{
+			{Role: assistant.AssistantMessageRoleAsk, Content: "上次問的"},
+			{Role: assistant.AssistantMessageRoleAnswer, Content: "上次答的"},
+			{Role: assistant.AssistantMessageRoleAsk, Content: "BTCUSDT 最近走勢如何"},
 		},
-		Declarations: []vo.AssistantQueryDeclarationVo{{
+		Declarations: []assistant.AssistantQueryDeclarationVo{{
 			Name:        "list_trading_symbols",
 			Description: "列出交易標的",
 			ArgumentSchema: `{"type":"object","properties":` +
@@ -170,16 +170,16 @@ func TestClaudeAssistantProxyGivesEveryLookupItsResult(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
 	request := aTurnRequest()
-	request.Rounds = []vo.AssistantQueryRoundVo{
+	request.Rounds = []assistant.AssistantQueryRoundVo{
 		{
-			Exchanges: []vo.AssistantQueryExchangeVo{{
-				Call:    vo.AssistantQueryCallVo{CallID: "call_1", Name: "list_trading_symbols", Arguments: `{"symbol":"BTCUSDT"}`},
+			Exchanges: []assistant.AssistantQueryExchangeVo{{
+				Call:    assistant.AssistantQueryCallVo{CallID: "call_1", Name: "list_trading_symbols", Arguments: `{"symbol":"BTCUSDT"}`},
 				Outcome: `{"symbols":["BTCUSDT"]}`,
 			}},
 		},
 		{
-			Exchanges: []vo.AssistantQueryExchangeVo{{
-				Call:     vo.AssistantQueryCallVo{CallID: "call_2", Name: "list_trading_symbols", Arguments: `{}`},
+			Exchanges: []assistant.AssistantQueryExchangeVo{{
+				Call:     assistant.AssistantQueryCallVo{CallID: "call_2", Name: "list_trading_symbols", Arguments: `{}`},
 				Outcome:  "彙總刻度只接受 5m、15m、1h、4h、1d",
 				Rejected: true,
 			}},
@@ -264,7 +264,7 @@ func TestClaudeAssistantProxyRefusesToOfferACapabilityItCannotDescribe(t *testin
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
 	request := aTurnRequest()
-	request.Declarations = []vo.AssistantQueryDeclarationVo{
+	request.Declarations = []assistant.AssistantQueryDeclarationVo{
 		{Name: "broken", Description: "壞掉的", ArgumentSchema: `not a schema`},
 	}
 
@@ -279,12 +279,12 @@ func TestClaudeAssistantProxyReplaysOneRoundAsOneTurn(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
 	request := aTurnRequest()
-	request.Rounds = []vo.AssistantQueryRoundVo{{
+	request.Rounds = []assistant.AssistantQueryRoundVo{{
 		Narration: "我先看一下系統裡既有策略腳本的算式寫法。",
-		Exchanges: []vo.AssistantQueryExchangeVo{
-			{Call: vo.AssistantQueryCallVo{CallID: "call_1", Name: "list_strategy_scripts", Arguments: `{}`}, Outcome: "{}"},
-			{Call: vo.AssistantQueryCallVo{CallID: "call_2", Name: "list_trading_symbols", Arguments: `{}`}, Outcome: "{}"},
-			{Call: vo.AssistantQueryCallVo{CallID: "call_3", Name: "get_k_candles", Arguments: `{}`}, Outcome: "{}"},
+		Exchanges: []assistant.AssistantQueryExchangeVo{
+			{Call: assistant.AssistantQueryCallVo{CallID: "call_1", Name: "list_strategy_scripts", Arguments: `{}`}, Outcome: "{}"},
+			{Call: assistant.AssistantQueryCallVo{CallID: "call_2", Name: "list_trading_symbols", Arguments: `{}`}, Outcome: "{}"},
+			{Call: assistant.AssistantQueryCallVo{CallID: "call_3", Name: "get_k_candles", Arguments: `{}`}, Outcome: "{}"},
 		},
 	}}
 
@@ -314,9 +314,9 @@ func TestClaudeAssistantProxyLeavesOutANarrationThatWasNotThere(t *testing.T) {
 	fixture := newAssistantUnderTest(t, http.StatusOK, answeredResponse, 0)
 
 	request := aTurnRequest()
-	request.Rounds = []vo.AssistantQueryRoundVo{{
-		Exchanges: []vo.AssistantQueryExchangeVo{
-			{Call: vo.AssistantQueryCallVo{CallID: "call_1", Name: "list_strategy_scripts", Arguments: `{}`}, Outcome: "{}"},
+	request.Rounds = []assistant.AssistantQueryRoundVo{{
+		Exchanges: []assistant.AssistantQueryExchangeVo{
+			{Call: assistant.AssistantQueryCallVo{CallID: "call_1", Name: "list_strategy_scripts", Arguments: `{}`}, Outcome: "{}"},
 		},
 	}}
 

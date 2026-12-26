@@ -12,9 +12,9 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
@@ -284,7 +284,7 @@ func TestStrategyScriptAssistantQueriesRefuseArgumentsTheyCannotRead(t *testing.
 		t.Run(name, func(t *testing.T) {
 			_, runError := run(`not json at all`)
 
-			require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+			require.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 			assert.Contains(t, runError.Error(), "不是合法的 JSON")
 		})
 	}

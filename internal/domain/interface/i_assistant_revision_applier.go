@@ -3,7 +3,7 @@ package _interface
 import (
 	"context"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
@@ -12,7 +12,7 @@ import (
 // IAssistantRevisionApplier is one kind of thing the assistant can rewrite; offering it another kind means adding an
 // applier, not changing how proposals are made, confirmed or rejected.
 type IAssistantRevisionApplier interface {
-	SubjectKind() vo.AssistantRevisionSubjectKindVo
+	SubjectKind() assistant.AssistantRevisionSubjectKindVo
 	// Inspect checks the content under the ordinary rewrite rules as the viewer, writing nothing, and returns the
 	// subject as it stands now.
 	Inspect(executionContext context.Context, viewerID uint, content string) (strategyscript.RewriteTargetDto, error)

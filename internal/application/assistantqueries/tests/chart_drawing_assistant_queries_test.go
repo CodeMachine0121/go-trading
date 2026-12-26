@@ -12,9 +12,9 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -125,7 +125,7 @@ func TestChartDrawingCreateAssistantQuery(t *testing.T) {
 
 		_, runError := fixture.createQuery.Run(t.Context(), assistantOrigin, `{`)
 
-		assert.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+		assert.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 	})
 
 	t.Run("a price too big to calculate with is refused before the board or the market is read", func(t *testing.T) {
@@ -134,7 +134,7 @@ func TestChartDrawingCreateAssistantQuery(t *testing.T) {
 		_, runError := fixture.createQuery.Run(t.Context(), assistantOrigin, `{"market":"spot","symbol":"BTCUSDT","interval":"1h",
 			"drawings":[{"kind":"horizontalLine","anchors":[{"openTime":"2026-10-19T08:00:00Z","price":"1e100000000"}]}]}`)
 
-		require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+		require.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 		assert.ErrorContains(t, runError, "數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間")
 	})
 
@@ -228,7 +228,7 @@ func TestChartDrawingListAssistantQuery(t *testing.T) {
 
 		_, runError := fixture.listQuery.Run(t.Context(), assistantOrigin, `[`)
 
-		assert.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+		assert.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 	})
 }
 
@@ -261,6 +261,6 @@ func TestChartDrawingRemoveAssistantQuery(t *testing.T) {
 
 		_, runError := fixture.removeQuery.Run(t.Context(), assistantOrigin, `{`)
 
-		assert.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+		assert.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 	})
 }

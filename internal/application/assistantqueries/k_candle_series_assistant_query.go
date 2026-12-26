@@ -5,8 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -61,15 +60,15 @@ func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) ArgumentSchema()
 // Run hands over at most the ceiling's worth of the stretch, most recent last, returning every
 // refusal of the underlying query as a reason the assistant can act on.
 func (kCandleSeriesAssistantQuery *KCandleSeriesAssistantQuery) Run(
-	executionContext context.Context, _ vo.AssistantQueryOriginVo, arguments string,
+	executionContext context.Context, _ assistant.AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	seriesArguments := kCandleSeriesAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &seriesArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", assistant.ErrAssistantQueryArgument,
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
-	candleLimit, limitError := domains.NewAssistantCandleLimitDomain(
+	candleLimit, limitError := assistant.NewAssistantCandleLimitDomain(
 		kCandleSeriesAssistantQuery.candleLimit, seriesArguments.CandleCount)
 	if limitError != nil {
 		return "", limitError

@@ -6,8 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
@@ -80,11 +79,11 @@ func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Ar
 // Run surfaces every refusal of the calculation as a readable reason; a stretch merely shorter
 // than asked is answered, with required and used candle counts so the assistant can say so.
 func (indicatorCalculationAssistantQuery *IndicatorCalculationAssistantQuery) Run(
-	executionContext context.Context, origin vo.AssistantQueryOriginVo, arguments string,
+	executionContext context.Context, origin assistant.AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	calculationArguments := indicatorCalculationAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &calculationArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", assistant.ErrAssistantQueryArgument,
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 

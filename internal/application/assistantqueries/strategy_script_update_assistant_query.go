@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 )
 
 // StrategyScriptUpdateAssistantQuery lets the assistant rewrite a saved algorithm; a rewrite replaces every field,
@@ -41,8 +41,8 @@ func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) Ar
 }
 
 func (strategyScriptUpdateAssistantQuery *StrategyScriptUpdateAssistantQuery) Run(
-	executionContext context.Context, origin vo.AssistantQueryOriginVo, arguments string,
+	executionContext context.Context, origin assistant.AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	return strategyScriptUpdateAssistantQuery.assistantRevisionApplication.Revise(
-		executionContext, origin, vo.AssistantRevisionSubjectStrategyScript, arguments)
+		executionContext, origin, assistant.AssistantRevisionSubjectStrategyScript, arguments)
 }

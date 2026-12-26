@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	assistant "github.com/CodeMachine0121/go-trading/internal/assistant"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -57,7 +57,7 @@ func (mr *MockIAssistantCreatedSubjectRepositoryMockRecorder) Exists(executionCo
 }
 
 // Save mocks base method.
-func (m *MockIAssistantCreatedSubjectRepository) Save(executionContext context.Context, assistantCreatedSubject entities.AssistantCreatedSubject) error {
+func (m *MockIAssistantCreatedSubjectRepository) Save(executionContext context.Context, assistantCreatedSubject assistant.AssistantCreatedSubject) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Save", executionContext, assistantCreatedSubject)
 	ret0, _ := ret[0].(error)

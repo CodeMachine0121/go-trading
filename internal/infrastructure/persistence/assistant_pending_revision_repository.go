@@ -8,8 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 )
 
 type AssistantPendingRevisionRepository struct {
@@ -21,12 +20,12 @@ func NewAssistantPendingRevisionRepository(database *gorm.DB) *AssistantPendingR
 }
 
 func (assistantPendingRevisionRepository *AssistantPendingRevisionRepository) Save(
-	executionContext context.Context, assistantPendingRevision entities.AssistantPendingRevision,
-) (entities.AssistantPendingRevision, error) {
+	executionContext context.Context, assistantPendingRevision assistant.AssistantPendingRevision,
+) (assistant.AssistantPendingRevision, error) {
 	result := assistantPendingRevisionRepository.database.WithContext(executionContext).
 		Create(&assistantPendingRevision)
 	if result.Error != nil {
-		return entities.AssistantPendingRevision{}, fmt.Errorf("save assistant pending revision: %w", result.Error)
+		return assistant.AssistantPendingRevision{}, fmt.Errorf("save assistant pending revision: %w", result.Error)
 	}
 
 	return assistantPendingRevision, nil
@@ -34,16 +33,16 @@ func (assistantPendingRevisionRepository *AssistantPendingRevisionRepository) Sa
 
 func (assistantPendingRevisionRepository *AssistantPendingRevisionRepository) FindOne(
 	executionContext context.Context, id uint,
-) (entities.AssistantPendingRevision, error) {
-	assistantPendingRevision := entities.AssistantPendingRevision{}
+) (assistant.AssistantPendingRevision, error) {
+	assistantPendingRevision := assistant.AssistantPendingRevision{}
 
 	result := assistantPendingRevisionRepository.database.WithContext(executionContext).
 		First(&assistantPendingRevision, id)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.AssistantPendingRevision{}, domains.AssistantPendingRevisionNotFound(id)
+		return assistant.AssistantPendingRevision{}, assistant.AssistantPendingRevisionNotFound(id)
 	}
 	if result.Error != nil {
-		return entities.AssistantPendingRevision{}, fmt.Errorf("find assistant pending revision: %w", result.Error)
+		return assistant.AssistantPendingRevision{}, fmt.Errorf("find assistant pending revision: %w", result.Error)
 	}
 
 	return assistantPendingRevision, nil
@@ -54,7 +53,7 @@ func (assistantPendingRevisionRepository *AssistantPendingRevisionRepository) Tr
 	executionContext context.Context, id uint, from string, to string,
 ) (bool, error) {
 	result := assistantPendingRevisionRepository.database.WithContext(executionContext).
-		Model(&entities.AssistantPendingRevision{}).
+		Model(&assistant.AssistantPendingRevision{}).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Eq{Column: "status", Value: from}).
 		Update("status", to)

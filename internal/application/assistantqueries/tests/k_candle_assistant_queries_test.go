@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -15,7 +16,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 // assistantCandleLimit is small so a test can cross it cheaply.
@@ -214,7 +214,7 @@ func TestKCandleSeriesAssistantQueryRefusesArgumentsItCannotRead(t *testing.T) {
 
 			_, runError := fixture.seriesAssistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
 
-			require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+			require.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 			assert.Contains(t, runError.Error(), testCase.expectedMessage)
 		})
 	}
@@ -282,7 +282,7 @@ func TestKCandleRangeAssistantQueryRefusesArgumentsItCannotRead(t *testing.T) {
 
 			_, runError := fixture.rangeAssistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
 
-			require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+			require.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 			assert.Contains(t, runError.Error(), testCase.expectedMessage)
 		})
 	}

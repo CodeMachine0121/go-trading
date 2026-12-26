@@ -4,8 +4,7 @@ import (
 	"context"
 	"log"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
@@ -21,8 +20,8 @@ func NewAssistantRevisionApplication(
 
 func (assistantRevisionApplication *AssistantRevisionApplication) Revise(
 	executionContext context.Context,
-	origin vo.AssistantQueryOriginVo,
-	subjectKind vo.AssistantRevisionSubjectKindVo,
+	origin assistant.AssistantQueryOriginVo,
+	subjectKind assistant.AssistantRevisionSubjectKindVo,
 	content string,
 ) (string, error) {
 	return assistantRevisionApplication.assistantRevisionService.Revise(
@@ -33,8 +32,8 @@ func (assistantRevisionApplication *AssistantRevisionApplication) Revise(
 // only make the assistant create it again. Forgetting it just means rewriting it later needs confirming.
 func (assistantRevisionApplication *AssistantRevisionApplication) RecordCreation(
 	executionContext context.Context,
-	origin vo.AssistantQueryOriginVo,
-	subjectKind vo.AssistantRevisionSubjectKindVo,
+	origin assistant.AssistantQueryOriginVo,
+	subjectKind assistant.AssistantRevisionSubjectKindVo,
 	subjectID uint,
 ) {
 	if recordError := assistantRevisionApplication.assistantRevisionService.RecordCreatedSubject(
@@ -46,14 +45,14 @@ func (assistantRevisionApplication *AssistantRevisionApplication) RecordCreation
 
 func (assistantRevisionApplication *AssistantRevisionApplication) ConfirmPendingRevision(
 	executionContext context.Context, viewerID uint, id uint,
-) (dto.AssistantPendingRevisionDto, error) {
+) (assistant.AssistantPendingRevisionDto, error) {
 	return assistantRevisionApplication.assistantRevisionService.ConfirmPendingRevision(
 		executionContext, viewerID, id)
 }
 
 func (assistantRevisionApplication *AssistantRevisionApplication) RejectPendingRevision(
 	executionContext context.Context, viewerID uint, id uint,
-) (dto.AssistantPendingRevisionDto, error) {
+) (assistant.AssistantPendingRevisionDto, error) {
 	return assistantRevisionApplication.assistantRevisionService.RejectPendingRevision(
 		executionContext, viewerID, id)
 }

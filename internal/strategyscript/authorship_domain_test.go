@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -108,7 +108,7 @@ func TestStrategyScriptAuthorshipDomainTellsTheAssistantOnlyWhatIsSafeToRead(t *
 			attributed := strategyscript.NewStrategyScriptAuthorshipDomain(testCase.runnableScripts).
 				AttributeFailure(testCase.runError)
 
-			assert.Equal(t, testCase.expectedForAssistant, domains.AssistantReadableReason(attributed))
+			assert.Equal(t, testCase.expectedForAssistant, assistant.AssistantReadableReason(attributed))
 			assert.Equal(t, testCase.expectedMarkedForeign,
 				errors.Is(attributed, strategyscript.ErrForeignStrategyScriptFailed))
 			// A person reading the same failure sees exactly what they saw before.

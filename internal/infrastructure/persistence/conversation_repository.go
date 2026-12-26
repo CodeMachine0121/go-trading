@@ -10,9 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 )
 
 // The association names are shared so every read preloads exchanges and their queries the same way.
@@ -31,11 +29,11 @@ func NewConversationRepository(database *gorm.DB) *ConversationRepository {
 }
 
 func (conversationRepository *ConversationRepository) Save(
-	executionContext context.Context, conversation entities.Conversation,
-) (entities.Conversation, error) {
+	executionContext context.Context, conversation assistant.Conversation,
+) (assistant.Conversation, error) {
 	result := conversationRepository.database.WithContext(executionContext).Create(&conversation)
 	if result.Error != nil {
-		return entities.Conversation{}, fmt.Errorf("save conversation: %w", result.Error)
+		return assistant.Conversation{}, fmt.Errorf("save conversation: %w", result.Error)
 	}
 
 	return conversation, nil
@@ -43,20 +41,20 @@ func (conversationRepository *ConversationRepository) Save(
 
 // AppendTurn bumps the conversation's last-active time first, treating zero affected rows as not found to avoid a race with deletion, and returns the created row by its own ID rather than re-reading the last turn.
 func (conversationRepository *ConversationRepository) AppendTurn(
-	executionContext context.Context, conversationId uint, turn entities.AssistantTurn,
-) (entities.AssistantTurn, error) {
-	appendedTurn := entities.AssistantTurn{}
+	executionContext context.Context, conversationId uint, turn assistant.AssistantTurn,
+) (assistant.AssistantTurn, error) {
+	appendedTurn := assistant.AssistantTurn{}
 
 	transactionError := conversationRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			moved := transaction.
-				Model(&entities.Conversation{ID: conversationId}).
+				Model(&assistant.Conversation{ID: conversationId}).
 				Update("last_active_at", turn.CreatedAt)
 			if moved.Error != nil {
 				return moved.Error
 			}
 			if moved.RowsAffected == 0 {
-				return domains.ConversationNotFound(conversationId)
+				return assistant.ConversationNotFound(conversationId)
 			}
 
 			turn.ConversationID = conversationId
@@ -71,12 +69,12 @@ func (conversationRepository *ConversationRepository) AppendTurn(
 
 	// Wrapped here rather than per statement because the transaction itself can fail before any statement runs.
 	if transactionError != nil {
-		if errors.Is(transactionError, domains.ErrConversationNotFound) ||
-			errors.Is(transactionError, domains.ErrAssistantAnswerInProgress) {
-			return entities.AssistantTurn{}, transactionError
+		if errors.Is(transactionError, assistant.ErrConversationNotFound) ||
+			errors.Is(transactionError, assistant.ErrAssistantAnswerInProgress) {
+			return assistant.AssistantTurn{}, transactionError
 		}
 
-		return entities.AssistantTurn{}, fmt.Errorf("append conversation turn: %w", transactionError)
+		return assistant.AssistantTurn{}, fmt.Errorf("append conversation turn: %w", transactionError)
 	}
 
 	return appendedTurn, nil
@@ -88,7 +86,7 @@ func (conversationRepository *ConversationRepository) appendFailureOf(writeError
 	if isPostgresError &&
 		postgresError.Code == uniqueViolationCode &&
 		postgresError.ConstraintName == AssistantTurnOneRunningPerConversationIndex {
-		return domains.AssistantAnswerInProgress()
+		return assistant.AssistantAnswerInProgress()
 	}
 
 	return writeError
@@ -96,17 +94,17 @@ func (conversationRepository *ConversationRepository) appendFailureOf(writeError
 
 // CompleteTurn updates only the settling columns, so the question and its timestamp are not blanked, and creates the query records in the same transaction.
 func (conversationRepository *ConversationRepository) CompleteTurn(
-	executionContext context.Context, turn entities.AssistantTurn,
+	executionContext context.Context, turn assistant.AssistantTurn,
 ) error {
 	transactionError := conversationRepository.database.WithContext(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			completed := transaction.
-				Model(&entities.AssistantTurn{ID: turn.ID}).
+				Model(&assistant.AssistantTurn{ID: turn.ID}).
 				Select(
 					"answer", "status", "failure_reason",
 					"usage", "query_count", "stopped_at_query_limit",
 				).
-				Updates(entities.AssistantTurn{
+				Updates(assistant.AssistantTurn{
 					Answer:              turn.Answer,
 					Status:              turn.Status,
 					FailureReason:       turn.FailureReason,
@@ -119,14 +117,14 @@ func (conversationRepository *ConversationRepository) CompleteTurn(
 			}
 			// Name the turn, not the conversation, since a completion carries no conversation ID.
 			if completed.RowsAffected == 0 {
-				return domains.AssistantTurnNotFound(turn.ID)
+				return assistant.AssistantTurnNotFound(turn.ID)
 			}
 
 			if len(turn.Queries) == 0 {
 				return nil
 			}
 
-			queries := make([]entities.AssistantQueryRecord, 0, len(turn.Queries))
+			queries := make([]assistant.AssistantQueryRecord, 0, len(turn.Queries))
 			for _, query := range turn.Queries {
 				query.AssistantTurnID = turn.ID
 				queries = append(queries, query)
@@ -136,7 +134,7 @@ func (conversationRepository *ConversationRepository) CompleteTurn(
 		})
 
 	if transactionError != nil {
-		if errors.Is(transactionError, domains.ErrConversationNotFound) {
+		if errors.Is(transactionError, assistant.ErrConversationNotFound) {
 			return transactionError
 		}
 
@@ -157,12 +155,12 @@ func (conversationRepository *ConversationRepository) FailRunningTurnsOutside(
 	}
 
 	swept := conversationRepository.database.WithContext(executionContext).
-		Model(&entities.AssistantTurn{}).
-		Where(clause.Eq{Column: "status", Value: string(vo.AssistantTurnRunning)}).
+		Model(&assistant.AssistantTurn{}).
+		Where(clause.Eq{Column: "status", Value: string(assistant.AssistantTurnRunning)}).
 		Where(clause.Not(clause.IN{Column: "replica_name", Values: liveReplicaValues})).
 		Select("status", "failure_reason").
-		Updates(entities.AssistantTurn{
-			Status:        string(vo.AssistantTurnFailed),
+		Updates(assistant.AssistantTurn{
+			Status:        string(assistant.AssistantTurnFailed),
 			FailureReason: reason,
 		})
 	if swept.Error != nil {
@@ -174,15 +172,15 @@ func (conversationRepository *ConversationRepository) FailRunningTurnsOutside(
 
 func (conversationRepository *ConversationRepository) FindOne(
 	executionContext context.Context, id uint,
-) (entities.Conversation, error) {
+) (assistant.Conversation, error) {
 	return readConversation(conversationRepository.database.WithContext(executionContext), id)
 }
 
 // FindAllOwnedBy returns conversations most recently active first, preloading turns for message counts but not their queries.
 func (conversationRepository *ConversationRepository) FindAllOwnedBy(
 	executionContext context.Context, ownerID uint,
-) ([]entities.Conversation, error) {
-	conversations := make([]entities.Conversation, 0)
+) ([]assistant.Conversation, error) {
+	conversations := make([]assistant.Conversation, 0)
 
 	result := conversationRepository.database.WithContext(executionContext).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
@@ -203,7 +201,7 @@ func (conversationRepository *ConversationRepository) SumUsageBetween(
 	usages := make([]int, 0)
 
 	result := conversationRepository.database.WithContext(executionContext).
-		Model(&entities.AssistantTurn{}).
+		Model(&assistant.AssistantTurn{}).
 		Where(clause.Gte{Column: "created_at", Value: from}).
 		Where(clause.Lt{Column: "created_at", Value: to}).
 		Pluck("usage", &usages)
@@ -220,8 +218,8 @@ func (conversationRepository *ConversationRepository) SumUsageBetween(
 }
 
 // readConversation is shared by every read so a conversation always comes back in the same shape.
-func readConversation(database *gorm.DB, id uint) (entities.Conversation, error) {
-	conversation := entities.Conversation{}
+func readConversation(database *gorm.DB, id uint) (assistant.Conversation, error) {
+	conversation := assistant.Conversation{}
 
 	result := database.
 		Preload(conversationTurnsAssociation, orderedByIdentifier).
@@ -229,10 +227,10 @@ func readConversation(database *gorm.DB, id uint) (entities.Conversation, error)
 		Preload(conversationTurnRevisionsAssociation, orderedByIdentifier).
 		First(&conversation, id)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.Conversation{}, domains.ConversationNotFound(id)
+		return assistant.Conversation{}, assistant.ConversationNotFound(id)
 	}
 	if result.Error != nil {
-		return entities.Conversation{}, fmt.Errorf("find conversation: %w", result.Error)
+		return assistant.Conversation{}, fmt.Errorf("find conversation: %w", result.Error)
 	}
 
 	return conversation, nil

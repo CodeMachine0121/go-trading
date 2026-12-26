@@ -6,8 +6,7 @@ import (
 	"fmt"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -44,11 +43,11 @@ func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Ar
 }
 
 func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Run(
-	executionContext context.Context, origin vo.AssistantQueryOriginVo, arguments string,
+	executionContext context.Context, origin assistant.AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	writeArguments := strategyScriptWriteAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &writeArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", assistant.ErrAssistantQueryArgument,
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
@@ -59,7 +58,7 @@ func (strategyScriptCreateAssistantQuery *StrategyScriptCreateAssistantQuery) Ru
 	}
 
 	strategyScriptCreateAssistantQuery.assistantRevisionApplication.RecordCreation(
-		executionContext, origin, vo.AssistantRevisionSubjectStrategyScript, strategyScriptDto.ID)
+		executionContext, origin, assistant.AssistantRevisionSubjectStrategyScript, strategyScriptDto.ID)
 
 	return renderedStrategyScript(strategyScriptDto)
 }

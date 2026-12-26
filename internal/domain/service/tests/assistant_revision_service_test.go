@@ -9,11 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -34,7 +32,7 @@ func newAssistantRevisionServiceUnderTest(t *testing.T) assistantRevisionService
 	pendingRevisionRepository := mocks.NewMockIAssistantPendingRevisionRepository(controller)
 	createdSubjectRepository := mocks.NewMockIAssistantCreatedSubjectRepository(controller)
 	applier := mocks.NewMockIAssistantRevisionApplier(controller)
-	applier.EXPECT().SubjectKind().Return(vo.AssistantRevisionSubjectStrategyScript).AnyTimes()
+	applier.EXPECT().SubjectKind().Return(assistant.AssistantRevisionSubjectStrategyScript).AnyTimes()
 	now := func() time.Time { return time.Date(2026, 9, 26, 8, 0, 0, 0, time.UTC) }
 
 	return assistantRevisionServiceUnderTest{
@@ -47,12 +45,12 @@ func newAssistantRevisionServiceUnderTest(t *testing.T) assistantRevisionService
 	}
 }
 
-func aPendingRevisionOwnedBy(ownerID uint) entities.AssistantPendingRevision {
-	return entities.AssistantPendingRevision{
+func aPendingRevisionOwnedBy(ownerID uint) assistant.AssistantPendingRevision {
+	return assistant.AssistantPendingRevision{
 		ID: 70, OwnerID: ownerID, Content: `{}`,
-		SubjectKind:      string(vo.AssistantRevisionSubjectStrategyScript),
+		SubjectKind:      string(assistant.AssistantRevisionSubjectStrategyScript),
 		SubjectUpdatedAt: revisedSubjectChangedAt,
-		Status:           string(vo.AssistantPendingRevisionPending),
+		Status:           string(assistant.AssistantPendingRevisionPending),
 	}
 }
 
@@ -69,7 +67,7 @@ func TestAssistantRevisionServiceReviseReportsStorageFailures(t *testing.T) {
 			Return(false, errRevisionStorageUnreachable)
 
 		_, reviseError := fixture.assistantRevisionService.Revise(
-			t.Context(), vo.AssistantQueryOriginVo{ViewerID: 1}, vo.AssistantRevisionSubjectStrategyScript, `{}`)
+			t.Context(), assistant.AssistantQueryOriginVo{ViewerID: 1}, assistant.AssistantRevisionSubjectStrategyScript, `{}`)
 
 		require.ErrorIs(t, reviseError, errRevisionStorageUnreachable)
 	})
@@ -80,10 +78,10 @@ func TestAssistantRevisionServiceReviseReportsStorageFailures(t *testing.T) {
 		fixture.createdSubjectRepository.EXPECT().Exists(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(false, nil)
 		fixture.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			Return(entities.AssistantPendingRevision{}, errRevisionStorageUnreachable)
+			Return(assistant.AssistantPendingRevision{}, errRevisionStorageUnreachable)
 
 		_, reviseError := fixture.assistantRevisionService.Revise(
-			t.Context(), vo.AssistantQueryOriginVo{ViewerID: 1}, vo.AssistantRevisionSubjectStrategyScript, `{}`)
+			t.Context(), assistant.AssistantQueryOriginVo{ViewerID: 1}, assistant.AssistantRevisionSubjectStrategyScript, `{}`)
 
 		require.ErrorIs(t, reviseError, errRevisionStorageUnreachable)
 	})
@@ -98,7 +96,7 @@ func TestAssistantRevisionServiceReportsStorageFailuresWhileActingOnAProposal(t 
 			name: "finding it to confirm",
 			act: func(fixture assistantRevisionServiceUnderTest) error {
 				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(entities.AssistantPendingRevision{}, errRevisionStorageUnreachable)
+					Return(assistant.AssistantPendingRevision{}, errRevisionStorageUnreachable)
 				_, confirmError := fixture.assistantRevisionService.ConfirmPendingRevision(t.Context(), 1, 70)
 
 				return confirmError
@@ -121,7 +119,7 @@ func TestAssistantRevisionServiceReportsStorageFailuresWhileActingOnAProposal(t 
 			name: "finding it to reject",
 			act: func(fixture assistantRevisionServiceUnderTest) error {
 				fixture.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(70)).
-					Return(entities.AssistantPendingRevision{}, errRevisionStorageUnreachable)
+					Return(assistant.AssistantPendingRevision{}, errRevisionStorageUnreachable)
 				_, rejectError := fixture.assistantRevisionService.RejectPendingRevision(t.Context(), 1, 70)
 
 				return rejectError
@@ -134,8 +132,8 @@ func TestAssistantRevisionServiceReportsStorageFailuresWhileActingOnAProposal(t 
 					Return(errRevisionStorageUnreachable)
 
 				return fixture.assistantRevisionService.RecordCreatedSubject(
-					t.Context(), vo.AssistantQueryOriginVo{ConversationID: 5},
-					vo.AssistantRevisionSubjectStrategyScript, 8)
+					t.Context(), assistant.AssistantQueryOriginVo{ConversationID: 5},
+					assistant.AssistantRevisionSubjectStrategyScript, 8)
 			},
 		},
 	}
@@ -174,5 +172,5 @@ func TestAssistantRevisionServiceRefusesAProposalForAnAnonymousViewer(t *testing
 
 	_, confirmError := fixture.assistantRevisionService.ConfirmPendingRevision(t.Context(), 0, 70)
 
-	require.ErrorIs(t, confirmError, domains.ErrAssistantPendingRevisionNotFound)
+	require.ErrorIs(t, confirmError, assistant.ErrAssistantPendingRevisionNotFound)
 }

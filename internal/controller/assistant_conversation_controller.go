@@ -9,8 +9,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/controller/models"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -92,19 +92,19 @@ func (assistantConversationController *AssistantConversationController) readID(
 func (assistantConversationController *AssistantConversationController) respondWithError(
 	ginContext *gin.Context, err error,
 ) {
-	if errors.Is(err, domains.ErrAssistantAskEmpty) {
+	if errors.Is(err, assistant.ErrAssistantAskEmpty) {
 		ginContext.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrConversationNotFound) {
+	if errors.Is(err, assistant.ErrConversationNotFound) {
 		ginContext.JSON(http.StatusNotFound, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrDailyUsageAllowanceExhausted) {
+	if errors.Is(err, assistant.ErrDailyUsageAllowanceExhausted) {
 		ginContext.JSON(http.StatusTooManyRequests, gin.H{"message": err.Error()})
 		return
 	}
-	if errors.Is(err, domains.ErrAssistantAnswerInProgress) {
+	if errors.Is(err, assistant.ErrAssistantAnswerInProgress) {
 		ginContext.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 		return
 	}

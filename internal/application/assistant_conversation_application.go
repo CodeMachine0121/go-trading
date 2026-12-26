@@ -3,7 +3,7 @@ package application
 import (
 	"context"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
 
@@ -19,21 +19,21 @@ func NewAssistantConversationApplication(
 
 // Ask returns where the answer will appear; the answer itself is written asynchronously.
 func (assistantConversationApplication *AssistantConversationApplication) Ask(
-	executionContext context.Context, askDto dto.AssistantAskDto,
-) (dto.AssistantAnswerStartedDto, error) {
+	executionContext context.Context, askDto assistant.AssistantAskDto,
+) (assistant.AssistantAnswerStartedDto, error) {
 	return assistantConversationApplication.assistantConversationService.Ask(executionContext, askDto)
 }
 
 func (assistantConversationApplication *AssistantConversationApplication) ListConversations(
 	executionContext context.Context, viewerID uint,
-) ([]dto.ConversationSummaryDto, error) {
+) ([]assistant.ConversationSummaryDto, error) {
 	return assistantConversationApplication.assistantConversationService.ListConversations(
 		executionContext, viewerID)
 }
 
 func (assistantConversationApplication *AssistantConversationApplication) GetConversation(
 	executionContext context.Context, viewerID uint, id uint,
-) (dto.ConversationDto, error) {
+) (assistant.ConversationDto, error) {
 	return assistantConversationApplication.assistantConversationService.GetConversation(
 		executionContext, viewerID, id)
 }

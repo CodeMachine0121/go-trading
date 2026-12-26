@@ -11,12 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
@@ -40,7 +37,7 @@ type assistantConversationServiceUnderTest struct {
 	assistantProxy               *mocks.MockIAssistantProxy
 	assistantQuery               *mocks.MockIAssistantQuery
 	// completedTurns receives the answer, which is written from a goroutine the ask does not wait on.
-	completedTurns chan entities.AssistantTurn
+	completedTurns chan assistant.AssistantTurn
 }
 
 // newAssistantConversationServiceUnderTest takes the two ceilings tests vary and defaults the rest, so each test isolates one ceiling.
@@ -58,9 +55,9 @@ func newAssistantConversationServiceUnderTest(
 	assistantQuery.EXPECT().ArgumentSchema().Return(`{"type":"object"}`).AnyTimes()
 
 	// Cases refused before anything started never produce an ending.
-	completedTurns := make(chan entities.AssistantTurn, 1)
+	completedTurns := make(chan assistant.AssistantTurn, 1)
 	conversationRepository.EXPECT().CompleteTurn(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, turn entities.AssistantTurn) error {
+		DoAndReturn(func(_ context.Context, turn assistant.AssistantTurn) error {
 			completedTurns <- turn
 
 			return nil
@@ -86,13 +83,13 @@ func newAssistantConversationServiceUnderTest(
 
 func (fixture assistantConversationServiceUnderTest) expectNewConversation(
 	conversationID uint,
-) *entities.Conversation {
-	startedConversation := &entities.Conversation{}
+) *assistant.Conversation {
+	startedConversation := &assistant.Conversation{}
 
 	fixture.conversationRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, conversation entities.Conversation,
-		) (entities.Conversation, error) {
+			_ context.Context, conversation assistant.Conversation,
+		) (assistant.Conversation, error) {
 			*startedConversation = conversation
 			conversation.ID = conversationID
 			conversation.Turns[0].ID = startedTurnID
@@ -105,13 +102,13 @@ func (fixture assistantConversationServiceUnderTest) expectNewConversation(
 
 func (fixture assistantConversationServiceUnderTest) expectAppendedTurn(
 	conversationID uint,
-) *entities.AssistantTurn {
-	startedTurn := &entities.AssistantTurn{}
+) *assistant.AssistantTurn {
+	startedTurn := &assistant.AssistantTurn{}
 
 	fixture.conversationRepository.EXPECT().AppendTurn(gomock.Any(), conversationID, gomock.Any()).
 		DoAndReturn(func(
-			_ context.Context, _ uint, turn entities.AssistantTurn,
-		) (entities.AssistantTurn, error) {
+			_ context.Context, _ uint, turn assistant.AssistantTurn,
+		) (assistant.AssistantTurn, error) {
 			*startedTurn = turn
 			turn.ID = startedTurnID
 
@@ -124,7 +121,7 @@ func (fixture assistantConversationServiceUnderTest) expectAppendedTurn(
 // awaitCompletedTurn waits up to two seconds for the answer written by the background goroutine, failing rather than hanging.
 func (fixture assistantConversationServiceUnderTest) awaitCompletedTurn(
 	t *testing.T,
-) entities.AssistantTurn {
+) assistant.AssistantTurn {
 	t.Helper()
 
 	select {
@@ -133,7 +130,7 @@ func (fixture assistantConversationServiceUnderTest) awaitCompletedTurn(
 	case <-time.After(2 * time.Second):
 		t.Fatal("答案沒有被寫回那一列——它應該在連線之外跑完再補上")
 
-		return entities.AssistantTurn{}
+		return assistant.AssistantTurn{}
 	}
 }
 
@@ -144,13 +141,13 @@ func (fixture assistantConversationServiceUnderTest) expectUsageToday(usageToday
 		Return(usageToday, nil)
 }
 
-func answeredReply(answer string, usage int) vo.AssistantReplyVo {
-	return vo.AssistantReplyVo{Answer: answer, Usage: usage}
+func answeredReply(answer string, usage int) assistant.AssistantReplyVo {
+	return assistant.AssistantReplyVo{Answer: answer, Usage: usage}
 }
 
-func queryingReply(name string, usage int) vo.AssistantReplyVo {
-	return vo.AssistantReplyVo{
-		QueryCalls: []vo.AssistantQueryCallVo{{CallID: "call_1", Name: name, Arguments: `{}`}},
+func queryingReply(name string, usage int) assistant.AssistantReplyVo {
+	return assistant.AssistantReplyVo{
+		QueryCalls: []assistant.AssistantQueryCallVo{{CallID: "call_1", Name: name, Arguments: `{}`}},
 		Usage:      usage,
 	}
 }
@@ -164,12 +161,12 @@ func TestAskStartsAConversationWhenTheQuestionNamesNone(t *testing.T) {
 	savedConversation := fixture.expectNewConversation(42)
 
 	startedDto, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{ViewerID: 3, Question: "BTCUSDT 最近走勢如何"})
+		t.Context(), assistant.AssistantAskDto{ViewerID: 3, Question: "BTCUSDT 最近走勢如何"})
 
 	require.NoError(t, askError)
 	assert.Equal(t, uint(42), startedDto.ConversationID)
 	assert.Equal(t, startedTurnID, startedDto.TurnID)
-	assert.Equal(t, string(vo.AssistantTurnRunning), startedDto.Status)
+	assert.Equal(t, string(assistant.AssistantTurnRunning), startedDto.Status)
 
 	// A conversation stored without an owner would be readable by everybody.
 	assert.Equal(t, uint(3), savedConversation.OwnerID)
@@ -180,12 +177,12 @@ func TestAskStartsAConversationWhenTheQuestionNamesNone(t *testing.T) {
 	assert.Equal(t, askedAt, savedConversation.LastActiveAt)
 
 	// The question is stored before the answer so it is findable while the answer is written.
-	assert.Equal(t, string(vo.AssistantTurnRunning), savedConversation.Turns[0].Status)
+	assert.Equal(t, string(assistant.AssistantTurnRunning), savedConversation.Turns[0].Status)
 	assert.Empty(t, savedConversation.Turns[0].Answer)
 
 	completedTurn := fixture.awaitCompletedTurn(t)
 	assert.Equal(t, startedTurnID, completedTurn.ID)
-	assert.Equal(t, string(vo.AssistantTurnAnswered), completedTurn.Status)
+	assert.Equal(t, string(assistant.AssistantTurnAnswered), completedTurn.Status)
 	assert.Equal(t, "最近在盤整", completedTurn.Answer)
 	assert.Equal(t, 500, completedTurn.Usage)
 	assert.Equal(t, 0, completedTurn.QueryCount)
@@ -196,7 +193,7 @@ func TestAskAddsToTheConversationTheQuestionNames(t *testing.T) {
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-		Return(entities.Conversation{ID: 7, OwnerID: 3, Turns: []entities.AssistantTurn{
+		Return(assistant.Conversation{ID: 7, OwnerID: 3, Turns: []assistant.AssistantTurn{
 			{Ask: "BTCUSDT 呢", Answer: "在盤整", CreatedAt: askedAt},
 		}}, nil)
 	fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
@@ -204,12 +201,12 @@ func TestAskAddsToTheConversationTheQuestionNames(t *testing.T) {
 	startedTurn := fixture.expectAppendedTurn(7)
 
 	startedDto, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "那 ETHUSDT 呢"})
+		t.Context(), assistant.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "那 ETHUSDT 呢"})
 
 	require.NoError(t, askError)
 	assert.Equal(t, uint(7), startedDto.ConversationID)
 	assert.Equal(t, "那 ETHUSDT 呢", startedTurn.Ask)
-	assert.Equal(t, string(vo.AssistantTurnRunning), startedTurn.Status)
+	assert.Equal(t, string(assistant.AssistantTurnRunning), startedTurn.Status)
 
 	assert.Equal(t, "ETHUSDT 在漲", fixture.awaitCompletedTurn(t).Answer)
 }
@@ -218,13 +215,13 @@ func TestAskShowsTheAssistantWhatTheConversationAlreadySaid(t *testing.T) {
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-		Return(entities.Conversation{ID: 7, OwnerID: 3, Turns: []entities.AssistantTurn{
+		Return(assistant.Conversation{ID: 7, OwnerID: 3, Turns: []assistant.AssistantTurn{
 			{Ask: "BTCUSDT 最近走勢如何", Answer: "在盤整", CreatedAt: askedAt},
 		}}, nil)
 
-	sentRequest := vo.AssistantTurnRequestVo{}
+	sentRequest := assistant.AssistantTurnRequestVo{}
 	fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ any, request vo.AssistantTurnRequestVo) (vo.AssistantReplyVo, error) {
+		DoAndReturn(func(_ any, request assistant.AssistantTurnRequestVo) (assistant.AssistantReplyVo, error) {
 			sentRequest = request
 
 			return answeredReply("ETHUSDT 在漲", 400), nil
@@ -232,7 +229,7 @@ func TestAskShowsTheAssistantWhatTheConversationAlreadySaid(t *testing.T) {
 	fixture.expectAppendedTurn(7)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "那 ETHUSDT 呢"})
+		t.Context(), assistant.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "那 ETHUSDT 呢"})
 
 	require.NoError(t, askError)
 	fixture.awaitCompletedTurn(t)
@@ -246,9 +243,9 @@ func TestAskTellsTheAssistantEverythingItMayDoAndNothingMore(t *testing.T) {
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 
-	sentRequest := vo.AssistantTurnRequestVo{}
+	sentRequest := assistant.AssistantTurnRequestVo{}
 	fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ any, request vo.AssistantTurnRequestVo) (vo.AssistantReplyVo, error) {
+		DoAndReturn(func(_ any, request assistant.AssistantTurnRequestVo) (assistant.AssistantReplyVo, error) {
 			sentRequest = request
 
 			return answeredReply("你好", 100), nil
@@ -256,7 +253,7 @@ func TestAskTellsTheAssistantEverythingItMayDoAndNothingMore(t *testing.T) {
 	fixture.expectNewConversation(1)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{Question: "你好"})
+		t.Context(), assistant.AssistantAskDto{Question: "你好"})
 
 	require.NoError(t, askError)
 	fixture.awaitCompletedTurn(t)
@@ -272,21 +269,21 @@ func TestAskRefusesAQuestionThatSaidNothingBeforeSpendingAnything(t *testing.T) 
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "   "})
+		t.Context(), assistant.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "   "})
 
-	require.ErrorIs(t, askError, domains.ErrAssistantAskEmpty)
+	require.ErrorIs(t, askError, assistant.ErrAssistantAskEmpty)
 }
 
 func TestAskReportsAConversationThatIsNotThere(t *testing.T) {
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(99)).
-		Return(entities.Conversation{}, domains.ConversationNotFound(99))
+		Return(assistant.Conversation{}, assistant.ConversationNotFound(99))
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{ViewerID: 3, ConversationID: 99, Question: "BTCUSDT 最近走勢如何"})
+		t.Context(), assistant.AssistantAskDto{ViewerID: 3, ConversationID: 99, Question: "BTCUSDT 最近走勢如何"})
 
-	require.ErrorIs(t, askError, domains.ErrConversationNotFound)
+	require.ErrorIs(t, askError, assistant.ErrConversationNotFound)
 }
 
 func TestAskRefusesOnceTodaysAllowanceIsSpent(t *testing.T) {
@@ -304,9 +301,9 @@ func TestAskRefusesOnceTodaysAllowanceIsSpent(t *testing.T) {
 			fixture.expectUsageToday(testCase.usageToday)
 
 			_, askError := fixture.assistantConversationService.Ask(
-				t.Context(), dto.AssistantAskDto{Question: "BTCUSDT 最近走勢如何"})
+				t.Context(), assistant.AssistantAskDto{Question: "BTCUSDT 最近走勢如何"})
 
-			require.ErrorIs(t, askError, domains.ErrDailyUsageAllowanceExhausted)
+			require.ErrorIs(t, askError, assistant.ErrDailyUsageAllowanceExhausted)
 			assert.Contains(t, askError.Error(), "2026-09-05T00:00:00Z")
 		})
 	}
@@ -321,7 +318,7 @@ func TestAskAnswersInFullWhenTheAllowanceIsOnlySpentAfterwards(t *testing.T) {
 	fixture.expectNewConversation(1)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{Question: "BTCUSDT 最近走勢如何"})
+		t.Context(), assistant.AssistantAskDto{Question: "BTCUSDT 最近走勢如何"})
 
 	require.NoError(t, askError)
 	assert.Equal(t, 5000, fixture.awaitCompletedTurn(t).Usage)
@@ -336,7 +333,7 @@ func TestAskRunsTheCapabilityTheAssistantAskedFor(t *testing.T) {
 		fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
 			Return(queryingReply(theQueryName, 100), nil),
 		fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ any, request vo.AssistantTurnRequestVo) (vo.AssistantReplyVo, error) {
+			DoAndReturn(func(_ any, request assistant.AssistantTurnRequestVo) (assistant.AssistantReplyVo, error) {
 				// Earlier lookups come back on the next round trip so the assistant knows what it has learned.
 				require.Len(t, request.Rounds, 1)
 				require.Len(t, request.Rounds[0].Exchanges, 1)
@@ -350,7 +347,7 @@ func TestAskRunsTheCapabilityTheAssistantAskedFor(t *testing.T) {
 	fixture.expectNewConversation(1)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{Question: "有哪些交易標的"})
+		t.Context(), assistant.AssistantAskDto{Question: "有哪些交易標的"})
 
 	require.NoError(t, askError)
 	completedTurn := fixture.awaitCompletedTurn(t)
@@ -371,13 +368,13 @@ func TestAskDoesNotMistakeWhatTheAssistantSaysOnTheWayForAnAnswer(t *testing.T) 
 
 	gomock.InOrder(
 		fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-			Return(vo.AssistantReplyVo{
+			Return(assistant.AssistantReplyVo{
 				Answer:     "我先看一下系統裡既有策略腳本的算式寫法。",
-				QueryCalls: []vo.AssistantQueryCallVo{{CallID: "call_1", Name: theQueryName, Arguments: `{}`}},
+				QueryCalls: []assistant.AssistantQueryCallVo{{CallID: "call_1", Name: theQueryName, Arguments: `{}`}},
 				Usage:      100,
 			}, nil),
 		fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ any, request vo.AssistantTurnRequestVo) (vo.AssistantReplyVo, error) {
+			DoAndReturn(func(_ any, request assistant.AssistantTurnRequestVo) (assistant.AssistantReplyVo, error) {
 				// 旁白要跟著查詢請求一起回去，否則助手會從它看不到的半句話往下接。
 				require.Len(t, request.Rounds, 1)
 				assert.Equal(t, "我先看一下系統裡既有策略腳本的算式寫法。", request.Rounds[0].Narration)
@@ -389,7 +386,7 @@ func TestAskDoesNotMistakeWhatTheAssistantSaysOnTheWayForAnAnswer(t *testing.T) 
 	fixture.expectNewConversation(1)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{Question: "請給我一份布林通道的腳本"})
+		t.Context(), assistant.AssistantAskDto{Question: "請給我一份布林通道的腳本"})
 
 	require.NoError(t, askError)
 	completedTurn := fixture.awaitCompletedTurn(t)
@@ -409,16 +406,16 @@ func TestAskAnswersWithWhatItSaidWhenItsQueriesAreSpent(t *testing.T) {
 		fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
 			Return(queryingReply(theQueryName, 100), nil),
 		fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-			Return(vo.AssistantReplyVo{
+			Return(assistant.AssistantReplyVo{
 				Answer:     "只查到這些，還缺歷史資料。",
-				QueryCalls: []vo.AssistantQueryCallVo{{CallID: "call_2", Name: theQueryName, Arguments: `{}`}},
+				QueryCalls: []assistant.AssistantQueryCallVo{{CallID: "call_2", Name: theQueryName, Arguments: `{}`}},
 				Usage:      100,
 			}, nil),
 	)
 	fixture.expectNewConversation(1)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{Question: "查到底"})
+		t.Context(), assistant.AssistantAskDto{Question: "查到底"})
 
 	require.NoError(t, askError)
 	completedTurn := fixture.awaitCompletedTurn(t)
@@ -433,8 +430,8 @@ func TestAskRunsEveryCapabilityAskedForAtOnce(t *testing.T) {
 
 	gomock.InOrder(
 		fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-			Return(vo.AssistantReplyVo{
-				QueryCalls: []vo.AssistantQueryCallVo{
+			Return(assistant.AssistantReplyVo{
+				QueryCalls: []assistant.AssistantQueryCallVo{
 					{CallID: "call_1", Name: theQueryName, Arguments: `{}`},
 					{CallID: "call_2", Name: theQueryName, Arguments: `{}`},
 				},
@@ -446,7 +443,7 @@ func TestAskRunsEveryCapabilityAskedForAtOnce(t *testing.T) {
 	fixture.expectNewConversation(1)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{Question: "查兩次"})
+		t.Context(), assistant.AssistantAskDto{Question: "查兩次"})
 
 	require.NoError(t, askError)
 	assert.Equal(t, 2, fixture.awaitCompletedTurn(t).QueryCount)
@@ -502,7 +499,7 @@ func TestAskHandsARefusalBackToTheAssistantInsteadOfGivingUp(t *testing.T) {
 				fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
 					Return(queryingReply(testCase.requestedName, 100), nil),
 				fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-					DoAndReturn(func(_ any, request vo.AssistantTurnRequestVo) (vo.AssistantReplyVo, error) {
+					DoAndReturn(func(_ any, request assistant.AssistantTurnRequestVo) (assistant.AssistantReplyVo, error) {
 						require.Len(t, request.Rounds, 1)
 						require.Len(t, request.Rounds[0].Exchanges, 1)
 						assert.Contains(t, request.Rounds[0].Exchanges[0].Outcome, testCase.expectedOutcome)
@@ -518,7 +515,7 @@ func TestAskHandsARefusalBackToTheAssistantInsteadOfGivingUp(t *testing.T) {
 			fixture.expectNewConversation(1)
 
 			_, askError := fixture.assistantConversationService.Ask(
-				t.Context(), dto.AssistantAskDto{Question: "幫我做那件事"})
+				t.Context(), assistant.AssistantAskDto{Question: "幫我做那件事"})
 
 			require.NoError(t, askError)
 			completedTurn := fixture.awaitCompletedTurn(t)
@@ -540,7 +537,7 @@ func TestAskStopsRunningCapabilitiesOnceTheirLimitIsSpent(t *testing.T) {
 		fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
 			Return(queryingReply(theQueryName, 100), nil),
 		fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ any, request vo.AssistantTurnRequestVo) (vo.AssistantReplyVo, error) {
+			DoAndReturn(func(_ any, request assistant.AssistantTurnRequestVo) (assistant.AssistantReplyVo, error) {
 				// Being told lets it give an honest partial answer.
 				assert.True(t, request.QueryLimitReached)
 
@@ -551,7 +548,7 @@ func TestAskStopsRunningCapabilitiesOnceTheirLimitIsSpent(t *testing.T) {
 	fixture.expectNewConversation(1)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{Question: "查到底"})
+		t.Context(), assistant.AssistantAskDto{Question: "查到底"})
 
 	require.NoError(t, askError)
 	completedTurn := fixture.awaitCompletedTurn(t)
@@ -568,8 +565,8 @@ func TestAskStopsPartWayThroughARoundThatWouldOverspend(t *testing.T) {
 
 	gomock.InOrder(
 		fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-			Return(vo.AssistantReplyVo{
-				QueryCalls: []vo.AssistantQueryCallVo{
+			Return(assistant.AssistantReplyVo{
+				QueryCalls: []assistant.AssistantQueryCallVo{
 					{CallID: "call_1", Name: theQueryName, Arguments: `{}`},
 					{CallID: "call_2", Name: theQueryName, Arguments: `{}`},
 					{CallID: "call_3", Name: theQueryName, Arguments: `{}`},
@@ -582,7 +579,7 @@ func TestAskStopsPartWayThroughARoundThatWouldOverspend(t *testing.T) {
 	fixture.expectNewConversation(1)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{Question: "一次查三個"})
+		t.Context(), assistant.AssistantAskDto{Question: "一次查三個"})
 
 	require.NoError(t, askError)
 	completedTurn := fixture.awaitCompletedTurn(t)
@@ -605,23 +602,23 @@ func TestAskRecordsAFailureWhenTheAssistantAsksForMoreItCannotHave(t *testing.T)
 	)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{Question: "查到底"})
+		t.Context(), assistant.AssistantAskDto{Question: "查到底"})
 
 	require.NoError(t, askError)
 	completedTurn := fixture.awaitCompletedTurn(t)
-	assert.Equal(t, string(vo.AssistantTurnFailed), completedTurn.Status)
+	assert.Equal(t, string(assistant.AssistantTurnFailed), completedTurn.Status)
 	assert.NotEmpty(t, completedTurn.FailureReason)
 }
 
 func TestAskRecordsAFailureWhenTheAssistantDoesNotAnswer(t *testing.T) {
 	testCases := []struct {
 		name  string
-		reply vo.AssistantReplyVo
+		reply assistant.AssistantReplyVo
 		err   error
 	}{
 		{name: "unreachable", err: errors.New("dial tcp: connection refused")},
 		{name: "too slow", err: errors.New("context deadline exceeded")},
-		{name: "said nothing at all", reply: vo.AssistantReplyVo{Usage: 100}},
+		{name: "said nothing at all", reply: assistant.AssistantReplyVo{Usage: 100}},
 	}
 
 	for _, testCase := range testCases {
@@ -630,20 +627,20 @@ func TestAskRecordsAFailureWhenTheAssistantDoesNotAnswer(t *testing.T) {
 			fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 			fixture.expectUsageToday(0)
 			fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-				Return(entities.Conversation{ID: 7, OwnerID: 3}, nil)
+				Return(assistant.Conversation{ID: 7, OwnerID: 3}, nil)
 			fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
 				Return(testCase.reply, testCase.err)
 			fixture.expectAppendedTurn(7)
 
 			_, askError := fixture.assistantConversationService.Ask(
-				t.Context(), dto.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "BTCUSDT 最近走勢如何"})
+				t.Context(), assistant.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "BTCUSDT 最近走勢如何"})
 
 			// Accepting succeeded; the failure belongs to the exchange, not the ask.
 			require.NoError(t, askError)
 
 			completedTurn := fixture.awaitCompletedTurn(t)
 			assert.Equal(t, startedTurnID, completedTurn.ID)
-			assert.Equal(t, string(vo.AssistantTurnFailed), completedTurn.Status)
+			assert.Equal(t, string(assistant.AssistantTurnFailed), completedTurn.Status)
 			assert.Contains(t, completedTurn.FailureReason, "請稍後再試")
 			// Nobody is charged for an answer they never got.
 			assert.Equal(t, 0, completedTurn.Usage)
@@ -656,14 +653,14 @@ func TestAskRefusesASecondQuestionWhileTheFirstAnswerIsStillBeingWritten(t *test
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-		Return(entities.Conversation{ID: 7, OwnerID: 3, Turns: []entities.AssistantTurn{
-			{ID: 1, Ask: "前一句", Status: string(vo.AssistantTurnRunning), CreatedAt: askedAt},
+		Return(assistant.Conversation{ID: 7, OwnerID: 3, Turns: []assistant.AssistantTurn{
+			{ID: 1, Ask: "前一句", Status: string(assistant.AssistantTurnRunning), CreatedAt: askedAt},
 		}}, nil)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "再問一句"})
+		t.Context(), assistant.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "再問一句"})
 
-	require.ErrorIs(t, askError, domains.ErrAssistantAnswerInProgress)
+	require.ErrorIs(t, askError, assistant.ErrAssistantAnswerInProgress)
 }
 
 func TestAskAcceptsTheNextQuestionOnceTheExchangeBeforeItHasEnded(t *testing.T) {
@@ -671,9 +668,9 @@ func TestAskAcceptsTheNextQuestionOnceTheExchangeBeforeItHasEnded(t *testing.T) 
 		name          string
 		previousState string
 	}{
-		{name: "the one before it was answered", previousState: string(vo.AssistantTurnAnswered)},
+		{name: "the one before it was answered", previousState: string(assistant.AssistantTurnAnswered)},
 		// A failed exchange is not in flight, and blocking on it would make the conversation permanently unusable.
-		{name: "the one before it failed", previousState: string(vo.AssistantTurnFailed)},
+		{name: "the one before it failed", previousState: string(assistant.AssistantTurnFailed)},
 	}
 
 	for _, testCase := range testCases {
@@ -681,7 +678,7 @@ func TestAskAcceptsTheNextQuestionOnceTheExchangeBeforeItHasEnded(t *testing.T) 
 			fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 			fixture.expectUsageToday(0)
 			fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-				Return(entities.Conversation{ID: 7, OwnerID: 3, Turns: []entities.AssistantTurn{
+				Return(assistant.Conversation{ID: 7, OwnerID: 3, Turns: []assistant.AssistantTurn{
 					{ID: 1, Ask: "前一句", Answer: "上次的答案",
 						Status: testCase.previousState, CreatedAt: askedAt},
 				}}, nil)
@@ -690,7 +687,7 @@ func TestAskAcceptsTheNextQuestionOnceTheExchangeBeforeItHasEnded(t *testing.T) 
 			fixture.expectAppendedTurn(7)
 
 			_, askError := fixture.assistantConversationService.Ask(
-				t.Context(), dto.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "再問一句"})
+				t.Context(), assistant.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "再問一句"})
 
 			require.NoError(t, askError)
 			assert.Equal(t, "這次的答案", fixture.awaitCompletedTurn(t).Answer)
@@ -703,16 +700,16 @@ func TestAskDoesNotShowTheAssistantAQuestionThatWasNeverAnswered(t *testing.T) {
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-		Return(entities.Conversation{ID: 7, OwnerID: 3, Turns: []entities.AssistantTurn{
+		Return(assistant.Conversation{ID: 7, OwnerID: 3, Turns: []assistant.AssistantTurn{
 			{ID: 1, Ask: "答得出來的那句", Answer: "答案", CreatedAt: askedAt,
-				Status: string(vo.AssistantTurnAnswered)},
+				Status: string(assistant.AssistantTurnAnswered)},
 			{ID: 2, Ask: "壞掉的那句", CreatedAt: askedAt,
-				Status: string(vo.AssistantTurnFailed), FailureReason: "助手沒有回應"},
+				Status: string(assistant.AssistantTurnFailed), FailureReason: "助手沒有回應"},
 		}}, nil)
 
-	sentRequest := vo.AssistantTurnRequestVo{}
+	sentRequest := assistant.AssistantTurnRequestVo{}
 	fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ any, request vo.AssistantTurnRequestVo) (vo.AssistantReplyVo, error) {
+		DoAndReturn(func(_ any, request assistant.AssistantTurnRequestVo) (assistant.AssistantReplyVo, error) {
 			sentRequest = request
 
 			return answeredReply("好的", 100), nil
@@ -720,7 +717,7 @@ func TestAskDoesNotShowTheAssistantAQuestionThatWasNeverAnswered(t *testing.T) {
 	fixture.expectAppendedTurn(7)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "再問一句"})
+		t.Context(), assistant.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "再問一句"})
 
 	require.NoError(t, askError)
 	fixture.awaitCompletedTurn(t)
@@ -768,7 +765,7 @@ func TestAskReportsAFailureToReadTodaysUsage(t *testing.T) {
 		Return(0, errors.New("storage unavailable"))
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{Question: "BTCUSDT 最近走勢如何"})
+		t.Context(), assistant.AssistantAskDto{Question: "BTCUSDT 最近走勢如何"})
 
 	require.Error(t, askError)
 	assert.Contains(t, askError.Error(), "storage unavailable")
@@ -780,10 +777,10 @@ func TestAskReportsAFailureToReserveThePlaceTheAnswerWouldGo(t *testing.T) {
 	fixture.expectUsageToday(0)
 	fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).Times(0)
 	fixture.conversationRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(entities.Conversation{}, errors.New("storage unavailable"))
+		Return(assistant.Conversation{}, errors.New("storage unavailable"))
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{Question: "BTCUSDT 最近走勢如何"})
+		t.Context(), assistant.AssistantAskDto{Question: "BTCUSDT 最近走勢如何"})
 
 	require.Error(t, askError)
 	assert.Contains(t, askError.Error(), "storage unavailable")
@@ -793,8 +790,8 @@ func TestListConversationsPutsTheMostRecentlyActiveFirst(t *testing.T) {
 	// Storage does the ordering; this checks it survives conversion and that the message count comes along.
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 	fixture.conversationRepository.EXPECT().FindAllOwnedBy(gomock.Any(), uint(3)).
-		Return([]entities.Conversation{
-			{ID: 2, LastActiveAt: askedAt, Turns: []entities.AssistantTurn{
+		Return([]assistant.Conversation{
+			{ID: 2, LastActiveAt: askedAt, Turns: []assistant.AssistantTurn{
 				{Ask: "問", Answer: "答", CreatedAt: askedAt},
 			}},
 			{ID: 1, LastActiveAt: askedAt.Add(-time.Hour)},
@@ -813,7 +810,7 @@ func TestListConversationsPutsTheMostRecentlyActiveFirst(t *testing.T) {
 func TestListConversationsAnswersHoldingNoneWithAnEmptyList(t *testing.T) {
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 	fixture.conversationRepository.EXPECT().FindAllOwnedBy(gomock.Any(), uint(3)).
-		Return([]entities.Conversation{}, nil)
+		Return([]assistant.Conversation{}, nil)
 
 	summaryDtos, listError := fixture.assistantConversationService.ListConversations(t.Context(), 3)
 
@@ -835,7 +832,7 @@ func TestGetConversationHandsBackEveryMessageEverSaid(t *testing.T) {
 	// Neither the allowance nor the assistant is consulted, so an assistant outage cannot hide the record.
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-		Return(entities.Conversation{ID: 7, OwnerID: 3, LastActiveAt: askedAt, Turns: []entities.AssistantTurn{
+		Return(assistant.Conversation{ID: 7, OwnerID: 3, LastActiveAt: askedAt, Turns: []assistant.AssistantTurn{
 			{Ask: "問 1", Answer: "答 1", CreatedAt: askedAt},
 			{Ask: "問 2", Answer: "答 2", CreatedAt: askedAt},
 		}}, nil)
@@ -852,11 +849,11 @@ func TestGetConversationRefusesSomebodyElsesAsOneThatIsNotThere(t *testing.T) {
 	// Transcripts can hold the owner's algorithms, and a distinct refusal would reveal whose conversation it is.
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-		Return(entities.Conversation{ID: 7, OwnerID: 9, LastActiveAt: askedAt}, nil)
+		Return(assistant.Conversation{ID: 7, OwnerID: 9, LastActiveAt: askedAt}, nil)
 
 	_, findError := fixture.assistantConversationService.GetConversation(t.Context(), 3, 7)
 
-	require.ErrorIs(t, findError, domains.ErrConversationNotFound)
+	require.ErrorIs(t, findError, assistant.ErrConversationNotFound)
 }
 
 func TestAskRefusesSomebodyElsesConversationBeforeAskingTheAssistant(t *testing.T) {
@@ -864,24 +861,24 @@ func TestAskRefusesSomebodyElsesConversationBeforeAskingTheAssistant(t *testing.
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(7)).
-		Return(entities.Conversation{ID: 7, OwnerID: 9, Turns: []entities.AssistantTurn{
+		Return(assistant.Conversation{ID: 7, OwnerID: 9, Turns: []assistant.AssistantTurn{
 			{Ask: "別人問的", Answer: "別人的答案", CreatedAt: askedAt},
 		}}, nil)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "接著說"})
+		t.Context(), assistant.AssistantAskDto{ViewerID: 3, ConversationID: 7, Question: "接著說"})
 
-	require.ErrorIs(t, askError, domains.ErrConversationNotFound)
+	require.ErrorIs(t, askError, assistant.ErrConversationNotFound)
 }
 
 func TestGetConversationReportsOneThatIsNotThere(t *testing.T) {
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 	fixture.conversationRepository.EXPECT().FindOne(gomock.Any(), uint(99)).
-		Return(entities.Conversation{}, domains.ConversationNotFound(99))
+		Return(assistant.Conversation{}, assistant.ConversationNotFound(99))
 
 	_, findError := fixture.assistantConversationService.GetConversation(t.Context(), 3, 99)
 
-	require.ErrorIs(t, findError, domains.ErrConversationNotFound)
+	require.ErrorIs(t, findError, assistant.ErrConversationNotFound)
 }
 
 func TestAskRecordsAFailureWhenWritingTheAnswerBreaksDown(t *testing.T) {
@@ -889,19 +886,19 @@ func TestAskRecordsAFailureWhenWritingTheAnswerBreaksDown(t *testing.T) {
 	fixture := newAssistantConversationServiceUnderTest(t, 8, 300000)
 	fixture.expectUsageToday(0)
 	fixture.assistantProxy.EXPECT().Reply(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(any, vo.AssistantTurnRequestVo) (vo.AssistantReplyVo, error) {
+		DoAndReturn(func(any, assistant.AssistantTurnRequestVo) (assistant.AssistantReplyVo, error) {
 			panic("a capability tore a hole in the floor")
 		})
 	fixture.expectNewConversation(1)
 
 	_, askError := fixture.assistantConversationService.Ask(
-		t.Context(), dto.AssistantAskDto{Question: "問一句"})
+		t.Context(), assistant.AssistantAskDto{Question: "問一句"})
 
 	// Accepting the question succeeded; it is the writing that broke.
 	require.NoError(t, askError)
 
 	completedTurn := fixture.awaitCompletedTurn(t)
-	assert.Equal(t, string(vo.AssistantTurnFailed), completedTurn.Status)
+	assert.Equal(t, string(assistant.AssistantTurnFailed), completedTurn.Status)
 	assert.Contains(t, completedTurn.FailureReason, "請再問一次")
 	assert.Equal(t, 0, completedTurn.Usage)
 }

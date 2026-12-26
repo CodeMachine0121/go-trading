@@ -8,9 +8,8 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -182,7 +181,7 @@ func TestTradingStrategyCreateAssistantQueryRefusesArgumentsThatAreNotJson(t *te
 
 	_, runError := fixture.createAssistantQuery.Run(t.Context(), assistantOrigin, "not json")
 
-	require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+	require.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 }
 
 func TestTradingStrategyUpdateAssistantQueryRewritesTheNamedOne(t *testing.T) {
@@ -231,7 +230,7 @@ func TestTradingStrategyUpdateAssistantQueryLeavesTheRewriteForTheOwnerOnceABotF
 			{ID: 3, Name: "夜班", TradingStrategyID: assistantTradingStrategyID, RunState: "stopped"},
 		}, nil)
 	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, proposed entities.AssistantPendingRevision) (entities.AssistantPendingRevision, error) {
+		DoAndReturn(func(_ context.Context, proposed assistant.AssistantPendingRevision) (assistant.AssistantPendingRevision, error) {
 			proposed.ID = 70
 
 			return proposed, nil

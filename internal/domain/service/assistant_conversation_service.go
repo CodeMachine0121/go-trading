@@ -4,11 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
 // AssistantConversationService is the application layer's only entry point to the assistant; reading conversations back never touches the assistant or the daily allowance.
@@ -18,7 +15,7 @@ type AssistantConversationService struct {
 	assistantQueries       []domaininterface.IAssistantQuery
 	now                    func() time.Time
 	// declarations are computed once so the declared and reachable capability lists are the same.
-	declarations        []vo.AssistantQueryDeclarationVo
+	declarations        []assistant.AssistantQueryDeclarationVo
 	recentMessageLimit  int
 	queryLimit          int
 	dailyUsageAllowance int
@@ -38,9 +35,9 @@ func NewAssistantConversationService(
 	answerLengthLimit int,
 	replicaName string,
 ) *AssistantConversationService {
-	declarations := make([]vo.AssistantQueryDeclarationVo, 0, len(assistantQueries))
+	declarations := make([]assistant.AssistantQueryDeclarationVo, 0, len(assistantQueries))
 	for _, assistantQuery := range assistantQueries {
-		declarations = append(declarations, vo.AssistantQueryDeclarationVo{
+		declarations = append(declarations, assistant.AssistantQueryDeclarationVo{
 			Name:           assistantQuery.Name(),
 			Description:    assistantQuery.Description(),
 			ArgumentSchema: assistantQuery.ArgumentSchema(),
@@ -63,35 +60,35 @@ func NewAssistantConversationService(
 
 // Ask validates the question, reserves the answer's place, and writes the answer in the background, returning where it will appear; checks run cheapest first and nothing is stored until all pass.
 func (assistantConversationService *AssistantConversationService) Ask(
-	executionContext context.Context, askDto dto.AssistantAskDto,
-) (dto.AssistantAnswerStartedDto, error) {
-	ask, askError := domains.NewAssistantAskDomain(askDto.Question)
+	executionContext context.Context, askDto assistant.AssistantAskDto,
+) (assistant.AssistantAnswerStartedDto, error) {
+	ask, askError := assistant.NewAssistantAskDomain(askDto.Question)
 	if askError != nil {
-		return dto.AssistantAnswerStartedDto{}, askError
+		return assistant.AssistantAnswerStartedDto{}, askError
 	}
 
 	now := assistantConversationService.now()
-	allowance := domains.NewDailyUsageAllowanceDomain(
+	allowance := assistant.NewDailyUsageAllowanceDomain(
 		assistantConversationService.dailyUsageAllowance, now)
 
 	usageToday, sumError := assistantConversationService.conversationRepository.SumUsageBetween(
 		executionContext, allowance.StartOfDay(), allowance.ResetsAt())
 	if sumError != nil {
-		return dto.AssistantAnswerStartedDto{}, sumError
+		return assistant.AssistantAnswerStartedDto{}, sumError
 	}
 
 	if allowance.Exhausted(usageToday) {
-		return dto.AssistantAnswerStartedDto{}, domains.DailyUsageAllowanceExhausted(
+		return assistant.AssistantAnswerStartedDto{}, assistant.DailyUsageAllowanceExhausted(
 			allowance.Allowance(), allowance.ResetsAt())
 	}
 
 	recentMessages, recentMessagesError := assistantConversationService.recentMessagesOf(
 		executionContext, askDto.ViewerID, askDto.ConversationID)
 	if recentMessagesError != nil {
-		return dto.AssistantAnswerStartedDto{}, recentMessagesError
+		return assistant.AssistantAnswerStartedDto{}, recentMessagesError
 	}
 
-	exchange := domains.NewAssistantExchangeDomain(
+	exchange := assistant.NewAssistantExchangeDomain(
 		ask.Question(),
 		recentMessages,
 		assistantConversationService.declarations,
@@ -102,37 +99,37 @@ func (assistantConversationService *AssistantConversationService) Ask(
 	conversationID, turnID, startError := assistantConversationService.start(
 		executionContext, askDto.ViewerID, askDto.ConversationID, exchange.ToStartedTurn(now, assistantConversationService.replicaName))
 	if startError != nil {
-		return dto.AssistantAnswerStartedDto{}, startError
+		return assistant.AssistantAnswerStartedDto{}, startError
 	}
 
 	go assistantAnswerWriter{
 		assistantConversationService: assistantConversationService,
-		origin: vo.AssistantQueryOriginVo{
+		origin: assistant.AssistantQueryOriginVo{
 			ViewerID: askDto.ViewerID, ConversationID: conversationID, TurnID: turnID,
 		},
 		exchange: exchange,
 	}.write()
 
-	return dto.AssistantAnswerStartedDto{
+	return assistant.AssistantAnswerStartedDto{
 		ConversationID: conversationID,
 		TurnID:         turnID,
-		Status:         string(vo.AssistantTurnRunning),
+		Status:         string(assistant.AssistantTurnRunning),
 	}, nil
 }
 
 // ListConversations returns this person's conversations, most recently active first; ownership is filtered by the store.
 func (assistantConversationService *AssistantConversationService) ListConversations(
 	executionContext context.Context, viewerID uint,
-) ([]dto.ConversationSummaryDto, error) {
+) ([]assistant.ConversationSummaryDto, error) {
 	conversations, findError := assistantConversationService.conversationRepository.FindAllOwnedBy(
 		executionContext, viewerID)
 	if findError != nil {
 		return nil, findError
 	}
 
-	summaryDtos := make([]dto.ConversationSummaryDto, 0, len(conversations))
+	summaryDtos := make([]assistant.ConversationSummaryDto, 0, len(conversations))
 	for _, conversation := range conversations {
-		summaryDtos = append(summaryDtos, domains.NewConversationDomain(conversation).ToSummaryDto())
+		summaryDtos = append(summaryDtos, assistant.NewConversationDomain(conversation).ToSummaryDto())
 	}
 
 	return summaryDtos, nil
@@ -141,15 +138,15 @@ func (assistantConversationService *AssistantConversationService) ListConversati
 // GetConversation returns one of this person's conversations with every message; someone else's reads as not found because transcripts can contain their algorithms.
 func (assistantConversationService *AssistantConversationService) GetConversation(
 	executionContext context.Context, viewerID uint, id uint,
-) (dto.ConversationDto, error) {
+) (assistant.ConversationDto, error) {
 	conversation, findError := assistantConversationService.conversationRepository.FindOne(executionContext, id)
 	if findError != nil {
-		return dto.ConversationDto{}, findError
+		return assistant.ConversationDto{}, findError
 	}
 
-	conversationDomain := domains.NewConversationDomain(conversation)
+	conversationDomain := assistant.NewConversationDomain(conversation)
 	if ownershipError := conversationDomain.RequireOwnership(viewerID); ownershipError != nil {
-		return dto.ConversationDto{}, ownershipError
+		return assistant.ConversationDto{}, ownershipError
 	}
 
 	return conversationDomain.ToDto(), nil
@@ -158,9 +155,9 @@ func (assistantConversationService *AssistantConversationService) GetConversatio
 // recentMessagesOf returns what the assistant may remember of the question's conversation, and is the single place that rejects someone else's conversation or one with an answer still in flight.
 func (assistantConversationService *AssistantConversationService) recentMessagesOf(
 	executionContext context.Context, viewerID uint, conversationId uint,
-) ([]vo.AssistantMessageVo, error) {
+) ([]assistant.AssistantMessageVo, error) {
 	if conversationId == 0 {
-		return make([]vo.AssistantMessageVo, 0), nil
+		return make([]assistant.AssistantMessageVo, 0), nil
 	}
 
 	conversation, findError := assistantConversationService.conversationRepository.FindOne(
@@ -169,14 +166,14 @@ func (assistantConversationService *AssistantConversationService) recentMessages
 		return nil, findError
 	}
 
-	conversationDomain := domains.NewConversationDomain(conversation)
+	conversationDomain := assistant.NewConversationDomain(conversation)
 	if ownershipError := conversationDomain.RequireOwnership(viewerID); ownershipError != nil {
 		return nil, ownershipError
 	}
 
 	// Checked after ownership so probing a stranger's conversation reads as not found rather than busy.
 	if conversationDomain.HasAnswerInFlight() {
-		return nil, domains.AssistantAnswerInProgress()
+		return nil, assistant.AssistantAnswerInProgress()
 	}
 
 	return conversationDomain.RecentMessages(
@@ -185,13 +182,13 @@ func (assistantConversationService *AssistantConversationService) recentMessages
 
 // writeAnswer loops round trips until an answer; lookups are checked before text because the assistant often narrates alongside a lookup, and an empty reply after the query limit counts as no answer.
 func (assistantConversationService *AssistantConversationService) writeAnswer(
-	executionContext context.Context, origin vo.AssistantQueryOriginVo, exchange domains.AssistantExchangeDomain,
-) (domains.AssistantExchangeDomain, string, error) {
+	executionContext context.Context, origin assistant.AssistantQueryOriginVo, exchange assistant.AssistantExchangeDomain,
+) (assistant.AssistantExchangeDomain, string, error) {
 	for {
 		reply, replyError := assistantConversationService.assistantProxy.Reply(
 			executionContext, exchange.Request())
 		if replyError != nil {
-			return exchange, "", domains.AssistantUnavailable(replyError)
+			return exchange, "", assistant.AssistantUnavailable(replyError)
 		}
 
 		exchange = exchange.RecordUsage(reply.Usage)
@@ -210,18 +207,18 @@ func (assistantConversationService *AssistantConversationService) writeAnswer(
 			return exchange, reply.Answer, nil
 		}
 
-		return exchange, "", domains.AssistantAnsweredNothing()
+		return exchange, "", assistant.AssistantAnsweredNothing()
 	}
 }
 
 // runAssistantQueries runs lookups in the order asked; every request gets a result, refusals included, as the assistant's interface requires.
 func (assistantConversationService *AssistantConversationService) runAssistantQueries(
-	executionContext context.Context, origin vo.AssistantQueryOriginVo, calls []vo.AssistantQueryCallVo,
-) []vo.AssistantQueryExchangeVo {
-	exchanges := make([]vo.AssistantQueryExchangeVo, 0, len(calls))
+	executionContext context.Context, origin assistant.AssistantQueryOriginVo, calls []assistant.AssistantQueryCallVo,
+) []assistant.AssistantQueryExchangeVo {
+	exchanges := make([]assistant.AssistantQueryExchangeVo, 0, len(calls))
 	for _, call := range calls {
 		outcome, rejected := assistantConversationService.runAssistantQuery(executionContext, origin, call)
-		exchanges = append(exchanges, vo.AssistantQueryExchangeVo{
+		exchanges = append(exchanges, assistant.AssistantQueryExchangeVo{
 			Call:     call,
 			Outcome:  outcome,
 			Rejected: rejected,
@@ -233,7 +230,7 @@ func (assistantConversationService *AssistantConversationService) runAssistantQu
 
 // runAssistantQuery turns refusals into data for the assistant rather than failures, so one bad lookup does not discard the ones that succeeded.
 func (assistantConversationService *AssistantConversationService) runAssistantQuery(
-	executionContext context.Context, origin vo.AssistantQueryOriginVo, call vo.AssistantQueryCallVo,
+	executionContext context.Context, origin assistant.AssistantQueryOriginVo, call assistant.AssistantQueryCallVo,
 ) (string, bool) {
 	for _, assistantQuery := range assistantConversationService.assistantQueries {
 		if assistantQuery.Name() != call.Name {
@@ -242,7 +239,7 @@ func (assistantConversationService *AssistantConversationService) runAssistantQu
 
 		outcome, runError := assistantQuery.Run(executionContext, origin, call.Arguments)
 		if runError != nil {
-			return domains.AssistantReadableReason(runError), true
+			return assistant.AssistantReadableReason(runError), true
 		}
 
 		return outcome, false
@@ -253,7 +250,7 @@ func (assistantConversationService *AssistantConversationService) runAssistantQu
 
 // start reserves the answer's place in a single statement (new conversation or appended exchange) and uses the store-assigned exchange ID, avoiding races; it runs on the asker's context.
 func (assistantConversationService *AssistantConversationService) start(
-	executionContext context.Context, viewerID uint, conversationId uint, turn entities.AssistantTurn,
+	executionContext context.Context, viewerID uint, conversationId uint, turn assistant.AssistantTurn,
 ) (uint, uint, error) {
 	if conversationId != 0 {
 		appendedTurn, appendError := assistantConversationService.conversationRepository.AppendTurn(
@@ -267,10 +264,10 @@ func (assistantConversationService *AssistantConversationService) start(
 
 	startedConversation, saveError := assistantConversationService.conversationRepository.Save(
 		executionContext,
-		entities.Conversation{
+		assistant.Conversation{
 			OwnerID:      viewerID,
 			LastActiveAt: turn.CreatedAt,
-			Turns:        []entities.AssistantTurn{turn},
+			Turns:        []assistant.AssistantTurn{turn},
 		})
 	if saveError != nil {
 		return 0, 0, saveError
@@ -284,5 +281,5 @@ func (assistantConversationService *AssistantConversationService) FailInterrupte
 	executionContext context.Context, liveReplicaNames []string,
 ) (int, error) {
 	return assistantConversationService.conversationRepository.FailRunningTurnsOutside(
-		executionContext, liveReplicaNames, domains.AssistantAnswerInterruptedByRestart())
+		executionContext, liveReplicaNames, assistant.AssistantAnswerInterruptedByRestart())
 }

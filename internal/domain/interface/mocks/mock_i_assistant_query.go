@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	assistant "github.com/CodeMachine0121/go-trading/internal/assistant"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -84,7 +84,7 @@ func (mr *MockIAssistantQueryMockRecorder) Name() *gomock.Call {
 }
 
 // Run mocks base method.
-func (m *MockIAssistantQuery) Run(executionContext context.Context, origin vo.AssistantQueryOriginVo, arguments string) (string, error) {
+func (m *MockIAssistantQuery) Run(executionContext context.Context, origin assistant.AssistantQueryOriginVo, arguments string) (string, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Run", executionContext, origin, arguments)
 	ret0, _ := ret[0].(string)

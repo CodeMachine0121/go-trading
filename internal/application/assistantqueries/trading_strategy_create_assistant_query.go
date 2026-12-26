@@ -6,8 +6,7 @@ import (
 	"fmt"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -46,11 +45,11 @@ func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) 
 }
 
 func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) Run(
-	executionContext context.Context, origin vo.AssistantQueryOriginVo, arguments string,
+	executionContext context.Context, origin assistant.AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	writeArguments := tradingStrategyWriteAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &writeArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", assistant.ErrAssistantQueryArgument,
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 
@@ -61,7 +60,7 @@ func (tradingStrategyCreateAssistantQuery *TradingStrategyCreateAssistantQuery) 
 	}
 
 	tradingStrategyCreateAssistantQuery.assistantRevisionApplication.RecordCreation(
-		executionContext, origin, vo.AssistantRevisionSubjectTradingStrategy, tradingStrategyDto.ID)
+		executionContext, origin, assistant.AssistantRevisionSubjectTradingStrategy, tradingStrategyDto.ID)
 
 	return renderedTradingStrategy(tradingStrategyDto)
 }

@@ -7,13 +7,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 )
 
-func turnAt(moment time.Time, ask string, usage int) entities.AssistantTurn {
-	return entities.AssistantTurn{
+func turnAt(moment time.Time, ask string, usage int) assistant.AssistantTurn {
+	return assistant.AssistantTurn{
 		Ask:       ask,
 		Answer:    "答:" + ask,
 		Usage:     usage,
@@ -28,9 +27,9 @@ func momentAt(hour int, minute int) time.Time {
 func TestConversationRepositorySaveStoresTheConversationWithItsFirstExchange(t *testing.T) {
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
 
-	savedConversation, saveError := conversationRepository.Save(t.Context(), entities.Conversation{
+	savedConversation, saveError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(10, 0),
-		Turns:        []entities.AssistantTurn{turnAt(momentAt(10, 0), "問 1", 100)},
+		Turns:        []assistant.AssistantTurn{turnAt(momentAt(10, 0), "問 1", 100)},
 	})
 
 	require.NoError(t, saveError)
@@ -47,14 +46,14 @@ func TestConversationRepositoryStoresWhatEachExchangeLookedAt(t *testing.T) {
 	turn := turnAt(momentAt(10, 0), "問 1", 100)
 	turn.QueryCount = 2
 	turn.StoppedAtQueryLimit = true
-	turn.Queries = []entities.AssistantQueryRecord{
+	turn.Queries = []assistant.AssistantQueryRecord{
 		{Sequence: 2, QueryName: "get_k_candles", Arguments: `{}`, Outcome: "被拒", Rejected: true},
 		{Sequence: 1, QueryName: "list_trading_symbols", Arguments: `{}`, Outcome: `{"symbols":[]}`},
 	}
 
-	savedConversation, saveError := conversationRepository.Save(t.Context(), entities.Conversation{
+	savedConversation, saveError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(10, 0),
-		Turns:        []entities.AssistantTurn{turn},
+		Turns:        []assistant.AssistantTurn{turn},
 	})
 	require.NoError(t, saveError)
 
@@ -73,9 +72,9 @@ func TestConversationRepositoryStoresWhatEachExchangeLookedAt(t *testing.T) {
 
 func TestConversationRepositoryAppendTurnAddsToWhatIsAlreadyThere(t *testing.T) {
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
-	savedConversation, saveError := conversationRepository.Save(t.Context(), entities.Conversation{
+	savedConversation, saveError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(10, 0),
-		Turns:        []entities.AssistantTurn{turnAt(momentAt(10, 0), "問 1", 100)},
+		Turns:        []assistant.AssistantTurn{turnAt(momentAt(10, 0), "問 1", 100)},
 	})
 	require.NoError(t, saveError)
 
@@ -103,7 +102,7 @@ func TestConversationRepositoryAppendTurnReportsAConversationThatIsNotThere(t *t
 	_, appendError := conversationRepository.AppendTurn(
 		t.Context(), 999, turnAt(momentAt(11, 0), "問 1", 100))
 
-	require.ErrorIs(t, appendError, domains.ErrConversationNotFound)
+	require.ErrorIs(t, appendError, assistant.ErrConversationNotFound)
 }
 
 func TestConversationRepositoryFindOneReportsOneThatIsNotThere(t *testing.T) {
@@ -111,21 +110,21 @@ func TestConversationRepositoryFindOneReportsOneThatIsNotThere(t *testing.T) {
 
 	_, findError := conversationRepository.FindOne(t.Context(), 999)
 
-	require.ErrorIs(t, findError, domains.ErrConversationNotFound)
+	require.ErrorIs(t, findError, assistant.ErrConversationNotFound)
 }
 
 func TestConversationRepositoryFindAllOwnedByPutsTheMostRecentlyActiveFirst(t *testing.T) {
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
-	_, oldestError := conversationRepository.Save(t.Context(), entities.Conversation{
+	_, oldestError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		OwnerID:      7,
 		LastActiveAt: momentAt(9, 0),
-		Turns:        []entities.AssistantTurn{turnAt(momentAt(9, 0), "舊的", 100)},
+		Turns:        []assistant.AssistantTurn{turnAt(momentAt(9, 0), "舊的", 100)},
 	})
 	require.NoError(t, oldestError)
-	_, newestError := conversationRepository.Save(t.Context(), entities.Conversation{
+	_, newestError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		OwnerID:      7,
 		LastActiveAt: momentAt(12, 0),
-		Turns:        []entities.AssistantTurn{turnAt(momentAt(12, 0), "新的", 100)},
+		Turns:        []assistant.AssistantTurn{turnAt(momentAt(12, 0), "新的", 100)},
 	})
 	require.NoError(t, newestError)
 
@@ -152,16 +151,16 @@ func TestConversationRepositoryFindAllOwnedByAnswersHoldingNoneWithAnEmptyList(t
 func TestConversationRepositoryFindAllOwnedByLeavesOutSomebodyElses(t *testing.T) {
 	// Transcripts can hold the owner's private algorithms, so ownership must be a read condition.
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
-	_, mineError := conversationRepository.Save(t.Context(), entities.Conversation{
+	_, mineError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		OwnerID:      7,
 		LastActiveAt: momentAt(9, 0),
-		Turns:        []entities.AssistantTurn{turnAt(momentAt(9, 0), "我問的", 100)},
+		Turns:        []assistant.AssistantTurn{turnAt(momentAt(9, 0), "我問的", 100)},
 	})
 	require.NoError(t, mineError)
-	_, theirsError := conversationRepository.Save(t.Context(), entities.Conversation{
+	_, theirsError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		OwnerID:      8,
 		LastActiveAt: momentAt(12, 0),
-		Turns:        []entities.AssistantTurn{turnAt(momentAt(12, 0), "別人問的", 100)},
+		Turns:        []assistant.AssistantTurn{turnAt(momentAt(12, 0), "別人問的", 100)},
 	})
 	require.NoError(t, theirsError)
 
@@ -175,17 +174,17 @@ func TestConversationRepositoryFindAllOwnedByLeavesOutSomebodyElses(t *testing.T
 func TestConversationRepositorySumUsageBetweenTotalsTheStretchAcrossEveryConversation(t *testing.T) {
 	// The allowance is per day across all conversations.
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
-	firstConversation, firstError := conversationRepository.Save(t.Context(), entities.Conversation{
+	firstConversation, firstError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(10, 0),
-		Turns:        []entities.AssistantTurn{turnAt(momentAt(10, 0), "問 1", 100)},
+		Turns:        []assistant.AssistantTurn{turnAt(momentAt(10, 0), "問 1", 100)},
 	})
 	require.NoError(t, firstError)
 	_, appendError := conversationRepository.AppendTurn(
 		t.Context(), firstConversation.ID, turnAt(momentAt(11, 0), "問 2", 250))
 	require.NoError(t, appendError)
-	_, secondError := conversationRepository.Save(t.Context(), entities.Conversation{
+	_, secondError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(12, 0),
-		Turns:        []entities.AssistantTurn{turnAt(momentAt(12, 0), "問 3", 400)},
+		Turns:        []assistant.AssistantTurn{turnAt(momentAt(12, 0), "問 3", 400)},
 	})
 	require.NoError(t, secondError)
 
@@ -198,9 +197,9 @@ func TestConversationRepositorySumUsageBetweenTotalsTheStretchAcrossEveryConvers
 
 func TestConversationRepositorySumUsageBetweenIncludesTheStartAndExcludesTheEnd(t *testing.T) {
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
-	_, saveError := conversationRepository.Save(t.Context(), entities.Conversation{
+	_, saveError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(10, 0),
-		Turns:        []entities.AssistantTurn{turnAt(momentAt(10, 0), "問 1", 100)},
+		Turns:        []assistant.AssistantTurn{turnAt(momentAt(10, 0), "問 1", 100)},
 	})
 	require.NoError(t, saveError)
 
@@ -243,20 +242,20 @@ func TestConversationRepositoryReportsStorageThatIsNotThere(t *testing.T) {
 
 	conversationRepository := persistence.NewConversationRepository(database)
 
-	_, saveError := conversationRepository.Save(t.Context(), entities.Conversation{
+	_, saveError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(10, 0),
-		Turns:        []entities.AssistantTurn{turnAt(momentAt(10, 0), "問 1", 100)},
+		Turns:        []assistant.AssistantTurn{turnAt(momentAt(10, 0), "問 1", 100)},
 	})
 	assert.ErrorContains(t, saveError, "save conversation")
 
 	_, appendError := conversationRepository.AppendTurn(
 		t.Context(), 1, turnAt(momentAt(10, 0), "問 1", 100))
 	assert.ErrorContains(t, appendError, "append conversation turn")
-	assert.NotErrorIs(t, appendError, domains.ErrConversationNotFound)
+	assert.NotErrorIs(t, appendError, assistant.ErrConversationNotFound)
 
 	_, findOneError := conversationRepository.FindOne(t.Context(), 1)
 	assert.ErrorContains(t, findOneError, "find conversation")
-	assert.NotErrorIs(t, findOneError, domains.ErrConversationNotFound)
+	assert.NotErrorIs(t, findOneError, assistant.ErrConversationNotFound)
 
 	_, findAllError := conversationRepository.FindAllOwnedBy(t.Context(), 7)
 	assert.ErrorContains(t, findAllError, "find conversations")
@@ -268,9 +267,9 @@ func TestConversationRepositoryReportsStorageThatIsNotThere(t *testing.T) {
 func TestConversationRepositoryReportsAnExchangeTheStoreWillNotAccept(t *testing.T) {
 	// PostgreSQL refuses NUL in text; the refusal must surface as a storage failure, not as not found.
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
-	savedConversation, saveError := conversationRepository.Save(t.Context(), entities.Conversation{
+	savedConversation, saveError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(10, 0),
-		Turns:        []entities.AssistantTurn{turnAt(momentAt(10, 0), "問 1", 100)},
+		Turns:        []assistant.AssistantTurn{turnAt(momentAt(10, 0), "問 1", 100)},
 	})
 	require.NoError(t, saveError)
 
@@ -278,28 +277,28 @@ func TestConversationRepositoryReportsAnExchangeTheStoreWillNotAccept(t *testing
 		t.Context(), savedConversation.ID, turnAt(momentAt(11, 0), "問\x00題", 100))
 
 	require.Error(t, appendError)
-	assert.NotErrorIs(t, appendError, domains.ErrConversationNotFound)
+	assert.NotErrorIs(t, appendError, assistant.ErrConversationNotFound)
 	assert.ErrorContains(t, appendError, "append conversation turn")
 }
 
 func TestConversationRepositoryCompleteTurnWritesTheAnswerOverTheReservedRow(t *testing.T) {
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
 
-	savedConversation, saveError := conversationRepository.Save(t.Context(), entities.Conversation{
+	savedConversation, saveError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(10, 0),
-		Turns: []entities.AssistantTurn{{
+		Turns: []assistant.AssistantTurn{{
 			Ask: "BTCUSDT 最近走勢如何", Status: "running", CreatedAt: momentAt(10, 0),
 		}},
 	})
 	require.NoError(t, saveError)
 
-	completeError := conversationRepository.CompleteTurn(t.Context(), entities.AssistantTurn{
+	completeError := conversationRepository.CompleteTurn(t.Context(), assistant.AssistantTurn{
 		ID:         savedConversation.Turns[0].ID,
 		Answer:     "最近在盤整",
 		Status:     "answered",
 		Usage:      500,
 		QueryCount: 1,
-		Queries: []entities.AssistantQueryRecord{
+		Queries: []assistant.AssistantQueryRecord{
 			{Sequence: 1, QueryName: "list_trading_symbols", Arguments: `{}`, Outcome: `{}`},
 		},
 	})
@@ -321,15 +320,15 @@ func TestConversationRepositoryCompleteTurnWritesTheAnswerOverTheReservedRow(t *
 func TestConversationRepositoryCompleteTurnRecordsAFailureWithItsReason(t *testing.T) {
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
 
-	savedConversation, saveError := conversationRepository.Save(t.Context(), entities.Conversation{
+	savedConversation, saveError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(10, 0),
-		Turns: []entities.AssistantTurn{{
+		Turns: []assistant.AssistantTurn{{
 			Ask: "BTCUSDT 最近走勢如何", Status: "running", CreatedAt: momentAt(10, 0),
 		}},
 	})
 	require.NoError(t, saveError)
 
-	completeError := conversationRepository.CompleteTurn(t.Context(), entities.AssistantTurn{
+	completeError := conversationRepository.CompleteTurn(t.Context(), assistant.AssistantTurn{
 		ID:            savedConversation.Turns[0].ID,
 		Status:        "failed",
 		FailureReason: "助手目前沒有回應，請稍後再試",
@@ -348,20 +347,20 @@ func TestConversationRepositoryCompleteTurnRecordsAFailureWithItsReason(t *testi
 func TestConversationRepositoryCompleteTurnReportsAnExchangeThatIsNotThere(t *testing.T) {
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
 
-	completeError := conversationRepository.CompleteTurn(t.Context(), entities.AssistantTurn{
+	completeError := conversationRepository.CompleteTurn(t.Context(), assistant.AssistantTurn{
 		ID: 9999, Status: "answered", Answer: "答案",
 	})
 
-	require.ErrorIs(t, completeError, domains.ErrConversationNotFound)
+	require.ErrorIs(t, completeError, assistant.ErrConversationNotFound)
 }
 
 func TestConversationRepositoryFailRunningTurnsOutsideSweepsWhatAShutdownCutOff(t *testing.T) {
 	// Answers are written in-process only, so a row left running after a restart must be swept.
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
 
-	savedConversation, saveError := conversationRepository.Save(t.Context(), entities.Conversation{
+	savedConversation, saveError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(10, 0),
-		Turns: []entities.AssistantTurn{
+		Turns: []assistant.AssistantTurn{
 			{Ask: "答完的", Answer: "答案", Status: "answered", Usage: 100, CreatedAt: momentAt(10, 0)},
 			{Ask: "還在跑的", Status: "running", CreatedAt: momentAt(10, 1)},
 		},
@@ -396,9 +395,9 @@ func TestConversationRepositoryRefusesASecondRunningTurnOnOneConversation(t *tes
 	// Check-then-append races, so the database index must reject a second in-flight turn.
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
 
-	savedConversation, saveError := conversationRepository.Save(t.Context(), entities.Conversation{
+	savedConversation, saveError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(10, 0),
-		Turns: []entities.AssistantTurn{{
+		Turns: []assistant.AssistantTurn{{
 			Ask: "第一句", Status: "running", CreatedAt: momentAt(10, 0),
 		}},
 	})
@@ -406,9 +405,9 @@ func TestConversationRepositoryRefusesASecondRunningTurnOnOneConversation(t *tes
 
 	_, appendError := conversationRepository.AppendTurn(
 		t.Context(), savedConversation.ID,
-		entities.AssistantTurn{Ask: "趁它還在寫再問一句", Status: "running", CreatedAt: momentAt(10, 1)})
+		assistant.AssistantTurn{Ask: "趁它還在寫再問一句", Status: "running", CreatedAt: momentAt(10, 1)})
 
-	require.ErrorIs(t, appendError, domains.ErrAssistantAnswerInProgress)
+	require.ErrorIs(t, appendError, assistant.ErrAssistantAnswerInProgress)
 }
 
 func TestConversationRepositoryAcceptsTheNextQuestionOnceTheOneBeforeItHasEnded(t *testing.T) {
@@ -425,9 +424,9 @@ func TestConversationRepositoryAcceptsTheNextQuestionOnceTheOneBeforeItHasEnded(
 		t.Run(testCase.name, func(t *testing.T) {
 			conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
 
-			savedConversation, saveError := conversationRepository.Save(t.Context(), entities.Conversation{
+			savedConversation, saveError := conversationRepository.Save(t.Context(), assistant.Conversation{
 				LastActiveAt: momentAt(10, 0),
-				Turns: []entities.AssistantTurn{{
+				Turns: []assistant.AssistantTurn{{
 					Ask: "第一句", Answer: "答案", Status: testCase.previousState,
 					CreatedAt: momentAt(10, 0),
 				}},
@@ -436,7 +435,7 @@ func TestConversationRepositoryAcceptsTheNextQuestionOnceTheOneBeforeItHasEnded(
 
 			appendedTurn, appendError := conversationRepository.AppendTurn(
 				t.Context(), savedConversation.ID,
-				entities.AssistantTurn{Ask: "下一句", Status: "running", CreatedAt: momentAt(10, 1)})
+				assistant.AssistantTurn{Ask: "下一句", Status: "running", CreatedAt: momentAt(10, 1)})
 
 			require.NoError(t, appendError)
 			assert.Positive(t, appendedTurn.ID)
@@ -449,10 +448,10 @@ func TestConversationRepositoryLetsTwoConversationsBeWrittenAtOnce(t *testing.T)
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
 
 	for range 2 {
-		_, saveError := conversationRepository.Save(t.Context(), entities.Conversation{
+		_, saveError := conversationRepository.Save(t.Context(), assistant.Conversation{
 			OwnerID:      1,
 			LastActiveAt: momentAt(10, 0),
-			Turns: []entities.AssistantTurn{{
+			Turns: []assistant.AssistantTurn{{
 				Ask: "問一句", Status: "running", CreatedAt: momentAt(10, 0),
 			}},
 		})
@@ -462,9 +461,9 @@ func TestConversationRepositoryLetsTwoConversationsBeWrittenAtOnce(t *testing.T)
 
 func TestConversationRepositorySweepSparesAnswersOfReplicasStillAlive(t *testing.T) {
 	conversationRepository := persistence.NewConversationRepository(newTestDatabase(t))
-	savedConversation, saveError := conversationRepository.Save(t.Context(), entities.Conversation{
+	savedConversation, saveError := conversationRepository.Save(t.Context(), assistant.Conversation{
 		LastActiveAt: momentAt(10, 0),
-		Turns: []entities.AssistantTurn{
+		Turns: []assistant.AssistantTurn{
 			{Ask: "別台還在寫的", Status: "running", ReplicaName: "replica-alive", CreatedAt: momentAt(10, 1)},
 		},
 	})

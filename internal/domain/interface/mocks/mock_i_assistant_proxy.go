@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	assistant "github.com/CodeMachine0121/go-trading/internal/assistant"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -42,10 +42,10 @@ func (m *MockIAssistantProxy) EXPECT() *MockIAssistantProxyMockRecorder {
 }
 
 // Reply mocks base method.
-func (m *MockIAssistantProxy) Reply(executionContext context.Context, request vo.AssistantTurnRequestVo) (vo.AssistantReplyVo, error) {
+func (m *MockIAssistantProxy) Reply(executionContext context.Context, request assistant.AssistantTurnRequestVo) (assistant.AssistantReplyVo, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Reply", executionContext, request)
-	ret0, _ := ret[0].(vo.AssistantReplyVo)
+	ret0, _ := ret[0].(assistant.AssistantReplyVo)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

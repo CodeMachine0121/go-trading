@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	vo "github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	assistant "github.com/CodeMachine0121/go-trading/internal/assistant"
 	strategyscript "github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -73,10 +73,10 @@ func (mr *MockIAssistantRevisionApplierMockRecorder) Inspect(executionContext, v
 }
 
 // SubjectKind mocks base method.
-func (m *MockIAssistantRevisionApplier) SubjectKind() vo.AssistantRevisionSubjectKindVo {
+func (m *MockIAssistantRevisionApplier) SubjectKind() assistant.AssistantRevisionSubjectKindVo {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "SubjectKind")
-	ret0, _ := ret[0].(vo.AssistantRevisionSubjectKindVo)
+	ret0, _ := ret[0].(assistant.AssistantRevisionSubjectKindVo)
 	return ret0
 }
 

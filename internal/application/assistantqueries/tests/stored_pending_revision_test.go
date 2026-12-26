@@ -8,8 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -46,18 +45,18 @@ const (
 )
 
 func aStoredPendingRevision(
-	subjectKind vo.AssistantRevisionSubjectKindVo, subjectID uint, content string,
-) entities.AssistantPendingRevision {
-	return entities.AssistantPendingRevision{
+	subjectKind assistant.AssistantRevisionSubjectKindVo, subjectID uint, content string,
+) assistant.AssistantPendingRevision {
+	return assistant.AssistantPendingRevision{
 		ID: proposedPendingRevisionID, OwnerID: assistantViewerID, SubjectKind: string(subjectKind), SubjectID: subjectID,
-		Content: content, Status: string(vo.AssistantPendingRevisionPending),
+		Content: content, Status: string(assistant.AssistantPendingRevisionPending),
 	}
 }
 
 func TestAStoredStrategyScriptRevisionIsWrittenAsItWasProposed(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
-	proposal := aStoredPendingRevision(vo.AssistantRevisionSubjectStrategyScript, 1, aStoredStrategyScriptRevision)
+	proposal := aStoredPendingRevision(assistant.AssistantRevisionSubjectStrategyScript, 1, aStoredStrategyScriptRevision)
 	proposal.SubjectUpdatedAt = scriptLastChangedAt
 	fixture.expectTheProposal(proposal)
 	fixture.expectStatusMove("pending", "confirmed", true)
@@ -91,7 +90,7 @@ func TestAStoredTradingStrategyRevisionIsWrittenAsItWasProposed(t *testing.T) {
 	fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).
 		Return([]strategybot.StrategyBot{}, nil).AnyTimes()
 	proposal := aStoredPendingRevision(
-		vo.AssistantRevisionSubjectTradingStrategy, assistantTradingStrategyID, aStoredTradingStrategyRevision)
+		assistant.AssistantRevisionSubjectTradingStrategy, assistantTradingStrategyID, aStoredTradingStrategyRevision)
 	proposal.SubjectUpdatedAt = storedStrategy.UpdatedAt
 	fixture.revision.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), proposedPendingRevisionID).
 		Return(proposal, nil).AnyTimes()

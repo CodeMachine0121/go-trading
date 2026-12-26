@@ -5,9 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -56,11 +55,11 @@ func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Argume
 }
 
 func (chartDrawingCreateAssistantQuery *ChartDrawingCreateAssistantQuery) Run(
-	executionContext context.Context, origin vo.AssistantQueryOriginVo, arguments string,
+	executionContext context.Context, origin assistant.AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	createArguments := chartDrawingCreateAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &createArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", assistant.ErrAssistantQueryArgument,
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 

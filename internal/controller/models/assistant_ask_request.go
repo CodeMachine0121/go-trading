@@ -1,6 +1,8 @@
 package models
 
-import "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+import (
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
+)
 
 // AssistantAskRequest names its conversation in the body because omitting it, the common case, starts a new one.
 type AssistantAskRequest struct {
@@ -9,8 +11,8 @@ type AssistantAskRequest struct {
 }
 
 // ToAskDto takes the asker from the argument, never the body, so a caller cannot ask as someone else.
-func (assistantAskRequest AssistantAskRequest) ToAskDto(viewerID uint) dto.AssistantAskDto {
-	return dto.AssistantAskDto{
+func (assistantAskRequest AssistantAskRequest) ToAskDto(viewerID uint) assistant.AssistantAskDto {
+	return assistant.AssistantAskDto{
 		ConversationID: assistantAskRequest.ConversationID,
 		Question:       assistantAskRequest.Question,
 		ViewerID:       viewerID,

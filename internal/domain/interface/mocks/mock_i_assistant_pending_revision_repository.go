@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	assistant "github.com/CodeMachine0121/go-trading/internal/assistant"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -42,10 +42,10 @@ func (m *MockIAssistantPendingRevisionRepository) EXPECT() *MockIAssistantPendin
 }
 
 // FindOne mocks base method.
-func (m *MockIAssistantPendingRevisionRepository) FindOne(executionContext context.Context, id uint) (entities.AssistantPendingRevision, error) {
+func (m *MockIAssistantPendingRevisionRepository) FindOne(executionContext context.Context, id uint) (assistant.AssistantPendingRevision, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindOne", executionContext, id)
-	ret0, _ := ret[0].(entities.AssistantPendingRevision)
+	ret0, _ := ret[0].(assistant.AssistantPendingRevision)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -57,10 +57,10 @@ func (mr *MockIAssistantPendingRevisionRepositoryMockRecorder) FindOne(execution
 }
 
 // Save mocks base method.
-func (m *MockIAssistantPendingRevisionRepository) Save(executionContext context.Context, assistantPendingRevision entities.AssistantPendingRevision) (entities.AssistantPendingRevision, error) {
+func (m *MockIAssistantPendingRevisionRepository) Save(executionContext context.Context, assistantPendingRevision assistant.AssistantPendingRevision) (assistant.AssistantPendingRevision, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Save", executionContext, assistantPendingRevision)
-	ret0, _ := ret[0].(entities.AssistantPendingRevision)
+	ret0, _ := ret[0].(assistant.AssistantPendingRevision)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

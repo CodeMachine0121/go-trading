@@ -9,7 +9,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -181,7 +181,7 @@ func TestIndicatorCalculationAssistantQueryRefusesArgumentsItCannotRead(t *testi
 
 			_, runError := fixture.assistantQuery.Run(t.Context(), assistantOrigin, testCase.arguments)
 
-			require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+			require.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 			assert.Contains(t, runError.Error(), testCase.expectedMessage)
 		})
 	}

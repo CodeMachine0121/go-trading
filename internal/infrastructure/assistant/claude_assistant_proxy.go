@@ -10,7 +10,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/anthropics/anthropic-sdk-go/option"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 )
 
 // assistantSystemPrompt is a constant so it is byte-identical on every request and therefore cacheable.
@@ -102,14 +102,14 @@ func NewClaudeAssistantProxy(
 
 // Reply bounds the wait itself, since a slow assistant and an unreachable one must both leave nothing behind.
 func (claudeAssistantProxy *ClaudeAssistantProxy) Reply(
-	executionContext context.Context, request vo.AssistantTurnRequestVo,
-) (vo.AssistantReplyVo, error) {
+	executionContext context.Context, request assistant.AssistantTurnRequestVo,
+) (assistant.AssistantReplyVo, error) {
 	boundedContext, releaseWait := context.WithTimeout(executionContext, claudeAssistantProxy.requestTimeout)
 	defer releaseWait()
 
 	tools, toolsError := claudeAssistantProxy.toolsFor(request.Declarations)
 	if toolsError != nil {
-		return vo.AssistantReplyVo{}, toolsError
+		return assistant.AssistantReplyVo{}, toolsError
 	}
 
 	message, replyError := claudeAssistantProxy.client.Messages.New(boundedContext, anthropic.MessageNewParams{
@@ -125,7 +125,7 @@ func (claudeAssistantProxy *ClaudeAssistantProxy) Reply(
 		Messages:     claudeAssistantProxy.messagesFor(request),
 	})
 	if replyError != nil {
-		return vo.AssistantReplyVo{}, fmt.Errorf("ask assistant: %w", replyError)
+		return assistant.AssistantReplyVo{}, fmt.Errorf("ask assistant: %w", replyError)
 	}
 
 	return claudeAssistantProxy.replyOf(message), nil
@@ -139,7 +139,7 @@ type toolSchema struct {
 
 // toolsFor fails the round trip on an unparseable schema instead of offering a tool the assistant cannot call correctly.
 func (claudeAssistantProxy *ClaudeAssistantProxy) toolsFor(
-	declarations []vo.AssistantQueryDeclarationVo,
+	declarations []assistant.AssistantQueryDeclarationVo,
 ) ([]anthropic.ToolUnionParam, error) {
 	tools := make([]anthropic.ToolUnionParam, 0, len(declarations))
 	for _, declaration := range declarations {
@@ -165,12 +165,12 @@ func (claudeAssistantProxy *ClaudeAssistantProxy) toolsFor(
 
 // messagesFor replays each lookup round whole, text and all tool calls in one assistant turn and all results in one reply, so the assistant keeps its reasoning and keeps batching lookups.
 func (claudeAssistantProxy *ClaudeAssistantProxy) messagesFor(
-	request vo.AssistantTurnRequestVo,
+	request assistant.AssistantTurnRequestVo,
 ) []anthropic.MessageParam {
 	messages := make([]anthropic.MessageParam, 0, len(request.Messages)+len(request.Rounds)*2)
 
 	for _, message := range request.Messages {
-		if message.Role == vo.AssistantMessageRoleAnswer {
+		if message.Role == assistant.AssistantMessageRoleAnswer {
 			messages = append(messages, anthropic.NewAssistantMessage(anthropic.NewTextBlock(message.Content)))
 			continue
 		}
@@ -211,16 +211,16 @@ func (claudeAssistantProxy *ClaudeAssistantProxy) messagesFor(
 }
 
 // replyOf counts cached tokens in usage too, because the daily allowance caps total consumption.
-func (claudeAssistantProxy *ClaudeAssistantProxy) replyOf(message *anthropic.Message) vo.AssistantReplyVo {
+func (claudeAssistantProxy *ClaudeAssistantProxy) replyOf(message *anthropic.Message) assistant.AssistantReplyVo {
 	answer := ""
-	queryCalls := make([]vo.AssistantQueryCallVo, 0)
+	queryCalls := make([]assistant.AssistantQueryCallVo, 0)
 
 	for _, block := range message.Content {
 		switch contentBlock := block.AsAny().(type) {
 		case anthropic.TextBlock:
 			answer += contentBlock.Text
 		case anthropic.ToolUseBlock:
-			queryCalls = append(queryCalls, vo.AssistantQueryCallVo{
+			queryCalls = append(queryCalls, assistant.AssistantQueryCallVo{
 				CallID:    contentBlock.ID,
 				Name:      contentBlock.Name,
 				Arguments: string(contentBlock.Input),
@@ -228,7 +228,7 @@ func (claudeAssistantProxy *ClaudeAssistantProxy) replyOf(message *anthropic.Mes
 		}
 	}
 
-	return vo.AssistantReplyVo{
+	return assistant.AssistantReplyVo{
 		Answer:     answer,
 		QueryCalls: queryCalls,
 		Usage: int(message.Usage.InputTokens +

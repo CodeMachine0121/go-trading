@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 )
 
@@ -46,7 +46,7 @@ type strategyScriptDigest struct {
 // Run lists the asker's own strategy scripts and those adopted from the marketplace as one list;
 // holding none is an answer, not a refusal.
 func (strategyScriptListAssistantQuery *StrategyScriptListAssistantQuery) Run(
-	executionContext context.Context, origin vo.AssistantQueryOriginVo, _ string,
+	executionContext context.Context, origin assistant.AssistantQueryOriginVo, _ string,
 ) (string, error) {
 	availableStrategyScriptsDto, listError := strategyScriptListAssistantQuery.strategyScriptApplication.ListAvailableStrategyScripts(
 		executionContext, origin.ViewerID)

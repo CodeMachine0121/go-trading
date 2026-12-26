@@ -12,6 +12,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -77,7 +78,7 @@ func newTestDatabase(t testing.TB) *gorm.DB {
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&tradingsymbol.TradingSymbol{}).Error)
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&strategyscript.StrategyScript{}).Error)
 	// Deleting conversations cascades to their turns and lookups.
-	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&entities.Conversation{}).Error)
+	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&assistant.Conversation{}).Error)
 	// 刪掉使用者會連帶刪除其登入階段。
 	require.NoError(t, clearedDatabase.WithContext(t.Context()).Delete(&user.User{}).Error)
 	// Deleting connectors cascades to their authorization requests and codes.

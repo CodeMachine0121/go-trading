@@ -6,8 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
@@ -25,8 +24,8 @@ func NewTradingStrategyRevisionApplier(
 	return &TradingStrategyRevisionApplier{tradingStrategyApplication: tradingStrategyApplication}
 }
 
-func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) SubjectKind() vo.AssistantRevisionSubjectKindVo {
-	return vo.AssistantRevisionSubjectTradingStrategy
+func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) SubjectKind() assistant.AssistantRevisionSubjectKindVo {
+	return assistant.AssistantRevisionSubjectTradingStrategy
 }
 
 func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) Inspect(
@@ -67,13 +66,13 @@ func (tradingStrategyRevisionApplier *TradingStrategyRevisionApplier) writeDtoOf
 	writeArguments := tradingStrategyWriteAssistantArguments{}
 	if unmarshalError := decoder.Decode(&writeArguments); unmarshalError != nil {
 		return tradingstrategy.TradingStrategyWriteDto{}, fmt.Errorf(
-			"%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+			"%w: 參數不是合法的 JSON: %w", assistant.ErrAssistantQueryArgument,
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 	// Anything after the arguments would be shown to the owner yet never written, and would break reading them back.
 	if decoder.More() {
 		return tradingstrategy.TradingStrategyWriteDto{}, fmt.Errorf(
-			"%w: 參數只能是一個 JSON 物件，後面不得再有其他內容", domains.ErrAssistantQueryArgument)
+			"%w: 參數只能是一個 JSON 物件，後面不得再有其他內容", assistant.ErrAssistantQueryArgument)
 	}
 
 	return writeArguments.ToWriteDto(writeArguments.TradingStrategyID), nil

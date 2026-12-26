@@ -3,7 +3,7 @@ package _interface
 import (
 	"context"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 )
 
 //go:generate go tool mockgen -source=i_assistant_query.go -destination=mocks/mock_i_assistant_query.go -package=mocks
@@ -17,5 +17,5 @@ type IAssistantQuery interface {
 	ArgumentSchema() string
 	// Run returns what the assistant should read; an error is a refusal reason the assistant may act on, not the end of the answer.
 	// The origin is an explicit parameter so forgetting the asker is a compile error; market-only capabilities ignore it.
-	Run(executionContext context.Context, origin vo.AssistantQueryOriginVo, arguments string) (string, error)
+	Run(executionContext context.Context, origin assistant.AssistantQueryOriginVo, arguments string) (string, error)
 }

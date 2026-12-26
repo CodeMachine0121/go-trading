@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
@@ -47,7 +47,7 @@ type tradingStrategyDigest struct {
 
 // Run lists every trading strategy the asker owns; holding none is an answer, not a refusal.
 func (tradingStrategyListAssistantQuery *TradingStrategyListAssistantQuery) Run(
-	executionContext context.Context, origin vo.AssistantQueryOriginVo, _ string,
+	executionContext context.Context, origin assistant.AssistantQueryOriginVo, _ string,
 ) (string, error) {
 	tradingStrategyDtos, listError := tradingStrategyListAssistantQuery.tradingStrategyApplication.
 		ListTradingStrategies(executionContext, origin.ViewerID)

@@ -9,10 +9,9 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
@@ -49,11 +48,11 @@ var indicatorNow = at(9, 15)
 const assistantViewerID = uint(1)
 
 // assistantOrigin is a lookup asked by the viewer from one answer of one conversation.
-var assistantOrigin = vo.AssistantQueryOriginVo{ViewerID: assistantViewerID, ConversationID: 5, TurnID: 50}
+var assistantOrigin = assistant.AssistantQueryOriginVo{ViewerID: assistantViewerID, ConversationID: 5, TurnID: 50}
 
 // ranByAssistant asks a query the way the assistant does, from assistantOrigin.
 func ranByAssistant(
-	run func(context.Context, vo.AssistantQueryOriginVo, string) (string, error),
+	run func(context.Context, assistant.AssistantQueryOriginVo, string) (string, error),
 ) func(context.Context, string) (string, error) {
 	return func(executionContext context.Context, arguments string) (string, error) {
 		return run(executionContext, assistantOrigin, arguments)
@@ -82,7 +81,7 @@ type assistantRevisionUnderTest struct {
 	createdInConversation *bool
 	// askedAboutConversations and createdSubjects record what reached the created-subject storage.
 	askedAboutConversations *[]uint
-	createdSubjects         *[]entities.AssistantCreatedSubject
+	createdSubjects         *[]assistant.AssistantCreatedSubject
 	// createdSubjectFailure is what remembering a creation fails with; nothing unless a test says otherwise.
 	createdSubjectFailure *error
 }
@@ -96,7 +95,7 @@ func newAssistantRevisionUnderTest(
 	createdSubjectRepository := mocks.NewMockIAssistantCreatedSubjectRepository(controller)
 	createdInConversation := new(bool)
 	askedAboutConversations := &[]uint{}
-	createdSubjects := &[]entities.AssistantCreatedSubject{}
+	createdSubjects := &[]assistant.AssistantCreatedSubject{}
 	createdSubjectFailure := new(error)
 	createdSubjectRepository.EXPECT().Exists(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, conversationID uint, _ string, _ uint) (bool, error) {
@@ -105,7 +104,7 @@ func newAssistantRevisionUnderTest(
 			return *createdInConversation, nil
 		}).AnyTimes()
 	createdSubjectRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, createdSubject entities.AssistantCreatedSubject) error {
+		DoAndReturn(func(_ context.Context, createdSubject assistant.AssistantCreatedSubject) error {
 			*createdSubjects = append(*createdSubjects, createdSubject)
 
 			return *createdSubjectFailure

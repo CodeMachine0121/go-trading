@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm/schema"
 
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
@@ -40,11 +41,11 @@ var persistedEntities = []schema.Tabler{
 	&tradingsymbol.TradingSymbol{},
 	&strategyscript.StrategyScript{},
 	&strategyscript.StrategyScriptParameter{},
-	&entities.Conversation{},
-	&entities.AssistantTurn{},
-	&entities.AssistantQueryRecord{},
-	&entities.AssistantPendingRevision{},
-	&entities.AssistantCreatedSubject{},
+	&assistant.Conversation{},
+	&assistant.AssistantTurn{},
+	&assistant.AssistantQueryRecord{},
+	&assistant.AssistantPendingRevision{},
+	&assistant.AssistantCreatedSubject{},
 	&user.User{},
 	&user.Session{},
 	&connectorauthorization.ConnectorClient{},

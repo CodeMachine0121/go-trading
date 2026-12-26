@@ -4,24 +4,24 @@ import (
 	"context"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 )
 
 //go:generate go tool mockgen -source=i_conversation_repository.go -destination=mocks/mock_i_conversation_repository.go -package=mocks
 
 // IConversationRepository writes an exchange twice (on acceptance and on completion) so in-progress answers are visible and restart-sweepable.
 type IConversationRepository interface {
-	Save(executionContext context.Context, conversation entities.Conversation) (entities.Conversation, error)
+	Save(executionContext context.Context, conversation assistant.Conversation) (assistant.Conversation, error)
 	// AppendTurn returns the stored exchange itself (not the conversation) so concurrent questions each get their own row; ErrConversationNotFound if absent.
 	AppendTurn(
-		executionContext context.Context, conversationId uint, turn entities.AssistantTurn,
-	) (entities.AssistantTurn, error)
+		executionContext context.Context, conversationId uint, turn assistant.AssistantTurn,
+	) (assistant.AssistantTurn, error)
 	// FindOne returns exchanges earliest first, or ErrConversationNotFound.
-	FindOne(executionContext context.Context, id uint) (entities.Conversation, error)
+	FindOne(executionContext context.Context, id uint) (assistant.Conversation, error)
 	// FindAllOwnedBy filters by owner in the query itself, most recently active first.
-	FindAllOwnedBy(executionContext context.Context, ownerID uint) ([]entities.Conversation, error)
+	FindAllOwnedBy(executionContext context.Context, ownerID uint) ([]assistant.Conversation, error)
 	// CompleteTurn writes only the ending fields (answer, cost, lookups, failure), never the question; ErrConversationNotFound means the conversation was deleted mid-answer.
-	CompleteTurn(executionContext context.Context, turn entities.AssistantTurn) error
+	CompleteTurn(executionContext context.Context, turn assistant.AssistantTurn) error
 	// FailRunningTurnsOutside fails running turns whose replica is not among liveReplicaNames: in-flight answers live only in that replica's memory and die with it.
 	FailRunningTurnsOutside(
 		executionContext context.Context, liveReplicaNames []string, reason string,

@@ -9,9 +9,8 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
@@ -68,12 +67,12 @@ func (arguments tradingStrategyBacktestAssistantArguments) ToRequestDto() (backt
 		submittedAmount, readError := submitteddecimal.NewSubmittedDecimalVo(amount.given)
 		if errors.Is(readError, submitteddecimal.ErrSubmittedDecimalOutOfRange) {
 			return backtest.TradingStrategyBacktestRequestDto{}, fmt.Errorf(
-				"%w: %s %w", domains.ErrAssistantQueryArgument, amount.argumentName, readError)
+				"%w: %s %w", assistant.ErrAssistantQueryArgument, amount.argumentName, readError)
 		}
 		if readError != nil {
 			return backtest.TradingStrategyBacktestRequestDto{}, fmt.Errorf(
 				"%w: %s 必須是數字（例如 0.05），收到的是「%s」",
-				domains.ErrAssistantQueryArgument, amount.argumentName, amount.given)
+				assistant.ErrAssistantQueryArgument, amount.argumentName, amount.given)
 		}
 		*amount.target = submittedAmount.ToDecimal()
 	}
@@ -175,11 +174,11 @@ func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQue
 }
 
 func (tradingStrategyBacktestAssistantQuery *TradingStrategyBacktestAssistantQuery) Run(
-	executionContext context.Context, origin vo.AssistantQueryOriginVo, arguments string,
+	executionContext context.Context, origin assistant.AssistantQueryOriginVo, arguments string,
 ) (string, error) {
 	backtestArguments := tradingStrategyBacktestAssistantArguments{}
 	if unmarshalError := json.Unmarshal([]byte(arguments), &backtestArguments); unmarshalError != nil {
-		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", domains.ErrAssistantQueryArgument,
+		return "", fmt.Errorf("%w: 參數不是合法的 JSON: %w", assistant.ErrAssistantQueryArgument,
 			wiretypename.Keep(unmarshalError, wiretypename.AssistantQueries))
 	}
 

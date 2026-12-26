@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/chartdrawing"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 )
 
 // Go puts the package and the name of a type into the text a malformed argument is refused with, and the assistant reads
@@ -99,9 +99,9 @@ func TestAMalformedArgumentIsAnsweredWithTheSameTypeNames(t *testing.T) {
 			t.Run(reader.name+": "+malformed.arguments, func(t *testing.T) {
 				_, refusalError := reader.read(t.Context(), malformed.arguments)
 
-				require.ErrorIs(t, refusalError, domains.ErrAssistantQueryArgument)
+				require.ErrorIs(t, refusalError, assistant.ErrAssistantQueryArgument)
 				assert.Equal(t, expected, refusalError.Error())
-				assert.Equal(t, expected, domains.AssistantReadableReason(refusalError))
+				assert.Equal(t, expected, assistant.AssistantReadableReason(refusalError))
 			})
 		}
 	}

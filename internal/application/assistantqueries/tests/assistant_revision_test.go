@@ -12,9 +12,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -28,13 +26,13 @@ var scriptLastChangedAt = time.Date(2026, 9, 3, 8, 0, 0, 0, time.UTC)
 const aStrategyScriptRewrite = `{"strategyScriptId":1,"name":"六十根均線","script":"func Calculate() {}","resultType":"floatList"}`
 
 // aProposedStrategyScriptRewrite is the stored form of aStrategyScriptRewrite, proposed against the script as last changed.
-func aProposedStrategyScriptRewrite(status vo.AssistantPendingRevisionStatusVo) entities.AssistantPendingRevision {
-	return entities.AssistantPendingRevision{
+func aProposedStrategyScriptRewrite(status assistant.AssistantPendingRevisionStatusVo) assistant.AssistantPendingRevision {
+	return assistant.AssistantPendingRevision{
 		ID:               proposedPendingRevisionID,
 		OwnerID:          assistantViewerID,
 		ConversationID:   assistantOrigin.ConversationID,
 		AssistantTurnID:  assistantOrigin.TurnID,
-		SubjectKind:      string(vo.AssistantRevisionSubjectStrategyScript),
+		SubjectKind:      string(assistant.AssistantRevisionSubjectStrategyScript),
 		SubjectID:        1,
 		SubjectName:      "二十根均線",
 		Content:          aStrategyScriptRewrite,
@@ -50,7 +48,7 @@ func (fixture strategyScriptAssistantQueriesUnderTest) expectTheStoredScript() {
 }
 
 func (fixture strategyScriptAssistantQueriesUnderTest) expectTheProposal(
-	pendingRevision entities.AssistantPendingRevision,
+	pendingRevision assistant.AssistantPendingRevision,
 ) {
 	fixture.revision.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), pendingRevision.ID).
 		Return(pendingRevision, nil).AnyTimes()
@@ -66,8 +64,8 @@ func TestStrategyScriptUpdateAssistantQueryOnlyProposesARewriteOfAScriptThePerso
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
 	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, proposed entities.AssistantPendingRevision) (entities.AssistantPendingRevision, error) {
-			expected := aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending)
+		DoAndReturn(func(_ context.Context, proposed assistant.AssistantPendingRevision) (assistant.AssistantPendingRevision, error) {
+			expected := aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending)
 			expected.ID = 0
 			assert.Equal(t, expected, proposed)
 			proposed.ID = proposedPendingRevisionID
@@ -82,7 +80,7 @@ func TestStrategyScriptUpdateAssistantQueryOnlyProposesARewriteOfAScriptThePerso
 	require.NoError(t, json.Unmarshal([]byte(outcome), &report))
 	assert.Equal(t, float64(proposedPendingRevisionID), report["pendingRevisionId"])
 	assert.Equal(t, "pending", report["status"])
-	assert.Equal(t, domains.AssistantRevisionProposedNotice, report["notice"])
+	assert.Equal(t, assistant.AssistantRevisionProposedNotice, report["notice"])
 	// Whether it was created here is asked of this very conversation.
 	assert.Equal(t, []uint{assistantOrigin.ConversationID}, *fixture.revision.askedAboutConversations)
 }
@@ -108,7 +106,7 @@ func TestStrategyScriptUpdateAssistantQueryProposesARewriteOfItsOwnScriptOnceABo
 	}
 	fixture.expectTheStoredScript()
 	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending), nil)
+		Return(aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending), nil)
 
 	outcome, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
 
@@ -128,14 +126,14 @@ func TestStrategyScriptCreateAssistantQueryRemembersWhatItCreatedInThisConversat
 	require.Len(t, *fixture.revision.createdSubjects, 1)
 	createdSubject := (*fixture.revision.createdSubjects)[0]
 	assert.Equal(t, assistantOrigin.ConversationID, createdSubject.ConversationID)
-	assert.Equal(t, string(vo.AssistantRevisionSubjectStrategyScript), createdSubject.SubjectKind)
+	assert.Equal(t, string(assistant.AssistantRevisionSubjectStrategyScript), createdSubject.SubjectKind)
 	assert.Equal(t, uint(8), createdSubject.SubjectID)
 }
 
 func TestAssistantRevisionApplicationConfirmWritesTheProposedRewrite(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
-	fixture.expectTheProposal(aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending))
+	fixture.expectTheProposal(aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending))
 	fixture.expectStatusMove("pending", "confirmed", true)
 	fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, strategyScript strategyscript.StrategyScript) (strategyscript.StrategyScript, error) {
@@ -155,39 +153,39 @@ func TestAssistantRevisionApplicationConfirmWritesTheProposedRewrite(t *testing.
 
 func TestAssistantRevisionApplicationConfirmRefusesWithoutWriting(t *testing.T) {
 	// Update and every status move are unstubbed unless a case says so: none may happen.
-	someoneElsesProposal := aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending)
+	someoneElsesProposal := aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending)
 	someoneElsesProposal.OwnerID = assistantViewerID + 1
-	proposedBeforeTheLastChange := aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending)
+	proposedBeforeTheLastChange := aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending)
 	proposedBeforeTheLastChange.SubjectUpdatedAt = scriptLastChangedAt.Add(-time.Hour)
 
 	testCases := []struct {
 		name            string
-		proposal        entities.AssistantPendingRevision
+		proposal        assistant.AssistantPendingRevision
 		expectedError   error
 		expectedMessage string
 	}{
 		{
 			name:            "one already confirmed",
-			proposal:        aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionConfirmed),
-			expectedError:   domains.ErrAssistantPendingRevisionResolved,
+			proposal:        aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionConfirmed),
+			expectedError:   assistant.ErrAssistantPendingRevisionResolved,
 			expectedMessage: "這筆修改已經處理過了",
 		},
 		{
 			name:            "one already rejected",
-			proposal:        aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionRejected),
-			expectedError:   domains.ErrAssistantPendingRevisionResolved,
+			proposal:        aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionRejected),
+			expectedError:   assistant.ErrAssistantPendingRevisionResolved,
 			expectedMessage: "這筆修改已經處理過了",
 		},
 		{
 			name:            "one whose script was changed after it was proposed",
 			proposal:        proposedBeforeTheLastChange,
-			expectedError:   domains.ErrAssistantPendingRevisionStale,
+			expectedError:   assistant.ErrAssistantPendingRevisionStale,
 			expectedMessage: "提出這筆修改之後，它已經被改過了，請請助手重新提出",
 		},
 		{
 			name:            "someone else's",
 			proposal:        someoneElsesProposal,
-			expectedError:   domains.ErrAssistantPendingRevisionNotFound,
+			expectedError:   assistant.ErrAssistantPendingRevisionNotFound,
 			expectedMessage: "找不到識別碼為 70 的待確認修改",
 		},
 	}
@@ -235,7 +233,7 @@ func TestAssistantRevisionApplicationConfirmLeavesTheProposalPendingWhenTheRewri
 			fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 			*fixture.botsUsingScript = testCase.botsUsingScript
 			fixture.expectTheStoredScript()
-			fixture.expectTheProposal(aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending))
+			fixture.expectTheProposal(aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending))
 			gomock.InOrder(
 				fixture.revision.pendingRevisionRepository.EXPECT().
 					TransitionStatus(gomock.Any(), proposedPendingRevisionID, "pending", "confirmed").Return(true, nil),
@@ -260,19 +258,19 @@ func TestAssistantRevisionApplicationConfirmLosingARaceReadsAsAlreadyHandled(t *
 	// The other press moved it first; Update is unstubbed, so it must not be written twice.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
-	fixture.expectTheProposal(aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending))
+	fixture.expectTheProposal(aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending))
 	fixture.expectStatusMove("pending", "confirmed", false)
 
 	_, confirmError := fixture.revision.application.ConfirmPendingRevision(
 		t.Context(), assistantViewerID, proposedPendingRevisionID)
 
-	require.ErrorIs(t, confirmError, domains.ErrAssistantPendingRevisionResolved)
+	require.ErrorIs(t, confirmError, assistant.ErrAssistantPendingRevisionResolved)
 }
 
 func TestAssistantRevisionApplicationRejectWritesNothing(t *testing.T) {
 	// Update is unstubbed: a rejection never touches the script.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
-	fixture.expectTheProposal(aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending))
+	fixture.expectTheProposal(aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending))
 	fixture.expectStatusMove("pending", "rejected", true)
 
 	rejected, rejectError := fixture.revision.application.RejectPendingRevision(
@@ -283,23 +281,23 @@ func TestAssistantRevisionApplicationRejectWritesNothing(t *testing.T) {
 }
 
 func TestAssistantRevisionApplicationRejectRefusesWhatItMayNotReject(t *testing.T) {
-	someoneElsesProposal := aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending)
+	someoneElsesProposal := aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending)
 	someoneElsesProposal.OwnerID = assistantViewerID + 1
 
 	testCases := []struct {
 		name          string
-		proposal      entities.AssistantPendingRevision
+		proposal      assistant.AssistantPendingRevision
 		expectedError error
 	}{
 		{
 			name:          "one already confirmed",
-			proposal:      aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionConfirmed),
-			expectedError: domains.ErrAssistantPendingRevisionResolved,
+			proposal:      aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionConfirmed),
+			expectedError: assistant.ErrAssistantPendingRevisionResolved,
 		},
 		{
 			name:          "someone else's",
 			proposal:      someoneElsesProposal,
-			expectedError: domains.ErrAssistantPendingRevisionNotFound,
+			expectedError: assistant.ErrAssistantPendingRevisionNotFound,
 		},
 	}
 
@@ -319,11 +317,11 @@ func TestAssistantRevisionApplicationRejectRefusesWhatItMayNotReject(t *testing.
 func TestAssistantRevisionApplicationConfirmReportsAProposalThatIsNotThere(t *testing.T) {
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.revision.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), uint(404)).
-		Return(entities.AssistantPendingRevision{}, domains.AssistantPendingRevisionNotFound(404))
+		Return(assistant.AssistantPendingRevision{}, assistant.AssistantPendingRevisionNotFound(404))
 
 	_, confirmError := fixture.revision.application.ConfirmPendingRevision(t.Context(), assistantViewerID, 404)
 
-	require.ErrorIs(t, confirmError, domains.ErrAssistantPendingRevisionNotFound)
+	require.ErrorIs(t, confirmError, assistant.ErrAssistantPendingRevisionNotFound)
 }
 
 func TestTradingStrategyUpdateAssistantQueryOnlyProposesARewriteOfAStrategyThePersonAlreadyHad(t *testing.T) {
@@ -336,8 +334,8 @@ func TestTradingStrategyUpdateAssistantQueryOnlyProposesARewriteOfAStrategyThePe
 	fixture.strategyBotRepository.EXPECT().
 		FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).Return([]strategybot.StrategyBot{}, nil)
 	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, proposed entities.AssistantPendingRevision) (entities.AssistantPendingRevision, error) {
-			assert.Equal(t, string(vo.AssistantRevisionSubjectTradingStrategy), proposed.SubjectKind)
+		DoAndReturn(func(_ context.Context, proposed assistant.AssistantPendingRevision) (assistant.AssistantPendingRevision, error) {
+			assert.Equal(t, string(assistant.AssistantRevisionSubjectTradingStrategy), proposed.SubjectKind)
 			assert.Equal(t, assistantTradingStrategyID, proposed.SubjectID)
 			assert.JSONEq(t, aTradingStrategyRewrite, proposed.Content)
 			proposed.ID = proposedPendingRevisionID
@@ -368,7 +366,7 @@ func TestTradingStrategyCreateAssistantQueryRemembersWhatItCreatedInThisConversa
 
 	require.NoError(t, runError)
 	require.Len(t, *fixture.revision.createdSubjects, 1)
-	assert.Equal(t, string(vo.AssistantRevisionSubjectTradingStrategy), (*fixture.revision.createdSubjects)[0].SubjectKind)
+	assert.Equal(t, string(assistant.AssistantRevisionSubjectTradingStrategy), (*fixture.revision.createdSubjects)[0].SubjectKind)
 	assert.Equal(t, assistantTradingStrategyID, (*fixture.revision.createdSubjects)[0].SubjectID)
 }
 
@@ -391,7 +389,7 @@ func TestStrategyScriptUpdateAssistantQueryReportsAProposalThatCouldNotBeStored(
 	fixture.expectTheStoredScript()
 	storageFailure := errors.New("storage unreachable")
 	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(entities.AssistantPendingRevision{}, storageFailure)
+		Return(assistant.AssistantPendingRevision{}, storageFailure)
 
 	_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin, aStrategyScriptRewrite)
 
@@ -401,7 +399,7 @@ func TestStrategyScriptUpdateAssistantQueryReportsAProposalThatCouldNotBeStored(
 func TestAssistantRevisionApplicationConfirmReportsASubjectThatIsGoneAndLeavesItPending(t *testing.T) {
 	// No status move is stubbed: the proposal must stay pending so the owner can reject it.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
-	fixture.expectTheProposal(aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending))
+	fixture.expectTheProposal(aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending))
 	fixture.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(1)).
 		Return(strategyscript.StrategyScript{}, strategyscript.StrategyScriptNotFound(1))
 
@@ -412,7 +410,7 @@ func TestAssistantRevisionApplicationConfirmReportsASubjectThatIsGoneAndLeavesIt
 }
 
 func TestAssistantRevisionApplicationRefusesAKindNobodyCarriesOut(t *testing.T) {
-	unknownKindProposal := aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending)
+	unknownKindProposal := aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending)
 	unknownKindProposal.SubjectKind = "strategyBot"
 
 	t.Run("when confirming", func(t *testing.T) {
@@ -442,7 +440,7 @@ func TestAssistantRevisionAppliersRefuseContentTheyCannotRead(t *testing.T) {
 	testCases := map[string]func() error{
 		"a strategy script rewrite, when writing it": func() error {
 			_, applyError := strategyScriptFixture.revision.application.Revise(
-				t.Context(), assistantOrigin, vo.AssistantRevisionSubjectStrategyScript, `not json`)
+				t.Context(), assistantOrigin, assistant.AssistantRevisionSubjectStrategyScript, `not json`)
 
 			return applyError
 		},
@@ -457,7 +455,7 @@ func TestAssistantRevisionAppliersRefuseContentTheyCannotRead(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			runError := act()
 
-			require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+			require.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 			assert.Contains(t, runError.Error(), "不是合法的 JSON")
 		})
 	}
@@ -472,15 +470,15 @@ func TestAssistantRevisionApplicationConfirmOfATradingStrategyIsRefusedWhileABot
 		Return([]strategybot.StrategyBot{
 			{ID: 3, Name: "夜班", TradingStrategyID: assistantTradingStrategyID, RunState: "running"},
 		}, nil).AnyTimes()
-	proposal := entities.AssistantPendingRevision{
+	proposal := assistant.AssistantPendingRevision{
 		ID: proposedPendingRevisionID, OwnerID: assistantViewerID,
-		SubjectKind: string(vo.AssistantRevisionSubjectTradingStrategy), SubjectID: assistantTradingStrategyID,
+		SubjectKind: string(assistant.AssistantRevisionSubjectTradingStrategy), SubjectID: assistantTradingStrategyID,
 		Content: `{"tradingStrategyId": 11, "name": "動能追蹤",
 		  "signalSources": [{"label": "A", "strategyScriptId": 9, "aggregationInterval": "1h"}],
 		  "buyCondition": {"sourceLabel": "A", "signal": "buy"},
 		  "sellCondition": {"sourceLabel": "A", "signal": "sell"}}`,
 		SubjectUpdatedAt: storedStrategy.UpdatedAt,
-		Status:           string(vo.AssistantPendingRevisionPending),
+		Status:           string(assistant.AssistantPendingRevisionPending),
 	}
 	fixture.revision.pendingRevisionRepository.EXPECT().FindOne(gomock.Any(), proposedPendingRevisionID).
 		Return(proposal, nil).AnyTimes()
@@ -512,7 +510,7 @@ func TestAssistantRevisionAppliersRefuseToWriteContentTheyCannotRead(t *testing.
 		t.Run(name, func(t *testing.T) {
 			_, applyError := apply()
 
-			require.ErrorIs(t, applyError, domains.ErrAssistantQueryArgument)
+			require.ErrorIs(t, applyError, assistant.ErrAssistantQueryArgument)
 		})
 	}
 }
@@ -531,8 +529,8 @@ func TestAssistantRevisionApplicationConfirmOfOneProposalVoidsTheOtherOnTheSameS
 
 			return rewritten, nil
 		})
-	firstProposal := aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending)
-	secondProposal := aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending)
+	firstProposal := aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending)
+	secondProposal := aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending)
 	secondProposal.ID = proposedPendingRevisionID + 1
 	fixture.expectTheProposal(firstProposal)
 	fixture.expectTheProposal(secondProposal)
@@ -542,7 +540,7 @@ func TestAssistantRevisionApplicationConfirmOfOneProposalVoidsTheOtherOnTheSameS
 	_, secondError := fixture.revision.application.ConfirmPendingRevision(t.Context(), assistantViewerID, secondProposal.ID)
 
 	require.NoError(t, firstError)
-	require.ErrorIs(t, secondError, domains.ErrAssistantPendingRevisionStale)
+	require.ErrorIs(t, secondError, assistant.ErrAssistantPendingRevisionStale)
 	assert.Contains(t, secondError.Error(), "提出這筆修改之後，它已經被改過了，請請助手重新提出")
 }
 
@@ -550,7 +548,7 @@ func TestAssistantRevisionApplicationConfirmHandsTheProposalBackEvenWhenThePress
 	// The press is cancelled while the rewrite runs; the hand-back must still reach storage.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	fixture.expectTheStoredScript()
-	fixture.expectTheProposal(aProposedStrategyScriptRewrite(vo.AssistantPendingRevisionPending))
+	fixture.expectTheProposal(aProposedStrategyScriptRewrite(assistant.AssistantPendingRevisionPending))
 	pressContext, abandonPress := context.WithCancel(t.Context())
 	fixture.expectStatusMove("pending", "confirmed", true)
 	fixture.strategyScriptRepository.EXPECT().Update(gomock.Any(), gomock.Any()).
@@ -582,7 +580,7 @@ func TestAssistantRevisionAppliersRefuseFieldsTheirCapabilityDoesNotTake(t *test
 	_, runError := fixture.updateAssistantQuery.Run(t.Context(), assistantOrigin,
 		`{"strategyScriptId":1,"name":"六十根均線","script":"x","resultType":"floatList","ownerId":2}`)
 
-	require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+	require.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 	assert.Contains(t, runError.Error(), "ownerId")
 }
 
@@ -610,7 +608,7 @@ func TestAssistantRevisionAppliersRefuseAnythingAfterTheArguments(t *testing.T) 
 		t.Run(name, func(t *testing.T) {
 			runError := act()
 
-			require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+			require.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 			assert.Contains(t, runError.Error(), "後面不得再有其他內容")
 		})
 	}

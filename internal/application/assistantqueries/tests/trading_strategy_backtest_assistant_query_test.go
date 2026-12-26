@@ -14,8 +14,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/application/assistantqueries"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
@@ -295,7 +295,7 @@ func TestTradingStrategyBacktestAssistantQueryRefusesArgumentsThatAreNotJson(t *
 
 	_, runError := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, "not json")
 
-	require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+	require.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 }
 
 func TestTradingStrategyBacktestAssistantQueryIsNamedForWhatItReplays(t *testing.T) {
@@ -643,7 +643,7 @@ func TestTradingStrategyBacktestAssistantQueryRefusesAnAmountItCannotRead(t *tes
 
 			outcome, runError := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, string(encodedArguments))
 
-			require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+			require.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 			assert.Equal(t, "assistant query argument rejected: "+testCase.argumentName+
 				" 必須是數字（例如 0.05），收到的是「"+testCase.unreadable+"」", runError.Error())
 			assert.Empty(t, outcome)
@@ -669,7 +669,7 @@ func TestTradingStrategyBacktestAssistantQueryRefusesAnAmountTooBigToCalculateWi
 
 				outcome, runError := fixture.backtestAssistantQuery.Run(t.Context(), assistantOrigin, string(encodedArguments))
 
-				require.ErrorIs(t, runError, domains.ErrAssistantQueryArgument)
+				require.ErrorIs(t, runError, assistant.ErrAssistantQueryArgument)
 				assert.Equal(t, "assistant query argument rejected: "+argumentName+
 					" 數字位數超出可接受的範圍：有效數字最多 40 位，10 的次方須介於 -30 到 30 之間", runError.Error())
 				assert.Empty(t, outcome)

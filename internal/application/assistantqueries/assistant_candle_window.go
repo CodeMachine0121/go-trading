@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 )
 
@@ -15,7 +15,7 @@ func assistantMomentOf(namedMoment string, argumentName string) (time.Time, erro
 	if parseError != nil {
 		return time.Time{}, fmt.Errorf(
 			"%w: %s 必須是 RFC3339 時間（例如 2026-09-04T00:00:00Z），收到的是「%s」",
-			domains.ErrAssistantQueryArgument, argumentName, namedMoment)
+			assistant.ErrAssistantQueryArgument, argumentName, namedMoment)
 	}
 
 	return moment.UTC(), nil
@@ -24,7 +24,7 @@ func assistantMomentOf(namedMoment string, argumentName string) (time.Time, erro
 // mostRecentCandles keeps the newest candles up to the ceiling, because the assistant is asked
 // about where the market is now, and reports whether any were dropped.
 func mostRecentCandles(
-	kCandleDtos []kcandle.KCandleDto, candleLimit domains.AssistantCandleLimitDomain,
+	kCandleDtos []kcandle.KCandleDto, candleLimit assistant.AssistantCandleLimitDomain,
 ) ([]kcandle.KCandleDto, bool) {
 	if len(kCandleDtos) <= candleLimit.Count() {
 		return kCandleDtos, false

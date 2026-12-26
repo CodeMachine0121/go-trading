@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
@@ -18,7 +19,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -95,7 +95,7 @@ type ownerlessTable struct {
 var ownerlessTables = []ownerlessTable{
 	{entity: &strategyscript.StrategyScript{}, ownerColumn: "owner_id", description: "strategy scripts"},
 	// Conversations can contain the asker's own algorithms, so an ownerless one must not survive.
-	{entity: &entities.Conversation{}, ownerColumn: "owner_id", description: "conversations"},
+	{entity: &assistant.Conversation{}, ownerColumn: "owner_id", description: "conversations"},
 }
 
 // Migrate syncs every registered entity, drops retired columns, and returns the table names; register new entities in the slice below.
@@ -107,11 +107,11 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&tradingsymbol.TradingSymbol{},
 		&strategyscript.StrategyScript{},
 		&strategyscript.StrategyScriptParameter{},
-		&entities.Conversation{},
-		&entities.AssistantTurn{},
-		&entities.AssistantQueryRecord{},
-		&entities.AssistantPendingRevision{},
-		&entities.AssistantCreatedSubject{},
+		&assistant.Conversation{},
+		&assistant.AssistantTurn{},
+		&assistant.AssistantQueryRecord{},
+		&assistant.AssistantPendingRevision{},
+		&assistant.AssistantCreatedSubject{},
 		&user.User{},
 		&user.Session{},
 		&connectorauthorization.ConnectorClient{},
@@ -273,9 +273,9 @@ func (schemaMigrator *SchemaMigrator) createPartialIndexes() error {
 	created := schemaMigrator.database.Exec(
 		fmt.Sprintf(
 			"CREATE UNIQUE INDEX IF NOT EXISTS ? ON ? (conversation_id) WHERE status = '%s'",
-			vo.AssistantTurnRunning),
+			assistant.AssistantTurnRunning),
 		clause.Column{Name: AssistantTurnOneRunningPerConversationIndex},
-		clause.Table{Name: entities.AssistantTurn{}.TableName()},
+		clause.Table{Name: assistant.AssistantTurn{}.TableName()},
 	)
 	if created.Error != nil {
 		return fmt.Errorf("create index %s: %w",

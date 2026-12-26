@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/assistant"
 )
 
 type AssistantCreatedSubjectRepository struct {
@@ -19,7 +19,7 @@ func NewAssistantCreatedSubjectRepository(database *gorm.DB) *AssistantCreatedSu
 }
 
 func (assistantCreatedSubjectRepository *AssistantCreatedSubjectRepository) Save(
-	executionContext context.Context, assistantCreatedSubject entities.AssistantCreatedSubject,
+	executionContext context.Context, assistantCreatedSubject assistant.AssistantCreatedSubject,
 ) error {
 	result := assistantCreatedSubjectRepository.database.WithContext(executionContext).
 		Clauses(clause.OnConflict{DoNothing: true}).
@@ -38,7 +38,7 @@ func (assistantCreatedSubjectRepository *AssistantCreatedSubjectRepository) Exis
 	count := int64(0)
 
 	result := assistantCreatedSubjectRepository.database.WithContext(executionContext).
-		Model(&entities.AssistantCreatedSubject{}).
+		Model(&assistant.AssistantCreatedSubject{}).
 		Where(clause.Eq{Column: "conversation_id", Value: conversationID}).
 		Where(clause.Eq{Column: "subject_kind", Value: subjectKind}).
 		Where(clause.Eq{Column: "subject_id", Value: subjectID}).
