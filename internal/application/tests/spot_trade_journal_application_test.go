@@ -35,7 +35,7 @@ import (
 // journalQueryMaxResults is how many candles a replay beside a journal may read.
 const journalQueryMaxResults = 1000
 
-var spotBoughtAt = time.Date(2026, 9, 24, 1, 5, 0, 0, time.UTC)
+var journalBuyAt = time.Date(2026, 9, 24, 1, 5, 0, 0, time.UTC)
 
 type spotTradeJournalApplicationUnderTest struct {
 	application                    *application.SpotTradeJournalApplication
@@ -115,13 +115,13 @@ func spotFillAt(id uint, kind vo.SpotTradeFillKindVo, filledAt time.Time, price 
 
 func aHeldTaiwanTrade() entities.SpotTradeRecord {
 	return entities.SpotTradeRecord{
-		ID: 5, OwnerID: journalOwnerID, Symbol: "2330", Market: "taiwanStock", Status: "open", OpenedAt: spotBoughtAt,
-		Fills: []entities.SpotTradeFill{spotFillAt(1, vo.SpotTradeFillKindBuy, spotBoughtAt, "1050", "1000")},
+		ID: 5, OwnerID: journalOwnerID, Symbol: "2330", Market: "taiwanStock", Status: "open", OpenedAt: journalBuyAt,
+		Fills: []entities.SpotTradeFill{spotFillAt(1, vo.SpotTradeFillKindBuy, journalBuyAt, "1050", "1000")},
 	}
 }
 
 func aTaiwanBuy(price string, quantity string) dto.SpotTradeFillWriteDto {
-	filledAt := spotBoughtAt
+	filledAt := journalBuyAt
 
 	return dto.SpotTradeFillWriteDto{
 		FilledAt: &filledAt, Price: decimal.RequireFromString(price), Quantity: decimal.RequireFromString(quantity),
@@ -282,7 +282,7 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture.quietMarket()
 		fixture.savesWhatItIsGiven()
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldTaiwanTrade(), nil)
-		soldAt := spotBoughtAt.Add(26 * time.Hour)
+		soldAt := journalBuyAt.Add(26 * time.Hour)
 		fee := decimal.NewNullDecimal(decimal.RequireFromString("2100"))
 
 		trade, err := fixture.application.AddFill(context.Background(), journalOwnerID, 5, dto.SpotTradeFillWriteDto{
@@ -301,7 +301,7 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 	t.Run("selling more than is held is refused", func(t *testing.T) {
 		fixture := newSpotTradeJournalApplicationUnderTest(t)
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(aHeldTaiwanTrade(), nil)
-		soldAt := spotBoughtAt.Add(time.Hour)
+		soldAt := journalBuyAt.Add(time.Hour)
 
 		_, err := fixture.application.AddFill(context.Background(), journalOwnerID, 5, dto.SpotTradeFillWriteDto{
 			Kind: "sell", FilledAt: &soldAt, Price: decimal.RequireFromString("1120"), Quantity: decimal.RequireFromString("1200")})
@@ -315,11 +315,11 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture.quietMarket()
 		fixture.savesWhatItIsGiven()
 		held := aHeldTaiwanTrade()
-		held.Fills = append(held.Fills, spotFillAt(2, vo.SpotTradeFillKindBuy, spotBoughtAt, "1060", "100"))
+		held.Fills = append(held.Fills, spotFillAt(2, vo.SpotTradeFillKindBuy, journalBuyAt, "1060", "100"))
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(held, nil).Times(2)
 
 		amended, amendError := fixture.application.AmendFill(context.Background(), journalOwnerID, 5, 1, dto.SpotTradeFillWriteDto{
-			Kind: "buy", FilledAt: &spotBoughtAt, Price: decimal.RequireFromString("1040"), Quantity: decimal.RequireFromString("1000")})
+			Kind: "buy", FilledAt: &journalBuyAt, Price: decimal.RequireFromString("1040"), Quantity: decimal.RequireFromString("1000")})
 		removed, removeError := fixture.application.RemoveFill(context.Background(), journalOwnerID, 5, 2)
 
 		require.NoError(t, amendError)
@@ -333,7 +333,7 @@ func TestSpotTradeJournalApplicationChangesATrade(t *testing.T) {
 		fixture.quietMarket()
 		fixture.savesWhatItIsGiven()
 		closed := aHeldTaiwanTrade()
-		closedAt := spotBoughtAt.Add(time.Hour)
+		closedAt := journalBuyAt.Add(time.Hour)
 		closed.Fills = append(closed.Fills, spotFillAt(2, vo.SpotTradeFillKindSell, closedAt, "1100", "1000"))
 		closed.Status = "closed"
 		closed.ClosedAt = &closedAt
@@ -457,7 +457,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 		fixture.spotTradeRecordRepository.EXPECT().FindOne(gomock.Any(), uint(5)).Return(held, nil)
 		fixture.kCandleRepository.EXPECT().FindLatestBySymbols(gomock.Any(), []string{"2330"}).
 			Return([]kcandle.KCandle{{Symbol: "2330", Close: decimal.RequireFromString("1080")}}, nil)
-		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), "2330", spotBoughtAt, journalMoment).
+		fixture.kCandleRepository.EXPECT().FindPriceExtremesInRange(gomock.Any(), "2330", journalBuyAt, journalMoment).
 			Return(kcandle.PriceExtremesVo{Has: true, LowestPrice: decimal.RequireFromString("1020"),
 				HighestPrice: decimal.RequireFromString("1090")}, nil)
 		fixture.tradingStrategyRepository.EXPECT().FindSummariesByOwnerAndIDs(gomock.Any(), journalOwnerID, []uint{followed}).
@@ -553,7 +553,7 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 	t.Run("statistics are grouped by market over the period asked", func(t *testing.T) {
 		fixture := newSpotTradeJournalApplicationUnderTest(t)
 		closed := aHeldTaiwanTrade()
-		closedAt := spotBoughtAt.Add(time.Hour)
+		closedAt := journalBuyAt.Add(time.Hour)
 		closed.Fills = append(closed.Fills, spotFillAt(2, vo.SpotTradeFillKindSell, closedAt, "1100", "1000"))
 		closed.Status = "closed"
 		closed.ClosedAt = &closedAt
@@ -584,7 +584,7 @@ func aSpotBot() strategybot.StrategyBot {
 
 func aSpotRound(result string) strategybot.StrategyBotRunRecord {
 	return strategybot.StrategyBotRunRecord{
-		StrategyBotID: 3, Symbol: "2330", RunNumber: 88, RanAt: spotBoughtAt, Result: result,
+		StrategyBotID: 3, Symbol: "2330", RunNumber: 88, RanAt: journalBuyAt, Result: result,
 		ReferencePrice: decimal.NewNullDecimal(decimal.RequireFromString("1045")),
 		SuggestedStake: decimal.NewNullDecimal(decimal.RequireFromString("105000")),
 	}
@@ -877,7 +877,7 @@ func TestSpotTradeLiveComparisonApplication(t *testing.T) {
 }
 
 func TestSpotTradeJournalApplicationReadsLatestPricesOncePerPage(t *testing.T) {
-	soldAt := spotBoughtAt.Add(26 * time.Hour)
+	soldAt := journalBuyAt.Add(26 * time.Hour)
 	aSoldTrade := func(id uint, symbol string) entities.SpotTradeRecord {
 		record := aHeldTaiwanTrade()
 		record.ID = id
@@ -956,7 +956,7 @@ func TestSpotTradeJournalApplicationReadsLatestPricesOncePerPage(t *testing.T) {
 
 func TestSpotTradeJournalApplicationRecordsAndAddsSeveralFillsAtOnce(t *testing.T) {
 	fillAt := func(offset time.Duration) *time.Time {
-		filledAt := spotBoughtAt.Add(offset)
+		filledAt := journalBuyAt.Add(offset)
 		return &filledAt
 	}
 	aFill := func(kind string, offset time.Duration, quantity string) dto.SpotTradeFillWriteDto {
