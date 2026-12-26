@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 )
 
 // signedRequestWindow is Binance's default recvWindow, stated explicitly.
@@ -27,16 +26,16 @@ const apiRestrictionsPath = "/sapi/v1/account/apiRestrictions"
 type BinanceTradingKeyVerificationProxy struct {
 	apiBaseUrl string
 	httpClient *http.Client
-	clockProxy domaininterface.IClockProxy
+	now        func() time.Time
 }
 
 func NewBinanceTradingKeyVerificationProxy(
-	apiBaseUrl string, httpClient *http.Client, clockProxy domaininterface.IClockProxy,
+	apiBaseUrl string, httpClient *http.Client, now func() time.Time,
 ) *BinanceTradingKeyVerificationProxy {
 	return &BinanceTradingKeyVerificationProxy{
 		apiBaseUrl: strings.TrimRight(apiBaseUrl, "/"),
 		httpClient: httpClient,
-		clockProxy: clockProxy,
+		now:        now,
 	}
 }
 
@@ -45,7 +44,7 @@ func (verificationProxy *BinanceTradingKeyVerificationProxy) VerifyTradingKey(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo,
 ) (binancetradingkey.TradingKeyVerificationVo, error) {
 	queryValues := url.Values{}
-	queryValues.Set("timestamp", strconv.FormatInt(verificationProxy.clockProxy.Now().UnixMilli(), 10))
+	queryValues.Set("timestamp", strconv.FormatInt(verificationProxy.now().UnixMilli(), 10))
 	queryValues.Set("recvWindow", strconv.FormatInt(signedRequestWindow.Milliseconds(), 10))
 	unsignedQuery := queryValues.Encode()
 	signer := hmac.New(sha256.New, []byte(credential.SecretKey))

@@ -44,7 +44,7 @@ func contractVenueAnswering(
 		}))
 	t.Cleanup(server.Close)
 
-	return exchange.NewBinanceContractOrderProxy(server.URL, server.Client(), aClockAt(t, verificationMoment)), &received
+	return exchange.NewBinanceContractOrderProxy(server.URL, server.Client(), aClockAt(verificationMoment)), &received
 }
 
 var aMarketBuy = autoorder.ContractMarketOrderVo{
@@ -143,7 +143,7 @@ func TestBinanceContractOrderProxyCallsAnUnansweredRequestUncertain(t *testing.T
 	}))
 	t.Cleanup(server.Close)
 	proxy := exchange.NewBinanceContractOrderProxy(server.URL,
-		&http.Client{Timeout: 20 * time.Millisecond}, aClockAt(t, verificationMoment))
+		&http.Client{Timeout: 20 * time.Millisecond}, aClockAt(verificationMoment))
 
 	_, call := proxy.PlaceMarketOrder(t.Context(), aTradingKeyCredential, aMarketBuy)
 
@@ -186,7 +186,7 @@ func TestBinanceContractOrderProxyTakesAContractAlreadyIsolatedAsDone(t *testing
 			_, _ = writer.Write([]byte(`{"leverage":3,"symbol":"BTCUSDT"}`))
 		}))
 	t.Cleanup(server.Close)
-	proxy := exchange.NewBinanceContractOrderProxy(server.URL, server.Client(), aClockAt(t, verificationMoment))
+	proxy := exchange.NewBinanceContractOrderProxy(server.URL, server.Client(), aClockAt(verificationMoment))
 
 	call := proxy.PrepareIsolatedLeverage(t.Context(), aTradingKeyCredential, "BTCUSDT", 3)
 
@@ -393,7 +393,7 @@ func TestBinanceContractOrderProxyReadsARefusalItCannotParse(t *testing.T) {
 }
 
 func TestBinanceContractOrderProxyRefusesARequestItCannotBuild(t *testing.T) {
-	proxy := exchange.NewBinanceContractOrderProxy("http://bad host", http.DefaultClient, aClockAt(t, verificationMoment))
+	proxy := exchange.NewBinanceContractOrderProxy("http://bad host", http.DefaultClient, aClockAt(verificationMoment))
 
 	_, call := proxy.PlaceMarketOrder(t.Context(), aTradingKeyCredential, aMarketBuy)
 
@@ -406,7 +406,7 @@ func TestBinanceContractOrderProxyCallsAnAnswerCutShortUncertain(t *testing.T) {
 		_, _ = writer.Write([]byte(`{"status"`))
 	}))
 	t.Cleanup(server.Close)
-	proxy := exchange.NewBinanceContractOrderProxy(server.URL, server.Client(), aClockAt(t, verificationMoment))
+	proxy := exchange.NewBinanceContractOrderProxy(server.URL, server.Client(), aClockAt(verificationMoment))
 
 	_, call := proxy.PlaceMarketOrder(t.Context(), aTradingKeyCredential, aMarketBuy)
 

@@ -12,12 +12,12 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 )
 
 const (
@@ -38,16 +38,16 @@ var unreadableAnswer = autoorder.ContractOrderCallVo{
 type BinanceContractOrderProxy struct {
 	apiBaseUrl string
 	httpClient *http.Client
-	clockProxy domaininterface.IClockProxy
+	now        func() time.Time
 }
 
 func NewBinanceContractOrderProxy(
-	apiBaseUrl string, httpClient *http.Client, clockProxy domaininterface.IClockProxy,
+	apiBaseUrl string, httpClient *http.Client, now func() time.Time,
 ) *BinanceContractOrderProxy {
 	return &BinanceContractOrderProxy{
 		apiBaseUrl: strings.TrimRight(apiBaseUrl, "/"),
 		httpClient: httpClient,
-		clockProxy: clockProxy,
+		now:        now,
 	}
 }
 
@@ -306,7 +306,7 @@ func (contractOrderProxy *BinanceContractOrderProxy) send(
 	executionContext context.Context, credential binancetradingkey.TradingKeyCredentialVo, method string, path string,
 	parameters url.Values,
 ) ([]byte, autoorder.ContractOrderCallVo) {
-	parameters.Set("timestamp", strconv.FormatInt(contractOrderProxy.clockProxy.Now().UnixMilli(), 10))
+	parameters.Set("timestamp", strconv.FormatInt(contractOrderProxy.now().UnixMilli(), 10))
 	parameters.Set("recvWindow", strconv.FormatInt(signedRequestWindow.Milliseconds(), 10))
 	unsignedQuery := parameters.Encode()
 	signer := hmac.New(sha256.New, []byte(credential.SecretKey))

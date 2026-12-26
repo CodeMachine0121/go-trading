@@ -200,12 +200,12 @@ func newProxies(
 		tradingKeyVerification: exchange.NewBinanceTradingKeyVerificationProxy(
 			applicationConfig.BinanceTrading.ApiBaseUrl,
 			&http.Client{Timeout: applicationConfig.BinanceTrading.RequestTimeout, Transport: outboundTransport},
-			systemClock,
+			systemClock.Now,
 		),
 		contractOrder: exchange.NewBinanceContractOrderProxy(
 			applicationConfig.AutoOrder.ContractApiBaseUrl,
 			&http.Client{Timeout: applicationConfig.AutoOrder.RequestTimeout, Transport: outboundTransport},
-			systemClock,
+			systemClock.Now,
 		),
 		assistant: claude.NewClaudeAssistantProxy(
 			applicationConfig.Assistant.ApiKey,
