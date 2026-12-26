@@ -84,7 +84,7 @@ func newContractJobUnderTestWith(
 			service.NewContractKCandleIngestionService(
 				candleRepository,
 				mocks.NewMockIKCandleContractHistorySyncRunRepository(mockController),
-				symbolRepository, marketDataProxy, clockProxy,
+				symbolRepository, marketDataProxy, clockProxy.Now, clockProxy.Sleep,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, nil, 2, "replica-under-test")),
 		jobLeadershipApplication, testInterval)
@@ -182,7 +182,7 @@ func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 			service.NewContractKCandleIngestionService(
 				candleRepository,
 				mocks.NewMockIKCandleContractHistorySyncRunRepository(mockController),
-				symbolRepository, marketDataProxy, clockProxy,
+				symbolRepository, marketDataProxy, clockProxy.Now, clockProxy.Sleep,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, nil, 2, "replica-under-test")),
 		onDuty(t), testInterval)
@@ -234,7 +234,7 @@ func contractJobReaching(
 			service.NewContractKCandleIngestionService(
 				candleRepository,
 				mocks.NewMockIKCandleContractHistorySyncRunRepository(mockController),
-				symbolRepository, marketDataProxy, clockProxy,
+				symbolRepository, marketDataProxy, clockProxy.Now, clockProxy.Sleep,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 				roundCandleCount, lookback, nil, 2, "replica-under-test")),
 		onDuty(t), testInterval)

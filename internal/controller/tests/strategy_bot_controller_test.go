@@ -155,7 +155,7 @@ func newStrategyBotRouterUnderTest(t *testing.T) strategyBotRouterUnderTest {
 				kCandleRepository, kcandle.NewMockKCandleSummaryDayRepository(mockController), tradingSymbolRepository, tradingSymbolRepository, clockProxy.Now, marketCatalog, 1000, nil),
 			service.NewKCandleContractService(
 				mocks.NewMockIKCandleContractRepository(mockController), mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
-				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy, marketCatalog, 1000, nil),
+				tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy.Now, marketCatalog, 1000, nil),
 			service.NewTradeJournalLinkService(
 				user.NewMockOpaqueIdentifierProxy(mockController), nil, nil, "https://app.example.com"),
 			clockProxy,

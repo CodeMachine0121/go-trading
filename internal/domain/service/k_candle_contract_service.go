@@ -18,7 +18,7 @@ type KCandleContractService struct {
 	kCandleContractRepository       domaininterface.IKCandleContractRepository
 	summarizedSeriesReader          KCandleContractSummarizedSeriesReader
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository
-	clockProxy                      domaininterface.IClockProxy
+	now                             func() time.Time
 	// roundTheClockMarket sizes merged series with the same bucket arithmetic as spot, since contracts never close.
 	roundTheClockMarket market.MarketDomain
 	queryMaxResults     int
@@ -28,7 +28,7 @@ func NewKCandleContractService(
 	kCandleContractRepository domaininterface.IKCandleContractRepository,
 	kCandleContractSummaryDayRepository domaininterface.IKCandleContractSummaryDayRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 	marketCatalogDomain market.MarketCatalogDomain,
 	queryMaxResults int,
 	summaryFlight *kcandle.KCandleSummaryFlight[entities.KCandleContractSummaryDay],
@@ -38,7 +38,7 @@ func NewKCandleContractService(
 		summarizedSeriesReader: NewKCandleContractSummarizedSeriesReader(
 			kCandleContractRepository, kCandleContractSummaryDayRepository, summaryFlight),
 		contractTradingSymbolRepository: contractTradingSymbolRepository,
-		clockProxy:                      clockProxy,
+		now:                             now,
 		roundTheClockMarket:             marketCatalogDomain.MarketOf(string(market.MarketCrypto)),
 		queryMaxResults:                 queryMaxResults,
 	}
@@ -57,7 +57,7 @@ func (kCandleContractService *KCandleContractService) GetKCandleContractSeries(
 	}
 
 	sourceCandles, readError := kCandleContractService.summarizedSeriesReader.read(
-		executionContext, seriesQueryDomain, kCandleContractService.clockProxy.Now())
+		executionContext, seriesQueryDomain, kCandleContractService.now())
 	if readError != nil {
 		return dto.KCandleContractSeriesDto{}, readError
 	}
@@ -71,7 +71,7 @@ func (kCandleContractService *KCandleContractService) SaveKCandleContract(
 	executionContext context.Context, writeDto dto.KCandleContractWriteDto,
 ) (dto.KCandleContractDto, error) {
 	contractDomain, validationError := domains.NewKCandleContractDomain(
-		writeDto, kCandleContractService.clockProxy.Now())
+		writeDto, kCandleContractService.now())
 	if validationError != nil {
 		return dto.KCandleContractDto{}, validationError
 	}
@@ -168,7 +168,7 @@ func (kCandleContractService *KCandleContractService) UpdateKCandleContract(
 	executionContext context.Context, writeDto dto.KCandleContractWriteDto,
 ) (dto.KCandleContractDto, error) {
 	contractDomain, validationError := domains.NewKCandleContractDomain(
-		writeDto, kCandleContractService.clockProxy.Now())
+		writeDto, kCandleContractService.now())
 	if validationError != nil {
 		return dto.KCandleContractDto{}, validationError
 	}

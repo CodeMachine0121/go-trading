@@ -20,6 +20,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -94,9 +95,7 @@ func newContractApplicationsUnderTest(t *testing.T) contractApplicationsUnderTes
 	statisticProxy := contractmarketdata.NewMockContractPositionStatisticProxy(mockController)
 	tierRepository := contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController)
 	tierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(contractAt(9, 7)).AnyTimes()
-	clockProxy.EXPECT().Sleep(gomock.Any()).AnyTimes()
+	now := func() time.Time { return contractAt(9, 7) }
 
 	// A history sync also fills position statistics; the archive is empty because these tests are
 	// about candles.
@@ -106,26 +105,26 @@ func newContractApplicationsUnderTest(t *testing.T) contractApplicationsUnderTes
 	statisticRepository.EXPECT().CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(0, nil).AnyTimes()
 	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(
-		statisticRepository, symbolRepository, statisticProxy, archiveProxy, clockProxy.Now, contractQueryMaxResults)
+		statisticRepository, symbolRepository, statisticProxy, archiveProxy, now, contractQueryMaxResults)
 	ingestionService := service.NewContractKCandleIngestionService(
-		candleRepository, syncRunRepository, symbolRepository, marketDataProxy, clockProxy,
+		candleRepository, syncRunRepository, symbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
-	symbolService := tradingsymbol.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, clockProxy.Now)
+	symbolService := tradingsymbol.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, now)
 
 	return contractApplicationsUnderTest{
 		candleApplication: application.NewKCandleContractApplication(
-			service.NewKCandleContractService(candleRepository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), symbolRepository, clockProxy,
+			service.NewKCandleContractService(candleRepository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), symbolRepository, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), contractQueryMaxResults, nil)),
 		symbolApplication: tradingsymbol.NewContractTradingSymbolApplication(symbolService),
 		watchlistApplication: application.NewContractWatchlistApplication(
 			symbolService,
 			ingestionService,
 			contractmarketdata.NewContractFundingRateService(
-				settlementRepository, symbolRepository, fundingRateProxy, clockProxy.Now, contractQueryMaxResults),
+				settlementRepository, symbolRepository, fundingRateProxy, now, contractQueryMaxResults),
 			positionStatisticService,
 			contractmarketdata.NewContractMaintenanceMarginTierService(
-				tierRepository, symbolRepository, tierProxy, clockProxy.Now)),
+				tierRepository, symbolRepository, tierProxy, now)),
 		ingestionApplication: application.NewKCandleContractIngestionApplication(ingestionService),
 		candleRepository:     candleRepository,
 		symbolRepository:     symbolRepository,

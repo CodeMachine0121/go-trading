@@ -40,12 +40,11 @@ func newSummarizedContractSeriesUnderTest(t *testing.T) summarizedContractSeries
 	mockController := gomock.NewController(t)
 	kCandleRepository := mocks.NewMockIKCandleContractRepository(mockController)
 	summaryDayRepository := mocks.NewMockIKCandleContractSummaryDayRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(summarizedSeriesNow).AnyTimes()
+	now := func() time.Time { return summarizedSeriesNow }
 
 	return summarizedContractSeriesUnderTest{
 		service: service.NewKCandleContractService(kCandleRepository, summaryDayRepository,
-			tradingsymbol.NewMockContractTradingSymbolRepository(mockController), clockProxy,
+			tradingsymbol.NewMockContractTradingSymbolRepository(mockController), now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, nil),
 		kCandleRepository:    kCandleRepository,
 		summaryDayRepository: summaryDayRepository,
@@ -491,13 +490,12 @@ func TestContractSummaryFlightCoalescesConcurrentDifferentIntervals(t *testing.T
 	mockController := gomock.NewController(t)
 	kCandleRepository := mocks.NewMockIKCandleContractRepository(mockController)
 	summaryDayRepository := mocks.NewMockIKCandleContractSummaryDayRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(summarizedSeriesNow).AnyTimes()
+	now := func() time.Time { return summarizedSeriesNow }
 
 	contractFlight := kcandle.NewKCandleSummaryFlight[entities.KCandleContractSummaryDay]()
 	contractService := service.NewKCandleContractService(
 		kCandleRepository, summaryDayRepository, tradingsymbol.NewMockContractTradingSymbolRepository(mockController),
-		clockProxy, market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, contractFlight)
+		now, market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), 1000, contractFlight)
 
 	dayMinutes := []entities.KCandleContract{
 		contractMinuteAt(octoberDay(11).Add(time.Hour), "100", "1"),

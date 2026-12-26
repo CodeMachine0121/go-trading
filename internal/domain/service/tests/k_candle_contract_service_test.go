@@ -76,8 +76,7 @@ func newContractServiceUnderTest(t *testing.T) contractServiceUnderTest {
 	mockController := gomock.NewController(t)
 	repository := mocks.NewMockIKCandleContractRepository(mockController)
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(ingestionAt(9, 7, 30)).AnyTimes()
+	now := func() time.Time { return ingestionAt(9, 7, 30) }
 
 	return contractServiceUnderTest{
 		// A closing market sits beside the round-the-clock one, so a contract series using the wrong calendar would lose closed hours.
@@ -85,7 +84,7 @@ func newContractServiceUnderTest(t *testing.T) contractServiceUnderTest {
 			repository,
 			mocks.NewMockIKCandleContractSummaryDayRepository(mockController),
 			symbolRepository,
-			clockProxy,
+			now,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{
 				market.MarketCrypto: {},
 				market.MarketTaiwanStock: {TradingSession: market.TradingSessionVo{

@@ -73,9 +73,7 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
 	statisticProxy := contractmarketdata.NewMockContractPositionStatisticProxy(mockController)
 	tierProxy := contractmarketdata.NewMockContractMaintenanceMarginTierProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(at(12, 0)).AnyTimes()
-	clockProxy.EXPECT().Sleep(gomock.Any()).AnyTimes()
+	now := func() time.Time { return at(12, 0) }
 
 	// History sync also fills position statistics; these tests are about candles, so the archive is empty.
 	archiveProxy := contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController)
@@ -84,18 +82,18 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 	statisticRepository.EXPECT().CountInRange(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(0, nil).AnyTimes()
 	positionStatisticService := contractmarketdata.NewContractPositionStatisticService(
-		statisticRepository, symbolRepository, statisticProxy, archiveProxy, clockProxy.Now, queryMaxResults)
+		statisticRepository, symbolRepository, statisticProxy, archiveProxy, now, queryMaxResults)
 	ingestionService := service.NewContractKCandleIngestionService(
-		candleRepository, syncRunRepository, symbolRepository, marketDataProxy, clockProxy,
+		candleRepository, syncRunRepository, symbolRepository, marketDataProxy, now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		5, 24*time.Hour, positionStatisticService, 2, "replica-under-test")
 	ingestionApplication := application.NewKCandleContractIngestionApplication(ingestionService)
 
 	candleController := controller.NewKCandleContractController(
 		application.NewKCandleContractApplication(
-			service.NewKCandleContractService(candleRepository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), symbolRepository, clockProxy,
+			service.NewKCandleContractService(candleRepository, mocks.NewMockIKCandleContractSummaryDayRepository(mockController), symbolRepository, now,
 				market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), queryMaxResults, nil)))
-	symbolService := tradingsymbol.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, clockProxy.Now)
+	symbolService := tradingsymbol.NewContractTradingSymbolService(symbolRepository, candleRepository, lookupProxy, now)
 	symbolController := tradingsymbol.NewContractTradingSymbolHandler(
 		tradingsymbol.NewContractTradingSymbolApplication(symbolService))
 	watchlistController := controller.NewContractWatchlistController(
@@ -103,11 +101,11 @@ func newContractRouterUnderTest(t *testing.T) contractRouterUnderTest {
 			symbolService,
 			ingestionService,
 			contractmarketdata.NewContractFundingRateService(
-				settlementRepository, symbolRepository, fundingRateProxy, clockProxy.Now, queryMaxResults),
+				settlementRepository, symbolRepository, fundingRateProxy, now, queryMaxResults),
 			positionStatisticService,
 			contractmarketdata.NewContractMaintenanceMarginTierService(
 				contractmarketdata.NewMockContractMaintenanceMarginTierRepository(mockController), symbolRepository,
-				tierProxy, clockProxy.Now)))
+				tierProxy, now)))
 	tierProxy.EXPECT().FetchMaintenanceMarginLadders(gomock.Any()).
 		Return(nil, contractmarketdata.ErrContractAccountCredentialsMissing).AnyTimes()
 	// Joining the watchlist also catches up funding rates and position statistics; these tests leave both empty.

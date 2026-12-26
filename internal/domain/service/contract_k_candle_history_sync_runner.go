@@ -128,7 +128,7 @@ func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) record
 	executionContext context.Context, failureReason string,
 ) {
 	// Read the clock now so the run's duration is real.
-	finishedAt := contractKCandleHistorySyncRunner.contractKCandleIngestionService.clockProxy.Now()
+	finishedAt := contractKCandleHistorySyncRunner.contractKCandleIngestionService.now()
 
 	syncRun := contractKCandleHistorySyncRunner.currentRun()
 	syncRun.FailureReason = failureReason
@@ -156,7 +156,7 @@ func (contractKCandleHistorySyncRunner *contractKCandleHistorySyncRunner) save(
 			syncRun.ID, saveError)
 
 		if attempt+1 < attempts {
-			contractKCandleHistorySyncRunner.contractKCandleIngestionService.clockProxy.Sleep(
+			contractKCandleHistorySyncRunner.contractKCandleIngestionService.sleep(
 				betweenContractWriteAttempts)
 		}
 	}

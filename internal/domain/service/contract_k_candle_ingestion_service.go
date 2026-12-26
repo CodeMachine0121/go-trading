@@ -24,7 +24,8 @@ type ContractKCandleIngestionService struct {
 	kCandleContractHistorySyncRunRepository domaininterface.IKCandleContractHistorySyncRunRepository
 	contractTradingSymbolRepository         tradingsymbol.IContractTradingSymbolRepository
 	contractMarketDataProxy                 domaininterface.IContractMarketDataProxy
-	clockProxy                              domaininterface.IClockProxy
+	now                                     func() time.Time
+	sleep                                   func(time.Duration)
 	// roundTheClockMarket is borrowed from the catalogue to reuse its expected-candle-count arithmetic.
 	roundTheClockMarket market.MarketDomain
 	roundCandleCount    int
@@ -43,7 +44,8 @@ func NewContractKCandleIngestionService(
 	kCandleContractHistorySyncRunRepository domaininterface.IKCandleContractHistorySyncRunRepository,
 	contractTradingSymbolRepository tradingsymbol.IContractTradingSymbolRepository,
 	contractMarketDataProxy domaininterface.IContractMarketDataProxy,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
+	sleep func(time.Duration),
 	marketCatalogDomain market.MarketCatalogDomain,
 	roundCandleCount int,
 	backfillLookback time.Duration,
@@ -56,7 +58,8 @@ func NewContractKCandleIngestionService(
 		kCandleContractHistorySyncRunRepository: kCandleContractHistorySyncRunRepository,
 		contractTradingSymbolRepository:         contractTradingSymbolRepository,
 		contractMarketDataProxy:                 contractMarketDataProxy,
-		clockProxy:                              clockProxy,
+		now:                                     now,
+		sleep:                                   sleep,
 		roundTheClockMarket:                     marketCatalogDomain.MarketOf(string(market.MarketCrypto)),
 		roundCandleCount:                        roundCandleCount,
 		backfillLookback:                        backfillLookback,
@@ -208,7 +211,7 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) FailInte
 ) (int, error) {
 	return contractKCandleIngestionService.kCandleContractHistorySyncRunRepository.FailRunningOutside(
 		executionContext, liveReplicaNames, contractKCandleHistorySyncInterrupted,
-		contractKCandleIngestionService.clockProxy.Now())
+		contractKCandleIngestionService.now())
 }
 
 // syncSymbolHistory walks the stretch chunk by chunk, skipping chunks already complete; stretches without mark prices are never complete and so are always refetched (costing requests, not correctness).
@@ -342,7 +345,7 @@ func (contractKCandleIngestionService *ContractKCandleIngestionService) buildIng
 	kcandle.KCandleIngestionDomain, error,
 ) {
 	return kcandle.NewKCandleIngestionDomain(
-		contractKCandleIngestionService.clockProxy.Now(),
+		contractKCandleIngestionService.now(),
 		contractKCandleIngestionService.roundCandleCount,
 		contractKCandleIngestionService.backfillLookback,
 	)

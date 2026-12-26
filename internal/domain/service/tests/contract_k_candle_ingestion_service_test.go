@@ -19,6 +19,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -81,7 +82,6 @@ type contractIngestionUnderTest struct {
 	syncRunRepository         *mocks.MockIKCandleContractHistorySyncRunRepository
 	symbolRepository          *tradingsymbol.MockContractTradingSymbolRepository
 	marketDataProxy           *mocks.MockIContractMarketDataProxy
-	clockProxy                *mocks.MockIClockProxy
 	statisticRepository       *contractmarketdata.MockContractPositionStatisticRepository
 	archiveProxy              *contractmarketdata.MockContractPositionStatisticArchiveProxy
 }
@@ -147,25 +147,23 @@ func newContractHistorySyncUnderTestCounting(
 	marketDataProxy := mocks.NewMockIContractMarketDataProxy(mockController)
 	statisticRepository := contractmarketdata.NewMockContractPositionStatisticRepository(mockController)
 	archiveProxy := contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
-	clockProxy.EXPECT().Sleep(gomock.Any()).AnyTimes()
+	now := func() time.Time { return currentTime }
+	sleep := func(time.Duration) {}
 
 	return contractIngestionUnderTest{
 		service: service.NewContractKCandleIngestionService(
 			kCandleContractRepository, syncRunRepository, symbolRepository,
-			marketDataProxy, clockProxy,
+			marketDataProxy, now, sleep,
 			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 			roundCandleCount, lookback,
 			contractmarketdata.NewContractPositionStatisticService(
 				statisticRepository, symbolRepository,
 				contractmarketdata.NewMockContractPositionStatisticProxy(mockController),
-				archiveProxy, clockProxy.Now, 1000), 2, "replica-under-test"),
+				archiveProxy, now, 1000), 2, "replica-under-test"),
 		kCandleContractRepository: kCandleContractRepository,
 		syncRunRepository:         syncRunRepository,
 		symbolRepository:          symbolRepository,
 		marketDataProxy:           marketDataProxy,
-		clockProxy:                clockProxy,
 		statisticRepository:       statisticRepository,
 		archiveProxy:              archiveProxy,
 	}
@@ -638,8 +636,7 @@ func TestContractHistorySyncSweepsTheRunsARestartCutOff(t *testing.T) {
 func TestContractRoundRefusesRulesItCannotSettle(t *testing.T) {
 	// Unworkable rules are refused before any watchlist read or source call.
 	mockController := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(ingestionAt(9, 7, 30)).AnyTimes()
+	now := func() time.Time { return ingestionAt(9, 7, 30) }
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	symbolRepository.EXPECT().FindWatched(gomock.Any()).Times(0)
 	brokenService := service.NewContractKCandleIngestionService(
@@ -647,7 +644,7 @@ func TestContractRoundRefusesRulesItCannotSettle(t *testing.T) {
 		mocks.NewMockIKCandleContractHistorySyncRunRepository(mockController),
 		symbolRepository,
 		mocks.NewMockIContractMarketDataProxy(mockController),
-		clockProxy,
+		now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		0, lookback, nil, 2, "replica-under-test")
 
@@ -1007,11 +1004,10 @@ func TestContractHistorySyncStartsNothingWhenTheRunningSyncsCannotBeCounted(t *t
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	symbolRepository.EXPECT().FindBySymbol(gomock.Any(), "ETHUSDT").Return(
 		tradingsymbol.ContractTradingSymbol{Symbol: "ETHUSDT", IsWatched: true}, true, nil)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(ingestionAt(9, 7, 30)).AnyTimes()
+	now := func() time.Time { return ingestionAt(9, 7, 30) }
 	ingestionService := service.NewContractKCandleIngestionService(
 		mocks.NewMockIKCandleContractRepository(mockController), syncRunRepository, symbolRepository,
-		mocks.NewMockIContractMarketDataProxy(mockController), clockProxy,
+		mocks.NewMockIContractMarketDataProxy(mockController), now, testsupport.NeverSleeps(t),
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		roundCandleCount, lookback, nil, 2, "replica-under-test")
 
