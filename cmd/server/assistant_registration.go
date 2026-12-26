@@ -27,7 +27,7 @@ type assistantDeps struct {
 	scripts    strategyscript.Feature
 	indicators indicator.Feature
 	strategies tradingstrategy.Feature
-	backtests  backtestFeature
+	backtests  backtest.Feature
 }
 
 // assistantFeature is what the assistant feature offers to the others.
@@ -58,7 +58,7 @@ func (deps assistantDeps) register(engine gin.IRouter) assistantFeature {
 			deps.indicators.Application,
 			deps.scripts.Application,
 			deps.strategies.Application,
-			deps.backtests.tradingStrategyBacktest,
+			deps.backtests.TradingStrategyBacktest,
 			assistantRevisionApplication,
 			deps.drawings.Application,
 			deps.settings.Assistant.CandleLimit,

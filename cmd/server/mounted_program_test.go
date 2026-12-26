@@ -39,7 +39,7 @@ func mountProgram(t *testing.T, engine *gin.Engine) mountedProgram {
 		backgroundJobs: backgroundJobsFor(
 			applicationConfig, jobLeadershipApplicationFor(nil, applicationConfig), features),
 		liveFollows:     features.follows,
-		backtestRuns:    features.backtests.runs,
+		backtestRuns:    features.backtests.Runs,
 		screenings:      features.screenings.application,
 		botRounds:       features.bots.run,
 		pendingMessages: features.pendingMessages.dispatch,

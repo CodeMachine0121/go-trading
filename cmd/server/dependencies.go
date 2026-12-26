@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
@@ -35,7 +36,7 @@ type registeredFeatures struct {
 	follows            livefollow.Feature
 	pendingMessages    pendingMessageFeature
 	autoOrders         autoOrderFeature
-	backtests          backtestFeature
+	backtests          backtest.Feature
 	bots               strategyBotFeature
 	screenings         symbolScreeningFeature
 	replicas           replicaFeature

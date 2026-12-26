@@ -17,113 +17,38 @@ type backtestDeps struct {
 	strategies tradingstrategy.Feature
 }
 
-// backtestFeature is what the backtest feature offers to the others.
-type backtestFeature struct {
-	runs                    *backtest.BacktestRunApplication
-	tradingStrategyBacktest *backtest.TradingStrategyBacktestApplication
-
-	runService      *backtest.BacktestRunService
-	service         *backtest.BacktestService
-	contractService *backtest.ContractBacktestService
-	signalSource    *backtest.BacktestSignalSourceService
-}
-
-func (deps backtestDeps) register(engine gin.IRouter) backtestFeature {
-	backtestService := backtest.NewBacktestService(
-		deps.stored.kCandle,
-		deps.outside.backgroundBatchScripts.spot,
-		deps.clock.Now,
-		deps.stored.tradingSymbol,
-		deps.markets,
-		deps.settings.BacktestMaxCandleCount,
-		deps.settings.BacktestDefaultWarmupBarCount,
-	)
-
-	contractBacktestService := backtest.NewContractBacktestService(
-		deps.stored.kCandleContract,
-		deps.stored.contractFundingRateSettlement,
-		deps.stored.contractPositionStatistic,
-		deps.stored.contractTradingSymbol,
-		deps.stored.contractMaintenanceMarginTier,
-		deps.outside.backgroundBatchScripts.contract,
-		deps.orderFlow.service,
-		deps.clock.Now,
-		deps.settings.BacktestMaxCandleCount,
-		deps.settings.BacktestDefaultWarmupBarCount,
-	)
-
-	backtestParameterSweepService := backtest.NewBacktestParameterSweepService(
-		backtestService, contractBacktestService, deps.settings.BacktestRun.ParameterSweepMaximumCellCount)
-	// A walk-forward validation's trial cap is the sweep's own cell cap.
-	backtestWalkForwardValidationService := backtest.NewBacktestWalkForwardValidationService(
-		backtestParameterSweepService, deps.clock.Now,
-		deps.settings.BacktestRun.ParameterSweepMaximumCellCount)
-
-	backtestPortfolioService := backtest.NewBacktestPortfolioService(
-		backtestService,
-		deps.stored.tradingSymbol,
-		deps.markets,
-	)
-
-	backtestRunService := backtest.NewBacktestRunService(
-		deps.stored.backtestRun,
-		deps.stored.backtestRunResult,
-		deps.stored.transaction,
-		deps.clock.Now,
-		deps.clock.Sleep,
-		backtestService,
-		contractBacktestService,
-		backtestParameterSweepService,
-		backtestWalkForwardValidationService,
-		backtestPortfolioService,
-		backtest.NewBacktestRunAdmissionDomain(deps.settings.BacktestRun.OwnerActiveLimit),
-		deps.settings.Replica.Name,
-		deps.settings.BacktestRun.TimeAllowance,
-		deps.settings.BacktestRun.ParameterSweepTimeAllowance,
-		deps.settings.BacktestRun.ProgressWriteEveryBars,
-		deps.settings.BacktestRun.StatusCheckInterval,
-	)
-	backtestRunApplication := backtest.NewBacktestRunApplication(
-		backtestRunService, deps.settings.BacktestRun.WorkerCount, deps.settings.BacktestRun.Retention)
-
-	backtestHandler := backtest.NewBacktestHandler(backtest.NewBacktestApplication(
-		deps.scripts.Service, backtestService, contractBacktestService, backtestRunService,
-		backtestParameterSweepService, backtestWalkForwardValidationService, backtestPortfolioService))
-	engine.POST("/backtests", deps.requiresSignIn, backtestHandler.SubmitBacktest)
-	engine.POST("/contract-backtests", deps.requiresSignIn, backtestHandler.SubmitContractBacktest)
-
-	backtestRunHandler := backtest.NewBacktestRunHandler(backtestRunApplication)
-	engine.GET("/backtest-runs", deps.requiresSignIn, backtestRunHandler.ListRuns)
-	engine.GET("/backtest-runs/:id", deps.requiresSignIn, backtestRunHandler.GetRun)
-	engine.POST("/backtest-runs/:id/cancel", deps.requiresSignIn, backtestRunHandler.CancelRun)
-
-	backtestSignalSourceService := backtest.NewBacktestSignalSourceService(deps.scripts.Service)
-	tradingStrategyBacktestApplication := backtest.NewTradingStrategyBacktestApplication(
-		deps.strategies.Service,
-		backtestSignalSourceService,
-		backtestService,
-		contractBacktestService,
-		backtestRunService,
-		backtestParameterSweepService,
-		backtestWalkForwardValidationService,
-		backtestPortfolioService,
-		deps.settings.BacktestTimeAllowance,
-	)
-
-	tradingStrategyBacktestHandler := backtest.NewTradingStrategyBacktestHandler(
-		tradingStrategyBacktestApplication)
-	engine.POST("/trading-strategies/:id/backtests", deps.requiresSignIn,
-		tradingStrategyBacktestHandler.SubmitTradingStrategyBacktest)
-	engine.POST("/trading-strategies/:id/contract-backtests", deps.requiresSignIn,
-		tradingStrategyBacktestHandler.SubmitContractTradingStrategyBacktest)
-
-	return backtestFeature{
-		runs:                    backtestRunApplication,
-		tradingStrategyBacktest: tradingStrategyBacktestApplication,
-
-		runService:      backtestRunService,
-		service:         backtestService,
-		contractService: contractBacktestService,
-		signalSource:    backtestSignalSourceService,
-	}
+func (deps backtestDeps) register(engine gin.IRouter) backtest.Feature {
+	return backtest.Register(engine, backtest.Deps{
+		Scripts:                        deps.scripts.Service,
+		Strategies:                     deps.strategies.Service,
+		KCandles:                       deps.stored.kCandle,
+		TradingSymbols:                 deps.stored.tradingSymbol,
+		ContractKCandles:               deps.stored.kCandleContract,
+		ContractFundingRateSettlements: deps.stored.contractFundingRateSettlement,
+		ContractPositionStatistics:     deps.stored.contractPositionStatistic,
+		ContractTradingSymbols:         deps.stored.contractTradingSymbol,
+		ContractMaintenanceMarginTiers: deps.stored.contractMaintenanceMarginTier,
+		ContractOrderFlow:              deps.orderFlow.service,
+		SpotScripts:                    deps.outside.backgroundBatchScripts.spot,
+		ContractScripts:                deps.outside.backgroundBatchScripts.contract,
+		Runs:                           deps.stored.backtestRun,
+		RunResults:                     deps.stored.backtestRunResult,
+		Transactions:                   deps.stored.transaction,
+		Now:                            deps.clock.Now,
+		Sleep:                          deps.clock.Sleep,
+		Markets:                        deps.markets,
+		ReplicaName:                    deps.settings.Replica.Name,
+		MaxCandleCount:                 deps.settings.BacktestMaxCandleCount,
+		DefaultWarmupBarCount:          deps.settings.BacktestDefaultWarmupBarCount,
+		OnDemandTimeAllowance:          deps.settings.BacktestTimeAllowance,
+		RunTimeAllowance:               deps.settings.BacktestRun.TimeAllowance,
+		RunWorkerCount:                 deps.settings.BacktestRun.WorkerCount,
+		RunOwnerActiveLimit:            deps.settings.BacktestRun.OwnerActiveLimit,
+		RunRetention:                   deps.settings.BacktestRun.Retention,
+		RunProgressWriteEveryBars:      deps.settings.BacktestRun.ProgressWriteEveryBars,
+		RunStatusCheckInterval:         deps.settings.BacktestRun.StatusCheckInterval,
+		ParameterSweepMaximumCellCount: deps.settings.BacktestRun.ParameterSweepMaximumCellCount,
+		ParameterSweepTimeAllowance:    deps.settings.BacktestRun.ParameterSweepTimeAllowance,
+		RequiresSignIn:                 deps.requiresSignIn,
+	})
 }

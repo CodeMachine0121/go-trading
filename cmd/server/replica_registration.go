@@ -4,6 +4,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
@@ -18,7 +19,7 @@ type replicaDeps struct {
 	foundation
 	candles         kcandle.Feature
 	contractCandles contractkcandle.Feature
-	backtests       backtestFeature
+	backtests       backtest.Feature
 	assistants      assistantFeature
 	screenings      symbolScreeningFeature
 }
@@ -35,7 +36,7 @@ func (deps replicaDeps) register() replicaFeature {
 			deps.stored.replicaHeartbeat, deps.clock,
 			deps.settings.Replica.Name, deps.settings.Replica.HeartbeatInterval),
 		deps.assistants.conversationService, deps.candles.IngestionService, deps.contractCandles.IngestionService,
-		deps.backtests.runService, deps.screenings.runService)
+		deps.backtests.RunService, deps.screenings.runService)
 
 	return replicaFeature{
 		interruptedWork: interruptedWorkApplication,

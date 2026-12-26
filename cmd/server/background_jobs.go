@@ -56,11 +56,11 @@ func backgroundJobsFor(
 
 	// On every replica: each takes queued replays up to its own worker count.
 	backtestRunWorkerJob := job.NewBacktestRunWorkerJob(
-		features.backtests.runs, applicationConfig.BacktestRun.PollInterval)
+		features.backtests.Runs, applicationConfig.BacktestRun.PollInterval)
 
 	// On duty, since clearing out ended runs needs doing once.
 	backtestRunRetentionJob := job.NewBacktestRunRetentionJob(
-		features.backtests.runs, jobLeadershipApplication, job.BacktestRunRetentionInterval)
+		features.backtests.Runs, jobLeadershipApplication, job.BacktestRunRetentionInterval)
 
 	// On duty only: one replica screens, so the whole system runs one screening at a time.
 	symbolScreeningRunWorkerJob := job.NewSymbolScreeningRunWorkerJob(

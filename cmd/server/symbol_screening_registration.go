@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/CodeMachine0121/go-trading/internal/application"
+	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/controller"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 )
@@ -13,7 +14,7 @@ type symbolScreeningDeps struct {
 	foundation
 	signInGuards
 	above     upwardServices
-	backtests backtestFeature
+	backtests backtest.Feature
 }
 
 // symbolScreeningFeature is what the symbol screening feature offers to the others.
@@ -38,7 +39,7 @@ func (deps symbolScreeningDeps) register(engine gin.IRouter) symbolScreeningFeat
 		deps.stored.transaction,
 		deps.clock,
 		symbolScreeningMarketDataService,
-		deps.backtests.contractService,
+		deps.backtests.ContractService,
 		deps.settings.Replica.Name,
 		deps.settings.SymbolScreening.MaximumCandidatesPerRun,
 		deps.settings.SymbolScreening.TimeAllowance,

@@ -7,11 +7,126 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
+	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
+	"github.com/CodeMachine0121/go-trading/internal/contractorderflow"
+	"github.com/CodeMachine0121/go-trading/internal/indicator"
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
+	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
+
+// Deps is what the backtest feature needs of the rest of the program.
+type Deps struct {
+	// Scripts and Strategies resolve what a replay runs.
+	Scripts    *strategyscript.StrategyScriptService
+	Strategies *tradingstrategy.TradingStrategyService
+
+	KCandles       kcandle.IKCandleRepository
+	TradingSymbols ITradingSymbolReader
+
+	ContractKCandles               contractkcandle.IKCandleContractRepository
+	ContractFundingRateSettlements contractmarketdata.IContractFundingRateSettlementRepository
+	ContractPositionStatistics     contractmarketdata.IContractPositionStatisticRepository
+	ContractTradingSymbols         IContractTradingSymbolReader
+	ContractMaintenanceMarginTiers contractmarketdata.IContractMaintenanceMarginTierRepository
+	ContractOrderFlow              *contractorderflow.ContractOrderFlowService
+
+	// SpotScripts and ContractScripts run in the compartments of the background work, apart from what a person waits for.
+	SpotScripts     indicator.IIndicatorScriptProxy
+	ContractScripts indicator.IContractIndicatorScriptProxy
+
+	Runs         IBacktestRunRepository
+	RunResults   IBacktestRunResultRepository
+	Transactions ITransactionRepository
+
+	Now     func() time.Time
+	Sleep   func(time.Duration)
+	Markets market.MarketCatalogDomain
+	// ReplicaName marks the runs this replica works on.
+	ReplicaName string
+
+	MaxCandleCount        int
+	DefaultWarmupBarCount int
+	// OnDemandTimeAllowance bounds a replay someone waits for; RunTimeAllowance bounds one in the background.
+	OnDemandTimeAllowance time.Duration
+	RunTimeAllowance      time.Duration
+	RunWorkerCount        int
+	RunOwnerActiveLimit   int
+	RunRetention          time.Duration
+	// RunProgressWriteEveryBars and RunStatusCheckInterval say how often a run writes how far it is, and how often it
+	// looks whether it was cancelled.
+	RunProgressWriteEveryBars int
+	RunStatusCheckInterval    time.Duration
+	// ParameterSweepMaximumCellCount caps the trials of a walk-forward validation too.
+	ParameterSweepMaximumCellCount int
+	ParameterSweepTimeAllowance    time.Duration
+
+	RequiresSignIn gin.HandlerFunc
+}
+
+// Feature is what the backtest feature offers to the others.
+type Feature struct {
+	// Runs is the one the routes use: the shutdown stops the reads that wait in it.
+	Runs                    *BacktestRunApplication
+	TradingStrategyBacktest *TradingStrategyBacktestApplication
+
+	RunService          *BacktestRunService
+	Service             *BacktestService
+	ContractService     *ContractBacktestService
+	SignalSourceService *BacktestSignalSourceService
+}
+
+// Register builds the feature once and registers its routes.
+func Register(router gin.IRouter, deps Deps) Feature {
+	backtestService := NewBacktestService(deps.KCandles, deps.SpotScripts, deps.Now, deps.TradingSymbols, deps.Markets,
+		deps.MaxCandleCount, deps.DefaultWarmupBarCount)
+	contractBacktestService := NewContractBacktestService(deps.ContractKCandles, deps.ContractFundingRateSettlements,
+		deps.ContractPositionStatistics, deps.ContractTradingSymbols, deps.ContractMaintenanceMarginTiers,
+		deps.ContractScripts, deps.ContractOrderFlow, deps.Now, deps.MaxCandleCount, deps.DefaultWarmupBarCount)
+	parameterSweepService := NewBacktestParameterSweepService(
+		backtestService, contractBacktestService, deps.ParameterSweepMaximumCellCount)
+	walkForwardValidationService := NewBacktestWalkForwardValidationService(
+		parameterSweepService, deps.Now, deps.ParameterSweepMaximumCellCount)
+	portfolioService := NewBacktestPortfolioService(backtestService, deps.TradingSymbols, deps.Markets)
+	runService := NewBacktestRunService(deps.Runs, deps.RunResults, deps.Transactions, deps.Now, deps.Sleep,
+		backtestService, contractBacktestService, parameterSweepService, walkForwardValidationService, portfolioService,
+		NewBacktestRunAdmissionDomain(deps.RunOwnerActiveLimit), deps.ReplicaName, deps.RunTimeAllowance,
+		deps.ParameterSweepTimeAllowance, deps.RunProgressWriteEveryBars, deps.RunStatusCheckInterval)
+	signalSourceService := NewBacktestSignalSourceService(deps.Scripts)
+	feature := Feature{
+		Runs: NewBacktestRunApplication(runService, deps.RunWorkerCount, deps.RunRetention),
+		TradingStrategyBacktest: NewTradingStrategyBacktestApplication(deps.Strategies, signalSourceService,
+			backtestService, contractBacktestService, runService, parameterSweepService, walkForwardValidationService,
+			portfolioService, deps.OnDemandTimeAllowance),
+		RunService:          runService,
+		Service:             backtestService,
+		ContractService:     contractBacktestService,
+		SignalSourceService: signalSourceService,
+	}
+
+	backtestHandler := NewBacktestHandler(NewBacktestApplication(deps.Scripts, backtestService, contractBacktestService,
+		runService, parameterSweepService, walkForwardValidationService, portfolioService))
+	router.POST("/backtests", deps.RequiresSignIn, backtestHandler.SubmitBacktest)
+	router.POST("/contract-backtests", deps.RequiresSignIn, backtestHandler.SubmitContractBacktest)
+
+	backtestRunHandler := NewBacktestRunHandler(feature.Runs)
+	router.GET("/backtest-runs", deps.RequiresSignIn, backtestRunHandler.ListRuns)
+	router.GET("/backtest-runs/:id", deps.RequiresSignIn, backtestRunHandler.GetRun)
+	router.POST("/backtest-runs/:id/cancel", deps.RequiresSignIn, backtestRunHandler.CancelRun)
+
+	tradingStrategyBacktestHandler := NewTradingStrategyBacktestHandler(feature.TradingStrategyBacktest)
+	router.POST("/trading-strategies/:id/backtests", deps.RequiresSignIn,
+		tradingStrategyBacktestHandler.SubmitTradingStrategyBacktest)
+	router.POST("/trading-strategies/:id/contract-backtests", deps.RequiresSignIn,
+		tradingStrategyBacktestHandler.SubmitContractTradingStrategyBacktest)
+
+	return feature
+}
 
 type BacktestHandler struct {
 	backtestApplication *BacktestApplication

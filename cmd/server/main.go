@@ -82,7 +82,7 @@ func main() {
 	}
 
 	server := newServer(applicationConfig, engine)
-	server.RegisterOnShutdown(features.backtests.runs.StopWaiting)
+	server.RegisterOnShutdown(features.backtests.Runs.StopWaiting)
 	server.RegisterOnShutdown(features.screenings.application.StopWaiting)
 
 	serveError := serve(
