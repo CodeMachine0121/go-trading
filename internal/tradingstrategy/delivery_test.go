@@ -17,9 +17,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
@@ -202,7 +201,7 @@ func TestTradingStrategyRouterRewritesAndDeletes(t *testing.T) {
 		Return(aStoredTradingStrategyRow(), nil).AnyTimes()
 	fixture.strategyBotRepository.EXPECT().
 		FindAllByTradingStrategy(gomock.Any(), uint(11)).
-		Return([]entities.StrategyBot{}, nil).AnyTimes()
+		Return([]strategybot.StrategyBot{}, nil).AnyTimes()
 	fixture.tradingStrategyRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		Return(aStoredTradingStrategyRow(), nil)
 	fixture.tradingStrategyRepository.EXPECT().Delete(gomock.Any(), uint(11)).Return(nil)
@@ -263,9 +262,9 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 					Return(aStoredTradingStrategyRow(), nil)
 				fixture.strategyBotRepository.EXPECT().
 					FindAllByTradingStrategy(gomock.Any(), uint(11)).
-					Return([]entities.StrategyBot{{
+					Return([]strategybot.StrategyBot{{
 						ID: 3, OwnerID: testsupport.SignedInViewerID, Name: "幣安盯盤",
-						TradingStrategyID: 11, RunState: string(vo.StrategyBotRunning),
+						TradingStrategyID: 11, RunState: string(strategybot.StrategyBotRunning),
 					}}, nil)
 			},
 			method:         http.MethodPut,
@@ -280,9 +279,9 @@ func TestTradingStrategyRouterMapsEachRefusalOntoItsOwnStatus(t *testing.T) {
 					Return(aStoredTradingStrategyRow(), nil)
 				fixture.strategyBotRepository.EXPECT().
 					FindAllByTradingStrategy(gomock.Any(), uint(11)).
-					Return([]entities.StrategyBot{{
+					Return([]strategybot.StrategyBot{{
 						ID: 3, OwnerID: testsupport.SignedInViewerID, Name: "已停止的",
-						TradingStrategyID: 11, RunState: string(vo.StrategyBotStopped),
+						TradingStrategyID: 11, RunState: string(strategybot.StrategyBotStopped),
 					}}, nil)
 			},
 			method:         http.MethodDelete,
@@ -416,7 +415,7 @@ func TestTradingStrategyRouterRefusesAnotherKindOfMarketWordForWord(t *testing.T
 	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), uint(11)).
 		Return(aStoredTradingStrategyRow(), nil).AnyTimes()
 	fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), uint(11)).
-		Return([]entities.StrategyBot{}, nil).AnyTimes()
+		Return([]strategybot.StrategyBot{}, nil).AnyTimes()
 
 	response := fixture.send(http.MethodPut, "/trading-strategies/11",
 		strings.Replace(aTradingStrategyBody, "{", `{"marketDataKind": "contractKCandle",`, 1))

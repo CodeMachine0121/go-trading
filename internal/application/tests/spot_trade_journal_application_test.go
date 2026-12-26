@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/indicatortest"
@@ -577,13 +578,13 @@ func TestSpotTradeJournalApplicationReadsTrades(t *testing.T) {
 	})
 }
 
-func aSpotBot() entities.StrategyBot {
-	return entities.StrategyBot{ID: 3, OwnerID: journalOwnerID, Name: "台積電波段", WatchedSymbols: []entities.StrategyBotWatchedSymbol{{Symbol: "2330"}},
+func aSpotBot() strategybot.StrategyBot {
+	return strategybot.StrategyBot{ID: 3, OwnerID: journalOwnerID, Name: "台積電波段", WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{{Symbol: "2330"}},
 		MarketDataKind: "kCandle", TradingStrategyID: 11}
 }
 
-func aSpotRound(result string) entities.StrategyBotRunRecord {
-	return entities.StrategyBotRunRecord{
+func aSpotRound(result string) strategybot.StrategyBotRunRecord {
+	return strategybot.StrategyBotRunRecord{
 		StrategyBotID: 3, Symbol: "2330", RunNumber: 88, RanAt: spotBoughtAt, Result: result,
 		ReferencePrice: decimal.NewNullDecimal(decimal.RequireFromString("1045")),
 		SuggestedStake: decimal.NewNullDecimal(decimal.RequireFromString("105000")),
@@ -643,7 +644,7 @@ func TestSpotTradeJournalApplicationJournalLinks(t *testing.T) {
 	t.Run("a forgotten round, an unreadable symbol and an unreadable holding come back", func(t *testing.T) {
 		fixture := newSpotTradeJournalApplicationUnderTest(t)
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "gone").
-			Return(entities.StrategyBotRunRecord{}, false, nil)
+			Return(strategybot.StrategyBotRunRecord{}, false, nil)
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
 			Return(aSpotRound("buy"), true, nil).Times(2)
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(aSpotBot(), nil).Times(2)

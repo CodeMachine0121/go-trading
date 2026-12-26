@@ -21,6 +21,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -765,10 +766,10 @@ func TestContractTradeJournalApplicationGetStatistics(t *testing.T) {
 	})
 }
 
-func theBotAndItsRound() (entities.StrategyBot, entities.StrategyBotRunRecord) {
-	return entities.StrategyBot{ID: 3, OwnerID: journalOwnerID, Name: "BTC 趨勢跟隨", WatchedSymbols: []entities.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}}, TradingStrategyID: 12,
+func theBotAndItsRound() (strategybot.StrategyBot, strategybot.StrategyBotRunRecord) {
+	return strategybot.StrategyBot{ID: 3, OwnerID: journalOwnerID, Name: "BTC 趨勢跟隨", WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}}, TradingStrategyID: 12,
 			MarketDataKind: string(market.MarketDataKindContractKCandle)},
-		entities.StrategyBotRunRecord{
+		strategybot.StrategyBotRunRecord{
 			StrategyBotID: 3, Symbol: "BTCUSDT", RunNumber: 412, RanAt: journalEntryAt.Add(-3 * time.Minute),
 			SuggestedDirection: "long", SuggestedLeverage: percentage("10"),
 			SuggestedStopLossPrice: percentage("96380"), SuggestedTakeProfitPrice: percentage("100785"),
@@ -855,11 +856,11 @@ func TestContractTradeJournalApplicationPrepareJournalLink(t *testing.T) {
 		strategyBot, runRecord := theBotAndItsRound()
 		strangersBot := strategyBot
 		strangersBot.OwnerID = 99
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "gone").Return(entities.StrategyBotRunRecord{}, false, nil)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "gone").Return(strategybot.StrategyBotRunRecord{}, false, nil)
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "round-link-1").Return(runRecord, true, nil).Times(2)
 		gomock.InOrder(
 			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strangersBot, nil),
-			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(entities.StrategyBot{}, domains.StrategyBotNotFound(3)),
+			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(3)),
 		)
 
 		_, forgottenError := fixture.application.PrepareJournalLink(context.Background(), journalOwnerID, "gone")
@@ -876,10 +877,10 @@ func TestContractTradeJournalApplicationPrepareJournalLink(t *testing.T) {
 	t.Run("storage failures come back as they are", func(t *testing.T) {
 		fixture := newContractTradeJournalApplicationUnderTest(t)
 		strategyBot, runRecord := theBotAndItsRound()
-		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "a").Return(entities.StrategyBotRunRecord{}, false, errStorageDown)
+		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "a").Return(strategybot.StrategyBotRunRecord{}, false, errStorageDown)
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "round-link-1").Return(runRecord, true, nil).Times(2)
 		gomock.InOrder(
-			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(entities.StrategyBot{}, errStorageDown),
+			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategybot.StrategyBot{}, errStorageDown),
 			fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).Return(strategyBot, nil),
 		)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -929,7 +930,7 @@ func TestContractTradeJournalApplicationRecordsWhereATradeCameFrom(t *testing.T)
 		fixture.withoutFeeRates()
 		fixture.tradeTagRepository.EXPECT().FindByIDs(gomock.Any(), gomock.Any()).Return(nil, nil)
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "gone").
-			Return(entities.StrategyBotRunRecord{}, false, nil)
+			Return(strategybot.StrategyBotRunRecord{}, false, nil)
 		fixture.contractTradeRecordRepository.EXPECT().FindOpenByOwnerSymbolDirection(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(entities.ContractTradeRecord{}, false, nil)
 		fixture.contractTradeRecordRepository.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(echoCreated)

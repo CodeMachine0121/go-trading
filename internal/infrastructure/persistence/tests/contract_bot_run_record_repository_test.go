@@ -8,14 +8,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 // aContractSuggestion is short at 5x leverage, 5000 notional on 1000 margin, stop at 102.
-func aContractSuggestion() dto.PositionPlanDto {
-	return dto.PositionPlanDto{
+func aContractSuggestion() strategybot.PositionPlanDto {
+	return strategybot.PositionPlanDto{
 		Stake: decimal.NewFromInt(1000), Affordable: true,
 		StopLossPrice: decimal.NewFromInt(102), HasStopLoss: true,
 		Direction: "short", Leverage: decimal.NewFromInt(5), Notional: decimal.NewFromInt(5000),
@@ -28,7 +28,7 @@ func TestStrategyBotRunRecordRepositoryRemembersWhichWayAndHowFarAContractRoundL
 	botID := aBotToRecordAgainst(t, database)
 	repository := persistence.NewStrategyBotRunRecordRepository(database)
 
-	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "sell",
 		HasPositionPlan: true, PositionPlan: aContractSuggestion(),
 	}))
@@ -52,11 +52,11 @@ func TestStrategyBotRunRecordRepositoryKeepsASpotRoundAsItWas(t *testing.T) {
 	botID := aBotToRecordAgainst(t, database)
 	repository := persistence.NewStrategyBotRunRecordRepository(database)
 
-	spotSuggestion := dto.PositionPlanDto{
+	spotSuggestion := strategybot.PositionPlanDto{
 		Stake: decimal.NewFromInt(5000), Affordable: true,
 		Direction: "long", Leverage: decimal.NewFromInt(1), Notional: decimal.NewFromInt(5000),
 	}
-	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "buy",
 		HasPositionPlan: true, PositionPlan: spotSuggestion,
 	}))
@@ -83,7 +83,7 @@ func TestStrategyBotRunRecordRepositoryRemembersNothingTheVenueWouldHaveRefused(
 	refused.HasTakeProfit = true
 	refused.HasVenueRefusal = true
 	refused.VenueRefusal = position.ContractOrderRefusalDto{Reason: "belowMinimumNotional"}
-	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "buy",
 		HasPositionPlan: true, PositionPlan: refused,
 	}))
@@ -109,7 +109,7 @@ func TestStrategyBotRunRecordRepositoryFindsARoundByItsJournalLink(t *testing.T)
 	suggestion.Quantity = decimal.RequireFromString("50")
 	suggestion.HasQuantity = true
 
-	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "sell",
 		HasPositionPlan: true, PositionPlan: suggestion,
 		ReferencePrice:        decimal.NullDecimal{Decimal: decimal.NewFromInt(100), Valid: true},

@@ -8,9 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 // strategyBotRememberedRunCount caps each watched symbol's run history, trimmed on write so no separate cleanup job is needed; a bot-wide cap would leave a ten-symbol bot five rounds per symbol.
@@ -27,7 +25,7 @@ func NewStrategyBotRunRecordRepository(database *gorm.DB) *StrategyBotRunRecordR
 
 // Append inserts the run and trims its symbol's history in one transaction, so a failed trim cannot let one symbol's history grow unbounded.
 func (strategyBotRunRecordRepository *StrategyBotRunRecordRepository) Append(
-	executionContext context.Context, writeDto dto.StrategyBotRunRecordWriteDto,
+	executionContext context.Context, writeDto strategybot.StrategyBotRunRecordWriteDto,
 ) (int, error) {
 	strategyBotID := writeDto.StrategyBotID
 	runNumber := 0
@@ -38,14 +36,14 @@ func (strategyBotRunRecordRepository *StrategyBotRunRecordRepository) Append(
 
 			// The next run number is read from the bot's latest rather than counted, so trimming never renumbers runs and numbers stay unique across symbols; safe because a bot books one round at a time.
 			if selectError := transaction.
-				Model(&entities.StrategyBotRunRecord{}).
+				Model(&strategybot.StrategyBotRunRecord{}).
 				Where(clause.Eq{Column: "strategy_bot_id", Value: strategyBotID}).
 				Select("COALESCE(MAX(run_number), 0)").
 				Scan(&latestNumber).Error; selectError != nil {
 				return selectError
 			}
 
-			runRecord := entities.StrategyBotRunRecord{
+			runRecord := strategybot.StrategyBotRunRecord{
 				StrategyBotID:         strategyBotID,
 				Symbol:                writeDto.Symbol,
 				RunNumber:             latestNumber + 1,
@@ -89,7 +87,7 @@ func (strategyBotRunRecordRepository *StrategyBotRunRecordRepository) Append(
 			// The symbol's oldest remembered number marks the cut, since the bot's other symbols take numbers in between.
 			oldestRememberedNumbers := []int{}
 			if pluckError := transaction.
-				Model(&entities.StrategyBotRunRecord{}).
+				Model(&strategybot.StrategyBotRunRecord{}).
 				Where(clause.Eq{Column: "strategy_bot_id", Value: strategyBotID}).
 				Where(clause.Eq{Column: "symbol", Value: writeDto.Symbol}).
 				Order("run_number DESC").
@@ -106,7 +104,7 @@ func (strategyBotRunRecordRepository *StrategyBotRunRecordRepository) Append(
 				Where(clause.Eq{Column: "strategy_bot_id", Value: strategyBotID}).
 				Where(clause.Eq{Column: "symbol", Value: writeDto.Symbol}).
 				Where(clause.Lt{Column: "run_number", Value: oldestRememberedNumbers[0]}).
-				Delete(&entities.StrategyBotRunRecord{}).Error
+				Delete(&strategybot.StrategyBotRunRecord{}).Error
 		})
 	if transactionError != nil {
 		return 0, fmt.Errorf("append strategy bot run record: %w", transactionError)
@@ -123,8 +121,8 @@ func storedFigure(figure decimal.Decimal) decimal.NullDecimal {
 // FindLatestByBot returns the bot's remembered runs, newest first, narrowed to one symbol when one is given; the read is capped at what a full bot remembers, since symbols removed from a bot keep their last rounds.
 func (strategyBotRunRecordRepository *StrategyBotRunRecordRepository) FindLatestByBot(
 	executionContext context.Context, strategyBotID uint, symbol string,
-) ([]entities.StrategyBotRunRecord, error) {
-	runRecords := []entities.StrategyBotRunRecord{}
+) ([]strategybot.StrategyBotRunRecord, error) {
+	runRecords := []strategybot.StrategyBotRunRecord{}
 
 	query := strategyBotRunRecordRepository.database.within(executionContext).
 		Where(clause.Eq{Column: "strategy_bot_id", Value: strategyBotID})
@@ -134,7 +132,7 @@ func (strategyBotRunRecordRepository *StrategyBotRunRecordRepository) FindLatest
 
 	result := query.
 		Order("run_number DESC").
-		Limit(strategyBotRememberedRunCount * domains.StrategyBotWatchedSymbolLimit).
+		Limit(strategyBotRememberedRunCount * strategybot.StrategyBotWatchedSymbolLimit).
 		Find(&runRecords)
 	if result.Error != nil {
 		return nil, fmt.Errorf("find strategy bot run records: %w", result.Error)
@@ -146,10 +144,10 @@ func (strategyBotRunRecordRepository *StrategyBotRunRecordRepository) FindLatest
 // FindByJournalLinkIdentifier answers false once the round has been trimmed away.
 func (strategyBotRunRecordRepository *StrategyBotRunRecordRepository) FindByJournalLinkIdentifier(
 	executionContext context.Context, journalLinkIdentifier string,
-) (entities.StrategyBotRunRecord, bool, error) {
-	runRecords := []entities.StrategyBotRunRecord{}
+) (strategybot.StrategyBotRunRecord, bool, error) {
+	runRecords := []strategybot.StrategyBotRunRecord{}
 	if journalLinkIdentifier == "" {
-		return entities.StrategyBotRunRecord{}, false, nil
+		return strategybot.StrategyBotRunRecord{}, false, nil
 	}
 
 	result := strategyBotRunRecordRepository.database.within(executionContext).
@@ -157,10 +155,10 @@ func (strategyBotRunRecordRepository *StrategyBotRunRecordRepository) FindByJour
 		Limit(1).
 		Find(&runRecords)
 	if result.Error != nil {
-		return entities.StrategyBotRunRecord{}, false, fmt.Errorf("find strategy bot run record by journal link: %w", result.Error)
+		return strategybot.StrategyBotRunRecord{}, false, fmt.Errorf("find strategy bot run record by journal link: %w", result.Error)
 	}
 	if len(runRecords) == 0 {
-		return entities.StrategyBotRunRecord{}, false, nil
+		return strategybot.StrategyBotRunRecord{}, false, nil
 	}
 
 	return runRecords[0], true, nil

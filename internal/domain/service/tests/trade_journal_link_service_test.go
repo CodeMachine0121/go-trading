@@ -13,18 +13,17 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
-func aContractRoundSuggestingAShort() dto.StrategyBotRoundDto {
-	return dto.StrategyBotRoundDto{
+func aContractRoundSuggestingAShort() strategybot.StrategyBotRoundDto {
+	return strategybot.StrategyBotRoundDto{
 		Symbol: "ETHUSDT", MarketDataKind: string(market.MarketDataKindContractKCandle), HasPositionPlan: true,
-		PositionPlan: dto.PositionPlanDto{Affordable: true, Direction: "short", ForContract: true},
+		PositionPlan: strategybot.PositionPlanDto{Affordable: true, Direction: "short", ForContract: true},
 	}
 }
 
@@ -56,7 +55,7 @@ func TestTradeJournalLinkServiceOfferJournalLink(t *testing.T) {
 	t.Run("a spot exit carries a link to the spot journal", func(t *testing.T) {
 		opaqueIdentifierProxy := user.NewMockOpaqueIdentifierProxy(gomock.NewController(t))
 		opaqueIdentifierProxy.EXPECT().Mint().Return(user.OpaqueIdentifierVo{Value: "s9"}, nil)
-		spotExit := dto.StrategyBotRoundDto{
+		spotExit := strategybot.StrategyBotRoundDto{
 			Symbol: "2330", MarketDataKind: string(market.MarketDataKindKCandle), Verdict: string(position.SignalSell),
 		}
 
@@ -82,18 +81,18 @@ func TestTradeJournalLinkServiceOfferJournalLink(t *testing.T) {
 func TestTradeJournalLinkServiceFindOwnedRound(t *testing.T) {
 	const ownerID = uint(7)
 	ranAt := time.Date(2026, 9, 25, 14, 0, 0, 0, time.UTC)
-	rememberedRound := entities.StrategyBotRunRecord{
+	rememberedRound := strategybot.StrategyBotRunRecord{
 		StrategyBotID: 3, Symbol: "2330", RunNumber: 412, RanAt: ranAt, Result: "buy",
 		ReferencePrice: decimal.NewNullDecimal(decimal.NewFromInt(1050)),
 		SuggestedStake: decimal.NewNullDecimal(decimal.NewFromInt(105000)),
 	}
-	spotBot := entities.StrategyBot{
+	spotBot := strategybot.StrategyBot{
 		ID: 3, OwnerID: ownerID, Name: "台積電波段",
-		WatchedSymbols: []entities.StrategyBotWatchedSymbol{{StrategyBotID: 3, Symbol: "2330"}, {StrategyBotID: 3, Symbol: "2317"}},
+		WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{{StrategyBotID: 3, Symbol: "2330"}, {StrategyBotID: 3, Symbol: "2317"}},
 		MarketDataKind: string(market.MarketDataKindKCandle), TradingStrategyID: 11,
 	}
 
-	newLinkService := func(t *testing.T, found bool, bot entities.StrategyBot, botError error) *service.TradeJournalLinkService {
+	newLinkService := func(t *testing.T, found bool, bot strategybot.StrategyBot, botError error) *service.TradeJournalLinkService {
 		mockController := gomock.NewController(t)
 		runRecordRepository := mocks.NewMockIStrategyBotRunRecordRepository(mockController)
 		runRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
@@ -131,14 +130,14 @@ func TestTradeJournalLinkServiceFindOwnedRound(t *testing.T) {
 	})
 
 	t.Run("a deleted bot is not found", func(t *testing.T) {
-		_, findError := newLinkService(t, true, entities.StrategyBot{}, domains.StrategyBotNotFound(3)).
+		_, findError := newLinkService(t, true, strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(3)).
 			FindOwnedRound(context.Background(), ownerID, "abc")
 
 		assert.ErrorIs(t, findError, domains.ErrJournalLinkNotFound)
 	})
 
 	t.Run("a bot that cannot be read passes the failure on", func(t *testing.T) {
-		_, findError := newLinkService(t, true, entities.StrategyBot{}, errors.New("database down")).
+		_, findError := newLinkService(t, true, strategybot.StrategyBot{}, errors.New("database down")).
 			FindOwnedRound(context.Background(), ownerID, "abc")
 
 		assert.EqualError(t, findError, "database down")

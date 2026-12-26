@@ -6,57 +6,57 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
-func aRoundSuggestingALong() dto.StrategyBotRoundDto {
-	return dto.StrategyBotRoundDto{
+func aRoundSuggestingALong() strategybot.StrategyBotRoundDto {
+	return strategybot.StrategyBotRoundDto{
 		BotName: "BTC 趨勢跟隨", Symbol: "BTCUSDT", MarketDataKind: string(market.MarketDataKindContractKCandle),
 		Verdict: string(position.SignalBuy), HasPositionPlan: true,
-		PositionPlan: dto.PositionPlanDto{Affordable: true, Direction: "long", ForContract: true},
+		PositionPlan: strategybot.PositionPlanDto{Affordable: true, Direction: "long", ForContract: true},
 	}
 }
 
 func TestTradeJournalLinkDomainOffersALinkForAContractPositionOrASpotBuyOrExit(t *testing.T) {
 	testCases := []struct {
 		name          string
-		shape         func(round *dto.StrategyBotRoundDto)
+		shape         func(round *strategybot.StrategyBotRoundDto)
 		expectedOffer bool
 	}{
-		{name: "a contract long with a suggestion", shape: func(*dto.StrategyBotRoundDto) {}, expectedOffer: true},
-		{name: "a contract short with a suggestion", shape: func(round *dto.StrategyBotRoundDto) {
+		{name: "a contract long with a suggestion", shape: func(*strategybot.StrategyBotRoundDto) {}, expectedOffer: true},
+		{name: "a contract short with a suggestion", shape: func(round *strategybot.StrategyBotRoundDto) {
 			round.PositionPlan.Direction = "short"
 		}, expectedOffer: true},
-		{name: "a spot buy", shape: func(round *dto.StrategyBotRoundDto) {
+		{name: "a spot buy", shape: func(round *strategybot.StrategyBotRoundDto) {
 			round.MarketDataKind = string(market.MarketDataKindKCandle)
 		}, expectedOffer: true},
-		{name: "a spot buy with no suggestion", shape: func(round *dto.StrategyBotRoundDto) {
+		{name: "a spot buy with no suggestion", shape: func(round *strategybot.StrategyBotRoundDto) {
 			round.MarketDataKind = string(market.MarketDataKindKCandle)
 			round.HasPositionPlan = false
-			round.PositionPlan = dto.PositionPlanDto{}
+			round.PositionPlan = strategybot.PositionPlanDto{}
 		}, expectedOffer: true},
-		{name: "a spot exit", shape: func(round *dto.StrategyBotRoundDto) {
+		{name: "a spot exit", shape: func(round *strategybot.StrategyBotRoundDto) {
 			round.MarketDataKind = string(market.MarketDataKindKCandle)
 			round.Verdict = string(position.SignalSell)
 			round.HasPositionPlan = false
 		}, expectedOffer: true},
-		{name: "a spot round saying hold", shape: func(round *dto.StrategyBotRoundDto) {
+		{name: "a spot round saying hold", shape: func(round *strategybot.StrategyBotRoundDto) {
 			round.MarketDataKind = string(market.MarketDataKindKCandle)
 			round.Verdict = string(position.SignalHold)
 		}},
-		{name: "a close with no suggestion", shape: func(round *dto.StrategyBotRoundDto) {
+		{name: "a close with no suggestion", shape: func(round *strategybot.StrategyBotRoundDto) {
 			round.HasPositionPlan = false
-			round.PositionPlan = dto.PositionPlanDto{}
+			round.PositionPlan = strategybot.PositionPlanDto{}
 		}},
-		{name: "a stake the capital cannot cover", shape: func(round *dto.StrategyBotRoundDto) {
+		{name: "a stake the capital cannot cover", shape: func(round *strategybot.StrategyBotRoundDto) {
 			round.PositionPlan.Affordable = false
 		}},
-		{name: "an order the venue would refuse", shape: func(round *dto.StrategyBotRoundDto) {
+		{name: "an order the venue would refuse", shape: func(round *strategybot.StrategyBotRoundDto) {
 			round.PositionPlan.HasVenueRefusal = true
 		}},
-		{name: "a suggestion without a direction", shape: func(round *dto.StrategyBotRoundDto) {
+		{name: "a suggestion without a direction", shape: func(round *strategybot.StrategyBotRoundDto) {
 			round.PositionPlan.Direction = ""
 		}},
 	}
@@ -77,7 +77,7 @@ func TestTradeJournalLinkDomainPointsAtTheJournalOfTheBotsMarket(t *testing.T) {
 
 	testCases := []struct {
 		name        string
-		round       dto.StrategyBotRoundDto
+		round       strategybot.StrategyBotRoundDto
 		expectedUrl string
 	}{
 		{name: "a contract bot opens the contract journal", round: aRoundSuggestingALong(),
@@ -96,10 +96,10 @@ func TestTradeJournalLinkDomainPointsAtTheJournalOfTheBotsMarket(t *testing.T) {
 
 func TestStrategyBotMessageEndsWithTheJournalLinkWhenOffered(t *testing.T) {
 	round := aRoundSuggestingALong()
-	withoutLink := domains.NewStrategyBotMessageDomain(round).Text()
+	withoutLink := strategybot.NewStrategyBotMessageDomain(round).Text()
 	round.JournalLinkUrl = "https://app.example.com/contract-trade-journal/new?journalLink=abc"
 
-	withLink := domains.NewStrategyBotMessageDomain(round).Text()
+	withLink := strategybot.NewStrategyBotMessageDomain(round).Text()
 
 	assert.NotContains(t, withoutLink, "記到交易日誌")
 	assert.Equal(t, withoutLink+"\n\n📝 記到交易日誌：https://app.example.com/contract-trade-journal/new?journalLink=abc", withLink)

@@ -10,10 +10,9 @@ import (
 	"gorm.io/gorm/clause"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -42,10 +41,10 @@ func aSwitchedOnBot(t *testing.T, database *gorm.DB, ownerID uint, name string, 
 	bot.OwnerID = ownerID
 	bot.MarketDataKind = marketDataKind
 	require.NoError(t, database.WithContext(t.Context()).Omit(clause.Associations).Create(&bot).Error)
-	require.NoError(t, database.WithContext(t.Context()).Model(&entities.StrategyBot{}).
+	require.NoError(t, database.WithContext(t.Context()).Model(&strategybot.StrategyBot{}).
 		Where(clause.Eq{Column: "id", Value: bot.ID}).
 		UpdateColumn("market_data_kind", marketDataKind).Error)
-	require.NoError(t, database.WithContext(t.Context()).Model(&entities.StrategyBot{}).
+	require.NoError(t, database.WithContext(t.Context()).Model(&strategybot.StrategyBot{}).
 		Where(clause.Eq{Column: "id", Value: bot.ID}).
 		UpdateColumn("auto_order_enabled", true).Error)
 
@@ -172,13 +171,13 @@ func TestStrategyBotRepositoryEnableAutoOrderOnlyAgainstTheKeyThatWasChecked(t *
 	require.NoError(t, replaceAgainError)
 	staleError := strategyBotRepository.EnableAutoOrder(
 		t.Context(), savedBot.ID, botRowOwnerID, checkedKey.UpdatedAt)
-	require.ErrorIs(t, staleError, domains.ErrStrategyBotAutoOrderKeyChanged)
+	require.ErrorIs(t, staleError, strategybot.ErrStrategyBotAutoOrderKeyChanged)
 	assert.False(t, autoOrderOf(t, database, savedBot.ID))
 
 	require.NoError(t, tradingKeyRepository.DeleteByUser(t.Context(), botRowOwnerID))
 	removedError := strategyBotRepository.EnableAutoOrder(
 		t.Context(), savedBot.ID, botRowOwnerID, checkedKey.UpdatedAt)
-	require.ErrorIs(t, removedError, domains.ErrStrategyBotAutoOrderKeyChanged)
+	require.ErrorIs(t, removedError, strategybot.ErrStrategyBotAutoOrderKeyChanged)
 	assert.False(t, autoOrderOf(t, database, savedBot.ID))
 }
 
@@ -229,7 +228,7 @@ func TestStrategyBotRepositoryEnableAutoOrderWaitsOutAReplacementInFlight(t *tes
 	}
 
 	require.NoError(t, replacement.Commit().Error)
-	require.ErrorIs(t, <-enableFinished, domains.ErrStrategyBotAutoOrderKeyChanged)
+	require.ErrorIs(t, <-enableFinished, strategybot.ErrStrategyBotAutoOrderKeyChanged)
 	assert.False(t, autoOrderOf(t, database, savedBot.ID))
 }
 
@@ -252,7 +251,7 @@ func TestBinanceTradingKeyRepositoriesSaySoWhenStorageIsUnreachable(t *testing.T
 	require.Error(t, replaceError)
 	require.Error(t, deleteError)
 	require.Error(t, enableError)
-	assert.NotErrorIs(t, enableError, domains.ErrStrategyBotAutoOrderKeyChanged)
+	assert.NotErrorIs(t, enableError, strategybot.ErrStrategyBotAutoOrderKeyChanged)
 	require.Error(t, disableError)
 }
 
@@ -266,9 +265,9 @@ func TestBinanceTradingKeyRepositoryKeyChangesRollBackWhenSwitchesCannotBeWritte
 	require.NoError(t, findError)
 	savedBot, saveError := persistence.NewStrategyBotRepository(database).Save(t.Context(), aBotRow("早盤突破"))
 	require.NoError(t, saveError)
-	require.NoError(t, database.Migrator().RenameColumn(&entities.StrategyBot{}, "auto_order_enabled", "auto_order_enabled_moved"))
+	require.NoError(t, database.Migrator().RenameColumn(&strategybot.StrategyBot{}, "auto_order_enabled", "auto_order_enabled_moved"))
 	t.Cleanup(func() {
-		_ = database.Migrator().RenameColumn(&entities.StrategyBot{}, "auto_order_enabled_moved", "auto_order_enabled")
+		_ = database.Migrator().RenameColumn(&strategybot.StrategyBot{}, "auto_order_enabled_moved", "auto_order_enabled")
 	})
 
 	_, failedReplaceError := tradingKeyRepository.Replace(t.Context(),
@@ -280,7 +279,7 @@ func TestBinanceTradingKeyRepositoryKeyChangesRollBackWhenSwitchesCannotBeWritte
 	require.Error(t, failedReplaceError)
 	require.Error(t, failedDeleteError)
 	require.Error(t, failedEnableError)
-	assert.NotErrorIs(t, failedEnableError, domains.ErrStrategyBotAutoOrderKeyChanged)
+	assert.NotErrorIs(t, failedEnableError, strategybot.ErrStrategyBotAutoOrderKeyChanged)
 	keptKey, keptError := tradingKeyRepository.FindOneByUser(t.Context(), botRowOwnerID)
 	require.NoError(t, keptError)
 	assert.Equal(t, "a1b2", keptKey.ApiKeyTail)
@@ -304,14 +303,14 @@ func TestBinanceTradingKeyRepositoryLeavesSwitchesAloneWhenTheKeyCannotBeWritten
 	require.Error(t, replaceError)
 	require.Error(t, deleteError)
 	require.Error(t, enableError)
-	assert.NotErrorIs(t, enableError, domains.ErrStrategyBotAutoOrderKeyChanged)
+	assert.NotErrorIs(t, enableError, strategybot.ErrStrategyBotAutoOrderKeyChanged)
 	assert.True(t, autoOrderOf(t, database, contractBot))
 }
 
 // Bots stored before the switch existed get the column on migration and read as switched off.
 func TestSchemaMigratorLeavesEveryExistingBotWithAutoOrderOff(t *testing.T) {
 	database := newTradingKeyTestDatabase(t)
-	require.NoError(t, database.Migrator().DropColumn(&entities.StrategyBot{}, "auto_order_enabled"))
+	require.NoError(t, database.Migrator().DropColumn(&strategybot.StrategyBot{}, "auto_order_enabled"))
 	t.Cleanup(func() { _, _ = persistence.NewSchemaMigrator(database).Migrate() })
 	existingBot := aBotRow("上線前就有的")
 	require.NoError(t, database.WithContext(t.Context()).

@@ -12,9 +12,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
@@ -38,7 +37,7 @@ type strategyScriptApplicationUnderTest struct {
 	tradingStrategyRepository         *tradingstrategy.MockTradingStrategyRepository
 	screeningProfileRepository        *mocks.MockISymbolScreeningProfileRepository
 	// botsUsingScript is what every bot lookup answers; empty unless a test says otherwise.
-	botsUsingScript *[]entities.StrategyBot
+	botsUsingScript *[]strategybot.StrategyBot
 	// botLookupError is what every bot lookup fails with; none unless a test says otherwise.
 	botLookupError *error
 }
@@ -52,11 +51,11 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(controller)
 	screeningProfileRepository := mocks.NewMockISymbolScreeningProfileRepository(controller)
-	botsUsingScript := &[]entities.StrategyBot{}
+	botsUsingScript := &[]strategybot.StrategyBot{}
 	botLookupError := new(error)
 	strategyScriptService := strategyscript.NewStrategyScriptService(strategyScriptRepository, publishedStrategyScriptRepository)
 	strategyBotRepository.EXPECT().FindAllByStrategyScript(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, uint) ([]entities.StrategyBot, error) {
+		DoAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
 			return *botsUsingScript, *botLookupError
 		}).AnyTimes()
 
@@ -86,7 +85,7 @@ func newStrategyScriptApplicationUnderTest(t *testing.T) strategyScriptApplicati
 // expectStoredForRewrite stubs the two reads a rewrite makes of the script (the ownership check and
 // the rewrite itself) and the bots using it.
 func (fixture strategyScriptApplicationUnderTest) expectStoredForRewrite(
-	strategyScript strategyscript.StrategyScript, botsUsingIt []entities.StrategyBot,
+	strategyScript strategyscript.StrategyScript, botsUsingIt []strategybot.StrategyBot,
 ) {
 	fixture.strategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), strategyScript.ID).Return(strategyScript, nil).AnyTimes()
@@ -530,38 +529,38 @@ func TestStrategyScriptApplicationUpdateWithNoIdentifierSpeaksTheLanguageEveryOt
 	assert.NotEqual(t, strategyscript.ErrStrategyScriptNotFound.Error(), err.Error())
 }
 
-func aBotUsingTheScript(ownerID uint, name string, runState vo.StrategyBotRunStateVo) entities.StrategyBot {
-	return entities.StrategyBot{OwnerID: ownerID, Name: name, RunState: string(runState)}
+func aBotUsingTheScript(ownerID uint, name string, runState strategybot.StrategyBotRunStateVo) strategybot.StrategyBot {
+	return strategybot.StrategyBot{OwnerID: ownerID, Name: name, RunState: string(runState)}
 }
 
 func TestStrategyScriptApplicationUpdateStrategyScriptWhileBotsUseIt(t *testing.T) {
 	testCases := []struct {
 		name               string
-		botsUsingIt        []entities.StrategyBot
+		botsUsingIt        []strategybot.StrategyBot
 		expectedRefusal    string
 		unexpectedBotNames []string
 	}{
 		{
 			name:            "a running bot of the owner refuses the rewrite and is named",
-			botsUsingIt:     []entities.StrategyBot{aBotUsingTheScript(strategyScriptOwnerID, "早盤突破", vo.StrategyBotRunning)},
+			botsUsingIt:     []strategybot.StrategyBot{aBotUsingTheScript(strategyScriptOwnerID, "早盤突破", strategybot.StrategyBotRunning)},
 			expectedRefusal: "這幾台機器人正在用它跑：早盤突破，請先停止它們",
 		},
 		{
 			name: "one running bot is enough, and only the running one is named",
-			botsUsingIt: []entities.StrategyBot{
-				aBotUsingTheScript(strategyScriptOwnerID, "早盤突破", vo.StrategyBotRunning),
-				aBotUsingTheScript(strategyScriptOwnerID, "尾盤回補", vo.StrategyBotStopped),
+			botsUsingIt: []strategybot.StrategyBot{
+				aBotUsingTheScript(strategyScriptOwnerID, "早盤突破", strategybot.StrategyBotRunning),
+				aBotUsingTheScript(strategyScriptOwnerID, "尾盤回補", strategybot.StrategyBotStopped),
 			},
 			expectedRefusal:    "這幾台機器人正在用它跑：早盤突破，請先停止它們",
 			unexpectedBotNames: []string{"尾盤回補"},
 		},
 		{
 			name:        "a stopped bot does not stand in the way",
-			botsUsingIt: []entities.StrategyBot{aBotUsingTheScript(strategyScriptOwnerID, "尾盤回補", vo.StrategyBotStopped)},
+			botsUsingIt: []strategybot.StrategyBot{aBotUsingTheScript(strategyScriptOwnerID, "尾盤回補", strategybot.StrategyBotStopped)},
 		},
 		{
 			name:        "someone else's running bot on a published script does not stand in the way",
-			botsUsingIt: []entities.StrategyBot{aBotUsingTheScript(strategyScriptOwnerID+1, "別人的機器人", vo.StrategyBotRunning)},
+			botsUsingIt: []strategybot.StrategyBot{aBotUsingTheScript(strategyScriptOwnerID+1, "別人的機器人", strategybot.StrategyBotRunning)},
 		},
 	}
 
@@ -598,8 +597,8 @@ func TestStrategyScriptApplicationUpdateStrategyScriptWhileBotsUseIt(t *testing.
 func TestStrategyScriptApplicationUpdateChecksOwnershipThenRunningBotsThenContent(t *testing.T) {
 	t.Run("a running bot is reported before bad content", func(t *testing.T) {
 		fixture := newStrategyScriptApplicationUnderTest(t)
-		fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), []entities.StrategyBot{
-			aBotUsingTheScript(strategyScriptOwnerID, "早盤突破", vo.StrategyBotRunning),
+		fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), []strategybot.StrategyBot{
+			aBotUsingTheScript(strategyScriptOwnerID, "早盤突破", strategybot.StrategyBotRunning),
 		})
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 7
@@ -615,8 +614,8 @@ func TestStrategyScriptApplicationUpdateChecksOwnershipThenRunningBotsThenConten
 		fixture := newStrategyScriptApplicationUnderTest(t)
 		someoneElses := aStoredStrategyScript(7, "二十根均線")
 		someoneElses.OwnerID = strategyScriptOwnerID + 1
-		fixture.expectStoredForRewrite(someoneElses, []entities.StrategyBot{
-			aBotUsingTheScript(strategyScriptOwnerID, "早盤突破", vo.StrategyBotRunning),
+		fixture.expectStoredForRewrite(someoneElses, []strategybot.StrategyBot{
+			aBotUsingTheScript(strategyScriptOwnerID, "早盤突破", strategybot.StrategyBotRunning),
 		})
 		writeDto := aStrategyScriptWrite()
 		writeDto.ID = 7
@@ -705,9 +704,9 @@ func TestStrategyScriptApplicationReportsBotsThatCannotBeRead(t *testing.T) {
 func TestStrategyScriptApplicationInspectRewriteCountsEveryBotUsingTheScript(t *testing.T) {
 	// Update is unstubbed: an inspection never writes, and a running bot is counted rather than refused.
 	fixture := newStrategyScriptApplicationUnderTest(t)
-	fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), []entities.StrategyBot{
-		aBotUsingTheScript(strategyScriptOwnerID, "早盤突破", vo.StrategyBotRunning),
-		aBotUsingTheScript(strategyScriptOwnerID+1, "別人的機器人", vo.StrategyBotStopped),
+	fixture.expectStoredForRewrite(aStoredStrategyScript(7, "二十根均線"), []strategybot.StrategyBot{
+		aBotUsingTheScript(strategyScriptOwnerID, "早盤突破", strategybot.StrategyBotRunning),
+		aBotUsingTheScript(strategyScriptOwnerID+1, "別人的機器人", strategybot.StrategyBotStopped),
 	})
 	writeDto := aStrategyScriptWrite()
 	writeDto.ID = 7

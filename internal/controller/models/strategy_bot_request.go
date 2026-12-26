@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/submitteddecimal"
 )
 
@@ -50,16 +50,16 @@ type CapitalAllocationRequest struct {
 	AllocationPercentage submitteddecimal.SubmittedDecimalVo `json:"allocationPercentage"`
 }
 
-func (capitalAllocationRequest CapitalAllocationRequest) ToDto() dto.StrategyBotCapitalAllocationDto {
-	return dto.StrategyBotCapitalAllocationDto{
+func (capitalAllocationRequest CapitalAllocationRequest) ToDto() strategybot.StrategyBotCapitalAllocationDto {
+	return strategybot.StrategyBotCapitalAllocationDto{
 		Symbol:               capitalAllocationRequest.Symbol,
 		AllocationPercentage: capitalAllocationRequest.AllocationPercentage.ToDecimal(),
 	}
 }
 
 // ToSettingsDto passes the stored figures on untouched for the domain to interpret; declared leverage is carried separately because its handling depends on bot kind.
-func (positionPlanRequest PositionPlanRequest) ToSettingsDto() dto.PositionPlanSettingsDto {
-	return dto.PositionPlanSettingsDto{
+func (positionPlanRequest PositionPlanRequest) ToSettingsDto() strategybot.PositionPlanSettingsDto {
+	return strategybot.PositionPlanSettingsDto{
 		Capital:              positionPlanRequest.Capital.ToDecimal(),
 		SizingMode:           positionPlanRequest.SizingMode,
 		SizingValue:          positionPlanRequest.SizingValue.ToDecimal(),
@@ -69,13 +69,13 @@ func (positionPlanRequest PositionPlanRequest) ToSettingsDto() dto.PositionPlanS
 }
 
 // ToWriteDto takes the bot ID from the argument (zero means new); the owner is set by the application.
-func (strategyBotRequest StrategyBotRequest) ToWriteDto(id uint) dto.StrategyBotWriteDto {
-	capitalAllocations := make([]dto.StrategyBotCapitalAllocationDto, 0, len(strategyBotRequest.PositionPlan.CapitalAllocations))
+func (strategyBotRequest StrategyBotRequest) ToWriteDto(id uint) strategybot.StrategyBotWriteDto {
+	capitalAllocations := make([]strategybot.StrategyBotCapitalAllocationDto, 0, len(strategyBotRequest.PositionPlan.CapitalAllocations))
 	for _, capitalAllocationRequest := range strategyBotRequest.PositionPlan.CapitalAllocations {
 		capitalAllocations = append(capitalAllocations, capitalAllocationRequest.ToDto())
 	}
 
-	return dto.StrategyBotWriteDto{
+	return strategybot.StrategyBotWriteDto{
 		ID:                     id,
 		Name:                   strategyBotRequest.Name,
 		Symbols:                strategyBotRequest.Symbols,
@@ -87,7 +87,7 @@ func (strategyBotRequest StrategyBotRequest) ToWriteDto(id uint) dto.StrategyBot
 		DeclaredLeverage:       strategyBotRequest.PositionPlan.Leverage.ToDecimal(),
 		AutoOrderEntrySlippageTolerancePercentage: strategyBotRequest.AutoOrderEntrySlippageTolerancePercentage.ToNullDecimal(),
 		TradingDirections:                         strategyBotRequest.TradingDirections,
-		Notifications: dto.StrategyBotNotificationsWriteDto{
+		Notifications: strategybot.StrategyBotNotificationsWriteDto{
 			Buy:  strategyBotRequest.Notifications.Buy,
 			Sell: strategyBotRequest.Notifications.Sell,
 			Hold: strategyBotRequest.Notifications.Hold,

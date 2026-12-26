@@ -15,6 +15,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -102,8 +103,8 @@ func TestStrategyScriptUpdateAssistantQueryProposesARewriteOfItsOwnScriptOnceABo
 	// Created in this conversation, but a stopped bot's trading strategy names it.
 	fixture := newStrategyScriptAssistantQueriesUnderTest(t)
 	*fixture.revision.createdInConversation = true
-	*fixture.botsUsingScript = []entities.StrategyBot{
-		{OwnerID: assistantViewerID, Name: "尾盤回補", RunState: string(vo.StrategyBotStopped)},
+	*fixture.botsUsingScript = []strategybot.StrategyBot{
+		{OwnerID: assistantViewerID, Name: "尾盤回補", RunState: string(strategybot.StrategyBotStopped)},
 	}
 	fixture.expectTheStoredScript()
 	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
@@ -209,15 +210,15 @@ func TestAssistantRevisionApplicationConfirmRefusesWithoutWriting(t *testing.T) 
 func TestAssistantRevisionApplicationConfirmLeavesTheProposalPendingWhenTheRewriteIsRefused(t *testing.T) {
 	testCases := []struct {
 		name            string
-		botsUsingScript []entities.StrategyBot
+		botsUsingScript []strategybot.StrategyBot
 		storageAnswer   error
 		expectedError   error
 		expectedMessage string
 	}{
 		{
 			name: "a running bot uses the script",
-			botsUsingScript: []entities.StrategyBot{
-				{OwnerID: assistantViewerID, Name: "早盤突破", RunState: string(vo.StrategyBotRunning)},
+			botsUsingScript: []strategybot.StrategyBot{
+				{OwnerID: assistantViewerID, Name: "早盤突破", RunState: string(strategybot.StrategyBotRunning)},
 			},
 			expectedError:   strategyscript.ErrStrategyScriptBotRunning,
 			expectedMessage: "這幾台機器人正在用它跑：早盤突破，請先停止它們",
@@ -333,7 +334,7 @@ func TestTradingStrategyUpdateAssistantQueryOnlyProposesARewriteOfAStrategyThePe
 		Return(aStoredTradingStrategy(assistantTradingStrategyID, "動能追蹤", assistantViewerID), nil).
 		AnyTimes()
 	fixture.strategyBotRepository.EXPECT().
-		FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).Return([]entities.StrategyBot{}, nil)
+		FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).Return([]strategybot.StrategyBot{}, nil)
 	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, proposed entities.AssistantPendingRevision) (entities.AssistantPendingRevision, error) {
 			assert.Equal(t, string(vo.AssistantRevisionSubjectTradingStrategy), proposed.SubjectKind)
@@ -468,7 +469,7 @@ func TestAssistantRevisionApplicationConfirmOfATradingStrategyIsRefusedWhileABot
 	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), assistantTradingStrategyID).
 		Return(storedStrategy, nil).AnyTimes()
 	fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).
-		Return([]entities.StrategyBot{
+		Return([]strategybot.StrategyBot{
 			{ID: 3, Name: "夜班", TradingStrategyID: assistantTradingStrategyID, RunState: "running"},
 		}, nil).AnyTimes()
 	proposal := entities.AssistantPendingRevision{

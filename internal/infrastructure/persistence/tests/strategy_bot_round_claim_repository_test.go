@@ -10,22 +10,20 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 var claimNow = time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)
 
 // aDueRunningBot stores a running bot that came due a minute before claimNow.
-func aDueRunningBot(t *testing.T, repository *persistence.StrategyBotRepository, name string) entities.StrategyBot {
+func aDueRunningBot(t *testing.T, repository *persistence.StrategyBotRepository, name string) strategybot.StrategyBot {
 	t.Helper()
 
 	bot, saveError := repository.Save(t.Context(), aBotRow(name))
 	require.NoError(t, saveError)
-	bot.RunState = string(vo.StrategyBotRunning)
+	bot.RunState = string(strategybot.StrategyBotRunning)
 	bot.NextRunAt = claimNow.Add(-time.Minute)
 	require.NoError(t, repository.UpdateRunState(t.Context(), bot))
 
@@ -35,13 +33,13 @@ func aDueRunningBot(t *testing.T, repository *persistence.StrategyBotRepository,
 func claimedByOf(t *testing.T, database *gorm.DB, id uint) string {
 	t.Helper()
 
-	stored := entities.StrategyBot{}
+	stored := strategybot.StrategyBot{}
 	require.NoError(t, database.WithContext(t.Context()).First(&stored, id).Error)
 
 	return stored.RoundClaimedBy
 }
 
-func namesOf(bots []entities.StrategyBot) []string {
+func namesOf(bots []strategybot.StrategyBot) []string {
 	names := make([]string, 0, len(bots))
 	for _, bot := range bots {
 		names = append(names, bot.Name)
@@ -137,14 +135,14 @@ func TestStrategyBotRepositoryRacingReplicasNeverClaimTheSameBot(t *testing.T) {
 func TestStrategyBotRepositoryClaimOne(t *testing.T) {
 	testCases := []struct {
 		name          string
-		runState      vo.StrategyBotRunStateVo
+		runState      strategybot.StrategyBotRunStateVo
 		heldByA       bool
 		expectedClaim bool
 	}{
-		{name: "a bot another replica is running cannot be claimed", runState: vo.StrategyBotRunning,
+		{name: "a bot another replica is running cannot be claimed", runState: strategybot.StrategyBotRunning,
 			heldByA: true, expectedClaim: false},
-		{name: "a bot nobody is running is claimed", runState: vo.StrategyBotRunning, expectedClaim: true},
-		{name: "a stopped bot can still be claimed for a round by hand", runState: vo.StrategyBotStopped,
+		{name: "a bot nobody is running is claimed", runState: strategybot.StrategyBotRunning, expectedClaim: true},
+		{name: "a stopped bot can still be claimed for a round by hand", runState: strategybot.StrategyBotStopped,
 			expectedClaim: true},
 	}
 
@@ -249,7 +247,7 @@ func TestStrategyBotRepositoryFindOneLockedReadsTheBotInsideATransaction(t *test
 			assert.Equal(t, "X", locked.Name)
 
 			_, missingError := repository.FindOneLocked(transactionContext, bot.ID+1000)
-			assert.ErrorIs(t, missingError, domains.ErrStrategyBotNotFound)
+			assert.ErrorIs(t, missingError, strategybot.ErrStrategyBotNotFound)
 
 			return nil
 		})

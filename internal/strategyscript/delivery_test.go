@@ -17,9 +17,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
@@ -34,7 +33,7 @@ type strategyScriptRouterUnderTest struct {
 	tradingStrategyRepository  *tradingstrategy.MockTradingStrategyRepository
 	screeningProfileRepository *mocks.MockISymbolScreeningProfileRepository
 	// botsUsingScript is what every bot lookup answers; empty unless a test says otherwise.
-	botsUsingScript *[]entities.StrategyBot
+	botsUsingScript *[]strategybot.StrategyBot
 }
 
 func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTest {
@@ -45,7 +44,7 @@ func newStrategyScriptRouterUnderTest(t *testing.T) strategyScriptRouterUnderTes
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 
-	botsUsingScript := &[]entities.StrategyBot{}
+	botsUsingScript := &[]strategybot.StrategyBot{}
 	tradingStrategyRepository := tradingstrategy.NewMockTradingStrategyRepository(mockController)
 	screeningProfileRepository := mocks.NewMockISymbolScreeningProfileRepository(mockController)
 	strategyScriptHandler := strategyscript.NewStrategyScriptHandler(
@@ -439,8 +438,8 @@ func TestStrategyScriptRouterRefusesARewriteWhileTheOwnersRunningBotUsesIt(t *te
 	fixture := newStrategyScriptRouterUnderTest(t)
 	fixture.strategyScriptRepository.EXPECT().
 		FindOne(gomock.Any(), uint(7)).Return(aStoredStrategyScriptRow(7, "二十根均線"), nil).AnyTimes()
-	*fixture.botsUsingScript = []entities.StrategyBot{
-		{OwnerID: testsupport.SignedInViewerID, Name: "早盤突破", RunState: string(vo.StrategyBotRunning)},
+	*fixture.botsUsingScript = []strategybot.StrategyBot{
+		{OwnerID: testsupport.SignedInViewerID, Name: "早盤突破", RunState: string(strategybot.StrategyBotRunning)},
 	}
 
 	response := fixture.send(http.MethodPut, "/strategy-scripts/7", aStrategyScriptBody)
@@ -542,11 +541,11 @@ func TestStrategyScriptRouterCarriesTheKindOfMarketTheScriptEats(t *testing.T) {
 
 // botsAnswering answers every bot lookup with whatever botsUsingScript holds at the time of the call.
 func botsAnswering(
-	mockController *gomock.Controller, botsUsingScript *[]entities.StrategyBot,
+	mockController *gomock.Controller, botsUsingScript *[]strategybot.StrategyBot,
 ) *mocks.MockIStrategyBotRepository {
 	strategyBotRepository := mocks.NewMockIStrategyBotRepository(mockController)
 	strategyBotRepository.EXPECT().FindAllByStrategyScript(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, uint) ([]entities.StrategyBot, error) {
+		DoAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
 			return *botsUsingScript, nil
 		}).AnyTimes()
 

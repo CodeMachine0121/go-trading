@@ -12,8 +12,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 // workingEntry is an entry order still resting at the venue with this much filled.
@@ -251,7 +251,7 @@ func TestAnEntryOrderThatMustComeDownIsCancelledAndResolvedByWhatItFilled(t *tes
 			underTest.bot.AutoOrderEnabled = false
 		}},
 		{name: "機器人已停止", setUp: func(underTest autoOrderExecutionUnderTest) {
-			underTest.bot.RunState = string(vo.StrategyBotStopped)
+			underTest.bot.RunState = string(strategybot.StrategyBotStopped)
 		}},
 	}
 

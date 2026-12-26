@@ -24,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/tradingsymboltest"
@@ -218,12 +219,12 @@ func TestSpotTradeRouterReads(t *testing.T) {
 	t.Run("a spot journal link answers what it fills in, and a forgotten one 404", func(t *testing.T) {
 		fixture := newSpotTradeRouterUnderTest(t)
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "abc").
-			Return(entities.StrategyBotRunRecord{StrategyBotID: 3, Symbol: "2330", Result: "sell",
+			Return(strategybot.StrategyBotRunRecord{StrategyBotID: 3, Symbol: "2330", Result: "sell",
 				ReferencePrice: decimal.NewNullDecimal(decimal.RequireFromString("1100"))}, true, nil)
 		fixture.strategyBotRunRecordRepository.EXPECT().FindByJournalLinkIdentifier(gomock.Any(), "gone").
-			Return(entities.StrategyBotRunRecord{}, false, nil)
+			Return(strategybot.StrategyBotRunRecord{}, false, nil)
 		fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-			Return(entities.StrategyBot{ID: 3, OwnerID: testsupport.SignedInViewerID, WatchedSymbols: []entities.StrategyBotWatchedSymbol{{Symbol: "2330"}}, MarketDataKind: "kCandle"}, nil)
+			Return(strategybot.StrategyBot{ID: 3, OwnerID: testsupport.SignedInViewerID, WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{{Symbol: "2330"}}, MarketDataKind: "kCandle"}, nil)
 		fixture.spotTradeRecordRepository.EXPECT().FindOpenByOwnerSymbol(gomock.Any(), testsupport.SignedInViewerID, "2330").
 			Return(entities.SpotTradeRecord{}, false, nil)
 

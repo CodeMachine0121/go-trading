@@ -5,9 +5,9 @@ import (
 	"log"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -38,14 +38,14 @@ func NewStrategyBotApplication(
 }
 
 func (strategyBotApplication *StrategyBotApplication) CreateStrategyBot(
-	executionContext context.Context, viewerID uint, writeDto dto.StrategyBotWriteDto,
-) (dto.StrategyBotDto, error) {
+	executionContext context.Context, viewerID uint, writeDto strategybot.StrategyBotWriteDto,
+) (strategybot.StrategyBotDto, error) {
 	writeDto.OwnerID = viewerID
 
 	followedTradingStrategy, readError := strategyBotApplication.readFollowedTradingStrategy(
 		executionContext, viewerID, writeDto.TradingStrategyID)
 	if readError != nil {
-		return dto.StrategyBotDto{}, readError
+		return strategybot.StrategyBotDto{}, readError
 	}
 
 	return strategyBotApplication.strategyBotService.CreateStrategyBot(
@@ -53,12 +53,12 @@ func (strategyBotApplication *StrategyBotApplication) CreateStrategyBot(
 }
 
 func (strategyBotApplication *StrategyBotApplication) UpdateStrategyBot(
-	executionContext context.Context, viewerID uint, writeDto dto.StrategyBotWriteDto,
-) (dto.StrategyBotDto, error) {
+	executionContext context.Context, viewerID uint, writeDto strategybot.StrategyBotWriteDto,
+) (strategybot.StrategyBotDto, error) {
 	followedTradingStrategy, readError := strategyBotApplication.readFollowedTradingStrategy(
 		executionContext, viewerID, writeDto.TradingStrategyID)
 	if readError != nil {
-		return dto.StrategyBotDto{}, readError
+		return strategybot.StrategyBotDto{}, readError
 	}
 
 	return strategyBotApplication.strategyBotService.UpdateStrategyBot(
@@ -67,14 +67,14 @@ func (strategyBotApplication *StrategyBotApplication) UpdateStrategyBot(
 
 func (strategyBotApplication *StrategyBotApplication) ListStrategyBots(
 	executionContext context.Context, viewerID uint, marketDataKind string,
-) ([]dto.StrategyBotDto, error) {
+) ([]strategybot.StrategyBotDto, error) {
 	return strategyBotApplication.strategyBotService.ListStrategyBots(
 		executionContext, viewerID, marketDataKind)
 }
 
 func (strategyBotApplication *StrategyBotApplication) GetStrategyBot(
 	executionContext context.Context, viewerID uint, id uint,
-) (dto.StrategyBotDto, error) {
+) (strategybot.StrategyBotDto, error) {
 	return strategyBotApplication.strategyBotService.GetStrategyBot(executionContext, viewerID, id)
 }
 
@@ -87,17 +87,17 @@ func (strategyBotApplication *StrategyBotApplication) DeleteStrategyBot(
 
 func (strategyBotApplication *StrategyBotApplication) StartStrategyBot(
 	executionContext context.Context, viewerID uint, id uint,
-) (dto.StrategyBotDto, error) {
+) (strategybot.StrategyBotDto, error) {
 	deliverySetting, deliveryError := strategyBotApplication.telegramDeliveryService.GetDeliverySetting(
 		executionContext, viewerID)
 	if deliveryError != nil {
-		return dto.StrategyBotDto{}, deliveryError
+		return strategybot.StrategyBotDto{}, deliveryError
 	}
 
 	startedBot, justStarted, startError := strategyBotApplication.strategyBotService.StartStrategyBot(
 		executionContext, viewerID, id, deliverySetting.Configured)
 	if startError != nil {
-		return dto.StrategyBotDto{}, startError
+		return strategybot.StrategyBotDto{}, startError
 	}
 
 	if justStarted {
@@ -111,11 +111,11 @@ func (strategyBotApplication *StrategyBotApplication) StartStrategyBot(
 
 func (strategyBotApplication *StrategyBotApplication) StopStrategyBot(
 	executionContext context.Context, viewerID uint, id uint,
-) (dto.StrategyBotDto, error) {
+) (strategybot.StrategyBotDto, error) {
 	stoppedBot, justStopped, stopError := strategyBotApplication.strategyBotService.StopStrategyBot(
 		executionContext, viewerID, id)
 	if stopError != nil {
-		return dto.StrategyBotDto{}, stopError
+		return strategybot.StrategyBotDto{}, stopError
 	}
 
 	if justStopped {
@@ -129,11 +129,11 @@ func (strategyBotApplication *StrategyBotApplication) StopStrategyBot(
 
 func (strategyBotApplication *StrategyBotApplication) EnableAutoOrder(
 	executionContext context.Context, viewerID uint, id uint,
-) (dto.StrategyBotDto, error) {
+) (strategybot.StrategyBotDto, error) {
 	binanceTradingKeyStatus, statusError := strategyBotApplication.binanceTradingKeyService.
 		GetTradingKeyStatus(executionContext, viewerID)
 	if statusError != nil {
-		return dto.StrategyBotDto{}, statusError
+		return strategybot.StrategyBotDto{}, statusError
 	}
 
 	return strategyBotApplication.strategyBotService.EnableAutoOrder(
@@ -142,20 +142,20 @@ func (strategyBotApplication *StrategyBotApplication) EnableAutoOrder(
 
 func (strategyBotApplication *StrategyBotApplication) DisableAutoOrder(
 	executionContext context.Context, viewerID uint, id uint,
-) (dto.StrategyBotDto, error) {
+) (strategybot.StrategyBotDto, error) {
 	return strategyBotApplication.strategyBotService.DisableAutoOrder(executionContext, viewerID, id)
 }
 
 func (strategyBotApplication *StrategyBotApplication) ListRunRecords(
 	executionContext context.Context, viewerID uint, id uint, symbol string,
-) ([]dto.StrategyBotRunRecordDto, error) {
+) ([]strategybot.StrategyBotRunRecordDto, error) {
 	return strategyBotApplication.strategyBotService.ListRunRecords(
 		executionContext, viewerID, id, symbol)
 }
 
 // announce queues a bot notification and only logs a failure, since the action it reports has already happened.
 func (strategyBotApplication *StrategyBotApplication) announce(
-	executionContext context.Context, botDto dto.StrategyBotDto, message string,
+	executionContext context.Context, botDto strategybot.StrategyBotDto, message string,
 ) {
 	if enqueueError := strategyBotApplication.pendingMessageService.EnqueueLifecycleMessage(
 		executionContext, botDto.ID, botDto.OwnerID, message); enqueueError != nil {

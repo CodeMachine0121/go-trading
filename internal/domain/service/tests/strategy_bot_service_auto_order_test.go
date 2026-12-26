@@ -12,9 +12,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
@@ -26,9 +23,9 @@ import (
 func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *testing.T) {
 	controller := gomock.NewController(t)
 	dueAt := time.Date(2026, 10, 4, 6, 30, 0, 0, time.UTC)
-	runningBot := entities.StrategyBot{
-		ID: 3, OwnerID: 7, Name: "合約突破", RunState: string(vo.StrategyBotRunning),
-		WatchedSymbols: []entities.StrategyBotWatchedSymbol{{StrategyBotID: 3, Symbol: "BTCUSDT"}},
+	runningBot := strategybot.StrategyBot{
+		ID: 3, OwnerID: 7, Name: "合約突破", RunState: string(strategybot.StrategyBotRunning),
+		WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{{StrategyBotID: 3, Symbol: "BTCUSDT"}},
 		MarketDataKind: string(market.MarketDataKindContractKCandle), AutoOrderEnabled: true,
 		TriggerIntervalMinutes: 5, NextRunAt: dueAt,
 	}
@@ -55,10 +52,10 @@ func TestStrategyBotServiceRecordRoundFailsWhenItsAutoOrderCannotBeQueued(t *tes
 		pendingMessageRepository, contractAutoOrderRepository, transactionRepository, now)
 
 	_, applied, recordError := strategyBotService.RecordRound(t.Context(), 3, dueAt, "replica-a",
-		dto.StrategyBotRoundOutcomeDto{WatchedSymbolOutcomes: []dto.StrategyBotWatchedSymbolRoundOutcomeDto{{
+		strategybot.StrategyBotRoundOutcomeDto{WatchedSymbolOutcomes: []strategybot.StrategyBotWatchedSymbolRoundOutcomeDto{{
 			Symbol: "BTCUSDT", Kind: "concluded", Verdict: string(position.SignalBuy), SentSignal: string(position.SignalBuy),
 			HasMessage: true, HasAutoOrderIntent: true,
-			Round: dto.StrategyBotRoundDto{
+			Round: strategybot.StrategyBotRoundDto{
 				BotName: "合約突破", Symbol: "BTCUSDT", MarketDataKind: string(market.MarketDataKindContractKCandle),
 				Verdict: string(position.SignalBuy),
 			},

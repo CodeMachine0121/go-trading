@@ -9,11 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -36,13 +34,13 @@ func newStrategyBotTestDatabase(t *testing.T) *gorm.DB {
 	return database
 }
 
-func aBotRow(name string) entities.StrategyBot {
-	return entities.StrategyBot{
+func aBotRow(name string) strategybot.StrategyBot {
+	return strategybot.StrategyBot{
 		OwnerID: botRowOwnerID, Name: name,
-		WatchedSymbols:         []entities.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}},
+		WatchedSymbols:         []strategybot.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}},
 		TradingStrategyID:      botRowTradingStrategyID,
 		TriggerIntervalMinutes: 5,
-		RunState:               string(vo.StrategyBotStopped),
+		RunState:               string(strategybot.StrategyBotStopped),
 	}
 }
 
@@ -77,7 +75,7 @@ func TestStrategyBotRepositorySaveReplacesWhatItHadBefore(t *testing.T) {
 
 	rewritten := aBotRow("收盤反轉")
 	rewritten.ID = savedBot.ID
-	rewritten.WatchedSymbols = []entities.StrategyBotWatchedSymbol{{Symbol: "ETHUSDT"}}
+	rewritten.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{{Symbol: "ETHUSDT"}}
 	rewritten.TradingStrategyID = 2
 	rewritten.TriggerIntervalMinutes = 15
 
@@ -100,7 +98,7 @@ func TestStrategyBotRepositorySaveRefusesANameThisPersonAlreadyUses(t *testing.T
 
 	_, secondError := repository.Save(t.Context(), aBotRow("早盤突破"))
 
-	require.ErrorIs(t, secondError, domains.ErrStrategyBotNameConflict)
+	require.ErrorIs(t, secondError, strategybot.ErrStrategyBotNameConflict)
 	assert.ErrorContains(t, secondError, "早盤突破")
 }
 
@@ -109,7 +107,7 @@ func TestStrategyBotRepositoryFindOneReportsTheDomainsNotFound(t *testing.T) {
 
 	_, findError := repository.FindOne(t.Context(), 4242)
 
-	require.ErrorIs(t, findError, domains.ErrStrategyBotNotFound)
+	require.ErrorIs(t, findError, strategybot.ErrStrategyBotNotFound)
 }
 
 func TestStrategyBotRepositoryDeleteLeavesTheRulesItFollowedAlone(t *testing.T) {
@@ -122,7 +120,7 @@ func TestStrategyBotRepositoryDeleteLeavesTheRulesItFollowedAlone(t *testing.T) 
 	require.NoError(t, repository.Delete(t.Context(), savedBot.ID))
 
 	_, findError := repository.FindOne(t.Context(), savedBot.ID)
-	require.ErrorIs(t, findError, domains.ErrStrategyBotNotFound)
+	require.ErrorIs(t, findError, strategybot.ErrStrategyBotNotFound)
 
 	// Deleting a bot must not delete the trading strategy, which other bots may follow.
 	remainingTradingStrategies := int64(0)
@@ -141,7 +139,7 @@ func TestStrategyBotRepositoryFindAllByTradingStrategyAnswersRunningAndStoppedAl
 
 	runningBot, saveError := repository.Save(t.Context(), aBotRow("A 執行中的"))
 	require.NoError(t, saveError)
-	runningBot.RunState = string(vo.StrategyBotRunning)
+	runningBot.RunState = string(strategybot.StrategyBotRunning)
 	require.NoError(t, repository.UpdateRunState(t.Context(), runningBot))
 
 	_, saveError = repository.Save(t.Context(), aBotRow("B 已停止的"))
@@ -203,10 +201,10 @@ func TestStrategyBotRepositoryUpdateRunStateTouchesOnlyABotsLife(t *testing.T) {
 	require.NoError(t, saveError)
 
 	dueAt := time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC)
-	savedBot.RunState = string(vo.StrategyBotRunning)
+	savedBot.RunState = string(strategybot.StrategyBotRunning)
 	savedBot.NextRunAt = dueAt
 	savedBot.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
-	savedBot.HaltReason = string(vo.StrategyBotHaltScriptFailed)
+	savedBot.HaltReason = string(strategybot.StrategyBotHaltScriptFailed)
 	savedBot.WatchedSymbols[0].Conflicting = true
 	// A round must not rewrite configuration, so this change must be ignored.
 	savedBot.Name = "這個名字不該被寫進去"
@@ -216,10 +214,10 @@ func TestStrategyBotRepositoryUpdateRunStateTouchesOnlyABotsLife(t *testing.T) {
 	readBot, findError := repository.FindOne(t.Context(), savedBot.ID)
 	require.NoError(t, findError)
 
-	assert.Equal(t, string(vo.StrategyBotRunning), readBot.RunState)
+	assert.Equal(t, string(strategybot.StrategyBotRunning), readBot.RunState)
 	assert.Equal(t, dueAt, readBot.NextRunAt.UTC())
 	assert.Equal(t, string(position.SignalBuy), readBot.WatchedSymbols[0].LastSentSignal)
-	assert.Equal(t, string(vo.StrategyBotHaltScriptFailed), readBot.HaltReason)
+	assert.Equal(t, string(strategybot.StrategyBotHaltScriptFailed), readBot.HaltReason)
 	assert.True(t, readBot.WatchedSymbols[0].Conflicting)
 	assert.Equal(t, "早盤突破", readBot.Name)
 }
@@ -231,7 +229,7 @@ func TestStrategyBotRepositoryUpdateRunStateLeavesTheLastModifiedTimeAlone(t *te
 	savedBot, saveError := repository.Save(t.Context(), aBotRow("早盤突破"))
 	require.NoError(t, saveError)
 
-	savedBot.RunState = string(vo.StrategyBotRunning)
+	savedBot.RunState = string(strategybot.StrategyBotRunning)
 	savedBot.NextRunAt = time.Now().UTC()
 	require.NoError(t, repository.UpdateRunState(t.Context(), savedBot))
 
@@ -251,7 +249,7 @@ func TestStrategyBotRepositoryUpdateRunStateClearsRatherThanSkippingEmptyValues(
 	require.NoError(t, saveError)
 
 	savedBot.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
-	savedBot.HaltReason = string(vo.StrategyBotHaltScriptFailed)
+	savedBot.HaltReason = string(strategybot.StrategyBotHaltScriptFailed)
 	savedBot.WatchedSymbols[0].Conflicting = true
 	require.NoError(t, repository.UpdateRunState(t.Context(), savedBot))
 
@@ -276,13 +274,13 @@ func TestStrategyBotRepositoryClaimDueAnswersOnlyRunningBotsThatAreDue(t *testin
 
 	dueBot, saveError := repository.Save(t.Context(), aBotRow("到期的"))
 	require.NoError(t, saveError)
-	dueBot.RunState = string(vo.StrategyBotRunning)
+	dueBot.RunState = string(strategybot.StrategyBotRunning)
 	dueBot.NextRunAt = now.Add(-time.Minute)
 	require.NoError(t, repository.UpdateRunState(t.Context(), dueBot))
 
 	notYetBot, saveError := repository.Save(t.Context(), aBotRow("還沒到期的"))
 	require.NoError(t, saveError)
-	notYetBot.RunState = string(vo.StrategyBotRunning)
+	notYetBot.RunState = string(strategybot.StrategyBotRunning)
 	notYetBot.NextRunAt = now.Add(time.Hour)
 	require.NoError(t, repository.UpdateRunState(t.Context(), notYetBot))
 
@@ -308,7 +306,7 @@ func TestStrategyBotRepositoryClaimDueHonoursTheCapOnTheReadItself(t *testing.T)
 	for index, name := range []string{"第一台", "第二台", "第三台"} {
 		bot, saveError := repository.Save(t.Context(), aBotRow(name))
 		require.NoError(t, saveError)
-		bot.RunState = string(vo.StrategyBotRunning)
+		bot.RunState = string(strategybot.StrategyBotRunning)
 		bot.NextRunAt = now.Add(-time.Duration(3-index) * time.Minute)
 		require.NoError(t, repository.UpdateRunState(t.Context(), bot))
 	}
@@ -330,7 +328,7 @@ func TestStrategyBotRepositoryCountsAndListsPerOwner(t *testing.T) {
 
 	mine, saveError := repository.Save(t.Context(), aBotRow("我的"))
 	require.NoError(t, saveError)
-	mine.RunState = string(vo.StrategyBotRunning)
+	mine.RunState = string(strategybot.StrategyBotRunning)
 	require.NoError(t, repository.UpdateRunState(t.Context(), mine))
 
 	strangersBot := aBotRow("我的")
@@ -338,7 +336,7 @@ func TestStrategyBotRepositoryCountsAndListsPerOwner(t *testing.T) {
 	strangersSaved, saveError := repository.Save(t.Context(), strangersBot)
 	// Bot names are unique per owner, not globally.
 	require.NoError(t, saveError)
-	strangersSaved.RunState = string(vo.StrategyBotRunning)
+	strangersSaved.RunState = string(strategybot.StrategyBotRunning)
 	require.NoError(t, repository.UpdateRunState(t.Context(), strangersSaved))
 
 	myBots, listError := repository.FindAllByOwner(t.Context(), botRowOwnerID)
@@ -357,11 +355,11 @@ func TestStrategyBotRepositorySaysSoWhenStorageCannotAnswer(t *testing.T) {
 	// A closed connection must fail loudly, not read as "no bots are due".
 	_, saveError := repository.Save(t.Context(), aBotRow("早盤突破"))
 	assert.Error(t, saveError)
-	assert.NotErrorIs(t, saveError, domains.ErrStrategyBotNameConflict)
+	assert.NotErrorIs(t, saveError, strategybot.ErrStrategyBotNameConflict)
 
 	_, findError := repository.FindOne(t.Context(), 1)
 	assert.Error(t, findError)
-	assert.NotErrorIs(t, findError, domains.ErrStrategyBotNotFound)
+	assert.NotErrorIs(t, findError, strategybot.ErrStrategyBotNotFound)
 
 	_, listError := repository.FindAllByOwner(t.Context(), botRowOwnerID)
 	assert.Error(t, listError)
@@ -401,7 +399,7 @@ func TestStrategyBotRepositorySaveReportsAFailedRewriteAsItself(t *testing.T) {
 
 	_, rewriteError := repository.Save(t.Context(), rewritten)
 
-	require.ErrorIs(t, rewriteError, domains.ErrStrategyBotNameConflict)
+	require.ErrorIs(t, rewriteError, strategybot.ErrStrategyBotNameConflict)
 }
 
 func TestStrategyBotRepositorySaveKeepsAndRewritesThePositionPlan(t *testing.T) {

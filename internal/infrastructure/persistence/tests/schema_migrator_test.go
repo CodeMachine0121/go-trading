@@ -12,10 +12,10 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
@@ -69,7 +69,7 @@ func TestSchemaMigratorDropsTheColumnsThatOutlivedContractReplays(t *testing.T) 
 			column:     "position_plan_leverage",
 			columnType: "numeric",
 			hasColumnOf: func() (any, string) {
-				return &entities.StrategyBot{}, "position_plan_leverage"
+				return &strategybot.StrategyBot{}, "position_plan_leverage"
 			},
 		},
 	}
@@ -293,7 +293,7 @@ func TestSchemaMigratorGivesEveryExistingBotItsOwnTradingStrategy(t *testing.T) 
 	_, migrateError := persistence.NewSchemaMigrator(database).Migrate()
 	require.NoError(t, migrateError)
 
-	movedBot := entities.StrategyBot{}
+	movedBot := strategybot.StrategyBot{}
 	require.NoError(t, database.Preload("TradingStrategy").First(&movedBot, botID).Error)
 
 	// The rules become a trading strategy named after the bot and owned by the same person.
@@ -329,16 +329,16 @@ func TestSchemaMigratorKeepsEachBotsRulesToItself(t *testing.T) {
 	_, migrateError := persistence.NewSchemaMigrator(database).Migrate()
 	require.NoError(t, migrateError)
 
-	firstBot := entities.StrategyBot{}
+	firstBot := strategybot.StrategyBot{}
 	require.NoError(t, database.Preload("TradingStrategy").First(&firstBot, firstBotID).Error)
-	secondBot := entities.StrategyBot{}
+	secondBot := strategybot.StrategyBot{}
 	require.NoError(t, database.Preload("TradingStrategy").First(&secondBot, secondBotID).Error)
 
 	assert.Equal(t, "第一台", firstBot.TradingStrategy.Name)
 	assert.Equal(t, "第二台", secondBot.TradingStrategy.Name)
 	assert.NotEqual(t, firstBot.TradingStrategyID, secondBot.TradingStrategyID)
 
-	for _, bot := range []entities.StrategyBot{firstBot, secondBot} {
+	for _, bot := range []strategybot.StrategyBot{firstBot, secondBot} {
 		sourceCount := int64(0)
 		require.NoError(t, database.Model(&tradingstrategy.TradingStrategySignalSource{}).
 			Where(clause.Eq{Column: "trading_strategy_id", Value: bot.TradingStrategyID}).
@@ -360,13 +360,13 @@ func TestSchemaMigratorMovesTheRulesOnlyOnce(t *testing.T) {
 	_, firstError := persistence.NewSchemaMigrator(database).Migrate()
 	require.NoError(t, firstError)
 
-	firstBot := entities.StrategyBot{}
+	firstBot := strategybot.StrategyBot{}
 	require.NoError(t, database.First(&firstBot, botID).Error)
 
 	_, secondError := persistence.NewSchemaMigrator(database).Migrate()
 	require.NoError(t, secondError)
 
-	secondBot := entities.StrategyBot{}
+	secondBot := strategybot.StrategyBot{}
 	require.NoError(t, database.First(&secondBot, botID).Error)
 	assert.Equal(t, firstBot.TradingStrategyID, secondBot.TradingStrategyID)
 
@@ -394,7 +394,7 @@ func TestSchemaMigratorKeepsEachBotsRulesToItselfAfterAFailedAttempt(t *testing.
 	require.NoError(t, migrateError)
 
 	for _, botID := range []uint{firstBotID, secondBotID} {
-		bot := entities.StrategyBot{}
+		bot := strategybot.StrategyBot{}
 		require.NoError(t, database.First(&bot, botID).Error)
 
 		sourceCount := int64(0)
@@ -498,7 +498,7 @@ func TestSchemaMigratorMovesEachBotsSymbolOntoItsWatchedSymbol(t *testing.T) {
 		movedBot, findError := persistence.NewStrategyBotRepository(database).FindOne(t.Context(), botID)
 		require.NoError(t, findError)
 
-		assert.Equal(t, string(vo.StrategyBotRunning), movedBot.RunState)
+		assert.Equal(t, string(strategybot.StrategyBotRunning), movedBot.RunState)
 		assert.True(t, movedBot.AutoOrderEnabled)
 		require.Len(t, movedBot.WatchedSymbols, 1)
 		watchedSymbol := movedBot.WatchedSymbols[0]
@@ -531,7 +531,7 @@ func TestSchemaMigratorMovesEachBotsSymbolOntoItsWatchedSymbol(t *testing.T) {
 		"symbol", "last_sent_signal", "last_sent_round_due_at", "conflicting", "auto_order_position_direction",
 		"auto_order_position_quantity", "auto_order_stop_loss_client_id", "auto_order_take_profit_client_id",
 	} {
-		assert.False(t, migrator.HasColumn(&entities.StrategyBot{}, retiredColumn), retiredColumn)
+		assert.False(t, migrator.HasColumn(&strategybot.StrategyBot{}, retiredColumn), retiredColumn)
 	}
 	assert.False(t, migrator.HasIndex(&pendingmessage.PendingMessage{}, "idx_pending_messages_bot_round"))
 	assert.False(t, migrator.HasIndex(&autoorder.ContractAutoOrder{}, "idx_contract_auto_orders_bot_round"))

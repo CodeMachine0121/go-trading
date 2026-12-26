@@ -12,10 +12,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
@@ -32,8 +30,8 @@ func NewStrategyBotRepository(database *gorm.DB) *StrategyBotRepository {
 
 // Save writes the bot and its watched symbols in one transaction, so a bot is never left watching half of what was asked.
 func (strategyBotRepository *StrategyBotRepository) Save(
-	executionContext context.Context, bot entities.StrategyBot,
-) (entities.StrategyBot, error) {
+	executionContext context.Context, bot strategybot.StrategyBot,
+) (strategybot.StrategyBot, error) {
 	botRow := bot
 	botRow.Owner = user.User{}
 	botRow.TradingStrategy = tradingstrategy.TradingStrategy{}
@@ -56,7 +54,7 @@ func (strategyBotRepository *StrategyBotRepository) Save(
 			} else {
 				// Named columns keep a rewrite from touching lifecycle fields or the immutable market kind, and make empty values written rather than skipped.
 				updateError := transaction.
-					Model(&entities.StrategyBot{}).
+					Model(&strategybot.StrategyBot{}).
 					Where(clause.Eq{Column: "id", Value: botRow.ID}).
 					Select(
 						"name", "trading_strategy_id", "trigger_interval_minutes",
@@ -66,7 +64,7 @@ func (strategyBotRepository *StrategyBotRepository) Save(
 						"position_plan_contract_leverage", "auto_order_entry_slippage_tolerance_percentage",
 						"contract_trading_mode", "mutes_buy_notification", "mutes_sell_notification",
 						"sends_hold_notification").
-					Updates(entities.StrategyBot{
+					Updates(strategybot.StrategyBot{
 						Name:                                      botRow.Name,
 						TradingStrategyID:                         botRow.TradingStrategyID,
 						TriggerIntervalMinutes:                    botRow.TriggerIntervalMinutes,
@@ -91,12 +89,12 @@ func (strategyBotRepository *StrategyBotRepository) Save(
 			if deleteError := transaction.
 				Where(clause.Eq{Column: "strategy_bot_id", Value: botRow.ID}).
 				Where(clause.Not(clause.IN{Column: "symbol", Values: symbolValues})).
-				Delete(&entities.StrategyBotWatchedSymbol{}).Error; deleteError != nil {
+				Delete(&strategybot.StrategyBotWatchedSymbol{}).Error; deleteError != nil {
 				return deleteError
 			}
 
 			for _, requestedSymbol := range bot.WatchedSymbols {
-				watchedSymbol := entities.StrategyBotWatchedSymbol{
+				watchedSymbol := strategybot.StrategyBotWatchedSymbol{
 					StrategyBotID:        botRow.ID,
 					Symbol:               requestedSymbol.Symbol,
 					AllocationPercentage: requestedSymbol.AllocationPercentage,
@@ -114,7 +112,7 @@ func (strategyBotRepository *StrategyBotRepository) Save(
 			return nil
 		})
 	if transactionError != nil {
-		return entities.StrategyBot{}, strategyBotRepository.writeFailureOf(transactionError, bot.Name)
+		return strategybot.StrategyBot{}, strategyBotRepository.writeFailureOf(transactionError, bot.Name)
 	}
 
 	return strategyBotRepository.FindOne(executionContext, botRow.ID)
@@ -138,7 +136,7 @@ func (strategyBotRepository *StrategyBotRepository) writeFailureOf(
 	if isPostgresError &&
 		postgresError.Code == uniqueViolationCode &&
 		postgresError.ConstraintName == StrategyBotNameIndex {
-		return fmt.Errorf("%w: 機器人名稱「%s」已被使用", domains.ErrStrategyBotNameConflict, name)
+		return fmt.Errorf("%w: 機器人名稱「%s」已被使用", strategybot.ErrStrategyBotNameConflict, name)
 	}
 
 	return fmt.Errorf("save strategy bot: %w", writeError)
@@ -146,8 +144,8 @@ func (strategyBotRepository *StrategyBotRepository) writeFailureOf(
 
 func (strategyBotRepository *StrategyBotRepository) FindOne(
 	executionContext context.Context, id uint,
-) (entities.StrategyBot, error) {
-	bot := entities.StrategyBot{}
+) (strategybot.StrategyBot, error) {
+	bot := strategybot.StrategyBot{}
 
 	// A string condition, because GORM drops zero-valued struct fields and ID zero would match the first bot.
 	result := strategyBotRepository.withWatchedSymbols(strategyBotRepository.database.within(executionContext)).
@@ -155,10 +153,10 @@ func (strategyBotRepository *StrategyBotRepository) FindOne(
 		Where(clause.Eq{Column: "id", Value: id}).
 		First(&bot)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.StrategyBot{}, domains.StrategyBotNotFound(id)
+		return strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(id)
 	}
 	if result.Error != nil {
-		return entities.StrategyBot{}, fmt.Errorf("find strategy bot: %w", result.Error)
+		return strategybot.StrategyBot{}, fmt.Errorf("find strategy bot: %w", result.Error)
 	}
 
 	return bot, nil
@@ -166,8 +164,8 @@ func (strategyBotRepository *StrategyBotRepository) FindOne(
 
 func (strategyBotRepository *StrategyBotRepository) FindAllByOwner(
 	executionContext context.Context, ownerID uint,
-) ([]entities.StrategyBot, error) {
-	bots := []entities.StrategyBot{}
+) ([]strategybot.StrategyBot, error) {
+	bots := []strategybot.StrategyBot{}
 
 	result := strategyBotRepository.withWatchedSymbols(strategyBotRepository.database.within(executionContext)).
 		Preload("TradingStrategy").
@@ -184,7 +182,7 @@ func (strategyBotRepository *StrategyBotRepository) FindAllByOwner(
 // FindAllByStrategyScript reaches the script through the signal sources, because a bot names a trading strategy, never a script.
 func (strategyBotRepository *StrategyBotRepository) FindAllByStrategyScript(
 	executionContext context.Context, strategyScriptID uint,
-) ([]entities.StrategyBot, error) {
+) ([]strategybot.StrategyBot, error) {
 	database := strategyBotRepository.database.within(executionContext)
 
 	tradingStrategyIDs := []uint{}
@@ -197,7 +195,7 @@ func (strategyBotRepository *StrategyBotRepository) FindAllByStrategyScript(
 		return nil, fmt.Errorf("find trading strategies naming strategy script: %w", pluckResult.Error)
 	}
 
-	bots := []entities.StrategyBot{}
+	bots := []strategybot.StrategyBot{}
 	if len(tradingStrategyIDs) == 0 {
 		return bots, nil
 	}
@@ -222,8 +220,8 @@ func (strategyBotRepository *StrategyBotRepository) FindAllByStrategyScript(
 // FindAllByTradingStrategy does not filter by owner, since a strategy already has exactly one owner who alone can reference it.
 func (strategyBotRepository *StrategyBotRepository) FindAllByTradingStrategy(
 	executionContext context.Context, tradingStrategyID uint,
-) ([]entities.StrategyBot, error) {
-	bots := []entities.StrategyBot{}
+) ([]strategybot.StrategyBot, error) {
+	bots := []strategybot.StrategyBot{}
 
 	result := strategyBotRepository.database.within(executionContext).
 		Where(clause.Eq{Column: "trading_strategy_id", Value: tradingStrategyID}).
@@ -242,7 +240,7 @@ func (strategyBotRepository *StrategyBotRepository) Delete(
 ) error {
 	result := strategyBotRepository.database.within(executionContext).
 		Where(clause.Eq{Column: "id", Value: id}).
-		Delete(&entities.StrategyBot{})
+		Delete(&strategybot.StrategyBot{})
 	if result.Error != nil {
 		return fmt.Errorf("delete strategy bot: %w", result.Error)
 	}
@@ -252,15 +250,15 @@ func (strategyBotRepository *StrategyBotRepository) Delete(
 
 // UpdateRunState writes only lifecycle columns of the bot and its watched symbols in one transaction, so a finished round cannot alter the bot's configuration nor land on half its symbols.
 func (strategyBotRepository *StrategyBotRepository) UpdateRunState(
-	executionContext context.Context, bot entities.StrategyBot,
+	executionContext context.Context, bot strategybot.StrategyBot,
 ) error {
 	return strategyBotRepository.database.within(executionContext).Transaction(func(transaction *gorm.DB) error {
 		result := transaction.
-			Model(&entities.StrategyBot{}).
+			Model(&strategybot.StrategyBot{}).
 			Where(clause.Eq{Column: "id", Value: bot.ID}).
 			Select("run_state", "next_run_at", "halt_reason").
 			// UpdateColumns rather than Updates, which would bump UpdatedAt on every round even though nothing was modified.
-			UpdateColumns(entities.StrategyBot{
+			UpdateColumns(strategybot.StrategyBot{
 				RunState:   bot.RunState,
 				NextRunAt:  bot.NextRunAt,
 				HaltReason: bot.HaltReason,
@@ -271,11 +269,11 @@ func (strategyBotRepository *StrategyBotRepository) UpdateRunState(
 
 		for _, watchedSymbol := range bot.WatchedSymbols {
 			watchedSymbolResult := transaction.
-				Model(&entities.StrategyBotWatchedSymbol{}).
+				Model(&strategybot.StrategyBotWatchedSymbol{}).
 				Where(clause.Eq{Column: "strategy_bot_id", Value: bot.ID}).
 				Where(clause.Eq{Column: "symbol", Value: watchedSymbol.Symbol}).
 				Select("last_sent_signal", "last_sent_round_due_at", "last_opinion", "conflicting", "halt_reason").
-				UpdateColumns(entities.StrategyBotWatchedSymbol{
+				UpdateColumns(strategybot.StrategyBotWatchedSymbol{
 					LastSentSignal:     watchedSymbol.LastSentSignal,
 					LastOpinion:        watchedSymbol.LastOpinion,
 					LastSentRoundDueAt: watchedSymbol.LastSentRoundDueAt,
@@ -297,9 +295,9 @@ func (strategyBotRepository *StrategyBotRepository) CountRunningByOwner(
 	runningBotCount := int64(0)
 
 	result := strategyBotRepository.database.within(executionContext).
-		Model(&entities.StrategyBot{}).
+		Model(&strategybot.StrategyBot{}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID}).
-		Where(clause.Eq{Column: "run_state", Value: string(vo.StrategyBotRunning)}).
+		Where(clause.Eq{Column: "run_state", Value: string(strategybot.StrategyBotRunning)}).
 		Count(&runningBotCount)
 	if result.Error != nil {
 		return 0, fmt.Errorf("count running strategy bots: %w", result.Error)
@@ -325,10 +323,10 @@ func (strategyBotRepository *StrategyBotRepository) EnableAutoOrder(
 			}
 			if lockResult.RowsAffected == 0 {
 				return fmt.Errorf("%w: 幣安交易金鑰剛剛變了，請再試一次",
-					domains.ErrStrategyBotAutoOrderKeyChanged)
+					strategybot.ErrStrategyBotAutoOrderKeyChanged)
 			}
 
-			result := transaction.Model(&entities.StrategyBot{}).
+			result := transaction.Model(&strategybot.StrategyBot{}).
 				Where(clause.Eq{Column: "id", Value: id}).
 				UpdateColumn("auto_order_enabled", true)
 			if result.Error != nil {
@@ -344,7 +342,7 @@ func (strategyBotRepository *StrategyBotRepository) DisableAutoOrder(
 	executionContext context.Context, id uint,
 ) error {
 	result := strategyBotRepository.database.within(executionContext).
-		Model(&entities.StrategyBot{}).
+		Model(&strategybot.StrategyBot{}).
 		Where(clause.Eq{Column: "id", Value: id}).
 		UpdateColumn("auto_order_enabled", false)
 	if result.Error != nil {
@@ -359,7 +357,7 @@ func (strategyBotRepository *StrategyBotRepository) DisableAutoOrderByOwner(
 	executionContext context.Context, ownerID uint, marketDataKinds []string,
 ) error {
 	query := strategyBotRepository.database.within(executionContext).
-		Model(&entities.StrategyBot{}).
+		Model(&strategybot.StrategyBot{}).
 		Where(clause.Eq{Column: "owner_id", Value: ownerID})
 	if len(marketDataKinds) > 0 {
 		// The ORM's IN clause only takes untyped values.
@@ -387,12 +385,12 @@ func (strategyBotRepository *StrategyBotRepository) UpdateAutoOrderPosition(
 	}
 
 	result := strategyBotRepository.database.within(executionContext).
-		Model(&entities.StrategyBotWatchedSymbol{}).
+		Model(&strategybot.StrategyBotWatchedSymbol{}).
 		Where(clause.Eq{Column: "strategy_bot_id", Value: id}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Select("auto_order_position_direction", "auto_order_position_quantity",
 			"auto_order_stop_loss_client_id", "auto_order_take_profit_client_id").
-		UpdateColumns(entities.StrategyBotWatchedSymbol{
+		UpdateColumns(strategybot.StrategyBotWatchedSymbol{
 			AutoOrderPositionDirection:  direction,
 			AutoOrderPositionQuantity:   botPosition.Quantity,
 			AutoOrderStopLossClientID:   botPosition.StopLossClientID,
@@ -408,18 +406,18 @@ func (strategyBotRepository *StrategyBotRepository) UpdateAutoOrderPosition(
 // ClaimDue picks and claims in one transaction: the row locks skip whatever another replica is claiming right now, and the claim columns keep it out of later scans until it expires.
 func (strategyBotRepository *StrategyBotRepository) ClaimDue(
 	executionContext context.Context, moment time.Time, limit int, claimant string, claimedUntil time.Time,
-) ([]entities.StrategyBot, error) {
-	claimedBots := []entities.StrategyBot{}
+) ([]strategybot.StrategyBot, error) {
+	claimedBots := []strategybot.StrategyBot{}
 	claimedUntilUtc := claimedUntil.UTC()
 
 	transactionError := strategyBotRepository.database.within(executionContext).Transaction(
 		func(transaction *gorm.DB) error {
 			dueIDs := []uint{}
-			if pickError := transaction.Model(&entities.StrategyBot{}).
+			if pickError := transaction.Model(&strategybot.StrategyBot{}).
 				Clauses(clause.Locking{
 					Strength: clause.LockingStrengthUpdate, Options: clause.LockingOptionsSkipLocked,
 				}).
-				Where(clause.Eq{Column: "run_state", Value: string(vo.StrategyBotRunning)}).
+				Where(clause.Eq{Column: "run_state", Value: string(strategybot.StrategyBotRunning)}).
 				Where(clause.Lte{Column: "next_run_at", Value: moment.UTC()}).
 				Where(strategyBotRepository.unclaimedAt(moment)).
 				Order("next_run_at ASC").
@@ -432,10 +430,10 @@ func (strategyBotRepository *StrategyBotRepository) ClaimDue(
 			}
 
 			// A slice of primary keys is GORM's own form of "id IN (...)".
-			if claimError := transaction.Model(&entities.StrategyBot{}).
+			if claimError := transaction.Model(&strategybot.StrategyBot{}).
 				Where(dueIDs).
 				Select("round_claimed_by", "round_claimed_until").
-				UpdateColumns(entities.StrategyBot{
+				UpdateColumns(strategybot.StrategyBot{
 					RoundClaimedBy: claimant, RoundClaimedUntil: &claimedUntilUtc,
 				}).Error; claimError != nil {
 				return claimError
@@ -459,11 +457,11 @@ func (strategyBotRepository *StrategyBotRepository) ClaimOne(
 	claimedUntilUtc := claimedUntil.UTC()
 
 	result := strategyBotRepository.database.within(executionContext).
-		Model(&entities.StrategyBot{}).
+		Model(&strategybot.StrategyBot{}).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(strategyBotRepository.unclaimedAt(moment)).
 		Select("round_claimed_by", "round_claimed_until").
-		UpdateColumns(entities.StrategyBot{RoundClaimedBy: claimant, RoundClaimedUntil: &claimedUntilUtc})
+		UpdateColumns(strategybot.StrategyBot{RoundClaimedBy: claimant, RoundClaimedUntil: &claimedUntilUtc})
 	if result.Error != nil {
 		return false, fmt.Errorf("claim strategy bot: %w", result.Error)
 	}
@@ -475,11 +473,11 @@ func (strategyBotRepository *StrategyBotRepository) ReleaseRoundClaim(
 	executionContext context.Context, id uint, claimant string,
 ) error {
 	result := strategyBotRepository.database.within(executionContext).
-		Model(&entities.StrategyBot{}).
+		Model(&strategybot.StrategyBot{}).
 		Where(clause.Eq{Column: "id", Value: id}).
 		Where(clause.Eq{Column: "round_claimed_by", Value: claimant}).
 		Select("round_claimed_by", "round_claimed_until").
-		UpdateColumns(entities.StrategyBot{})
+		UpdateColumns(strategybot.StrategyBot{})
 	if result.Error != nil {
 		return fmt.Errorf("release strategy bot round claim: %w", result.Error)
 	}
@@ -498,8 +496,8 @@ func (strategyBotRepository *StrategyBotRepository) unclaimedAt(moment time.Time
 // FindOneLocked holds the bot's row and its watched symbols' rows until the surrounding transaction ends, so a round being booked and a halt from a failed send never overwrite each other.
 func (strategyBotRepository *StrategyBotRepository) FindOneLocked(
 	executionContext context.Context, id uint,
-) (entities.StrategyBot, error) {
-	bot := entities.StrategyBot{}
+) (strategybot.StrategyBot, error) {
+	bot := strategybot.StrategyBot{}
 	database := strategyBotRepository.database.within(executionContext)
 
 	result := database.
@@ -507,10 +505,10 @@ func (strategyBotRepository *StrategyBotRepository) FindOneLocked(
 		Where(clause.Eq{Column: "id", Value: id}).
 		First(&bot)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
-		return entities.StrategyBot{}, domains.StrategyBotNotFound(id)
+		return strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(id)
 	}
 	if result.Error != nil {
-		return entities.StrategyBot{}, fmt.Errorf("find strategy bot for update: %w", result.Error)
+		return strategybot.StrategyBot{}, fmt.Errorf("find strategy bot for update: %w", result.Error)
 	}
 
 	// Locked in their own read, since a preload takes no lock, so forgetting a symbol's signal waits for the round being booked instead of being written over by it.
@@ -519,7 +517,7 @@ func (strategyBotRepository *StrategyBotRepository) FindOneLocked(
 		Where(clause.Eq{Column: "strategy_bot_id", Value: id}).
 		Order("id ASC").
 		Find(&bot.WatchedSymbols).Error; lockError != nil {
-		return entities.StrategyBot{}, fmt.Errorf("find strategy bot watched symbols for update: %w", lockError)
+		return strategybot.StrategyBot{}, fmt.Errorf("find strategy bot watched symbols for update: %w", lockError)
 	}
 
 	return bot, nil
@@ -530,12 +528,12 @@ func (strategyBotRepository *StrategyBotRepository) ForgetSentSignal(
 	executionContext context.Context, id uint, symbol string, roundDueAt time.Time,
 ) error {
 	result := strategyBotRepository.database.within(executionContext).
-		Model(&entities.StrategyBotWatchedSymbol{}).
+		Model(&strategybot.StrategyBotWatchedSymbol{}).
 		Where(clause.Eq{Column: "strategy_bot_id", Value: id}).
 		Where(clause.Eq{Column: "symbol", Value: symbol}).
 		Where(clause.Eq{Column: "last_sent_round_due_at", Value: roundDueAt.UTC()}).
 		Select("last_sent_signal", "last_sent_round_due_at").
-		UpdateColumns(entities.StrategyBotWatchedSymbol{})
+		UpdateColumns(strategybot.StrategyBotWatchedSymbol{})
 	if result.Error != nil {
 		return fmt.Errorf("forget strategy bot sent signal: %w", result.Error)
 	}

@@ -9,11 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
@@ -22,19 +21,19 @@ func TestARefusedMessageHaltsItsBotWhollyOrNotAtAll(t *testing.T) {
 	testCases := []struct {
 		name                  string
 		watchedSymbolsWritten bool
-		expectedRunState      vo.StrategyBotRunStateVo
-		expectedHaltReason    vo.StrategyBotHaltReasonVo
+		expectedRunState      strategybot.StrategyBotRunStateVo
+		expectedHaltReason    strategybot.StrategyBotHaltReasonVo
 		expectedNextRunAt     time.Time
 		expectedStatus        pendingmessage.PendingMessageStatusVo
 	}{
 		{
 			name: "the halt is written", watchedSymbolsWritten: true,
-			expectedRunState: vo.StrategyBotStopped, expectedHaltReason: vo.StrategyBotHaltDeliveryNotConfigured,
+			expectedRunState: strategybot.StrategyBotStopped, expectedHaltReason: strategybot.StrategyBotHaltDeliveryNotConfigured,
 			expectedNextRunAt: queuedAt, expectedStatus: pendingmessage.PendingMessageAbandoned,
 		},
 		{
 			name: "a failure halfway leaves the bot running and the message unsettled", watchedSymbolsWritten: false,
-			expectedRunState: vo.StrategyBotRunning, expectedHaltReason: vo.StrategyBotHaltNone,
+			expectedRunState: strategybot.StrategyBotRunning, expectedHaltReason: strategybot.StrategyBotHaltNone,
 			expectedNextRunAt: queuedAt.Add(time.Hour), expectedStatus: pendingmessage.PendingMessageSending,
 		},
 	}
@@ -42,13 +41,13 @@ func TestARefusedMessageHaltsItsBotWhollyOrNotAtAll(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			testBed := newPendingMessageTestBed(t)
-			require.NoError(t, testBed.database.Model(&entities.StrategyBot{ID: testBed.botID}).UpdateColumns(
-				entities.StrategyBot{RunState: string(vo.StrategyBotRunning), NextRunAt: queuedAt.Add(time.Hour)}).Error)
+			require.NoError(t, testBed.database.Model(&strategybot.StrategyBot{ID: testBed.botID}).UpdateColumns(
+				strategybot.StrategyBot{RunState: string(strategybot.StrategyBotRunning), NextRunAt: queuedAt.Add(time.Hour)}).Error)
 			require.NoError(t, testBed.repository.Enqueue(t.Context(), testBed.aRoundMessage(queuedAt, "Run 52")))
 			if !testCase.watchedSymbolsWritten {
 				require.NoError(t, testBed.database.Callback().Update().Before("gorm:update").
 					Register("refuse_watched_symbols", func(update *gorm.DB) {
-						if update.Statement.Table == (entities.StrategyBotWatchedSymbol{}).TableName() {
+						if update.Statement.Table == (strategybot.StrategyBotWatchedSymbol{}).TableName() {
 							_ = update.AddError(errors.New("the watched symbols cannot be written"))
 						}
 					}))

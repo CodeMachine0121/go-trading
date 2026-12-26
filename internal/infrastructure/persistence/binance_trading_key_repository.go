@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 // BinanceTradingKeyRepository also writes the owner's bots' auto-order switches, because a key change and the switches it invalidates must commit together.
@@ -70,7 +70,7 @@ func (binanceTradingKeyRepository *BinanceTradingKeyRepository) Replace(
 				uncoveredKinds = append(uncoveredKinds, uncoveredBotMarketDataKind)
 			}
 
-			switchOffResult := transaction.Model(&entities.StrategyBot{}).
+			switchOffResult := transaction.Model(&strategybot.StrategyBot{}).
 				Where(clause.Eq{Column: "owner_id", Value: binanceTradingKey.UserID}).
 				Where(clause.IN{Column: "market_data_kind", Values: uncoveredKinds}).
 				UpdateColumn("auto_order_enabled", false)
@@ -100,7 +100,7 @@ func (binanceTradingKeyRepository *BinanceTradingKeyRepository) DeleteByUser(
 				return fmt.Errorf("delete binance trading key: %w", deleteResult.Error)
 			}
 
-			switchOffResult := transaction.Model(&entities.StrategyBot{}).
+			switchOffResult := transaction.Model(&strategybot.StrategyBot{}).
 				Where(clause.Eq{Column: "owner_id", Value: userID}).
 				UpdateColumn("auto_order_enabled", false)
 			if switchOffResult.Error != nil {

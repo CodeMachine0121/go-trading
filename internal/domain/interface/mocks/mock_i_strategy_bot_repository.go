@@ -15,7 +15,7 @@ import (
 	time "time"
 
 	autoorder "github.com/CodeMachine0121/go-trading/internal/autoorder"
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	strategybot "github.com/CodeMachine0121/go-trading/internal/strategybot"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -44,10 +44,10 @@ func (m *MockIStrategyBotRepository) EXPECT() *MockIStrategyBotRepositoryMockRec
 }
 
 // ClaimDue mocks base method.
-func (m *MockIStrategyBotRepository) ClaimDue(executionContext context.Context, moment time.Time, limit int, claimant string, claimedUntil time.Time) ([]entities.StrategyBot, error) {
+func (m *MockIStrategyBotRepository) ClaimDue(executionContext context.Context, moment time.Time, limit int, claimant string, claimedUntil time.Time) ([]strategybot.StrategyBot, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ClaimDue", executionContext, moment, limit, claimant, claimedUntil)
-	ret0, _ := ret[0].([]entities.StrategyBot)
+	ret0, _ := ret[0].([]strategybot.StrategyBot)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -145,10 +145,10 @@ func (mr *MockIStrategyBotRepositoryMockRecorder) EnableAutoOrder(executionConte
 }
 
 // FindAllByOwner mocks base method.
-func (m *MockIStrategyBotRepository) FindAllByOwner(executionContext context.Context, ownerID uint) ([]entities.StrategyBot, error) {
+func (m *MockIStrategyBotRepository) FindAllByOwner(executionContext context.Context, ownerID uint) ([]strategybot.StrategyBot, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindAllByOwner", executionContext, ownerID)
-	ret0, _ := ret[0].([]entities.StrategyBot)
+	ret0, _ := ret[0].([]strategybot.StrategyBot)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -160,10 +160,10 @@ func (mr *MockIStrategyBotRepositoryMockRecorder) FindAllByOwner(executionContex
 }
 
 // FindAllByStrategyScript mocks base method.
-func (m *MockIStrategyBotRepository) FindAllByStrategyScript(executionContext context.Context, strategyScriptID uint) ([]entities.StrategyBot, error) {
+func (m *MockIStrategyBotRepository) FindAllByStrategyScript(executionContext context.Context, strategyScriptID uint) ([]strategybot.StrategyBot, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindAllByStrategyScript", executionContext, strategyScriptID)
-	ret0, _ := ret[0].([]entities.StrategyBot)
+	ret0, _ := ret[0].([]strategybot.StrategyBot)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -175,10 +175,10 @@ func (mr *MockIStrategyBotRepositoryMockRecorder) FindAllByStrategyScript(execut
 }
 
 // FindAllByTradingStrategy mocks base method.
-func (m *MockIStrategyBotRepository) FindAllByTradingStrategy(executionContext context.Context, tradingStrategyID uint) ([]entities.StrategyBot, error) {
+func (m *MockIStrategyBotRepository) FindAllByTradingStrategy(executionContext context.Context, tradingStrategyID uint) ([]strategybot.StrategyBot, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindAllByTradingStrategy", executionContext, tradingStrategyID)
-	ret0, _ := ret[0].([]entities.StrategyBot)
+	ret0, _ := ret[0].([]strategybot.StrategyBot)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -190,10 +190,10 @@ func (mr *MockIStrategyBotRepositoryMockRecorder) FindAllByTradingStrategy(execu
 }
 
 // FindOne mocks base method.
-func (m *MockIStrategyBotRepository) FindOne(executionContext context.Context, id uint) (entities.StrategyBot, error) {
+func (m *MockIStrategyBotRepository) FindOne(executionContext context.Context, id uint) (strategybot.StrategyBot, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindOne", executionContext, id)
-	ret0, _ := ret[0].(entities.StrategyBot)
+	ret0, _ := ret[0].(strategybot.StrategyBot)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -205,10 +205,10 @@ func (mr *MockIStrategyBotRepositoryMockRecorder) FindOne(executionContext, id a
 }
 
 // FindOneLocked mocks base method.
-func (m *MockIStrategyBotRepository) FindOneLocked(executionContext context.Context, id uint) (entities.StrategyBot, error) {
+func (m *MockIStrategyBotRepository) FindOneLocked(executionContext context.Context, id uint) (strategybot.StrategyBot, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindOneLocked", executionContext, id)
-	ret0, _ := ret[0].(entities.StrategyBot)
+	ret0, _ := ret[0].(strategybot.StrategyBot)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -248,10 +248,10 @@ func (mr *MockIStrategyBotRepositoryMockRecorder) ReleaseRoundClaim(executionCon
 }
 
 // Save mocks base method.
-func (m *MockIStrategyBotRepository) Save(executionContext context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
+func (m *MockIStrategyBotRepository) Save(executionContext context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Save", executionContext, bot)
-	ret0, _ := ret[0].(entities.StrategyBot)
+	ret0, _ := ret[0].(strategybot.StrategyBot)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -277,7 +277,7 @@ func (mr *MockIStrategyBotRepositoryMockRecorder) UpdateAutoOrderPosition(execut
 }
 
 // UpdateRunState mocks base method.
-func (m *MockIStrategyBotRepository) UpdateRunState(executionContext context.Context, bot entities.StrategyBot) error {
+func (m *MockIStrategyBotRepository) UpdateRunState(executionContext context.Context, bot strategybot.StrategyBot) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateRunState", executionContext, bot)
 	ret0, _ := ret[0].(error)

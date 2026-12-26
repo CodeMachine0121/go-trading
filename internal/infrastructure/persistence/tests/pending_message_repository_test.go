@@ -11,10 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 var queuedAt = time.Date(2026, 10, 2, 8, 0, 0, 0, time.UTC)
@@ -317,7 +317,7 @@ func TestTransactionRepositoryRollsBackARoundsStateHistoryAndMessageTogether(t *
 		require.NoError(t, findError)
 		bot.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 		require.NoError(t, strategyBotRepository.UpdateRunState(transactionContext, bot))
-		_, appendError := strategyBotRunRecordRepository.Append(transactionContext, dto.StrategyBotRunRecordWriteDto{
+		_, appendError := strategyBotRunRecordRepository.Append(transactionContext, strategybot.StrategyBotRunRecordWriteDto{
 			StrategyBotID: testBed.botID, RanAt: queuedAt, Result: "buy"})
 		require.NoError(t, appendError)
 		require.NoError(t, testBed.repository.Enqueue(transactionContext, testBed.aRoundMessage(queuedAt, "Run 1")))

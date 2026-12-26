@@ -14,12 +14,11 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/contractkcandletest"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/kcandletest"
@@ -28,11 +27,11 @@ import (
 )
 
 // aDueBotWatching is the due spot bot watching each symbol, every one having last said what is given for it.
-func aDueBotWatching(lastSentSignals ...[2]string) entities.StrategyBot {
+func aDueBotWatching(lastSentSignals ...[2]string) strategybot.StrategyBot {
 	bot := aDueBot("")
-	bot.WatchedSymbols = []entities.StrategyBotWatchedSymbol{}
+	bot.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{}
 	for _, symbolAndSignal := range lastSentSignals {
-		bot.WatchedSymbols = append(bot.WatchedSymbols, entities.StrategyBotWatchedSymbol{
+		bot.WatchedSymbols = append(bot.WatchedSymbols, strategybot.StrategyBotWatchedSymbol{
 			StrategyBotID: strategyBotID, Symbol: symbolAndSignal[0], LastSentSignal: symbolAndSignal[1],
 		})
 	}
@@ -88,13 +87,13 @@ func (underTest strategyBotRunUnderTest) expectSourcesOn(signals sourcesBySymbol
 }
 
 // runsTheBot runs one scheduled round of the bot and hands back what it stored.
-func (underTest strategyBotRunUnderTest) runsTheBot(t *testing.T, bot entities.StrategyBot) entities.StrategyBot {
+func (underTest strategyBotRunUnderTest) runsTheBot(t *testing.T, bot strategybot.StrategyBot) strategybot.StrategyBot {
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]entities.StrategyBot{bot}, nil)
+		Return([]strategybot.StrategyBot{bot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(bot, nil).AnyTimes()
-	storedBot := entities.StrategyBot{}
+	storedBot := strategybot.StrategyBot{}
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, endedBot entities.StrategyBot) error {
+		DoAndReturn(func(_ context.Context, endedBot strategybot.StrategyBot) error {
 			storedBot = endedBot
 
 			return nil
@@ -106,7 +105,7 @@ func (underTest strategyBotRunUnderTest) runsTheBot(t *testing.T, bot entities.S
 	return storedBot
 }
 
-func lastSentSignalOf(bot entities.StrategyBot, symbol string) string {
+func lastSentSignalOf(bot strategybot.StrategyBot, symbol string) string {
 	watchedSymbol, _ := bot.WatchedSymbol(symbol)
 
 	return watchedSymbol.LastSentSignal
@@ -173,7 +172,7 @@ func TestAMultiSymbolBotMarksAConflictOnThatSymbolAlone(t *testing.T) {
 	assert.Empty(t, bitcoin.LastSentSignal)
 	assert.False(t, ethereum.Conflicting)
 	assert.Equal(t, string(position.SignalBuy), ethereum.LastSentSignal)
-	assert.Equal(t, string(vo.StrategyBotRunning), storedBot.RunState)
+	assert.Equal(t, string(strategybot.StrategyBotRunning), storedBot.RunState)
 }
 
 func TestAMultiSymbolBotSizesEachSymbolWithinItsOwnShare(t *testing.T) {
@@ -221,10 +220,10 @@ func TestAMultiSymbolBotHaltsOnlyTheSymbolWhoseScriptWillNotRunOnIt(t *testing.T
 
 	storedBot := underTest.runsTheBot(t, aDueBotWatching([2]string{"BTCUSDT", ""}, [2]string{"ETHUSDT", ""}))
 
-	assert.Equal(t, string(vo.StrategyBotRunning), storedBot.RunState)
+	assert.Equal(t, string(strategybot.StrategyBotRunning), storedBot.RunState)
 	assert.Empty(t, storedBot.HaltReason)
 	ethereum, _ := storedBot.WatchedSymbol("ETHUSDT")
-	assert.Equal(t, string(vo.StrategyBotHaltScriptFailed), ethereum.HaltReason)
+	assert.Equal(t, string(strategybot.StrategyBotHaltScriptFailed), ethereum.HaltReason)
 	assert.Equal(t, botRunNow.Add(5*time.Minute), storedBot.NextRunAt)
 	require.Len(t, *underTest.appendedRunRecords, 2)
 	assert.Equal(t, "hold", (*underTest.appendedRunRecords)[1].Result)
@@ -233,13 +232,13 @@ func TestAMultiSymbolBotHaltsOnlyTheSymbolWhoseScriptWillNotRunOnIt(t *testing.T
 func TestABotHaltsOnceItsLastWatchedSymbolHalts(t *testing.T) {
 	testCases := []struct {
 		name string
-		bot  entities.StrategyBot
+		bot  strategybot.StrategyBot
 	}{
 		{name: "a bot watching one symbol halts exactly as before",
 			bot: aDueBotWatching([2]string{"BTCUSDT", ""})},
-		{name: "a bot whose other symbol already halted", bot: func() entities.StrategyBot {
+		{name: "a bot whose other symbol already halted", bot: func() strategybot.StrategyBot {
 			bot := aDueBotWatching([2]string{"BTCUSDT", ""}, [2]string{"ETHUSDT", ""})
-			bot.WatchedSymbols[1].HaltReason = string(vo.StrategyBotHaltOrderFlowRefused)
+			bot.WatchedSymbols[1].HaltReason = string(strategybot.StrategyBotHaltOrderFlowRefused)
 
 			return bot
 		}()},
@@ -258,8 +257,8 @@ func TestABotHaltsOnceItsLastWatchedSymbolHalts(t *testing.T) {
 
 			storedBot := underTest.runsTheBot(t, testCase.bot)
 
-			assert.Equal(t, string(vo.StrategyBotStopped), storedBot.RunState)
-			assert.Equal(t, string(vo.StrategyBotHaltScriptFailed), storedBot.HaltReason)
+			assert.Equal(t, string(strategybot.StrategyBotStopped), storedBot.RunState)
+			assert.Equal(t, string(strategybot.StrategyBotHaltScriptFailed), storedBot.HaltReason)
 			assert.Len(t, *underTest.appendedRunRecords, 1)
 		})
 	}
@@ -275,8 +274,8 @@ func TestAMultiSymbolBotHaltsWholeWhenItsTradingStrategyIsGone(t *testing.T) {
 
 	storedBot := underTest.runsTheBot(t, aDueBotWatching([2]string{"BTCUSDT", ""}, [2]string{"ETHUSDT", ""}))
 
-	assert.Equal(t, string(vo.StrategyBotStopped), storedBot.RunState)
-	assert.Equal(t, string(vo.StrategyBotHaltTradingStrategyUnavailable), storedBot.HaltReason)
+	assert.Equal(t, string(strategybot.StrategyBotStopped), storedBot.RunState)
+	assert.Equal(t, string(strategybot.StrategyBotHaltTradingStrategyUnavailable), storedBot.HaltReason)
 	for _, watchedSymbol := range storedBot.WatchedSymbols {
 		assert.Empty(t, watchedSymbol.HaltReason, watchedSymbol.Symbol)
 	}
@@ -355,7 +354,7 @@ func TestAMultiSymbolContractBotQueuesOneAutoOrderPerSymbol(t *testing.T) {
 	bot := anAutoOrderingContractBot("")
 	bot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	bot.WatchedSymbols = append(bot.WatchedSymbols,
-		entities.StrategyBotWatchedSymbol{StrategyBotID: strategyBotID, Symbol: "ETHUSDT"})
+		strategybot.StrategyBotWatchedSymbol{StrategyBotID: strategyBotID, Symbol: "ETHUSDT"})
 
 	underTest.runsTheBot(t, bot)
 
@@ -376,7 +375,7 @@ func TestAMultiSymbolContractBotSkipsOnlyTheSymbolWhoseMarketStopped(t *testing.
 	bot := aDueContractBot("")
 	bot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	bot.WatchedSymbols = append(bot.WatchedSymbols,
-		entities.StrategyBotWatchedSymbol{StrategyBotID: strategyBotID, Symbol: "ETHUSDT"})
+		strategybot.StrategyBotWatchedSymbol{StrategyBotID: strategyBotID, Symbol: "ETHUSDT"})
 
 	storedBot := underTest.runsTheBot(t, bot)
 
@@ -397,7 +396,7 @@ func TestAMultiSymbolBotBooksOnlyTheSymbolsItStillWatches(t *testing.T) {
 	underTest.expectQueuedMessage(func(message string) { assert.Contains(t, message, "【買入】早盤突破 · BTCUSDT") })
 	claimedBot := aDueBotWatching([2]string{"BTCUSDT", ""}, [2]string{"ETHUSDT", ""})
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]entities.StrategyBot{claimedBot}, nil)
+		Return([]strategybot.StrategyBot{claimedBot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(aDueBotWatching([2]string{"BTCUSDT", ""}), nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
@@ -419,7 +418,7 @@ func TestAMultiSymbolBotKeepsNothingOfARoundWhoseHaltNoticeCannotBeQueued(t *tes
 	*underTest.enqueueFailure = errors.New("the database went away")
 	bot := aDueBotWatching([2]string{"BTCUSDT", ""}, [2]string{"ETHUSDT", ""})
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]entities.StrategyBot{bot}, nil)
+		Return([]strategybot.StrategyBot{bot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(bot, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 
@@ -440,12 +439,12 @@ func TestARoundByHandOnAStoppedBotTriesEverySymbolAndTellsOfNoSymbolHalt(t *test
 	}, "BTCUSDT")
 	underTest.expectQueuedMessage(func(message string) { assert.Contains(t, message, "【買入】早盤突破 · ETHUSDT") })
 	stoppedBot := aDueBotWatching([2]string{"BTCUSDT", ""}, [2]string{"ETHUSDT", ""})
-	stoppedBot.RunState = string(vo.StrategyBotStopped)
-	stoppedBot.WatchedSymbols[1].HaltReason = string(vo.StrategyBotHaltScriptFailed)
+	stoppedBot.RunState = string(strategybot.StrategyBotStopped)
+	stoppedBot.WatchedSymbols[1].HaltReason = string(strategybot.StrategyBotHaltScriptFailed)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stoppedBot, nil).AnyTimes()
-	storedBot := entities.StrategyBot{}
+	storedBot := strategybot.StrategyBot{}
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, endedBot entities.StrategyBot) error {
+		DoAndReturn(func(_ context.Context, endedBot strategybot.StrategyBot) error {
 			storedBot = endedBot
 
 			return nil
@@ -459,8 +458,8 @@ func TestARoundByHandOnAStoppedBotTriesEverySymbolAndTellsOfNoSymbolHalt(t *test
 	ethereum, _ := storedBot.WatchedSymbol("ETHUSDT")
 	assert.Empty(t, ethereum.HaltReason, "a symbol that concluded again is no longer halted")
 	bitcoin, _ := storedBot.WatchedSymbol("BTCUSDT")
-	assert.Equal(t, string(vo.StrategyBotHaltScriptFailed), bitcoin.HaltReason)
-	assert.Equal(t, string(vo.StrategyBotStopped), storedBot.RunState)
+	assert.Equal(t, string(strategybot.StrategyBotHaltScriptFailed), bitcoin.HaltReason)
+	assert.Equal(t, string(strategybot.StrategyBotStopped), storedBot.RunState)
 	assert.Empty(t, storedBot.HaltReason)
 	for _, queued := range underTest.queuedMessages() {
 		assert.NotContains(t, queued.Text, "【標的停擺】")

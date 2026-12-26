@@ -10,6 +10,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -88,7 +89,7 @@ func TestAStoredTradingStrategyRevisionIsWrittenAsItWasProposed(t *testing.T) {
 	fixture.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), assistantTradingStrategyID).
 		Return(storedStrategy, nil).AnyTimes()
 	fixture.strategyBotRepository.EXPECT().FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).
-		Return([]entities.StrategyBot{}, nil).AnyTimes()
+		Return([]strategybot.StrategyBot{}, nil).AnyTimes()
 	proposal := aStoredPendingRevision(
 		vo.AssistantRevisionSubjectTradingStrategy, assistantTradingStrategyID, aStoredTradingStrategyRevision)
 	proposal.SubjectUpdatedAt = storedStrategy.UpdatedAt

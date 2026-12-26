@@ -12,6 +12,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
@@ -197,7 +198,7 @@ func TestTradingStrategyUpdateAssistantQueryRewritesTheNamedOne(t *testing.T) {
 		AnyTimes()
 	fixture.strategyBotRepository.EXPECT().
 		FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).
-		Return([]entities.StrategyBot{}, nil).AnyTimes()
+		Return([]strategybot.StrategyBot{}, nil).AnyTimes()
 	fixture.tradingStrategyRepository.EXPECT().
 		Save(gomock.Any(), gomock.Any()).
 		DoAndReturn(func(_ context.Context, stored tradingstrategy.TradingStrategy) (tradingstrategy.TradingStrategy, error) {
@@ -229,7 +230,7 @@ func TestTradingStrategyUpdateAssistantQueryLeavesTheRewriteForTheOwnerOnceABotF
 		AnyTimes()
 	fixture.strategyBotRepository.EXPECT().
 		FindAllByTradingStrategy(gomock.Any(), assistantTradingStrategyID).
-		Return([]entities.StrategyBot{
+		Return([]strategybot.StrategyBot{
 			{ID: 3, Name: "夜班", TradingStrategyID: assistantTradingStrategyID, RunState: "stopped"},
 		}, nil)
 	fixture.revision.pendingRevisionRepository.EXPECT().Save(gomock.Any(), gomock.Any()).

@@ -17,7 +17,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/connectorauthorization"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
@@ -25,6 +24,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -54,7 +54,7 @@ var retiredColumns = []retiredColumn{
 	{entity: &strategyscript.StrategyScript{}, name: "candle_count"},
 	// Spot-only-era leftovers superseded by contract strategy mode and contract bot leverage columns.
 	{entity: &tradingstrategy.TradingStrategy{}, name: "trading_mode"},
-	{entity: &entities.StrategyBot{}, name: "position_plan_leverage"},
+	{entity: &strategybot.StrategyBot{}, name: "position_plan_leverage"},
 }
 
 // retiredIndex names a replaced index, since AutoMigrate never drops indexes and a leftover unique index would refuse valid writes.
@@ -119,12 +119,12 @@ func (schemaMigrator *SchemaMigrator) Migrate() ([]string, error) {
 		&telegramdelivery.TelegramDelivery{},
 		&binancetradingkey.BinanceTradingKey{},
 		&tradingstrategy.TradingStrategy{},
-		&entities.StrategyBot{},
-		&entities.StrategyBotWatchedSymbol{},
+		&strategybot.StrategyBot{},
+		&strategybot.StrategyBotWatchedSymbol{},
 		&tradingstrategy.TradingStrategySignalSource{},
 		&tradingstrategy.TradingStrategySignalSourceParameterValue{},
 		&tradingstrategy.TradingStrategyConditionNode{},
-		&entities.StrategyBotRunRecord{},
+		&strategybot.StrategyBotRunRecord{},
 		&kcandle.KCandleHistorySyncRun{},
 		&contractkcandle.KCandleContract{},
 		&contractkcandle.KCandleContractSummaryDay{},
@@ -379,8 +379,8 @@ var retiredConstraints = []retiredConstraint{
 		name:   "fk_StrategyBotConditionNodes_children",
 	},
 	// Present on databases synced before the bot reference lost its constraint; it would block the rule move.
-	{entity: &entities.StrategyBot{}, name: "fk_TradingStrategies_bots"},
-	{entity: &entities.StrategyBot{}, name: "fk_StrategyBots_trading_strategy"},
+	{entity: &strategybot.StrategyBot{}, name: "fk_TradingStrategies_bots"},
+	{entity: &strategybot.StrategyBot{}, name: "fk_StrategyBots_trading_strategy"},
 }
 
 // dropRetiredConstraints is idempotent, skipping constraints already gone.
@@ -528,7 +528,7 @@ func (schemaMigrator *SchemaMigrator) prepareForTheMove() error {
 	migrator := schemaMigrator.database.Migrator()
 
 	// Nothing to move on a database that never had bots.
-	if !migrator.HasTable(&entities.StrategyBot{}) {
+	if !migrator.HasTable(&strategybot.StrategyBot{}) {
 		return nil
 	}
 
@@ -538,9 +538,9 @@ func (schemaMigrator *SchemaMigrator) prepareForTheMove() error {
 		}
 	}
 
-	if !migrator.HasColumn(&entities.StrategyBot{}, "trading_strategy_id") {
+	if !migrator.HasColumn(&strategybot.StrategyBot{}, "trading_strategy_id") {
 		if addError := migrator.AddColumn(
-			&entities.StrategyBot{}, "TradingStrategyID"); addError != nil {
+			&strategybot.StrategyBot{}, "TradingStrategyID"); addError != nil {
 			return fmt.Errorf("add the column a bot names its rules with: %w", addError)
 		}
 	}
@@ -551,14 +551,14 @@ func (schemaMigrator *SchemaMigrator) prepareForTheMove() error {
 
 // moveRulesOntoTradingStrategies gives each unmigrated bot a same-named trading strategy with its rules, repointing child rows by their own IDs (gathered up front) because bot and strategy ID ranges overlap; already-migrated bots are skipped.
 func (schemaMigrator *SchemaMigrator) moveRulesOntoTradingStrategies() error {
-	if !schemaMigrator.database.Migrator().HasTable(&entities.StrategyBot{}) {
+	if !schemaMigrator.database.Migrator().HasTable(&strategybot.StrategyBot{}) {
 		return nil
 	}
 
 	return schemaMigrator.database.Transaction(func(transaction *gorm.DB) error {
-		unmovedBots := []entities.StrategyBot{}
+		unmovedBots := []strategybot.StrategyBot{}
 		// Select only three columns: the table was just altered, and a cached plan whose result type changed is refused.
-		if findError := transaction.Model(&entities.StrategyBot{}).
+		if findError := transaction.Model(&strategybot.StrategyBot{}).
 			Select("id", "owner_id", "name").
 			Where(clause.Eq{Column: "trading_strategy_id", Value: 0}).
 			Order("id ASC").
@@ -611,7 +611,7 @@ func (schemaMigrator *SchemaMigrator) moveRulesOntoTradingStrategies() error {
 				return repointError
 			}
 
-			if updateError := transaction.Model(&entities.StrategyBot{}).
+			if updateError := transaction.Model(&strategybot.StrategyBot{}).
 				Where(clause.Eq{Column: "id", Value: bot.ID}).
 				UpdateColumn("trading_strategy_id", tradingStrategy.ID).Error; updateError != nil {
 				return fmt.Errorf("point bot %d at its trading strategy: %w", bot.ID, updateError)
@@ -625,7 +625,7 @@ func (schemaMigrator *SchemaMigrator) moveRulesOntoTradingStrategies() error {
 // pushIdentifiersPastEveryBot advances the trading strategy sequence past every bot and strategy ID; raw SQL because GORM cannot set a sequence, with the value bound.
 func (schemaMigrator *SchemaMigrator) pushIdentifiersPastEveryBot(transaction *gorm.DB) error {
 	highestBotID := uint(0)
-	if readError := transaction.Model(&entities.StrategyBot{}).
+	if readError := transaction.Model(&strategybot.StrategyBot{}).
 		Select("COALESCE(MAX(id), 0)").Scan(&highestBotID).Error; readError != nil {
 		return fmt.Errorf("read the highest bot identifier: %w", readError)
 	}
@@ -871,7 +871,7 @@ type retiredStrategyBotSymbolRow struct {
 }
 
 func (retiredStrategyBotSymbolRow) TableName() string {
-	return entities.StrategyBot{}.TableName()
+	return strategybot.StrategyBot{}.TableName()
 }
 
 // retiredStrategyBotSymbolColumns are the bot columns that now live on its watched symbol.
@@ -908,7 +908,7 @@ func (schemaMigrator *SchemaMigrator) moveBotSymbolsOntoWatchedSymbols() error {
 		}
 
 		for _, retiredRow := range retiredRows {
-			watchedSymbol := entities.StrategyBotWatchedSymbol{
+			watchedSymbol := strategybot.StrategyBotWatchedSymbol{
 				StrategyBotID:               retiredRow.ID,
 				Symbol:                      retiredRow.Symbol,
 				LastSentSignal:              retiredRow.LastSentSignal,
@@ -928,7 +928,7 @@ func (schemaMigrator *SchemaMigrator) moveBotSymbolsOntoWatchedSymbols() error {
 				return fmt.Errorf("move bot %d onto its watched symbol: %w", retiredRow.ID, createError)
 			}
 
-			if updateError := transaction.Model(&entities.StrategyBotRunRecord{}).
+			if updateError := transaction.Model(&strategybot.StrategyBotRunRecord{}).
 				Where(clause.Eq{Column: "strategy_bot_id", Value: retiredRow.ID}).
 				Where(clause.Eq{Column: "symbol", Value: ""}).
 				UpdateColumn("symbol", retiredRow.Symbol).Error; updateError != nil {
@@ -958,7 +958,7 @@ func (schemaMigrator *SchemaMigrator) moveBotSymbolsOntoWatchedSymbols() error {
 // Only rows whose share changes are written, so running it again writes nothing.
 func (schemaMigrator *SchemaMigrator) allocateWatchedSymbolCapital() error {
 	return schemaMigrator.database.Transaction(func(transaction *gorm.DB) error {
-		watchedSymbols := []entities.StrategyBotWatchedSymbol{}
+		watchedSymbols := []strategybot.StrategyBotWatchedSymbol{}
 		if readError := transaction.
 			Select("id", "strategy_bot_id", "symbol", "allocation_percentage").
 			Order("id ASC").
@@ -966,16 +966,16 @@ func (schemaMigrator *SchemaMigrator) allocateWatchedSymbolCapital() error {
 			return fmt.Errorf("read watched symbol shares: %w", readError)
 		}
 
-		watchedSymbolsByBot := map[uint][]entities.StrategyBotWatchedSymbol{}
+		watchedSymbolsByBot := map[uint][]strategybot.StrategyBotWatchedSymbol{}
 		for _, watchedSymbol := range watchedSymbols {
 			watchedSymbolsByBot[watchedSymbol.StrategyBotID] = append(
 				watchedSymbolsByBot[watchedSymbol.StrategyBotID], watchedSymbol)
 		}
 
 		for botID, botWatchedSymbols := range watchedSymbolsByBot {
-			bot := entities.StrategyBot{ID: botID, WatchedSymbols: botWatchedSymbols}
+			bot := strategybot.StrategyBot{ID: botID, WatchedSymbols: botWatchedSymbols}
 			// Given no shares of its own it never refuses: invalid stored shares fall back to an equal split.
-			capitalAllocation, _ := domains.NewStrategyBotCapitalAllocationDomain(
+			capitalAllocation, _ := strategybot.NewStrategyBotCapitalAllocationDomain(
 				bot.Symbols(), nil, bot.CapitalAllocationDtos())
 
 			for _, watchedSymbol := range botWatchedSymbols {
@@ -984,7 +984,7 @@ func (schemaMigrator *SchemaMigrator) allocateWatchedSymbolCapital() error {
 					continue
 				}
 
-				if updateError := transaction.Model(&entities.StrategyBotWatchedSymbol{}).
+				if updateError := transaction.Model(&strategybot.StrategyBotWatchedSymbol{}).
 					Where(clause.Eq{Column: "id", Value: watchedSymbol.ID}).
 					UpdateColumn("allocation_percentage", allocationPercentage).Error; updateError != nil {
 					return fmt.Errorf("share out bot %d capital to %s: %w", botID, watchedSymbol.Symbol, updateError)
@@ -1015,7 +1015,7 @@ func (schemaMigrator *SchemaMigrator) moveTradingModesOntoBots() error {
 	}
 
 	return schemaMigrator.database.Transaction(func(transaction *gorm.DB) error {
-		bots := []entities.StrategyBot{}
+		bots := []strategybot.StrategyBot{}
 		if readError := transaction.
 			Select("id", "trading_strategy_id").
 			Where(clause.Eq{Column: "market_data_kind", Value: string(market.MarketDataKindContractKCandle)}).
@@ -1043,7 +1043,7 @@ func (schemaMigrator *SchemaMigrator) moveTradingModesOntoBots() error {
 				tradingMode = position.NewContractTradingModeDomainFacing(true, true)
 			}
 
-			if updateError := transaction.Model(&entities.StrategyBot{}).
+			if updateError := transaction.Model(&strategybot.StrategyBot{}).
 				Where(clause.Eq{Column: "id", Value: bot.ID}).
 				UpdateColumn("contract_trading_mode", string(tradingMode.Value())).Error; updateError != nil {
 				return fmt.Errorf("give bot %d its trading direction: %w", bot.ID, updateError)

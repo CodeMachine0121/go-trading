@@ -13,7 +13,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 var errStorageWentAway = errors.New("the database went away")
@@ -506,7 +506,7 @@ func TestAReverseWhoseOpenIsHeldBackAfterItsCloseSaysItClosed(t *testing.T) {
 			*underTest.now = autoOrderRoundRanAt.Add(2 * time.Minute)
 		}, expectedReason: "已平倉，但做空沒開成：訊號已經過時，沒有下單"},
 		{name: "機器人已停止", holdBack: func(underTest autoOrderExecutionUnderTest) {
-			underTest.bot.RunState = string(vo.StrategyBotStopped)
+			underTest.bot.RunState = string(strategybot.StrategyBotStopped)
 		}, expectedReason: "已平倉，但做空沒開成：機器人已停止，沒有下單"},
 	}
 

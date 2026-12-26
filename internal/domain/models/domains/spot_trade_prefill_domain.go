@@ -5,7 +5,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 const (
@@ -29,7 +29,7 @@ func NewSpotTradePrefillDomain(round dto.JournalLinkRoundDto, market string) Spo
 func (prefillDomain SpotTradePrefillDomain) Prefill(openTrade entities.SpotTradeRecord, hasOpenTrade bool) dto.SpotTradePrefillDto {
 	round := prefillDomain.round
 	tradingStrategyID := round.TradingStrategyID
-	isExit := round.Result == string(vo.StrategyBotRoundResultSell)
+	isExit := round.Result == string(strategybot.StrategyBotRoundResultSell)
 
 	prefillDto := dto.SpotTradePrefillDto{
 		Mode:                   spotTradePrefillModeNewTrade,
@@ -37,7 +37,7 @@ func (prefillDomain SpotTradePrefillDomain) Prefill(openTrade entities.SpotTrade
 		StrategyBotName:        round.StrategyBotName,
 		RunNumber:              round.RunNumber,
 		RanAt:                  round.RanAt,
-		Signal:                 string(vo.StrategyBotRoundResultBuy),
+		Signal:                 string(strategybot.StrategyBotRoundResultBuy),
 		Symbol:                 round.Symbol,
 		Market:                 string(prefillDomain.marketDomain.Market()),
 		Price:                  round.ReferencePrice,
@@ -50,7 +50,7 @@ func (prefillDomain SpotTradePrefillDomain) Prefill(openTrade entities.SpotTrade
 	}
 
 	if isExit {
-		prefillDto.Signal = string(vo.StrategyBotRoundResultSell)
+		prefillDto.Signal = string(strategybot.StrategyBotRoundResultSell)
 		if !hasOpenTrade {
 			prefillDto.Mode = spotTradePrefillModeNoOpenHolding
 

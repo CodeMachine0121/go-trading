@@ -10,12 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
@@ -25,23 +22,23 @@ func facing(directions ...string) *[]string {
 }
 
 // aStoredContractBotFacing is a stopped contract bot already holding this direction.
-func aStoredContractBotFacing(mode position.ContractTradingModeVo) entities.StrategyBot {
-	bot := storedContractBot(vo.StrategyBotStopped)
+func aStoredContractBotFacing(mode position.ContractTradingModeVo) strategybot.StrategyBot {
+	bot := storedContractBot(strategybot.StrategyBotStopped)
 	bot.ContractTradingMode = string(mode)
 
 	return bot
 }
 
 // expectsTheRewrite answers the stored bot and hands back whatever is saved.
-func (underTest strategyBotApplicationUnderTest) expectsTheRewrite(stored entities.StrategyBot) *entities.StrategyBot {
-	saved := &entities.StrategyBot{}
+func (underTest strategyBotApplicationUnderTest) expectsTheRewrite(stored strategybot.StrategyBot) *strategybot.StrategyBot {
+	saved := &strategybot.StrategyBot{}
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindVo(stored.MarketDataKind))
 	if stored.MarketDataKind == string(market.MarketDataKindContractKCandle) {
 		underTest.expectTheContract(true, aLadderAllowing(125))
 	}
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stored, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
+		DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 			*saved = bot
 			return bot, nil
 		}).MaxTimes(1)
@@ -49,7 +46,7 @@ func (underTest strategyBotApplicationUnderTest) expectsTheRewrite(stored entiti
 	return saved
 }
 
-func aContractBotRewrite() dto.StrategyBotWriteDto {
+func aContractBotRewrite() strategybot.StrategyBotWriteDto {
 	writeDto := aContractBotWrite()
 	writeDto.ID = strategyBotID
 	writeDto.DeclaredLeverage = decimal.NewFromInt(5)
@@ -61,33 +58,33 @@ func TestStrategyBotApplicationCreatesABotWithItsDirectionAndNotifications(t *te
 	off, on := false, true
 	testCases := []struct {
 		name                  string
-		writeDto              func() dto.StrategyBotWriteDto
+		writeDto              func() strategybot.StrategyBotWriteDto
 		contract              bool
 		expectedDirections    []string
-		expectedNotifications dto.StrategyBotNotificationsDto
+		expectedNotifications strategybot.StrategyBotNotificationsDto
 	}{
 		{name: "a contract bot facing long",
-			writeDto: func() dto.StrategyBotWriteDto {
+			writeDto: func() strategybot.StrategyBotWriteDto {
 				writeDto := aContractBotWrite()
 				writeDto.DeclaredLeverage = decimal.NewFromInt(5)
 				writeDto.TradingDirections = facing("long")
 				return writeDto
 			}, contract: true, expectedDirections: []string{"long"},
-			expectedNotifications: dto.StrategyBotNotificationsDto{Buy: true, Sell: true, Hold: false}},
+			expectedNotifications: strategybot.StrategyBotNotificationsDto{Buy: true, Sell: true, Hold: false}},
 		{name: "a contract bot saying nothing faces both",
-			writeDto: func() dto.StrategyBotWriteDto {
+			writeDto: func() strategybot.StrategyBotWriteDto {
 				writeDto := aContractBotWrite()
 				writeDto.DeclaredLeverage = decimal.NewFromInt(5)
 				return writeDto
 			}, contract: true, expectedDirections: []string{"long", "short"},
-			expectedNotifications: dto.StrategyBotNotificationsDto{Buy: true, Sell: true, Hold: false}},
+			expectedNotifications: strategybot.StrategyBotNotificationsDto{Buy: true, Sell: true, Hold: false}},
 		{name: "a spot bot choosing its notifications",
-			writeDto: func() dto.StrategyBotWriteDto {
+			writeDto: func() strategybot.StrategyBotWriteDto {
 				writeDto := aBotWrite()
-				writeDto.Notifications = dto.StrategyBotNotificationsWriteDto{Buy: &off, Hold: &on}
+				writeDto.Notifications = strategybot.StrategyBotNotificationsWriteDto{Buy: &off, Hold: &on}
 				return writeDto
 			}, contract: false, expectedDirections: nil,
-			expectedNotifications: dto.StrategyBotNotificationsDto{Buy: false, Sell: true, Hold: true}},
+			expectedNotifications: strategybot.StrategyBotNotificationsDto{Buy: false, Sell: true, Hold: true}},
 	}
 
 	for _, testCase := range testCases {
@@ -100,7 +97,7 @@ func TestStrategyBotApplicationCreatesABotWithItsDirectionAndNotifications(t *te
 				underTest.expectTheNamedTradingStrategyIsThisPersons()
 			}
 			underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
+				DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 					return bot, nil
 				})
 
@@ -117,18 +114,18 @@ func TestStrategyBotApplicationCreatesABotWithItsDirectionAndNotifications(t *te
 func TestStrategyBotApplicationRefusesADirectionItCannotSettle(t *testing.T) {
 	testCases := []struct {
 		name            string
-		writeDto        func() dto.StrategyBotWriteDto
+		writeDto        func() strategybot.StrategyBotWriteDto
 		contract        bool
 		expectedMessage string
 	}{
 		{name: "a contract bot facing nothing", contract: true,
-			writeDto: func() dto.StrategyBotWriteDto {
+			writeDto: func() strategybot.StrategyBotWriteDto {
 				writeDto := aContractBotWrite()
 				writeDto.TradingDirections = facing()
 				return writeDto
 			}, expectedMessage: "至少要選一個交易方向"},
 		{name: "a spot bot given a direction", contract: false,
-			writeDto: func() dto.StrategyBotWriteDto {
+			writeDto: func() strategybot.StrategyBotWriteDto {
 				writeDto := aBotWrite()
 				writeDto.TradingDirections = facing("long")
 				return writeDto
@@ -148,7 +145,7 @@ func TestStrategyBotApplicationRefusesADirectionItCannotSettle(t *testing.T) {
 			_, createError := underTest.strategyBotApplication.CreateStrategyBot(
 				context.Background(), strategyBotOwnerID, testCase.writeDto())
 
-			require.ErrorIs(t, createError, domains.ErrStrategyBotValidation)
+			require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
 			assert.ErrorContains(t, createError, testCase.expectedMessage)
 		})
 	}
@@ -157,7 +154,7 @@ func TestStrategyBotApplicationRefusesADirectionItCannotSettle(t *testing.T) {
 func TestStrategyBotApplicationTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 	testCases := []struct {
 		name               string
-		stored             func() entities.StrategyBot
+		stored             func() strategybot.StrategyBot
 		unsettledSymbol    string
 		declaredDirections *[]string
 		expectedError      error
@@ -165,31 +162,31 @@ func TestStrategyBotApplicationTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 		expectedMode       string
 	}{
 		{name: "stopped, auto orders off and flat: turned around",
-			stored:             func() entities.StrategyBot { return aStoredContractBotFacing(position.ContractTradingModeLongOnly) },
+			stored:             func() strategybot.StrategyBot { return aStoredContractBotFacing(position.ContractTradingModeLongOnly) },
 			declaredDirections: facing("short"), expectedMode: "shortOnly"},
 		{name: "auto orders on: refused",
-			stored: func() entities.StrategyBot {
+			stored: func() strategybot.StrategyBot {
 				bot := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
 				bot.AutoOrderEnabled = true
 				return bot
 			},
 			declaredDirections: facing("short"),
-			expectedError:      domains.ErrStrategyBotTradingDirectionAutoOrderOn, expectedMessage: "請先到網頁上這台機器人的詳細頁關掉自動下單"},
+			expectedError:      strategybot.ErrStrategyBotTradingDirectionAutoOrderOn, expectedMessage: "請先到網頁上這台機器人的詳細頁關掉自動下單"},
 		{name: "a watched symbol holding a position: refused",
-			stored: func() entities.StrategyBot {
+			stored: func() strategybot.StrategyBot {
 				bot := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
 				bot.WatchedSymbols[0].AutoOrderPositionDirection = "long"
 				return bot
 			},
 			declaredDirections: facing("short"),
-			expectedError:      domains.ErrStrategyBotWatchedSymbolHoldsPosition, expectedMessage: "BTCUSDT 還有機器人持倉"},
+			expectedError:      strategybot.ErrStrategyBotWatchedSymbolHoldsPosition, expectedMessage: "BTCUSDT 還有機器人持倉"},
 		{name: "a watched symbol with an auto order not yet done: refused",
-			stored:             func() entities.StrategyBot { return aStoredContractBotFacing(position.ContractTradingModeLongOnly) },
+			stored:             func() strategybot.StrategyBot { return aStoredContractBotFacing(position.ContractTradingModeLongOnly) },
 			unsettledSymbol:    "BTCUSDT",
 			declaredDirections: facing("short"),
-			expectedError:      domains.ErrStrategyBotWatchedSymbolAutoOrderOutstanding, expectedMessage: "BTCUSDT 還有沒做完的自動下單"},
+			expectedError:      strategybot.ErrStrategyBotWatchedSymbolAutoOrderOutstanding, expectedMessage: "BTCUSDT 還有沒做完的自動下單"},
 		{name: "auto orders on, direction unchanged: saved",
-			stored: func() entities.StrategyBot {
+			stored: func() strategybot.StrategyBot {
 				bot := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
 				bot.AutoOrderEnabled = true
 				bot.WatchedSymbols[0].AutoOrderPositionDirection = "long"
@@ -197,7 +194,7 @@ func TestStrategyBotApplicationTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 			},
 			declaredDirections: facing("long"), expectedMode: "longOnly"},
 		{name: "auto orders on, direction left out: kept and saved",
-			stored: func() entities.StrategyBot {
+			stored: func() strategybot.StrategyBot {
 				bot := aStoredContractBotFacing(position.ContractTradingModeShortOnly)
 				bot.AutoOrderEnabled = true
 				return bot
@@ -233,18 +230,18 @@ func TestStrategyBotApplicationTurnsABotAroundOnlyWhenItIsSafe(t *testing.T) {
 func TestStrategyBotApplicationKeepsTheNotificationsARewriteLeavesOut(t *testing.T) {
 	on := true
 	underTest := newStrategyBotApplicationUnderTest(t)
-	stored := storedBot(vo.StrategyBotStopped)
+	stored := storedBot(strategybot.StrategyBotStopped)
 	stored.MutesSellNotification = true
 	saved := underTest.expectsTheRewrite(stored)
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
-	writeDto.Notifications = dto.StrategyBotNotificationsWriteDto{Hold: &on}
+	writeDto.Notifications = strategybot.StrategyBotNotificationsWriteDto{Hold: &on}
 
 	_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
 		context.Background(), strategyBotOwnerID, writeDto)
 
 	require.NoError(t, updateError)
-	assert.Equal(t, dto.StrategyBotNotificationsDto{Buy: true, Sell: false, Hold: true}, saved.NotificationsDto())
+	assert.Equal(t, strategybot.StrategyBotNotificationsDto{Buy: true, Sell: false, Hold: true}, saved.NotificationsDto())
 }
 
 func TestStrategyBotApplicationReportsAnAutoOrderItCouldNotReadWhenTurningABotAround(t *testing.T) {
@@ -266,12 +263,12 @@ func TestStrategyBotApplicationRefusesToTurnOrSilenceARunningBot(t *testing.T) {
 	off := false
 	testCases := []struct {
 		name   string
-		change func(writeDto *dto.StrategyBotWriteDto)
+		change func(writeDto *strategybot.StrategyBotWriteDto)
 	}{
-		{name: "turning it around", change: func(writeDto *dto.StrategyBotWriteDto) {
+		{name: "turning it around", change: func(writeDto *strategybot.StrategyBotWriteDto) {
 			writeDto.TradingDirections = facing("short")
 		}},
-		{name: "silencing its buys", change: func(writeDto *dto.StrategyBotWriteDto) {
+		{name: "silencing its buys", change: func(writeDto *strategybot.StrategyBotWriteDto) {
 			writeDto.Notifications.Buy = &off
 		}},
 	}
@@ -280,7 +277,7 @@ func TestStrategyBotApplicationRefusesToTurnOrSilenceARunningBot(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newStrategyBotApplicationUnderTest(t)
 			running := aStoredContractBotFacing(position.ContractTradingModeLongOnly)
-			running.RunState = string(vo.StrategyBotRunning)
+			running.RunState = string(strategybot.StrategyBotRunning)
 			underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), botsTradingStrategyID).
 				Return(tradingstrategy.TradingStrategy{
 					ID: botsTradingStrategyID, OwnerID: strategyBotOwnerID, MarketDataKind: "contractKCandle",
@@ -293,7 +290,7 @@ func TestStrategyBotApplicationRefusesToTurnOrSilenceARunningBot(t *testing.T) {
 			_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
 				context.Background(), strategyBotOwnerID, writeDto)
 
-			require.ErrorIs(t, updateError, domains.ErrStrategyBotRunning)
+			require.ErrorIs(t, updateError, strategybot.ErrStrategyBotRunning)
 		})
 	}
 }
@@ -311,12 +308,12 @@ func TestStrategyBotApplicationNamesAutoOrdersBeforePositionsWhenTurningABotArou
 	_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
 		context.Background(), strategyBotOwnerID, writeDto)
 
-	require.ErrorIs(t, updateError, domains.ErrStrategyBotTradingDirectionAutoOrderOn)
+	require.ErrorIs(t, updateError, strategybot.ErrStrategyBotTradingDirectionAutoOrderOn)
 }
 
 func TestStrategyBotApplicationStartsABotThatAnnouncesNoConclusionStillSayingItStarted(t *testing.T) {
 	underTest := newStrategyBotApplicationUnderTest(t)
-	silent := storedBot(vo.StrategyBotStopped)
+	silent := storedBot(strategybot.StrategyBotStopped)
 	silent.MutesBuyNotification = true
 	silent.MutesSellNotification = true
 	underTest.telegramDeliveryRepository.EXPECT().

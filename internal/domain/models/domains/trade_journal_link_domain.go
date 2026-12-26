@@ -3,27 +3,26 @@ package domains
 import (
 	"net/url"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 // TradeJournalLinkDomain decides whether a round's message invites the person to record the trade, and which journal the link opens.
 type TradeJournalLinkDomain struct {
-	round dto.StrategyBotRoundDto
+	round strategybot.StrategyBotRoundDto
 }
 
-func NewTradeJournalLinkDomain(round dto.StrategyBotRoundDto) TradeJournalLinkDomain {
+func NewTradeJournalLinkDomain(round strategybot.StrategyBotRoundDto) TradeJournalLinkDomain {
 	return TradeJournalLinkDomain{round: round}
 }
 
 // Offered for a contract round that suggests a position the venue would take, and for every spot buy or exit.
 func (linkDomain TradeJournalLinkDomain) Offered() bool {
 	if !linkDomain.isContract() {
-		verdict := vo.StrategyBotRoundResultVo(linkDomain.round.Verdict)
+		verdict := strategybot.StrategyBotRoundResultVo(linkDomain.round.Verdict)
 
-		return verdict == vo.StrategyBotRoundResultBuy || verdict == vo.StrategyBotRoundResultSell
+		return verdict == strategybot.StrategyBotRoundResultBuy || verdict == strategybot.StrategyBotRoundResultSell
 	}
 
 	positionPlan := linkDomain.round.PositionPlan

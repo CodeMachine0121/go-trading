@@ -14,12 +14,11 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -53,7 +52,7 @@ type autoOrderExecutionUnderTest struct {
 	// claimed is what the claim answers; claims counts how often it was asked.
 	claimed *bool
 	claims  *int
-	bot     *entities.StrategyBot
+	bot     *strategybot.StrategyBot
 	queue   *[]autoorder.ContractAutoOrder
 	// saved, positions, messages and switchedOff are every write, in order.
 	saved       *[]autoorder.ContractAutoOrder
@@ -125,16 +124,16 @@ func newAutoOrderExecutionUnderTest(t *testing.T) autoOrderExecutionUnderTest {
 			return laterOrderQueued, failures.laterOrders
 		}).AnyTimes()
 
-	bot := entities.StrategyBot{
-		ID: autoOrderBotID, OwnerID: autoOrderOwnerID, Name: autoOrderBotName, WatchedSymbols: []entities.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}},
-		MarketDataKind: string(market.MarketDataKindContractKCandle), RunState: string(vo.StrategyBotRunning),
+	bot := strategybot.StrategyBot{
+		ID: autoOrderBotID, OwnerID: autoOrderOwnerID, Name: autoOrderBotName, WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}},
+		MarketDataKind: string(market.MarketDataKindContractKCandle), RunState: string(strategybot.StrategyBotRunning),
 		AutoOrderEnabled: true,
 	}
 	positions := []autoorder.AutoOrderPositionVo{}
 	switchedOff := [][]string{}
 	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
 	strategyBotRepository.EXPECT().FindOne(gomock.Any(), autoOrderBotID).
-		DoAndReturn(func(context.Context, uint) (entities.StrategyBot, error) { return bot, failures.findBot }).AnyTimes()
+		DoAndReturn(func(context.Context, uint) (strategybot.StrategyBot, error) { return bot, failures.findBot }).AnyTimes()
 	strategyBotRepository.EXPECT().UpdateAutoOrderPosition(gomock.Any(), autoOrderBotID, "BTCUSDT", gomock.Any()).
 		DoAndReturn(func(executionContext context.Context, _ uint, _ string, botPosition autoorder.AutoOrderPositionVo) error {
 			assert.True(t, isInsideTransaction(executionContext), "the bot's position is written outside the step's transaction")
@@ -858,12 +857,12 @@ func TestARejectionAGoodKeyContradictsSwitchesNothingOff(t *testing.T) {
 func TestAnAutoOrderSendsNothingOnceTheBrakeIsPulled(t *testing.T) {
 	testCases := []struct {
 		name           string
-		pullTheBrake   func(bot *entities.StrategyBot)
+		pullTheBrake   func(bot *strategybot.StrategyBot)
 		expectedReason string
 	}{
-		{name: "自動下單已關", pullTheBrake: func(bot *entities.StrategyBot) { bot.AutoOrderEnabled = false },
+		{name: "自動下單已關", pullTheBrake: func(bot *strategybot.StrategyBot) { bot.AutoOrderEnabled = false },
 			expectedReason: "自動下單已關閉，沒有下單"},
-		{name: "機器人已停止", pullTheBrake: func(bot *entities.StrategyBot) { bot.RunState = string(vo.StrategyBotStopped) },
+		{name: "機器人已停止", pullTheBrake: func(bot *strategybot.StrategyBot) { bot.RunState = string(strategybot.StrategyBotStopped) },
 			expectedReason: "機器人已停止，沒有下單"},
 	}
 
@@ -957,7 +956,7 @@ func TestAFractionalLeverageIsNeverSentToTheVenue(t *testing.T) {
 // Another symbol's position is none of this order's business: opening BTC while ETH holds a long neither closes ETH nor adds to it.
 func TestAnAutoOrderActsOnlyOnItsOwnSymbolsPosition(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
-	underTest.bot.WatchedSymbols = []entities.StrategyBotWatchedSymbol{
+	underTest.bot.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{
 		{Symbol: "ETHUSDT", AutoOrderPositionDirection: "long", AutoOrderPositionQuantity: decimal.RequireFromString("0.5"),
 			AutoOrderStopLossClientID: earlierStopLossID, AutoOrderTakeProfitClientID: earlierTakeProfitID},
 		{Symbol: "BTCUSDT"},
@@ -983,7 +982,7 @@ func TestAnAutoOrderActsOnlyOnItsOwnSymbolsPosition(t *testing.T) {
 // Closing one symbol closes only what the bot opened on that symbol, however large another symbol's position is.
 func TestAnAutoOrderClosesOnlyItsOwnSymbolsPosition(t *testing.T) {
 	underTest := newAutoOrderExecutionUnderTest(t)
-	underTest.bot.WatchedSymbols = []entities.StrategyBotWatchedSymbol{
+	underTest.bot.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{
 		{Symbol: "ETHUSDT", AutoOrderPositionDirection: "long", AutoOrderPositionQuantity: decimal.RequireFromString("0.5")},
 		{Symbol: "BTCUSDT", AutoOrderPositionDirection: "long", AutoOrderPositionQuantity: decimal.RequireFromString("0.002"),
 			AutoOrderStopLossClientID: earlierStopLossID, AutoOrderTakeProfitClientID: earlierTakeProfitID},

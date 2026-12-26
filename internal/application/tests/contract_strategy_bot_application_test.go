@@ -11,11 +11,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -23,7 +20,7 @@ import (
 
 // aContractBotWrite is a contract bot as it arrives to be saved: it watches BTCUSDT on
 // the contract side and follows the rules botsTradingStrategyID names.
-func aContractBotWrite() dto.StrategyBotWriteDto {
+func aContractBotWrite() strategybot.StrategyBotWriteDto {
 	writeDto := aBotWrite()
 	writeDto.Name = "合約突破"
 	writeDto.MarketDataKind = string(market.MarketDataKindContractKCandle)
@@ -63,7 +60,7 @@ func aLadderAllowing(maximumLeverage int) []contractmarketdata.ContractMaintenan
 	}
 }
 
-func storedContractBot(runState vo.StrategyBotRunStateVo) entities.StrategyBot {
+func storedContractBot(runState strategybot.StrategyBotRunStateVo) strategybot.StrategyBot {
 	bot := storedBot(runState)
 	bot.Name = "合約突破"
 	bot.MarketDataKind = string(market.MarketDataKindContractKCandle)
@@ -77,11 +74,11 @@ func TestStrategyBotApplicationCreatesAContractBot(t *testing.T) {
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 	underTest.expectTheContract(true, aLadderAllowing(125))
 	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
+		DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 			assert.Equal(t, string(market.MarketDataKindContractKCandle), bot.MarketDataKind)
 			assert.Equal(t, "5", bot.PositionPlanLeverage.String())
 
-			return storedContractBot(vo.StrategyBotStopped), nil
+			return storedContractBot(strategybot.StrategyBotStopped), nil
 		})
 
 	writeDto := aContractBotWrite()
@@ -140,7 +137,7 @@ func TestStrategyBotApplicationRefusesAContractBotItCannotSave(t *testing.T) {
 			_, createError := underTest.strategyBotApplication.CreateStrategyBot(
 				context.Background(), strategyBotOwnerID, writeDto)
 
-			require.ErrorIs(t, createError, domains.ErrStrategyBotValidation)
+			require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
 			assert.ErrorContains(t, createError, testCase.expectedRefusal)
 		})
 	}
@@ -152,7 +149,7 @@ func TestStrategyBotApplicationSavesAContractBotWhoseContractHasNoLadderYet(t *t
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 	underTest.expectTheContract(true, nil)
 	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		Return(storedContractBot(vo.StrategyBotStopped), nil)
+		Return(storedContractBot(strategybot.StrategyBotStopped), nil)
 
 	writeDto := aContractBotWrite()
 	writeDto.DeclaredLeverage = decimal.NewFromInt(150)
@@ -169,11 +166,11 @@ func TestStrategyBotApplicationDoesNotAskTheContractSideAboutASpotBot(t *testing
 	underTest := newStrategyBotApplicationUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindKCandle)
 	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
+		DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 			assert.Equal(t, string(market.MarketDataKindKCandle), bot.MarketDataKind)
 			assert.True(t, bot.PositionPlanLeverage.IsZero())
 
-			return storedBot(vo.StrategyBotStopped), nil
+			return storedBot(strategybot.StrategyBotStopped), nil
 		})
 
 	botDto, createError := underTest.strategyBotApplication.CreateStrategyBot(
@@ -188,7 +185,7 @@ func TestStrategyBotApplicationKeepsABotsKindOnARewrite(t *testing.T) {
 		underTest := newStrategyBotApplicationUnderTest(t)
 		underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-			Return(storedBot(vo.StrategyBotStopped), nil).AnyTimes()
+			Return(storedBot(strategybot.StrategyBotStopped), nil).AnyTimes()
 		underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
 
 		writeDto := aContractBotWrite()
@@ -197,7 +194,7 @@ func TestStrategyBotApplicationKeepsABotsKindOnARewrite(t *testing.T) {
 		_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
 			context.Background(), strategyBotOwnerID, writeDto)
 
-		require.ErrorIs(t, updateError, domains.ErrStrategyBotValidation)
+		require.ErrorIs(t, updateError, strategybot.ErrStrategyBotValidation)
 		assert.ErrorContains(t, updateError, "行情種類建立後不得更換")
 	})
 
@@ -206,13 +203,13 @@ func TestStrategyBotApplicationKeepsABotsKindOnARewrite(t *testing.T) {
 		underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindContractKCandle)
 		underTest.expectTheContract(true, aLadderAllowing(125))
 		underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-			Return(storedContractBot(vo.StrategyBotStopped), nil).AnyTimes()
+			Return(storedContractBot(strategybot.StrategyBotStopped), nil).AnyTimes()
 		underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-			DoAndReturn(func(_ context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
+			DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 				assert.Equal(t, "新名字", bot.Name)
 				assert.Equal(t, string(market.MarketDataKindContractKCandle), bot.MarketDataKind)
 
-				return storedContractBot(vo.StrategyBotStopped), nil
+				return storedContractBot(strategybot.StrategyBotStopped), nil
 			})
 
 		writeDto := aContractBotWrite()
@@ -228,9 +225,9 @@ func TestStrategyBotApplicationKeepsABotsKindOnARewrite(t *testing.T) {
 }
 
 func TestStrategyBotApplicationListsOneKindOfBotWhenAskedTo(t *testing.T) {
-	storedBots := []entities.StrategyBot{
-		storedBot(vo.StrategyBotStopped), storedBot(vo.StrategyBotRunning),
-		storedContractBot(vo.StrategyBotStopped),
+	storedBots := []strategybot.StrategyBot{
+		storedBot(strategybot.StrategyBotStopped), storedBot(strategybot.StrategyBotRunning),
+		storedContractBot(strategybot.StrategyBotStopped),
 	}
 
 	testCases := []struct {
@@ -271,7 +268,7 @@ func TestStrategyBotApplicationRefusesToListAKindNobodyRecognises(t *testing.T) 
 	_, listError := underTest.strategyBotApplication.ListStrategyBots(
 		context.Background(), strategyBotOwnerID, "期貨")
 
-	require.ErrorIs(t, listError, domains.ErrStrategyBotValidation)
+	require.ErrorIs(t, listError, strategybot.ErrStrategyBotValidation)
 }
 
 // The running limit is this person's, not one per line: spot and contract bots count
@@ -295,7 +292,7 @@ func TestStrategyBotApplicationCountsContractBotsTowardsTheRunningLimit(t *testi
 					UserID: strategyBotOwnerID, SealedBotToken: "sealed", ChatID: "987654",
 				}, nil).AnyTimes()
 			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-				Return(storedContractBot(vo.StrategyBotStopped), nil).AnyTimes()
+				Return(storedContractBot(strategybot.StrategyBotStopped), nil).AnyTimes()
 			underTest.strategyBotRepository.EXPECT().CountRunningByOwner(gomock.Any(), strategyBotOwnerID).
 				Return(testCase.alreadyRunning, nil)
 			if testCase.expectsStart {
@@ -314,7 +311,7 @@ func TestStrategyBotApplicationCountsContractBotsTowardsTheRunningLimit(t *testi
 				return
 			}
 
-			assert.ErrorIs(t, startError, domains.ErrStrategyBotRunningLimitReached)
+			assert.ErrorIs(t, startError, strategybot.ErrStrategyBotRunningLimitReached)
 		})
 	}
 }
@@ -363,7 +360,7 @@ func TestStrategyBotApplicationReportsAContractSideItCouldNotRead(t *testing.T) 
 func TestStrategyBotApplicationRefusesToRewriteABotOfAnUnreadableKind(t *testing.T) {
 	underTest := newStrategyBotApplicationUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsOfKind(market.MarketDataKindKCandle)
-	unreadable := storedBot(vo.StrategyBotStopped)
+	unreadable := storedBot(strategybot.StrategyBotStopped)
 	unreadable.MarketDataKind = "option"
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(unreadable, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
@@ -374,7 +371,7 @@ func TestStrategyBotApplicationRefusesToRewriteABotOfAnUnreadableKind(t *testing
 	_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
 		context.Background(), strategyBotOwnerID, writeDto)
 
-	assert.ErrorIs(t, updateError, domains.ErrStrategyBotValidation)
+	assert.ErrorIs(t, updateError, strategybot.ErrStrategyBotValidation)
 }
 
 // Every creation rule is checked again on rewrite, since the rules may have changed.
@@ -416,7 +413,7 @@ func TestStrategyBotApplicationChecksARewrittenContractBotLikeANewOne(t *testing
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newStrategyBotApplicationUnderTest(t)
 			testCase.arrange(underTest)
-			stored := storedContractBot(vo.StrategyBotStopped)
+			stored := storedContractBot(strategybot.StrategyBotStopped)
 			stored.PositionPlanLeverage = decimal.NewFromInt(50)
 			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stored, nil).AnyTimes()
 			underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Times(0)
@@ -429,7 +426,7 @@ func TestStrategyBotApplicationChecksARewrittenContractBotLikeANewOne(t *testing
 			_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
 				context.Background(), strategyBotOwnerID, writeDto)
 
-			require.ErrorIs(t, updateError, domains.ErrStrategyBotValidation)
+			require.ErrorIs(t, updateError, strategybot.ErrStrategyBotValidation)
 			assert.ErrorContains(t, updateError, testCase.expectedRefusal)
 		})
 	}
@@ -449,7 +446,7 @@ func TestStrategyBotApplicationRefusesASpotBotFollowingAContractTradingStrategy(
 	_, createError := underTest.strategyBotApplication.CreateStrategyBot(
 		context.Background(), strategyBotOwnerID, aBotWrite())
 
-	require.ErrorIs(t, createError, domains.ErrStrategyBotValidation)
+	require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
 	assert.ErrorContains(t, createError, "這台機器人吃的是 K 線，那份交易策略吃的是合約行情")
 }
 

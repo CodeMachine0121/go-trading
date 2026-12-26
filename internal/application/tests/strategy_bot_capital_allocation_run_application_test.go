@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -47,7 +47,7 @@ func TestASymbolHoldingTheWholeCapitalReadsAsItAlwaysDid(t *testing.T) {
 }
 
 // aContractBotHoldingHalf has 120 of margin in all, half of it BTCUSDT's, at three times leverage.
-func aContractBotHoldingHalf() entities.StrategyBot {
+func aContractBotHoldingHalf() strategybot.StrategyBot {
 	bot := anAutoOrderingContractBot(string(position.SignalSell))
 	bot.PositionPlanCapital = decimal.NewFromInt(120)
 	bot.WatchedSymbols[0].AllocationPercentage = decimal.NewFromInt(50)

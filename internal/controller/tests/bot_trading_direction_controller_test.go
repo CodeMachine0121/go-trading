@@ -11,10 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -37,7 +36,7 @@ func TestStrategyBotRouterCarriesTheDirectionAndNotificationsBothWays(t *testing
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.expectTheContractBotCanBeSaved()
 	fixture.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
+		DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 			return bot, nil
 		})
 	body := strings.Replace(aContractStrategyBotBody, `"triggerIntervalMinutes": 5,`,
@@ -58,7 +57,7 @@ func TestStrategyBotRouterCarriesTheDirectionAndNotificationsBothWays(t *testing
 func TestStrategyBotRouterAnswersASpotBotWithoutADirection(t *testing.T) {
 	fixture := newStrategyBotRouterUnderTest(t)
 	fixture.strategyBotRepository.EXPECT().FindOne(gomock.Any(), uint(3)).
-		Return(aStoredStrategyBotRow(vo.StrategyBotStopped), nil)
+		Return(aStoredStrategyBotRow(strategybot.StrategyBotStopped), nil)
 
 	response := fixture.send(http.MethodGet, "/strategy-bots/3", "")
 

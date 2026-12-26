@@ -9,10 +9,10 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 )
 
@@ -92,7 +92,7 @@ func TestSchemaMigratorLeavesADirectionABotAlreadyHolds(t *testing.T) {
 	}).Error)
 	asTheShapeBeforeBotsChoseTheirDirection(t, database, map[uint]string{21: "longOnly"})
 	botID := aBotFollowing(t, database, "空", market.MarketDataKindContractKCandle, 21)
-	require.NoError(t, database.Model(&entities.StrategyBot{}).
+	require.NoError(t, database.Model(&strategybot.StrategyBot{}).
 		Where(clause.Eq{Column: "id", Value: botID}).UpdateColumn("contract_trading_mode", "shortOnly").Error)
 
 	// Twice, because every replica's start runs it again.

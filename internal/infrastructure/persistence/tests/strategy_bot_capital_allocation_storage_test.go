@@ -9,19 +9,19 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 // aBotSharing saves a bot whose symbols hold the given shares, as symbol and percentage pairs.
-func aBotSharing(t *testing.T, database *gorm.DB, name string, symbolsAndPercentages ...string) entities.StrategyBot {
+func aBotSharing(t *testing.T, database *gorm.DB, name string, symbolsAndPercentages ...string) strategybot.StrategyBot {
 	t.Helper()
 
 	bot := aBotRow(name)
-	bot.WatchedSymbols = []entities.StrategyBotWatchedSymbol{}
+	bot.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{}
 	for index := 0; index < len(symbolsAndPercentages); index += 2 {
-		bot.WatchedSymbols = append(bot.WatchedSymbols, entities.StrategyBotWatchedSymbol{
+		bot.WatchedSymbols = append(bot.WatchedSymbols, strategybot.StrategyBotWatchedSymbol{
 			Symbol:               symbolsAndPercentages[index],
 			AllocationPercentage: decimal.RequireFromString(symbolsAndPercentages[index+1]),
 		})
@@ -57,7 +57,7 @@ func TestStrategyBotRepositoryRewriteMovesTheSharesButNothingElse(t *testing.T) 
 
 	rewritten := aBotRow("分配")
 	rewritten.ID = savedBot.ID
-	rewritten.WatchedSymbols = []entities.StrategyBotWatchedSymbol{
+	rewritten.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{
 		{Symbol: "BTCUSDT", AllocationPercentage: decimal.NewFromInt(20)},
 		{Symbol: "ETHUSDT", AllocationPercentage: decimal.RequireFromString("33.33")},
 	}
@@ -78,7 +78,7 @@ func TestSchemaMigratorSharesOutTheCapitalOfBotsFromBeforeShares(t *testing.T) {
 	oneSymbol := aBotSharing(t, shapingDatabase, "單一", "BTCUSDT", "100")
 	threeSymbols := aBotSharing(t, shapingDatabase, "三個", "BTCUSDT", "100", "ETHUSDT", "100", "SOLUSDT", "100")
 	ownersShares := aBotSharing(t, shapingDatabase, "自訂", "BTCUSDT", "70", "ETHUSDT", "30")
-	require.NoError(t, shapingDatabase.Migrator().DropColumn(&entities.StrategyBotWatchedSymbol{}, "allocation_percentage"))
+	require.NoError(t, shapingDatabase.Migrator().DropColumn(&strategybot.StrategyBotWatchedSymbol{}, "allocation_percentage"))
 	shapingConnections, connectionError := shapingDatabase.DB()
 	require.NoError(t, connectionError)
 	require.NoError(t, shapingConnections.Close())
@@ -95,7 +95,7 @@ func TestSchemaMigratorSharesOutTheCapitalOfBotsFromBeforeShares(t *testing.T) {
 
 	rewritten := aBotRow("自訂")
 	rewritten.ID = ownersShares.ID
-	rewritten.WatchedSymbols = []entities.StrategyBotWatchedSymbol{
+	rewritten.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{
 		{Symbol: "BTCUSDT", AllocationPercentage: decimal.NewFromInt(70)},
 		{Symbol: "ETHUSDT", AllocationPercentage: decimal.NewFromInt(30)},
 	}

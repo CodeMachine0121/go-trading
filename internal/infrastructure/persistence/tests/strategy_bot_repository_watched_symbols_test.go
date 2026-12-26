@@ -12,21 +12,19 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 // aBotWatching saves a bot watching the given symbols, in that order.
-func aBotWatching(t *testing.T, database *gorm.DB, name string, symbols ...string) entities.StrategyBot {
+func aBotWatching(t *testing.T, database *gorm.DB, name string, symbols ...string) strategybot.StrategyBot {
 	t.Helper()
 
 	bot := aBotRow(name)
-	bot.WatchedSymbols = []entities.StrategyBotWatchedSymbol{}
+	bot.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{}
 	for _, symbol := range symbols {
-		bot.WatchedSymbols = append(bot.WatchedSymbols, entities.StrategyBotWatchedSymbol{Symbol: symbol})
+		bot.WatchedSymbols = append(bot.WatchedSymbols, strategybot.StrategyBotWatchedSymbol{Symbol: symbol})
 	}
 
 	savedBot, saveError := persistence.NewStrategyBotRepository(database).Save(t.Context(), bot)
@@ -45,7 +43,7 @@ func TestStrategyBotRepositoryRewriteKeepsTheSymbolsStillListedAsTheyWere(t *tes
 	savedBot.WatchedSymbols[0].LastSentSignal = string(position.SignalBuy)
 	savedBot.WatchedSymbols[0].LastSentRoundDueAt = &roundDueAt
 	savedBot.WatchedSymbols[1].Conflicting = true
-	savedBot.WatchedSymbols[1].HaltReason = string(vo.StrategyBotHaltScriptFailed)
+	savedBot.WatchedSymbols[1].HaltReason = string(strategybot.StrategyBotHaltScriptFailed)
 	savedBot.WatchedSymbols[1].LastSentSignal = string(position.SignalSell)
 	savedBot.WatchedSymbols[1].LastSentRoundDueAt = &roundDueAt
 	require.NoError(t, repository.UpdateRunState(t.Context(), savedBot))
@@ -59,7 +57,7 @@ func TestStrategyBotRepositoryRewriteKeepsTheSymbolsStillListedAsTheyWere(t *tes
 
 	rewritten := aBotRow("多標的")
 	rewritten.ID = savedBot.ID
-	rewritten.WatchedSymbols = []entities.StrategyBotWatchedSymbol{{Symbol: "SOLUSDT"}, {Symbol: "BTCUSDT"}}
+	rewritten.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{{Symbol: "SOLUSDT"}, {Symbol: "BTCUSDT"}}
 	rewrittenBot, rewriteError := repository.Save(t.Context(), rewritten)
 	require.NoError(t, rewriteError)
 
@@ -77,7 +75,7 @@ func TestStrategyBotRepositoryRewriteKeepsTheSymbolsStillListedAsTheyWere(t *tes
 	assert.Empty(t, solana.AutoOrderPositionDirection)
 
 	// A symbol added back after being dropped starts blank.
-	rewritten.WatchedSymbols = []entities.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}
+	rewritten.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}, {Symbol: "ETHUSDT"}}
 	readdedBot, readdError := repository.Save(t.Context(), rewritten)
 	require.NoError(t, readdError)
 	ethereum, _ := readdedBot.WatchedSymbol("ETHUSDT")
@@ -95,12 +93,12 @@ func TestStrategyBotRepositoryKeepsADroppedSymbolsHistory(t *testing.T) {
 	repository := persistence.NewStrategyBotRepository(database)
 	runRecordRepository := persistence.NewStrategyBotRunRecordRepository(database)
 	savedBot := aBotWatching(t, database, "多標的", "BTCUSDT", "ETHUSDT")
-	requireAppended(t)(runRecordRepository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(runRecordRepository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: savedBot.ID, Symbol: "ETHUSDT", RanAt: runRecordRanAt, Result: "sell"}))
 
 	rewritten := aBotRow("多標的")
 	rewritten.ID = savedBot.ID
-	rewritten.WatchedSymbols = []entities.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}}
+	rewritten.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{{Symbol: "BTCUSDT"}}
 	rewrittenBot, rewriteError := repository.Save(t.Context(), rewritten)
 	require.NoError(t, rewriteError)
 
@@ -144,11 +142,11 @@ func TestStrategyBotRunRecordRepositoryRemembersFiftyRoundsForEachSymbol(t *test
 	repository := persistence.NewStrategyBotRunRecordRepository(database)
 
 	for round := range 55 {
-		requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+		requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 			StrategyBotID: botID, Symbol: "BTCUSDT", RanAt: runRecordRanAt, Result: "hold"}))
 		// ETH speaks within BTC's last fifty, so a cut counted across symbols would keep fewer than fifty of BTC's.
 		if round >= 50 && round < 53 {
-			requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+			requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 				StrategyBotID: botID, Symbol: "ETHUSDT", RanAt: runRecordRanAt, Result: "buy"}))
 		}
 	}
@@ -236,7 +234,7 @@ func TestStrategyBotRepositorySavesABotAndItsSymbolsTogetherOrNotAtAll(t *testin
 	database := newStrategyBotTestDatabase(t)
 	repository := persistence.NewStrategyBotRepository(database)
 	bot := aBotRow("半途而廢")
-	bot.WatchedSymbols = []entities.StrategyBotWatchedSymbol{
+	bot.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{
 		{Symbol: "BTCUSDT"}, {Symbol: strings.Repeat("X", 65)},
 	}
 
@@ -253,7 +251,7 @@ func TestStrategyBotRepositoryWritesARoundsStateAllOrNothing(t *testing.T) {
 	database := newStrategyBotTestDatabase(t)
 	repository := persistence.NewStrategyBotRepository(database)
 	savedBot := aBotWatching(t, database, "多標的", "BTCUSDT", "ETHUSDT")
-	savedBot.RunState = string(vo.StrategyBotRunning)
+	savedBot.RunState = string(strategybot.StrategyBotRunning)
 	savedBot.WatchedSymbols[1].HaltReason = strings.Repeat("x", 33)
 
 	updateError := repository.UpdateRunState(t.Context(), savedBot)
@@ -261,7 +259,7 @@ func TestStrategyBotRepositoryWritesARoundsStateAllOrNothing(t *testing.T) {
 	require.Error(t, updateError)
 	readBot, findError := repository.FindOne(t.Context(), savedBot.ID)
 	require.NoError(t, findError)
-	assert.Equal(t, string(vo.StrategyBotStopped), readBot.RunState)
+	assert.Equal(t, string(strategybot.StrategyBotStopped), readBot.RunState)
 }
 
 func TestStrategyBotRepositoryReportsARoundStateItCannotWrite(t *testing.T) {

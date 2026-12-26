@@ -13,8 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	dto "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	entities "github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
+	strategybot "github.com/CodeMachine0121/go-trading/internal/strategybot"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -43,7 +42,7 @@ func (m *MockIStrategyBotRunRecordRepository) EXPECT() *MockIStrategyBotRunRecor
 }
 
 // Append mocks base method.
-func (m *MockIStrategyBotRunRecordRepository) Append(executionContext context.Context, writeDto dto.StrategyBotRunRecordWriteDto) (int, error) {
+func (m *MockIStrategyBotRunRecordRepository) Append(executionContext context.Context, writeDto strategybot.StrategyBotRunRecordWriteDto) (int, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Append", executionContext, writeDto)
 	ret0, _ := ret[0].(int)
@@ -58,10 +57,10 @@ func (mr *MockIStrategyBotRunRecordRepositoryMockRecorder) Append(executionConte
 }
 
 // FindByJournalLinkIdentifier mocks base method.
-func (m *MockIStrategyBotRunRecordRepository) FindByJournalLinkIdentifier(executionContext context.Context, journalLinkIdentifier string) (entities.StrategyBotRunRecord, bool, error) {
+func (m *MockIStrategyBotRunRecordRepository) FindByJournalLinkIdentifier(executionContext context.Context, journalLinkIdentifier string) (strategybot.StrategyBotRunRecord, bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindByJournalLinkIdentifier", executionContext, journalLinkIdentifier)
-	ret0, _ := ret[0].(entities.StrategyBotRunRecord)
+	ret0, _ := ret[0].(strategybot.StrategyBotRunRecord)
 	ret1, _ := ret[1].(bool)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
@@ -74,10 +73,10 @@ func (mr *MockIStrategyBotRunRecordRepositoryMockRecorder) FindByJournalLinkIden
 }
 
 // FindLatestByBot mocks base method.
-func (m *MockIStrategyBotRunRecordRepository) FindLatestByBot(executionContext context.Context, strategyBotID uint, symbol string) ([]entities.StrategyBotRunRecord, error) {
+func (m *MockIStrategyBotRunRecordRepository) FindLatestByBot(executionContext context.Context, strategyBotID uint, symbol string) ([]strategybot.StrategyBotRunRecord, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "FindLatestByBot", executionContext, strategyBotID, symbol)
-	ret0, _ := ret[0].([]entities.StrategyBotRunRecord)
+	ret0, _ := ret[0].([]strategybot.StrategyBotRunRecord)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

@@ -11,8 +11,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
@@ -31,7 +31,7 @@ func TestStrategyBotRunApplicationRemembersTheRoundedContractStop(t *testing.T) 
 	dueBot.PositionPlanStopLossPercentage = decimal.RequireFromString("2.03")
 	dueBot.PositionPlanLeverage = decimal.NewFromInt(5)
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]entities.StrategyBot{dueBot}, nil)
+		Return([]strategybot.StrategyBot{dueBot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(dueBot, nil).AnyTimes()
 	underTest.expectQueuedMessage(func(string) {})
@@ -58,7 +58,7 @@ func TestStrategyBotRunApplicationReadsNoVenueForAStakeItCannotPutDown(t *testin
 	dueBot.PositionPlanSizingMode = string(position.PositionSizingModeFixedAmount)
 	dueBot.PositionPlanSizingValue = decimal.NewFromInt(2000)
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]entities.StrategyBot{dueBot}, nil)
+		Return([]strategybot.StrategyBot{dueBot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(dueBot, nil).AnyTimes()
 	underTest.expectQueuedMessage(func(message string) {
@@ -90,7 +90,7 @@ func TestStrategyBotRunApplicationStillSuggestsWhenTheVenueCannotBeRead(t *testi
 	dueBot.PositionPlanCapital = decimal.NewFromInt(1000)
 	dueBot.PositionPlanLeverage = decimal.NewFromInt(5)
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]entities.StrategyBot{dueBot}, nil)
+		Return([]strategybot.StrategyBot{dueBot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(dueBot, nil).AnyTimes()
 	underTest.expectQueuedMessage(func(message string) {

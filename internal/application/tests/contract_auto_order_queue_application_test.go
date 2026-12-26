@@ -13,16 +13,15 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/autoorder"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // anAutoOrderingContractBot is a running contract bot with auto order on and a plan whose
 // suggestion at 85000 is 0.002: 60 of margin at 3 times leverage is 180 of notional,
 // stepped down to the contract's 0.001.
-func anAutoOrderingContractBot(lastSentSignal string) entities.StrategyBot {
+func anAutoOrderingContractBot(lastSentSignal string) strategybot.StrategyBot {
 	bot := aDueContractBot(lastSentSignal)
 	bot.AutoOrderEnabled = true
 	bot.PositionPlanCapital = decimal.NewFromInt(60)
@@ -36,7 +35,7 @@ func anAutoOrderingContractBot(lastSentSignal string) entities.StrategyBot {
 // runsAContractRound runs one scheduled round of this bot at 85000, its conclusion set by the
 // two sources, and expects it to say something.
 func (underTest strategyBotRunUnderTest) runsAContractRound(
-	t *testing.T, bot entities.StrategyBot, tradingMode position.ContractTradingModeVo,
+	t *testing.T, bot strategybot.StrategyBot, tradingMode position.ContractTradingModeVo,
 	firstSourceSignal position.SignalVo, secondSourceSignal position.SignalVo,
 ) {
 	underTest.makeTheRulesContract()
@@ -44,7 +43,7 @@ func (underTest strategyBotRunUnderTest) runsAContractRound(
 	underTest.expectContractSources(firstSourceSignal, secondSourceSignal)
 	underTest.expectTheContractsLatestCandle("85000")
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]entities.StrategyBot{bot}, nil)
+		Return([]strategybot.StrategyBot{bot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(bot, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.expectQueuedMessage(func(string) {})
@@ -91,7 +90,7 @@ func TestARoundThatRepeatsItsConclusionQueuesNoAutoOrder(t *testing.T) {
 	bot := anAutoOrderingContractBot(string(position.SignalBuy))
 	bot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]entities.StrategyBot{bot}, nil)
+		Return([]strategybot.StrategyBot{bot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(bot, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.expectNoRoundMessage()
@@ -122,7 +121,7 @@ func TestAStoppedBotRunByHandNeverOrders(t *testing.T) {
 	underTest.expectTheVenue(aContractSpecification(), nil, "")
 	stoppedBot := anAutoOrderingContractBot(string(position.SignalSell))
 	stoppedBot.ContractTradingMode = string(position.ContractTradingModeLongOnly)
-	stoppedBot.RunState = string(vo.StrategyBotStopped)
+	stoppedBot.RunState = string(strategybot.StrategyBotStopped)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stoppedBot, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).Return(nil)
 	underTest.expectQueuedMessage(func(string) {})
@@ -254,13 +253,13 @@ func TestARoundThatCannotOpenSaysWhyInTheMessagesWords(t *testing.T) {
 	testCases := []struct {
 		name           string
 		venue          func(underTest strategyBotRunUnderTest)
-		shapeTheBot    func(bot *entities.StrategyBot)
+		shapeTheBot    func(bot *strategybot.StrategyBot)
 		expectedReason string
 		reasonPrefix   bool
 	}{
 		{name: "部位資金不足",
 			venue: func(strategyBotRunUnderTest) {},
-			shapeTheBot: func(bot *entities.StrategyBot) {
+			shapeTheBot: func(bot *strategybot.StrategyBot) {
 				bot.PositionPlanCapital = decimal.NewFromInt(1000)
 				bot.PositionPlanSizingMode = string(position.PositionSizingModeFixedAmount)
 				bot.PositionPlanSizingValue = decimal.NewFromInt(2000)
@@ -270,23 +269,23 @@ func TestARoundThatCannotOpenSaysWhyInTheMessagesWords(t *testing.T) {
 			venue: func(underTest strategyBotRunUnderTest) {
 				underTest.expectTheVenue(tradingsymbol.ContractTradingSymbol{}, nil, "")
 			},
-			shapeTheBot:    func(*entities.StrategyBot) {},
+			shapeTheBot:    func(*strategybot.StrategyBot) {},
 			expectedReason: "這個合約標的還沒有交易規格，算不出下單數量，不下單"},
 		{name: "名目低於最小名目",
 			venue: func(underTest strategyBotRunUnderTest) {
 				underTest.expectTheVenue(smallestNotional, nil, "")
 			},
-			shapeTheBot:    func(*entities.StrategyBot) {},
+			shapeTheBot:    func(*strategybot.StrategyBot) {},
 			expectedReason: "交易所不收這一筆：名目 170 低於最小名目 200"},
 		{name: "那一級最高槓桿",
 			venue: func(underTest strategyBotRunUnderTest) {
 				underTest.expectTheVenue(aContractSpecification(), twoTimesAtMost, "")
 			},
-			shapeTheBot:    func(*entities.StrategyBot) {},
+			shapeTheBot:    func(*strategybot.StrategyBot) {},
 			expectedReason: "交易所不收這一筆：名目 170 那一級最高只能開 2 倍"},
 		{name: "倉位大小模式讀不懂",
 			venue: func(strategyBotRunUnderTest) {},
-			shapeTheBot: func(bot *entities.StrategyBot) {
+			shapeTheBot: func(bot *strategybot.StrategyBot) {
 				bot.PositionPlanSizingMode = "everything"
 			},
 			expectedReason: "這一輪算不出建議部位，不下單"},

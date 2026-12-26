@@ -11,12 +11,10 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 )
 
@@ -120,10 +118,10 @@ func (underTest pendingMessageDispatchUnderTest) telegramAnswers(deliveryResult 
 		Return(deliveryResult, nil)
 }
 
-func aBotThatIs(runState vo.StrategyBotRunStateVo) entities.StrategyBot {
-	return entities.StrategyBot{ID: queuedBotID, OwnerID: queuedRecipient, RunState: string(runState),
+func aBotThatIs(runState strategybot.StrategyBotRunStateVo) strategybot.StrategyBot {
+	return strategybot.StrategyBot{ID: queuedBotID, OwnerID: queuedRecipient, RunState: string(runState),
 		TriggerIntervalMinutes: 5,
-		WatchedSymbols: []entities.StrategyBotWatchedSymbol{
+		WatchedSymbols: []strategybot.StrategyBotWatchedSymbol{
 			{StrategyBotID: queuedBotID, Symbol: queuedRoundSymbol, LastSentSignal: string(position.SignalBuy)},
 		}}
 }
@@ -209,16 +207,16 @@ func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *test
 		name               string
 		deliveryResult     telegramdelivery.DeliveryResultVo
 		deliverySetting    bool
-		expectedHaltReason vo.StrategyBotHaltReasonVo
+		expectedHaltReason strategybot.StrategyBotHaltReasonVo
 	}{
 		{name: "the token is rejected", deliverySetting: true,
 			deliveryResult:     telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected},
-			expectedHaltReason: vo.StrategyBotHaltCredentialRejected},
+			expectedHaltReason: strategybot.StrategyBotHaltCredentialRejected},
 		{name: "the chat is unknown", deliverySetting: true,
 			deliveryResult:     telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureDestinationNotFound},
-			expectedHaltReason: vo.StrategyBotHaltDestinationNotFound},
+			expectedHaltReason: strategybot.StrategyBotHaltDestinationNotFound},
 		{name: "the owner removed the delivery setting", deliverySetting: false,
-			expectedHaltReason: vo.StrategyBotHaltDeliveryNotConfigured},
+			expectedHaltReason: strategybot.StrategyBotHaltDeliveryNotConfigured},
 	}
 
 	for _, testCase := range testCases {
@@ -234,15 +232,15 @@ func TestPendingMessageDispatchHaltsTheBotOnARefusalThatWillNotFixItself(t *test
 					Return(telegramdelivery.TelegramDelivery{}, telegramdelivery.ErrTelegramDeliveryNotConfigured)
 			}
 			underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
-				DoAndReturn(func(executionContext context.Context, _ uint) (entities.StrategyBot, error) {
+				DoAndReturn(func(executionContext context.Context, _ uint) (strategybot.StrategyBot, error) {
 					assert.True(t, isInsideTransaction(executionContext), "the bot is locked outside the halt's transaction")
 
-					return aBotThatIs(vo.StrategyBotRunning), nil
+					return aBotThatIs(strategybot.StrategyBotRunning), nil
 				})
 			halted := underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(executionContext context.Context, halted entities.StrategyBot) error {
+				DoAndReturn(func(executionContext context.Context, halted strategybot.StrategyBot) error {
 					assert.True(t, isInsideTransaction(executionContext), "the bot is halted outside its transaction")
-					assert.Equal(t, string(vo.StrategyBotStopped), halted.RunState)
+					assert.Equal(t, string(strategybot.StrategyBotStopped), halted.RunState)
 					assert.Equal(t, string(testCase.expectedHaltReason), halted.HaltReason)
 
 					return nil
@@ -267,7 +265,7 @@ func TestPendingMessageDispatchOnlyAbandonsWhenTheBotIsAlreadyStopped(t *testing
 	underTest.recipientHasADeliverySetting()
 	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected})
 	underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
-		Return(aBotThatIs(vo.StrategyBotStopped), nil)
+		Return(aBotThatIs(strategybot.StrategyBotStopped), nil)
 	// No UpdateRunState expectation: a stopped bot is left as it is.
 	underTest.pendingMessageRepository.EXPECT().
 		Abandon(gomock.Any(), queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedCredentialRejected, dispatchNow).
@@ -285,7 +283,7 @@ func TestPendingMessageDispatchLeavesTheMessageWhenTheBotCannotBeHalted(t *testi
 	underTest.recipientHasADeliverySetting()
 	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected})
 	underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
-		Return(entities.StrategyBot{}, errors.New("the database went away"))
+		Return(strategybot.StrategyBot{}, errors.New("the database went away"))
 	// No Abandon expectation: the message stays taken and is tried again once the claim runs out.
 
 	_, dispatchError := underTest.dispatchApplication.DispatchPendingMessages(t.Context())
@@ -459,7 +457,7 @@ func TestPendingMessageDispatchCarriesOnWhenAWriteAfterSendingFails(t *testing.T
 				underTest.recipientHasADeliverySetting()
 				underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureCredentialRejected})
 				underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
-					Return(aBotThatIs(vo.StrategyBotStopped), nil)
+					Return(aBotThatIs(strategybot.StrategyBotStopped), nil)
 				underTest.pendingMessageRepository.EXPECT().
 					Abandon(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(errDispatchStorage)
@@ -499,7 +497,7 @@ func TestPendingMessageDispatchGivesUpARefusedMessageForABotThatIsGone(t *testin
 	underTest.recipientHasADeliverySetting()
 	underTest.telegramAnswers(telegramdelivery.DeliveryResultVo{FailureReason: telegramdelivery.DeliveryFailureDestinationNotFound})
 	underTest.strategyBotRepository.EXPECT().FindOneLocked(gomock.Any(), queuedBotID).
-		Return(entities.StrategyBot{}, domains.StrategyBotNotFound(queuedBotID))
+		Return(strategybot.StrategyBot{}, strategybot.StrategyBotNotFound(queuedBotID))
 	underTest.pendingMessageRepository.EXPECT().
 		Abandon(gomock.Any(), queuedMessageID, dispatchReplica, pendingmessage.PendingMessageAbandonedDestinationNotFound, dispatchNow).
 		Return(nil)

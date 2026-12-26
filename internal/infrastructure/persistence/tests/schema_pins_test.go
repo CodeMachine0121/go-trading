@@ -22,6 +22,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
@@ -51,12 +52,12 @@ var persistedEntities = []schema.Tabler{
 	&telegramdelivery.TelegramDelivery{},
 	&binancetradingkey.BinanceTradingKey{},
 	&tradingstrategy.TradingStrategy{},
-	&entities.StrategyBot{},
-	&entities.StrategyBotWatchedSymbol{},
+	&strategybot.StrategyBot{},
+	&strategybot.StrategyBotWatchedSymbol{},
 	&tradingstrategy.TradingStrategySignalSource{},
 	&tradingstrategy.TradingStrategySignalSourceParameterValue{},
 	&tradingstrategy.TradingStrategyConditionNode{},
-	&entities.StrategyBotRunRecord{},
+	&strategybot.StrategyBotRunRecord{},
 	&kcandle.KCandleHistorySyncRun{},
 	&contractkcandle.KCandleContract{},
 	&contractkcandle.KCandleContractSummaryDay{},

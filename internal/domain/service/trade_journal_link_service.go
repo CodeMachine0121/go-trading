@@ -9,6 +9,7 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/user"
 )
 
@@ -35,7 +36,7 @@ func NewTradeJournalLinkService(
 }
 
 // OfferJournalLink leaves the round unchanged when no identifier can be minted, since a missing link must never cost the person the signal.
-func (linkService *TradeJournalLinkService) OfferJournalLink(round dto.StrategyBotRoundDto) dto.StrategyBotRoundDto {
+func (linkService *TradeJournalLinkService) OfferJournalLink(round strategybot.StrategyBotRoundDto) strategybot.StrategyBotRoundDto {
 	linkDomain := domains.NewTradeJournalLinkDomain(round)
 	if !linkDomain.Offered() {
 		return round
@@ -74,7 +75,7 @@ func (linkService *TradeJournalLinkService) ownedRound(
 	}
 
 	strategyBot, botError := linkService.strategyBotRepository.FindOne(executionContext, runRecord.StrategyBotID)
-	if errors.Is(botError, domains.ErrStrategyBotNotFound) || (botError == nil && strategyBot.OwnerID != viewerID) {
+	if errors.Is(botError, strategybot.ErrStrategyBotNotFound) || (botError == nil && strategyBot.OwnerID != viewerID) {
 		return dto.JournalLinkRoundDto{}, fmt.Errorf("%w: 找不到這一輪的建議", domains.ErrJournalLinkNotFound)
 	}
 	if botError != nil {

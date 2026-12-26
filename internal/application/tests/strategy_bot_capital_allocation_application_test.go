@@ -9,17 +9,14 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 // sharesOf writes symbol and percentage pairs as the owner would send them.
-func sharesOf(symbolsAndPercentages ...string) []dto.StrategyBotCapitalAllocationDto {
-	shares := []dto.StrategyBotCapitalAllocationDto{}
+func sharesOf(symbolsAndPercentages ...string) []strategybot.StrategyBotCapitalAllocationDto {
+	shares := []strategybot.StrategyBotCapitalAllocationDto{}
 	for index := 0; index < len(symbolsAndPercentages); index += 2 {
-		shares = append(shares, dto.StrategyBotCapitalAllocationDto{
+		shares = append(shares, strategybot.StrategyBotCapitalAllocationDto{
 			Symbol:               symbolsAndPercentages[index],
 			AllocationPercentage: decimal.RequireFromString(symbolsAndPercentages[index+1]),
 		})
@@ -29,7 +26,7 @@ func sharesOf(symbolsAndPercentages ...string) []dto.StrategyBotCapitalAllocatio
 }
 
 // savedShares reads back each saved symbol's share as text, in the saved order.
-func savedShares(bot entities.StrategyBot) map[string]string {
+func savedShares(bot strategybot.StrategyBot) map[string]string {
 	shares := map[string]string{}
 	for _, watchedSymbol := range bot.WatchedSymbols {
 		shares[watchedSymbol.Symbol] = watchedSymbol.AllocationPercentage.String()
@@ -48,7 +45,7 @@ func TestStrategyBotApplicationSharesTheCapitalAmongTheWatchedSymbols(t *testing
 	testCases := []struct {
 		name           string
 		symbols        []string
-		shares         []dto.StrategyBotCapitalAllocationDto
+		shares         []strategybot.StrategyBotCapitalAllocationDto
 		expectedShares map[string]string
 	}{
 		{name: "every symbol given its share", symbols: []string{"BTCUSDT", "ETHUSDT"},
@@ -71,7 +68,7 @@ func TestStrategyBotApplicationSharesTheCapitalAmongTheWatchedSymbols(t *testing
 			underTest := newStrategyBotApplicationUnderTest(t)
 			underTest.expectTheNamedTradingStrategyIsThisPersons()
 			underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
+				DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 					assert.Equal(t, testCase.expectedShares, savedShares(bot))
 
 					return bot, nil
@@ -96,7 +93,7 @@ func TestStrategyBotApplicationSharesTheCapitalAmongTheWatchedSymbols(t *testing
 func TestStrategyBotApplicationRefusesSharesItCannotHonour(t *testing.T) {
 	testCases := []struct {
 		name            string
-		shares          []dto.StrategyBotCapitalAllocationDto
+		shares          []strategybot.StrategyBotCapitalAllocationDto
 		expectedMessage string
 	}{
 		{name: "shares summing past 100", shares: sharesOf("BTCUSDT", "70", "ETHUSDT", "40"),
@@ -130,7 +127,7 @@ func TestStrategyBotApplicationRefusesSharesItCannotHonour(t *testing.T) {
 			_, createError := underTest.strategyBotApplication.CreateStrategyBot(
 				context.Background(), strategyBotOwnerID, writeDto)
 
-			require.ErrorIs(t, createError, domains.ErrStrategyBotValidation)
+			require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
 			assert.ErrorContains(t, createError, testCase.expectedMessage)
 		})
 	}
@@ -140,7 +137,7 @@ func TestStrategyBotApplicationRewriteKeepsOrResplitsTheShares(t *testing.T) {
 	testCases := []struct {
 		name           string
 		symbols        []string
-		shares         []dto.StrategyBotCapitalAllocationDto
+		shares         []strategybot.StrategyBotCapitalAllocationDto
 		expectedShares map[string]string
 	}{
 		{name: "the same symbols given no shares keep theirs", symbols: []string{"BTCUSDT", "ETHUSDT"},
@@ -164,7 +161,7 @@ func TestStrategyBotApplicationRewriteKeepsOrResplitsTheShares(t *testing.T) {
 			stored.WatchedSymbols[1].AllocationPercentage = decimal.NewFromInt(30)
 			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stored, nil).AnyTimes()
 			underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
+				DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 					assert.Equal(t, testCase.expectedShares, savedShares(bot))
 
 					return bot, nil
@@ -185,7 +182,7 @@ func TestStrategyBotApplicationRewriteKeepsOrResplitsTheShares(t *testing.T) {
 func TestStrategyBotApplicationRefusesToReshareARunningBot(t *testing.T) {
 	underTest := newStrategyBotApplicationUnderTest(t)
 	underTest.expectTheNamedTradingStrategyIsThisPersons()
-	running := storedBot(vo.StrategyBotRunning)
+	running := storedBot(strategybot.StrategyBotRunning)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(running, nil).AnyTimes()
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
@@ -194,5 +191,5 @@ func TestStrategyBotApplicationRefusesToReshareARunningBot(t *testing.T) {
 	_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(
 		context.Background(), strategyBotOwnerID, writeDto)
 
-	require.ErrorIs(t, updateError, domains.ErrStrategyBotRunning)
+	require.ErrorIs(t, updateError, strategybot.ErrStrategyBotRunning)
 }

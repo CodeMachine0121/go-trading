@@ -8,23 +8,23 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 // runsTheContractRoundOf runs one scheduled round of this bot at 85000 with its two sources saying these, and hands back the bot as the round left it.
 func (underTest strategyBotRunUnderTest) runsTheContractRoundOf(
-	t *testing.T, bot entities.StrategyBot, firstSourceSignal position.SignalVo, secondSourceSignal position.SignalVo,
-) entities.StrategyBot {
+	t *testing.T, bot strategybot.StrategyBot, firstSourceSignal position.SignalVo, secondSourceSignal position.SignalVo,
+) strategybot.StrategyBot {
 	underTest.makeTheRulesContract()
 	underTest.expectContractSources(firstSourceSignal, secondSourceSignal)
 	underTest.expectTheContractsLatestCandle("85000")
 	underTest.strategyBotRepository.EXPECT().ClaimDue(gomock.Any(), botRunNow, 4, thisReplicaName, botRoundClaimedUntil).
-		Return([]entities.StrategyBot{bot}, nil)
+		Return([]strategybot.StrategyBot{bot}, nil)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(bot, nil).AnyTimes()
-	leftBot := entities.StrategyBot{}
+	leftBot := strategybot.StrategyBot{}
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, updated entities.StrategyBot) error {
+		DoAndReturn(func(_ context.Context, updated strategybot.StrategyBot) error {
 			leftBot = updated
 			return nil
 		})

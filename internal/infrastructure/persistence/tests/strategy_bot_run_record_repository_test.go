@@ -9,9 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 )
 
 var runRecordRanAt = time.Date(2026, 9, 16, 13, 0, 0, 0, time.UTC)
@@ -42,9 +41,9 @@ func TestStrategyBotRunRecordRepositoryHandsBackEachRoundsNumber(t *testing.T) {
 	botID := aBotToRecordAgainst(t, database)
 	repository := persistence.NewStrategyBotRunRecordRepository(database)
 
-	firstNumber := requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	firstNumber := requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "hold"}))
-	secondNumber := requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	secondNumber := requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "buy"}))
 
 	assert.Equal(t, 1, firstNumber)
@@ -56,11 +55,11 @@ func TestStrategyBotRunRecordRepositoryNumbersEachRoundInTurn(t *testing.T) {
 	botID := aBotToRecordAgainst(t, database)
 	repository := persistence.NewStrategyBotRunRecordRepository(database)
 
-	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "hold"}))
-	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "buy"}))
-	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "sell"}))
 
 	runRecords, findError := repository.FindLatestByBot(t.Context(), botID, "")
@@ -79,7 +78,7 @@ func TestStrategyBotRunRecordRepositoryKeepsOnlyTheLastFifty(t *testing.T) {
 
 	// 保留筆數有上限，否則一天 288 輪的表只會長不會縮。
 	for round := 0; round < 55; round++ {
-		requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+		requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 			StrategyBotID: botID, RanAt: runRecordRanAt, Result: "hold"}))
 	}
 
@@ -91,7 +90,7 @@ func TestStrategyBotRunRecordRepositoryKeepsOnlyTheLastFifty(t *testing.T) {
 	// 驗證表裡實際剩下的列數，而不只是讀出來的列數。
 	stored := int64(0)
 	require.NoError(t, database.WithContext(t.Context()).
-		Model(&entities.StrategyBotRunRecord{}).Count(&stored).Error)
+		Model(&strategybot.StrategyBotRunRecord{}).Count(&stored).Error)
 	assert.Equal(t, int64(50), stored)
 	// 編號不重排：Run 1 被清掉後 Run 55 仍是 Run 55。
 	assert.Equal(t, 55, runRecords[0].RunNumber)
@@ -108,9 +107,9 @@ func TestStrategyBotRunRecordRepositoryKeepsEachBotsHistoryToItself(t *testing.T
 	secondBot, saveError := botRepository.Save(t.Context(), aBotRow("收盤反轉"))
 	require.NoError(t, saveError)
 
-	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: firstBotID, RanAt: runRecordRanAt, Result: "buy"}))
-	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: secondBot.ID, RanAt: runRecordRanAt, Result: "sell"}))
 
 	firstHistory, findError := repository.FindLatestByBot(t.Context(), firstBotID, "")
@@ -131,21 +130,21 @@ func TestStrategyBotRunRecordRepositoryLosesTheHistoryWithTheBot(t *testing.T) {
 	botID := aBotToRecordAgainst(t, database)
 	repository := persistence.NewStrategyBotRunRecordRepository(database)
 
-	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "buy"}))
 	require.NoError(t, persistence.NewStrategyBotRepository(database).Delete(t.Context(), botID))
 
 	// 由 schema 宣告的 cascade 刪除，而非 Go 程式碼。
 	remaining := int64(0)
 	require.NoError(t, database.WithContext(t.Context()).
-		Model(&entities.StrategyBotRunRecord{}).Count(&remaining).Error)
+		Model(&strategybot.StrategyBotRunRecord{}).Count(&remaining).Error)
 	assert.Zero(t, remaining)
 }
 
 func TestStrategyBotRunRecordRepositorySaysSoWhenStorageCannotAnswer(t *testing.T) {
 	repository := persistence.NewStrategyBotRunRecordRepository(closedDatabase(t))
 
-	_, appendError := repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	_, appendError := repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: 1, RanAt: runRecordRanAt, Result: "buy"})
 	assert.Error(t, appendError)
 
@@ -171,10 +170,10 @@ func TestStrategyBotRunRecordRepositoryAppendRemembersWhatTheRoundSuggested(t *t
 	botID := aBotToRecordAgainst(t, database)
 	repository := persistence.NewStrategyBotRunRecordRepository(database)
 
-	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "sell",
 		HasPositionPlan: true,
-		PositionPlan: dto.PositionPlanDto{
+		PositionPlan: strategybot.PositionPlanDto{
 			Stake:           decimal.NewFromInt(5000),
 			Affordable:      true,
 			StopLossPrice:   decimal.RequireFromString("66105.915"),
@@ -200,7 +199,7 @@ func TestStrategyBotRunRecordRepositoryAppendRemembersNothingWhenNothingWasSugge
 	botID := aBotToRecordAgainst(t, database)
 	repository := persistence.NewStrategyBotRunRecordRepository(database)
 
-	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "hold"}))
 
 	runRecords, findError := repository.FindLatestByBot(t.Context(), botID, "")
@@ -222,10 +221,10 @@ func TestStrategyBotRunRecordRepositoryAppendRemembersNothingForAnUnaffordableSt
 	botID := aBotToRecordAgainst(t, database)
 	repository := persistence.NewStrategyBotRunRecordRepository(database)
 
-	requireAppended(t)(repository.Append(t.Context(), dto.StrategyBotRunRecordWriteDto{
+	requireAppended(t)(repository.Append(t.Context(), strategybot.StrategyBotRunRecordWriteDto{
 		StrategyBotID: botID, RanAt: runRecordRanAt, Result: "buy",
 		HasPositionPlan: true,
-		PositionPlan: dto.PositionPlanDto{
+		PositionPlan: strategybot.PositionPlanDto{
 			Stake: decimal.NewFromInt(8000), Affordable: false},
 	}))
 

@@ -11,19 +11,17 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/telegramdelivery"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
 
 // aStoppedBotWatchingBitcoinAndEthereum last said buy on BTC; ETH holds whatever position is given.
-func aStoppedBotWatchingBitcoinAndEthereum(ethereumPosition string) entities.StrategyBot {
-	bot := storedBot(vo.StrategyBotStopped)
-	bot.WatchedSymbols = []entities.StrategyBotWatchedSymbol{
+func aStoppedBotWatchingBitcoinAndEthereum(ethereumPosition string) strategybot.StrategyBot {
+	bot := storedBot(strategybot.StrategyBotStopped)
+	bot.WatchedSymbols = []strategybot.StrategyBotWatchedSymbol{
 		{StrategyBotID: strategyBotID, Symbol: "BTCUSDT", LastSentSignal: string(position.SignalBuy)},
 		{StrategyBotID: strategyBotID, Symbol: "ETHUSDT", AutoOrderPositionDirection: ethereumPosition},
 	}
@@ -45,10 +43,10 @@ func TestStrategyBotApplicationRewritesTheListOfWatchedSymbols(t *testing.T) {
 			expectedSaved: []string{"BTCUSDT", "ETHUSDT", "SOLUSDT"}},
 		{name: "a flat symbol removed", writtenSymbols: []string{"BTCUSDT"}, expectedSaved: []string{"BTCUSDT"}},
 		{name: "a symbol still holding a position cannot be removed", ethereumHolds: "long",
-			writtenSymbols: []string{"BTCUSDT"}, expectedRefusal: domains.ErrStrategyBotWatchedSymbolHoldsPosition,
+			writtenSymbols: []string{"BTCUSDT"}, expectedRefusal: strategybot.ErrStrategyBotWatchedSymbolHoldsPosition,
 			expectedMessage: "ETHUSDT 還有機器人持倉，要先讓它空手才能移除"},
 		{name: "a symbol with an auto order not yet done cannot be removed", ethereumInWork: true,
-			writtenSymbols: []string{"BTCUSDT"}, expectedRefusal: domains.ErrStrategyBotWatchedSymbolAutoOrderOutstanding,
+			writtenSymbols: []string{"BTCUSDT"}, expectedRefusal: strategybot.ErrStrategyBotWatchedSymbolAutoOrderOutstanding,
 			expectedMessage: "ETHUSDT 還有沒做完的自動下單，要等它做完才能移除"},
 		{name: "a symbol holding a position may stay", ethereumHolds: "long",
 			writtenSymbols: []string{"ETHUSDT", "BTCUSDT"}, expectedSaved: []string{"ETHUSDT", "BTCUSDT"}},
@@ -63,7 +61,7 @@ func TestStrategyBotApplicationRewritesTheListOfWatchedSymbols(t *testing.T) {
 			underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stored, nil).AnyTimes()
 			if testCase.expectedRefusal == nil {
 				underTest.strategyBotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).
-					DoAndReturn(func(_ context.Context, bot entities.StrategyBot) (entities.StrategyBot, error) {
+					DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) (strategybot.StrategyBot, error) {
 						assert.Equal(t, testCase.expectedSaved, bot.Symbols())
 
 						return bot, nil
@@ -90,15 +88,15 @@ func TestStrategyBotApplicationStartRevivesEveryWatchedSymbolButKeepsWhatAutoOrd
 	underTest := newStrategyBotApplicationUnderTest(t)
 	stopped := aStoppedBotWatchingBitcoinAndEthereum("long")
 	stopped.WatchedSymbols[1].AutoOrderPositionQuantity = decimal.RequireFromString("0.5")
-	stopped.WatchedSymbols[1].HaltReason = string(vo.StrategyBotHaltScriptFailed)
+	stopped.WatchedSymbols[1].HaltReason = string(strategybot.StrategyBotHaltScriptFailed)
 	stopped.WatchedSymbols[1].Conflicting = true
 	underTest.telegramDeliveryRepository.EXPECT().FindOneByUser(gomock.Any(), strategyBotOwnerID).
 		Return(telegramdelivery.TelegramDelivery{UserID: strategyBotOwnerID}, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).Return(stopped, nil).AnyTimes()
 	underTest.strategyBotRepository.EXPECT().CountRunningByOwner(gomock.Any(), strategyBotOwnerID).Return(0, nil)
-	started := entities.StrategyBot{}
+	started := strategybot.StrategyBot{}
 	underTest.strategyBotRepository.EXPECT().UpdateRunState(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, bot entities.StrategyBot) error {
+		DoAndReturn(func(_ context.Context, bot strategybot.StrategyBot) error {
 			started = bot
 
 			return nil
@@ -141,7 +139,7 @@ func TestStrategyBotApplicationKeepsTheSymbolsWhenTheBotCannotBeHeld(t *testing.
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(aStoppedBotWatchingBitcoinAndEthereum(""), nil).Times(1)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(entities.StrategyBot{}, lockFailure)
+		Return(strategybot.StrategyBot{}, lockFailure)
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
 
@@ -153,12 +151,12 @@ func TestStrategyBotApplicationKeepsTheSymbolsWhenTheBotCannotBeHeld(t *testing.
 func TestStrategyBotApplicationRefusesAHistoryNarrowedToAnUnreadableSymbol(t *testing.T) {
 	underTest := newStrategyBotApplicationUnderTest(t)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(storedBot(vo.StrategyBotRunning), nil)
+		Return(storedBot(strategybot.StrategyBotRunning), nil)
 
 	_, listError := underTest.strategyBotApplication.ListRunRecords(
 		context.Background(), strategyBotOwnerID, strategyBotID, "BTC\x00USDT")
 
-	require.ErrorIs(t, listError, domains.ErrStrategyBotValidation)
+	require.ErrorIs(t, listError, strategybot.ErrStrategyBotValidation)
 }
 
 func TestStrategyBotApplicationRefusesAContractBotWhenAnyOfItsSymbolsCannotBeTraded(t *testing.T) {
@@ -190,7 +188,7 @@ func TestStrategyBotApplicationRefusesAContractBotWhenAnyOfItsSymbolsCannotBeTra
 			_, createError := underTest.strategyBotApplication.CreateStrategyBot(
 				context.Background(), strategyBotOwnerID, writeDto)
 
-			require.ErrorIs(t, createError, domains.ErrStrategyBotValidation)
+			require.ErrorIs(t, createError, strategybot.ErrStrategyBotValidation)
 			assert.ErrorContains(t, createError, testCase.expectedRefusal)
 		})
 	}
@@ -203,11 +201,11 @@ func TestStrategyBotApplicationRefusesARewriteOfABotStartedMeanwhile(t *testing.
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
 		Return(aStoppedBotWatchingBitcoinAndEthereum(""), nil).Times(1)
 	underTest.strategyBotRepository.EXPECT().FindOne(gomock.Any(), strategyBotID).
-		Return(storedBot(vo.StrategyBotRunning), nil)
+		Return(storedBot(strategybot.StrategyBotRunning), nil)
 	writeDto := aBotWrite()
 	writeDto.ID = strategyBotID
 
 	_, updateError := underTest.strategyBotApplication.UpdateStrategyBot(context.Background(), strategyBotOwnerID, writeDto)
 
-	require.ErrorIs(t, updateError, domains.ErrStrategyBotRunning)
+	require.ErrorIs(t, updateError, strategybot.ErrStrategyBotRunning)
 }

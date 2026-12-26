@@ -12,7 +12,7 @@ package mocks
 import (
 	reflect "reflect"
 
-	dto "github.com/CodeMachine0121/go-trading/internal/domain/models/dto"
+	strategybot "github.com/CodeMachine0121/go-trading/internal/strategybot"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -41,10 +41,10 @@ func (m *MockIJournalLinkOfferer) EXPECT() *MockIJournalLinkOffererMockRecorder 
 }
 
 // OfferJournalLink mocks base method.
-func (m *MockIJournalLinkOfferer) OfferJournalLink(round dto.StrategyBotRoundDto) dto.StrategyBotRoundDto {
+func (m *MockIJournalLinkOfferer) OfferJournalLink(round strategybot.StrategyBotRoundDto) strategybot.StrategyBotRoundDto {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "OfferJournalLink", round)
-	ret0, _ := ret[0].(dto.StrategyBotRoundDto)
+	ret0, _ := ret[0].(strategybot.StrategyBotRoundDto)
 	return ret0
 }
 

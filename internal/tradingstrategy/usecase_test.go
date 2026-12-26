@@ -12,11 +12,10 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/position"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
@@ -84,7 +83,7 @@ func (underTest tradingStrategyApplicationUnderTest) expectMarketplaceQuestion()
 }
 
 // expectFollowingBots is what the bots say when asked who is using these rules.
-func (underTest tradingStrategyApplicationUnderTest) expectFollowingBots(bots ...entities.StrategyBot) {
+func (underTest tradingStrategyApplicationUnderTest) expectFollowingBots(bots ...strategybot.StrategyBot) {
 	underTest.strategyBotRepository.EXPECT().
 		FindAllByTradingStrategy(gomock.Any(), tradingStrategyID).Return(bots, nil)
 }
@@ -128,8 +127,8 @@ func storedTradingStrategy() tradingstrategy.TradingStrategy {
 }
 
 // aBotFollowingTheRules is one bot pointed at them, in the state named.
-func aBotFollowingTheRules(name string, runState vo.StrategyBotRunStateVo) entities.StrategyBot {
-	return entities.StrategyBot{
+func aBotFollowingTheRules(name string, runState strategybot.StrategyBotRunStateVo) strategybot.StrategyBot {
+	return strategybot.StrategyBot{
 		ID: uint(3), OwnerID: tradingStrategyOwnerID, Name: name,
 		TradingStrategyID: tradingStrategyID,
 		RunState:          string(runState),
@@ -240,8 +239,8 @@ func TestTradingStrategyApplicationUpdateRefusesWhileABotFollowingItIsRunning(t 
 	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
 		Return(storedTradingStrategy(), nil)
 	underTest.expectFollowingBots(
-		aBotFollowingTheRules("幣安盯盤", vo.StrategyBotRunning),
-		aBotFollowingTheRules("已停止的", vo.StrategyBotStopped))
+		aBotFollowingTheRules("幣安盯盤", strategybot.StrategyBotRunning),
+		aBotFollowingTheRules("已停止的", strategybot.StrategyBotStopped))
 
 	writeDto := aTradingStrategyWrite()
 	writeDto.ID = tradingStrategyID
@@ -261,7 +260,7 @@ func TestTradingStrategyApplicationUpdateGoesAheadWhenEveryFollowingBotIsStopped
 	// service.
 	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).
 		Return(storedTradingStrategy(), nil).Times(2)
-	underTest.expectFollowingBots(aBotFollowingTheRules("已停止的", vo.StrategyBotStopped))
+	underTest.expectFollowingBots(aBotFollowingTheRules("已停止的", strategybot.StrategyBotStopped))
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(9)).
 		Return(aScriptOwnedByTheCaller(9), nil)
 	underTest.expectNoMarketplaceQuestion()
@@ -281,10 +280,10 @@ func TestTradingStrategyApplicationUpdateGoesAheadWhenEveryFollowingBotIsStopped
 func TestTradingStrategyApplicationDeleteRefusesWhileAnyBotFollowsIt(t *testing.T) {
 	testCases := []struct {
 		name     string
-		runState vo.StrategyBotRunStateVo
+		runState strategybot.StrategyBotRunStateVo
 	}{
-		{name: "一台執行中的機器人在用它", runState: vo.StrategyBotRunning},
-		{name: "一台已停止的機器人也一樣在用它", runState: vo.StrategyBotStopped},
+		{name: "一台執行中的機器人在用它", runState: strategybot.StrategyBotRunning},
+		{name: "一台已停止的機器人也一樣在用它", runState: strategybot.StrategyBotStopped},
 	}
 
 	for _, testCase := range testCases {
@@ -723,7 +722,7 @@ func TestTradingStrategyApplicationInspectRewriteAnswersWithoutWriting(t *testin
 	underTest.tradingStrategyRepository.EXPECT().FindOne(gomock.Any(), tradingStrategyID).Return(stored, nil).AnyTimes()
 	underTest.strategyScriptRepository.EXPECT().FindOne(gomock.Any(), uint(9)).Return(aScriptOwnedByTheCaller(9), nil)
 	underTest.expectNoMarketplaceQuestion()
-	underTest.expectFollowingBots(aBotFollowingTheRules("夜班", vo.StrategyBotRunning))
+	underTest.expectFollowingBots(aBotFollowingTheRules("夜班", strategybot.StrategyBotRunning))
 	writeDto := aTradingStrategyWrite()
 	writeDto.ID = tradingStrategyID
 

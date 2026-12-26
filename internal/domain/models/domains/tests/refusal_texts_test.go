@@ -9,9 +9,8 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/binancetradingkey"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/market"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/tradingstrategy"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -41,18 +40,18 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 		return refusal
 	}
 	retainingStrategyBot := func(held market.MarketDataKindDomain, requested string) error {
-		_, refusal := domains.NewStrategyBotMarketDataKindDomain(held).Retaining(requested)
+		_, refusal := strategybot.NewStrategyBotMarketDataKindDomain(held).Retaining(requested)
 
 		return refusal
 	}
 	leverage := func(bot market.MarketDataKindDomain, declared string) error {
-		_, refusal := domains.NewStrategyBotMarketDataKindDomain(bot).Leverage(decimal.RequireFromString(declared))
+		_, refusal := strategybot.NewStrategyBotMarketDataKindDomain(bot).Leverage(decimal.RequireFromString(declared))
 
 		return refusal
 	}
 	_, missingSpecification := backtest.NewReplayContractTradingRulesDomain(tradingsymbol.ContractTradingSymbol{}, false, nil)
 	enablingAutoOrderWithoutMarkets := func(botMarketDataKind string) error {
-		return domains.NewStrategyBotAutoOrderDomain(entities.StrategyBot{MarketDataKind: botMarketDataKind}).
+		return strategybot.NewStrategyBotAutoOrderDomain(strategybot.StrategyBot{MarketDataKind: botMarketDataKind}).
 			RequireEnableable(binancetradingkey.BinanceTradingKeyStatusDto{Configured: true})
 	}
 
@@ -95,17 +94,17 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 		{
 			name: "a spot bot switched to contract", refusal: retainingStrategyBot(spot, "contractKCandle"),
 			expectedText:     "strategy bot validation failed: 行情種類建立後不得更換——這台機器人吃的是 K 線；要吃合約行情請另建一台",
-			expectedSentinel: domains.ErrStrategyBotValidation,
+			expectedSentinel: strategybot.ErrStrategyBotValidation,
 		},
 		{
 			name: "a contract bot switched to spot", refusal: retainingStrategyBot(contract, "kCandle"),
 			expectedText:     "strategy bot validation failed: 行情種類建立後不得更換——這台機器人吃的是合約行情；要吃 K 線請另建一台",
-			expectedSentinel: domains.ErrStrategyBotValidation,
+			expectedSentinel: strategybot.ErrStrategyBotValidation,
 		},
 		{
 			name: "a bot switched to an unknown kind", refusal: retainingStrategyBot(spot, "options"),
 			expectedText:     "strategy bot validation failed: 行情種類只能是 kCandle、contractKCandle 其中之一",
-			expectedSentinel: domains.ErrStrategyBotValidation,
+			expectedSentinel: strategybot.ErrStrategyBotValidation,
 		},
 		{
 			name: "a spot script run on contract candles", refusal: strategyscript.NewStrategyScriptMarketDataKindDomain(spot).RequireRunnableAs(market.MarketDataKindContractKCandle),
@@ -128,24 +127,24 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 			expectedSentinel: strategyscript.ErrStrategyScriptMarketDataKindMismatch,
 		},
 		{
-			name: "a spot bot following a contract trading strategy", refusal: domains.NewStrategyBotMarketDataKindDomain(spot).RequireFollowing(contract),
+			name: "a spot bot following a contract trading strategy", refusal: strategybot.NewStrategyBotMarketDataKindDomain(spot).RequireFollowing(contract),
 			expectedText:     "strategy bot validation failed: 這台機器人吃的是 K 線，那份交易策略吃的是合約行情——機器人只能引用行情種類相同的交易策略",
-			expectedSentinel: domains.ErrStrategyBotValidation,
+			expectedSentinel: strategybot.ErrStrategyBotValidation,
 		},
 		{
-			name: "a contract bot following a spot trading strategy", refusal: domains.NewStrategyBotMarketDataKindDomain(contract).RequireFollowing(spot),
+			name: "a contract bot following a spot trading strategy", refusal: strategybot.NewStrategyBotMarketDataKindDomain(contract).RequireFollowing(spot),
 			expectedText:     "strategy bot validation failed: 這台機器人吃的是合約行情，那份交易策略吃的是 K 線——機器人只能引用行情種類相同的交易策略",
-			expectedSentinel: domains.ErrStrategyBotValidation,
+			expectedSentinel: strategybot.ErrStrategyBotValidation,
 		},
 		{
 			name: "a spot bot that borrows", refusal: leverage(spot, "5"),
 			expectedText:     "strategy bot validation failed: 這個系統只重演現貨，開不了槓桿——現貨是拿現金換東西，沒有人借錢給你",
-			expectedSentinel: domains.ErrStrategyBotValidation,
+			expectedSentinel: strategybot.ErrStrategyBotValidation,
 		},
 		{
 			name: "a contract bot below one times", refusal: leverage(contract, "0.5"),
 			expectedText:     "strategy bot validation failed: 槓桿倍數不得小於 1 倍",
-			expectedSentinel: domains.ErrStrategyBotValidation,
+			expectedSentinel: strategybot.ErrStrategyBotValidation,
 		},
 		{
 			name: "a contract without a trading specification", refusal: missingSpecification,
@@ -155,12 +154,12 @@ func TestRefusalsKeepTheirTextAndTheirSentinel(t *testing.T) {
 		{
 			name: "a contract bot on a key without contract trading", refusal: enablingAutoOrderWithoutMarkets("contractKCandle"),
 			expectedText:     "strategy bot auto order market not covered: 這組幣安交易金鑰沒有合約交易權限",
-			expectedSentinel: domains.ErrStrategyBotAutoOrderMarketNotCovered,
+			expectedSentinel: strategybot.ErrStrategyBotAutoOrderMarketNotCovered,
 		},
 		{
 			name: "a spot bot on a key without spot trading", refusal: enablingAutoOrderWithoutMarkets("kCandle"),
 			expectedText:     "strategy bot auto order market not covered: 這組幣安交易金鑰沒有現貨交易權限",
-			expectedSentinel: domains.ErrStrategyBotAutoOrderMarketNotCovered,
+			expectedSentinel: strategybot.ErrStrategyBotAutoOrderMarketNotCovered,
 		},
 	}
 

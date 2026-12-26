@@ -16,8 +16,8 @@ import (
 	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/domains"
-	"github.com/CodeMachine0121/go-trading/internal/domain/models/entities"
 	"github.com/CodeMachine0121/go-trading/internal/domain/service"
+	"github.com/CodeMachine0121/go-trading/internal/strategybot"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport/autoordertest"
@@ -32,7 +32,7 @@ type strategyScriptAssistantQueriesUnderTest struct {
 	updateAssistantQuery     *assistantqueries.StrategyScriptUpdateAssistantQuery
 	strategyScriptRepository *strategyscript.MockStrategyScriptRepository
 	// botsUsingScript is what every bot lookup answers; empty unless a test says otherwise.
-	botsUsingScript *[]entities.StrategyBot
+	botsUsingScript *[]strategybot.StrategyBot
 	revision        assistantRevisionUnderTest
 }
 
@@ -44,9 +44,9 @@ func newStrategyScriptAssistantQueriesUnderTest(t *testing.T) strategyScriptAssi
 	publishedStrategyScriptRepository.EXPECT().FindOne(gomock.Any(), gomock.Any()).
 		Return(strategyscript.PublishedStrategyScript{}, strategyscript.ErrStrategyScriptNotPublished).AnyTimes()
 	strategyBotRepository := mocks.NewMockIStrategyBotRepository(controller)
-	botsUsingScript := &[]entities.StrategyBot{}
+	botsUsingScript := &[]strategybot.StrategyBot{}
 	strategyBotRepository.EXPECT().FindAllByStrategyScript(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, uint) ([]entities.StrategyBot, error) {
+		DoAndReturn(func(context.Context, uint) ([]strategybot.StrategyBot, error) {
 			return *botsUsingScript, nil
 		}).AnyTimes()
 	strategyScriptApplication := strategyscript.NewStrategyScriptApplication(
