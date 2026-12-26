@@ -9,9 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
@@ -54,12 +52,11 @@ func TestTheLiveFollowAndTheStoredHistoryReportAMinuteIdentically(t *testing.T) 
 func fetchStoredMinute(t *testing.T, sourceUrl string) kcandle.MarketKCandleVo {
 	t.Helper()
 
-	clockProxy := mocks.NewMockIClockProxy(gomock.NewController(t))
-	clockProxy.EXPECT().Now().Return(taipeiAt(t, "2026-09-23T09:35:00+08:00")).AnyTimes()
+	now := func() time.Time { return taipeiAt(t, "2026-09-23T09:35:00+08:00") }
 
 	marketKCandles, fetchError := marketdata.NewFugleMarketDataProxy(
 		sourceUrl+"/intraday", sourceUrl+"/historical", "a-key", taipeiMarket(),
-		clockProxy, 2*time.Second, marketdata.NewRequestPacer(0),
+		now, 2*time.Second, marketdata.NewRequestPacer(0),
 	).FetchKCandles(t.Context(), market.NewKCandleFetchWindowVo(
 		"0050", market.MarketTaiwanStock,
 		taipeiAt(t, "2026-09-23T09:30:00+08:00"),

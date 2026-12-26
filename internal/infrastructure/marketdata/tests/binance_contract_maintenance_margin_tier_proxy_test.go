@@ -16,10 +16,8 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 )
 
@@ -39,13 +37,8 @@ const leverageBracketAnswer = `[
 
 var signedAt = time.Date(2026, 9, 23, 8, 0, 0, 0, time.UTC)
 
-func clockAt(t *testing.T, currentTime time.Time) *mocks.MockIClockProxy {
-	t.Helper()
-
-	clockProxy := mocks.NewMockIClockProxy(gomock.NewController(t))
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
-
-	return clockProxy
+func clockAt(currentTime time.Time) func() time.Time {
+	return func() time.Time { return currentTime }
 }
 
 func TestMaintenanceMarginProxyReadsEveryContractsLadder(t *testing.T) {
@@ -54,7 +47,7 @@ func TestMaintenanceMarginProxyReadsEveryContractsLadder(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 	tierProxy := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
-		server.URL, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(t, signedAt))
+		server.URL, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(signedAt))
 
 	ladders, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
 
@@ -82,7 +75,7 @@ func TestMaintenanceMarginProxySignsTheQuestionAsTheAccount(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 	tierProxy := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
-		server.URL, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(t, signedAt))
+		server.URL, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(signedAt))
 
 	_, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
 
@@ -107,7 +100,7 @@ func TestMaintenanceMarginProxyAsksNothingWithoutAnAccount(t *testing.T) {
 
 	for _, credentials := range [][2]string{{"", ""}, {testAccountKey, ""}, {"", testAccountSecret}} {
 		tierProxy := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
-			server.URL, credentials[0], credentials[1], requestTimeout, unpaced(), clockAt(t, signedAt))
+			server.URL, credentials[0], credentials[1], requestTimeout, unpaced(), clockAt(signedAt))
 
 		ladders, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
 
@@ -142,7 +135,7 @@ func TestMaintenanceMarginProxyTellsARefusedAccountFromAnyOtherFailure(t *testin
 			}))
 			t.Cleanup(server.Close)
 			tierProxy := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
-				server.URL, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(t, signedAt))
+				server.URL, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(signedAt))
 
 			ladders, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
 
@@ -158,7 +151,7 @@ func TestMaintenanceMarginProxyTellsARefusedAccountFromAnyOtherFailure(t *testin
 func TestMaintenanceMarginProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 	for _, address := range []string{"http://127.0.0.1:1", controlCharacterUrl} {
 		tierProxy := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
-			address, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(t, signedAt))
+			address, testAccountKey, testAccountSecret, requestTimeout, unpaced(), clockAt(signedAt))
 
 		_, fetchError := tierProxy.FetchMaintenanceMarginLadders(t.Context())
 
@@ -170,7 +163,7 @@ func TestMaintenanceMarginProxySaysSoWhenTheVenueCannotBeReached(t *testing.T) {
 func TestMaintenanceMarginProxyGivesUpWhenTheCallerHasGoneAway(t *testing.T) {
 	tierProxy := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
 		"http://127.0.0.1:1", testAccountKey, testAccountSecret, requestTimeout,
-		marketdata.NewRequestPacer(1), clockAt(t, signedAt))
+		marketdata.NewRequestPacer(1), clockAt(signedAt))
 	abandonedContext, abandon := context.WithCancel(t.Context())
 	abandon()
 

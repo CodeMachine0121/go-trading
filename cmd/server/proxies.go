@@ -118,7 +118,7 @@ func newProxies(
 					taiwanStock.ApiKey,
 					// 給市場本身而不是時段，讓它能跳過窗口中間的休市日。
 					market.NewMarketCatalogDomain(applicationConfig.MarketRules).MarketOf(string(market.MarketTaiwanStock)),
-					systemClock,
+					systemClock.Now,
 					taiwanStock.RequestTimeout,
 					venuePacers.taiwanStock,
 				),
@@ -163,7 +163,7 @@ func newProxies(
 			contractIngestion.AccountApiSecret,
 			contractIngestion.RequestTimeout,
 			venuePacers.cryptoContract,
-			systemClock,
+			systemClock.Now,
 		),
 		contractPositionStatistic: marketdata.NewBinanceContractPositionStatisticProxy(
 			contractIngestion.StatisticsBaseUrl, contractIngestion.RequestTimeout, venuePacers.cryptoContractStatistics),
@@ -185,7 +185,7 @@ func newProxies(
 			contractIngestion.RequestTimeout,
 			venuePacers.cryptoContract,
 			contractIngestion.SymbolCatalogueCacheTTL,
-			systemClock,
+			systemClock.Now,
 		),
 
 		interactiveScripts: newIndicatorScriptProxies(scriptIsolation, script.InteractiveIndicatorScriptWorkload),

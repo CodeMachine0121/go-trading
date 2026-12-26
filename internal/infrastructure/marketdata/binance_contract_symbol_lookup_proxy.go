@@ -12,7 +12,6 @@ import (
 	"github.com/shopspring/decimal"
 	"golang.org/x/sync/singleflight"
 
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
@@ -73,9 +72,9 @@ type BinanceContractSymbolLookupProxy struct {
 	fundingInfoUrl string
 	httpClient     *http.Client
 	// The pacer is shared with every proxy on the contract venue, since the allowance is per venue.
-	pacer      RequestPacer
-	cacheTTL   time.Duration
-	clockProxy domaininterface.IClockProxy
+	pacer    RequestPacer
+	cacheTTL time.Duration
+	now      func() time.Time
 
 	catalogueMutex    sync.RWMutex
 	catalogueSnapshot *binanceContractCatalogueSnapshot
@@ -92,7 +91,7 @@ func NewBinanceContractSymbolLookupProxy(
 	requestTimeout time.Duration,
 	pacer RequestPacer,
 	cacheTTL time.Duration,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 ) *BinanceContractSymbolLookupProxy {
 	return &BinanceContractSymbolLookupProxy{
 		baseUrl:        baseUrl,
@@ -100,7 +99,7 @@ func NewBinanceContractSymbolLookupProxy(
 		httpClient:     newHttpClient(requestTimeout),
 		pacer:          pacer,
 		cacheTTL:       cacheTTL,
-		clockProxy:     clockProxy,
+		now:            now,
 	}
 }
 
@@ -220,8 +219,8 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) fetchC
 			symbols:  exchangeInfo.Symbols,
 			bySymbol: bySymbol,
 		}
-		if binanceContractSymbolLookupProxy.cacheTTL > 0 && binanceContractSymbolLookupProxy.clockProxy != nil {
-			snapshot.expiresAt = binanceContractSymbolLookupProxy.clockProxy.Now().Add(
+		if binanceContractSymbolLookupProxy.cacheTTL > 0 && binanceContractSymbolLookupProxy.now != nil {
+			snapshot.expiresAt = binanceContractSymbolLookupProxy.now().Add(
 				binanceContractSymbolLookupProxy.cacheTTL)
 			binanceContractSymbolLookupProxy.storeCatalogue(snapshot)
 		}
@@ -273,10 +272,10 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) fetchF
 			intervalsBySymbol[fundingInterval.Symbol] = fundingInterval.FundingIntervalHours
 		}
 
-		if binanceContractSymbolLookupProxy.cacheTTL > 0 && binanceContractSymbolLookupProxy.clockProxy != nil {
+		if binanceContractSymbolLookupProxy.cacheTTL > 0 && binanceContractSymbolLookupProxy.now != nil {
 			binanceContractSymbolLookupProxy.storeFundingIntervals(binanceFundingIntervalSnapshot{
 				intervals: intervalsBySymbol,
-				expiresAt: binanceContractSymbolLookupProxy.clockProxy.Now().Add(
+				expiresAt: binanceContractSymbolLookupProxy.now().Add(
 					binanceContractSymbolLookupProxy.cacheTTL),
 			})
 		}
@@ -300,7 +299,7 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) fetchF
 func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) cachedCatalogue() (
 	binanceContractCatalogueSnapshot, bool,
 ) {
-	if binanceContractSymbolLookupProxy.cacheTTL <= 0 || binanceContractSymbolLookupProxy.clockProxy == nil {
+	if binanceContractSymbolLookupProxy.cacheTTL <= 0 || binanceContractSymbolLookupProxy.now == nil {
 		return binanceContractCatalogueSnapshot{}, false
 	}
 
@@ -308,7 +307,7 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) cached
 	defer binanceContractSymbolLookupProxy.catalogueMutex.RUnlock()
 
 	if binanceContractSymbolLookupProxy.catalogueSnapshot == nil ||
-		!binanceContractSymbolLookupProxy.clockProxy.Now().Before(binanceContractSymbolLookupProxy.catalogueSnapshot.expiresAt) {
+		!binanceContractSymbolLookupProxy.now().Before(binanceContractSymbolLookupProxy.catalogueSnapshot.expiresAt) {
 		return binanceContractCatalogueSnapshot{}, false
 	}
 
@@ -328,7 +327,7 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) storeC
 func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) cachedFundingIntervals() (
 	map[string]int, bool,
 ) {
-	if binanceContractSymbolLookupProxy.cacheTTL <= 0 || binanceContractSymbolLookupProxy.clockProxy == nil {
+	if binanceContractSymbolLookupProxy.cacheTTL <= 0 || binanceContractSymbolLookupProxy.now == nil {
 		return nil, false
 	}
 
@@ -336,7 +335,7 @@ func (binanceContractSymbolLookupProxy *BinanceContractSymbolLookupProxy) cached
 	defer binanceContractSymbolLookupProxy.fundingInfoMutex.RUnlock()
 
 	if binanceContractSymbolLookupProxy.fundingInfoSnapshot == nil ||
-		!binanceContractSymbolLookupProxy.clockProxy.Now().Before(binanceContractSymbolLookupProxy.fundingInfoSnapshot.expiresAt) {
+		!binanceContractSymbolLookupProxy.now().Before(binanceContractSymbolLookupProxy.fundingInfoSnapshot.expiresAt) {
 		return nil, false
 	}
 

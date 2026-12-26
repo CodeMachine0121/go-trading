@@ -67,13 +67,13 @@ func TestAnUnreadableVenueAnswerIsReportedWithTheSameTypeNames(t *testing.T) {
 	}
 	readTiers := func(address string) error {
 		_, err := marketdata.NewBinanceContractMaintenanceMarginTierProxy(
-			address, "key", "secret", time.Second, unpaced(), clockAt(t, at(1, 0))).
+			address, "key", "secret", time.Second, unpaced(), clockAt(at(1, 0))).
 			FetchMaintenanceMarginLadders(context.Background())
 		return err
 	}
 	readTaiwanStock := func(address string) error {
 		_, err := marketdata.NewFugleMarketDataProxy(
-			address, address, "key", taipeiMarket(), clockAt(t, taipeiAt(t, "2026-07-01T13:00:00+08:00")), time.Second, unpaced()).
+			address, address, "key", taipeiMarket(), clockAt(taipeiAt(t, "2026-07-01T13:00:00+08:00")), time.Second, unpaced()).
 			FetchKCandles(context.Background(), fugleWindow(t, "2026-07-01T09:00:00+08:00", "2026-07-01T09:05:00+08:00"))
 		return err
 	}

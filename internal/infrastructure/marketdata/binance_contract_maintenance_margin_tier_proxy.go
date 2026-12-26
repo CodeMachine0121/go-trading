@@ -15,7 +15,6 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	domaininterface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/utilities/wiretypename"
 )
 
@@ -42,7 +41,7 @@ type BinanceContractMaintenanceMarginTierProxy struct {
 	apiSecret          string
 	httpClient         *http.Client
 	pacer              RequestPacer
-	clockProxy         domaininterface.IClockProxy
+	now                func() time.Time
 }
 
 func NewBinanceContractMaintenanceMarginTierProxy(
@@ -51,7 +50,7 @@ func NewBinanceContractMaintenanceMarginTierProxy(
 	apiSecret string,
 	requestTimeout time.Duration,
 	pacer RequestPacer,
-	clockProxy domaininterface.IClockProxy,
+	now func() time.Time,
 ) *BinanceContractMaintenanceMarginTierProxy {
 	return &BinanceContractMaintenanceMarginTierProxy{
 		leverageBracketUrl: leverageBracketUrl,
@@ -59,7 +58,7 @@ func NewBinanceContractMaintenanceMarginTierProxy(
 		apiSecret:          apiSecret,
 		httpClient:         newHttpClient(requestTimeout),
 		pacer:              pacer,
-		clockProxy:         clockProxy,
+		now:                now,
 	}
 }
 
@@ -75,7 +74,7 @@ func (tierProxy *BinanceContractMaintenanceMarginTierProxy) FetchMaintenanceMarg
 	}
 
 	queryValues := url.Values{}
-	queryValues.Set("timestamp", strconv.FormatInt(tierProxy.clockProxy.Now().UnixMilli(), 10))
+	queryValues.Set("timestamp", strconv.FormatInt(tierProxy.now().UnixMilli(), 10))
 	queryValues.Set("recvWindow", strconv.FormatInt(signedRequestWindow.Milliseconds(), 10))
 	unsignedQuery := queryValues.Encode()
 	signer := hmac.New(sha256.New, []byte(tierProxy.apiSecret))

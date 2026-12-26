@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"time"
 
-	_interface "github.com/CodeMachine0121/go-trading/internal/domain/interface"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 )
@@ -25,7 +24,7 @@ type FugleMarketDataProxy struct {
 	historicalBaseUrl string
 	apiKey            string
 	marketDomain      market.MarketDomain
-	clockProxy        _interface.IClockProxy
+	now               func() time.Time
 	httpClient        *http.Client
 	pacer             RequestPacer
 }
@@ -35,7 +34,7 @@ func NewFugleMarketDataProxy(
 	historicalBaseUrl string,
 	apiKey string,
 	marketDomain market.MarketDomain,
-	clockProxy _interface.IClockProxy,
+	now func() time.Time,
 	requestTimeout time.Duration,
 	pacer RequestPacer,
 ) *FugleMarketDataProxy {
@@ -44,7 +43,7 @@ func NewFugleMarketDataProxy(
 		historicalBaseUrl: historicalBaseUrl,
 		apiKey:            apiKey,
 		marketDomain:      marketDomain,
-		clockProxy:        clockProxy,
+		now:               now,
 		httpClient:        newHttpClient(requestTimeout),
 		pacer:             pacer,
 	}
@@ -56,7 +55,7 @@ func (fugleMarketDataProxy *FugleMarketDataProxy) FetchKCandles(
 ) ([]kcandle.MarketKCandleVo, error) {
 	marketKCandles := make([]kcandle.MarketKCandleVo, 0)
 
-	today := fugleMarketDataProxy.clockProxy.Now().In(fugleMarketDataProxy.marketDomain.Zone())
+	today := fugleMarketDataProxy.now().In(fugleMarketDataProxy.marketDomain.Zone())
 	lastLocalDay := fugleMarketDataProxy.localDayOf(window.EndTime)
 
 	for localDay := fugleMarketDataProxy.localDayOf(window.StartTime); !localDay.After(lastLocalDay); localDay = localDay.AddDate(0, 0, 1) {

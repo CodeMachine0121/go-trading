@@ -14,9 +14,7 @@ import (
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 )
 
@@ -327,22 +325,19 @@ func fiftySymbolCatalogue() string {
 	return `{"symbols":[` + strings.Join(entries, ",") + `]}`
 }
 
-func newMutableClockProxy(t *testing.T, initial time.Time) (*mocks.MockIClockProxy, func(time.Duration)) {
-	t.Helper()
+func newMutableClock(initial time.Time) (func() time.Time, func(time.Duration)) {
 	var mutex sync.Mutex
 	now := initial
-	clockProxy := mocks.NewMockIClockProxy(gomock.NewController(t))
-	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time {
-		mutex.Lock()
-		defer mutex.Unlock()
-		return now
-	}).AnyTimes()
 
-	return clockProxy, func(step time.Duration) {
-		mutex.Lock()
-		defer mutex.Unlock()
-		now = now.Add(step)
-	}
+	return func() time.Time {
+			mutex.Lock()
+			defer mutex.Unlock()
+			return now
+		}, func(step time.Duration) {
+			mutex.Lock()
+			defer mutex.Unlock()
+			now = now.Add(step)
+		}
 }
 
 func TestContractSymbolLookupCachesCatalogueAndFundingInfoAcrossFiftySymbols(t *testing.T) {
@@ -360,9 +355,9 @@ func TestContractSymbolLookupCachesCatalogueAndFundingInfoAcrossFiftySymbols(t *
 	}))
 	t.Cleanup(fundingServer.Close)
 
-	clockProxy, _ := newMutableClockProxy(t, time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
+	now, _ := newMutableClock(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
 	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
-		catalogueServer.URL, fundingServer.URL, requestTimeout, unpaced(), 5*time.Minute, clockProxy)
+		catalogueServer.URL, fundingServer.URL, requestTimeout, unpaced(), 5*time.Minute, now)
 
 	for index := range 50 {
 		symbol := fmt.Sprintf("SYM%02dUSDT", index)
@@ -406,9 +401,9 @@ func TestContractSymbolLookupCoalescesConcurrentMissesViaSingleflight(t *testing
 	}))
 	t.Cleanup(fundingServer.Close)
 
-	clockProxy, _ := newMutableClockProxy(t, time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
+	now, _ := newMutableClock(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
 	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
-		catalogueServer.URL, fundingServer.URL, requestTimeout, unpaced(), 5*time.Minute, clockProxy)
+		catalogueServer.URL, fundingServer.URL, requestTimeout, unpaced(), 5*time.Minute, now)
 
 	const callers = 8
 	errorsCh := make(chan error, callers)
@@ -466,9 +461,9 @@ func TestContractSymbolLookupRefetchesAfterCacheTTLExpires(t *testing.T) {
 	}))
 	t.Cleanup(fundingServer.Close)
 
-	clockProxy, advance := newMutableClockProxy(t, time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
+	now, advance := newMutableClock(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
 	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
-		catalogueServer.URL, fundingServer.URL, requestTimeout, unpaced(), 5*time.Minute, clockProxy)
+		catalogueServer.URL, fundingServer.URL, requestTimeout, unpaced(), 5*time.Minute, now)
 
 	firstListing, err := lookupProxy.LookUpSymbol(t.Context(), "BTCUSDT")
 	require.NoError(t, err)
@@ -516,9 +511,9 @@ func TestContractSymbolLookupNeverCachesUpstreamErrors(t *testing.T) {
 	}))
 	t.Cleanup(fundingServer.Close)
 
-	clockProxy, _ := newMutableClockProxy(t, time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
+	now, _ := newMutableClock(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
 	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
-		catalogueServer.URL, fundingServer.URL, requestTimeout, unpaced(), 5*time.Minute, clockProxy)
+		catalogueServer.URL, fundingServer.URL, requestTimeout, unpaced(), 5*time.Minute, now)
 
 	// First call fails on exchangeInfo 500 -> error must not be cached.
 	_, err := lookupProxy.LookUpSymbol(t.Context(), "LPTUSDT")
@@ -553,9 +548,9 @@ func TestContractSymbolLookupCanceledCallerAbortsWithoutBreakingConcurrentSiblin
 	}))
 	t.Cleanup(catalogueServer.Close)
 
-	clockProxy, _ := newMutableClockProxy(t, time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
+	now, _ := newMutableClock(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC))
 	lookupProxy := marketdata.NewBinanceContractSymbolLookupProxy(
-		catalogueServer.URL, servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 5*time.Minute, clockProxy)
+		catalogueServer.URL, servedBy(t, fundingIntervalList), requestTimeout, unpaced(), 5*time.Minute, now)
 
 	canceledContext, cancelLeader := context.WithCancel(t.Context())
 	leaderErrCh := make(chan error, 1)

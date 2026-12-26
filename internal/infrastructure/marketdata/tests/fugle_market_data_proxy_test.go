@@ -10,9 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/domain/interface/mocks"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketdata"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -124,12 +122,11 @@ func (source *fugleSourceUnderTest) proxyAt(
 ) *marketdata.FugleMarketDataProxy {
 	t.Helper()
 
-	clockProxy := mocks.NewMockIClockProxy(gomock.NewController(t))
-	clockProxy.EXPECT().Now().Return(currentTime).AnyTimes()
+	now := func() time.Time { return currentTime }
 
 	return marketdata.NewFugleMarketDataProxy(
 		source.server.URL+"/intraday", source.server.URL+"/historical",
-		"a-key", taipeiMarket(), clockProxy, requestTimeout, unpaced())
+		"a-key", taipeiMarket(), now, requestTimeout, unpaced())
 }
 
 func fugleWindow(t *testing.T, startTime string, endTime string) market.KCandleFetchWindowVo {
@@ -313,11 +310,10 @@ func TestFugleReportsASourceThatWillNotAnswer(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			server := httptest.NewServer(testCase.handle)
 			t.Cleanup(server.Close)
-			clockProxy := mocks.NewMockIClockProxy(gomock.NewController(t))
-			clockProxy.EXPECT().Now().Return(taipeiAt(t, "2026-09-08T10:07:00+08:00")).AnyTimes()
+			now := func() time.Time { return taipeiAt(t, "2026-09-08T10:07:00+08:00") }
 			fugleMarketDataProxy := marketdata.NewFugleMarketDataProxy(
 				server.URL+"/intraday", server.URL+"/historical",
-				"a-key", taipeiMarket(), clockProxy, requestTimeout, unpaced())
+				"a-key", taipeiMarket(), now, requestTimeout, unpaced())
 
 			_, fetchError := fugleMarketDataProxy.FetchKCandles(
 				t.Context(), fugleWindow(t, "2026-09-08T09:40:00+08:00", "2026-09-08T10:00:00+08:00"))
@@ -361,12 +357,11 @@ func TestFugleSaysWhenItHoldsNothingForTheDayAskedAbout(t *testing.T) {
 					writer.WriteHeader(http.StatusNotFound)
 				}))
 			t.Cleanup(server.Close)
-			clockProxy := mocks.NewMockIClockProxy(gomock.NewController(t))
-			clockProxy.EXPECT().Now().Return(taipeiAt(t, testCase.currentTime)).AnyTimes()
+			now := func() time.Time { return taipeiAt(t, testCase.currentTime) }
 
 			_, fetchError := marketdata.NewFugleMarketDataProxy(
 				server.URL+"/intraday", server.URL+"/historical",
-				"a-key", taipeiMarket(), clockProxy, requestTimeout, unpaced(),
+				"a-key", taipeiMarket(), now, requestTimeout, unpaced(),
 			).FetchKCandles(t.Context(), fugleWindow(t, testCase.startTime, testCase.endTime))
 
 			assert.ErrorIs(t, fetchError, kcandle.ErrMarketDataNotHeld)
@@ -461,12 +456,11 @@ func TestFugleReportsALookupItCannotReach(t *testing.T) {
 
 func TestFugleReportsAnAddressItCannotEvenAskAt(t *testing.T) {
 	// A misconfigured address must fail rather than report an empty market.
-	clockProxy := mocks.NewMockIClockProxy(gomock.NewController(t))
-	clockProxy.EXPECT().Now().Return(taipeiAt(t, "2026-09-08T10:07:00+08:00")).AnyTimes()
+	now := func() time.Time { return taipeiAt(t, "2026-09-08T10:07:00+08:00") }
 
 	_, fetchError := marketdata.NewFugleMarketDataProxy(
 		"http://\x7f/intraday", "http://\x7f/historical",
-		"a-key", taipeiMarket(), clockProxy, requestTimeout, unpaced(),
+		"a-key", taipeiMarket(), now, requestTimeout, unpaced(),
 	).FetchKCandles(t.Context(), fugleWindow(
 		t, "2026-09-08T09:40:00+08:00", "2026-09-08T10:00:00+08:00"))
 
@@ -476,12 +470,11 @@ func TestFugleReportsAnAddressItCannotEvenAskAt(t *testing.T) {
 
 func TestFugleReportsASourceItCannotReach(t *testing.T) {
 	// Unreachable is a refusal, never a closed day.
-	clockProxy := mocks.NewMockIClockProxy(gomock.NewController(t))
-	clockProxy.EXPECT().Now().Return(taipeiAt(t, "2026-09-08T10:07:00+08:00")).AnyTimes()
+	now := func() time.Time { return taipeiAt(t, "2026-09-08T10:07:00+08:00") }
 
 	_, fetchError := marketdata.NewFugleMarketDataProxy(
 		"http://127.0.0.1:1/intraday", "http://127.0.0.1:1/historical",
-		"a-key", taipeiMarket(), clockProxy, 50*time.Millisecond, unpaced(),
+		"a-key", taipeiMarket(), now, 50*time.Millisecond, unpaced(),
 	).FetchKCandles(t.Context(), fugleWindow(
 		t, "2026-09-08T09:40:00+08:00", "2026-09-08T10:00:00+08:00"))
 
