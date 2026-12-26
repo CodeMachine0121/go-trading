@@ -46,7 +46,7 @@ func TestAdmitLetsAFormingCandleThroughOncePerCeiling(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			throttleDomain := domains.NewViewerUpdateThrottleDomain(
-				10*time.Second, followStartedAt)
+				10*time.Second, channelStartedAt)
 
 			for index, secondsPassed := range testCase.secondsPassed {
 				liveKCandle := formingKCandle()
@@ -55,7 +55,7 @@ func TestAdmitLetsAFormingCandleThroughOncePerCeiling(t *testing.T) {
 				}
 
 				admitted := throttleDomain.Admit(
-					liveKCandle, followStartedAt.Add(time.Duration(secondsPassed)*time.Second))
+					liveKCandle, channelStartedAt.Add(time.Duration(secondsPassed)*time.Second))
 
 				assert.Equal(t, testCase.admitted[index], admitted,
 					"第 %d 次（過了 %d 秒，走完=%v）", index+1, secondsPassed, testCase.closed[index])
@@ -66,21 +66,21 @@ func TestAdmitLetsAFormingCandleThroughOncePerCeiling(t *testing.T) {
 
 // Symbols sharing a channel are throttled independently.
 func TestEachSymbolIsThrottledOnItsOwn(t *testing.T) {
-	firstThrottle := domains.NewViewerUpdateThrottleDomain(10*time.Second, followStartedAt)
-	secondThrottle := domains.NewViewerUpdateThrottleDomain(10*time.Second, followStartedAt)
+	firstThrottle := domains.NewViewerUpdateThrottleDomain(10*time.Second, channelStartedAt)
+	secondThrottle := domains.NewViewerUpdateThrottleDomain(10*time.Second, channelStartedAt)
 
-	assert.True(t, firstThrottle.Admit(formingKCandle(), followStartedAt.Add(10*time.Second)))
-	assert.False(t, firstThrottle.Admit(formingKCandle(), followStartedAt.Add(11*time.Second)))
+	assert.True(t, firstThrottle.Admit(formingKCandle(), channelStartedAt.Add(10*time.Second)))
+	assert.False(t, firstThrottle.Admit(formingKCandle(), channelStartedAt.Add(11*time.Second)))
 
-	assert.True(t, secondThrottle.Admit(formingKCandle(), followStartedAt.Add(11*time.Second)),
+	assert.True(t, secondThrottle.Admit(formingKCandle(), channelStartedAt.Add(11*time.Second)),
 		"另一檔剛剛送過，不該讓這一檔的第一次被擋下")
 }
 
 // An unset ceiling falls back to the default, never to no limit.
 func TestAnUnusableCeilingFallsBackToTheStatedRule(t *testing.T) {
-	throttleDomain := domains.NewViewerUpdateThrottleDomain(0, followStartedAt)
+	throttleDomain := domains.NewViewerUpdateThrottleDomain(0, channelStartedAt)
 
-	assert.False(t, throttleDomain.Admit(formingKCandle(), followStartedAt.Add(9*time.Second)),
+	assert.False(t, throttleDomain.Admit(formingKCandle(), channelStartedAt.Add(9*time.Second)),
 		"更新間隔上限應回到十秒")
-	assert.True(t, throttleDomain.Admit(formingKCandle(), followStartedAt.Add(10*time.Second)))
+	assert.True(t, throttleDomain.Admit(formingKCandle(), channelStartedAt.Add(10*time.Second)))
 }

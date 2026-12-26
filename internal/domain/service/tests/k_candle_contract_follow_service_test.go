@@ -36,12 +36,11 @@ func newContractFollowTestBed(
 
 	mockController := gomock.NewController(t)
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
 
 	var readings atomic.Int64
-	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time {
+	now := func() time.Time {
 		return followStartedAt.Add(time.Duration(readings.Add(1)) * time.Second)
-	}).AnyTimes()
+	}
 
 	contractTradingSymbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	contractTradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), gomock.Any()).DoAndReturn(
@@ -70,7 +69,7 @@ func newContractFollowTestBed(
 		}).AnyTimes()
 
 	testBed.service = service.NewKCandleContractFollowService(
-		liveMarketDataProxy, contractTradingSymbolRepository, clockProxy.Now,
+		liveMarketDataProxy, contractTradingSymbolRepository, now,
 		updateIntervalCeiling, time.Hour, 10*time.Millisecond)
 	t.Cleanup(testBed.service.Stop)
 
@@ -376,11 +375,10 @@ func TestACandleNamingAnotherContractIsDropped(t *testing.T) {
 // Watch status is checked only on arrival: a contract removed mid-watch keeps its viewer while newcomers are refused.
 func TestAContractTakenOffTheWatchlistMidWatchKeepsItsViewer(t *testing.T) {
 	mockController := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
 	var readings atomic.Int64
-	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time {
+	now := func() time.Time {
 		return followStartedAt.Add(time.Duration(readings.Add(1)) * time.Second)
-	}).AnyTimes()
+	}
 
 	feed := newLiveFeed()
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
@@ -396,7 +394,7 @@ func TestAContractTakenOffTheWatchlistMidWatchKeepsItsViewer(t *testing.T) {
 		}).AnyTimes()
 
 	followService := service.NewKCandleContractFollowService(
-		liveMarketDataProxy, contractTradingSymbolRepository, clockProxy.Now,
+		liveMarketDataProxy, contractTradingSymbolRepository, now,
 		time.Nanosecond, time.Hour, 10*time.Millisecond)
 	t.Cleanup(followService.Stop)
 

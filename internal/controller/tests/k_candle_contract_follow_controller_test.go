@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -37,13 +38,10 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 	gin.SetMode(gin.TestMode)
 	mockController := gomock.NewController(t)
 
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	readings := 0
-	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time {
-		readings++
-
-		return followingOpenTime.Add(time.Duration(readings) * time.Minute)
-	}).AnyTimes()
+	var readings atomic.Int64
+	now := func() time.Time {
+		return followingOpenTime.Add(time.Duration(readings.Add(1)) * time.Minute)
+	}
 
 	liveKCandles := make(chan vo.LiveKCandleVo, 4)
 	contractLiveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
@@ -68,14 +66,14 @@ func newContractFollowRouterUnderTest(t *testing.T, repositoryError error) contr
 		}).AnyTimes()
 
 	contractFollowService := service.NewKCandleContractFollowService(
-		contractLiveMarketDataProxy, contractTradingSymbolRepository, clockProxy.Now,
+		contractLiveMarketDataProxy, contractTradingSymbolRepository, now,
 		time.Nanosecond, time.Hour, 10*time.Millisecond)
 	t.Cleanup(contractFollowService.Stop)
 
 	// The spot follow's mocks have no expectations, so reaching them fails the test.
 	spotFollowService := service.NewKCandleFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController), kcandle.NewMockKCandleRepository(mockController),
-		tradingsymbol.NewMockTradingSymbolRepository(mockController), clockProxy.Now,
+		tradingsymbol.NewMockTradingSymbolRepository(mockController), now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}), time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second)
 	t.Cleanup(spotFollowService.Stop)
 

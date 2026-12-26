@@ -95,13 +95,12 @@ func newFollowRouterUnderTest(
 	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 	// Storing closed candles is covered by the follow's own tests; here it is just allowed.
 	kCandleRepository.EXPECT().Save(gomock.Any(), gomock.Any()).AnyTimes()
-	clockProxy := mocks.NewMockIClockProxy(mockController)
 
 	// Atomic because concurrent viewers and the feed may read the clock at the same time.
 	var readings atomic.Int64
-	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time {
+	now := func() time.Time {
 		return followingOpenTime.Add(time.Duration(readings.Add(1)) * time.Minute)
-	}).AnyTimes()
+	}
 
 	liveKCandles := make(chan vo.LiveKCandleVo, 4)
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).DoAndReturn(
@@ -122,7 +121,7 @@ func newFollowRouterUnderTest(
 		}).AnyTimes()
 
 	kCandleFollowService := service.NewKCandleFollowService(
-		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, clockProxy.Now,
+		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second,
 	)
@@ -378,13 +377,12 @@ func TestWatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 	tradingSymbolRepository := tradingsymbol.NewMockTradingSymbolRepository(mockController)
 	tradingSymbolRepository.EXPECT().FindBySymbol(gomock.Any(), "2454").
 		Return(tradingsymbol.TradingSymbol{}, false, nil)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 9, 7, 1, 0, 0, 0, time.UTC) }
 
 	kCandleFollowService := service.NewKCandleFollowService(
 		mocks.NewMockILiveMarketDataProxy(mockController),
 		kcandle.NewMockKCandleRepository(mockController),
-		tradingSymbolRepository, clockProxy.Now,
+		tradingSymbolRepository, now,
 		market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
 		time.Nanosecond, time.Hour, 10*time.Millisecond, allowingSnapshots(t), time.Second,
 	)
@@ -398,16 +396,4 @@ func TestWatchingASymbolNobodyRegisteredIsAnsweredAsNotFound(t *testing.T) {
 	engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/k-candles/live?symbol=2454", nil))
 
 	assert.Equal(t, http.StatusNotFound, recorder.Code)
-}
-
-// allowingSnapshots is a snapshot store that accepts every live candle passed on and has none to relay.
-func allowingSnapshots(t *testing.T) *mocks.MockILiveKCandleSnapshotRepository {
-	t.Helper()
-
-	snapshotRepository := mocks.NewMockILiveKCandleSnapshotRepository(gomock.NewController(t))
-	snapshotRepository.EXPECT().Save(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	snapshotRepository.EXPECT().FindObservedAfter(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
-	snapshotRepository.EXPECT().DeleteObservedBefore(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-
-	return snapshotRepository
 }

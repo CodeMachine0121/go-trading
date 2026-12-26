@@ -138,17 +138,16 @@ func newRelayTestBedWith(
 	// Moves a millisecond each read, so the viewer throttle sees time pass between updates.
 	clockMutex := sync.Mutex{}
 	clockReading := taipeiFollowAt(t, "2026-09-08T10:00:00+08:00")
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().DoAndReturn(func() time.Time {
+	now := func() time.Time {
 		clockMutex.Lock()
 		defer clockMutex.Unlock()
 		clockReading = clockReading.Add(time.Millisecond)
 
 		return clockReading
-	}).AnyTimes()
+	}
 
 	testBed.service = service.NewKCandleFollowService(
-		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, clockProxy.Now,
+		liveMarketDataProxy, kCandleRepository, tradingSymbolRepository, now,
 		followMarketCatalog(), time.Nanosecond, quietTimeout, time.Hour, snapshotRepository, 5*time.Millisecond)
 	t.Cleanup(testBed.service.Stop)
 

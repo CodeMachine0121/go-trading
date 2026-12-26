@@ -11,14 +11,14 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/domain/models/vo"
 )
 
-var followStartedAt = time.Date(2026, 9, 3, 9, 0, 0, 0, time.UTC)
+var channelStartedAt = time.Date(2026, 9, 3, 9, 0, 0, 0, time.UTC)
 
 func formingKCandle() vo.LiveKCandleVo {
-	return vo.LiveKCandleVo{Symbol: "BTCUSDT", OpenTime: followStartedAt, Closed: false}
+	return vo.LiveKCandleVo{Symbol: "BTCUSDT", OpenTime: channelStartedAt, Closed: false}
 }
 
 func closedKCandle() vo.LiveKCandleVo {
-	return vo.LiveKCandleVo{Symbol: "BTCUSDT", OpenTime: followStartedAt, Closed: true}
+	return vo.LiveKCandleVo{Symbol: "BTCUSDT", OpenTime: channelStartedAt, Closed: true}
 }
 
 // Silence is treated as death, since a needless reconnect is cheaper than a frozen picture.
@@ -40,14 +40,14 @@ func TestHasGoneQuietOnceNothingHasArrivedForTheThreshold(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			healthDomain := domains.NewLiveChannelHealthDomain(
-				30*time.Second, 30*time.Second, followStartedAt)
+				30*time.Second, 30*time.Second, channelStartedAt)
 			for _, receivedAfter := range testCase.receivedAfter {
 				healthDomain.MarkReceived(
-					followStartedAt.Add(time.Duration(receivedAfter) * time.Second))
+					channelStartedAt.Add(time.Duration(receivedAfter) * time.Second))
 			}
 
 			isDead := healthDomain.HasGoneQuiet(
-				followStartedAt.Add(time.Duration(testCase.askedAt) * time.Second))
+				channelStartedAt.Add(time.Duration(testCase.askedAt) * time.Second))
 
 			assert.Equal(t, testCase.expectedIsDead, isDead)
 		})
@@ -57,7 +57,7 @@ func TestHasGoneQuietOnceNothingHasArrivedForTheThreshold(t *testing.T) {
 // The retry gap grows to avoid hammering a sick source and caps so a recovered one isn't ignored.
 func TestNextRetryDelayGrowsUpToTheCeilingAndNeverGivesUp(t *testing.T) {
 	healthDomain := domains.NewLiveChannelHealthDomain(
-		30*time.Second, 30*time.Second, followStartedAt)
+		30*time.Second, 30*time.Second, channelStartedAt)
 
 	delays := make([]time.Duration, 0, 8)
 	for range 8 {
@@ -78,7 +78,7 @@ func TestNextRetryDelayGrowsUpToTheCeilingAndNeverGivesUp(t *testing.T) {
 
 func TestTheFirstRetryGapIsBoundByTheCeilingToo(t *testing.T) {
 	healthDomain := domains.NewLiveChannelHealthDomain(
-		30*time.Second, 200*time.Millisecond, followStartedAt)
+		30*time.Second, 200*time.Millisecond, channelStartedAt)
 
 	assert.Equal(t, 200*time.Millisecond, healthDomain.NextRetryDelay())
 	assert.Equal(t, 200*time.Millisecond, healthDomain.NextRetryDelay())
@@ -87,16 +87,16 @@ func TestTheFirstRetryGapIsBoundByTheCeilingToo(t *testing.T) {
 // Checking at half the (settled) threshold notices a dead feed within 1.5 thresholds.
 func TestSilenceIsCheckedTwicePerThreshold(t *testing.T) {
 	assert.Equal(t, 15*time.Second, domains.NewLiveChannelHealthDomain(
-		30*time.Second, 30*time.Second, followStartedAt).QuietCheckInterval())
+		30*time.Second, 30*time.Second, channelStartedAt).QuietCheckInterval())
 	assert.Equal(t, 15*time.Second, domains.NewLiveChannelHealthDomain(
-		0, 30*time.Second, followStartedAt).QuietCheckInterval(),
+		0, 30*time.Second, channelStartedAt).QuietCheckInterval(),
 		"門檻沒設定時，檢查間隔也該跟著回到預設門檻的一半")
 }
 
 // Halving the smallest threshold must not round down to a zero interval, which would crash the ticker.
 func TestSilenceIsNeverCheckedAtNoIntervalAtAll(t *testing.T) {
 	healthDomain := domains.NewLiveChannelHealthDomain(
-		time.Nanosecond, 30*time.Second, followStartedAt)
+		time.Nanosecond, 30*time.Second, channelStartedAt)
 
 	assert.Positive(t, healthDomain.QuietCheckInterval())
 }
@@ -104,26 +104,26 @@ func TestSilenceIsNeverCheckedAtNoIntervalAtAll(t *testing.T) {
 // Only data arriving proves recovery and resets the retry gap.
 func TestReceivingSomethingAgainPutsTheRetryGapBackToItsShortest(t *testing.T) {
 	healthDomain := domains.NewLiveChannelHealthDomain(
-		30*time.Second, 30*time.Second, followStartedAt)
+		30*time.Second, 30*time.Second, channelStartedAt)
 	for range 5 {
 		healthDomain.NextRetryDelay()
 	}
 
-	healthDomain.MarkReceived(followStartedAt.Add(time.Minute))
+	healthDomain.MarkReceived(channelStartedAt.Add(time.Minute))
 
 	assert.Equal(t, time.Second, healthDomain.NextRetryDelay())
-	assert.False(t, healthDomain.HasGoneQuiet(followStartedAt.Add(time.Minute+29*time.Second)),
+	assert.False(t, healthDomain.HasGoneQuiet(channelStartedAt.Add(time.Minute+29*time.Second)),
 		"重新收到資料之後，安靜門檻應從那一刻重新起算")
 }
 
 // Connecting without delivering must not reset the gap, or a source that accepts then goes silent is hammered every second.
 func TestConnectingWithoutDeliveringNeverShortensTheRetryGap(t *testing.T) {
 	healthDomain := domains.NewLiveChannelHealthDomain(
-		30*time.Second, 30*time.Second, followStartedAt)
+		30*time.Second, 30*time.Second, channelStartedAt)
 
 	delays := make([]time.Duration, 0, 6)
 	for attempt := range 6 {
-		healthDomain.MarkConnected(followStartedAt.Add(time.Duration(attempt) * time.Minute))
+		healthDomain.MarkConnected(channelStartedAt.Add(time.Duration(attempt) * time.Minute))
 		delays = append(delays, healthDomain.NextRetryDelay())
 	}
 
@@ -140,22 +140,22 @@ func TestConnectingWithoutDeliveringNeverShortensTheRetryGap(t *testing.T) {
 // Silence is measured from the new connection, not carried over from the previous one.
 func TestAFreshConnectionIsNotInstantlyQuiet(t *testing.T) {
 	healthDomain := domains.NewLiveChannelHealthDomain(
-		30*time.Second, 30*time.Second, followStartedAt)
-	require.True(t, healthDomain.HasGoneQuiet(followStartedAt.Add(31*time.Second)))
+		30*time.Second, 30*time.Second, channelStartedAt)
+	require.True(t, healthDomain.HasGoneQuiet(channelStartedAt.Add(31*time.Second)))
 
-	healthDomain.MarkConnected(followStartedAt.Add(31 * time.Second))
+	healthDomain.MarkConnected(channelStartedAt.Add(31 * time.Second))
 
-	assert.False(t, healthDomain.HasGoneQuiet(followStartedAt.Add(31*time.Second+29*time.Second)))
-	assert.True(t, healthDomain.HasGoneQuiet(followStartedAt.Add(31*time.Second+30*time.Second)))
+	assert.False(t, healthDomain.HasGoneQuiet(channelStartedAt.Add(31*time.Second+29*time.Second)))
+	assert.True(t, healthDomain.HasGoneQuiet(channelStartedAt.Add(31*time.Second+30*time.Second)))
 }
 
 // Unfilled settings fall back to the stated rules, never to no rule.
 func TestUnusableChannelSettingsFallBackToTheStatedRules(t *testing.T) {
-	healthDomain := domains.NewLiveChannelHealthDomain(-time.Second, 0, followStartedAt)
+	healthDomain := domains.NewLiveChannelHealthDomain(-time.Second, 0, channelStartedAt)
 
-	assert.False(t, healthDomain.HasGoneQuiet(followStartedAt.Add(29*time.Second)),
+	assert.False(t, healthDomain.HasGoneQuiet(channelStartedAt.Add(29*time.Second)),
 		"安靜門檻應回到三十秒")
-	assert.True(t, healthDomain.HasGoneQuiet(followStartedAt.Add(30*time.Second)))
+	assert.True(t, healthDomain.HasGoneQuiet(channelStartedAt.Add(30*time.Second)))
 	assert.Equal(t, time.Second, healthDomain.NextRetryDelay(),
 		"重試上限沒設定時，第一段間隔仍是最短的那一個")
 }

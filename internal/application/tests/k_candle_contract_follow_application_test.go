@@ -19,8 +19,7 @@ import (
 // Shutting down closes every contract viewer's updates and turns later ones away.
 func TestStoppingTheContractLiveFollowEndsEveryViewer(t *testing.T) {
 	mockController := gomock.NewController(t)
-	clockProxy := mocks.NewMockIClockProxy(mockController)
-	clockProxy.EXPECT().Now().Return(time.Date(2026, 9, 24, 9, 0, 0, 0, time.UTC)).AnyTimes()
+	now := func() time.Time { return time.Date(2026, 9, 24, 9, 0, 0, 0, time.UTC) }
 	liveMarketDataProxy := mocks.NewMockILiveMarketDataProxy(mockController)
 	liveMarketDataProxy.EXPECT().FollowKCandles(gomock.Any(), gomock.Any()).
 		Return(make(chan vo.LiveKCandleVo), nil).AnyTimes()
@@ -30,7 +29,7 @@ func TestStoppingTheContractLiveFollowEndsEveryViewer(t *testing.T) {
 
 	followApplication := application.NewKCandleContractFollowApplication(
 		service.NewKCandleContractFollowService(
-			liveMarketDataProxy, contractTradingSymbolRepository, clockProxy.Now,
+			liveMarketDataProxy, contractTradingSymbolRepository, now,
 			time.Nanosecond, time.Hour, time.Millisecond))
 
 	viewer, viewerLeaves := context.WithCancel(context.Background())
