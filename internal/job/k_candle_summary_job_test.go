@@ -1,4 +1,4 @@
-package job_test
+package job
 
 import (
 	"context"
@@ -10,7 +10,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/kcandlesummary"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -37,7 +36,7 @@ func newSummaryJobUnderTest(
 	contractTradingSymbolRepository.EXPECT().FindWatched(gomock.Any()).Return(nil, nil).AnyTimes()
 	now := func() time.Time { return currentTime }
 
-	summaryJob := job.NewKCandleSummaryJob(
+	summaryJob := NewKCandleSummaryJob(
 		kcandlesummary.NewKCandleSummaryApplication(kcandlesummary.NewKCandleSummaryService(
 			kcandle.NewMockKCandleRepository(mockController), kcandle.NewMockKCandleSummaryDayRepository(mockController),
 			contractkcandle.NewMockKCandleContractRepository(mockController),

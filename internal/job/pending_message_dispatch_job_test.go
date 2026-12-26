@@ -1,4 +1,4 @@
-package job_test
+package job
 
 import (
 	"context"
@@ -7,7 +7,6 @@ import (
 
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 )
 
@@ -23,7 +22,7 @@ func TestPendingMessageDispatchJobLooksAtTheQueueOnStartAndThenEveryInterval(t *
 			return []pendingmessage.PendingMessage{}, nil
 		}).AnyTimes()
 	now := func() time.Time { return currentTime }
-	dispatchJob := job.NewPendingMessageDispatchJob(pendingmessage.NewPendingMessageDispatchApplication(
+	dispatchJob := NewPendingMessageDispatchJob(pendingmessage.NewPendingMessageDispatchApplication(
 		pendingmessage.NewPendingMessageService(pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(mockController),
 			pendingmessage.NewMockSentSignalForgetter(mockController), nil, now, "replica-a", 2*time.Minute, 8)),
 		testInterval)

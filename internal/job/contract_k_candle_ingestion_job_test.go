@@ -1,4 +1,4 @@
-package job_test
+package job
 
 import (
 	"context"
@@ -12,7 +12,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
@@ -21,7 +20,7 @@ import (
 var errJob = errors.New("contract market source unreachable")
 
 type contractJobUnderTest struct {
-	job             *job.ContractKCandleIngestionJob
+	job             *ContractKCandleIngestionJob
 	stages          chan string
 	backfillSymbols chan string
 }
@@ -75,7 +74,7 @@ func newContractJobUnderTestWith(
 	symbolRepository := tradingsymbol.NewMockContractTradingSymbolRepository(mockController)
 	symbolRepository.EXPECT().FindWatched(gomock.Any()).Return(watchedSymbols, nil).AnyTimes()
 
-	ingestionJob := job.NewContractKCandleIngestionJob(
+	ingestionJob := NewContractKCandleIngestionJob(
 		contractkcandle.NewKCandleContractIngestionApplication(
 			contractkcandle.NewContractKCandleIngestionService(
 				candleRepository,
@@ -172,7 +171,7 @@ func TestTheContractJobWritesDownWhatWentWrongWithoutStopping(t *testing.T) {
 			return nil, errJob
 		}).AnyTimes()
 
-	ingestionJob := job.NewContractKCandleIngestionJob(
+	ingestionJob := NewContractKCandleIngestionJob(
 		contractkcandle.NewKCandleContractIngestionApplication(
 			contractkcandle.NewContractKCandleIngestionService(
 				candleRepository,
@@ -199,7 +198,7 @@ func contractJobReaching(
 	t *testing.T,
 	watchedSymbols func() ([]tradingsymbol.ContractTradingSymbol, error),
 	venueAnswer func() ([]contractkcandle.ContractMarketKCandleVo, error),
-) *job.ContractKCandleIngestionJob {
+) *ContractKCandleIngestionJob {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
@@ -223,7 +222,7 @@ func contractJobReaching(
 			return venueAnswer()
 		}).AnyTimes()
 
-	ingestionJob := job.NewContractKCandleIngestionJob(
+	ingestionJob := NewContractKCandleIngestionJob(
 		contractkcandle.NewKCandleContractIngestionApplication(
 			contractkcandle.NewContractKCandleIngestionService(
 				candleRepository,

@@ -1,4 +1,4 @@
-package job_test
+package job
 
 import (
 	"context"
@@ -14,7 +14,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
-	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -133,17 +132,17 @@ func waitForFinished(t *testing.T, finished <-chan struct{}) {
 func TestBacktestRunWorkerJobLetsGoOfItsRunsWhenItStops(t *testing.T) {
 	testCases := []struct {
 		name string
-		stop func(workerJob *job.BacktestRunWorkerJob, cancel context.CancelFunc)
+		stop func(workerJob *BacktestRunWorkerJob, cancel context.CancelFunc)
 	}{
-		{name: "a graceful stop", stop: func(workerJob *job.BacktestRunWorkerJob, _ context.CancelFunc) { workerJob.Stop() }},
-		{name: "the work being given up", stop: func(_ *job.BacktestRunWorkerJob, cancel context.CancelFunc) { cancel() }},
+		{name: "a graceful stop", stop: func(workerJob *BacktestRunWorkerJob, _ context.CancelFunc) { workerJob.Stop() }},
+		{name: "the work being given up", stop: func(_ *BacktestRunWorkerJob, cancel context.CancelFunc) { cancel() }},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			underTest := newBacktestRunJobsUnderTest(t)
 			underTest.queueHoldsOneRun()
-			workerJob := job.NewBacktestRunWorkerJob(underTest.backtestRunApplication, time.Hour)
+			workerJob := NewBacktestRunWorkerJob(underTest.backtestRunApplication, time.Hour)
 			jobContext, cancel := context.WithCancel(t.Context())
 			defer cancel()
 			workerJob.Start(jobContext)
@@ -168,7 +167,7 @@ func TestBacktestRunRetentionJobClearsOutOnlyOnDuty(t *testing.T) {
 				deleted <- "deleted"
 				return 2, nil
 			})
-		retentionJob := job.NewBacktestRunRetentionJob(underTest.backtestRunApplication, onDuty(t), time.Hour)
+		retentionJob := NewBacktestRunRetentionJob(underTest.backtestRunApplication, onDuty(t), time.Hour)
 		t.Cleanup(retentionJob.Stop)
 
 		retentionJob.Start(t.Context())
@@ -179,7 +178,7 @@ func TestBacktestRunRetentionJobClearsOutOnlyOnDuty(t *testing.T) {
 	t.Run("off duty", func(t *testing.T) {
 		underTest := newBacktestRunJobsUnderTest(t)
 		duty := newDuty(t, false)
-		retentionJob := job.NewBacktestRunRetentionJob(underTest.backtestRunApplication, duty.application, time.Hour)
+		retentionJob := NewBacktestRunRetentionJob(underTest.backtestRunApplication, duty.application, time.Hour)
 
 		retentionJob.Start(t.Context())
 		retentionJob.Stop()

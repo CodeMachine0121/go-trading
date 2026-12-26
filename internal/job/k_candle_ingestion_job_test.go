@@ -1,4 +1,4 @@
-package job_test
+package job
 
 import (
 	"context"
@@ -8,7 +8,6 @@ import (
 
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
@@ -32,7 +31,7 @@ var currentTime = time.Date(2026, 8, 30, currentHour, currentMinute, 0, 0, time.
 var scheduledWindowStart = time.Date(2026, 8, 30, 9, 2, 0, 0, time.UTC)
 
 type jobUnderTest struct {
-	job             *job.KCandleIngestionJob
+	job             *KCandleIngestionJob
 	stages          chan string
 	backfillSymbols chan string
 }
@@ -82,7 +81,7 @@ func newJobUnderTestWith(
 	tradingSymbolRepository.EXPECT().
 		FindWatched(gomock.Any()).Return(watchedSymbols, nil).AnyTimes()
 
-	ingestionJob := job.NewKCandleIngestionJob(
+	ingestionJob := NewKCandleIngestionJob(
 		kcandle.NewKCandleIngestionApplication(
 			kcandle.NewKCandleIngestionService(
 				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,
@@ -160,7 +159,7 @@ func drain(events chan string) {
 }
 
 func TestTheIntervalBetweenRoundsIsTheLengthOneKCandleCovers(t *testing.T) {
-	assert.Equal(t, time.Minute, job.KCandleIngestionInterval)
+	assert.Equal(t, time.Minute, KCandleIngestionInterval)
 }
 
 // A done context must stop the job on its own, for shutdowns that never call Stop.
@@ -182,7 +181,7 @@ func TestAJobWhoseContextIsDoneRunsNoFurtherRounds(t *testing.T) {
 
 // slowJobUnderTest holds a scheduled round open so the interval ticks past it.
 type slowJobUnderTest struct {
-	job             *job.KCandleIngestionJob
+	job             *KCandleIngestionJob
 	stages          chan string
 	releaseTheRound func()
 }
@@ -222,7 +221,7 @@ func newSlowJobUnderTest(t *testing.T) slowJobUnderTest {
 		{Symbol: "BTCUSDT", Market: string(market.MarketCrypto), IsWatched: true},
 	}, nil).AnyTimes()
 
-	ingestionJob := job.NewKCandleIngestionJob(
+	ingestionJob := NewKCandleIngestionJob(
 		kcandle.NewKCandleIngestionApplication(
 			kcandle.NewKCandleIngestionService(
 				kCandleRepository, kcandle.NewMockKCandleHistorySyncRunRepository(mockController), tradingSymbolRepository, marketDataProxy, now, sleep,

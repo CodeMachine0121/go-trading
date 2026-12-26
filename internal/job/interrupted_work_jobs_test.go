@@ -1,4 +1,4 @@
-package job_test
+package job
 
 import (
 	"context"
@@ -11,7 +11,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/assistant"
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
@@ -93,7 +92,7 @@ func newInterruptedWorkJobsUnderTest(t *testing.T) interruptedWorkJobsUnderTest 
 
 func TestReplicaHeartbeatJobBeatsOnStartAndThenEveryInterval(t *testing.T) {
 	underTest := newInterruptedWorkJobsUnderTest(t)
-	heartbeatJob := job.NewReplicaHeartbeatJob(underTest.application, testInterval)
+	heartbeatJob := NewReplicaHeartbeatJob(underTest.application, testInterval)
 	t.Cleanup(heartbeatJob.Stop)
 
 	heartbeatJob.Start(t.Context())
@@ -105,7 +104,7 @@ func TestReplicaHeartbeatJobBeatsOnStartAndThenEveryInterval(t *testing.T) {
 func TestInterruptedWorkSweepJobSweepsOnlyOnDuty(t *testing.T) {
 	underTest := newInterruptedWorkJobsUnderTest(t)
 	duty := newDuty(t, false)
-	sweepJob := job.NewInterruptedWorkSweepJob(underTest.application, duty.application, testInterval)
+	sweepJob := NewInterruptedWorkSweepJob(underTest.application, duty.application, testInterval)
 	t.Cleanup(sweepJob.Stop)
 	sweepJob.Start(t.Context())
 
@@ -119,7 +118,7 @@ func TestInterruptedWorkSweepJobSweepsOnlyOnDuty(t *testing.T) {
 func TestInterruptedWorkSweepJobRecordsEveryKindOfWorkItSwept(t *testing.T) {
 	recorded := captureRecords(t)
 	underTest := newInterruptedWorkJobsUnderTest(t)
-	sweepJob := job.NewInterruptedWorkSweepJob(underTest.application, onDuty(t), time.Hour)
+	sweepJob := NewInterruptedWorkSweepJob(underTest.application, onDuty(t), time.Hour)
 	t.Cleanup(sweepJob.Stop)
 
 	sweepJob.Start(t.Context())

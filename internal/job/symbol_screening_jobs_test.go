@@ -1,4 +1,4 @@
-package job_test
+package job
 
 import (
 	"context"
@@ -11,7 +11,6 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/strategyscript"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
 	"github.com/CodeMachine0121/go-trading/internal/testsupport"
@@ -104,7 +103,7 @@ func (underTest screeningJobsUnderTest) lastEnding(t *testing.T) symbolscreening
 func TestSymbolScreeningWorkerJobScreensOnDutyAndLetsGoWhenItStops(t *testing.T) {
 	underTest := newScreeningJobsUnderTest(t)
 	underTest.queueHoldsOneRun()
-	workerJob := job.NewSymbolScreeningRunWorkerJob(underTest.application, onDuty(t), time.Hour)
+	workerJob := NewSymbolScreeningRunWorkerJob(underTest.application, onDuty(t), time.Hour)
 	workerJob.Start(t.Context())
 	nextFrom(t, underTest.looking)
 
@@ -120,7 +119,7 @@ func TestSymbolScreeningWorkerJobLetsGoWhenItLosesDuty(t *testing.T) {
 	underTest := newScreeningJobsUnderTest(t)
 	underTest.queueHoldsOneRun()
 	duty := newDuty(t, true)
-	workerJob := job.NewSymbolScreeningRunWorkerJob(underTest.application, duty.application, 10*time.Millisecond)
+	workerJob := NewSymbolScreeningRunWorkerJob(underTest.application, duty.application, 10*time.Millisecond)
 	t.Cleanup(workerJob.Stop)
 	workerJob.Start(t.Context())
 	nextFrom(t, underTest.looking)
@@ -132,7 +131,7 @@ func TestSymbolScreeningWorkerJobLetsGoWhenItLosesDuty(t *testing.T) {
 
 func TestSymbolScreeningWorkerJobLeavesTheQueueAloneOffDuty(t *testing.T) {
 	underTest := newScreeningJobsUnderTest(t)
-	workerJob := job.NewSymbolScreeningRunWorkerJob(underTest.application, newDuty(t, false).application, time.Hour)
+	workerJob := NewSymbolScreeningRunWorkerJob(underTest.application, newDuty(t, false).application, time.Hour)
 
 	workerJob.Start(t.Context())
 	workerJob.Stop()
@@ -148,7 +147,7 @@ func TestSymbolScreeningWorkerJobCarriesOnWhenTheQueueCannotBeRead(t *testing.T)
 			read <- "read"
 			return symbolscreening.SymbolScreeningRun{}, false, errors.New("storage unavailable")
 		}).AnyTimes()
-	workerJob := job.NewSymbolScreeningRunWorkerJob(underTest.application, onDuty(t), 10*time.Millisecond)
+	workerJob := NewSymbolScreeningRunWorkerJob(underTest.application, onDuty(t), 10*time.Millisecond)
 	t.Cleanup(workerJob.Stop)
 
 	workerJob.Start(t.Context())
@@ -168,7 +167,7 @@ func TestSymbolScreeningRetentionJobClearsOutOnlyOnDuty(t *testing.T) {
 				deleted <- "deleted"
 				return 2, nil
 			})
-		retentionJob := job.NewSymbolScreeningRetentionJob(underTest.application, onDuty(t), time.Hour)
+		retentionJob := NewSymbolScreeningRetentionJob(underTest.application, onDuty(t), time.Hour)
 		t.Cleanup(retentionJob.Stop)
 
 		retentionJob.Start(t.Context())
@@ -184,7 +183,7 @@ func TestSymbolScreeningRetentionJobClearsOutOnlyOnDuty(t *testing.T) {
 				tried <- "tried"
 				return 0, errors.New("storage unavailable")
 			})
-		retentionJob := job.NewSymbolScreeningRetentionJob(underTest.application, onDuty(t), time.Hour)
+		retentionJob := NewSymbolScreeningRetentionJob(underTest.application, onDuty(t), time.Hour)
 		t.Cleanup(retentionJob.Stop)
 
 		retentionJob.Start(t.Context())
@@ -194,7 +193,7 @@ func TestSymbolScreeningRetentionJobClearsOutOnlyOnDuty(t *testing.T) {
 
 	t.Run("off duty", func(t *testing.T) {
 		underTest := newScreeningJobsUnderTest(t)
-		retentionJob := job.NewSymbolScreeningRetentionJob(underTest.application, newDuty(t, false).application, time.Hour)
+		retentionJob := NewSymbolScreeningRetentionJob(underTest.application, newDuty(t, false).application, time.Hour)
 
 		retentionJob.Start(t.Context())
 		retentionJob.Stop()

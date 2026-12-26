@@ -1,4 +1,4 @@
-package job_test
+package job
 
 import (
 	"context"
@@ -7,60 +7,58 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
-
-	"github.com/CodeMachine0121/go-trading/internal/job"
 )
 
 func TestStartAllStartsEveryJobItHolds(t *testing.T) {
 	mockController := gomock.NewController(t)
-	backgroundJobs := make([]job.IBackgroundJob, 0, 3)
+	backgroundJobs := make([]IBackgroundJob, 0, 3)
 	for range 3 {
-		backgroundJob := job.NewMockBackgroundJob(mockController)
+		backgroundJob := NewMockBackgroundJob(mockController)
 		backgroundJob.EXPECT().Start(gomock.Any()).Times(1)
 		backgroundJobs = append(backgroundJobs, backgroundJob)
 	}
 
-	job.NewBackgroundJobManager(backgroundJobs).StartAll(t.Context())
+	NewBackgroundJobManager(backgroundJobs).StartAll(t.Context())
 }
 
 func TestStartAllWithNoJobsDoesNothing(t *testing.T) {
-	job.NewBackgroundJobManager([]job.IBackgroundJob{}).StartAll(t.Context())
+	NewBackgroundJobManager([]IBackgroundJob{}).StartAll(t.Context())
 }
 
 func TestStopAllStopsEveryJobItHolds(t *testing.T) {
 	mockController := gomock.NewController(t)
-	backgroundJobs := make([]job.IBackgroundJob, 0, 3)
+	backgroundJobs := make([]IBackgroundJob, 0, 3)
 	for range 3 {
-		backgroundJob := job.NewMockBackgroundJob(mockController)
+		backgroundJob := NewMockBackgroundJob(mockController)
 		backgroundJob.EXPECT().Stop().Times(1)
 		backgroundJobs = append(backgroundJobs, backgroundJob)
 	}
 
-	job.NewBackgroundJobManager(backgroundJobs).StopAll()
+	NewBackgroundJobManager(backgroundJobs).StopAll()
 }
 
 func TestStopAllWithNoJobsDoesNothing(t *testing.T) {
-	job.NewBackgroundJobManager([]job.IBackgroundJob{}).StopAll()
+	NewBackgroundJobManager([]IBackgroundJob{}).StopAll()
 }
 
 func TestWaitAllReturnsOnceEveryJobHasFinished(t *testing.T) {
 	mockController := gomock.NewController(t)
 	finished := make(chan struct{})
 	close(finished)
-	backgroundJob := job.NewMockBackgroundJob(mockController)
+	backgroundJob := NewMockBackgroundJob(mockController)
 	backgroundJob.EXPECT().Finished().Return(finished)
 
-	assert.True(t, job.NewBackgroundJobManager([]job.IBackgroundJob{backgroundJob}).WaitAll(t.Context()))
+	assert.True(t, NewBackgroundJobManager([]IBackgroundJob{backgroundJob}).WaitAll(t.Context()))
 }
 
 func TestWaitAllGivesUpWhenAJobNeverFinishes(t *testing.T) {
 	mockController := gomock.NewController(t)
-	backgroundJob := job.NewMockBackgroundJob(mockController)
+	backgroundJob := NewMockBackgroundJob(mockController)
 	backgroundJob.EXPECT().Finished().Return(make(chan struct{}))
 	waiting, giveUp := context.WithTimeout(t.Context(), 50*time.Millisecond)
 	defer giveUp()
 
-	assert.False(t, job.NewBackgroundJobManager([]job.IBackgroundJob{backgroundJob}).WaitAll(waiting))
+	assert.False(t, NewBackgroundJobManager([]IBackgroundJob{backgroundJob}).WaitAll(waiting))
 }
 
 func TestAJobFinishesOnceStoppedAndItsRoundHasEnded(t *testing.T) {

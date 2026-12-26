@@ -1,4 +1,4 @@
-package job_test
+package job
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/pendingmessage"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
 )
@@ -28,7 +27,7 @@ func TestJobLeadershipLeaseJobRenewsOnStartAndNeverReleasesOnStop(t *testing.T) 
 	leadership := replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
 		leaseRepository, now, replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a"))
 
-	leaseJob := job.NewJobLeadershipLeaseJob(leadership, time.Hour)
+	leaseJob := NewJobLeadershipLeaseJob(leadership, time.Hour)
 	leaseJob.Start(t.Context())
 
 	select {
@@ -63,7 +62,7 @@ func TestJobLeadershipLeaseJobSaysWhenTheDutyIsLostOrCannotBeRenewed(t *testing.
 				Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(true, nil)
 			leaseRepository.EXPECT().Acquire(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(false, testCase.acquireError).After(firstRenewal).AnyTimes()
-			leaseJob := job.NewJobLeadershipLeaseJob(replica.NewJobLeadershipApplication(
+			leaseJob := NewJobLeadershipLeaseJob(replica.NewJobLeadershipApplication(
 				replica.NewJobLeadershipService(leaseRepository, now,
 					replica.NewJobLeadershipTermDomain(30*time.Second, 5*time.Second), "replica-a")),
 				testInterval)
@@ -84,7 +83,7 @@ func TestPendingMessageDispatchJobSaysWhenTheQueueCannotBeRead(t *testing.T) {
 	pendingMessageRepository.EXPECT().DeleteSettledBefore(gomock.Any(), gomock.Any()).
 		Return(errors.New("storage unavailable")).AnyTimes()
 	now := func() time.Time { return currentTime }
-	dispatchJob := job.NewPendingMessageDispatchJob(pendingmessage.NewPendingMessageDispatchApplication(
+	dispatchJob := NewPendingMessageDispatchJob(pendingmessage.NewPendingMessageDispatchApplication(
 		pendingmessage.NewPendingMessageService(pendingMessageRepository, pendingmessage.NewMockStrategyBotHalter(mockController),
 			pendingmessage.NewMockSentSignalForgetter(mockController), nil, now, "replica-a", 2*time.Minute, 8)),
 		time.Hour)

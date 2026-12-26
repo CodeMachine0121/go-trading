@@ -1,4 +1,4 @@
-package job_test
+package job
 
 import (
 	"context"
@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/livefollow"
 	"github.com/CodeMachine0121/go-trading/internal/market"
@@ -20,7 +19,7 @@ import (
 var taiwanSessionMoment = time.Date(2026, 9, 7, 2, 0, 0, 0, time.UTC)
 
 type rosterJobUnderTest struct {
-	job           *job.LiveFollowRosterJob
+	job           *LiveFollowRosterJob
 	followService *livefollow.KCandleFollowService
 	rosterReads   chan string
 	// sourceOpened and sourceEnded tick when a line to the source is opened and when it is let go.
@@ -82,7 +81,7 @@ func newRosterJobUnderTestEvery(
 		time.Nanosecond, time.Hour, time.Hour, allowingSnapshots(t), time.Second)
 	t.Cleanup(followService.Stop)
 
-	rosterJob := job.NewLiveFollowRosterJob(
+	rosterJob := NewLiveFollowRosterJob(
 		livefollow.NewKCandleFollowApplication(followService), jobLeadershipApplication, interval, testInterval)
 	t.Cleanup(rosterJob.Stop)
 

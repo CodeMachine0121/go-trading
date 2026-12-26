@@ -1,4 +1,4 @@
-package job_test
+package job
 
 import (
 	"context"
@@ -12,7 +12,6 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
-	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -75,7 +74,7 @@ func newFundingRateJobUnderTest(
 		}}, venueError).AnyTimes()
 	settlementRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
 
-	fundingRateJob := job.NewContractFundingRateIngestionJob(
+	fundingRateJob := NewContractFundingRateIngestionJob(
 		contractmarketdata.NewContractFundingRateApplication(contractmarketdata.NewContractFundingRateService(
 			settlementRepository, watchlistSignalling(mockController, rounds, watchlistError),
 			fundingRateProxy, now, 1000)),
@@ -100,7 +99,7 @@ func newPositionStatisticJobUnderTest(
 		Return(nil, venueError).AnyTimes()
 	statisticRepository.EXPECT().SaveAllIfAbsent(gomock.Any(), gomock.Any()).Return(0, nil).AnyTimes()
 
-	positionStatisticJob := job.NewContractPositionStatisticIngestionJob(
+	positionStatisticJob := NewContractPositionStatisticIngestionJob(
 		contractmarketdata.NewContractPositionStatisticApplication(contractmarketdata.NewContractPositionStatisticService(
 			statisticRepository, watchlistSignalling(mockController, rounds, nil),
 			statisticProxy, contractmarketdata.NewMockContractPositionStatisticArchiveProxy(mockController), now, 1000)),
@@ -120,7 +119,7 @@ func newSpecificationRefreshJobUnderTest(
 	lookupProxy.EXPECT().FetchTradingSpecifications(gomock.Any()).
 		Return([]tradingsymbol.ContractTradingSpecificationVo{}, catalogueError).AnyTimes()
 
-	refreshJob := job.NewContractTradingSpecificationRefreshJob(
+	refreshJob := NewContractTradingSpecificationRefreshJob(
 		tradingsymbol.NewContractTradingSymbolApplication(
 			tradingsymbol.NewContractTradingSymbolService(
 				watchlistSignalling(mockController, rounds, nil),
@@ -254,7 +253,7 @@ func fundingRateJobWithASlowRound(t *testing.T) (startableJob, chan string, chan
 		}).AnyTimes()
 	now := func() time.Time { return currentTime }
 
-	fundingRateJob := job.NewContractFundingRateIngestionJob(
+	fundingRateJob := NewContractFundingRateIngestionJob(
 		contractmarketdata.NewContractFundingRateApplication(contractmarketdata.NewContractFundingRateService(
 			contractmarketdata.NewMockContractFundingRateSettlementRepository(mockController), symbolRepository,
 			contractmarketdata.NewMockContractFundingRateProxy(mockController), now, 1000)),
@@ -316,7 +315,7 @@ func newMarginTierRefreshJobUnderTest(
 		Return([]tradingsymbol.ContractTradingSymbol{{Symbol: "BTCUSDT"}}, nil).AnyTimes()
 	tierRepository.EXPECT().ReplaceLadders(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
-	refreshJob := job.NewContractMaintenanceMarginTierRefreshJob(
+	refreshJob := NewContractMaintenanceMarginTierRefreshJob(
 		contractmarketdata.NewContractMaintenanceMarginTierApplication(contractmarketdata.NewContractMaintenanceMarginTierService(
 			tierRepository, symbolRepository, tierProxy, now)),
 		jobLeadershipApplication, testInterval)

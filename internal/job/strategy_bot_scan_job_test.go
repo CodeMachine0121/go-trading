@@ -1,4 +1,4 @@
-package job_test
+package job
 
 import (
 	"context"
@@ -13,7 +13,6 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
 	"github.com/CodeMachine0121/go-trading/internal/contractmarketdata"
 	"github.com/CodeMachine0121/go-trading/internal/indicator"
-	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/strategybot"
@@ -34,7 +33,7 @@ const scanInterval = 20 * time.Millisecond
 // newStrategyBotScanJobUnderTest reports each scan as it reaches storage, the only outward sign of a scan.
 func newStrategyBotScanJobUnderTest(
 	t *testing.T, scans chan<- struct{}, findDueError error,
-) *job.StrategyBotScanJob {
+) *StrategyBotScanJob {
 	t.Helper()
 
 	return newStrategyBotScanJobScanning(t, func() error {
@@ -48,7 +47,7 @@ func newStrategyBotScanJobUnderTest(
 }
 
 // newStrategyBotScanJobScanning calls scan each time a scan reaches storage; what it returns is how the scan ended.
-func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.StrategyBotScanJob {
+func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *StrategyBotScanJob {
 	t.Helper()
 
 	mockController := gomock.NewController(t)
@@ -76,7 +75,7 @@ func newStrategyBotScanJobScanning(t *testing.T, scan func() error) *job.Strateg
 
 	kCandleRepository := kcandle.NewMockKCandleRepository(mockController)
 
-	return job.NewStrategyBotScanJob(
+	return NewStrategyBotScanJob(
 		strategybot.NewStrategyBotRunApplication(
 			strategybot.NewStrategyBotService(
 				strategyBotRepository, strategyBotRunRecordRepository,
@@ -209,10 +208,10 @@ func TestStrategyBotScanJobScansWhenThereAreBotsToRun(t *testing.T) {
 func TestStrategyBotScanJobDropsTheTurnThatCameDueBeforeTheStop(t *testing.T) {
 	testCases := []struct {
 		name string
-		stop func(scanJob *job.StrategyBotScanJob, endExecution context.CancelFunc)
+		stop func(scanJob *StrategyBotScanJob, endExecution context.CancelFunc)
 	}{
-		{name: "stopped", stop: func(scanJob *job.StrategyBotScanJob, _ context.CancelFunc) { scanJob.Stop() }},
-		{name: "its context ended", stop: func(_ *job.StrategyBotScanJob, endExecution context.CancelFunc) { endExecution() }},
+		{name: "stopped", stop: func(scanJob *StrategyBotScanJob, _ context.CancelFunc) { scanJob.Stop() }},
+		{name: "its context ended", stop: func(_ *StrategyBotScanJob, endExecution context.CancelFunc) { endExecution() }},
 	}
 
 	for _, testCase := range testCases {
