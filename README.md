@@ -760,7 +760,7 @@ internal/
     ├── claude/          行情助手的呼叫
     ├── fugle/           台股行情的呼叫與電報格式正規化
     ├── marketrouting/   依市場把呼叫分給對的行情來源
-    ├── persistence/     GORM 連線、schema migrator 與 repository 實作
+    ├── postgres/        GORM 連線、schema migrator 與 repository 實作
     ├── security/        密碼、token、密文封存與隨機識別碼
     ├── telegram/        送出推送訊息
     ├── venuehttp/       行情來源共用的連線與請求節拍
@@ -773,7 +773,7 @@ internal/
 ## 新增資料表（Code First）
 
 1. 在該功能的 `internal/<feature>/entity.go` 定義 entity struct。
-2. 到 `internal/infrastructure/persistence/schema_migrator.go` 的 `migratedEntities` 補上它。
+2. 到 `internal/infrastructure/postgres/schema_migrator.go` 的 `migratedEntities` 補上它。
 3. 執行 `make migrate`，GORM 自動同步 schema。
 
 **不手寫 SQL 字串、不手寫 DDL、不從既有 DB 反向產生模型。**
@@ -1314,7 +1314,7 @@ K 線重新抓回來，不需要別的動作。**回補上限之外的歷史資�
 
 ## 資料庫測試
 
-`internal/infrastructure/persistence/tests/` 直接對真實的 PostgreSQL 驗證覆蓋語意、
+`internal/infrastructure/postgres/` 直接對真實的 PostgreSQL 驗證覆蓋語意、
 排序與閉區間。未設定 `TEST_POSTGRES_DSN` 時**這些測試會 skip**，所以 `make test`
 可以離線跑；要真的驗到，開一個丟棄式資料庫：
 

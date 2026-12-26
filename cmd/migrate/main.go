@@ -11,7 +11,7 @@ import (
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/marketrouting"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/postgres"
 	"github.com/CodeMachine0121/go-trading/internal/market"
 	"github.com/CodeMachine0121/go-trading/internal/tradingsymbol"
 )
@@ -25,9 +25,9 @@ func main() {
 	applicationConfig := config.Load()
 	currentTime := func() time.Time { return time.Now().UTC() }
 
-	database, databaseError := persistence.NewDatabaseWithPool(
+	database, databaseError := postgres.NewDatabaseWithPool(
 		applicationConfig.Database.DataSourceName(),
-		persistence.DatabasePoolSettings{
+		postgres.DatabasePoolSettings{
 			MaxOpenConns:    applicationConfig.Database.MaxOpenConns,
 			MaxIdleConns:    applicationConfig.Database.MaxIdleConns,
 			ConnMaxLifetime: applicationConfig.Database.ConnMaxLifetime,
@@ -45,7 +45,7 @@ func main() {
 	)
 
 	// Several replicas start together, each with its own migrate step, so they take turns rather than race on the same tables.
-	schemaMigrator := persistence.NewSchemaMigrator(database)
+	schemaMigrator := postgres.NewSchemaMigrator(database)
 	if migrationError := schemaMigrator.Exclusively(context.Background(), func() error {
 		migratedTables, migrateError := schemaMigrator.Migrate()
 		if migrateError != nil {
@@ -61,8 +61,8 @@ func main() {
 		tradingSymbolApplication := tradingsymbol.NewTradingSymbolApplication(
 			// Default markets need no venue confirmation, so an empty router makes any lookup fail loudly.
 			tradingsymbol.NewTradingSymbolService(
-				persistence.NewTradingSymbolRepository(database),
-				persistence.NewKCandleRepository(database),
+				postgres.NewTradingSymbolRepository(database),
+				postgres.NewKCandleRepository(database),
 				marketrouting.NewMarketRoutedSymbolLookupProxy(nil),
 				currentTime,
 				market.NewMarketCatalogDomain(applicationConfig.MarketRules),
@@ -101,8 +101,8 @@ func main() {
 
 		contractTradingSymbolApplication := tradingsymbol.NewContractTradingSymbolApplication(
 			tradingsymbol.NewContractTradingSymbolService(
-				persistence.NewContractTradingSymbolRepository(database),
-				persistence.NewKCandleContractRepository(database),
+				postgres.NewContractTradingSymbolRepository(database),
+				postgres.NewKCandleContractRepository(database),
 				nil,
 				currentTime,
 			),

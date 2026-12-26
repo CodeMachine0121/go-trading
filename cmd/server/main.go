@@ -11,7 +11,7 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/CodeMachine0121/go-trading/internal/config"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/postgres"
 	"github.com/CodeMachine0121/go-trading/internal/infrastructure/yaegi"
 	"github.com/CodeMachine0121/go-trading/internal/job"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
@@ -29,9 +29,9 @@ func main() {
 
 	applicationConfig := config.Load()
 
-	database, databaseError := persistence.NewDatabaseWithPool(
+	database, databaseError := postgres.NewDatabaseWithPool(
 		applicationConfig.Database.DataSourceName(),
-		persistence.DatabasePoolSettings{
+		postgres.DatabasePoolSettings{
 			MaxOpenConns:    applicationConfig.Database.MaxOpenConns,
 			MaxIdleConns:    applicationConfig.Database.MaxIdleConns,
 			ConnMaxLifetime: applicationConfig.Database.ConnMaxLifetime,

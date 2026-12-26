@@ -7,7 +7,7 @@ import (
 	"github.com/CodeMachine0121/go-trading/internal/backtest"
 	"github.com/CodeMachine0121/go-trading/internal/config"
 	"github.com/CodeMachine0121/go-trading/internal/contractkcandle"
-	"github.com/CodeMachine0121/go-trading/internal/infrastructure/persistence"
+	"github.com/CodeMachine0121/go-trading/internal/infrastructure/postgres"
 	"github.com/CodeMachine0121/go-trading/internal/kcandle"
 	"github.com/CodeMachine0121/go-trading/internal/replica"
 	"github.com/CodeMachine0121/go-trading/internal/symbolscreening"
@@ -47,7 +47,7 @@ func jobLeadershipApplicationFor(
 	database *gorm.DB, applicationConfig config.ApplicationConfig,
 ) *replica.JobLeadershipApplication {
 	return replica.NewJobLeadershipApplication(replica.NewJobLeadershipService(
-		persistence.NewJobLeadershipLeaseRepository(database),
+		postgres.NewJobLeadershipLeaseRepository(database),
 		currentTime,
 		replica.NewJobLeadershipTermDomain(
 			applicationConfig.JobLeadership.LeaseDuration, applicationConfig.JobLeadership.SafetyMargin),

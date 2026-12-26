@@ -1,0 +1,56 @@
+package postgres
+
+import (
+	"testing"
+	"time"
+
+	"github.com/CodeMachine0121/go-trading/internal/kcandle"
+	"github.com/CodeMachine0121/go-trading/internal/market"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// Which candles fall in a half-covered bucket is decided by the storage range filter, so this needs the real database.
+func TestGetKCandleSeriesAgainstStorage(t *testing.T) {
+	newSeriesService := func(t *testing.T) *kcandle.KCandleService {
+		t.Helper()
+
+		database := newTestDatabase(t)
+		kCandleRepository := NewKCandleRepository(database)
+		_, saveError := kCandleRepository.Save(t.Context(), kCandleAt("BTCUSDT", at(9, 55), "150"))
+		require.NoError(t, saveError)
+		_, saveError = kCandleRepository.Save(t.Context(), kCandleAt("BTCUSDT", at(10, 0), "250"))
+		require.NoError(t, saveError)
+
+		// 未登錄的交易標的視為永不收盤的市場，所以每一分鐘都算數。
+		return kcandle.NewKCandleService(
+			kCandleRepository, NewKCandleSummaryDayRepository(database), NewTradingSymbolRepository(database), NewTradingSymbolRepository(database), func() time.Time { return at(12, 0) },
+			market.NewMarketCatalogDomain(map[market.MarketVo]market.MarketRulesVo{market.MarketCrypto: {}}),
+			1000, nil)
+	}
+
+	t.Run("a range covering both candles gives each its own hour", func(t *testing.T) {
+		seriesDto, err := newSeriesService(t).GetKCandleSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+			Symbol: "BTCUSDT", StartTime: at(9, 50), EndTime: at(10, 30), Interval: "1h",
+		})
+
+		require.NoError(t, err)
+		require.Len(t, seriesDto.KCandles, 2)
+		assert.Equal(t, at(9, 0), seriesDto.KCandles[0].OpenTime)
+		assert.True(t, seriesDto.KCandles[0].Close.Equal(kCandleAt("", at(9, 55), "150").Close))
+		assert.Equal(t, at(10, 0), seriesDto.KCandles[1].OpenTime)
+		assert.True(t, seriesDto.KCandles[1].Close.Equal(kCandleAt("", at(10, 0), "250").Close))
+	})
+
+	t.Run("a range starting after a candle leaves that candle out of its bucket", func(t *testing.T) {
+		seriesDto, err := newSeriesService(t).GetKCandleSeries(t.Context(), kcandle.KCandleSeriesQueryDto{
+			Symbol: "BTCUSDT", StartTime: at(9, 58), EndTime: at(10, 30), Interval: "1h",
+		})
+
+		require.NoError(t, err)
+		require.Len(t, seriesDto.KCandles, 1, "the 09:00 bucket held nothing inside the range")
+		assert.Equal(t, at(10, 0), seriesDto.KCandles[0].OpenTime)
+		assert.True(t, seriesDto.KCandles[0].Close.Equal(kCandleAt("", at(10, 0), "250").Close))
+	})
+}
