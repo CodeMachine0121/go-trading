@@ -1886,3 +1886,75 @@ None noted in this diff.
 ### Next
 
 Wave 12 (`backtest`) **PASS** (0 Important, 0 Nit, 0 Pre-existing; CI green on `b4a69bfb`). Ready to proceed to Wave 13 (`strategybot`).
+
+---
+
+## Wave 13 — implementer
+
+- **Date:** 2026-12-26
+- **Range:** `46c852e3..ffdb7491`, 11 commits, the first included. The commit of these sections comes after them and changes this document only.
+
+| Commit | Message | declarationdiff |
+|---|---|---|
+| `46c852e3` | `refactor(strategy-bot): take the time from a function` | 27: the service, the round application, their registration, and the tests that build them |
+| `672f532c` | `refactor(strategy-bot): declare the transaction its rounds are written in` | 6: the added interface, and the tests that build the service; the service's own type differs by its qualifier only |
+| `49988803` | `refactor(strategy-bot): ask of the contracts only how one is registered` | 5: the added interface, the service's type and constructor, `PlanRoundPosition` and `settle` |
+| `901ac163` | `refactor(strategy-bot): ask for the journal link through an interface` | 5: the added interface, the round application's type and constructor, `composeRoundMessage`, one test fixture |
+| `8b539be8` | `test(strategy-bot): part what its tests share from the tests that stay` | 7: tests only |
+| `c65231ff` | `refactor(strategy-bot): move what a bot is and how it judges into a folder of its own` | 2: `agreedExceptions`, `externalTestImports` |
+| `7fceae2b` | `refactor(strategy-bot): move what keeps, claims and plays the bots beside them` | 2 with the renames below: `agreedExceptions`, `externalTestImports` |
+| `ed6a2821` | `refactor(strategy-bot): move what answers for them over HTTP` | **0 differ** |
+| `cf3166be` | `refactor(strategy-bot): gather its files by role` | 1: `externalTestImports`, a test file's new name |
+| `c1854a90` | `refactor(strategy-bot): call what answers over HTTP a handler` | **0 differ** with the renames below |
+| `ffdb7491` | `refactor(strategy-bot): register its routes where it lives` | 8: `Deps`, `Feature`, `Register`, and the registrations in `cmd/server` that read the feature |
+
+- `7fceae2b` is read with `-rename MockIXxx=MockXxx`, `-rename NewMockIXxx=NewMockXxx` and `-rename MockIXxxMockRecorder=MockXxxMockRecorder` for
+  `StrategyBotRepository`, `StrategyBotRunRecordRepository` and `JournalLinkOfferer`.
+- `c1854a90` is read with `-rename StrategyBotController=StrategyBotHandler`, `-rename NewStrategyBotController=NewStrategyBotHandler` and
+  `-rename strategyBotController=strategyBotHandler`.
+
+### Every production line that changed by more than a package qualifier or a rename
+
+| Where | Before → after | Reason |
+|---|---|---|
+| Field, parameter and assignment of `StrategyBotService` and `StrategyBotRunApplication` | `clockProxy IClockProxy` → `now func() time.Time` | A feature may not import `domain/interface` |
+| `StartStrategyBot`, `ClaimDueStrategyBots`, `ClaimStrategyBot`, `RequireCurrentMarket`, `RecordRound`, `readSignals` | `clockProxy.Now()` → `now()` | The same. Six calls, each at the same place |
+| Field, parameter and type of the service | `domaininterface.ITransactionRepository` → the feature's own, method and comment copied | The original stays for those who have not moved |
+| Field, parameter and assignment of the service; `PlanRoundPosition`, `settle` | `contractTradingSymbolRepository IContractTradingSymbolRepository` → `contractTradingSymbolReader IContractTradingSymbolReader` | It calls `FindBySymbol` only. The same repository stands behind it |
+| Field, parameter and assignment of the round application; `composeRoundMessage` | `tradeJournalLinkService *service.TradeJournalLinkService` → `journalLinkOfferer IJournalLinkOfferer` | The journal is on level 9 and has not moved. The same service stands behind it, called once at the same place |
+| `cmd/server/strategy_bot_registration.go` → `Register` in `delivery.go` | The same constructions with the same arguments, then the same eleven routes in the same order behind the same guards | Step c. `foundation` became the named fields of `Deps` |
+| `cmd/server`: `dependencies.go`, `background_jobs.go` | `strategyBotFeature` → `strategybot.Feature`; `run` → `Rounds` | The same object: the scan and the run-now route still share it |
+| `cmd/server`: `strategy_bot_registration.go`, `upward_services.go` | `clock` → `clock.Now` | The clock is a function now |
+| `//go:generate` lines of the interfaces | New source, destination and mock names | The mocks are beside the interfaces |
+
+### Behaviour
+
+- **State machine, claims, transactions, order of side effects, enable and disable rules:** no line changed apart from the six reads of the time.
+- **Guards:** switching auto orders on and off still needs a web sign-in (`RequiresWebSignIn`); the other nine routes need a sign-in.
+- **Goldens:** eleven lines of `route_handlers.golden.txt`, in the owner-name column only, in `c1854a90`.
+- **Type names in the answers to an unreadable body** still show `models.`, through `wiretypename`.
+
+### For the reviewer
+
+1. **Sensitive paths.** `.sdd/REVIEW.md` follows the two auto order files in each commit that moves them; both are now
+   `internal/strategybot/auto_order_domain.go`. **For the lead to decide:** `EnableAutoOrder`, `DisableAutoOrder` and the queueing in `RecordRound` are
+   in `usecase.go`, and the web sign-in guard is now in `delivery.go`. Neither was listed before and neither is now. `internal/strategybot/**`
+   would cover them.
+2. **The use case tests are in package `strategybot_test`,** the other tests in `strategybot`. The round tests build the real
+   `TradeJournalLinkService`, which imports `strategybot`, so they cannot be inside; the others share constants with them. One new entry in `externalTestImports`:
+   `round_usecase_test.go` with `domain/service`, until the journal moves. The entries of the lower features became shorter.
+3. **`IJournalLinkOfferer` was in `domain/interface` for three commits,** because it names a DTO that had not moved yet. It moved with the service.
+4. **One fixture changed what stands behind the link:** the HTTP tests get a mock nobody may call, where they had a real service nobody called.
+5. **Not in the feature map:** `strategy_bot_market_data_kind_domain.go`, now in `domain.go`.
+6. **Left for their own waves:** `TradeJournalLinkService` with its domain model and DTO (14), the two repositories (16), the scan job (17).
+
+## Wave 13 — checks
+
+- Every one of the 11 commits passed the whole gate by itself, checked out in a clone, one gate at a time: build, vet (also with the tags), lint,
+  `singleuse`, all mocks deleted and generated again without a difference, all tests with `-race`, storage (485 passed, 0 skipped) and
+  acceptance (20 passed; the one that needs Linux skips on macOS and runs in CI).
+- Golden lines changed: 11, listed above. `route_guards.golden.txt` is byte-identical. `test/` and `postman/`: no change.
+- No expected value edited. All assertions, mock expectations and texts of the tests were compared before and after, with package names and the renames
+  taken out: what is left is the clock, two names of constants and `externalTestImports`.
+- Tests by name: none gone, none new. In `cmd` and `internal`: 3,198 before and after.
+- `singleuse` baseline: 141, as before; ten entries follow their package.
