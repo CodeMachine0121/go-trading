@@ -8,42 +8,24 @@
 
 ## 遷移狀態
 
-> **程式碼正在搬。** 27 個 feature 與 `infrastructure` **全部搬完了**。還留在舊的層資料夾裡的是：背景 job（`job`）、CORS middleware 與
-> 幾個跨 feature 的守門測試（`controller`）、三個共用介面與釘住文字和已存資料的測試（`domain`）。
-> 本檔其餘各節對它們寫的是**目標**，不是現況。
+> **程式碼搬完了。** 每個 feature、`infrastructure`、背景 job 與組裝根都在下面目錄結構寫的位置，舊的層資料夾已經刪掉。
+> 還沒跟上本檔的只剩下表這幾項，之後逐一整理；其餘各節就是現況。
 
-**怎麼判斷一段程式碼搬了沒：看路徑。** 在 `internal/<feature>/`（下面目錄結構列出的 feature）或 `internal/infrastructure/` 裡就是已搬；在舊的層資料夾裡就是未搬。
-
-| 規則 | 未搬的資料夾 | 已搬的資料夾 |
+| 還不一樣的 | 現在 | 目標 |
 | :--- | :--- | :--- |
-| 檔案放哪裡 | 留在原來的層（見下表），不自己先搬 | 本檔的目錄結構與角色檔 |
-| 角色後綴 | `Service`、`Application`、`Controller` | `UseCase`、`Handler` |
-| 介面 | `internal/domain/interface/`，一介面一檔 | 消費它的 feature 的 `repository.go` |
-| mock | gomock，`internal/domain/interface/mocks/` | gomock，同資料夾的 `repository_mock.go`（Phase 7 改 testify/mock） |
-| 測試 | 該層的 `tests/`，外部 `<pkg>_test` package | 同資料夾、同一個 package |
-| 路由註冊 | `cmd/server/<feature>_registration.go` 的 `<feature>Deps.register`，由 `dependencies.go` 的 `registerRoutes` 由下往上呼叫；它要往上問的 service 先在 `upward_services.go` 建好 | feature 自己的 `Register(router, Deps)` |
-| 其他共用規則（命名、寫法、註解、五件事、`private` 門檻、Code First） | 新寫與改到的程式碼照做；沒碰到的舊程式碼不順手改 | 全部照做 |
+| 角色後綴 | 多數 feature 仍是 `Service`、`Application`；`Handler` 已經改好 | 兩者合併成 `UseCase` |
+| mock | gomock，同資料夾的 `repository_mock.go` | testify/mock（Phase 7） |
+| 一個 function 最多五件事、`private` 門檻 | 舊帳列在 `tools/singleuse/exceptions.go` 的 baseline，只准變少 | 清空 |
+| feature 之間 import 彼此的 entity 與 domain model | 既有的幾十對還在 | 只 import DTO、VO 與哨兵錯誤（見差異表） |
 
-未搬的資料夾裡，新檔案放這裡：
+整理期間的規則：
 
-| 東西 | 位置 |
-| :--- | :--- |
-| Entity / Domain Model / DTO / VO | `internal/domain/models/` 的 `entities/` / `domains/` / `dto/` / `vo/` |
-| Domain Service（application 的唯一入口） | `internal/domain/service/` |
-| 用例編排，只拿得到 DTO | `internal/application/` |
-| Gin handler 與 `XxxRequest` | `internal/controller/`、`internal/controller/models/` |
-
-搬遷期間的規則：
-
-- **舊的層可以 import 已搬的 feature；已搬的 feature 絕不 import 舊的層。** 所以由下往上搬，一個 feature 一個 PR。
-- 搬的 PR 只搬：程式碼、測試、mock、路由註冊與 `.sdd/REVIEW.md` 的路徑一起走。行為整理留到搬完之後。
-- **暫時的例外：feature 之間可以 import 彼此的 entity 與 domain model。** 共用規則只准 DTO、VO 與哨兵錯誤；現在有幾十對
-  feature 做不到，搬完再補讀取用的 model。新寫的程式碼不要再增加這種 import。這條例外比本節活得久，所以差異表也有一列。
-- 全新的功能：它需要的東西都已搬完，就直接開 `internal/<feature>/`；還有依賴沒搬，就照未搬的規則放在舊的層。
-- `cmd/server/import_levels_test.go` 讀每個 feature 的 import，對照下面「誰可以 import 誰」的層級；往上、同級或指向舊的層都會失敗，
-  沒列進層級表的資料夾也會。
-  放在 `<feature>_test` package 的測試也照查：它需要的較高 feature 或舊的層，逐一登記在該檔的 `externalTestImports`；不再需要的登記也會失敗。
-- 每搬完一個 feature，更新本節開頭的說明；全部搬完就刪掉本節。
+- 新寫與改到的程式碼照目標寫，但同一個檔案裡不混用兩種後綴：還沒整理的 feature 照它現在的後綴。沒碰到的舊程式碼不順手改。
+- 新的程式碼不要再增加跨 feature 的 entity 或 domain model import。
+- `cmd/server/import_levels_test.go` 讀每個 feature 的 import，對照下面「誰可以 import 誰」的層級；往上、同級或指向外圍的資料夾都會失敗，
+  沒列進層級表的資料夾也會。放在 `<feature>_test` package 的測試也照查：它需要的較高 feature，逐一登記在該檔的
+  `externalTestImports`；不再需要的登記也會失敗。
+- 每整理完一項就更新上表；全部做完就刪掉本節。
 
 ## 目錄結構
 
@@ -53,6 +35,10 @@ go-trading/
 │   ├── server/
 │   │   ├── main.go            # 進入點：先判斷是不是算式隔間的子程序，再讀設定、開資料庫、啟動與有序關機
 │   │   ├── dependencies.go    # 組裝根：registerFeatures() 由下往上組一次 Repository / Proxy → UseCase → Handler
+│   │   ├── repositories.go    # 所有 Repository，各建一份
+│   │   ├── proxies.go         # 所有 Proxy，各建一份
+│   │   ├── background_jobs.go # 用 registerFeatures() 回傳的 feature 組出背景 job
+│   │   ├── serve.go           # 啟動與有序關機
 │   │   └── cors_middleware.go # 整個 engine 共用的 middleware
 │   └── migrate/               # 套用 schema 與登錄預設交易標的的指令（server 啟動時不動 schema）
 ├── internal/                  # 私有程式碼（編譯器保護，外部不可 import）
@@ -180,7 +166,7 @@ UseCase → repository 介面拿到 entity → entity.ToDomain() → 執行業�
 - CORS 與節流的 middleware 裝在任何路由之前：Gin 在註冊路由的當下就複製全域 middleware。
 - 每條路由的守衛（要不要登入、限不限網頁登入、限不限管理員）由組裝根傳進 `Deps`，搬動時不得改變。
 - 只能有一份的東西只建一份：行情來源的節拍器、留存彙總的補齊、訂單流的記憶體、登入身分的快取、job 與路由共用的 UseCase。
-- 依賴方向往上的介面，用建構之後的 `SetXxx` 補上。
+- 依賴方向往上的介面，由組裝根先建好上層的 service 再從建構子傳入。只有建構時真的互相需要、沒有別的辦法，才用 `SetXxx` 補上。
 - 關機順序：job 停止接新的一輪 → 收掉即時跟盤 → 等請求收完 → 最後才交出值班租約。
 
 ## 介面：什麼要抽，什麼不抽
@@ -207,7 +193,7 @@ UseCase → repository 介面拿到 entity → entity.ToDomain() → 執行業�
 | `Request` 是 HTTP endpoint 的 body | 不變。`Request` 帶 Gin binding tag，只留在 `delivery.go`，進 UseCase 前先轉成 `Dto` |
 | UseCase 的參數用 DTO | 三個以上的值才封裝；`(viewerID, id)` 這種一兩個值直接傳 |
 | 外部資源指外部 API | 算式隔間（子程序）、密碼與 token 運算、密文封存、隨機識別碼也算外部資源，一律走 `Proxy`：`IIndicatorScriptProxy`、`IPasswordProofProxy`、`IAccessTokenProxy`、`ISecretSealProxy` |
-| mock 時間 | 需要「現在」的地方注入 `now func() time.Time`。`IClockProxy` 只剩背景 job 的測試在用，job 搬的時候刪掉 |
+| mock 時間 | 需要「現在」的地方注入 `now func() time.Time`。沒有時鐘介面 |
 | 消費端只 import 提供端的 DTO、VO 與哨兵錯誤 | **暫時的例外**：既有的跨 feature entity 與 domain model import 可以留著，新的不准加。刪掉「遷移狀態」一節之後仍然有效，直到後續工作把剩下的幾對清完，才刪掉這一列。「誰可以 import 誰」的層級不因此放寬 |
 | `RequireXxx` 只在 `authorization` | 登入與身分的守衛在 `user`（`RequireSignIn` 這類） |
 | 金額（共用規則未規定） | 價格、數量、金額、費用、停損**一律用 `shopspring/decimal`**，禁用浮點數；非金額的權重、比例、分數、指標值可用 `float64` |

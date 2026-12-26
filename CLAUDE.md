@@ -9,8 +9,8 @@
 - 每個 feature 的規格與設計：`.sdd/{yyyy-MM-dd}-{feature-slug}/`
 - 審查政策與敏感路徑：[.sdd/REVIEW.md](.sdd/REVIEW.md)
 
-> **程式碼正在從分層搬到 Package-by-Feature，一次搬一個 feature。** 哪些已搬、還沒搬的照什麼規則，動手前先看架構檔的
-> [「遷移狀態」](.claude/rules/architecture/go-package-by-feature.md#遷移狀態)：檔案在舊的層資料夾裡，就照那一節的「未搬」欄放檔案、取後綴、寫測試。
+> **程式碼已經是 Package-by-Feature。** 還沒整理完的幾項（舊的 `Service` / `Application` 後綴、gomock…）列在架構檔的
+> [「遷移狀態」](.claude/rules/architecture/go-package-by-feature.md#遷移狀態)，動手前先看。
 
 ## 動工前必讀
 
@@ -28,7 +28,7 @@
 
 | 我正在做的事 | 去讀 |
 | :--- | :--- |
-| 決定一段程式碼要放哪個 feature / 資料夾，或它搬了沒 | [architecture/go-package-by-feature.md](.claude/rules/architecture/go-package-by-feature.md)（遷移狀態、目錄結構） |
+| 決定一段程式碼要放哪個 feature / 資料夾 | [architecture/go-package-by-feature.md](.claude/rules/architecture/go-package-by-feature.md)（遷移狀態、目錄結構） |
 | 一個 feature 能不能 import 另一個 | 架構檔（「誰可以 import 誰」） |
 | 新增 entity、domain model、DTO、VO | 架構檔、[naming.md](.claude/rules/naming.md) |
 | 想把業務邏輯寫進 entity | 架構檔（Entity 保持乾淨，行為放 Domain Model） |
@@ -41,7 +41,7 @@
 | UseCase / Service 要收一組參數 | [naming.md](.claude/rules/naming.md) + 架構檔差異表（三個以上的值封裝成 DTO） |
 | 想開 `XxxHelper`、`XxxUtils`、`XxxManager` | [code-style.md](.claude/rules/code-style.md)（原則禁止；不得已才放 `utilities/`） |
 | 串接外部資源（交易所、行情來源、Claude、Telegram、算式隔間） | [naming.md](.claude/rules/naming.md) + 架構檔差異表（一律 `Proxy`，介面以能力命名） |
-| 定義介面 | 架構檔（已搬：消費它的 feature 的 `repository.go`；未搬：`internal/domain/interface/`，一介面一檔） |
+| 定義介面 | 架構檔（消費它的 feature 的 `repository.go`） |
 | 一個 feature 要用另一個 feature 的能力 | [naming.md](.claude/rules/naming.md)（跨 feature 的消費端介面：`Reader` / `Runner` / `Lister`…，禁 `Manager`） |
 | 處理價格、數量、金額、費用、停損 | 架構檔差異表（一律 `shopspring/decimal`，禁浮點數） |
 | 存取 PostgreSQL、改資料表結構 | [persistence.md](.claude/rules/persistence.md)（Code First、GORM `AutoMigrate`）；套用用 `make migrate`，server 啟動時不動 schema |

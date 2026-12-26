@@ -3,14 +3,10 @@
 > 先讀 [../testing.md](../testing.md) 的共用原則。本檔只寫這個架構特有的部分。
 > 架構本身見 [../architecture/go-package-by-feature.md](../architecture/go-package-by-feature.md)。
 
-> **程式碼正在搬。** 未搬的資料夾裡，測試仍放該層的 `tests/`、用外部 `<pkg>_test` package，mock 仍在
-> `internal/domain/interface/mocks/`。本檔的檔案擺放只適用於已搬的 feature；其餘規則兩邊都適用。
-> 怎麼分辨見架構檔的「遷移狀態」。
-
 ## 測試重心
 
-- **重兵部署在 `UseCase` 層**：正常流程（happy path）與邊界錯誤（edge cases）都要測。未搬的資料夾裡，對應的是
-  Application 與 Domain Service 的測試。
+- **重兵部署在 `UseCase` 層**：正常流程（happy path）與邊界錯誤（edge cases）都要測。還沒整理成 `UseCase` 的 feature，
+  對應的是 Application 與 Service 的測試。
 - **Domain Model（`domain.go`）直接單元測試**：不需要 mock，給輸入、驗結果。
 - 顆粒度是**元件級（component-level）**：
   - 對外依賴（`Repository` / `Proxy`）→ **mock**，模擬各種回應與錯誤。
@@ -23,14 +19,15 @@
   **Phase 7 才逐一改成 `testify/mock` + mockery**，在那之前不要在同一個 repo 混用兩套，也不要在搬移的 PR 裡順手改。
 - 寫法：**Table-Driven Tests** + `t.Run()` 子測試。每個子測試自己 new 一份 mock。
 
-## 檔案擺放（已搬的 feature）
+## 檔案擺放
 
 | 檔案 | 位置 | 說明 |
 | :--- | :--- | :--- |
 | 單元測試 `*_test.go` | 同 feature 資料夾，**同一個 package** | 例：`internal/telegramdelivery/usecase_test.go` |
 | Mock `*_mock.go` | 同 feature 資料夾 | 例：`internal/telegramdelivery/repository_mock.go`。獨立成檔，給多個測試共用 |
 | 資料庫測試 | `internal/infrastructure/postgres/`，與 Repository 實作同一個 package | 對真的 PostgreSQL 跑，見下一節 |
-| 組裝與路由的測試 | `cmd/server/*_test.go` | 用真的組裝根，不連資料庫 |
+| 組裝與路由的測試、跨 feature 的守門測試 | `cmd/server/*_test.go` | 用真的組裝根，不連資料庫 |
+| 釘住已存 JSON 的測試與樣本 | `internal/infrastructure/postgres/`，樣本在 `testdata/stored/` | 樣本是已存的資料，不得改變 |
 | 多個 feature 共用的準備程式 | `internal/testsupport/` | 小的直接複製一份，不為了三行開共用 |
 | AC 整合測試 | `test/acceptance/`，檔首 `//go:build acceptance` | 由 ac-agent 擁有。一個 Gherkin scenario 對應一個子測試，以 scenario 命名 |
 
@@ -76,7 +73,7 @@ AC 測試的規則：
 | 共用規則 | 本架構改成 |
 | :--- | :--- |
 | 整合 / E2E 測試放 `test/` | AC 整合測試放 `test/acceptance/` 並用 build tag 隔離，與單元測試分開執行 |
-| 測試用外部 `<pkg>_test` package（黑箱） | 已搬的 feature：測試與原始碼**同一個 package**，方便直接取用同目錄的 mock。未搬的資料夾維持外部 package |
+| 測試用外部 `<pkg>_test` package（黑箱） | 測試與原始碼**同一個 package**，方便直接取用同目錄的 mock |
 | mock 用 testify/mock | Phase 7 之前用 gomock，由 `mockgen` 產生。之後改 testify/mock，手動建立的必須嵌入 `mock.Mock`、方法內只呼叫 `m.Called(...)` |
 | 不寫 benchmark | 不變。`indicator_calculation_reads_test.go` 現有的一個是待清掉的舊帳，不是範例 |
 

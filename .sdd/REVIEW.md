@@ -7,9 +7,8 @@ false alarm.
 
 **Last updated:** 2026-12-27
 
-> The code is moving from layers to one folder per feature (`.claude/rules/architecture/go-package-by-feature.md`,
-> 「遷移狀態」). That section lists what has moved. Rules below that name a path give both places; each one counts for whichever
-> of them exists.
+> The code stands in one folder per feature (`.claude/rules/architecture/go-package-by-feature.md`). What does not follow
+> those rules yet, such as the old suffixes, is listed there under 「遷移狀態」.
 
 ---
 
@@ -17,14 +16,14 @@ false alarm.
 
 A hit on any of these is always `Important`, even if the code otherwise works.
 
-- **Dependency direction broken:** `internal/domain/` imports HTTP, ORM, external SDK, or any outer layer (`controller`, `application`, `infrastructure`, `config`, `job`). In a moved feature (`internal/<feature>/`): it imports `internal/infrastructure/**`, any of the old layers, or a feature on the same or a higher level; or Gin / GORM types leak into a UseCase or Domain Model.
-- **Entity / Domain boundary broken:** Business logic or calculation methods placed on an entity (`internal/domain/models/entities/`, or `entity.go` / `*_entity.go` of a feature), or an entity / domain model returned across the domain → application boundary (to a Handler, in a moved feature) instead of a DTO. Features importing each other's entities and domain models is a known exception, during the move and until the follow-up work removes the remaining pairs; a new import of that kind is still a finding.
+- **Dependency direction broken:** a feature (`internal/<feature>/`) imports an outer folder (`internal/infrastructure/**`, `internal/config`, `internal/job`), an external SDK, or a feature on the same or a higher level; or Gin / GORM types leak into a UseCase or Domain Model.
+- **Entity / Domain boundary broken:** Business logic or calculation methods placed on an entity (`entity.go` / `*_entity.go` of a feature), or an entity / domain model returned to a Handler instead of a DTO. Features importing each other's entities and domain models is a known exception until the follow-up work removes the remaining pairs; a new import of that kind is still a finding.
 - **Floating-point money:** Prices, amounts, or stop-loss monetary fields computed or stored with `float32`/`float64` instead of `shopspring/decimal`.
 - **Raw / concatenated SQL in production code:** Production persistence code uses string-concatenated SQL or bypasses the ORM type-safe API without parameterized queries and documented justification. The accepted statements are listed in the architecture rules under 「GORM 做不到的 SQL」.
 - **Untyped polymorphic data:** `any` / `interface{}` used for domain/application data polymorphism outside generic type parameters or third-party SDK boundaries confined to `internal/infrastructure/`.
 - **Raw boundary errors leaked:** External API or database errors returned directly without wrapping/mapping into domain-recognizable sentinel errors.
 - **Concurrency / race hazards:** Unsynchronized shared mutable state across goroutines, leaked goroutines, or locks/transactions not safely released on all exit paths.
-- **Invalid test doubles or stale mocks:** Hand-written fake/stub repository or proxy types instead of `mockgen`-generated mocks, or mocks out of sync with their interfaces (`internal/domain/interface/mocks/`, or `repository_mock.go` of a feature).
+- **Invalid test doubles or stale mocks:** Hand-written fake/stub repository or proxy types instead of `mockgen`-generated mocks, or mocks out of sync with their interfaces (`repository_mock.go` beside them).
 - **Interface / abstraction violations:** `interface` declared inside an implementation file or used to abstract pure data instead of behavior; external service interface named after a provider rather than a capability (`I{Capability}Proxy`).
 - **A refactor that changes behaviour:** a route, its guard, a status code, a JSON field, a refusal text, an environment variable, or a table, column, index or constraint name differs after a change that claims to move or tidy code; or an expected value of a test was edited to make it pass.
 - **A test that no longer runs:** a move leaves fewer tests than before (`go test -list . ./...`), or lets the storage or script memory-cap tests skip without failing CI.
@@ -43,7 +42,6 @@ Never raised, at any grade. Usually what linters and formatters already enforce.
 
 Excluded from the reviewed diff and from the size count in `/pr-prep`.
 
-- `internal/domain/interface/mocks/**`
 - `internal/**/repository_mock.go`
 - `go.sum`
 - `.sdd/**`
@@ -57,26 +55,23 @@ Excluded from the reviewed diff and from the size count in `/pr-prep`.
 Any change under these paths makes the pull request `High` risk in `/pr-prep` and should
 be covered by CODEOWNERS (or the platform's equivalent).
 
-Both columns are Sensitive. The left one is where the code is today; the right one matches nothing until the code
-arrives there.
-
-| Today | After the move | Moves with |
-|---|---|---|
-| `internal/infrastructure/security/**` | the same path | does not move |
-| `cmd/server/cors_middleware.go` | the same path | has moved |
-| `internal/user/**`<br>`internal/requestadmission/**`<br>`internal/connectorauthorization/**`<br>`internal/telegramdelivery/**`<br>`internal/binancetradingkey/**`<br>`internal/autoorder/**`<br>`internal/strategybot/**` | the same path | has moved |
-| `internal/infrastructure/postgres/contract_auto_order_repository.go` | the same path | has moved |
-| `cmd/server/dependencies.go` | the same path | has moved |
-| `internal/infrastructure/binance/binance_contract_order_*.go`<br>`internal/infrastructure/binance/binance_trading_key_*.go`<br>`internal/infrastructure/binance/binance_contract_maintenance_margin_tier_proxy.go` | the same paths | has moved |
-| `internal/infrastructure/claude/**` | the same path | has moved |
-| `internal/infrastructure/telegram/**` | the same path | has moved |
-| `internal/infrastructure/yaegi/**` | the same path | has moved |
-| `internal/infrastructure/postgres/schema_migrator.go`<br>`internal/infrastructure/postgres/database.go` | the same paths | has moved |
-| `internal/config/**` | the same path | does not move |
-| `cmd/migrate/**` | the same path | does not move |
-| `.env.example` | the same path | does not move |
-| `.github/workflows/**` | the same path | does not move |
-| `Dockerfile` | the same path | does not move |
+| Path |
+|---|
+| `internal/infrastructure/security/**` |
+| `cmd/server/cors_middleware.go` |
+| `internal/user/**`<br>`internal/requestadmission/**`<br>`internal/connectorauthorization/**`<br>`internal/telegramdelivery/**`<br>`internal/binancetradingkey/**`<br>`internal/autoorder/**`<br>`internal/strategybot/**` |
+| `internal/infrastructure/postgres/contract_auto_order_repository.go` |
+| `cmd/server/dependencies.go` |
+| `internal/infrastructure/binance/binance_contract_order_*.go`<br>`internal/infrastructure/binance/binance_trading_key_*.go`<br>`internal/infrastructure/binance/binance_contract_maintenance_margin_tier_proxy.go` |
+| `internal/infrastructure/claude/**` |
+| `internal/infrastructure/telegram/**` |
+| `internal/infrastructure/yaegi/**` |
+| `internal/infrastructure/postgres/schema_migrator.go`<br>`internal/infrastructure/postgres/database.go` |
+| `internal/config/**` |
+| `cmd/migrate/**` |
+| `.env.example` |
+| `.github/workflows/**` |
+| `Dockerfile` |
 
 **The pull request that moves the code also updates this table**: check that the new path matches the moved files, then
 delete the old path. A row left behind silently lowers the risk of security changes. A pure move of a Sensitive path is
@@ -95,7 +90,7 @@ Used by `/pr-prep`. Counted on changed lines outside Ignore paths.
 | Level | Rule |
 |---|---|
 | High | Touches a Sensitive path, **or** more than 800 changed lines |
-| Medium | Changes an entity schema (`internal/domain/models/entities/**`; `entity.go` / `*_entity.go` of a feature), an interface (`internal/domain/interface/**`; `repository.go` of a feature), `go.mod`, or configuration, **or** more than 300 changed lines |
+| Medium | Changes an entity schema (`entity.go` / `*_entity.go` of a feature), an interface (`repository.go` of a feature or of `internal/job`), `go.mod`, or configuration, **or** more than 300 changed lines |
 | Low | Everything else |
 
 ---

@@ -750,10 +750,7 @@ cmd/
 internal/
 ├── config/              環境變數讀取與 PostgreSQL DSN 組裝
 ├── <feature>/           一個業務功能一個資料夾：資料、規則、介面、用例、路由與測試都在裡面
-├── controller/          整個程式共用的 middleware 與跨功能的守門測試
-├── domain/              還沒搬走的共用介面（時鐘、交易、背景工作）與釘住已存資料的測試
 ├── job/                 背景工作：一工作一檔，統一由 JobScheduler 啟動與停止
-│   └── tests/
 └── infrastructure/
     ├── binance/         幣安行情、下單與金鑰驗證的呼叫與電報格式正規化
     ├── claude/          行情助手的呼叫
@@ -1337,11 +1334,11 @@ TEST_POSTGRES_DSN="host=localhost port=55433 user=postgres password=testpass dbn
 架構、命名、測試、風格規範全部寫在 [`.claude/rules/`](.claude/rules/)，
 入口是 [`CLAUDE.md`](CLAUDE.md)（情境 → 該讀哪一份規則）。
 
-程式碼正在從分層搬到 Package-by-Feature，**一次搬一個 feature**；已搬的清單在架構規則的「遷移狀態」，規則寫的是目標。
+程式碼依業務功能分資料夾（Package-by-Feature）。還沒整理完的幾項列在架構規則的「遷移狀態」。
 
 動工前至少讀這三份：
 
-- [architecture/go-package-by-feature.md](.claude/rules/architecture/go-package-by-feature.md) — 東西該放哪裡，以及還沒搬的資料夾照哪些規則
+- [architecture/go-package-by-feature.md](.claude/rules/architecture/go-package-by-feature.md) — 東西該放哪裡，以及還沒整理完的幾項
 - [naming.md](.claude/rules/naming.md) — 東西該叫什麼名字
 - [code-style.md](.claude/rules/code-style.md) — 程式碼、註解與給人看的文字怎麼寫
 

@@ -375,7 +375,7 @@ uses it.
 |---|---|---|
 | 1 | `refactor(job): declare what the jobs need of the features` | `job/repository.go`; the jobs stop naming concrete use cases |
 | 2 | `refactor(job): call the scheduler a scheduler` | `BackgroundJobManager` → `JobScheduler`, `scheduler.go` |
-| 3 | `refactor(server): register every feature in one place` | `registerFeatures(engine, database, settings)`, in the order of section 1.2. Dependencies that point up are set afterwards with `SetXxx`. It enters `exceptions.go` |
+| 3 | `refactor(server): register every feature in one place` | `registerFeatures(engine, database, settings)`, in the order of section 1.2. The services a lower feature asks something of are built first and passed to constructors; `SetXxx` only where a construction cycle leaves no other way. It enters `exceptions.go` |
 | 4 | `refactor: remove the empty layers` | `internal/{application,controller,domain}` are gone |
 | 5 | `docs(rules): say that the code has moved` | 「遷移狀態」 shrinks to what still differs: old suffixes until the shape waves, gomock until wave 34. Also the Medium paths of `REVIEW.md` |
 
